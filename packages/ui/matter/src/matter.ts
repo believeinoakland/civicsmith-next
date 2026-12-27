@@ -21,7 +21,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { besideDone, lookingAgain, removingWords, replacing } from "./again.ts";
+import { lookingAgain, removingWords, replacing } from "./again.ts";
 import { whyItHappened } from "./cause.ts";
 import { makingForm } from "./making.ts";
 import { fromSides, waitingComparisons } from "./making-from.ts";
@@ -174,7 +174,7 @@ function shown(view: MatterView, known: Known): View {
     mayAct ? layout("acts", replacing(view, known)) : null,
     howItStands(known),
     mayAct ? lookingAgain(view, known) : null,
-    ...judged.norms.map((one) => ruleShown(view, known, one, mayAct ? layout("acts", besideDone(view, known)) : null)),
+    ...judged.norms.map((one) => ruleShown(view, known, one, mayAct)),
     theActShown(view, known),
     restsShown(known),
     whyItHappened(view, known, mayAct),
@@ -222,7 +222,17 @@ export const matter: Screen<Reads, Memory> = {
           },
         ];
   },
-  memory: { making: null, causing: null, whole: [], opened: null, ground: null, others: null },
+  memory: {
+    making: null,
+    causing: null,
+    open: null,
+    count: 0,
+    naming: null,
+    whole: [],
+    opened: null,
+    ground: null,
+    others: null,
+  },
   begins: keepingOpened,
   asks: (address, memory) => asks(address, memory),
   draw,

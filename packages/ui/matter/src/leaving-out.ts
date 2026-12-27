@@ -1,0 +1,146 @@
+// Leaving something out of a question: what was brought to it, or a document that nobody brought. The member says which of
+// three reasons it is and why, in their own words, with what shows it. That it is wrong is none of them: which of two
+// documents counts, the list says.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  act,
+  field,
+  form,
+  layout,
+  type Phrase,
+  press,
+  row,
+  said,
+  strong,
+  subsection,
+  type View,
+} from "@civicsmith/ui-shell";
+import type { Of } from "./answer-shown.ts";
+import { pickedRows } from "./cause.ts";
+import { choosingPiece } from "./choosing.ts";
+import { leavingForm } from "./laying.ts";
+import { fieldOf, type LeavingMade, mayLay, openForm, questionPlace, remakeOf, settled } from "./laying-seen.ts";
+import { wording } from "./matter-seen.ts";
+import { OPS } from "./ops.ts";
+import { choosingAtOnce, courtBefore, joined } from "./parts.ts";
+import type { Laid } from "./rule-seen.ts";
+import { documentNamed } from "./things.ts";
+
+const WHY = ["another_act", "other_kind", "says_nothing"] as const satisfies readonly NonNullable<LeavingMade["why"]>[];
+/** The most characters of what a member writes on it. */
+const MOST = 2000;
+
+function leavingPress(of: Of, key: string, begun: Pick<LeavingMade, "what" | "shown" | "documents">): View | null {
+  const pair = mayLay(of);
+  return pair === null
+    ? null
+    : press({
+        key: `leave ${key}`,
+        label: "screen.matter.leave-out",
+        means: "screen.matter.opens-form-means",
+        tone: "quiet",
+        does: () =>
+          openForm(of.view, {
+            ...begun,
+            of: pair,
+            place: questionPlace(of.rule, of.question),
+            does: "leave",
+            question: of.question.question,
+            why: null,
+            shownBy: [],
+          }),
+      });
+}
+/** Leaving out a document that nobody has looked at for the question. */
+export const leavingDocument = (of: Of, document: string): View | null =>
+  leavingPress(of, document, {
+    what: { document },
+    shown: documentNamed(of.known.things, document),
+    documents: [document],
+  });
+/** Leaving out something that was brought, while it stands. */
+export function leavingLaid(of: Of, laid: Laid): View | null {
+  if (laid.is !== "stands") return null;
+  const documents = [
+    ...new Set(laid.documents.flatMap(({ document }) => (document === null ? [] : [String(document)]))),
+  ];
+  const { things } = of.known;
+  return leavingPress(of, String(laid.laid), {
+    what: { laid: String(laid.laid) },
+    shown:
+      laid.lays === "look"
+        ? said(codeWord("norm-answers", laid.lays))
+        : joined(documents.map((one) => documentNamed(things, one))),
+    documents: laid.lays === "look" ? [] : documents,
+  });
+}
+
+/** The form for it. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export function leavingOutForm({ view, known: { things } }: Of, made: LeavingMade): View {
+  const remake = remakeOf(view, made);
+  const court = courtBefore(view.readings.court, "leave_out");
+  const words = fieldOf(made, "leave-why");
+  const near = made.documents.map((document): { document: string; words: Phrase; name: View } => ({
+    document,
+    words: "screen.matter.in-this-document",
+    name: documentNamed(things, document),
+  }));
+  return subsection(
+    "screen.matter.leave-out",
+    form(
+      layout("note", said("screen.matter.leave-out-says")),
+      layout("sheet", row({ key: "left", words: made.shown })),
+      choosingAtOnce({
+        name: fieldOf(made, "leave-as"),
+        label: "screen.matter.leave-as",
+        all: WHY.map((value) => ({ value, words: said(codeWord("norm-answers", value)) })),
+        stands: made.why,
+        choose: (value) => remake({ why: WHY.find((one) => one === value) ?? null }),
+      }),
+      field({
+        name: words,
+        label: "screen.matter.leave-why",
+        help: "screen.matter.own-words-help",
+        takes: "lines",
+        ownWords: true,
+        most: MOST,
+      }),
+      strong(said("screen.matter.what-shows-it")),
+      pickedRows("left-by", made.shownBy, (shownBy) => remake({ shownBy })),
+      choosingPiece(view, made, remake, {
+        slot: "left-by",
+        label: "screen.matter.look-left-by",
+        near,
+        take: (piece) => ({ shownBy: [...made.shownBy, piece] }),
+      }),
+      court.note,
+      layout(
+        "acts",
+        act(OPS.leaveOut, {
+          key: "leave-out",
+          reason: "own",
+          tone: "primary",
+          ...court.after,
+          args: (given) => {
+            if (made.why === null) return { missing: "screen.matter.leave-as-needed" };
+            const says = wording(given, words);
+            if (says === null) return { missing: "screen.matter.leave-why-needed" };
+            return {
+              ...made.of,
+              question: made.question,
+              what: made.what,
+              why: made.why,
+              says,
+              shownBy: made.shownBy.map(({ document, address }) => ({ document, address })),
+            };
+          },
+          then: settled(view),
+        }),
+        leavingForm(view),
+      ),
+    ),
+  );
+}

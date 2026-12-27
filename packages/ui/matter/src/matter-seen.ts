@@ -12,7 +12,9 @@ import {
   taken,
 } from "@civicsmith/ui-shell";
 import { askSeeking, type Seeking } from "./choosing-seen.ts";
+import { askOpen, type Open, type OpenReads } from "./laying-seen.ts";
 import { askMaking, type Making, type MakingReads, type Picked } from "./making-seen.ts";
+import type { Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, isEscalation, NEW, valueIn, type Whole } from "./parts.ts";
 import type { Ground } from "./removing.ts";
@@ -34,13 +36,19 @@ export type Reads = {
   readonly harm?: With<Harm>;
   /** Of one that names an escalation. */
   readonly pursued?: { readonly given: Answer<"readEscalation">; readonly each: readonly Reading<OfPursued>[] };
-} & MakingReads;
+} & MakingReads &
+  OpenReads;
 
 export type Memory = {
   /** What is being set beside its rules, `null` while nothing is: a new determination, or one in place of another. */
   readonly making: Making | null;
   /** What is chosen for the cause that a member is stating, `null` while none is. */
   readonly causing: (Seeking & { readonly by: readonly Picked[] }) | null;
+  /** The one form of a rule or its questions that is open, `null` while none is; how many were opened; and whom what is
+   *  written in it names. */
+  readonly open: Open | null;
+  readonly count: number;
+  readonly naming: Naming;
   /** The lists that the member asked to see whole. */
   readonly whole: Whole;
   /** How each rule read as the page was opened, and after each act of the member's own, by its key; `null` while that
@@ -76,9 +84,14 @@ const inReason = (answer: Judged["norms"][number]["inForce"]): readonly string[]
   if ("versionsCover" in reason) return reason.versionsCover.map(String);
   return "noVersionDecides" in reason ? reason.noVersionDecides.map(String) : [];
 };
+/** The documents of something that a comparison found for a question, which nobody has laid. */
+export const documentsFound = (lays: NonNullable<Judged["comparison"]>["found"][number]["lays"]): readonly string[] =>
+  lays.lays === "look"
+    ? [...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => String(document))
+    : [String(lays.of.document)];
 export const namedByJudged =
   (whole: Whole) =>
-  ({ determination: { act, rests, norms, cause } }: Answer<"readDetermination">): Named => {
+  ({ determination: { act, rests, norms, cause, comparison } }: Answer<"readDetermination">): Named => {
     const shows = showsOf(cause?.shownBy ?? []);
     const rules = norms.map((one) => namedByRule(one, whole));
     return {
@@ -96,7 +109,10 @@ export const namedByJudged =
         ...shows.filter(isPiece).map(({ piece }) => piece),
         ...rules.flatMap(({ pieces = [] }) => pieces),
       ],
-      documents: rules.flatMap(({ documents = [] }) => documents),
+      documents: [
+        ...rules.flatMap(({ documents = [] }) => documents),
+        ...(comparison?.found ?? []).flatMap(({ lays }) => documentsFound(lays)),
+      ],
       words: rules.flatMap(({ words = [] }) => words),
       lines: rules.flatMap(({ lines = [] }) => lines),
       questions: [
@@ -130,7 +146,8 @@ export const asks = (
     ...(id !== null && id !== NEW && !isEscalation(id) && { judged: askJudged(id, memory.whole), harm: askHarm(id) }),
     ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory.whole) }),
     ...askMaking(address, memory.making),
-    ...askSeeking(memory.causing ?? memory.making),
+    ...askOpen(memory),
+    ...askSeeking(memory.open ?? memory.causing ?? memory.making),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
 const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pursued"]>> =>

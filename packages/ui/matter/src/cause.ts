@@ -89,7 +89,7 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
           key: "cause",
           label: cause === null ? "screen.matter.say-cause" : "screen.matter.say-other-cause",
           means: "screen.matter.say-cause-means",
-          does: () => view.remember({ causing: { by: [], looking: null } }),
+          does: () => view.remember({ causing: { by: [], looking: null }, open: null }),
         }),
         takingBack,
       ),

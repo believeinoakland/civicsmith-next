@@ -11,6 +11,7 @@ import type * as acts from "@civicsmith/slice-determinations";
 import type * as pursued from "@civicsmith/slice-escalation";
 import type * as find from "@civicsmith/slice-find";
 import type * as imported from "@civicsmith/slice-import";
+import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as answers from "@civicsmith/slice-norm-answers";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
@@ -41,13 +42,14 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "stateCause"
     | "supersede"
   > &
-  Pick<typeof answers, "readNormAnswers"> &
+  Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
+  Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof breaches, "consequencesOf"> &
   Pick<typeof pursued, "readEscalation"> &
   Pick<typeof find, "search"> &
   Pick<typeof imported, "importedCases" | "importedFindings"> &
   Pick<typeof publicRead, "listCases" | "readCase"> &
-  Pick<typeof reading, "readQuestion"> &
+  Pick<typeof reading, "questions" | "readQuestion"> &
   Pick<typeof analysis, "calculationsOf"> &
   Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
   Pick<typeof binding, "readNorm"> &
@@ -58,6 +60,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   askForComparison: opRef("ask_for_comparison"),
+  askForMissing: opRef("ask_for_missing"),
   beginDetermination: opRef("begin_determination"),
   calculationsOf: opRef("calculations_of"),
   comparisonFrom: opRef("comparison_from"),
@@ -70,12 +73,17 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   importedCases: opRef("imported_cases"),
   importedFindings: opRef("imported_findings"),
   labelsOf: opRef("labels_of"),
+  lay: opRef("lay"),
+  leaveOut: opRef("leave_out"),
   listCases: opRef("list_cases"),
   namesOfNorms: opRef("names_of_norms"),
   normsIn: opRef("norms_in"),
   openComparisons: opRef("open_comparisons"),
   ownProjects: opRef("own_projects"),
+  personsNamed: opRef("persons_named"),
   preparedCases: opRef("prepared_cases"),
+  questions: opRef("questions"),
+  readBeforeLaying: opRef("read_before_laying"),
   readCase: opRef("read_case"),
   readContent: opRef("read_content"),
   readDetermination: opRef("read_determination"),
@@ -87,6 +95,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readQuestion: opRef("read_question"),
   readText: opRef("read_text"),
   reevaluate: opRef("reevaluate_determination"),
+  sayOfSums: opRef("say_of_sums"),
   search: opRef("search"),
   setComparisonAside: opRef("set_comparison_aside"),
   stateCause: opRef("state_cause"),
