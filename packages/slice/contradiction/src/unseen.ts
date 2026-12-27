@@ -207,7 +207,7 @@ export async function unseenRun(
     newestFirst(state, from.value),
     limitOf(args.limit, CONTRADICTION_PAGE_MAX),
     async (row: Row): Promise<C.UnseenConflict | null> => {
-      const told = toldOf(eyes, candidateRead(row), args.project);
+      const told = toldOf(eyes, candidateRead(state, row), args.project);
       if (told === null || told.seesBoth) return null;
       return {
         candidate: told.one.id,

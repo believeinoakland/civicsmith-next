@@ -6,12 +6,14 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { candidateSeen } from "./candidate.ts";
 import { consumerOf } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { declarationOf } from "./dimension.ts";
 import { expungeRun } from "./expunge.ts";
+import { filesGone } from "./files-gone.ts";
 import { CANDIDATE_ID } from "./ids.ts";
 import { producer } from "./items.ts";
 import { marksRun } from "./marks.ts";
@@ -19,6 +21,7 @@ import { accept, refuse } from "./outcome.ts";
 import { historyRun, listRun, readRun } from "./reading.ts";
 import { Eyes } from "./sight.ts";
 import { Acting, ContradictionState } from "./state.ts";
+import { SIDE } from "./tables.ts";
 import { askRun, respondRun, responsesRun, unseenRun } from "./unseen.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -29,6 +32,9 @@ export const startContradiction: typeof C.startContradiction = (start) => {
   const held: object = state;
   // Drawn now, so that no read has to.
   state.secret();
+  // Of passages that became sides before this secret was held.
+  if (state.passageKey() === null && state.row(sql`SELECT 1 AS held FROM ${SIDE} WHERE kind = 'passage' LIMIT 1`))
+    state.write(null, (tx) => state.drawPassageKey(tx));
   const registrations: readonly (readonly [string, () => Registered])[] = [
     [
       "kernel/record",
@@ -44,6 +50,7 @@ export const startContradiction: typeof C.startContradiction = (start) => {
     ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, consumerOf(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, filesGone(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

@@ -11,9 +11,10 @@ import { breachOf } from "./breach.ts";
 import { wasSent } from "./courses.ts";
 import { dayOf, daysBetween, lastDay, lastMoment, teamDay } from "./days.ts";
 import { STAGE_EDGES } from "./effects.ts";
-import { reasonShown, type Seen } from "./eyes.ts";
+import { reasonShown, type Seen, tells } from "./eyes.ts";
 import type { FactKept } from "./facts.ts";
 import { lastOf } from "./line.ts";
+import { oneEach } from "./offices.ts";
 import type { State } from "./state.ts";
 import { ACT, ANSWERED, EVALUATED } from "./tables.ts";
 import { parsed } from "./values.ts";
@@ -192,6 +193,14 @@ export function sinceOf(
   return { since, days: daysBetween(since, today) };
 }
 
+/** What the call is told went of the events that the dates among these facts go by: one may have passed by an older day. It
+ *  is told beside the edge, and no fact that an answer keeps has it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function goneBeneath({ state, one, attached }: Ground, by: readonly Fact[]): C.EdgeShown["removed"] {
+  const clocks = new Set(by.flatMap(({ met: fact }) => ("clock" in fact ? [fact.clock] : [])));
+  const dates = attached.flatMap((of) => of.dates).filter(({ clock }) => clocks.has(clock));
+  return oneEach(dates.flatMap(({ removed }) => removed)).filter(({ document }) => !tells(state, one.reader, document));
+}
 /** Every edge from the stage an escalation stands at. Once the last determination finds no breach nothing is left to
  *  press, and none is met. */
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
@@ -213,6 +222,7 @@ export function edgesOf(ground: Ground): readonly EdgeRead[] {
         ...sinceOf(ground, by),
         proposed: by.length > 0 && stands === "open",
         declined: declinesOf(ground, to, by),
+        removed: goneBeneath(ground, by),
       },
       facts: by,
     };

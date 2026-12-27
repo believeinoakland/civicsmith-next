@@ -61,7 +61,8 @@ function writtenWith({ kind, summary, detail }: Item): ViewPart {
   const values = { ...summary.values, ...detail.values };
   const { from } = values;
   // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
-  const isGone = summary.code === "owner_removal" && values.reason === null;
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+  const isGone = /^(owner|administrator)_removal$/.test(summary.code) && values.reason === null;
   const words = (WRITTEN[kind] ?? [])
     .map((name) => values[name])
     .filter((one) => typeof one === "string" && one !== "");

@@ -1,10 +1,11 @@
 // Which two things are put side by side, by each rule, and what an asking answers where a rule finds none.
 import assert from "node:assert/strict";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import * as L from "@civicsmith/slice-contradiction";
 import { sayWhetherSame } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DAY, PARA, TAKING, text, type World, world, ZONE } from "./support.ts";
+import { asked, type CallerName, DAY, PARA, TAKING, text, value, type World, world, ZONE } from "./support.ts";
 
 const ask = async (w: World, about: L.AboutAsked | null = null, who: CallerName = "ann") => {
   const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
@@ -570,6 +571,82 @@ export const Cases = casesObject({
       await raised.say(false);
       assert.deepEqual(await raised.stands(), [1, 0, null], "a candidate already");
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "two amounts that a letter told apart are a pair once its file gave way, and the count of it says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const source = await w.read("Final.\n");
+    const letter = await w.read("Final.\n\nYours, the clerk.\n");
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const passage = { document: letter, extent: PARA(0) };
+    const facts: string[] = [];
+    for (const [figure, called, at] of [
+      ["$1,204", "final", passage],
+      ["$12,040", "preliminary", null],
+    ] as const) {
+      const document = await w.read(`Preliminary, of ${figure}.\n`);
+      const standing = { standing: called, words: "Final", passage: at ?? { document, extent: PARA(0) } };
+      facts.push(await w.paid(document, figure, town, firm, { standing }));
+    }
+    await w.settle();
+    const counted = async () => {
+      const { formed, toldApart, removed } = (await ask(w, { entity: firm })).report("same_payment");
+      return [formed, toldApart, removed];
+    };
+    assert.deepEqual(await counted(), [0, 1, undefined]);
+    const gone = { document: source, ground: { ground: "unlawful_to_hold" }, reason: "It is of her health." } as const;
+    await w.done("ann", expungeDocument, gone);
+    const words = [{ of: source }, "Yours, the clerk.\n"];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+    assert.deepEqual(await counted(), [1, 0, [{ went: "passage", document: letter, on }]]);
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what pairs are formed from keeps nothing read in a letter's old file, nor in a document expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("office", "HARBOR-7")];
+    const source = await w.read("The harbor office was paid.\n");
+    const letter = await w.read("The harbor office was paid.\n\nYours, the clerk.\n");
+    const other = await w.read("The harbor office was paid twice.\n");
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const question = await w.open("Who was paid?");
+    for (const document of [letter, other]) {
+      await w.names(document, "harbor office", "HARBOR-7");
+      await w.paid(document, "$1,204", town, firm);
+      await w.cite(question, { document, place: null });
+    }
+    await w.settle();
+    const kept = (document: string) =>
+      ["held_leg", "held_concern", "held_amount"].filter((name) => {
+        const [table] = state.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%contradiction_acts%${name}`)
+          .toArray();
+        const rows = state.storage.sql.exec(`SELECT * FROM "${table?.name}"`).toArray();
+        return rows.some((row) => Object.values(row).includes(document));
+      });
+    const all = ["held_leg", "held_concern", "held_amount"];
+    assert.deepEqual([kept(letter), kept(other)], [all, all]);
+    const why = { ground: { ground: "unlawful_to_hold" }, reason: "It is of her health." } as const;
+    await w.done("ann", expungeDocument, { document: source, ...why });
+    const words = [{ of: source }, "\n\nYours, the clerk.\n"];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    await w.settle();
+    assert.deepEqual([kept(letter), kept(other)], [[], all]);
+    await w.done("ann", expungeDocument, { document: other, ...why });
+    await w.settle();
+    assert.deepEqual(kept(other), []);
+  },
 
   // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
   // canon:m3nb22 — A count is a disclosure

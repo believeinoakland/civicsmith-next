@@ -86,6 +86,9 @@ const table: ReadBoundsTable = {
     embedded_file: same(64 * mib, "pdf", "embedded_file"),
     objects: same(2_000_000, "pdf", "objects"),
     direct_object: same(4 * mib, "pdf", "direct_object"),
+    // What one object of a PDF may weigh in memory once it is parsed, however few bytes it is written in: an eighth of
+    // a Worker's, since a page may lead to several at once, and seven times the heaviest of 1,388 real files.
+    object_weight: same(16 * mib, "pdf", "object_weight"),
     operands: same(65_536, "pdf", "operands"),
     tree_depth: same(256, "pdf", "tree_depth"),
     bfrange_codes: same(65_536, "pdf", "bfrange_codes"),
@@ -106,6 +109,9 @@ const table: ReadBoundsTable = {
     // The most bytes of an information string (a title, a producer, a creator), and characters of an XMP title: a
     // reading by ranges states them again with every range.
     info_string: same(8192, "pdf", "info_string"),
+    // What one part of a reading may read of a file however small, each part counted as often as it is read again: far
+    // more than ordinary files need, whose length allows them more.
+    work_bytes: same(32 * mib, "pdf", "work_bytes"),
   },
   image: {
     pixels: same(120_000_000, "image", "pixels"),

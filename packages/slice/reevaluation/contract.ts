@@ -50,6 +50,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -288,6 +289,12 @@ export type Cause = {
   readonly target: AsData<LegTarget> | null;
   /** When it moved, or `null` where its owner cannot tell. */
   readonly since: Instant | null;
+  /** Of a calculation that is gone or stale while the cause stands: a passage was removed since from a letter in which
+   *  something was read that it was made from, or that said how a figure or a threshold of it stands: which letter, and the
+   *  day (`removedNotes` of `kernel/passages`). It is this call's alone, absent where nothing is told, and nothing
+   *  that is kept, published or compared may hold it. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  readonly removed?: readonly RemovedNote[];
 } & (
   | {
       readonly why: /** The question it rests on was deferred or dismissed. */

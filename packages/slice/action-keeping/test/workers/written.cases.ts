@@ -67,7 +67,7 @@ export const Cases = casesObject({
     const unnamed = await opened(w, office, { to: { is: "undetermined", why: words("Nobody says who keeps them.") } });
     await recorded(w, unnamed, "sent", "2026-05-01");
     value(await said(w, unnamed, "to", { to }));
-    assert.deepEqual((await shown(w, unnamed)).to, { ...to, heldBy: null });
+    assert.deepEqual((await shown(w, unnamed)).to, { ...to, heldBy: null, holderRemoved: [] });
 
     const again = await said(w, action, "tier", { tier: "undetermined" }, "As before.");
     assert.equal(again.ok ? "accepted" : again.code, "nothing_changed");

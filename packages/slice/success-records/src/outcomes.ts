@@ -17,6 +17,7 @@ import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmit
 import type * as C from "../contract.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
+import { removedBeneath } from "./removed.ts";
 import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
 import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
 import { CARRIED } from "./tables.ts";
@@ -192,6 +193,7 @@ function carriedShown(
     at: one.at,
     holds,
     withheld: showing.withheld,
+    removed: removedBeneath(state, ctx, one).filter(({ document }) => !showing.tells(document)),
   };
 }
 

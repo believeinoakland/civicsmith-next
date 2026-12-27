@@ -151,6 +151,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",
   waits_for_publication: "This rests on a finding that isn't published yet, so the case leaves it out.",
+  rests_on_what_is_left:
+    "Something that this rests on was read in a letter the team sent, and went with a passage removed from it since. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
   method_note: "The method note of this calculation is published word for word.",
   calculation_inputs_moved:
     "Something this calculation was given reads otherwise now. The case states what it came to then.",

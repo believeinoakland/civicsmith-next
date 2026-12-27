@@ -11,6 +11,7 @@ import {
   conflictsGone,
   conflictsToDisclose,
   contradictionsChangedAfter,
+  passagesNow,
   type Side,
   type SideNamed,
   type ToDisclose,
@@ -23,6 +24,7 @@ import {
   type Known,
   knownBy,
   meaningOf,
+  type Names,
   namesIn,
   placesOf,
   RULE_ANYWHERE,
@@ -201,7 +203,8 @@ export class Standings {
   /** Whether a conflict stood after each of its changes until the next: `null` where that can't be told, since a later
    *  change had come before this one was read, since it was resolved nobody knows how, or since it was raised before
    *  this copy was put back, for the time before the first change heard of here. `isOwed` is whether it is to
-   *  be disclosed now, `null` where that wasn't asked. */
+   *  be disclosed now, `null` where that wasn't asked. A resolved one that is owed now was so since every change after
+   *  which it was read as resolved, one that took a side's words with a letter's old file among them. */
   #spells(candidate: string, isOwed: boolean | null): readonly Spell[] {
     const changes = this.#of(candidate);
     const gone = this.#gone.get(candidate);
@@ -211,12 +214,17 @@ export class Standings {
     if (first === undefined) return [{ from: instantAt(0, "millisecond"), to: null, stood: null }];
     const isOlder = this.#putBack !== null && compareInstants(first.raised, this.#putBack) <= 0;
     const before = isOlder ? [{ from: first.raised, to: first.at, stood: null }] : [];
-    const known = changes.map((one, i) => {
+    // Whether this and every later change is known to have left it resolved: worked out from the last back.
+    let isStill = true;
+    const known = [...changes.entries()].reverse().map(([i, one]) => {
       const next = changes[i + 1];
       const isKnown = next === undefined || compareInstants(next.at, one.read) > 0;
-      const stood = one.stood === "resolved" ? (next === undefined ? isOwed : null) : one.stood === "stands";
+      isStill &&= isKnown && one.stood === "resolved";
+      const ofResolved = next === undefined ? isOwed : isStill && isOwed === true ? true : null;
+      const stood = one.stood === "resolved" ? ofResolved : one.stood === "stands";
       return { from: one.at, to: next?.at ?? null, stood: isKnown ? stood : null };
     });
+    known.reverse();
     return [...before, ...known];
   }
   /** When a conflict was raised, `null` where nothing was heard of it here. It may have stood, and been answered, at any
@@ -349,12 +357,13 @@ function disclosedByEdition(
   finding: Id<"INQ">,
   stated: readonly Stated[],
   { conflicts: shown, sides, isWhole, seen }: Read,
+  named: Names,
 ): { readonly certain: ReadonlySet<string>; readonly possible: ReadonlySet<string> } {
   const { document } = edition.document;
   const owed = new Set(shown.map((one) => one.candidate));
   const stoodIn = (candidate: string, [from, to]: readonly [Instant, Instant]) =>
     standings.stoodThrough(candidate, from, to, owed.has(candidate) || (isWhole ? false : null));
-  const held = sidesHeld(document, chained(document, finding));
+  const held = sidesHeld(document, chained(document, finding), named);
   standings.hearGone([...namesIn(document), ...sides]);
   const read = shown.flatMap((one) => one.ways.map((way) => way.held.key));
   const keys = new Set([...held.flatMap((one) => one.keys), ...read]);
@@ -390,7 +399,7 @@ function disclosedByEdition(
       };
     });
     return stated.map((one, i) => {
-      const { may, whole } = meaningOf(document, held, one, [...known, ...others]);
+      const { may, whole } = meaningOf(document, held, one, [...known, ...others], named);
       const when = acknowledgedIn(one.acknowledged.at, edition);
       const stood = may.filter((of) => stoodIn(of, when) !== false);
       return { may: [...stood, ...standings.unknownAt(i, when[0])], whole };
@@ -479,10 +488,18 @@ export async function undisclosedPage(
   const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
   const isAll = after === null && next === null;
   const standings = new Standings(state);
+  const named: Names = (passage) => passagesNow(state.given.contradictions, passage);
   const disclosed =
     stated.length === 0
       ? null
-      : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
+      : disclosedByEdition(
+          standings,
+          edition,
+          finding,
+          stated,
+          await readTold(state, ctx, pinned, page.value, isAll),
+          named,
+        );
   const unsure = ctx === null ? Unsure.of(state, ref.case) : await Unsure.seenBy(state, ctx, ref.case);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
