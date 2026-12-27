@@ -696,6 +696,35 @@ export const Cases = casesObject({
       assert.ok(words.endsWith(`We wrote: ${note} Bye.\n\nSigned: Ann`), words);
     },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a few words that stand once more in a letter stay there, and the letter is told of as one that may hold them":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const few = "None is let.";
+      const { document } = await bring(w, few);
+      const judged = judging(one, [await passage(w, document, 0)], await passage(w, one.document, 0));
+      const { determination } = await w.done("ann", determine, judged);
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      const { text } = await prepare(
+        w,
+        await opened(w, one.office, { rests, tier: "file_freely" }),
+        "We saw: {{act}} Bye.",
+      );
+      await approve(w, text);
+      const went = await bring(w, `We saw: ${few} Bye.\n\nThe porter said: ${few}`);
+      await send(w, text, 1, went.document);
+      await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.settle();
+      const read = value(
+        passageText(textKeepingOf(w), await w.as("ann"), went.document, { kind: "document", ref: "document" }),
+      );
+      const words = read.parts.map((part) => part.text).join("\n\n");
+      const note = `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
+      assert.ok(words.endsWith(`We saw: ${note} Bye.\n\nThe porter said: ${few}`), words);
+      assert.deepEqual((await readAs(w, text)).passageElsewhere, [went.document]);
+    },
+
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   "of a letter approved and not sent no plain digest is left of what went, and one recorded as sent later is still told":
     async (state, env) => {
