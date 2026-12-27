@@ -2,7 +2,7 @@
 // decide; nothing is judged here.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { StatementKind } from "@civicsmith/slice-case-document";
 import type { EditionRefusal } from "@civicsmith/slice-publication";
 import {
