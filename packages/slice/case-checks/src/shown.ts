@@ -5,7 +5,7 @@ import { againstBar } from "@civicsmith/slice-basis";
 import type { ConcernsShown, DocumentShown, FindingWeighed } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { tiesConcerning } from "@civicsmith/substrate-organisations";
+import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
 import { concernedBy } from "./concerned.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -51,14 +51,21 @@ export function findingsWeighed(
   });
 }
 
-/** Everyone the case concerns, each once: whom its questions are about, with whether whoever prepares it declared a tie to
- *  them, which the case then discloses (`tiesStated`). */
+/** Everyone the case concerns (`concernedBy`), with whether whoever prepares it declared a tie to them, which the case
+ *  then discloses (`tiesStated`); `null` where that can't be told. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-export function concernsShown({ making, pins }: Composition): readonly ConcernsShown[] {
+export function concernsShown({ making, pins }: Composition): readonly ConcernsShown[] | null {
   const { ctx, state } = making;
   const { given } = state;
-  const all = concernedBy(state, ctx, pins.findings, making.reach.calculations);
-  const tied = new Set(tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) => to.entity));
+  const { findings, concerned } = pins;
+  const all = concernedBy(state, ctx, { findings, calculations: making.reach.calculations, concerned });
+  if (all === null) return null;
+  // A tie names whom it was declared to, which may be an office corrected since.
+  const tied = new Set(
+    tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) =>
+      officeReadAs(given.organisations, to.entity),
+    ),
+  );
   return all.flatMap((id) => {
     const entity = entityOf(given.entities, ctx, id);
     return entity.ok ? [{ entity: id, name: entity.value.label, declared: tied.has(id) }] : [];

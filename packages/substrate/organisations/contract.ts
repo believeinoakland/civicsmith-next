@@ -1295,7 +1295,8 @@ export const declareTie: Op<
 export const tiesOf: Op<{ readonly member: string | null }, readonly Line[], ArgumentsMalformed, "look"> = tiesOfImpl;
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
- *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. Read
+ *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. A tie
+ *  declared to an office corrected since, or to the one it really is, is to both; the line names whom it was declared to. Read
  *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
  *  or an administrator's, in their own session or made for them while they are away. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses

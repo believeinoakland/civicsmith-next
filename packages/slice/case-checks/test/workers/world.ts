@@ -31,7 +31,7 @@ import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
-import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
@@ -188,6 +188,8 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** Whose acts these are, given how the case states its findings. */
+  offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
   /** Whether what a slot gave was removed for good. */
@@ -221,6 +223,7 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    offices: () => [],
     moved: { outward: 0, determined: 0 },
     gone: false,
     words: [],
@@ -258,7 +261,6 @@ export const checksOf = starter("slice-case-checks", (w) => {
       publicRead: publicReadOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
-      citing: citingOf(w),
       reading: questionReadingOf(w),
       contradictions: contradictionsOf(w),
       importing: importingOf(w),
@@ -312,6 +314,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(
     C.registerDeterminations(checking, {
       read: async () => slots.determined,
+      offices: (_ctx, _project, _of, states) => slots.offices(states),
       sees: seen,
       restsOn: (_project, named) => named.map(() => slots.restsOn),
       removed: (_ctx, _project, named) => named.map(() => slots.removed),
