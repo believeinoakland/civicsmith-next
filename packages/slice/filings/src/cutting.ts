@@ -831,22 +831,23 @@ export function located(
   const isHalf = (span: Span): boolean => 2 * countOf(span) >= span.length;
   const mine = each.flatMap(({ places, others }) => (others ? [] : places.filter((place) => place.length > 0)));
   /** The lines that some of a passage stands in, but for their numbers. */
-  const linesAt = ({ key, stands }: Pick<Loose, "key" | "stands">): string => {
+  const linesAt = ({ key, stands }: Pick<Loose, "key" | "stands">): readonly [says: string, from: number] => {
     let { from, to } = stands;
     while (from > 0 && !lines.isLine.has(from)) from -= 1;
     while (to < bare.length && !lines.isLine.has(to)) to += 1;
-    return `${key} ${bare.slice(from, to).replace(/\p{N}/gu, "")}`;
+    return [`${key} ${bare.slice(from, to).replace(/\p{N}/gu, "")}`, from];
   };
   const standing = ({ key, runs, from, to }: Span): Pick<Loose, "key" | "stands"> => ({
     ...{ key, stands: { from: runs[0]?.from ?? from, to: runs.at(-1)?.to ?? to } },
   });
-  const alike = new Map<string, number>();
-  for (const some of [...loose, ...spans.map(standing)].map(linesAt)) alike.set(some, (alike.get(some) ?? 0) + 1);
+  const alike = new Map<string, Set<number>>();
+  for (const [says, from] of [...loose, ...spans.map(standing)].map(linesAt))
+    alike.set(says, (alike.get(says) ?? new Set()).add(from));
   /** Lines that the text has oftener than the letters have the passage are its pages' own, as a foot is, and no rest of
    *  it: they say nothing of what was removed. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   const isOfPages = (one: Pick<Loose, "key" | "stands">): boolean =>
-    (alike.get(linesAt(one)) ?? 0) > mine.filter((place) => keyOf(place) === one.key).length;
+    (alike.get(linesAt(one)[0])?.size ?? 0) > mine.filter((place) => keyOf(place) === one.key).length;
   const told = spans
     .map((span) => ({
       span,
@@ -883,7 +884,20 @@ export function located(
   /** Of one that another stands in, what was found beside that one is still its own. */
   const untaken = (span: Span): Span | null => {
     if (!span.pieces.some(isTaken)) return span;
-    const left = span.runs.filter((run) => !isTaken(run));
+    const left = placed
+      .flatMap(({ pieces }) => pieces)
+      .reduce<readonly Stretch[]>(
+        (runs, piece) =>
+          runs.flatMap((run) =>
+            isOver(run, piece)
+              ? [
+                  { from: run.from, to: piece.from },
+                  { from: piece.to, to: run.to },
+                ].filter(({ from, to }) => from < to)
+              : [run],
+          ),
+        span.runs,
+      );
     return spanOf({ ...span, pieces: left, runs: left });
   };
   for (const { span } of told) {

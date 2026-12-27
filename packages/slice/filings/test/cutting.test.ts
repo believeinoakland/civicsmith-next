@@ -82,6 +82,10 @@ test("where a passage was taken out by hand, or cut short, a line it shares with
   const pages = [1, 2].map((one) => `\nPage ${one} says ${one * 104_729} and more\n${foot} ${one}\n`).join("");
   const rewritten = `Dear Clerk,\nWe ask for something else.\nThe Port Watch${pages}`;
   assert.equal(left(rewritten, blank), rewritten);
+  // Two that are left of it in one line are no line that stands there twice.
+  const two = `They told us: ${passage.slice(0, 90)}, and much more of the kind besides, which we leave out here: ${passage.slice(-90)}`;
+  const cut = left(`Dear Clerk,\n${two}\nBye`, blank);
+  assert.ok(!cut.includes("of May the clerk") && !cut.includes("at the desk"), cut);
   const shorter = left(`${before}${passage.slice(0, 150)}${after}${pages}`, blank);
   assert.equal(shorter.replace(/\s*<gone>\s*/, "<gone>"), `${before}${after}${pages}`.replace(/ \n/, "<gone>"));
 });
