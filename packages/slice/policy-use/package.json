@@ -1,0 +1,29 @@
+{
+  "name": "@civicsmith/slice-policy-use",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
+    "@civicsmith/slice-use-counts": "workspace:*",
+    "@civicsmith/substrate-datasets": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
