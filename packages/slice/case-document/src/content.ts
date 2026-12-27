@@ -1455,7 +1455,7 @@ function extractLines(say: Say, row: RegisterExtract): Item {
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
       file.sha256 === null || file.bytes === null
-        ? say("register.digest.not_stated")
+        ? say(file.of === "answer" ? "register.digest.not_stated" : "register.digest.removed")
         : say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
       say(
         `register.standing.${standing.standing}`,

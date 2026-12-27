@@ -26,7 +26,7 @@ import {
   parseFactsRemoved,
   parseMoneyOf,
 } from "./declare.ts";
-import { factSeen, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import { factSeen, factsNamingParty, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
 import { refused } from "./judge.ts";
 import { digitsOf, unwritten } from "./kept.ts";
@@ -347,10 +347,7 @@ export function factsOfPartyRun(
   if (!held.ok) return refuse("entity_unknown");
   const id = held.value.id;
   const stands = state.standing();
-  const rows = state
-    .rows(
-      sql`SELECT * FROM ${FACT} WHERE payer_entity = ${id} OR payer_fund = ${id} OR payer_account = ${id} OR payee_entity = ${id} OR payee_fund = ${id} OR payee_account = ${id}`,
-    )
+  const rows = factsNamingParty(state, id)
     .filter((row) => {
       const payer = [row.payer_entity, row.payer_fund, row.payer_account].includes(id);
       const payee = [row.payee_entity, row.payee_fund, row.payee_account].includes(id);
