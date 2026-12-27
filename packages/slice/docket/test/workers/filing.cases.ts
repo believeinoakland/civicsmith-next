@@ -4,7 +4,7 @@ import { DAY } from "@civicsmith/clock";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world-docket";
-import { OFFICE } from "@civicsmith/world-docket/cases";
+import { MINUTES, OFFICE, publish } from "@civicsmith/world-docket/cases";
 import { DOCKET_TEXT_MAX, type FilingStated, fileToDocket, judgeOutline, subjectsNamed } from "../../contract.ts";
 import { type World, world } from "./world.ts";
 
@@ -110,6 +110,10 @@ export const Cases = casesObject({
     assert.deepEqual(subjectsNamed(w.docket, w.edition), { ok: true, value: [OFFICE, "Dana Whitfield"] });
     const refused = subjectsNamed(w.docket, { ...w.edition, edition: 2 });
     assert.equal(!refused.ok && refused.code, "edition_unknown");
+    // An office is named by what the case states of its acts, though no finding is said to be against it.
+    const finding = await w.claimed("pier", "The lease was signed without a vote", MINUTES);
+    const determined = await publish(w, { project: TIPS, findings: [finding], determined: [OFFICE, OFFICE] });
+    assert.deepEqual(subjectsNamed(w.docket, determined), { ok: true, value: [OFFICE] });
 
     const holder = "Kim Lee";
     const reason = "She speaks for the tenants.";
