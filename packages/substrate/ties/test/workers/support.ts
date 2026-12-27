@@ -33,6 +33,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -209,6 +210,22 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over project A. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
+  /** The assistant in a run that Bo started over the record alone, which sees no work of project A. */
+  onRecord: {
+    caller: actor("ai-2"),
+    class: "assistant",
+    actsFor: actor("bo"),
+    session: null,
+    run: { id: "RUN-2" as RunId, context: { kind: "record" } },
+  },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
@@ -221,7 +238,10 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 const EVERY: Sight = { projects: "all", skeleton: [], administers: true };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "operator" | "scheduler", CallContext>
+  Record<
+    "ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "onRecord" | "operator" | "scheduler",
+    CallContext
+  >
 >;
 
 /** The capturing package's documents: bundles of one type, team-wide in the corpus scope, which ties' own hold, in the
@@ -506,6 +526,8 @@ export async function world(
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
+    onRecord: value(await admitCaller(ops, "onRecord")),
     operator: value(await admitCaller(ops, "operator")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };

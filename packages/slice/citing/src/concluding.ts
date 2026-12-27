@@ -4,18 +4,26 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PackageName, Transaction } from "@civicsmith/kernel-store";
 import { type Falsifier, readFalsifier } from "@civicsmith/slice-basis";
 import { stampLens } from "@civicsmith/slice-bias";
-import { type ConclusionMade, type HeldQuestion, type LegKey, textJudged } from "@civicsmith/slice-question-keeping";
+import {
+  type ConclusionMade,
+  type HeldQuestion,
+  heldQuestion,
+  type LegKey,
+  textJudged,
+} from "@civicsmith/slice-question-keeping";
 import { conclusionRead, type LegJudged } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { acceptingRefused, judgeCarried, owedFrom, placeCarried } from "./accounts.ts";
+import { wordsJudged } from "./accusing.ts";
 import type { ArgsOf } from "./declare.ts";
-import { answerJudged } from "./offices.ts";
-import { course, type State } from "./state.ts";
+import { course, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
-import { versionNamed } from "./versions.ts";
+import { readAs, versionNamed } from "./versions.ts";
 
-/** What is given to conclude. */
-export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen">;
+/** What is given to conclude; and every other text that is said with it, which whoever concludes keeps elsewhere. */
+export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen" | "againstOffice"> & {
+  readonly beside: readonly string[];
+};
 
 /** What `writeHeld` refuses of a conclusion that its member is told by the same code. */
 export const CONCLUDING_PASSES = {
@@ -48,12 +56,12 @@ function falsifierJudged(ctx: CallContext, given: unknown, at: Instant) {
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:bs97ph — A conclusion requires a claim and at least one leg
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 function planned(
   state: State,
   ctx: CallContext,
   before: HeldQuestion,
-  { version: name, falsifier, againstOffice }: Concluding,
+  { version: name, falsifier, beside }: Concluding,
   owner: PackageName | null,
 ) {
   if (before.concludedBy !== owner) return refuse("concluded_elsewhere");
@@ -72,11 +80,20 @@ function planned(
   if (unmarked !== null) return unmarked;
   const accounted = falsifierJudged(ctx, falsifier, state.instant());
   if (!accounted.ok) return accounted;
-  const answered = answerJudged(state, ctx, version.legs, againstOffice);
-  if (!answered.ok) return answered;
+  const stated = "stated" in accounted.value ? accounted.value.stated : null;
+  const worded = wordsJudged(state, ctx, version, { falsifier: stated, beside });
+  if (!worded.ok) return worded;
   const legs = version.state === "accepted" ? [] : version.legs;
-  return accept({ version, claim, falsifier: accounted.value, office: answered.value.answer, legs });
+  return accept({ version, claim, falsifier: accounted.value, legs });
 }
+
+export const judgeConclusionWords: typeof C.judgeConclusionWords = (citing, ctx, id, name, said) => {
+  const state = State.of(citing);
+  const question = heldQuestion(state.given.held, ctx, id);
+  if (!question.ok) return question;
+  const found = versionNamed(state, ctx, question.value, name);
+  return found === null ? refuse("version_unknown") : wordsJudged(state, ctx, readAs(question.value, found), said);
+};
 
 /** Judges a conclusion before the transaction, and with it the legs that are cited anew by it. */
 export async function concludingJudged(
@@ -104,7 +121,7 @@ export function concludingWrites(
 ) {
   const plan = planned(state, ctx, before, asked, owner);
   if (!plan.ok) return plan;
-  const { version, claim, falsifier, office, legs } = plan.value;
+  const { version, claim, falsifier, legs } = plan.value;
   const placed = placeCarried(state, tx, ctx, before, legs, judged, asked.limited ?? false);
   if (!placed.ok) return placed;
   const conclusion: ConclusionMade = {
@@ -114,7 +131,6 @@ export function concludingWrites(
     falsifier,
     // A mark with no text under it would say that a machine drafted nothing.
     drafted: "stated" in falsifier ? asked.drafted : null,
-    againstOffice: office,
     applied: [],
     lens: stampLens(state.given.bias, ctx, null),
     by: ctx.caller,
@@ -132,7 +148,8 @@ export function concludingWrites(
 }
 
 export async function concludeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.concludeQuestion>) {
-  const { question, seen, ...asked } = args;
+  const { question, seen, againstOffice: _, ...said } = args;
+  const asked = { ...said, beside: [] };
   const wrote = await course(
     state,
     ctx,

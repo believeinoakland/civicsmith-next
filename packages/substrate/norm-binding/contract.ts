@@ -688,7 +688,9 @@ export type ProposalText = "why";
  *  a passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
  *  the proposal's own. An event that a proposal names, its detail's included, and the caller may not see is refused
  *  `event_unknown`. A `why`, or a relation's reason, that a member gives and that begins with a web address is
- *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. */
+ *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. Whatever the assistant
+ *  proposes in a run over a project is made for that project, and in any other for none. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<

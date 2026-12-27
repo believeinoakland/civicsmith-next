@@ -581,7 +581,8 @@ export type TheoriesAsk = { readonly project: string | null; readonly about: rea
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const THEORIES_WORK: WorkKind<TheoriesAsk, TheoryProposal> = THEORIES_WORKImpl;
 /** Takes matters, and asks for theories about them: the request goes to the member, who may do it or hand it to the
- *  assistant by starting a run. Rung: reversible. */
+ *  assistant by starting a run. It concerns the project it is for, by which that run can read what it is about; for
+ *  none, the one matter, or nothing where there are several. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForTheories: Op<
   TheoriesAsk,
@@ -590,7 +591,9 @@ export const askForTheories: Op<
   "authored"
 > = askForTheoriesImpl;
 /** Takes a theory and holds it apart, labeled the machine's where the assistant sent it. It enters a packet only as a
- *  member puts it there (`TheoryAsked`). Admitted to a member's session and to the assistant. */
+ *  member puts it there (`TheoryAsked`). The assistant's is for the project its run is over, or for none, whatever it
+ *  says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const proposeTheory: Op<
