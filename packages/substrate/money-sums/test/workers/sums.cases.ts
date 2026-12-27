@@ -470,6 +470,7 @@ export const Cases = casesObject({
         chosen: NATURAL,
         counted: [committed],
         leftOut: [],
+        shareRemoved: [],
         undetermined: "sum_mixed_period",
         waitsOn: [],
         suggested: whole,

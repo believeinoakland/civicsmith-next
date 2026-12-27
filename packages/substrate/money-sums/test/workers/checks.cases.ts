@@ -45,6 +45,7 @@ const told = (check: string, counted: readonly string[], more: object) => ({
   chosen: NOTHING,
   counted,
   leftOut: [],
+  shareRemoved: [],
   ...more,
 });
 const undetermined = (check: string, why: string, counted: readonly string[] = []) =>

@@ -4,9 +4,11 @@
 
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
@@ -24,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
+import { passagesRemoved, whyRemoved } from "./removed.ts";
 import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
@@ -43,6 +46,13 @@ export const fieldsOf = (held: Held): ObligationFields => {
   return last.fields;
 };
 
+/** What went with the texts it was adopted from, of what its current version rests on. */
+export function goneNow({ versions, gone }: Held): ReturnType<Gone> {
+  const last = versions.at(-1);
+  if (last === undefined) throw new TypeError("obligations: an obligation holds no version");
+  return gone(last.at);
+}
+
 /** An obligation's row, or `null` where none is held under the id. */
 export function obligationRow(state: ObligationsState, id: unknown): Row | null {
   const at = idText(id);
@@ -51,64 +61,101 @@ export function obligationRow(state: ObligationsState, id: unknown): Row | null 
   return row ?? null;
 }
 
-/** What an obligation rests on that went with a text it was adopted from, by the id or the key it is named by: the
- *  document of a law, a policy, a standard or a contract's clause that the record holds no more, the clause, and each
- *  money fact read there; each with that document and whom it was limited to. */
-export type Gone = ReadonlyMap<string, { readonly document: Id<string>; readonly limitedTo: LimitedTo }>;
+/** A text an obligation was adopted from, of which what was read is gone: its document, and whom that was limited to as
+ *  it was deleted, `null` for one that is held still, whose file gave way. */
+type TextGone = { readonly document: Id<string>; readonly limitedTo: LimitedTo | null };
+
+/** What was read by an instant, of what an obligation rests on, that went with a text it was adopted from, by the id or
+ *  the key it is named by: the document of a law, a policy, a standard or a contract's clause that the record holds no
+ *  more, or whose file gave way since; the clause; and each money fact read there. */
+export type Gone = (at: Instant) => ReadonlyMap<string, TextGone>;
 
 /** What went with the texts an obligation was adopted from. What a member adopted from one stays, in the words it has; of
- *  the passages cited there, only the document is told. Whom a purged one was limited to can't be told, so it then hides
- *  what cites it from whoever doesn't see every project, unless its expunging was marked before the purge. */
+ *  the passages cited there, only the document is told. What was read of a text in the copy that took a file's place
+ *  stays, so each version, and each recorded change, is asked by when it was made. Whom a purged one was limited to
+ *  can't be told, so it then hides what cites it from whoever doesn't see every project, unless its expunging was marked
+ *  before the purge. */
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function textsGone({ record, time }: ObligationsState, { behind }: Pick<Row, string>): Gone {
-  const gone = new Map<string, { readonly document: Id<string>; readonly limitedTo: LimitedTo }>();
   const rests = json<readonly Behind[]>(behind ?? "[]");
+  const texts = new Map<string, TextGone>();
   for (const { by, document: id, limitedTo: kept } of rests) {
     const document = id as Id<string>;
-    if (by === "text" && !gone.has(document) && !bundleHeld(record, document))
-      gone.set(document, {
-        document,
-        limitedTo: kept ?? (purgedBundle(record, document) ? [[]] : limitedTo(time, document)),
-      });
+    if (by !== "text" || texts.has(document)) continue;
+    const isHeld = bundleHeld(record, document);
+    const limited = () => kept ?? (purgedBundle(record, document) ? [[]] : limitedTo(time, document));
+    texts.set(document, { document, limitedTo: isHeld ? null : limited() });
   }
-  for (const { document, named } of rests) {
-    const text = gone.get(document);
-    if (named !== undefined && text !== undefined) gone.set(named, text);
-  }
-  return gone;
+  const read = new Map<Instant, ReadonlyMap<string, TextGone>>();
+  return (at) => {
+    const known = read.get(at);
+    if (known !== undefined) return known;
+    const gone = new Map(
+      [...texts].filter(([, text]) => text.limitedTo !== null || readBefore(record, text.document, at)),
+    );
+    for (const { document, named } of rests) {
+      const text = gone.get(document);
+      if (named !== undefined && text !== undefined) gone.set(named, text);
+    }
+    read.set(at, gone);
+    return gone;
+  };
 }
 
-/** Whether the call could see, or sees, a text that is held no more. */
+/** Whether what is named went with a text that the call sees, or could see while it was held. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function goneSeen(state: ObligationsState, ctx: CallContext, gone: Gone, id: string): boolean {
+export function goneSeen(state: ObligationsState, ctx: CallContext, gone: ReturnType<Gone>, id: string): boolean {
   const text = gone.get(id);
-  return text !== undefined && seenOrGone(state.time, ctx, text.document, text.limitedTo);
+  if (text === undefined) return false;
+  const { document, limitedTo } = text;
+  return limitedTo === null ? state.sees(ctx, document) : seenOrGone(state.time, ctx, document, limitedTo);
 }
 
-/** Every version of an obligation, oldest first, a passage in a text that is held no more naming its document whole. */
-function versionsOf(state: ObligationsState, id: string, gone: Gone): readonly ObligationVersion[] {
-  return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => ({
-    version: Number(row.version),
-    fields: placeless(json<ObligationFields>(row.fields), gone),
-    passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined).filter(
-      ({ passage }) => !gone.has(passage.document),
-    ),
-    reason: textOrNull(row.reason),
-    by: text(row.author) as Actor,
-    at: text(row.made_at) as Instant,
-  }));
+/** Every version of an obligation, oldest first, a passage that went with a text it was adopted from naming its document
+ *  whole, and none whose place was untold and that stands no more. */
+function versionsOf(state: ObligationsState, id: string, texts: Gone): readonly ObligationVersion[] {
+  return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => {
+    const at = text(row.made_at) as Instant;
+    const gone = texts(at);
+    return {
+      version: Number(row.version),
+      fields: placeless(json<ObligationFields>(row.fields), gone),
+      passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined).filter(
+        ({ passage }) => !gone.has(passage.document) && state.stands(passage, at),
+      ),
+      reason: textOrNull(row.reason),
+      by: text(row.author) as Actor,
+      at,
+    };
+  });
 }
+
+/** What of a version says what it rests on: its fields, and when it was made. */
+type Made = Pick<ObligationVersion, "fields" | "at">;
+
+/** The documents of the passages a version cites that say no more what was read there, but for a text it was adopted
+ *  from; none of a version whose fields are gone. */
+export const fallen = (state: ObligationsState, { fields, at }: Made, gone: ReturnType<Gone>): readonly string[] =>
+  areGone(fields)
+    ? []
+    : namedIn(fields).passages.flatMap((one) =>
+        gone.has(one.document) || state.stands(one, at) ? [] : [one.document],
+      );
 
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
  *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
  *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
  *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
- *  proceeding aside, `seenBy` names. What went with a text it was adopted from (`gone`) hides it only from
- *  who couldn't see that text. */
+ *  proceeding aside, `seenBy` names. What went with a text it was adopted from (`texts`) hides it only from
+ *  who couldn't see that text; a passage of any other document that stands no more hides it from everybody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: ObligationFields, gone: Gone): boolean {
+function restsOnSeen(state: ObligationsState, ctx: CallContext, version: Made, texts: Gone): boolean {
+  const { fields } = version;
   const s = fields.source;
+  const gone = texts(version.at);
+  if (fallen(state, version, gone).length > 0) return false;
   const isGone = (id: string) => goneSeen(state, ctx, gone, id);
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok && !isGone(clauseKey(s.clause))) return false;
@@ -131,7 +178,7 @@ export function seenBy(
   state: ObligationsState,
   ctx: () => CallContext,
   fields: ObligationFields,
-  gone: Gone,
+  gone: ReturnType<Gone>,
 ): { readonly held: readonly (Id<string> | null)[]; readonly facts: readonly Id<string>[] } {
   const { source, matter, performance } = fields;
   const { normsBeside, passages } = namedIn(fields);
@@ -148,12 +195,14 @@ export function seenBy(
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
 export const areGone = (fields: object): boolean => !("modality" in fields);
 
-/** Whether each document still stands in the record that a proposal's clause, or the norm still proposed that is its
- *  source, says what it does in. */
+/** Whether each document is held still, in the file it was read in, that a proposal's clause, or the norm still proposed
+ *  that is its source, says what it does in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const isSaidStill = ({ record }: ObligationsState, { behind }: Pick<Row, string>): boolean =>
+export const isSaidStill = (state: ObligationsState, { behind, made_at }: Pick<Row, string>): boolean =>
   json<readonly Behind[]>(behind ?? "[]").every(
-    ({ by, document }) => by !== "source" || bundleHeld(record, document as Id<string>),
+    ({ by, document }) =>
+      by !== "source" ||
+      (bundleHeld(state.record, document as Id<string>) && state.standsIn(document, text(made_at) as Instant)),
   );
 
 /** The obligation held under the id, where the call may see every version of it; `null` otherwise. */
@@ -162,7 +211,7 @@ export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown)
   if (row === null) return null;
   const gone = textsGone(state, row);
   const versions = versionsOf(state, text(row.id), gone);
-  const seen = versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields, gone));
+  const seen = versions.every((one) => !areGone(one.fields) && restsOnSeen(state, ctx, one, gone));
   return seen ? { row, versions, gone } : null;
 }
 
@@ -270,12 +319,32 @@ export function usesSeen(
 export const useCount = (state: ObligationsState, ctx: CallContext, power: string): number =>
   [...usesSeen(state, ctx, power).values()].filter(({ act }) => act.linked).length;
 
+/** The passages a proposal cites, and the one it was read from. */
+export const passagesOf = ({ fields, from }: ObligationsProposal): readonly CitedPassage[] => [
+  ...namedIn(fields as ObligationFields).passages,
+  from,
+];
+
+/** The passage that the proposal an obligation was adopted from was read from, while all the proposal cites, and the text
+ *  of its source, still say what was read there; `null` once one doesn't, or where it was adopted from none. */
+export function proposedFrom(state: ObligationsState, { proposal }: Pick<Row, string>): CitedPassage | null {
+  const [held] = state.rows(sql`SELECT proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)}`);
+  if (held === undefined) return null;
+  const proposed = json<ObligationsProposal>(held.proposal);
+  const at = text(held.made_at) as Instant;
+  const stands =
+    "fields" in proposed &&
+    passagesOf(proposed).every((one) => state.stands(one, at)) &&
+    json<readonly Behind[]>(held.behind ?? "[]").every(({ document }) => state.standsIn(document, at));
+  return stands ? proposed.from : null;
+}
+
 /** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
- *  where the call may see that passage's document. */
+ *  where the call may see that passage's document, and it still says what was read there. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
-  const [held] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${textOrNull(row.proposal)}`);
-  return held !== undefined && state.sees(ctx, json<ObligationsProposal>(held.proposal).from.document);
+  const from = proposedFrom(state, row);
+  return from !== null && state.sees(ctx, from.document);
 }
 
 /** A version as the call reads it: the project named as focus only to who may see it, and a passage whose place was untold
@@ -306,12 +375,14 @@ export function obligationView(
           by: text(row.proposed_by) as Actor,
           machine: Number(row.proposed_machine) === 1,
           why: whySeen(state, ctx, row) ? textOrNull(row.proposed_why) : null,
+          whyRemoved: whyRemoved(state, ctx, row),
         };
   return {
     id: text(row.id) as ObligationId,
     version: Number(row.version),
     fields: focusSeen(ctx, fields),
     versions: held.versions.map((one) => versionSeen(state, ctx, one)),
+    passagesRemoved: passagesRemoved(state, ctx, held),
     adoption: { by: text(row.adopted_by) as Actor, at: text(row.adopted_at) as Instant, clause: text(row.clause) },
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),

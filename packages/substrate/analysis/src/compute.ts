@@ -36,6 +36,7 @@ import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-n
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
+  Calculation,
   CalculationKind,
   FiguresChosen,
   GradeFacts,
@@ -575,6 +576,21 @@ function targetReading(
   const why =
     answer !== null && answer.ok && answer.value.answer === "undetermined" ? answer.value.why : "date_undetermined";
   return read({ binds: "undetermined", comparison, why });
+}
+
+/** What the call is told went of what makes a target bind the body it was read for, as that is answered now: a reading is
+ *  kept as it was made, alike for every reader. Nothing where there is no target. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function targetRemoved(
+  state: AnalysisState,
+  ctx: CallContext,
+  target: TargetReading | null,
+  period: AsJson<DateTime>,
+): Pick<Calculation, "targetRemoved"> {
+  const day = target === null ? null : lastDay(period);
+  if (target === null || day === null) return {};
+  const answer = binds(state.bindings, ctx, { norm: target.norm, body: target.body, date: day });
+  return { targetRemoved: answer.ok ? answer.value.removed : [] };
 }
 
 // ---- the passages ----

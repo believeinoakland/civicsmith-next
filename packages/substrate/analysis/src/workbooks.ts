@@ -575,7 +575,7 @@ export async function addWorkbookRun(
   // While the file was read, the caller may have left the project, or lost the file.
   if (!focusAllowed(state, ctx, focus)) return refuse("focus_refused");
   const { document } = captured.value;
-  if (!state.sees(ctx, document)) return refuse("capture_unknown");
+  if (!state.sees(ctx, document) || !state.isFile(document, capture)) return refuse("capture_unknown");
   const waiting = heldOutOfUse(state, ctx, [document]);
   if (waiting !== null) return waiting;
   // The findings go by the file's own cells, so that nothing left out of one changes them.
@@ -586,7 +586,7 @@ export async function addWorkbookRun(
   const { kept, sheetOf } = withoutContacts(state, read, envelope, texts);
   const lint = found.map((one) => ({ ...one, sheet: sheetOf(one.sheet) }));
   const grade = gradeOf(state, ctx, kept, [], ctx.caller);
-  const now = state.now();
+  const now = state.nowOf([document]);
   const results = {
     value: { undetermined: { undetermined: true, why: "input_undetermined" } },
     denominator: null,
@@ -723,7 +723,7 @@ export async function bindRun(
   if (cited !== null && !cited.ok) return cited;
   // While the file or the passage was asked for, the caller may have lost sight of what the workbook rests on.
   if (workbookRow(state, ctx, calculation) === null) return refuse("workbook_unknown");
-  const at = state.now();
+  const at = state.nowOf("table" in source ? [] : [(source.cites as CitedPassage).document]);
   // The source is indexed as the calculation's input, so the workbook is found by it and marked stale when it changes.
   const ref = notedBy(state, "table" in source ? source.table : (source.cites as CitedPassage).document);
   // The bindings that stand are read in the act's own transaction, since another may have been made while the passage

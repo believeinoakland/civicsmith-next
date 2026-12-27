@@ -531,20 +531,6 @@ export function governingMatch(
   return null;
 }
 
-/** A transition row as answered. */
-export function transitionOf(row: Record<string, unknown>): Transition {
-  return {
-    obligation: text(row.obligation) as ObligationId,
-    occurrence: text(row.occurrence) as OccurrenceKey,
-    state: text(row.state) as OccurrenceState,
-    asOf: text(row.as_of) as Instant,
-    at: text(row.recorded_at) as Instant,
-    cause: text(row.cause) as Transition["cause"],
-    derivation: json<Derivation>(row.derivation),
-    by: text(row.author) as Transition["by"],
-  };
-}
-
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function transitionsFor(
@@ -558,8 +544,7 @@ export function transitionsFor(
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order`,
     )
-    .filter(seen)
-    .map(transitionOf);
+    .flatMap((row) => seen(row) ?? []);
 }
 
 /** The measured evidence registered sources answer for an occurrence, with the names of those read and those that

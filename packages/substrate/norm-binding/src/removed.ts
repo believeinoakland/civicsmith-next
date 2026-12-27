@@ -1,0 +1,78 @@
+// What this package tells of an adoption or an imposition that it read in a letter whose file gave way since: that one
+// went from what binds a body, or from whom a norm binds, and the day. `kernel/passages` judges who is told and says it.
+// Each row keeps its document, what else it names and its instant once its passage is taken out, so the rows themselves
+// are handed over. One that was withdrawn is missed by nobody.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { NormId } from "@civicsmith/substrate-norms";
+import { namedBy, rowSeen } from "./facts.ts";
+import type { FactKind } from "./feed.ts";
+import { text } from "./shapes.ts";
+import type { BindingState } from "./state.ts";
+import { EXPUNGED, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+
+/** The kinds of fact that are read in a document. */
+type CitingKind = Exclude<FactKind, "benchmark">;
+
+const keeps = (state: BindingState): KeepsNotes => ({
+  store: state.given.store,
+  record: state.given.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
+});
+
+/** The rows of the kind about a norm, for the body or for any, but those withdrawn. */
+const held = (state: BindingState, kind: CitingKind, norm: string, body: string | null): readonly Row[] =>
+  state.rows(
+    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND (${body} IS NULL OR t.body = ${body}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+  );
+
+/** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
+function readThen(kind: CitingKind, row: Row): ReadThen {
+  const { passages, norms, events, at } = namedBy(kind, row);
+  const readIn = passages.map(({ document }) => document as Id<string>);
+  return { readIn, seenBy: [...norms, ...events].map((id) => id as Id<string>), at };
+}
+
+/** What the call is told went from the adoptions of a norm, or from its impositions. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const listRemoved = (
+  state: BindingState,
+  ctx: CallContext,
+  kind: CitingKind,
+  norm: NormId,
+): readonly RemovedNote[] =>
+  removedNotes(
+    keeps(state),
+    ctx,
+    { of: norm, field: kind },
+    { holds: "several", rests: held(state, kind, norm, null).map((row) => readThen(kind, row)), about: "other" },
+  );
+
+/** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of
+ *  each, what was recorded for the body after the last that the call still sees, since what went before that one was
+ *  answered by it already. What the question leaves out counts for nothing here either. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function bindingRemoved(
+  state: BindingState,
+  ctx: CallContext,
+  asked: NormId,
+  leading: readonly NormId[],
+  body: EntityId,
+  without: ReadonlySet<string>,
+): readonly RemovedNote[] {
+  const rests = leading.flatMap((norm) => {
+    const facts = (["adoption", "imposition"] as const).flatMap((kind) =>
+      held(state, kind, norm, body)
+        .map((row) => ({ row, read: readThen(kind, row), isSeen: rowSeen(state, ctx, kind, row) }))
+        .filter(({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one))),
+    );
+    const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
+    return facts.map(({ read }) => read).filter(({ at }) => Date.parse(at) > last);
+  });
+  return removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" });
+}
