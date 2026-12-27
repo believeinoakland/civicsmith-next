@@ -21,6 +21,13 @@ import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
+import {
+  ruleListFor as ruleListForImpl,
+  ruleList as ruleListImpl,
+  ruleListKnown as ruleListKnownImpl,
+  ruleListsOf as ruleListsOfImpl,
+  sameRuleText as sameRuleTextImpl,
+} from "./src/rule-lists.ts";
 import { numberSigns as numberSignsImpl } from "./src/signs.ts";
 import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
@@ -617,10 +624,18 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`);
  *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`); and what names a number
  *  of another kind right before it, as a case's, an account's or a permit's (`reference_words`), "case no." or "permit
- *  number". */
+ *  number".
+ *
+ *  One more, `UNMEASURED` too, says of somebody that they violated, broke or failed to follow a rule (`accusing_words`):
+ *  exact words and phrases, each in all its forms. A reader matches it without regard to letter case, with no letter
+ *  or digit right before or after it, and only outside quotation marks, which is for the reader to see
+ *  (`accusingWords` of `found/rule-questions`, which is the one that others ask). A match says that the words are there,
+ *  whoever they are said of, a denial or a question among them; that nothing matches says of no text that it accuses
+ *  nobody. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
 export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
@@ -1111,7 +1126,8 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 //
 // Rule: where the data stands. One file for each list, `src/lists/<place>/<list>.ts`, holding its newest version alone;
 // `src/lists/held.ts` names the files; and `src/lists/past.ts` has one line for each earlier version ever shipped, its id,
-// version and digest, with what the version after it says it corrects, and never less than it had. `contract.ts` holds none of it.
+// version and digest, with what the version after it says it corrects, and never less than it had. `contract.ts` holds none
+// of it.
 //
 // | A version of a list is | When | Moved on by |
 // |---|---|---|
@@ -1123,8 +1139,8 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 // list of another id, or none, and the old list stays current for acts of the old text's days.
 
 /** A list as it is held: its id and version; the citation of its rule and its title; `holds`, the whole list as
- *  `readList` of `found/rule-questions` takes it, its basis among it; and `sha256`, the digest of its canonical JSON, by
- *  which a case file's copy of it is known to be the one shipped. */
+ *  `readList` of `found/rule-questions` takes it, its basis among it; and `sha256`, the digest of its canonical JSON (keys
+ *  in code-unit order at every depth, no whitespace), by which a case file's copy of it is known to be the one shipped. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
@@ -1140,7 +1156,7 @@ export type RuleListHeld = {
 /** Takes two texts of a law, and returns whether they are the same words: compared letter for letter and by letter case,
  *  but for spacing, line breaks and the hyphens that break a word at one, and how a quotation mark, an apostrophe or a
  *  dash is drawn, which a copy's making changes. A word, a digit or a stop more or less is another text. */
-export declare const sameRuleText: (a: string, b: string) => boolean;
+export const sameRuleText: (a: string, b: string) => boolean = sameRuleTextImpl;
 
 /** What is found for a rule: its `list`; `other_wording`, that the view has a list for that citation and that it is tied
  *  to other words, so that the text held was amended, is an older one, or was misread, with those lists' ids; or `none`.
@@ -1152,35 +1168,31 @@ export type RuleListFound =
   | { readonly found: "none" };
 /** Takes a view, the words of a rule or of the portion of it at issue as a team holds them, whole, and its citation or
  *  `null`; and returns the list of that rule. It is found by the words alone, against the list's text and each other
- *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`; but
- *  where the words are those of several lists, as when two cities passed one text, it finds that of the citation, and
- *  `none` where that names no one of them. Words that hold more or less than the rule's text or a printing find none.
+ *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`. But two
+ *  places may pass one text, with other exceptions and other calendars, and a view may have the list of one alone: so a
+ *  citation given that lacks a number of the list's own, in its order, finds `none`, however the code's name is written;
+ *  and of several lists with the same words it is the one cited, or `none` where that is no single one. With no citation
+ *  the words alone are gone by. Words that hold more or less than the rule's text or a printing find none.
  *  Never throws. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
-export declare const ruleListFor: (
+export const ruleListFor: (
   view: View,
   rule: { readonly words: string; readonly citation: string | null },
-) => RuleListFound;
+) => RuleListFound = ruleListForImpl;
 
 /** Takes a list's id, and returns its newest version, as the caller's own copy, or `null` for one not held. */
-export declare const ruleList: (list: string) => RuleListHeld | null;
+export const ruleList: (list: string) => RuleListHeld | null = ruleListImpl;
 
 /** Every list a view has, by id: for a page that shows for which rules Civicsmith can state what the evidence shows. */
-export declare const ruleListsOf: (
-  view: View,
-) => readonly Pick<RuleListHeld, "list" | "version" | "citation" | "title">[];
+export const ruleListsOf: (view: View) => readonly Pick<RuleListHeld, "list" | "version" | "citation" | "title">[] =
+  ruleListsOfImpl;
 
 /** Takes the id, version and digest of a list as somebody else's file states it, and returns whether it is one that was
  *  shipped: `current`; `corrected`, with the newest version and, for each version after the one named, the oldest first,
- *  what it says it corrects; or `not_known`: never shipped,
- *  shipped after this copy or checker was made, or changed by somebody. A file whose list is not known states nothing
- *  that a reader should take for Civicsmith's. */
+ *  what it says it corrects; or `not_known`: never shipped, shipped after this copy or checker was made, or changed by
+ *  somebody. A file whose list is not known states nothing that a reader should take for Civicsmith's. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
-export declare const ruleListKnown: (named: {
-  readonly list: string;
-  readonly version: number;
-  readonly sha256: string;
-}) =>
+export const ruleListKnown: (named: { readonly list: string; readonly version: number; readonly sha256: string }) =>
   | { readonly is: "current" }
   | {
       readonly is: "corrected";
@@ -1191,4 +1203,4 @@ export declare const ruleListKnown: (named: {
         readonly changed: readonly string[];
       }[];
     }
-  | { readonly is: "not_known" };
+  | { readonly is: "not_known" } = ruleListKnownImpl;

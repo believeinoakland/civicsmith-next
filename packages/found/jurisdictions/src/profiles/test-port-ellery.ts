@@ -1782,4 +1782,8 @@ export const portEllery: Profile = {
       { word: "harbour", is: "plain", basis: "TEST" },
     ],
   },
+  rule_lists: [
+    { list: "port-ellery-contracts-over-50000", basis: "TEST" },
+    { list: "port-ellery-answers-to-complaints", basis: "TEST" },
+  ],
 };

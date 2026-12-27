@@ -1,0 +1,96 @@
+// The words of English that say of somebody that they violated, broke or failed to follow a rule (`accusing_words`). A
+// member's own text that holds one outside a quotation is refused as it leaves the team, so what stands here is what a
+// member must reword: an exact word or phrase in each of its forms, and no guess at what a sentence means.
+//
+// A word that a rule alone can suffer ("violated", "noncompliant") stands by itself. One that has other uses ("broke",
+// "ignored", "followed") is found only with a rule's name beside it, at most four plain words between, none of which
+// joins another thought ("broke the news that the law …"). "Failed to" is found before any verb, since it says that the
+// thing was owed, where "did not" only says that it wasn't done.
+//
+// What this misses: whatever says it with none of these words ("the mayor ignored the council", "went behind the
+// board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by its name
+// alone ("ignored Section 12", "broke Measure A"), a rule named further off or across a comma, a misspelling, and words
+// of wrong that name no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: a denial, a
+// question or a condition in the same words ("did not violate", "how can this be done without violating the Act?"), a
+// private person's or a thing's failing ("the tenant failed to pay", "the pump failed to start"), and a report of what
+// somebody else said that isn't set in quotation marks. Each can be reworded, or quoted.
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+import type { LanguageWord } from "../../contract.ts";
+
+const R = String.raw;
+
+/** What a rule is called by. */
+const RULE = R`(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?)`;
+/** Up to four words between a verb and the rule it is done to: none that joins another thought or turns the verb into
+ *  another ("broke down", "broke off"), no stop, no comma, and no mark that a quotation begins or ends with. */
+const APART = R`(?:(?!(?:that|which|who|when|while|where|because|after|before|as|if|and|or|but|about|for|with|from|under|over|by|to|on|at|in|into|down|up|out|off|away|through|even|ground)\s)[^\s.,;:!?()\[\]"“”„«»]+\s+){0,4}`;
+/** An adverb or two, which leave a verb what it is. */
+const ADVERBS = R`(?:(?:[a-z]+ly|even|ever|once|yet|also|again|still|always|in\s+fact)\s+){0,2}`;
+/** A verb denied: "did not", "didn't", "never". */
+const DENIED = R`(?:(?:did|does|do|has|have|had|was|were|is|are|will|would|could|can)(?:n['’]t|\s+not|\s+never)|never|cannot|can['’]t|won['’]t)`;
+const WAS = R`(?:was|were|has\s+been|have\s+been|had\s+been|being|got)`;
+
+const word = (re: string): Omit<LanguageWord, "basis"> => ({ pattern: { re, flags: "i" } });
+
+/** The words, those of one meaning together. */
+export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
+  // "violated", "violates", "violator", "violative of".
+  word(R`violat(?:e|es|ed|ing|ors?|ive)`),
+  // "in violation of", "violations of the Act"; but not the notice or citation that is called so, nor what an inspector
+  // counts on somebody's property or in the street.
+  word(
+    R`(?<!\b(?:notices?|citations?|tickets?|fines?)\s+(?:of|for)\s+(?:an?\s+)?)(?<!\b(?:parking|traffic|speeding|moving|meter|housing|building|health|fire|zoning|noise)\s+(?:code\s+)?)violations?`,
+  ),
+  // "breached", "in breach of"; but not of data, nor of what holds water or a network.
+  word(
+    R`(?<!\b(?:data|security|cyber|cybersecurity|network|levee|dam|dike|seawall|hull)\s+)breach(?:es|ed|ing)?(?!\s+(?:of\s+)?(?:(?:the|an?|its|their)\s+)?(?:\w+\s+)?(?:data|network|servers?|systems?|databases?|levees?|dams?|dikes?|berms?|seawalls?|hulls?|walls?|fences?)\b)`,
+  ),
+  word(R`contraven(?:e|es|ed|ing|tions?)`),
+  word(R`infring(?:e|es|ed|ing)`),
+  // "broke the law", "breaking its own rules"; "the rule was broken"; "law-breaking".
+  word(R`br(?:eak|eaks|oke|oken|eaking)\s+${APART}${RULE}`),
+  word(R`${RULE}\s+(?:(?:that|which)\s+)?${WAS}\s+${ADVERBS}broken`),
+  word(R`(?:law|rule)[\s-]?break(?:ing|ers?)`),
+  // "failed to post", "failure to answer", "neglected to ask"; but not what a vote or a motion fails to get.
+  word(
+    R`(?:fail(?:s|ed|ing|ures?)?|neglect(?:s|ed|ing)?|omit(?:s|ted|ting)?)\s+to(?!\s+(?:pass|carry|win|get|gain|garner|receive|obtain|secure|attract|reach|achieve|advance)\b)(?=\s+[a-z])`,
+  ),
+  // "failed in its duty", "neglected their obligations", "dereliction of duty".
+  word(
+    R`(?:fail(?:s|ed|ing)?|neglect(?:s|ed|ing)?)\s+(?:in\s+)?(?:its|his|her|their|the)\s+(?:\w+\s+){0,2}(?:dut(?:y|ies)|obligations?)`,
+  ),
+  word(R`(?:derelict(?:ion)?\s+(?:of|in)|neglect\s+of)\s+(?:(?:its|his|her|their|the)\s+)?(?:\w+\s+)?dut(?:y|ies)`),
+  // "did not comply", "never complied", "is not in compliance", "noncompliant", "refused to comply".
+  word(R`${DENIED}\s+${ADVERBS}(?:comply|complied|complying|compliant|in\s+(?:\w+\s+)?compliance)`),
+  word(R`non-?\s?complian(?:ce|t)|non-?\s?complying|out\s+of\s+compliance`),
+  word(R`non-?\s?conform(?:ance|ity)`),
+  word(R`refus(?:e|es|ed|ing|als?)\s+to\s+(?:comply|obey|(?:follow|observe|honou?r|respect)\s+${APART}${RULE})`),
+  // "did not follow its own policy", "hasn't met the standard", "without following the procedure"; a board that did not
+  // meet, and staff who did not follow up, are none.
+  word(
+    R`(?:${DENIED}\s+${ADVERBS}(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed)|without\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
+  ),
+  word(
+    R`(?:${DENIED}\s+${ADVERBS}(?:abided?|adhered?|conform(?:ed)?|ke(?:ep|pt))\s+(?:by|to|with)|without\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
+  ),
+  // "the rule was not followed", "requirements that were never met".
+  word(
+    R`${RULE}\s+(?:(?:that|which)\s+)?(?:was|were|is|are|has|have|had)(?:n['’]t|\s+not|\s+never)\s+(?:been\s+)?${ADVERBS}(?:followed|obeyed|observed|respected|honou?red|heeded|met|kept|upheld|satisfied|fulfilled|complied\s+with|adhered\s+to)`,
+  ),
+  // "ignored the rule", "flouted the ordinance", "in defiance of a court order".
+  word(R`flout(?:s|ed|ing)?`),
+  word(
+    R`(?:ignor(?:e|es|ed|ing)|disregard(?:s|ed|ing)?(?:\s+(?:of|for))?|def(?:y|ies|ied|ying)|(?:in\s+)?defiance\s+of|disobey(?:s|ed|ing)?|evad(?:e|es|ed|ing)|circumvent(?:s|ed|ing)?|skirt(?:s|ed|ing)?|bypass(?:es|ed|ing)?)\s+${APART}${RULE}`,
+  ),
+  // "contrary to law", "against the law", "illegal", "unlawfully"; but not somebody's being against an ordinance, nor what
+  // is a thing's or a suit's name.
+  word(R`(?:contrary\s+to|(?:goes|go|acts|acted|acting)\s+against)\s+${APART}${RULE}`),
+  word(R`against\s+(?:the\s+law|(?:the\s+)?(?:rules|regulations))`),
+  word(
+    R`illegal(?:ly|ity)?(?!\s+(?:dump|fireworks|parking|parked|camping|drugs?|gambling|fishing|guns?|firearms?|weapons?|street\s+racing|sideshows?|substances?)\w*)`,
+  ),
+  word(R`unlawful(?:ly|ness)?(?!\s+(?:detainers?|assembl(?:y|ies))\b)`),
+  word(R`(?:is|are|was|were)(?:n['’]t|\s+not)\s+${ADVERBS}(?:legal|lawful)`),
+  word(R`unconstitutional(?:ly)?`),
+];

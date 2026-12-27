@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import {
+  languageWords,
+  ruleList,
+  ruleListFor,
+  ruleListKnown,
+  ruleListsOf,
+  sameRuleText,
+  type View,
+} from "../contract.ts";
+import { heldLists } from "../src/lists/held.ts";
+import { type PastList, pastLists } from "../src/lists/past.ts";
+import { knownAmong } from "../src/rule-lists.ts";
+import { combine, list as profiles, validate } from "./support.ts";
+
+const TEST_PLACE = "test-port-ellery";
+const CONTRACTS = "port-ellery-contracts-over-50000";
+const ANSWERS = "port-ellery-answers-to-complaints";
+const FIRST = profiles().find(({ test }) => !test).id;
+const minimal = (rest: object) => ({ id: "sample", name: "Sample", covers: ["Sample"], test: true, ...rest });
+const hasError = (r: any, code: string, path?: string) =>
+  r.errors.some((e: any) => e.code === code && (path === undefined || e.path === path));
+const view: View = combine([TEST_PLACE]).view;
+
+const inOrder = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(inOrder)
+    : value !== null && typeof value === "object"
+      ? Object.fromEntries(
+          Object.entries(value)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([key, one]) => [key, inOrder(one)]),
+        )
+      : value;
+const digest = (value: unknown): string =>
+  createHash("sha256")
+    .update(JSON.stringify(inOrder(value)))
+    .digest("hex");
+
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+test("a list's digest is that of its data, and each version before it has its line, the last with what the list corrects", () => {
+  for (const { holds, sha256 } of heldLists) {
+    assert.equal(sha256, digest(holds), `${holds.list}: a list once shipped is changed by a new version alone`);
+    const before = pastLists.filter(({ list }) => list === holds.list).sort((a, b) => a.version - b.version);
+    assert.deepEqual(
+      before.map(({ version }) => version),
+      Array.from({ length: holds.version - 1 }, (_, i) => i + 1),
+      holds.list,
+    );
+    const { why, changed } = (holds.corrects ?? {}) as { why?: string; changed?: string[] };
+    assert.deepEqual(before.at(-1)?.corrected, holds.corrects === null ? undefined : { why, changed }, holds.list);
+  }
+});
+
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+test("a rule's list is found by its words, whole, in its text or a printing; its citation alone finds none", () => {
+  const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string; printings: string[] } };
+  const found = (words: string, citation: string | null = null) => {
+    const one = ruleListFor(view, { words, citation });
+    return one.found === "list" ? one.held.list : one;
+  };
+  assert.equal(found(rule.text), CONTRACTS);
+  assert.equal(found(rule.printings[0] ?? ""), CONTRACTS);
+  assert.equal(
+    found(rule.text.replace("public sitting", "pub-\n  lic\nsitting"), "Port Ellery Bylaws, s. 21"),
+    CONTRACTS,
+  );
+  assert.deepEqual(found(rule.text, "Marlow County Code § 9-3"), { found: "none" });
+  const amended = rule.text.replace("£50,000", "£60,000");
+  assert.deepEqual(found(amended, "P.E.B.L. §21"), { found: "other_wording", lists: [CONTRACTS] });
+  assert.deepEqual(found(amended), { found: "none" });
+  assert.deepEqual(found(`${rule.text} And more.`), { found: "none" });
+  assert.deepEqual(found("", rule.citation), { found: "other_wording", lists: [CONTRACTS] });
+  assert.deepEqual(ruleListFor(combine([FIRST]).view, { words: rule.text, citation: null }), {
+    found: "none",
+  });
+  assert.deepEqual(ruleListFor(null as never, null as never), { found: "none" });
+});
+
+test("two texts are one but for spacing, a hyphen at a line's end and how a mark is drawn", () => {
+  for (const [a, b] of [
+    ["the town's “public” sitting — first", 'the  town’s\n"public" sitting – first'],
+    ["a by-law of the well-known town", "a by-\nlaw of the well-\r\nknown town"],
+    ["a vote", "a vo\u00ad\nte"],
+    ["§ 5(a) , and £50,000", "§5 (a), and £ 50,000"],
+    ["within 10–12 days", "within 10-\n12 days"],
+  ] as const) {
+    assert.ok(sameRuleText(a, b), a);
+    assert.ok(sameRuleText(b, a), b);
+  }
+  for (const [a, b] of [
+    ["a public sitting", "a Public sitting"],
+    ["a vote.", "a vote"],
+    ["now here", "nowhere"],
+    ["days 1 2", "days 12"],
+    ["section 5. 5 members", "section 5.5 members"],
+    ["re-sign", "resign"],
+    ["within 10-\n12 days", "within 1012 days"],
+    ["the members' vote", "the member's vote"],
+  ] as const) {
+    assert.ok(!sameRuleText(a, b), a);
+    assert.ok(!sameRuleText(b, a), b);
+  }
+});
+
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+test("a profile names the lists held, each once; a view has its profiles' together, each the caller's own copy", () => {
+  const named = (...rule_lists: unknown[]) => validate(minimal({ rule_lists }));
+  const one = { list: CONTRACTS, basis: "TEST" };
+  assert.deepEqual(named(one), { ok: true, errors: [] });
+  assert.ok(hasError(named(one, one), "value_invalid", "rule_lists[1].list"));
+  assert.ok(hasError(named({ ...one, list: "a-list-of-their-own" }), "value_invalid", "rule_lists[0].list"));
+  assert.ok(hasError(named({ list: CONTRACTS }), "basis_missing"));
+  assert.ok(hasError(named({ ...one, version: 1 }), "unknown_section", "rule_lists[0].version"));
+
+  const both = combine([minimal({ rule_lists: [one] }), TEST_PLACE]);
+  assert.deepEqual(
+    ruleListsOf(both.view).map(({ list }) => list),
+    [ANSWERS, CONTRACTS],
+  );
+  const mine = ruleList(CONTRACTS) as unknown as { holds: { questions: unknown[] } };
+  mine.holds.questions.length = 0;
+  assert.notDeepEqual(ruleList(CONTRACTS), mine);
+  assert.equal(ruleList("a-list-of-their-own"), null);
+});
+
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+test("a list named in a file is current, corrected by each version since, or not known", () => {
+  const held = ruleList(CONTRACTS);
+  assert.ok(held);
+  const { list, version, sha256 } = held;
+  assert.deepEqual(ruleListKnown({ list, version, sha256 }), { is: "current" });
+  for (const other of [{ sha256: "0".repeat(64) }, { version: version + 1 }, { list: "a-list-of-their-own" }])
+    assert.deepEqual(ruleListKnown({ list, version, sha256, ...other }), { is: "not_known" });
+
+  const line = (version: number): PastList => ({
+    list: "x",
+    version,
+    sha256: `d${version}`,
+    corrected: { why: `why ${version + 1}`, changed: [`q${version + 1}`] },
+  });
+  const known = knownAmong((id) => (id === "x" ? { version: 3, sha256: "d3" } : null), [line(2), line(1)]);
+  assert.deepEqual(known({ list: "x", version: 1, sha256: "d1" }), {
+    is: "corrected",
+    by: 3,
+    corrections: [
+      { version: 2, why: "why 2", changed: ["q2"] },
+      { version: 3, why: "why 3", changed: ["q3"] },
+    ],
+  });
+  assert.deepEqual(known({ list: "x", version: 1, sha256: "d2" }), { is: "not_known" });
+});
+
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+test("the accusing words of English: each form of them, and not the plain words of what was done", () => {
+  const words = languageWords(view);
+  assert.ok(words.ok);
+  const patterns = words.words.words.accusing_words.map(
+    ({ pattern: { re, flags } }) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${re})(?![\\p{L}\\p{N}])`, `${flags}u`),
+  );
+  const accuses = (text: string) => patterns.some((one) => one.test(text));
+  for (const text of [
+    "The council violated the charter.",
+    "This was in violation of § 12.",
+    "Repeated violations of the Act followed.",
+    "The city breached its own policy.",
+    "The clerk broke the city's own purchasing rules.",
+    "The law was broken twice.",
+    "A law-breaking contract.",
+    "The mayor failed to post the agenda.",
+    "Its failure to answer cost us months.",
+    "The board neglected to ask.",
+    "The clerk failed in her duty.",
+    "Staff did not comply with the order.",
+    "The office didn’t comply.",
+    "The department is not in compliance with the policy.",
+    "A noncompliant contract.",
+    "They refused to comply.",
+    "The council did not follow its own procurement policy.",
+    "The office hasn't met the standard.",
+    "The contract was signed without following the procedure.",
+    "The rule was not followed.",
+    "The requirements were never met.",
+    "The board ignored the rule.",
+    "The mayor flouted the ordinance.",
+    "It acted in defiance of a court order.",
+    "The award was contrary to law.",
+    "That was illegal.",
+    "The lease was unlawfully signed.",
+    "The meeting wasn't lawful.",
+    "The staff report ignored state law.",
+    "The department infringed the Act.",
+    "The council did not adhere to its own standards.",
+    "The board contravened the bylaw.",
+    "The director breached her duty.",
+    "The city broke one of its rules.",
+    "The policy has not been followed.",
+    "It never obeyed the injunction.",
+    "That is against the law.",
+    "dereliction of duty",
+    "The lease shows non-conformance with the code.",
+    "An unconstitutional order.",
+  ])
+    assert.ok(accuses(text), text);
+  for (const text of [
+    "The council did not vote on the contract before 3 March.",
+    "The clerk posted the agenda 56 hours before the meeting.",
+    "The motion failed to pass.",
+    "The motion failed to receive a second.",
+    "The committee did not meet in August.",
+    "Staff did not follow up.",
+    "The council did not follow the staff's recommendation.",
+    "The clerk broke the tie.",
+    "The company broke down the costs in order of size.",
+    "The mayor broke the news that the law had changed.",
+    "A data breach exposed 4,000 records.",
+    "The storm breached the levee.",
+    "The city issued 412 parking violations.",
+    "The inspector counted housing code violations.",
+    "The notice of violation is dated 3 May.",
+    "Crews cleared illegal dumping.",
+    "The landlord filed an unlawful detainer.",
+    "Residents were against the ordinance.",
+    "The council followed the rule.",
+    "The city complied with the order.",
+    "The office sent no answer.",
+    "The board voted against the ordinance.",
+    "The reply came after 212 days.",
+    "The law requires a vote.",
+    "The council met the requirement.",
+    "The board broke for lunch and the rules committee met.",
+    "Unmet needs grew.",
+    "The lease ends in May.",
+    "The rules changed.",
+    "The contract was not approved.",
+  ])
+    assert.ok(!accuses(text), text);
+});

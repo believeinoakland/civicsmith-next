@@ -521,7 +521,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
     else conflict("time_zone", given);
   }
 
-  for (const sec of ["search_terms", "legal_organisations", "phrasings"])
+  for (const sec of ["search_terms", "legal_organisations", "phrasings", "rule_lists"])
     if (has(sec)) {
       const v: Raw[] = [];
       for (const p of profiles) union(v, p[sec], p.id);
