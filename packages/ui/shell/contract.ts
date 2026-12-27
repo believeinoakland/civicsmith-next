@@ -41,6 +41,7 @@ import {
   days as daysImpl,
   hourGrid as hourGridImpl,
   machineWork as machineWorkImpl,
+  message as messageImpl,
   meter as meterImpl,
   nextSteps as nextStepsImpl,
   people as peopleImpl,
@@ -459,6 +460,9 @@ export const origin: (given: Origin) => View = originImpl;
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const madeBy: (given: Origin, ...body: readonly ViewPart[]) => View = madeByImpl;
+/** Something the member said in a conversation, at its right, so that it is told from what they were answered, which is a
+ *  tray of machine work. */
+export const message: (...given: readonly ViewPart[]) => View = messageImpl;
 /** A tray of machine work: whose request it was made at and how, which stands beneath the rest; then what it made. */
 export const machineWork: (by: ViewPart, ...body: readonly ViewPart[]) => View = machineWorkImpl;
 
@@ -842,8 +846,8 @@ export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = t
 /** Takes an ask, and what to ask of its answer, and answers both: `given`, the answer; and `each`, the reading of every ask
  *  made of it, in their order, each one waiting, refused or read by itself. It is for an answer that names things by their
  *  ids alone, such as the questions that rest on a document. The asks that `then` makes may themselves be made by `each`;
- *  the ask it is given may not, and throws as the screen opens. It is for what a screen `asks`, and not for its desk
- *  (`ScreenDesk`), where it throws. */
+ *  the ask it is given may not, and throws as the screen opens. It is for what a screen `asks` and for a panel's `serves`,
+ *  and not for a screen's desk (`ScreenDesk`), where it throws. */
 export const each: <T, U>(
   ask: Ask<T>,
   then: (answer: T) => readonly Ask<U>[],
@@ -1358,14 +1362,38 @@ export type Landmark = "account" | "team" | "more" | "about";
 /** One step of the path to a screen: its words, and the address it leads back to. */
 export type PathStep = { readonly words: View; readonly to: string };
 
-/** What a screen is given to work with the browser beyond being drawn, for the one that hears another window: the
- *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; what asks
- *  the program something, once; and the clock, in milliseconds. */
+/** What a member's own device keeps for them on one screen's behalf: what is no part of the record, such as what they and
+ *  the assistant said. It is kept by its member and that screen, so nobody else who signs in on the device is shown it,
+ *  and stays once they sign out, in the browser's own store, which is as safe as the rest of the device is. `all` answers
+ *  everything kept, `null` where it can't be read; `keep` puts something under a key, in the place of what stood there,
+ *  and `drop` takes it away: each answers whether the device has done it, and `keep` says so only once it truly stands
+ *  there. How long anything is kept is the screen's to say. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export type DeviceKept = {
+  readonly all: () => Promise<readonly JsonValue[] | null>;
+  readonly keep: (key: string, value: JsonValue) => Promise<boolean>;
+  readonly drop: (key: string) => Promise<boolean>;
+};
+
+/** What a screen is given to work with the browser beyond being drawn, for one that hears another window, or that
+ *  watches something as it goes on: the browser's window; the member, `null` where nobody is signed in; what changes its
+ *  memory and draws it again; what asks the program something, once; and the clock, in milliseconds.
+ *
+ *  `tell` sends what a page says by itself and no member presses, such as that its member is there, and answers what came
+ *  of it: only an op that could be a step of an act (`SendStep`), and any other throws. `isBefore` says whether it stands
+ *  before the member now: the page is shown and not locked, and of a panel, the dock is open at it. `kept` is what the
+ *  device keeps for them, `null` on a shared one, and with nobody signed in. */
 export type ScreenDesk<M> = {
   readonly window: Window & typeof globalThis;
   readonly me: MemberFacts | null;
   readonly remember: (some: Partial<M>) => void;
   readonly ask: <T>(ask: Ask<T>) => Promise<Reading<T>>;
+  readonly tell: <A, T extends JsonValue, C extends string, N extends Nature>(
+    op: OpRef<A, T, C, N>,
+    args: Arguments<A>,
+  ) => Promise<Reading<Answer<T, N>>>;
+  readonly isBefore: () => boolean;
+  readonly kept: DeviceKept | null;
   readonly now: () => number;
 };
 
@@ -1435,9 +1463,16 @@ export const screenAddress: (at: readonly string[], about?: Partial<Address>) =>
 
 /** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's, and
  *  are told which screen it stands beside and what that is about. The frame gives it its name and what widens, moves and
- *  closes it; `docked` gives it the rest. */
+ *  closes it; `docked` gives it the rest. `serves` asks whether it is there for the member, by `each` where one answer
+ *  isn't enough; and it is there for nobody who isn't offered every op in `uses`. Where it isn't there, nothing on the
+ *  page says that it could be. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
-export type Panel = { readonly screen: AnyScreen; readonly serves: Ask<boolean> };
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+export type Panel = {
+  readonly screen: AnyScreen;
+  readonly serves: Ask<boolean>;
+  readonly uses?: readonly { readonly name: string }[];
+};
 /** What a panel of the dock draws: beside its name, a few words or one button, such as what is left of the day's limit;
  *  what it holds, which scrolls; and what always stays in view at its foot, such as the field to ask by. It is the whole
  *  of what the panel's `draw` returns, and stands inside nothing. */
@@ -1537,7 +1572,7 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
  *
  *  **What is kept on the device,** and nothing of the record: the rail's and the dock's width and side, light or dark,
  *  the language, how soon explanations open, sounds, when something was last done, and, while a member's own device is
- *  locked, for whom. */
+ *  locked, for whom; and on a member's own, what a screen keeps there for them (`DeviceKept`). */
 // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 // canon:cagrsg — Your team's page

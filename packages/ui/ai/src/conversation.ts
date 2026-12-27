@@ -1,0 +1,729 @@
+// What the reader asked the assistant and what it came to: each piece of work with where it stands, what it understood,
+// its answer once Civicsmith's check let it through, what it proposed and where that is held, where it looked and what it
+// cost. What a teammate asked is shown without what was said.
+
+import { actWords, type CodeIn, codeWord } from "@civicsmith/edge-words";
+import type { ASSISTANT_LIMITS, WrongBecause } from "@civicsmith/slice-assistant";
+import {
+  act,
+  called,
+  field,
+  figure,
+  fold,
+  identifier,
+  layout,
+  link,
+  list,
+  machineWork,
+  message,
+  moment,
+  paragraph,
+  quiet,
+  type Reading,
+  row,
+  said,
+  state,
+  strong,
+  subsection,
+  tag,
+  thing,
+  together,
+  toKeep,
+  undetermined,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { documentCalled, isOver, itemOf, kindOf, type Names, named, type OverAsked } from "./beside.ts";
+import {
+  type Asked,
+  type AskedOf,
+  type Followed,
+  type Held,
+  KEPT_DAYS,
+  type Kept,
+  type Progress,
+  type Shown,
+} from "./keeper.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
+import { waitShown } from "./stopped.ts";
+
+type Result = NonNullable<Progress["result"]>;
+type Sentence = Extract<Result, { readonly is: "answer" }>["sentences"][number];
+type State = Progress["state"];
+
+/** The assistant's words: they are nobody's, so not in the face of what people wrote. */
+// canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
+export const spoken = called;
+
+// ---- the turns ----
+
+/** One turn of the conversation: a piece of the reader's own work, what was asked of it, how it stands, and what it came
+ *  to as far as it is held here. */
+export type Turn = {
+  readonly key: string;
+  readonly shown: Shown;
+  readonly asked: AskedOf;
+  readonly state: State | null;
+  readonly came: Kept["came"] | null;
+  readonly counts: Pick<Progress, "looks" | "pages" | "proposals"> | null;
+  readonly mark: string | null;
+  /** Until when this device keeps it, in milliseconds; or why it doesn't. */
+  readonly kept: number | null;
+  readonly notKept: Followed["notKept"];
+};
+
+const DAY = 86_400_000;
+const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
+  key: mark,
+  shown,
+  asked,
+  state: shown.own?.state ?? null,
+  came,
+  counts: null,
+  mark,
+  kept: at + KEPT_DAYS * DAY,
+  notKept: null,
+});
+function ofFollowed({ shown, progress, notKept }: Followed): Turn {
+  const read = progress.is === "read" ? progress.value : null;
+  return {
+    key: shown.run,
+    shown,
+    asked: shown.own?.asked ?? null,
+    state: read?.state ?? shown.own?.state ?? null,
+    came: read,
+    counts: read,
+    mark: read?.mark ?? null,
+    kept: null,
+    notKept,
+  };
+}
+export const ofListed = (shown: Shown): Turn => ofFollowed({ shown, progress: { is: "waiting" }, notKept: null });
+
+/** All of the reader's turns, the newest first: those their device keeps, those under way, and those of whose words
+ *  neither this device nor the team's copy has any more. */
+export function turnsOf({ kept, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
+  const mine = kept ?? [];
+  const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
+  const goesOn = Object.values(followed).filter(
+    ({ shown, progress }) =>
+      !isKept(shown.run) ||
+      progress.is !== "read" ||
+      progress.value.result !== null ||
+      !isOverWith(progress.value.state),
+  );
+  const rest = listed.filter(({ run, own }) => own !== null && followed[run] === undefined && !isKept(run));
+  return [...mine.map(ofKept), ...goesOn.map(ofFollowed), ...rest.map(ofListed)].toSorted((one, other) =>
+    other.shown.opened.localeCompare(one.shown.opened),
+  );
+}
+const isOverWith = ({ state: stands }: State): boolean => stands === "ended";
+/** Whether a piece of work is still to come to its end. */
+export const goesOn = ({ state: stands }: Turn): boolean => stands !== null && !isOverWith(stands);
+
+/** The documents that a turn names, and the question it is over: what their names are asked for. */
+export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
+  const result = came?.result ?? null;
+  const spoken: readonly Sentence[] =
+    result === null
+      ? []
+      : result.is === "answer" || result.is === "note"
+        ? result.sentences
+        : result.is === "draft"
+          ? result.framings.map(({ rests }): Sentence => ({ words: "", says: "joins", rests }))
+          : [];
+  return [
+    itemOf(shown.over),
+    ...(asked === null ? [] : [askedAbout(asked)]),
+    ...spoken.flatMap(({ rests }) =>
+      rests.map((one) => (one.on === "words" ? one.document : one.on === "held" ? one.id : null)),
+    ),
+    ...shown.made.flatMap(({ as }) => (as === null || typeof as === "string" ? [] : [madeAt(as)])),
+  ].filter((id) => id !== null);
+};
+
+// ---- what was said before, as it is given back ----
+
+type SaidBefore = Extract<Asked["asked"], { readonly is: "ask" }>["before"][number];
+/** The most characters of a conversation given back, and of one text typed. */
+export const MOST = { before: 200_000, words: 20_000 } as const satisfies Pick<
+  typeof ASSISTANT_LIMITS,
+  "before" | "words"
+>;
+
+/** What the assistant said in a turn, as plain words, blank where it said nothing. */
+function wordsOf(result: Result | null): string {
+  switch (result?.is) {
+    case "answer":
+      return [...result.sentences.map(({ words }) => words), result.asksBack ?? ""].filter(Boolean).join(" ");
+    case "note":
+      return result.sentences.map(({ words }) => words).join(" ");
+    case "draft":
+      return result.framings.map(({ words }) => words).join("\n\n");
+    case "interview":
+      return result.next?.words ?? "";
+    default:
+      return "";
+  }
+}
+const wordsAsked = (asked: AskedOf): string =>
+  asked !== null && "words" in asked && asked.words !== null ? asked.words : "";
+
+/** What was said over the same thing, the oldest first, and how many of the oldest turns are left out since no more than
+ *  so much may be given back. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export function saidBefore(
+  turns: readonly Turn[],
+  over: OverAsked,
+): { readonly before: readonly SaidBefore[]; readonly cut: number } {
+  const all = turns
+    .filter(({ shown }) => isOver(shown.over, over))
+    .map(({ shown: { run }, asked, came }): readonly SaidBefore[] =>
+      [
+        { by: "member" as const, words: wordsAsked(asked), run },
+        { by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
+      ].filter(({ words }) => words !== ""),
+    )
+    .filter((said) => said.length > 0);
+  let room: number = MOST.before;
+  const fits = all.findIndex((said) => {
+    room -= said.reduce((sum, { words }) => sum + words.length, 0);
+    return room < 0;
+  });
+  const given = fits === -1 ? all : all.slice(0, fits);
+  return { before: given.toReversed().flat(), cut: all.length - given.length };
+}
+
+// ---- drawing a turn ----
+
+export type Speaking = {
+  readonly known: Known;
+  readonly names: Names;
+  /** Whose log of looks is open, and what was read of it. */
+  readonly log: {
+    readonly run: string | null;
+    readonly read: Reading<Answer<"runLog">>;
+    readonly open: (run: string) => View;
+  };
+  /** The names of the search engines and of the accounts that pay, by their ids. */
+  readonly engines: Readonly<Record<string, string>>;
+  readonly accounts: Readonly<Record<string, string>>;
+};
+
+/** What was asked for, where it is of a thing: that thing. */
+const askedAbout = (asked: NonNullable<AskedOf>): string | null => {
+  switch (asked.is) {
+    case "read":
+    case "note":
+      return asked.document;
+    case "explain":
+      return asked.what;
+    case "suggest":
+      return asked.about;
+    default:
+      return null;
+  }
+};
+/** What the reader asked, in their own words where they wrote some. */
+export function askedShown(asked: AskedOf, { names, known }: Pick<Speaking, "names" | "known">): View {
+  if (asked === null) return said("screen.assistant.asked-gone");
+  const words = wordsAsked(asked);
+  const about = askedAbout(asked);
+  const what = said(codeWord("run-kinds.asked-for.is", asked.is));
+  if (asked.is === "ask" && words !== "") return written(words);
+  return line(what, about === null ? null : named(about, names, known), words === "" ? null : written(words));
+}
+
+/** Whose request something was done at. */
+// canon:jyarfw — The assistant panel
+const byMember = (member: Shown["for"]): View =>
+  member === null
+    ? said("screen.assistant.for-the-team")
+    : said({ key: "screen.assistant.at-request", values: { member } });
+
+/** One turn, whole. */
+// canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
+export function turnShown(turn: Turn, at: Speaking): View {
+  const { shown, asked, state: stands, came } = turn;
+  return layout(
+    "stack",
+    message(askedShown(asked, at)),
+    came?.understood == null
+      ? null
+      : layout("small", strong(said("screen.assistant.understood")), space, spoken(came.understood)),
+    stands === null || stands.state === "ended" ? null : underWay(turn, stands),
+    stands?.state === "ended" ? endShown(stands.end) : null,
+    came?.result == null ? (goesOn(turn) ? null : answerGone(turn)) : resultShown(came.result, turn, at),
+    madeShown(shown, at),
+    came === null ? null : lookedShown(turn, at),
+    costShown(shown, at),
+    came?.result == null ? null : judging(turn, came.result),
+    keptShown(turn),
+  );
+}
+
+/** How far a piece of work is: its step in words, what it has looked at, and stopping it. */
+export function underWay({ shown: { run }, counts }: Turn, stands: Exclude<State, { readonly state: "ended" }>): View {
+  return layout(
+    "stack",
+    stands.state === "working"
+      ? paragraph(withIcon("machine", strong(said(codeWord("agent", stands.step)))))
+      : stands.state === "waiting"
+        ? waitShown(stands)
+        : paragraph(withIcon("clock", said(codeWord("assistant", stands.state)))),
+    counts === null ? null : layout("small", countsShown(counts)),
+    layout("acts", act(OPS.stopRun, { key: run, reason: "none", tone: "quiet", args: () => ({ run }) })),
+  );
+}
+const countsShown = ({ looks, pages, proposals }: Pick<Progress, "looks" | "pages" | "proposals">): View =>
+  said({ key: "screen.assistant.so-far", values: { looks, pages, proposals } });
+
+/** Why a piece of work ended, where that is more than that it did what it was asked. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+function endShown(
+  end: Extract<State, { readonly state: "ended" }>["end"] | Extract<Shown["state"], { readonly state: "ended" }>["end"],
+): View | null {
+  if (end.why === "finished") return null;
+  return paragraph(
+    withIcon("hold", strong(said(codeWord("assistant.run-end.why", end.why)))),
+    ...(end.why === "bound" && end.bound !== null ? [called(": "), said(codeWord("agent", end.bound))] : []),
+  );
+}
+
+const answerGone = ({ notKept }: Turn): View | null =>
+  notKept === null ? layout("small", said("screen.assistant.answer-gone")) : null;
+
+// ---- what it came to ----
+
+/** What a sentence rests on: each thing by its name, with the words quoted on its card; and where it was looked for, with
+ *  whether it was found. */
+// canon:jyarfw — The assistant panel
+function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View | null {
+  const things = rests.flatMap((one) => {
+    if (one.on === "held") return [named(one.id, names, known)];
+    if (one.on === "look") return [];
+    const name = documentCalled(one.document, names);
+    const shown = name === null ? said("screen.document.a-document") : called(name);
+    return [thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] })];
+  });
+  const looks = [true, false].flatMap((found) => {
+    const levels = rests.flatMap((one) => (one.on === "look" && one.found === found ? [one.level] : []));
+    if (levels.length === 0) return [];
+    const came = said(codeWord("looks", found ? "present" : "looked_absent"));
+    return [
+      together(came, called(": "), listing(...levels.map((level) => said(codeWord("dimension", level)))), called(".")),
+    ];
+  });
+  if (things.length === 0 && looks.length === 0) return null;
+  return layout(
+    "small",
+    things.length === 0 ? null : [said("screen.assistant.rests-on"), space, listing(...things), called(". ")],
+    sentences(...looks),
+  );
+}
+const spokenShown = (sentences: readonly Sentence[], at: Speaking): readonly View[] =>
+  sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at)));
+
+/** That something was left out, and why, each reason once. */
+const withheldShown = ({ withheld }: Result): View | null =>
+  withheld.length === 0
+    ? null
+    : layout(
+        "stack",
+        paragraph(withIcon("withheld", strong(said("screen.assistant.left-out")))),
+        list([...new Set(withheld)].map((why) => said(codeWord("answer-check", why)))),
+      );
+
+/** What the assistant says or drafted, in the look of machine work, with what the check left out. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function resultShown(result: Result, turn: Turn, at: Speaking): View | null {
+  const body = bodyOf(result, at);
+  const suggests = result.suggests.map(({ address, why }) =>
+    layout("stack", identifier(address), layout("small", said(codeWord("answer-check", why)))),
+  );
+  const spoke = body !== null || result.withheld.length > 0;
+  return layout(
+    "stack",
+    spoke
+      ? machineWork(
+          byMember(turn.shown.for),
+          body ?? paragraph(undetermined(said("screen.assistant.not-established"))),
+          withheldShown(result),
+          paragraph(tag("screen.assistant.checked", { as: "good", means: "screen.assistant.checked-means" })),
+          turn.asked?.is === "objective" ? layout("small", said("screen.assistant.advisory")) : null,
+        )
+      : turn.asked?.is === "objective"
+        ? layout("small", said("screen.assistant.advisory"))
+        : null,
+    suggests.length === 0
+      ? null
+      : fold(`suggests-${turn.key}`, "screen.assistant.addresses", layout("stack", ...suggests)),
+  );
+}
+function bodyOf(result: Result, at: Speaking): View | null {
+  switch (result.is) {
+    case "answer":
+      if (result.sentences.length === 0 && result.asksBack === null && result.offers.length === 0) return null;
+      return layout(
+        "stack",
+        ...(result.sentences.length === 0
+          ? [paragraph(undetermined(said("screen.assistant.not-established")))]
+          : spokenShown(result.sentences, at)),
+        result.legal ? layout("small", said("screen.assistant.legal")) : null,
+        result.asksBack === null
+          ? null
+          : paragraph(strong(said("screen.assistant.asks-back")), space, spoken(result.asksBack)),
+        offersShown(result.offers, at),
+      );
+    case "note":
+      return result.sentences.length === 0
+        ? null
+        : layout("stack", paragraph(named(result.document, at.names, at.known)), ...spokenShown(result.sentences, at));
+    case "draft":
+      return result.framings.length === 0
+        ? null
+        : layout(
+            "stack",
+            ...result.framings.map(({ words, rests }) =>
+              layout("stack", toKeep({ text: words }), restsShown(rests, at)),
+            ),
+          );
+    case "interview":
+      if (result.next !== null)
+        return paragraph(
+          result.next.words === null ? said(codeWord("project-journal", result.next.to)) : spoken(result.next.words),
+        );
+      return result.answers.length === 0
+        ? null
+        : layout(
+            "stack",
+            paragraph(strong(said("screen.assistant.interview-check"))),
+            ...result.answers.map(({ to, words }) =>
+              layout("stack", paragraph(strong(said(codeWord("project-journal", to)))), toKeep({ text: words })),
+            ),
+          );
+    case "proposed":
+      return null;
+  }
+}
+
+/** The acts it names as what could be done next: each is said, with the way to the thing it is on, where the reader does
+ *  it themselves. */
+// canon:ajqk7f — The assistant panel docks and never floats
+function offersShown(
+  offers: Extract<Result, { readonly is: "answer" }>["offers"],
+  { names, known }: Speaking,
+): View | null {
+  const all = offers.flatMap(({ act: name, on }) => {
+    const words = actWords({ name });
+    if (words === null) return [];
+    const label = said(words.label);
+    return [on === null || kindOf(on.id) === null ? label : line(label, named(on.id, names, known))];
+  });
+  return all.length === 0 ? null : layout("stack", paragraph(strong(said("screen.assistant.next"))), list(all));
+}
+
+// ---- what it proposed ----
+
+type As = Exclude<Shown["made"][number]["as"], "not_known" | null>;
+/** The thing that holds what was proposed, where the answer names one. */
+const madeAt = (as: As): string | null => ("thing" in as ? as.thing : "within" in as ? as.within : null);
+
+/** What it proposed, by the act that holds each, with the way to where it is held: a member takes it up or not there, and
+ *  nothing here does. */
+// canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
+export function madeShown(
+  { run, made, over }: Shown,
+  { names, known }: Pick<Speaking, "names" | "known">,
+): View | null {
+  if (made.length === 0) return null;
+  const by = [...new Set(made.map((one) => one.by))].map(
+    (name) => [name, made.filter((one) => one.by === name)] as const,
+  );
+  const home = itemOf(over);
+  return layout(
+    "stack",
+    paragraph(strong(said("screen.assistant.proposed")), space, quiet(said("screen.assistant.proposed-says"))),
+    layout(
+      "sheet",
+      ...by.map(([name, all]) => {
+        const at = [
+          ...new Set(all.flatMap(({ as }) => (as === null || as === "not_known" ? [] : [madeAt(as) ?? home]))),
+        ];
+        const untold = all.filter(({ as }) => as === "not_known").length;
+        return row({
+          key: `${run}-${name}`,
+          mark: withIcon("machine"),
+          words: strong(said(actWords({ name })?.label ?? "screen.assistant.a-proposal")),
+          end: figure(all.length),
+          beneath:
+            at.length === 0 ? null : listing(...at.flatMap((id) => (id === null ? [] : [named(id, names, known)]))),
+          says:
+            untold === 0
+              ? null
+              : layout("small", said(codeWord("assistant", "not_known")), called(": "), figure(untold)),
+        });
+      }),
+    ),
+  );
+}
+
+// ---- where it looked, and what it cost ----
+
+/** What it searched for on the open web, and where it looked in what the team holds. */
+// canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+function lookedShown({ key, shown: { run, did, own }, came }: Turn, at: Speaking): View {
+  const tried = own?.tried ?? [];
+  const searches = came?.searches ?? [];
+  return fold(
+    `looked-${key}`,
+    "screen.assistant.looked",
+    layout(
+      "stack",
+      layout("small", countsShown(did)),
+      searches.length === 0
+        ? null
+        : subsection(
+            "screen.assistant.searched",
+            layout(
+              "sheet",
+              ...searches.map((one, index) =>
+                row({
+                  key: `${key}-search-${index}`,
+                  words: one.words === null ? said("screen.assistant.search-gone") : written(one.words),
+                  beneath: line(
+                    one.by.by === "engine"
+                      ? called(at.engines[one.by.engine] ?? one.by.engine)
+                      : called(aiNamed(at.known, one.by.ai)),
+                    said(codeWord("run-web", one.came)),
+                    moment(one.at),
+                  ),
+                  says:
+                    one.others.length === 0
+                      ? null
+                      : layout(
+                          "stack",
+                          layout("small", said("screen.assistant.other-engines")),
+                          layout(
+                            "acts",
+                            ...one.others.map((engine) =>
+                              act(OPS.chooseSearch, {
+                                key: engine,
+                                label: {
+                                  key: "screen.assistant.use-engine",
+                                  values: { name: at.engines[engine] ?? engine },
+                                },
+                                reason: "none",
+                                args: () => ({ engine }),
+                              }),
+                            ),
+                          ),
+                        ),
+                }),
+              ),
+            ),
+          ),
+      tried.length === 0
+        ? null
+        : subsection(
+            "screen.assistant.tried",
+            list(tried.map(({ address, from }) => [identifier(address), quiet(called(" ← "), identifier(from))])),
+          ),
+      at.log.run === run
+        ? state(
+            at.log.read,
+            ({ items, next }) => [
+              layout(
+                "sheet",
+                ...items.map((one) =>
+                  row({
+                    key: one.id,
+                    words: line(said(codeWord("dimension", one.level)), said(codeWord("looks", one.subject.kind))),
+                    end: said(codeWord("looks", one.state)),
+                    beneath: moment(one.at),
+                  }),
+                ),
+              ),
+              next === null ? null : layout("small", said("screen.assistant.looks-more")),
+            ],
+            { none: ({ items }) => items.length === 0 },
+          )
+        : layout("acts", at.log.open(run)),
+    ),
+  );
+}
+
+/** What it cost, by who paid, and each move to another account with why. Where no money is stated that is said. */
+// canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+function costShown({ own }: Shown, { known, accounts }: Speaking): View | null {
+  if (own === null || (own.cost.length === 0 && own.moves.length === 0)) return null;
+  const accountNamed = (id: string): string => accounts[id] ?? id;
+  return layout(
+    "stack",
+    ...own.cost.map(({ payer, ai, totals }) =>
+      layout(
+        "small",
+        withIcon(
+          "money",
+          strong(said(own.state.state === "ended" ? "screen.assistant.cost" : "screen.assistant.cost-so-far")),
+        ),
+        space,
+        line(
+          totalsSaid(totals, known.language),
+          payer === null ? said("screen.assistant.payer-hidden") : ownerNamed(known, payer),
+          called(aiNamed(known, ai)),
+        ),
+      ),
+    ),
+    ...own.moves.map(({ at, from, to, why }) =>
+      layout(
+        "small",
+        withIcon(
+          "changed",
+          said({ key: "screen.assistant.moved", values: { from: accountNamed(from), to: accountNamed(to) } }),
+        ),
+        space,
+        said(codeWord("ai-use.moved-from.why", why)),
+        called(", "),
+        moment(at),
+      ),
+    ),
+  );
+}
+
+// ---- whether it was right ----
+
+const CAUSES = [
+  "misread",
+  "wrong_rule",
+  "not_in_force",
+  "exception_missed",
+  "held_after_all",
+  "record_lacked",
+  "other",
+] as const satisfies readonly (WrongBecause & CodeIn<"assistant">)[];
+
+/** Saying whether an answer was right. It stays folded: nobody is asked to. */
+// canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
+function judging({ mark, shown: { run } }: Turn, { is }: Result): View | null {
+  if (mark === null || is !== "answer") return null;
+  const name = `because-${mark}`;
+  return fold(
+    `judge-${mark}`,
+    "screen.assistant.judge",
+    layout(
+      "stack",
+      layout("small", said("screen.assistant.judge-says")),
+      layout(
+        "acts",
+        act(OPS.judgeAnswer, {
+          key: `right-${mark}`,
+          label: "screen.assistant.was-right",
+          reason: "none",
+          args: () => ({ run, mark, right: true as const, because: null }),
+        }),
+      ),
+      field({
+        name,
+        label: "screen.assistant.wrong-because",
+        choices: "plain",
+        takes: { one: CAUSES.map((value) => ({ value, words: said(codeWord("assistant", value)) })) },
+      }),
+      layout(
+        "acts",
+        act(OPS.judgeAnswer, {
+          key: `wrong-${mark}`,
+          label: "screen.assistant.was-wrong",
+          reason: "none",
+          args: ({ chosen }) => {
+            const because = CAUSES.find((one) => one === chosen(name));
+            return because === undefined
+              ? { missing: "screen.assistant.because-needed" }
+              : { run, mark, right: false as const, because };
+          },
+        }),
+      ),
+    ),
+  );
+}
+
+/** How long the words are kept, and where. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+function keptShown({ kept, notKept, shown }: Turn): View | null {
+  if (kept !== null)
+    return layout(
+      "small",
+      quiet(said("screen.assistant.kept-until"), space, moment(new Date(kept).toISOString()), called(".")),
+    );
+  if (notKept === null) return null;
+  const gone = shown.own?.forgottenAt ?? null;
+  return layout(
+    "small",
+    sentences(
+      said(notKept === "shared" ? "screen.assistant.not-kept-shared" : "screen.assistant.not-kept-room"),
+      gone === null ? null : together(said("screen.assistant.gone-at"), space, moment(gone), called(".")),
+    ),
+  );
+}
+
+// ---- what teammates asked for ----
+
+/** Work of the team's over the same thing: at whose request, what kind, where it stands and what it proposed; and never
+ *  what was asked, answered or paid. */
+// canon:jyarfw — The assistant panel
+export const teamsShown = (all: readonly Shown[], at: Pick<Speaking, "names" | "known">): View =>
+  layout(
+    "stack",
+    ...all.map((shown) =>
+      layout(
+        "stack",
+        layout(
+          "sheet",
+          row({
+            key: shown.run,
+            mark: withIcon("machine"),
+            words: said(
+              shown.for === null
+                ? "screen.assistant.did-for-team"
+                : { key: "screen.assistant.did-at-request", values: { member: shown.for } },
+            ),
+            end: said(codeWord("assistant", shown.state.state)),
+            beneath: line(
+              said(codeWord("ai-gate", shown.conditions.part)),
+              moment(shown.opened),
+              countsShown(shown.did),
+            ),
+            says: shown.state.state === "ended" ? endShown(shown.state.end) : null,
+          }),
+        ),
+        madeShown(shown, at),
+      ),
+    ),
+  );
+
+/** The reader's work over something else, that goes on or has just ended, each with what it is over and the way there. */
+export const elsewhereShown = (turns: readonly Turn[], at: Speaking): View =>
+  layout(
+    "stack",
+    ...turns.map((turn) => {
+      const home = itemOf(turn.shown.over);
+      return layout(
+        "stack",
+        paragraph(
+          home === null ? link("/", said("screen.assistant.over-record")) : named(home, at.names, at.known),
+          called(" · "),
+          askedShown(turn.asked, at),
+        ),
+        turn.state === null || turn.state.state === "ended"
+          ? layout("small", withIcon("accepted", said("screen.assistant.ended-elsewhere")))
+          : underWay(turn, turn.state),
+      );
+    }),
+  );
+/** For how long work that ended elsewhere is still told of. */
+const JUST_ENDED = 3_600_000;
+export const isTold = (turn: Turn, now: number): boolean =>
+  goesOn(turn) || (turn.state?.state === "ended" && now - Date.parse(turn.state.at) < JUST_ENDED);

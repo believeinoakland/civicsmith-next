@@ -1,15 +1,17 @@
 // The contract of `ui/ai`: the screens by which a team, a project and a member set up and use AI: whose accounts pay,
 // which AIs there are and may be used, what binds them, and what was found of them. Each is given to the shell as it is
 // (`InterfaceParts.screens` of `ui/shell`), and is met at its address. None keeps anything once its member has left it.
+// The assistant's panel is given to it apart (`InterfaceParts.assistant`), since it stands beside every other screen.
 // No key, token or code is ever typed where the main program could be sent it, and no provider is named or recommended:
 // what is said of one is the list's (`slice/ai-catalog`).
 //
 // Another package leads to a screen here by its address as it stands below.
 
-import type { AnyScreen } from "@civicsmith/ui-shell";
+import type { AnyScreen, Panel } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { back as backImpl } from "./src/back.ts";
 import { connect as connectImpl } from "./src/connect.ts";
+import { assistant as assistantImpl } from "./src/panel.ts";
 import { forProject as forProjectImpl } from "./src/project.ts";
 import { providers as providersImpl } from "./src/providers.ts";
 import { results as resultsImpl } from "./src/results.ts";
@@ -81,3 +83,31 @@ export const testAi: AnyScreen = defineScreen(testingImpl);
  *  grade; for one AI or for all. A team is named only as the results name it, and no test's conversation is ever here. */
 // canon:npzxaq — Results other teams sent
 export const aiResults: AnyScreen = defineScreen(resultsImpl);
+
+// ---- the assistant ----
+
+/** The assistant's panel, docked beside the screen it serves, for a member whose work an account pays for and who is
+ *  offered the assistant's acts; for anybody else there is no button, no panel and no word of it. With the assistant's
+ *  worker absent or off it says that, and offers nothing.
+ *
+ *  It says which account serves the member and what is left of it. What a member asks there is over the question or the
+ *  project beside it, a document or a rule being asked about for whichever of the two it was opened from, else over the
+ *  team's record. Before anything is sent it shows what the work would take, as `quoteRun` of `slice/assistant` answers
+ *  it, and begins it by the member's own act alone; anything shown that is another by then is shown anew. While the work
+ *  goes on it shows what was understood, each step in words and how much was looked at, with stopping it; and says to
+ *  the program that the member is there, only while its page is the one in front of them. An answer is shown once
+ *  Civicsmith's check has let it through, each sentence with what it rests on, with what was left out and why; what was
+ *  proposed, with the way to where it is held, since nothing here takes up, concludes or sends anything; where it
+ *  looked; and what it cost, by who paid. Whether an answer was right may be said, and is never asked.
+ *
+ *  Of teammates' work over the same thing it shows at whose request it was done, how it stands and what it proposed;
+ *  and of a question what exploring found, each with a signal and no grade.
+ *
+ *  What was said is kept on the member's own device for 30 days, or until the project it was over next
+ *  publishes a case, and the team's copy is told to delete its own only once the device truly keeps it. Of a project that
+ *  a litigation hold covers, or of which that can't be told, the device deletes nothing. On a shared device nothing is
+ *  kept, and the team's copy goes when it would have gone. */
+// canon:jyarfw — The assistant panel
+// canon:7z23py — Transcripts are internal notes, never in the record
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+export const assistant: Panel = assistantImpl;

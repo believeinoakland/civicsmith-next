@@ -20,6 +20,9 @@
       "path": "../../found/ai-gate"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -41,7 +44,25 @@
       "path": "../../slice/ai-use"
     },
     {
+      "path": "../../slice/answer-check"
+    },
+    {
+      "path": "../../slice/assistant"
+    },
+    {
+      "path": "../../slice/litigation-holds"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
       "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/run-kinds"
+    },
+    {
+      "path": "../../slice/steps"
     },
     {
       "path": "../../slice/web-search"

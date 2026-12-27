@@ -210,3 +210,84 @@ export const teamsAi = (accounts: readonly object[], over: object = {}): Answer<
     assistantChosen: null,
     ...over,
   });
+
+// ---- the assistant ----
+
+/** What serves the reader and what is left to them of it. */
+export const servedAi = (over: object = {}): Answer<"myAi"> => {
+  const { account: id, owner, name, plan: of, ais, on } = account();
+  const line = { account: id, owner, name, plan: of, ais, on };
+  return as({
+    serving: byPart({ served: true, account: line, ai: "north-1" }),
+    paying: [line],
+    ranking: null,
+    budgets: [],
+    accounts: [],
+    suggestions: true,
+    ...over,
+  });
+};
+/** What is asked over a question, as the panel sends it. */
+export const asked = (question: string) => ({
+  over: { kind: "question", item: question },
+  asked: { is: "ask", words: "What does closed mean?", before: [] },
+  bounds: null,
+  remakes: null,
+  agreed: [],
+});
+/** What such a piece of work would take. */
+export const quoted = (over: object = {}): Answer<"quoteRun"> =>
+  as({
+    part: "ask",
+    uses: ["read"],
+    bounds: {
+      minutes: 9,
+      passes: 2,
+      calls: 9,
+      tokens: 9,
+      sent: 9,
+      looks: 9,
+      pages: 9,
+      web: 0,
+      captures: 0,
+      proposals: 0,
+    },
+    serves: { account: account(), ai: "north-1" },
+    takes: { estimate: { known: false }, notEstimated: [], notServed: [] },
+    recipientToTell: null,
+    leavesOut: 0,
+    cannot: null,
+    shown: "shown-1",
+    ...over,
+  });
+/** A piece of the reader's own work over a question. */
+export const run = (question: string, state: object): Answer<"readRun"> =>
+  as({
+    run: "RUN-1",
+    for: "ana",
+    over: { kind: "question", item: question },
+    conditions: { part: "ask" },
+    state,
+    did: { minutes: 1, passes: 1, looks: 3, pages: 2, web: 0, captures: 0, proposals: 0 },
+    opened: AT,
+    made: [],
+    remade: null,
+    own: { asked: asked(question).asked, state, bounds: {}, cost: [], moves: [], tried: [], forgottenAt: null },
+  });
+/** An answer the check let through. */
+export const answered = (over: object = {}) => ({
+  is: "answer",
+  sentences: [
+    {
+      words: "It is closed when the work is complete.",
+      says: "quote",
+      rests: [{ on: "words", document: "INFO-1", address: "p5", quote: "when the work is complete" }],
+    },
+  ],
+  asksBack: null,
+  offers: [],
+  legal: false,
+  withheld: [],
+  suggests: [],
+  ...over,
+});
