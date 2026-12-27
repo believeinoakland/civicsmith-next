@@ -31,7 +31,7 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
+import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import {
   FILINGS_ITEMS,
@@ -74,6 +74,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
