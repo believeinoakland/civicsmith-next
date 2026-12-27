@@ -130,7 +130,8 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
         if (leads.length === 0 || all[n - 1]?.is === "within") return [];
         const goesOn = next !== undefined && !["plain", "side", "number", "joining"].includes(next.is);
         if (is === "plain") return isOfPeople || !goesOn ? leads : [];
-        const isOfNext = next?.is === "beside" && next.isClose;
+        // "Home Address", "Work Type" and "Work Order No." are of another thing.
+        const isOfNext = goesOn && next.isClose && next.is !== "extension";
         return isAlone || (isBeside && !isOfNext) ? leads : [];
       });
     },

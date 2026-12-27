@@ -1010,6 +1010,7 @@ test("of a line of headings the telephone's are told, and none in a name or a se
     ["Public Works Office"],
     ["Cell Phone Policy"],
     ["Name Home Address"],
+    ["Permit No. Address Work Type Status"],
     ["Roll Call"],
     ["Call to Order"],
     ["Ask at the front desk by phone."],

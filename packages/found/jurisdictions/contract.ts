@@ -987,7 +987,8 @@ export const headingLabel: (heading: string) => string = headingLabelImpl;
  *  end, before "number" or another such word, and anywhere beside a name, who is listed, an address, an e-mail address or
  *  an extension; not before what it is no telephone's before, "mobile home". One that a colon alone makes so, as "home",
  *  "office" or "contact", counts where the line is it alone, or beside a name, a title, one of those addresses or an
- *  extension, but not right before one, "Home Address". None counts after "of". A name made of such words alone,
+ *  extension, but not where a blank alone parts it from the heading of another column but an extension's, "Home Address",
+ *  "Work Type" or "Work Order No.". None counts after "of". A name made of such words alone,
  *  "Department Telephone", can't be told from a heading and counts.
  *
  *  `isTotal` says whether the words before a figure count or sum up, as "Grand total" does and "Per Olsen" doesn't.

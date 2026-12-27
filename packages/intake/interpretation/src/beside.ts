@@ -181,11 +181,14 @@ export function* namedAgain(proceeding: unknown, { text }: TextGiven): Iterable<
   let above: readonly string[] | undefined;
   let shortly: string[] = [];
   let since = 0;
+  let last = "";
   for (const line of text.split("\n")) {
     if (!/\S/.test(line)) continue;
     since += 1;
+    const before = `${last}\n`;
+    last = line;
     if (above !== undefined) yield { leads: above, words: line };
-    if (shortly.length > 0 && since <= REACH && hasLong(line)) yield { leads: shortly, words: line, isLoose: true };
+    if (shortly.length > 0 && since <= REACH && hasLong(line)) yield { leads: shortly, words: line, before, isLoose: true };
     const own = names.get(plain(line));
     const parted = /^([^:\t]*)[:\t]+(.*\S)/.exec(line);
     const leads = names.get(plain(parted?.[1] ?? ""));
@@ -236,5 +239,5 @@ function leadsOf(beside: CellBeside | undefined, words: string): readonly Beside
   if (beside === undefined || !DIGITS.test(words)) return [];
   const ofRow = [beside.row, beside.before].flatMap((before) => (before ? [`${before}\t`] : []));
   const under: Beside = { leads: labels(beside.column), words };
-  return SUM.test(words) ? [under] : [under, { leads: ofRow, words, before: beside.before, isLoose: true }];
+  return SUM.test(words) ? [under] : [under, { leads: ofRow, words, before: `${beside.before}\t`, isLoose: true }];
 }

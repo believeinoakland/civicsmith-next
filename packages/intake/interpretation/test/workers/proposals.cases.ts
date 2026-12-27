@@ -215,7 +215,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env, { text: true });
     const document = await w.bring("a table");
-    await w.read(document, "pdf", ["Street paving 100 200"], { machine: [0], measured: true });
+    await w.read(document, "pdf", ["Street paving 100 200 Telephone Account 1354679"], { machine: [0], measured: true });
     const place = { kind: "pdf-page", ref: "p. 1", page: 0, rect: [0, 0, 612, 792] };
     const cell = (row: number, column: number, text: string, columns = 1) => ({ row, column, rows: 1, columns, text });
     const table = (...cells: readonly ReturnType<typeof cell>[]) =>
@@ -231,6 +231,12 @@ export const Cases = casesObject({
       [table(cell(1, 1, "100", 2), cell(1, 2, "200")), "table_malformed", { row: 1, column: 2 }],
       [table(cell(1, 4, "100")), "table_malformed", { row: 1, column: 4 }],
       [table(cell(1, 1, "100"), cell(1, 2, "300")), "quote_not_there", { row: 1, column: 2 }],
+      // What its own word says is an account's is no telephone's, whatever begins the row: the next cell alone is refused.
+      [
+        table(cell(1, 1, "Telephone"), cell(1, 2, "Account 1354679"), cell(1, 3, "300")),
+        "quote_not_there",
+        { row: 1, column: 3 },
+      ],
     ] as const)
       assert.deepEqual(told(await ask(proposes)), [code, facts]);
     const proposal = await propose(w, document, good);

@@ -56,7 +56,12 @@ export class Table {
     // Words that a blank cell alone hands down go no further than the row's own.
     const first = row.find(([, cell]) => hasWords(cell))?.[0] ?? Number.POSITIVE_INFINITY;
     const whole = isOwn && this.#names.length > 0 ? over(row, this.#names, Math.min(last, first)) : row;
-    if (whole !== row) for (const [at, beside] of this.#beside(whole)) if (at < first) said.set(at, beside);
+    if (whole !== row)
+      for (const [at, beside] of this.#beside(whole)) {
+        // They name what stands after them; the next filled cell is the row's own.
+        const own = said.get(at);
+        if (at < first && own !== undefined) said.set(at, { ...beside, after: own.after });
+      }
     this.#name(cells);
     this.#learn(cells.filter(([, cell]) => isFilled(cell)));
     this.#row++;
