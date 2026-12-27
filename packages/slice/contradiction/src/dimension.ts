@@ -28,7 +28,7 @@ function* walked(eyes: Eyes, node: string): Generator<Candidate> {
     sql`SELECT * FROM ${CANDIDATE} WHERE gave_way = 0 AND candidate IN (SELECT candidate FROM ${SIDE} WHERE question = ${node} OR document = ${node} OR norm = ${node} OR fact = ${node}) ORDER BY n`,
   );
   for (const row of rows) {
-    const one = candidateRead(row);
+    const one = candidateRead(eyes.state, row);
     const [from, to] = [thingOf(one.a), thingOf(one.b)];
     // An amount or a rule is no end by the document that states it, and what is of one thing alone joins nothing.
     if (from === to || (from !== node && to !== node)) continue;

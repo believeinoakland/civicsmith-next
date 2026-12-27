@@ -14,6 +14,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { openVotes } from "./administrators.ts";
 import * as args from "./args.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
@@ -50,14 +51,21 @@ const removalVoteHeld = (row: Row): Held => ({
     ),
 });
 
+/** Whether a vote to remove the administrator is open and holds a reason. On the last one nobody may vote, so a vote they
+ *  once cast on themself is none. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+const ownVoteOpen = (auth: Members, member: Actor): boolean =>
+  auth.administrators().length > 1 && openVotes(auth, member).some(({ reason }) => reason !== "");
+
 /** The rows that hold the words written about a member, or why the caller may not have them removed. */
 function find(
   auth: Members,
   { member: caller }: Session,
   member: Actor,
-): Outcome<readonly Held[], C.NotAnAdministrator | C.MemberAbsent | C.NothingToExpunge> {
+): Outcome<readonly Held[], C.NotAnAdministrator | C.MemberAbsent | C.OwnRemovalVoteOpen | C.NothingToExpunge> {
   if (!caller.administrator) return refuse("not_an_administrator");
   if (auth.member(member) === null) return refuse("member_absent");
+  if (member === caller.member && ownVoteOpen(auth, member)) return refuse("own_removal_vote_open");
   // What was set for a member is kept where the other events keep a reason, and is no member's words.
   const events = auth.rows(
     sql`SELECT * FROM ${MEMBER_EVENTS} WHERE member = ${member} AND reason IS NOT NULL

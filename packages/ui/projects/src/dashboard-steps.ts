@@ -300,14 +300,18 @@ const MOVE = {
 function wordsOf(item: Item): View {
   const words = itemKindWords({ name: item.kind, says: [] });
   const says = words?.says(item.summary.code) ?? null;
-  const { deadline, subject, summary } = item;
+  const { deadline, detail, subject, summary } = item;
   const { reason } = summary.values;
+  // Of a vote, its detail says who has acted and who must still.
+  const stands = item.kind === "ballot_open" ? (words?.says(detail.code) ?? null) : null;
   return together(
     itemClass(item.class),
     space,
     says === null
       ? said(words?.name ?? "screen.project-dashboard.something")
       : said({ key: says, values: item.summary.values }),
+    // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+    stands === null ? null : layout("small", said({ key: stands, values: detail.values })),
     // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
     summary.code === "owner_removal" && (reason === null || typeof reason === "string") ? reasonGiven(reason) : null,
     layout(

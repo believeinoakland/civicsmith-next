@@ -7,15 +7,16 @@ import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
-import type { Actor } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
 import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { referencesIn } from "@civicsmith/substrate-entities";
-import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFact, standingsPlaced } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";
+import { isGone } from "./given-way.ts";
 import {
   amountSide,
   claimSide,
@@ -28,7 +29,8 @@ import {
   sideKey,
 } from "./sides.ts";
 import { type ContradictionState, isSession, isSystem, seesProject } from "./state.ts";
-import { wordsKey } from "./values.ts";
+import { CANDIDATE, SIDE } from "./tables.ts";
+import { idOf, wordsKey } from "./values.ts";
 
 type Passage = { readonly document: Id<string>; readonly extent: JsonValue };
 /** Where an amount was read from: a passage, or the place of the table a row of which it is, `null` for a passage's. */
@@ -242,6 +244,29 @@ export class Eyes {
     });
   }
 
+  /** The letter that an amount or a rule was read in which its owner answers no more, its file having given way since;
+   *  `null` for any other side. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  #wentWith(side: Side): Id<string> | null {
+    if (!("amount" in side || "rule" in side)) return null;
+    return this.#once("went", sideKey(side), () => {
+      const { whole } = this;
+      const answered = "amount" in side ? whole.fact(side.amount) : whole.portion(side.rule.norm, side.rule.portion);
+      if (answered !== null) return null;
+      const held = this.state
+        .rows(
+          sql`SELECT s.document, c.at FROM ${SIDE} s JOIN ${CANDIDATE} c ON c.candidate = s.candidate WHERE s.side_key = ${sideKey(side)} AND s.document IS NOT NULL ORDER BY c.n`,
+        )
+        .find((row) => isGone(this.state, String(row.document), String(row.at)));
+      return held === undefined ? null : idOf(held.document);
+    });
+  }
+  /** Whether the call sees the letter that such a side was read in. */
+  #seesWent(side: Side): boolean {
+    const letter = this.#wentWith(side);
+    return letter !== null && this.thing(letter);
+  }
+
   // ---- a side ----
 
   /** The place in a document that a side's words stand at, `null` for a side in none, and for an amount in a table's
@@ -259,11 +284,19 @@ export class Eyes {
     const read = passage === null ? null : readExtent(passage.extent);
     return passage !== null && read?.ok === true ? { document: passage.document, extent: read.extent } : null;
   }
-  /** The document a side is in, `null` for a claim, a conclusion, and an amount from none that the call may see. */
+  /** The document a side is in, or was read in where it went with the file of a letter; `null` for a claim, a conclusion,
+   *  and an amount from none that the call may see. */
   documentOf(side: Side): Id<string> | null {
     if ("passage" in side) return side.passage.document;
-    if ("rule" in side) return this.portion(side.rule.norm, side.rule.portion)?.passage.document ?? null;
-    return "amount" in side ? (this.#readFrom(side.amount)?.document ?? null) : null;
+    if ("rule" in side)
+      return this.portion(side.rule.norm, side.rule.portion)?.passage.document ?? this.#wentWith(side);
+    return "amount" in side ? (this.#readFrom(side.amount)?.document ?? this.#wentWith(side)) : null;
+  }
+  /** The document that says how settled an amount is, where that is another than those it is in; none for any other side. */
+  settledIn(side: Side): readonly Id<string>[] {
+    if (!("amount" in side)) return [];
+    const document = standingsPlaced(this.state.given.money, this.ctx, idOf(side.amount))[0]?.document ?? null;
+    return document === null || this.documentsOf(side).includes(document) ? [] : [document];
   }
   /** The table a row of which an amount is, `null` for any other side. */
   tableOf(side: Side): string | null {
@@ -279,10 +312,24 @@ export class Eyes {
    *  any other side. */
   #tablePlaces(side: Side): readonly Passage[] {
     const table = this.tableOf(side);
-    if (table === null) return [];
+    if (table === null) return this.#tableWent(side);
     return this.#once("table", table, () =>
       this.state.given.tables(this.ctx, table as never).map(({ passage }) => passage as unknown as Passage),
     );
+  }
+  /** Of an amount that went with a letter's file, the other places its table was read from, by what is kept of the table. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  #tableWent(side: Side): readonly Passage[] {
+    if (this.#wentWith(side) === null) return [];
+    const kept = this.state.row(
+      sql`SELECT data_table FROM ${SIDE} WHERE side_key = ${sideKey(side)} AND data_table IS NOT NULL LIMIT 1`,
+    );
+    return kept === null
+      ? []
+      : this.state.given
+          .tables(null, String(kept.data_table) as never)
+          .map(({ passage }) => passage as unknown as Passage)
+          .filter(({ document }) => this.thing(document));
   }
   /** Every document a side is in: more than one for an amount in a row of a table declared from several. */
   documentsOf(side: Side): readonly Id<string>[] {
@@ -342,9 +389,10 @@ export class Eyes {
       if ("claim" in side) return this.thing(side.claim.question);
       if ("conclusion" in side) return this.reads(side.conclusion.project) && this.thing(side.conclusion.question);
       if ("passage" in side) return this.thing(side.passage.document);
-      if ("amount" in side) return this.fact(side.amount) !== null;
+      if ("amount" in side) return this.fact(side.amount) !== null || this.#seesWent(side);
       const portion = this.portion(side.rule.norm, side.rule.portion);
-      return portion !== null && this.thing(portion.passage.document);
+      if (portion !== null) return this.thing(portion.passage.document);
+      return this.#seesWent(side) && normOf(this.state.given.norms, this.ctx, side.rule.norm).ok;
     });
   }
 

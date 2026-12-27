@@ -8,7 +8,7 @@ import type { Days } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import { type HeldClock, SLOTS, wordsIn } from "./held.ts";
 import { reminderOf } from "./reminders.ts";
-import { daysDue, dueOf, readsAs } from "./stands.ts";
+import { daysDue, dueOf, goneOf, readsAs } from "./stands.ts";
 import { isSession, type State } from "./state.ts";
 import { teller } from "./teller.ts";
 import { isObject } from "./values.ts";
@@ -79,6 +79,7 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
     ...{ clock: date.clock, action: date.action, entry: date.entry },
     says: says.written,
     basis: shownBasis as AsJson<C.ClockBasis> | null,
+    removed: undated ? [] : goneOf(state, ctx, date.event).filter(({ document }) => !eyes.hides(date, document)),
     due: (because?.written.words === null ? without(cited, "why") : cited) as AsJson<DueDate> | null,
     lawSets: date.basis.basis === "rule",
     ...{ owedBy: date.owedBy, law, stands, metOn: date.settled?.on ?? null },

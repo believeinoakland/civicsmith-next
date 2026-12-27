@@ -45,7 +45,7 @@ The sizes: with the cut some 62 KB remain; this takes out about 6 and brings in 
 
 ## 3. The exact text
 
-Each block replaces what its title names. Imports from `@civicsmith/found-rule-questions`: `Asked`, `NotReadCode`, `Needed`, `OutcomeKind`, `QuestionRead`, `Saying`, `ValueRead`, `Worked`. Items are written `declare const` here; the builder binds them.
+Each block replaces what its title names. Imports from `@civicsmith/found-rule-questions`: `Asked`, `NotReadCode`, `Needed`, `OutcomeKind`, `QuestionRead`, `Saying`, `ValueRead`, `WordsRead`, `Worked`. Items are written `declare const` here; the builder binds them.
 
 ### H. The head: its first two paragraphs, "how a determination stands", and three new rules
 
@@ -514,8 +514,9 @@ export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
  *  back. */
 export type StatementMark = Branded<string, "StatementMark">;
 /** Civicsmith's own statement of one norm of a determination, to be placed whole: the act and the office; the norm, its
- *  portion and its list; all it was worked out from, by the record's own ids; what was worked out; what was left out;
- *  and the mark. No member's words are in it. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
+ *  portion and its list; all it was worked out from, by the record's own ids; the passages that give the act's days
+ *  (`actShownBy`), and for each document laid that gives its own day the words that do (`datedBy`), so that a reader can
+ *  hold both to them (`daysIn` of `found/rule-questions`); what was worked out; what was left out; and the mark. No member's words are in it. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 export type Statement = {
   readonly determination: DeterminationId;
@@ -525,6 +526,8 @@ export type Statement = {
   readonly portion: PortionPath | null;
   readonly by: ListRef;
   readonly from: Asked<InformationId>;
+  readonly actShownBy: readonly WordsRead<InformationId>[];
+  readonly datedBy: readonly { readonly document: InformationId; readonly read: WordsRead<InformationId> }[];
   readonly worked: Worked;
   readonly leftOut: readonly LeftOut[];
   readonly reaches: readonly { readonly record: string; readonly to: string }[];
@@ -650,7 +653,7 @@ export type BindingUndetermined =
 
 Take these as they stand. A package that needs another name asks here first.
 
-**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `termStands`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
+**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `termStands`, `daysIn`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
 
 **The published form** as it was first drawn. It now stands in the contract of `slice/case-facts`, and [`case-form-answers.md`](case-form-answers.md) governs it and the rows of the four packages of units 4a and 4b, with what it has otherwise (its §2), what unit 3b's `Statement` must give, and unit 6 in two pieces (its §6):
 

@@ -3,6 +3,7 @@
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
+import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -140,8 +141,16 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 // ---- the fall of a norm ----
 
-/** The changes among those at these places: each document that went once, whichever of what it stated bears on a norm and
- *  however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
+/** A document that something went with, by a time, as one change: a letter that stays, a passage of which was removed, is
+ *  one for each time that its file gave way, and one more once it goes itself. */
+function goingOf({ given: { record } }: State, document: string, by: string): string {
+  const { gone } = originalsOf(record, idOf(document));
+  const whole = gone.length === 0 ? null : wholeExpunging(record, idOf(document));
+  const times = [...gone, ...(whole === null ? [] : [whole])].filter(({ at }) => at <= by).length;
+  return `${REMOVED} ${document} ${times}`;
+}
+/** The changes among those at these places: each document that went once (`goingOf`), whichever of what it stated bears on
+ *  a norm and however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
  *  and of a move of an event, its owner says by the going of which documents it was set off, if by any. By itself a
  *  removal leaves less known of when a norm was in force, and never puts one out of force. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -154,14 +163,18 @@ function changesAt(
   const goneBy = (place: string): readonly string[] => {
     const position = Number(lastOf(place));
     if (place.startsWith("norms "))
-      return feeds.norms.at(position).flatMap(({ thing }) => (thing.startsWith(`${REMOVED} `) ? [lastOf(thing)] : []));
+      return feeds.norms
+        .at(position)
+        .flatMap(({ thing, at }) => (thing.startsWith(`${REMOVED} `) ? [goingOf(state, lastOf(thing), at)] : []));
     if (!place.startsWith("dates ")) return [];
     const moves = feeds.dates.at(position).map(({ thing, at }) => ({ source: idOf(thing), at: at as Instant }));
-    return eventMovesGone(state.given.time, moves).flat();
+    return eventMovesGone(state.given.time, moves).flatMap((gone, n) =>
+      gone.map((document) => goingOf(state, document, moves[n]?.at ?? "")),
+    );
   };
   const changes = places.flatMap((place) => {
     const by = goneBy(place);
-    return by.length === 0 ? [place] : by.map((document) => `${REMOVED} ${document}`);
+    return by.length === 0 ? [place] : by;
   });
   return [...new Set(changes)];
 }

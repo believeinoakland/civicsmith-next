@@ -426,6 +426,7 @@ async function dropAnnotations(
     for (const v of drawnBy(g, d)) {
       const s = g.get(v);
       const plain = isStream(s) ? await g.plain(s) : null;
+      if (!plain) drawn.partial = true;
       if (!plain || !isStream(s)) continue;
       shown.stop();
       await walkContent(drawn, plain, s.dict.Resources, SAME, [], shown);
@@ -433,7 +434,7 @@ async function dropAnnotations(
     for (const { place: at } of hit) {
       walk.found.add(at);
       for (const words of [...said, ...shown.text.split("\n")]) if (words.trim()) passages.add(at, words);
-      if (drawn.pictures > 0 || UNKNOWN_WORD.test(shown.text)) passages.unread(at);
+      if (drawn.partial || drawn.pictures > 0 || UNKNOWN_WORD.test(shown.text)) passages.unread(at);
     }
   }
   return left;
@@ -840,6 +841,13 @@ async function proveHidden(g: Graph, walk: Walk, passages: Passages): Promise<vo
   }
 }
 
+/** The bounds that end a reading, or leave out what a page paints, whether or not a mark on the page says so. */
+const ENDS: ReadonlySet<string> = new Set(["limit.pdf.work_bytes", "limit.pdf.object_weight"]);
+/** Whether a page's words, or its links, may be missing from a reading: it says so itself, or ended at such a bound. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isCutShort = ({ notes }: PdfReading): boolean =>
+  notes.some((note) => note.textLost || (note.code === "over-bound" && ENDS.has(note.key)));
+
 // The file as any reader of Civicsmith's reads it: every page not marked says what it said, and nothing it shows lies
 // in an area, which an annotation laid over each asks of it.
 async function proveReading(
@@ -851,7 +859,8 @@ async function proveReading(
   passages: Passages,
 ): Promise<void> {
   const read = await readPdf(copy);
-  if (!read.ok) throw unproven("copy_differs");
+  // What a reading didn't come to proves nothing.
+  if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
   read.text.pages.forEach((p, i) => {
     if (passages.inShown(p.text)) shownAt.add(i);
     if (!cuts.has(i) && p.text !== original.text.pages[i]?.text) throw unproven("copy_differs");
@@ -875,7 +884,7 @@ async function proveReading(
     });
   }
   const asked = await readPdf(writePdf(g));
-  if (!asked.ok) throw unproven("copy_differs");
+  if (!asked.ok || isCutShort(asked)) throw unproven("copy_differs");
   const told = asked.links.filter((l) => "url" in l.target && l.target.url.startsWith(PROBE));
   if (told.length !== asks.length) throw unproven("copy_differs");
   for (const l of told) {

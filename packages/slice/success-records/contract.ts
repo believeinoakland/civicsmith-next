@@ -59,6 +59,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -381,8 +382,11 @@ export type OutcomeCarriedAsked =
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
  *  since the day of the act behind it may not be known. `withheld` says whether something of it is (the head's rule).
- *  One that carries a cure the call may not see is not told. */
+ *  One that carries a cure the call may not see is not told. `removed` tells whoever carries or reads it what went of when
+ *  the act was and of whether the norm of the breach, and of what cured it, was in force and binds the office
+ *  (`NormShown` of `slice/determinations`): the outcome rests on what is left. No case states it. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:tnxf4b — The removal of cited material is never silent
 export type OutcomeCarried = {
   readonly carried: SuccessActId;
   readonly case: Id<"CASE">;
@@ -397,6 +401,7 @@ export type OutcomeCarried = {
   readonly at: Instant;
   readonly holds: boolean;
   readonly withheld: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 /** The outcome waits for that case already. */
 export type AlreadyCarried = "already_carried";
@@ -459,6 +464,19 @@ export const outcomesPublished: (
   carried: readonly SuccessActId[],
   as: EditionRef,
 ) => Outcome<true, CarriedUnknown | EditionUnknown> = outcomesPublishedImpl;
+/** What whoever prepares a case is told beside it. `removed` takes the call's context, the case's project and what the case
+ *  states or is to state, and answers of each, in the order given, the letters from which something was removed that bore
+ *  on when an act was, on whether a norm judged was in force and binds the office, or on a calculation of what was done:
+ *  what is said of these is what is left. It is empty where nothing went, and for one the call isn't told of whole. It stands apart from what a case is
+ *  given (`read`), since that is sealed and published, and this is one call's. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type RemovedForCases = {
+  readonly removed: (
+    ctx: CallContext,
+    project: Id<string>,
+    named: Parameters<DeterminationsForCases["sees"]>[2],
+  ) => readonly (readonly RemovedNote[])[];
+};
 /** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the team
  *  determined and what came of it, as `DeterminationsForCases` promises. The words it gives are held to the case's own
  *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
@@ -474,7 +492,8 @@ export const outcomesPublished: (
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
+export const determinationsForCases: (successes: Successes) => DeterminationsForCases & RemovedForCases =
+  determinationsForCasesImpl;
 
 // ---- removing what may not be held ----
 

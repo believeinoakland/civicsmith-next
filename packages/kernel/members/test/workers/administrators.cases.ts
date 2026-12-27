@@ -208,18 +208,20 @@ export const Cases = casesObject({
   // canon:6gpj97 — Removing an administrator takes a majority of all administrators
   // canon:xnd1m9 — A removal is recorded with the deciders and a reason
   // canon:2jsg1h — The system names the voter from the session
-  "removal takes a majority of all administrators, the target counted and not voting": async (state) => {
+  "removal takes a majority of all administrators, the one concerned counted and voting like any other": async (
+    state,
+  ) => {
     const w = await administered(state, ["ann", "bea", "cy"]);
     const vote = (by: string) =>
       w.act(`session:${by}`, voteAdministratorRemoval, {
         member: actor("cy"),
         reason: reason(`${by}'s reason`),
       });
-    refusedWith(await vote("cy"), "target_cannot_vote");
     assert.deepEqual(value(await vote("fay")), { votes: 1, needed: 3, removed: false });
     refusedWith(await vote("fay"), "already_voted");
     assert.deepEqual(value(await vote("ann")), { votes: 2, needed: 3, removed: false });
-    assert.deepEqual(value(await vote("bea")), { votes: 3, needed: 3, removed: true });
+    assert.equal(await isAdministrator(w, "cy"), true, "a tie doesn't remove");
+    assert.deepEqual(value(await vote("cy")), { votes: 3, needed: 3, removed: true });
     assert.equal(await isAdministrator(w, "cy"), false);
     assert.equal((await w.look("session:fay", memberFacts, { member: actor("cy") })).active, true);
     const removed = w.rows(
@@ -227,7 +229,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(removed.at(-1), {
       event: "administrator_removed",
-      deciders: '["ann","bea","fay"]',
+      deciders: '["ann","cy","fay"]',
       reason: "fay's reason",
     });
     refusedWith(await vote("fay"), "not_administrator");
@@ -241,22 +243,20 @@ export const Cases = casesObject({
     refusedWith(await vote("cy"), "not_an_administrator");
   },
 
-  // canon:x2qz0s — With two administrators, removal is impossible
-  "with two administrators, a removal never carries": async (state) => {
+  // canon:x2qz0s — With two administrators, removing one takes both
+  "with two administrators, both must agree, the one concerned too, and the last can't be removed": async (state) => {
     const w = await administered(state, ["ann"]);
-    const standing = await w.done("session:fay", voteAdministratorRemoval, {
-      member: actor("ann"),
-      reason: reason("r"),
-    });
-    assert.deepEqual(standing, { votes: 1, needed: 2, removed: false });
-    const [ballot] = await w.look("session:fay", administratorBallots, {});
-    assert.deepEqual(ballot?.tally, { acted: ["fay"], awaited: [], needed: 2, eligible: 1 });
-    refusedWith(
-      await w.act("session:ann", voteAdministratorRemoval, {
-        member: actor("ann"),
-        reason: reason("r"),
-      }),
-      "target_cannot_vote",
+    const vote = (by: string, target: string) =>
+      w.act(`session:${by}`, voteAdministratorRemoval, { member: actor(target), reason: reason("r") });
+    value(await vote("fay", "fay"));
+    assert.deepEqual(value(await vote("fay", "ann")), { votes: 1, needed: 2, removed: false });
+    assert.deepEqual(value(await vote("ann", "ann")), { votes: 2, needed: 2, removed: true });
+    // canon:2yqzb2 — Only the last administrator may not step down
+    refusedWith(await vote("fay", "fay"), "last_administrator");
+    assert.deepEqual(
+      await w.look("session:fay", administratorBallots, {}),
+      [],
+      "their own vote on themself is not open",
     );
   },
 
@@ -326,7 +326,14 @@ export const Cases = casesObject({
       w.act(`session:${by}`, voteAdministratorRemoval, { member: actor("a4"), reason: reason(by) });
     assert.deepEqual(value(await vote("a1")), { votes: 1, needed: 3, removed: false });
     assert.deepEqual(value(await vote("a2")), { votes: 2, needed: 3, removed: false });
+    // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+    const told = async () => {
+      const [ballot] = await w.look("session:a4", administratorBallots, {});
+      return ballot?.kind === "administrator_removal" && [ballot.by, ballot.reason, ballot.tally.acted];
+    };
+    assert.deepEqual(await told(), ["a1", "a1", ["a1", "a2"]]);
     await w.done("session:a1", stepDown, {});
+    assert.deepEqual(await told(), ["a2", "a2", ["a2"]], "the next vote that counts is now the first");
     assert.deepEqual(value(await vote("a3")), { votes: 2, needed: 3, removed: false }, "a1's vote no longer counts");
     assert.equal(await isAdministrator(w, "a4"), true);
     assert.deepEqual(value(await vote("fay")), { votes: 3, needed: 3, removed: true });
@@ -345,13 +352,14 @@ export const Cases = casesObject({
     refusedWith(await vote("a1"), "already_voted");
     await w.done("session:fay", stepDown, {});
     const [ballot] = await w.look("session:a3", administratorBallots, {});
-    assert.deepEqual(ballot?.tally, { acted: ["a1", "a2"], awaited: ["a1", "a2"], needed: 2, eligible: 2 });
+    assert.deepEqual(ballot?.tally, { acted: ["a1", "a2"], awaited: ["a1", "a2", "a3"], needed: 2, eligible: 3 });
     assert.deepEqual(value(await vote("a2")), { votes: 2, needed: 2, removed: true });
     assert.deepEqual(await w.look("session:a1", administratorBallots, {}), []);
   },
 
   // canon:3k91tn — Members
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
   "every administrator reads the open ballots on who administers, with who has acted, who is awaited and how many it takes":
     async (state) => {
       const w = await administered(state, ["ann", "bea"]);
@@ -361,7 +369,7 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       await w.done("session:bea", endorseAdministrator, { candidate: { member: actor("cy") } });
       w.clock.advance(1000);
-      await w.done("session:fay", voteAdministratorRemoval, { member: actor("ann"), reason: reason("private") });
+      await w.done("session:fay", voteAdministratorRemoval, { member: actor("ann"), reason: reason("fay's") });
       const later = (seconds: number) => new Date(Date.parse(at) + seconds * 1000).toISOString();
       const green = {
         kind: "administrator_proposed",
@@ -382,7 +390,8 @@ export const Cases = casesObject({
         member: "ann",
         by: "fay",
         at: later(2),
-        tally: { acted: ["fay"], awaited: ["bea"], needed: 2, eligible: 2 },
+        reason: "fay's",
+        tally: { acted: ["fay"], awaited: ["ann", "bea"], needed: 2, eligible: 3 },
       };
       for (const by of ["fay", "ann", "bea"])
         assert.deepEqual(await w.look(`session:${by}`, administratorBallots, {}), [green, cy, ann], by);

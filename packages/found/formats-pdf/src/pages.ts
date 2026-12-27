@@ -4,9 +4,11 @@
 import type { PageBox, PageBoxes, PdfDictMap, PdfDocument, Rect } from "../contract.ts";
 import { FORM_DEPTH_LIMIT, getBound, REF_HOPS_MAX } from "./bounds.ts";
 import { concat } from "./bytes.ts";
-import { TEXT_SHOWING, tokenize } from "./content.ts";
+import { TEXT_SHOWING, TOKENIZE_COST, tokenize } from "./content.ts";
 import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
+import { WORK_SPENT } from "./object-table.ts";
+import { Scope } from "./scope.ts";
 import { isArr, isRef, isStream, type Obj } from "./values.ts";
 
 export { FORM_DEPTH_LIMIT } from "./bounds.ts";
@@ -82,7 +84,12 @@ export function* pageBoxSteps(doc: PdfDoc): Generator<void, PageBoxes | null> {
   const ofPage: (number | null)[] = [];
   for (let idx = 0; idx < doc.pageCount; idx++) {
     if (idx && idx % SLICE_OBJECTS === 0) yield;
-    const b = pageBoxOf(doc, doc.pageDict(idx));
+    let b: PageBox | null = null;
+    try {
+      b = pageBoxOf(doc, doc.pageDict(idx));
+    } catch (e) {
+      if (e !== WORK_SPENT) throw e;
+    }
     if (!b) {
       ofPage.push(null);
       continue;
@@ -207,6 +214,7 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
     depth: number,
     chain: readonly number[],
   ): Promise<boolean> => {
+    doc.objs.spendStream(content.length * TOKENIZE_COST);
     const xobjects = resources ? doc.dictOf(resources.XObject) : null;
     let lastName: string | null = null;
     for (const tk of tokenize(content, true)) {
@@ -232,9 +240,10 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
       let data = key !== null ? formData.get(key) : undefined;
       if (data === undefined) {
         data = await doc.streamDecoded(st);
-        if (key !== null && data && held + data.length <= bound) {
+        const size = data?.length ?? 0;
+        if (key !== null && held + size <= bound) {
           formData.set(key, data);
-          held += data.length;
+          held += size;
         }
       }
       if (!data) {
@@ -246,12 +255,20 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
         unread = true;
         return false;
       }
-      const formRes = doc.dictOf(st.dict.Resources) ?? resources;
-      if (await walk(data, formRes, depth + 1, key !== null ? [...chain, key] : chain)) return true;
+      const entered = scope.enter(st);
+      if (entered === null) {
+        unread = true;
+        continue;
+      }
+      if (await walk(data, entered.resources ?? resources, depth + 1, key !== null ? [...chain, key] : chain))
+        return true;
+      scope.leave(entered.held);
     }
     return false;
   };
-  if (await walk(top.data, pageResources(doc, pageMap), 0, [])) return true;
+  const own = pageResources(doc, pageMap);
+  const scope = new Scope(doc, pageMap, own, ["XObject"]);
+  if (await walk(top.data, own, 0, [])) return true;
   return unread ? null : false;
 }
 
@@ -259,7 +276,7 @@ export async function pageShowsText(doc: PdfDocument, pageIndex: number): Promis
   const d = own(doc);
   if (!d) return null;
   try {
-    return await showsText(d, d.pageDict(pageIndex));
+    return await showsText(d.within(), d.pageDict(pageIndex));
   } catch {
     return null;
   }

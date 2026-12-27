@@ -48,6 +48,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 import {
   ACTION_DATES_ITEMS,
@@ -185,7 +186,13 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
-      ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      ...{
+        determinations: determinationsOf(w),
+        steps: stepsOf(w),
+        norms: normsOf(w),
+        calendar: calendarOf(w),
+        time: timeOf(w),
+      },
       ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
       ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
       ...{
