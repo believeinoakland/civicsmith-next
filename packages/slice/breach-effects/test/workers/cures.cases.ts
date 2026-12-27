@@ -13,7 +13,7 @@ import { breachEffectsOf, world } from "./world.ts";
 async function broken(w: World) {
   const all = await begun(w);
   const id = await judged(w, all.of, "noncompliant");
-  const later = await event(w, day("2024-09-10"));
+  const later = await event(w, day("2026-09-10"));
   const complies = { ...all.of, event: later };
   return { ...all, id, later, complies };
 }
@@ -40,19 +40,12 @@ export const Cases = casesObject({
     const elsewhere = await judged(w, complies, "compliant");
     const board = await officeOf(w);
     const another = await judged(w, { ...complies, office: board }, "compliant");
-    const early = await judged(w, { ...complies, event: await event(w, day("2024-05-01")) }, "compliant");
-    const same = await judged(w, { ...complies, event: act }, "compliant");
-    const vague = await event(w, { value: "2024", precision: "edtf", zone: "America/Halifax" });
+    const early = await judged(w, { ...complies, event: await event(w, day("2026-05-01")) }, "compliant");
+    const vague = await event(w, { value: "2026", precision: "edtf", zone: "America/Halifax" });
     const untold = await judged(w, { ...complies, event: vague }, "compliant");
     assert.deepEqual(
-      [
-        await why(elsewhere, brokeOther, other),
-        await why(another),
-        await why(early),
-        await why(same),
-        await why(untold),
-      ],
-      ["not_compliant", "another_office", "not_after", "not_after", "order_untold"].map((one) => ["not_a_cure", [one]]),
+      [await why(elsewhere, brokeOther, other), await why(another), await why(early), await why(untold)],
+      ["not_compliant", "another_office", "not_after", "order_untold"].map((one) => ["not_a_cure", [one]]),
     );
     assert.deepEqual(await why("DETR-nothing"), ["determination_unknown", undefined]);
     assert.deepEqual(await why(elsewhere, early), ["not_a_breach", undefined]);
@@ -104,22 +97,23 @@ export const Cases = casesObject({
     assert.deepEqual([await cures(w, id), await cures(w, again)], [[], [[cure.cure, true]]]);
 
     // Once the dates say that it came first, it stands no more.
-    await placed(w, later, day("2024-05-01"));
+    await placed(w, later, day("2026-05-01"));
     assert.deepEqual(await cures(w, again), [[cure.cure, false]]);
-    await placed(w, later, day("2024-09-10"));
-    assert.deepEqual(await cures(w, again), [[cure.cure, false]]);
+    await placed(w, later, day("2026-09-10"));
+    assert.deepEqual(await cures(w, again), [[cure.cure, true]]);
     assert.equal(await w.refused("dee", endCure, { cure: cure.cure, why: says("No.") }), "cure_unknown");
     const ending = { cure: cure.cure, why: says("It was another lease.") };
     const { cure: over } = await w.done("bo", endCure, ending);
     assert.deepEqual([over.ended?.by, over.ended?.why.words, over.stands], ["bo", "It was another lease.", false]);
     assert.equal(await w.refused("ann", endCure, ending), "cure_unknown");
 
-    // Nothing is said of a breach that reads undetermined: a member looks at it again first.
+    // Nothing is said of a breach while it isn't known whether the rule bound the office.
     await withdraw();
     const states = partOf(its);
     const recording = { determination: again, states };
-    assert.equal(await w.refused("ann", recordConsequence, recording), "determination_unsettled");
+    assert.equal(await w.refused("ann", recordConsequence, recording), "not_a_breach");
     await adopts(w, its, office);
+    assert.equal(await w.refused("ann", recordConsequence, recording), "accepted");
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

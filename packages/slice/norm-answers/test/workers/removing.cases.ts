@@ -78,6 +78,46 @@ export const Cases = casesObject({
     assert.deepEqual([ended.reads, ended.removedSince], ["asked_nothing", 3]);
   },
 
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a paper laid as several kinds went as the weightiest of them, and what ended its hold is judged again once it is left out":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w, contract("£48,000"));
+      await laid(w, of, "over_limit", await price(w, paper));
+      const { document: both } = await bring(
+        w,
+        "Officer's memorandum. Signed.\n\nThe contract price is £72,000.\n\nThe total price is £72,000.",
+      );
+      await laid(w, of, "over_limit", await laying(w, both, "officers_memorandum", 1, [0]));
+      await laid(w, of, "over_limit", await laying(w, both, "signed_contract", 2, [0]));
+      await expunge(w, both);
+      await w.pass(DAY);
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+      // A scan of what was left is a contract too, which counts for more than a memorandum and for no more than what went.
+      const { document: scan } = await bring(
+        w,
+        "Signed on 3  March 2O26.\n\nThe total price is £48,000.\n\nThe Supplier is a private company.",
+      );
+      await laid(w, of, "over_limit", await price(w, scan));
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+
+      const outcome = async () => (await read(w, of)).reads;
+      const fresh = async (first: string) => {
+        const { document } = await bring(w, `${first}\n\nThe total price is £48,000.`);
+        const { norm } = await laid(w, of, "over_limit", await price(w, document));
+        return questionOf(norm, "over_limit")?.laid.at(-1)?.laid;
+      };
+      const leaves = (its: string | undefined) =>
+        w.done("ann", leaveOut, leaving(of, "over_limit", { laid: its }, "another_act", "It is for the quay."));
+      const first = await fresh("Signed in the hall, as the clerk attests.");
+      assert.equal(await outcome(), "asked_nothing");
+      const second = await fresh("Signed on the quay, as the mayor attests.");
+      await leaves(first);
+      assert.equal(await outcome(), "asked_nothing", "the other ends it as well");
+      await leaves(second);
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+    },
+
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   "what told that a rule wasn't in force, or bound the office, can't go and leave an outcome behind": async (
     state,

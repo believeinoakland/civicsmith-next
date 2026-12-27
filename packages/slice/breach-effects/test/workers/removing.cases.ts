@@ -72,7 +72,7 @@ export const Cases = casesObject({
       shownBy: [],
     };
     await w.done("bo", stateAddressed, by);
-    const curing = await judged(w, { ...of, event: await event(w, day("2024-09-10")) }, "compliant");
+    const curing = await judged(w, { ...of, event: await event(w, day("2026-09-10")) }, "compliant");
     const linking = { breach: id, norm: its.norm, portion: null, by: curing, why: told("It was put to a vote") };
     const { cure } = await w.done("ann", linkCure, linking);
     await w.pass(1000);
