@@ -485,6 +485,9 @@
       "path": "packages/slice/case-evidence/test"
     },
     {
+      "path": "packages/slice/case-check-forms/test"
+    },
+    {
       "path": "packages/slice/case-checks/test"
     },
     {

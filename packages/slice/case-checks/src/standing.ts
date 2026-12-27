@@ -3,7 +3,7 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { Actor, Row } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import type * as C from "../contract.ts";
+import type { Acknowledged } from "@civicsmith/slice-case-check-forms";
 import { type How, keptUnder, type State } from "./state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, ACKNOWLEDGED_WORDS, CLOSED } from "./tables.ts";
 
@@ -14,7 +14,7 @@ export type Thing = {
   readonly thing: string;
   readonly finding: string;
 };
-export type AcknowledgedAct = C.Acknowledged & { readonly act: number; readonly reason: string | null };
+export type AcknowledgedAct = Acknowledged & { readonly act: number; readonly reason: string | null };
 export type Standing =
   { readonly is: "none" | "ended" | "expunged" | "moved" } | { readonly is: "stands"; readonly of: AcknowledgedAct };
 
