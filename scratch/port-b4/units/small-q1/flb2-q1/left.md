@@ -1,8 +1,6 @@
-# flb2-q1, left after the blind reading: nothing is left to build
-Branch claude/sm-b4-q1, pushed. The three points that waited for Arch #16 are built (people's lined claims, a chosen mention, a figure's other states).
-## For whoever lands it
-- Name `nak4cnqct` and `n3svbmjgc` in the description as closed. Merge claude/sm-b3-k and main in again before the end.
-- The changes after the blind reading are unread: every commit after 1997ba9a4.
-- substrate/organisations' contract stands at just under 100,000 bytes: nothing more fits in it.
-- The other five of 940's packages stand at `files: false` here; flb2-q2 states them. substrate/time too: the test of a line bounded by an event deletes time's rows itself.
-- No page (`ui/*`) shows a note yet: "Must act" of the page.
+# flb2-q1: nothing is left to build or to run on this branch
+Branch claude/sm-b4-q1, pushed at 51de80cdc, with main (3d75da316) and claude/sm-b3-k (b8b6a2671) in it. It compiles by itself: no stand-in, `files: true` in its five packages, `files: false` in the other five.
+- pr.md beside this is what pull request 935's description must say of the unit.
+- Unread by anyone: every commit after 1997ba9a4, the merge of main among them.
+- Not built, and in the way of 935: `n59dfs6yy` (substrate/ties, readTheme), `n7wwzdh0k` (app/plane). Contracts of substrate/organisations and substrate/money are full (under 15 bytes free).
+- Merge main in again only on a conflict.

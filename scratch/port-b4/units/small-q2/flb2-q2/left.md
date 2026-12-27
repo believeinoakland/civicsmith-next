@@ -1,3 +1,7 @@
+# Landing, 26 December 2026: done. claude/sm-b4-q2 at 6a10aea41, main in to 3d75da316, claude/sm-b3-k to b8b6a2671
+standards-test.patch is applied and passed. pr.md is what 935's description must say. Nothing is left on this branch but the join with claude/sm-b4-q1 (two conflicts, settled in pr.md) and the faults pr.md names, each in another package, before `registerSentLetters` is called. What it said of determinations' `readsAsItIs` is out of date: main (#960) took that out; the page is corrected.
+What follows is older.
+
 # left.md, flb2-q2, after part 5 of 5: everything is built and pushed (0915254ba); account.md is the whole account
 **After the fixing of the blind findings:** (1) below is done without heads: the three lines of src/workbooks.ts are made, main is merged in (to 01ae61cae), and heads merges without a conflict; after-heads.py is not to be run. (2) stands.
 **Left before the landing:** (1) heads on main, then `after-heads.py`, as below; (2) `standards-test.patch` applied in substrate/standards (another package, so not done here), then its incorporate.cases.ts; (3) the blind check. Merge claude/sm-b3-k and main again first; on 26 December nothing new stood on claude/sm-b3-k, and main had moved to 963.

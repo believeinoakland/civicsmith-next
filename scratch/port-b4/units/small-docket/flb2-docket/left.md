@@ -1,3 +1,19 @@
+# flb2-docket after the mends of read965 (27 December): what is left
+
+## Lines that change once the units beneath are on main (`packages/slice/case-checks/src/unfree.ts`)
+
+**967, claude/sm-b4-pdfin (d82efd496):** `FILES_WITHIN` must take `"joined-bytes"` and `"xfa"`. Both stand in it already (it is a set of strings), so nothing changes in the code. In flb2-docket.md, "Found beneath": the line on `n5ebpyxhx` goes.
+
+**claude/sm-b4-webin (not pushed on 27 December; read in its working tree, so look again):** it tells `embedded-file` and `object` of html, text, json, delimited and xml, and says that it looked. In `holdsFiles` then go:
+- `if (format === "xml") return true;` with its comment, and `"xml"` goes into `WITHOUT_PARTS`;
+- `if (!active.value.lookedFor) return !WITHOUT_PARTS.has(format);` becomes `if (!active.value.lookedFor) return true;`, its comment gone.
+The test "what a member found in a file whose words are all read" expects each XML file untold: it is then told by what is in it. Cases to add: a page with a PDF in a `data:` address, an `.mbox` and an `.emlx` with an attachment: `[null, null]`. In flb2-docket.md the line on `n7rk0wb7r` goes, and in the description "Known faults beneath".
+
+## Norms' contract
+claude/sm-b4-p2 and this together: about 99,850 bytes; how the two comments that conflict are joined is at the head of p18/runs/p2-norms-shorter.md.
+
+## Before (kept)
+
 # flb2-docket: pull request 965 is open, auto-merge off, and it waits to land (26 December, ef8e4d0e1)
 
 Done: main merged in (92f34d9af) with no conflict; pnpm-lock.yaml regenerated; key lists up to date; dry run raises no contract notice; `pnpm check` of the packages both sides changed passes (case-checks, norms, edge/words, app/plane, case-preparation). The rest is with ci. The session is unsubscribed from 965.
