@@ -250,7 +250,8 @@ export const Cases = casesObject({
       await cited(w, question, { document, place: paragraph(0) }),
       await cited(w, question, { document, place: paragraph(1) }),
     ];
-    const grounds = [{ label: "By the letter", legs, statement: "It ignored the law.", drafted: null }] as never;
+    const set = (statement: string | null) => [{ label: "By the letter", legs, statement, drafted: null }];
+    const grounds = set("It ignored the law.");
     const { version } = await w.done(
       "ann",
       writeVersion,
@@ -268,7 +269,11 @@ export const Cases = casesObject({
 
     // Another is written from it, with its legs and other words.
     const claims = async (name: string, claim: string) =>
-      w.done("ann", writeVersion, await writing(w, question, name, legs, { claim, derivedFrom: "One" }));
+      w.done(
+        "ann",
+        writeVersion,
+        await writing(w, question, name, legs, { claim, derivedFrom: "One", grounds: set(null) }),
+      );
     await claims("Denied", "The port did not violate the charter.");
     assert.match(await refused("Denied"), /^words_accuse, in claim/);
     await claims("Asked", "Did the port violate the charter?");

@@ -299,9 +299,8 @@ export const Cases = casesObject({
       const { againstOffice: _, ...asked } = concluding(its, stance.act, { version: "mine" });
       const refused = (more: object) => w.refused("ann", conclude, { ...asked, ...more });
       const words = "The Board broke the law.";
-      const said = (place: string) => `words_accuse, in ${place}, words broke the law`;
-      assert.equal(await refused({ comment: { words, drafted: null } }), said("beside"));
-      assert.equal(await refused({ falsifier: { stated: words } }), said("falsifier"));
+      assert.equal(await refused({ comment: { words, drafted: null } }), "words_accuse");
+      assert.equal(await refused({ falsifier: { stated: words } }), "words_accuse");
       const { state: stands } = await w.done("ann", readVersion, { question: its, version: "mine" });
       assert.equal(stands, "considering");
       // An answer on an office, which nobody is asked for any more, is taken and kept nowhere.

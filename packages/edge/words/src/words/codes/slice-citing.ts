@@ -16,7 +16,7 @@ export const citing = vocabulary<Met>()({
 });
 
 /** Which words of a conclusion say whether somebody followed a rule. */
-export const citingIn = vocabulary<Codes<Citing.AccusingIn>>()({
+export const citingIn = vocabulary<Codes<Citing.AccusingIn | At<Citing.VersionListed, "accuses.in">>>()({
   claim: "What the reading says",
   reasons: "A set of reasons",
   falsifier: "What would change it",
