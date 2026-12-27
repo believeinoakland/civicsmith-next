@@ -96,6 +96,8 @@ They choose acts and rules, bring in documents, say which passage answers a ques
 
 ## 7. Questions for Bob
 
-Two are open in the viewer: `q86ea9p5d`, on `n6hchy`, who writes the lists; and `qw8pq8gcd`, on `c4nwjv`, when this is built.
+One is open in the viewer: `qw8pq8gcd`, on `c4nwjv`, when this is built.
+
+*No question to him any more:* that only lists published by Civicsmith give an outcome (`q86ea9p5d`). The session decided it, since his words of items 990 and 991 settle it, and he may overturn it (item [994](../../../../harvest/rulings/994.md)). Who keeps the lists isn't decided.
 
 *Not put to him,* court complaints, by the session's reading, for him to overturn: a counsel packet is never fileable as it stands (`7616x2`, `73kaj7`), so what a court is told that the law was broken is written by the lawyer, outside Civicsmith. A complaint to an agency carries the facts, and Civicsmith's own statement where it has one; otherwise it asks the agency to determine it. Those two entries don't speak of a member who goes to court without a lawyer; by item 990 that text carries the same as one to an agency.
