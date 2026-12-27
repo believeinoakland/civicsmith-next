@@ -670,7 +670,10 @@ export const Cases = casesObject({
     busy = Number.POSITIVE_INFINITY;
     assert.deepEqual((await once(w, { programs }).one.ask(ask)).answer, { what: "down" });
     await state.storage.deleteAll();
-    const pictured = { ...ask, messages: [{ kind: "picture", png: new Uint8Array(1) }] } as const;
+    const pictured = {
+      ...ask,
+      messages: [{ kind: "picture", bytes: new Uint8Array(1), mediaType: "image/png" }],
+    } as const;
     assert.deepEqual((await once(w, { programs }).one.ask(pictured)).answer, { what: "form_refused" });
   },
 });

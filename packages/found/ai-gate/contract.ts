@@ -286,10 +286,11 @@ export type Span = { readonly low: number; readonly high: number };
 
 // ---- asking an item ----
 
-/** Something sent to the AI: words; a page's picture, as a PNG; or a tool's result, with the id of the call it answers. */
+/** Something sent to the AI: words; a page's picture, its file whole with the media type that file is of, a PNG where the
+ *  gate asks; or a tool's result, with the id of the call it answers. */
 export type Message =
   | { readonly kind: "words"; readonly text: string }
-  | { readonly kind: "picture"; readonly png: Uint8Array }
+  | { readonly kind: "picture"; readonly bytes: Uint8Array; readonly mediaType: "image/png" | "image/jpeg" }
   | { readonly kind: "result"; readonly call: string; readonly text: string };
 
 /** One reply of the AI: its words, the tools it called and why it stopped (it had finished; it waits for its calls; it
