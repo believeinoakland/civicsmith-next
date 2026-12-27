@@ -245,7 +245,7 @@ function proposalOf(value: unknown): ThemeProposal | null {
  *  is and never demoted; a hunch standing there is answered as it is, under the proposal that
  *  made it, so one target never shows two placements; one a member set aside there is not held again. The assistant's is
  *  of the project its run is over, since its note may tell of that project, and what the call may not be told of there,
- *  standing or set aside, is as if it were not. */
+ *  standing or set aside, is as if it were not; and one set aside in a project bars that project's runs alone. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -273,10 +273,12 @@ export async function proposeRun(
     const rows: Reads = (statement) => runIn(tx, statement);
     const standing = standingAt(state, ctx, rows, proposal.theme, targetKey);
     if (standing !== null) return accept(placementOf(standing));
-    // Each run reads the same documents, so a placement a member set aside would come back with every one.
-    const isAside = (row: Row) => row.standing === "hunch" && row.ended === "rejected";
-    if (placedIn(state, ctx, rows, proposal.theme, targetKey).some(isAside)) return refuse("proposal_set_aside");
     const project = ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+    // Each run reads the same documents, so a placement a member set aside would come back with every one. What was set
+    // aside in a project bars that project's runs alone.
+    const isAside = (row: Row) =>
+      row.standing === "hunch" && row.ended === "rejected" && (row.project === null || row.project === project);
+    if (placedIn(state, ctx, rows, proposal.theme, targetKey).some(isAside)) return refuse("proposal_set_aside");
     const [held] = rows(
       sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request, project) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.readAt(proposal.target.document)}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request}, ${project}) RETURNING *`,
     );

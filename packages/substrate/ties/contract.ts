@@ -392,10 +392,10 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
  *  a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
- *  the document placed, and of a proposal where it stands for the call (`Placement`); any other is left out whole. Ties dates nothing in the world, so a search over days answers
- *  every record that otherwise matches as undetermined in them. One look reads at most 2,000 of the records the call
- *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in an
- *  order asked for, only the records looked at are ordered. */
+ *  the document placed, and of a proposal where it stands for the call (`Placement`); any other is left out whole. Ties
+ *  dates nothing in the world, so a search over days answers every record that otherwise matches as undetermined in
+ *  them. One look reads at most 2,000 of the records the call may see, and says so where that cut it; in the owner's own
+ *  order the next page takes up where it stopped, and in an order asked for, only the records looked at are ordered. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
@@ -878,10 +878,10 @@ export type ThemeAsk = { readonly theme: string };
 export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
- *  own new id, apart from membership, which a proposal never changes. Where a placement
- *  stands at the target for the call, it is answered as it is and nothing more is held. One a member set aside or
- *  rejected at that target, where the call may be told of it, is not proposed in the theme again, or each run would bring
- *  it back; a member may still place it. The assistant's is of the project its run is over, or of none. */
+ *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
+ *  call, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
+ *  proposed in the theme again, or each run would bring it back; a member may still place it. The assistant's is of the
+ *  project its run is over, or of none, and one of a project, set aside, bars that project's runs alone. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<

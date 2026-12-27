@@ -363,6 +363,12 @@ export const Cases = casesObject({
       value(await act(w, withdrawFromTheme, { theme, target, reason: "wrong page" }, bo));
       value(await act(w, acceptThemeProposal, taking));
       assert.deepEqual(await read(bo), [["A again"], [], ["mine", "it names water"], 0]);
+
+      // What the project set aside bars no proposal of a member's own, even one who sees it.
+      const third = value(await propose(inRun, 3, "A's own")).proposal;
+      value(await act(w, setAsideThemeProposal, { proposal: third, reason: null }));
+      value(await propose(ann, 3, "for the team"));
+      assert.deepEqual((await read(bo))[1], ["for the team"]);
     },
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
