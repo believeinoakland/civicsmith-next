@@ -137,7 +137,7 @@ const SOLD_TEXT = ["none", "quoted", "whole"] as const satisfies readonly C.Sold
 const soldText: Check = (value) => SOLD_TEXT.some((one) => one === value);
 export const soldTextSaid: typeof C.soldTextSaid = lookOp({
   name: "sold_text_said",
-  args: { document: text, beside: list(text, LIST_MOST) },
+  args: { document: text, beside: list(text, LIST_MOST), lacking: orNull(text) },
 });
 export const saySoldText: typeof C.saySoldText = authoredOp({
   name: "say_sold_text",
@@ -148,6 +148,7 @@ export const saySoldText: typeof C.saySoldText = authoredOp({
     document: text,
     capture: text,
     beside: list(fields({ document: text, capture: text }), LIST_MOST),
+    lacking: orNull(text),
     says: soldText,
   },
 });

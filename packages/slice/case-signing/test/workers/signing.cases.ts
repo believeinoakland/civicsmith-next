@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fileKey } from "@civicsmith/kernel-store";
 import { dayOf } from "@civicsmith/slice-case-facts";
 import { listCases } from "@civicsmith/slice-public-read";
-import { publishedEdition } from "@civicsmith/slice-publication";
+import { dropCarried, publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, HOUR, member, TIPS, value, type Who } from "@civicsmith/world";
 import { revoke } from "@civicsmith/world/keys";
@@ -111,29 +111,46 @@ export const Cases = casesObject({
     const elsewhere = { ...signing, signatures: { ...signatures, evidence } };
     assert.equal(await w.refused("ann", C.signCase, elsewhere), "evidence_unsigned");
 
-    const refusal = async (code: string, told: object) => {
+    const refusal = async (code: string, ...told: readonly object[]) => {
       await pause();
       const refused = await w.ask("ann", C.signCase, signing);
       assert.ok(!refused.ok && refused.code === code, JSON.stringify(refused));
       // Which state it is in, or what is wanted, is told as a fact.
-      assert.deepEqual(refused.facts, [told]);
+      assert.deepEqual(refused.facts, told);
       assert.equal(left(w), 0);
       return w.ask("ann", C.whatToSign, named(its));
     };
     const owner = (words: string) => `@civicsmith/slice-${words}`;
     const stands = (code: string) => ({ name: "state", code, owner: owner("case-preparation") });
     slots.determined = { ...NOTHING_DETERMINED, unseen: true };
-    const wanted = await refusal("case_not_ready", {
-      name: "want",
-      code: "in_your_sight",
-      owner: owner("case-checks"),
-    });
+    const wants = (code: string) => ({ name: "want", code, owner: owner("case-checks") });
+    const wanted = await refusal("case_not_ready", wants("in_your_sight"));
     assert.ok(wanted.ok && !wanted.value.ready && wanted.value.wants.length === 1);
     slots.determined = null;
-    const untold = await refusal("not_held", stands("undetermined"));
+    const untold = await refusal("not_held", stands("undetermined"), wants("readable"));
     assert.ok(!untold.ok && untold.code === "not_held");
     // Nothing of that voids it.
     slots.determined = NOTHING_DETERMINED;
+    assert.ok((await w.done("ann", C.whatToSign, named(its))).ready);
+    // A file on its way out of the public store stands in the way for now, and is named, not said to be untold.
+    const [gone = assert.fail()] = filesOf(its);
+    await env.FILES.put(fileKey(w.filesName, "published", gone), "carried before");
+    hooksOf(w).files = (asks) => {
+      if (asks === "delete") throw new Error("the store is away");
+    };
+    assert.equal((await dropCarried(publicationOf(w), gone)).ok, false);
+    hooksOf(w).files = undefined;
+    const going = { name: "why", code: "file_being_destroyed", owner: owner("publication") };
+    const barred = await w.ask("ann", C.signCase, signing);
+    assert.ok(!barred.ok && barred.code === "not_held");
+    assert.deepEqual(barred.facts, [stands("undetermined"), going]);
+    const told = await w.done("ann", C.whatToSign, named(its));
+    assert.ok(!told.ready);
+    assert.deepEqual(
+      told.faults.map((one) => one.check === "not_publishable" && one.why),
+      ["file_being_destroyed"],
+    );
+    await w.pass(HOUR);
     assert.ok((await w.done("ann", C.whatToSign, named(its))).ready);
     slots.moved.outward += 1;
     const voided = await refusal("not_held", stands("void"));

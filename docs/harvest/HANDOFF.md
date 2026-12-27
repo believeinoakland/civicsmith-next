@@ -86,7 +86,7 @@ Each is numbered as its package lands.
 
 ## With Bob
 
-What is open in the viewer the canon says, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. An answer on `ghfdbc` or `bwh1tx` may bring a small unit on `slice/citing` or `ui/projects`. In chat he owes the two answers under "The first tests with a real AI".
+What is open in the viewer the canon says, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. Bob's answers on `ghfdbc` and `bwh1tx` are items [976](rulings/976.md) and [974](rulings/974.md), each with a notice. In chat he owes the two answers under "The first tests with a real AI".
 
 - **Only he can do:** [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do". `www.fec.gov` and `registry.cloudflare.com` are allowed now.
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.

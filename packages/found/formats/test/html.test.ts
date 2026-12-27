@@ -355,10 +355,16 @@ test("a dialog, a government's banner, a consent notice and a share bar go by th
       '<div class="page-sharing"><p>Sharing words.</p></div>',
       '<ul class="social-links"><li>Social words.</li></ul>',
       '<div class="addthis_toolbox"><p>Toolbox words.</p></div>',
+      // An attribute may follow another's mark or a slash with nothing between, as pages are written short.
+      '<div id="x"class="modal"><p>Modal words.</p></div>',
+      "<div title='x'id=cookie-banner><p>We use cookies here.</p></div>",
+      "<div/role=navigation><p>Menu words.</p></div>",
+      '<section id="x"aria-modal="true"><p>Sign up words.</p></section>',
     ],
     [
       ['<div aria-modal="false"><p>Not modal.</p></div>', ["Not modal."]],
       ['<div id="content" class="shared-notes">Shared.</div>', ["Shared."]],
+      ['<div title="a class=modal role=dialog" =role=dialog>Titled.</div>', ["Titled."]],
       ['<div class="notice">Cookies are a kind of biscuit.</div>', ["Cookies are a kind of biscuit."]],
     ],
   );
@@ -919,6 +925,13 @@ test("a page is said to have a script however one is written at an event or at a
   ])
     assert.deepEqual(await activeIn(`<p>One</p>${held}`, "html"), ["script-event ¶2 (a)"], held);
   assert.deepEqual(await activeIn('<p>It is on time = "9" only = "5"</p>', "html"), []);
+  // A page within a page has one at an attribute alone, and not at what another's value says.
+  const within = (tag: string) => activeIn(`<p>One</p><iframe srcdoc="${tag}${prose(400)}"></iframe>`, "html");
+  assert.deepEqual(await within("<img src='x'onerror='go()'>"), [
+    "script-event ¶1 (iframe)",
+    "embedded-file ¶1 (iframe)",
+  ]);
+  assert.deepEqual(await within("<img title='an onerror=go'>"), ["embedded-file ¶1 (iframe)"]);
 });
 
 test("what an ordinary page is dressed with is no file within it", async () => {

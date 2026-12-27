@@ -6,11 +6,13 @@ import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-gramma
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, releaseClaim } from "@civicsmith/kernel-store";
+import { readCaseDocument } from "@civicsmith/slice-case-document";
 import {
   heldStateOf,
   lastLook,
   type PreparedCase,
   preparedFor,
+  readPrepared,
   recheck,
   settlePrepared,
 } from "@civicsmith/slice-case-preparation";
@@ -51,6 +53,21 @@ function heldCase(state: State, ctx: CallContext, named: Named) {
   const prepared = preparedFor(state.given.preparing, ctx, named.project, named.preparation);
   return prepared.ok ? prepared : ({ ok: false, fault: ofPrepared(state, named, prepared) } as const);
 }
+/** The same, and also while it can't be told whether its check is held, by the text its preparer may read: whoever asks
+ *  has every check made again of it (`recheck`), which settles that or says what stands in the way. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function openCase(state: State, ctx: CallContext, named: Named): Promise<ReturnType<typeof heldCase>> {
+  const held = heldCase(state, ctx, named);
+  if (held.ok || held.fault.code !== "not_held") return held;
+  if (heldStateOf(state.given.preparing, named.project, named.preparation)?.is !== "undetermined") return held;
+  const read = await call(state.given.ops, ctx, readPrepared, named);
+  if (!read.ok || read.value.by !== ctx.caller) return held;
+  const { text, sha256: digest, state: _state, unseen, notices: _notices, documents: _documents, ...its } = read.value;
+  if (text === null || digest === null || unseen) return held;
+  const document = readCaseDocument(text);
+  if (!document.ok) return held;
+  return { ok: true, value: { ...its, project: named.project, sha256: digest, text, document: document.value } };
+}
 
 // ---- before signing ----
 
@@ -59,7 +76,7 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   if (!door.ok) return door;
   const named = door.value;
   const { given } = state;
-  const held = heldCase(state, ctx, named);
+  const held = await openCase(state, ctx, named);
   if (!held.ok) return refusedBy(held.fault);
   const prepared = held.value;
   const { document, sha256: text } = prepared;
@@ -91,7 +108,9 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   /** What stands in the way, to whoever may see it: what fails and is wanted, or that the case can't be told of. */
   const inTheWay = (stands: Extract<Awaited<ReturnType<typeof recheck>>, { readonly ok: false }>) => {
     const { code, faults = [], wants = [] } = stands;
-    if (code !== "case_not_ready") return refusedBy(ofPrepared(state, named, { ...stands, code }));
+    // What the published record would refuse for now alone voids nothing, and is still what its owner has to know.
+    const isKnown = code === "not_held" && faults.some((one) => !one.unmade);
+    if (code !== "case_not_ready" && !isKnown) return refusedBy(ofPrepared(state, named, { ...stands, code }));
     if (faults.length + wants.length === 0) return refusedBy(unread());
     return accept({ ...told, ready: false, faults, wants } as const);
   };
@@ -149,16 +168,16 @@ export async function signRun(
     await arm(state.given.scheduler);
     return known;
   }
+  /** A refusal of what was asked again after a wait: another press may have been recorded meanwhile, by which the check
+   *  has ended too, and this one then answers as that stands. */
+  const waited = <K extends string>(fault: Fault<K>) => before() ?? refusedBy(fault);
 
-  const held = heldCase(state, ctx, named);
-  if (!held.ok) return refusedBy(held.fault);
+  const held = await openCase(state, ctx, named);
+  if (!held.ok) return waited(held.fault);
   const prepared = held.value;
   const of = editionOf(prepared);
   const number = numberIn(args.signing) ?? 0;
   if (args.signing !== refOf(of, number)) return refuse("signing_moved");
-  /** A refusal of what was asked again after a wait: another press may have been recorded meanwhile, by which the check
-   *  has ended too, and this one then answers as that stands. */
-  const waited = <K extends string>(fault: Fault<K>) => before() ?? refusedBy(fault);
   const edition = await verified(state, ctx, prepared, signatures);
   if (!edition.ok) return waited(edition.fault);
   const signer = keyOfSignature(signatures.case);
