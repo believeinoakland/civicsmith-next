@@ -57,3 +57,13 @@
 - 04:33 999 = ui-case at 6f8d485dc: a5373c300, 6f8d485dc being READ; then merged.sh 999 njmnczmqp.
 - 04:38 999 at 23471a242 (read by me); two leftovers being mended by the same worker, slice/case-judging among them; then read, merged.sh.
 - 04:43 999 at 7cd7be02d all read; merged.sh runs. STARTED screens-matter = ui-matter (4 parts, on six-assistant). RUNNING: 998's reading, sm-25-d, ui-action (fix), ui-matter.
+- 04:45 1001 = sm-25-d at ea7475dfa, four commits being READ; then merged.sh 1001 nkw8ahdeq,nch41e74t,n90cjhnrm,nppyv3ydv,nb9gm35mw,nzwepzb6f. New flaw nbaa98nsp (nothing calls retryAttestations): place to be said by its reader; a small unit.
+- 04:45 ui-action WRITTEN whole, 617d1410d; WAITS for filings to assistant; c415b81c4 unread: its lander reads it. nmhcyeg4s: packets' lander adds proposal to PacketShown (ui/action nextOf passes it on). n30sb1md6 is Port B #5's (slice/action-keeping): ask Arch at ui/action's landing.
+- 04:46 998's ci failed (a case of 68 s, storage timeout): told its reader. sm-25-b waits for the assistant (slice/ai-use changes there). STARTED sm-25-j (pages hand on the note). RUNNING: 998, 1001's reader, ui-matter, sm-25-j.
+- 04:46 999 (ui/case) MERGED.
+- 04:52 1001 at 2b233a85d all read; merged.sh runs. STARTED sm-25-g (nbaa98nsp: the retry exists in readyEvidence; a container's copy may be missed). RUNNING: 998, sm-25-j, sm-25-g, ui-matter.
+- 04:56 Arch #18: 995 = item 987, 999 = item 989, next free 991. nv1kw2js3 (item 984: a published list of private persons with race covers what identifies them) = unit 6 of like-cases.md, after the main chain.
+- 04:57 1001 (sm-25-d) MERGED. A fold of razm7v for Arch (owed/fl25-d.md).
+- 04:57 BOB (via Arch #18, qggbd35tc on n6hchy, open): members never claim that a rule was broken; only Civicsmith states it. Until he answers: filings, packets, plans, replies land as they are; NO new package or screen where a member picks an outcome for a norm or words a breach. ui-matter's part 1 (src/making*.ts) has that act: part 1 stays, parts 2 to 4 go on, and ui-matter does NOT LAND before his answer; turn auto-merge off if its lander opens a PR. screens-wizards: no script on judging.
+- 04:58 sm-25-g WRITTEN (cfe1ef7cc); its reader STARTED, who mends nzj77bag1 too (a cut file called co-attested by its own timestamp alone).
+- 04:59 998 at 36616474e: 8e8afff81, 5c8ba988b, aa72a2969, 36616474e being READ, then merged.sh (ids above).

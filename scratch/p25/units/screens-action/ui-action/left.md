@@ -1,3 +1,10 @@
+# LANDING, 27 Dec (read first)
+Waits: slice/filings, plans, plan-replies, assistant and counsel-packets have no code on origin/main. Only filings has a pull request (998, ci failed at f3ea50946). No pull request was opened for ui/action.
+Done: origin/main merged in up to 995 without conflict, pushed at 617d1410d; `pnpm check packages/edge/words` and the typecheck of ui/action pass; package-keys are right. `merged --dry-run` names nothing of ui/*, only the slices'. The local claude/six-filings has gone on since what is merged here (8e8afff81).
+Then: merge origin/main once all five are there; see that `git diff --stat origin/main -- . ':!packages/ui' ':!packages/edge/words' ':!docs' ':!pnpm-lock.yaml' ':!tsconfig.json'` prints nothing (now 350 files, the slices'); ask `notices --below ui/action,ui/projects,edge/words,ui/interface,ui/home` again (below.txt and n.txt here are today's); open the pull request with pr.md here as its description, brought up to date. `passageElsewhere` is shown already (text-sent.ts).
+Open fault: nmhcyeg4s. `PacketShown` of slice/counsel-packets should give each theory its `proposal`; then set it in `nextOf` (counsel-making.ts, `proposal: null`) with a test. Best made on the branch that brings slice/counsel-packets, before it lands.
+UNCHECKED CHANGES still: c415b81c4.
+
 # ui-action: all eight screens are written; nothing is left to write. account.md says what was done and what the checker must know.
 
 Shared, take it: parts.ts `AT` (add your addresses), `mayAct`, `courtBefore`/`courtBeforeAny`, `choicesOf`, `bundled`, `labelledEach`, `whenDay`, `byAndWhen`, `worded`/`wordedOrNone`; shown.ts; dating.ts; started.ts `statingTier`; naming.ts `whomIn`; removing.ts; choosing.ts; worth.ts; action-pressure.ts.
