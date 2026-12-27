@@ -208,6 +208,9 @@ export const Cases = casesObject({
       for (const thing of ungiven) assert.ok(isKept(w, thing));
       const board = await entity(w, "body", "The Harbor Board");
       assert.deepEqual(await judges(w, its, { [board]: false }), ["tells_of_none"]);
+      // A project's id is written like the record's and names nothing the record holds: it is judged as an act's is.
+      assert.deepEqual(await judges(w, its, { [DUES]: false }), ["tells_of_none"]);
+      assert.equal(isKept(w, DUES), false);
 
       const many = Array.from({ length: C.THINKING_AT_ONCE + 1 }, (_, n) => `st-${n}`);
       const facts = async (given: readonly string[]) => {
@@ -254,6 +257,8 @@ export const Cases = casesObject({
     const unsigned = await prepared(w, { word: "unsigned", opens });
     assert.deepEqual(await itemsOf(w, "ann"), []);
     await judges(w, its, { "st-1": true });
+    // Cleared since over a case that withholds something else, it is in the text of these two all the same.
+    assert.deepEqual(await judges(w, team, { "st-1": false }), ["tells_of_none"]);
     assert.equal(await w.refused("ann", C.whatToSign, named(unsigned)), "thinking_judged_since");
     assert.ok((await w.done("ann", C.whatToSign, named(team))).ready);
     const { stands } = await w.done("ann", C.goOnPublishing, { ...named(its), stamp });
@@ -366,14 +371,17 @@ export const Cases = casesObject({
     });
     // Two documents by one entry, and a third by another; and one of which the published record could not be asked.
     const unasked = { ...bars(3), why: null, by: null, unmade: true };
-    const faults = [bars(3), bars(3), bars(5), unasked] as never;
-    const { facts } = ofPrepared(State.of(signingOf(w)), its, { code: "case_not_ready", faults });
+    // Nor could anybody ask whether a source consents, which is thus no check that failed.
+    const unmade = { check: "source_not_consented", name: null, hour: null, told: "owners", unmade: true };
+    const faults = [bars(3), bars(3), bars(5), unasked, unmade] as never;
+    const { facts, reason } = ofPrepared(State.of(signingOf(w)), its, { code: "case_not_ready", faults });
     const entry = (value: number) => [
       { name: "case", value: "CASE-2026-0001" },
       { name: "entry", value },
     ];
     const why = { name: "why", code: "material_unlawful", owner: "@civicsmith/slice-publication" };
     assert.deepEqual(facts, [why, ...entry(3), ...entry(5)]);
+    assert.deepEqual(reason?.failed, ["material_unlawful"]);
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

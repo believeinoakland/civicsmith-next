@@ -93,7 +93,16 @@ export const publishingConsumer = (state: State): ConsumerSpec => ({
       // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
       .sort((a, b) => compareInstants(a.again, b.again))
       .slice(0, BATCH);
-    for (const { signing } of due) await tend(state, asItIs(state, signing));
+    const failed: unknown[] = [];
+    for (const { signing } of due)
+      try {
+        await tend(state, asItIs(state, signing));
+      } catch (error) {
+        // One that throws stops none of the others: it is tried again after a while, and told of once they are done.
+        failed.push(error);
+        tryLater(state, signing);
+      }
+    if (failed.length > 0) throw failed[0];
     return { endedRows: due.length > 0 };
   },
 });

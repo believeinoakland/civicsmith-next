@@ -102,11 +102,13 @@ export const referencesConsumer = (state: State): ConsumerSpec => ({
   async run() {
     const due = dueNow(state);
     let left = LINKS;
-    for (const one of due) {
+    const failed: unknown[] = [];
+    /** Links what one project holds, as far as what was read of the record goes. */
+    const look = (one: Due) => {
       const { items, next } = movesAfter(state.given.publication, lookedAt(state, one.project), MOVES);
       if (items.some((move) => "happened" in move && move.happened === "published")) left -= link(state, one, left);
       // Whatever a full batch left unlinked is looked at again from the same position.
-      if (left <= 0) break;
+      if (left <= 0) return;
       // canon:18rb1g — The marker that says a piece of work is complete is written last
       if (next !== null)
         state.transact(one.project, null, (tx) => {
@@ -116,7 +118,17 @@ export const referencesConsumer = (state: State): ConsumerSpec => ({
           );
           return accept(true);
         });
+    };
+    for (const one of due) {
+      if (left <= 0) break;
+      try {
+        look(one);
+      } catch (error) {
+        // A project that throws stops none of the others, and is told of once they are done.
+        failed.push(error);
+      }
     }
+    if (failed.length > 0) throw failed[0];
     return { endedRows: due.length > 0 };
   },
 });

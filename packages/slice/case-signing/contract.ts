@@ -48,7 +48,8 @@
 //      are told apart by a digest over the canonical JSON of the signatures sent, which is kept with the signing for
 //      good, also once they are cleared. It is given to nobody and never travels: after a copy is put back, any
 //      signatures sent for a signing made before are others.
-//   2. `preparedFor`, `verifyEdition`, the chains of its findings (`chainOf`), `recheck`. Then, waiting for nothing:
+//   2. The prepared case (`preparedFor`; where its check can't be told, by the text its preparer may read, and
+//      `recheck` settles it), `verifyEdition`, the chains of its findings (`chainOf`), `recheck`. Then, waiting for nothing:
 //      `clearEdition`, `lastLook`, what was judged since (`ThinkingJudgedSince`), whether the number is still the next,
 //      and the signing is recorded. A refusal up to here has left nothing. Recording one stops any other of that
 //      edition still live, whose case was replaced.
@@ -99,9 +100,10 @@
 //   - An act is judged by its id, since its words never change. A thing the record keeps in versions, as a question
 //     whose words can be changed, is judged as the version that stood, and a newer one is `not_judged`.
 //   - `not_judged`: for want of a judgment, or by one of these. It is kept back as one that tells.
-//   - Nobody judges a record they aren't given. Of an id of a kind that the record holds, for which it gives this
-//     caller nothing, whether it is hidden from them or not there, a judgment is not recorded, and it is answered as
-//     `not_judged`, by nobody, whatever stands of it.
+//   - Nobody judges a record they aren't given. Of an id in the form of the record's, for which it gives this caller
+//     nothing, whether it is hidden from them or not there, a judgment is not recorded, and it is answered as
+//     `not_judged`, by nobody, whatever stands of it. A project's id and that of an action's date are in that form and
+//     name nothing the record holds: each is judged by its id, as an act is, whether or not there is one.
 //
 // Rule: what a refusal tells. Beyond its code a refusal tells, as facts (`RefusalFact` of `kernel/ops`): which
 // signature is at fault, by its `finding` or by the `file` whose fingerprint it is over, with the `account` where it is
@@ -398,8 +400,8 @@ export type AlreadySigned = "already_signed";
 export type TextOutlived =
   CaseFormatUnknown | CaseTooLarge | CaseMethodUnknown | CaseMalformed | CasePageDiffers | TeamDiffers;
 /** The case opens the rest of its project's thinking to the public, and what may be shown of that has moved since it
- *  was prepared: a thing was judged to tell of a source, or an edition of the project was published that withholds a
- *  source which this case does not. Since then is in or after the instant that `PreparedShown.at` of
+ *  was prepared: a thing was judged to tell of a source, whatever was judged of it after, or an edition of the project
+ *  was published that withholds a source which this case does not. Since then is in or after the instant that `PreparedShown.at` of
  *  `slice/case-preparation` gives, which is read before anything of the text is, so that nothing slips between. Its
  *  text can't be taken back, so it is prepared again, which leaves out what is to be left out now. It is asked after
  *  every check of the case, so it is told only to one who may see all of it. */
@@ -410,9 +412,10 @@ export type ThinkingJudgedSince = "thinking_judged_since";
 /** Takes a prepared case, runs every check a publication makes over it as the record stands now, and answers what its
  *  owner's key would sign, or what stands in the way, writing nothing. The text itself, and all its owner should know
  *  of it, are read beside it (`readPrepared`), since a signature is over that text. Whatever would refuse `signCase`
- *  as things stand is told here, but for the signatures themselves. One whose check can't be told is refused
- *  `not_held`, and that is said (rule: what a refusal tells): its preparer settles it first (`settlePrepared` of
- *  `slice/case-preparation`). Admitted to a session of the owner who prepared it: another prepares it again. */
+ *  as things stand is told here, but for the signatures themselves. One whose check can't be told is settled by these
+ *  checks, as `signCase` settles it too. Where they can't settle it, what the published record would refuse for now is
+ *  among the faults, as a file that is being destroyed; and for want of anything known it is refused `not_held`, and
+ *  that it can't be told is said (rule: what a refusal tells). Admitted to a session of the owner who prepared it: another prepares it again. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie

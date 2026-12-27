@@ -211,6 +211,25 @@ export const Cases = casesObject({
     assert.equal((await signed(w, out)).stands.is, "published");
     await w.settle();
     assert.equal(left(w), 1);
+
+    // One that throws each time it is looked at keeps nothing from the one behind it.
+    const behind = await prepared(w, { word: "behind" });
+    const its = await toSign(w, behind);
+    storeStands(w, false);
+    await w.done("ann", C.signCase, its);
+    storeStands(w, true);
+    const broken = () => {
+      hooksOf(w).stake = broken;
+      throw new Error("it can't be shown");
+    };
+    hooksOf(w).stake = broken;
+    // Both are due at once, the one that throws before the other.
+    w.clock.advance(HOUR);
+    await w.done("ann", endHold, { ...named(behind), reason: "It has to wait." });
+    await assert.rejects(w.settle(), /a consumer threw/);
+    const { items } = await w.done("ann", C.signings, { project: TIPS, after: null, limit: 1 });
+    assert.equal(items[0]?.stands.is, "stopped");
+    hooksOf(w).stake = undefined;
     slots.isStakeUnread = false;
     await w.pass(HOUR);
     assert.equal(left(w), 0);

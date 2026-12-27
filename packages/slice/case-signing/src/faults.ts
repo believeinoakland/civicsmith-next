@@ -65,12 +65,13 @@ export const unread = (): Fault<NotHeld> => notHeld(UNTOLD);
 /** The docket entry that stands in the way. */
 const entryFacts = (by: RefusalDetail["by"] | null) => [...fact("case", by?.case), ...fact("entry", by?.entry)];
 /** What fails and what is wanted, each once, by its code, with what is told of it; of what the published record would
- *  refuse, its own reason, and after it each docket entry that stands in the way. Where the published record could not
- *  be asked, it refuses nothing that is known, so nothing is told of that. */
+ *  refuse, its own reason, and after it each docket entry that stands in the way. A check that could not be made found
+ *  nothing to fail, so it is none of these. */
 function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string, readonly RefusalFact[]> {
   const failed = new Map<string, readonly RefusalFact[]>();
   const entries = new Set<string>();
-  for (const one of faults)
+  for (const one of faults) {
+    if (one.unmade) continue;
     if (one.check === "not_publishable") {
       if (one.why === null) continue;
       const before = failed.get(one.why) ?? [{ name: "why", code: one.why, owner: PUBLICATION }];
@@ -78,6 +79,7 @@ function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string
       failed.set(one.why, entries.has(entry) ? before : [...before, ...entryFacts(one.by)]);
       entries.add(entry);
     } else failed.set(one.check, [{ name: "check", code: one.check, owner: JUDGING }]);
+  }
   for (const { want } of wants) failed.set(want, [{ name: "want", code: want, owner: CHECKS }]);
   return failed;
 }
@@ -94,7 +96,9 @@ export function ofPrepared<K extends PreparedRefusal | "case_not_ready">(
       const stands = detail.state ?? heldStateOf(state.given.preparing, named.project, named.preparation) ?? UNTOLD;
       // Refused all the same, it is held for others: this owner may no longer see all that it rests on, so to them it
       // can't be told.
-      return as(notHeld(stands.is === "held" ? UNTOLD : stands));
+      const fault = notHeld(stands.is === "held" ? UNTOLD : stands);
+      // What the published record would refuse for now alone, and what is wanted, leave it untold and yet are known.
+      return as({ ...fault, facts: [...fault.facts, ...[...codesOf(detail).values()].flat()] });
     }
     case "case_not_ready": {
       const codes = codesOf(detail);

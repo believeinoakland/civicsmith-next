@@ -1,9 +1,19 @@
 // What was judged of a project's thinking, and what its published cases withhold the source of (rule: what was judged of
 // a thing). Whatever is asked of it is asked here.
-import { canonicalJson, compareInstants, type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { PROJECT_ID } from "@civicsmith/kernel-authority";
+import {
+  canonicalJson,
+  compareInstants,
+  type Id,
+  type IdKind,
+  type Instant,
+  parseId,
+  sha256,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, onProject, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { CLOCK_ID } from "@civicsmith/slice-action-dates";
 import type { PreparedCase } from "@civicsmith/slice-case-preparation";
 import type { OpenedReader, OpenedTo } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
@@ -30,16 +40,14 @@ export const publishedOf = (state: State, project: Id<string>): readonly Publish
 
 /** Whether what a case opens to the public has moved since the instant it was prepared, by which its text was composed
  *  over what stood before: a thing was judged to tell of a source, in that very instant included, or an edition was
- *  published that withholds one which this case, by the marks given, does not. */
+ *  published that withholds one which this case, by the marks given, does not. Whatever was judged of the thing after
+ *  doesn't count: it may have been cleared over another case, or in other words than this text has. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 export function movedSince(state: State, { project, opens, at }: PreparedCase, withheld: readonly Mark[]): boolean {
   if (opens !== "public") return false;
   const since = (then: Instant) => compareInstants(then, at) >= 0;
-  const judged = state.rows(
-    project,
-    sql`SELECT at FROM ${JUDGMENT} AS last WHERE project = ${project} AND tells = 1 AND NOT EXISTS (SELECT 1 FROM ${JUDGMENT} AS later WHERE later.project = last.project AND later.thing = last.thing AND later.place > last.place)`,
-  );
+  const judged = state.rows(project, sql`SELECT at FROM ${JUDGMENT} WHERE project = ${project} AND tells = 1`);
   if (judged.some((row) => since(String(row.at) as Instant))) return true;
   const its = new Set(withheld);
   return publishedOf(state, project).some((one) => since(one.at) && one.withheld.some((mark) => !its.has(mark)));
@@ -49,13 +57,18 @@ export function movedSince(state: State, { project, opens, at }: PreparedCase, w
 
 /** An id as the record writes one: its kind, a year and a core. No act's id is so written. */
 const OF_RECORD = /^[A-Z]{2,}-[0-9]{4}-/;
+/** The kinds that are written so, that a project's thinking names, and that the record holds nothing of. */
+const BY_ID_ALONE: readonly IdKind<string>[] = [PROJECT_ID, CLOCK_ID];
+const isOfRecord = (thing: string): boolean =>
+  OF_RECORD.test(thing) && !BY_ID_ALONE.some((kind) => parseId(kind, thing).ok);
 /** What a thing is judged as: the version it stands at, `null` for one that has none. */
 type Judgeable = { readonly version: string | null };
 /** What a thing is judged as in a call, or `null` where the record holds nothing under its id that the call may see,
- *  hidden and absent alike. An act is judged by its id alone, and so is a row the record answers for, as an entity. */
+ *  hidden and absent alike. An act is judged by its id alone, and so are a project, an action's date and a row the
+ *  record answers for, as an entity. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 function judgeable(state: State, ctx: CallContext, project: Id<string>, thing: string): Judgeable | null {
-  if (!OF_RECORD.test(thing)) return { version: null };
+  if (!isOfRecord(thing)) return { version: null };
   const hold = onProject(state.given.record, project);
   const held = heldAndVisible(hold, ctx, thing as Id<string>);
   if (!held.ok) return null;
