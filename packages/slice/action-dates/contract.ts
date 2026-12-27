@@ -731,7 +731,8 @@ export const actionsAtAGlance: Op<
 
 /** One act in an action's history: its id, what was done, by whom, `null` for the system, when, and the member's
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
- *  what was done to the dates, in one row of time. Its litigation holds tell their own (`litigationHolds`). */
+ *  what was done to the dates, in one row of time. That a proposal of a run over a project was expunged is told to
+ *  whoever sees that project alone. Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;

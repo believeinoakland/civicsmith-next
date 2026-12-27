@@ -22,7 +22,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { ACTION_WORK, type CodesOf } from "./declare.ts";
-import { Eyes } from "./eyes.ts";
+import { Eyes, isToldOf } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
@@ -137,12 +137,6 @@ const actionSeen = (eyes: Eyes, id: string) => {
   const action = eyes.action(id);
   return action === null ? refuse("action_unknown") : accept(action);
 };
-
-/** Whether the call may be told of a proposal, by the project in whose run the assistant made it: its words may tell of
- *  that project. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export const isToldOf = ({ sight }: CallContext, { project }: Row): boolean =>
-  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
 
 export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.ActionProposal>) {
   return state.transact(ctx, (tx) => {

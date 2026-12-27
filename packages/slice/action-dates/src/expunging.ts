@@ -19,19 +19,19 @@ import {
   deedsOf,
   expungeActionWords,
 } from "@civicsmith/slice-action";
-import { Eyes } from "./eyes.ts";
+import { Eyes, isToldOf } from "./eyes.ts";
 import { SLOTS } from "./held.ts";
-import { isToldOf } from "./proposals.ts";
 import { actRefused, isSession, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, inField, must, refuse } from "./values.ts";
+import { accept, inField, must, refuse, textOf } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
 type Named = { readonly act: string } | { readonly proposal: string } | { readonly entry: string };
-/** What is named of one action: acts on its dates, each with the date; proposals; and acts and entries of its own. */
+/** What is named of one action: acts on its dates, each with the date; proposals, each with the project that alone
+ *  is told of it; and acts and entries of its own. */
 type Of = {
   readonly dates: Map<string, string>;
-  readonly proposals: Set<string>;
+  readonly proposals: Map<string, string | null>;
   readonly acts: Set<string>;
   readonly entries: Set<string>;
 };
@@ -41,7 +41,7 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
   const { state, ctx } = eyes;
   const found = new Map<string, Of>();
   const of = (action: string): Of => {
-    const held = found.get(action) ?? { dates: new Map(), proposals: new Set(), acts: new Set(), entries: new Set() };
+    const held = found.get(action) ?? { dates: new Map(), proposals: new Map(), acts: new Set(), entries: new Set() };
     found.set(action, held);
     return held;
   };
@@ -52,7 +52,7 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
       const [row] = state.rows(sql`SELECT action, project FROM ${PROPOSAL} WHERE proposal = ${one.proposal}`);
       const action = row === undefined || !isToldOf(ctx, row) ? null : seen(row.action);
       if (action === null) return { nothing: one.proposal };
-      of(action).proposals.add(one.proposal);
+      of(action).proposals.set(one.proposal, textOf(row?.project));
     } else if ("entry" in one) {
       const entry = eyes.entry(one.entry);
       if (entry === null) return { nothing: one.entry };
@@ -98,22 +98,25 @@ function removeIn(
   }
   const isToldThere = latest() !== before;
 
-  const from: (string | null)[] = [];
-  for (const [table, key, clock] of [
-    ...[...dates].map(([act, clock]) => [WORDS, { act, action }, clock] as const),
-    ...[...proposals].map((proposal) => [PROPOSED, { proposal, action }, null] as const),
+  const from: { readonly clock: string | null; readonly project: string | null }[] = [];
+  for (const [table, key, of] of [
+    ...[...dates].map(([act, clock]) => [WORDS, { act, action }, { clock, project: null }] as const),
+    ...[...proposals].map(([proposal, project]) => [PROPOSED, { proposal, action }, { clock: null, project }] as const),
   ]) {
     const gone = expunge(tx, table, key, ground, ctx.caller, hold);
-    if (gone.ok) from.push(clock);
+    if (gone.ok) from.push(of);
     else if (gone.code === "hold_in_place" || gone.code === "hold_unknown" || gone.code === "ground_incomplete")
       return refuse(gone.code, { items: [action] });
     else if (gone.code !== "nothing_to_expunge")
       throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
-  // One line for each date that lost words, by which its readers are told; what was only proposed was of none.
-  const clocks = new Set(from.filter((one) => one !== null));
-  const lines = (from.length === 0 ? [] : clocks.size === 0 ? [null] : [...clocks]).map((clock) => {
-    const act = did(state, tx, ctx, { action, clock }, { did: "expunged", wrote: SLOTS.reason });
+  // One line for each date that lost words, by which its readers are told; what was only proposed was of none, and one line
+  // tells of it, to each project alone of what its own runs proposed.
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  const ofDates = from.filter((one) => one.clock !== null);
+  const told = new Map((ofDates.length > 0 ? ofDates : from).map((one) => [one.clock ?? one.project, one]));
+  const lines = [...told.values()].map((of) => {
+    const act = did(state, tx, ctx, { action, ...of }, { did: "expunged", wrote: SLOTS.reason });
     put(tx, action, act, SLOTS.reason, { words: reason, drafted: null });
     return act;
   });
