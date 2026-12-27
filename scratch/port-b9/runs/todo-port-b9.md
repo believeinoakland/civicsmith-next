@@ -38,3 +38,7 @@
 - aide-last DONE 0837c0b78 (8 more findings mended; main with 1104, 1109 in; n6rbhx4wc added to ids-1108). aide-final (reads by a table) STARTED -> read-final.md; the LAST reading
 - 15:26 Arch: 1108 goes right after 1014 (my word given), then 1110, then 1106, unless Arch says otherwise. A line as each lands
 - 1108's ci: AGENT missing in dist/bundler src/programs.ts; given to aide-final
+- 15:30 1014 on main. Arch's word for 1106, 1108, 1110 (whichever ready first of the first two). 1106 LANDS: land-1106.log
+- aide-final DONE 5900a0e44 (table; names.ts; dist/bundler AGENT). I read names.ts myself; then 1108 lands behind 1106
+- names.ts and bundler READ by me: sound. 1108 ready, lands behind 1106 (after6, land-1108.log). qr6wf6m4y's text is to be brought up to nine members/four images: told Arch
+- panel: sm-b9-aide 5900a0e44 merged in (c21fdd35b, pushed); ui/ai fails types: 3b-3 changed norm-answers' codes ('norm_moved' gone). panel-3b3 STARTED. Then gather main after 1108, land 1110
