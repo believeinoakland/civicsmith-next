@@ -3,7 +3,7 @@
 // stated as undecodable by the caller, never guessed.
 
 import { adler32, concat, isWhitespace } from "./bytes.ts";
-import { inflateChecked, zlibHeaded } from "./inflate.ts";
+import { inflateSync, zlibHeaded } from "./inflate.ts";
 import { inflatingReader } from "./platform.ts";
 
 const ASCII_FILTERS = new Set(["ASCII85Decode", "A85", "ASCIIHexDecode", "AHx"]);
@@ -155,7 +155,12 @@ type Read =
 
 /** One format's output read chunk by chunk: its bytes; `{ over }` as soon as it passes `cap`; or what was decoded
  *  before the decoder refused the stream. */
-async function readInflated(u8: Uint8Array, format: "deflate" | "deflate-raw", cap: number): Promise<Read> {
+async function readInflated(
+  u8: Uint8Array,
+  format: "deflate" | "deflate-raw",
+  cap: number,
+  made: { bytes: number },
+): Promise<Read> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   const reader = inflatingReader(u8, format);
@@ -164,6 +169,7 @@ async function readInflated(u8: Uint8Array, format: "deflate" | "deflate-raw", c
       const r = await reader.read();
       if (r.done) break;
       total += r.value.length;
+      made.bytes += r.value.length;
       if (total > cap) {
         await reader.cancel().catch(() => {});
         return { over: total };
@@ -180,18 +186,20 @@ async function readInflated(u8: Uint8Array, format: "deflate" | "deflate-raw", c
  * A Flate stream decoded by the platform against `cap`: its bytes and the count of bytes after its own end; `{ over }`
  * when it passes the cap; null on any other failure. A zlib stream the decoder refuses for bytes after its end is kept
  * only when its output is provably whole: the Adler-32 of that output stands in the input, and the prefix ending there
- * inflates to the same bytes. Raw deflate, with no checksum, is tried after zlib and gets no such recovery.
+ * inflates to the same bytes. Raw deflate, with no checksum, is tried after zlib and gets no such recovery. `made`
+ * counts all that was inflated.
  */
 export async function inflate(
   u8: Uint8Array,
   cap: number,
+  made: { bytes: number } = { bytes: 0 },
 ): Promise<{ readonly data: Uint8Array; readonly trailing: number } | { readonly over: number } | null> {
-  const first = await readInflated(u8, "deflate", cap);
+  const first = await readInflated(u8, "deflate", cap, made);
   if ("data" in first) return { data: first.data, trailing: 0 };
   if ("over" in first) return first;
   const kept = keptWithTrailing(u8, first.chunks, first.total);
   if (kept) return kept;
-  const raw = await readInflated(u8, "deflate-raw", cap);
+  const raw = await readInflated(u8, "deflate-raw", cap, made);
   if ("data" in raw) return { data: raw.data, trailing: 0 };
   if ("over" in raw) return raw;
   return null;
@@ -202,19 +210,16 @@ function keptWithTrailing(
   chunks: readonly Uint8Array[],
   total: number,
 ): { readonly data: Uint8Array; readonly trailing: number } | null {
-  if (u8.length < 6 || !zlibHeaded(u8)) return null;
+  if (u8.length < 6 || !zlibHeaded(u8) || u8[1]! & 0x20) return null;
+  // Its data ends in one place alone, and there its checksum begins.
+  const again = inflateSync(u8, total + 1, total);
+  if (!again?.data || !again.full || again.len !== total) return null;
   const data = concat(chunks, total);
   const sum = adler32(data);
-  const want = [(sum >>> 24) & 0xff, (sum >>> 16) & 0xff, (sum >>> 8) & 0xff, sum & 0xff];
-  for (let i = 2; i + 4 < u8.length; i++) {
-    if (u8[i] !== want[0] || u8[i + 1] !== want[1] || u8[i + 2] !== want[2] || u8[i + 3] !== want[3]) continue;
-    const end = i + 4;
-    const again = inflateChecked(u8.subarray(0, end), total + 1, total);
-    if (again && again.length === data.length && again.every((b, k) => b === data[k])) {
-      return { data, trailing: u8.length - end };
-    }
-  }
-  return null;
+  const at = again.end;
+  const isProved = [24, 16, 8, 0].every((shift, k) => u8[at + k] === ((sum >>> shift) & 0xff));
+  if (at + 4 >= u8.length || !isProved || !again.data.every((b, k) => b === data[k])) return null;
+  return { data, trailing: u8.length - at - 4 };
 }
 
 /** A zlib stream decoded by the platform, each chunk handed to `sink`, awaited, and none kept: its length; `{ over }` as soon as

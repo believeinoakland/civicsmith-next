@@ -57,6 +57,8 @@ export class Walk {
   readonly painted = new Set<number>();
   /** Whether a content could not be read, so that what it paints is not known. */
   partial = false;
+  /** How many entries of resources the contents that are being walked, one in another, have copied to themselves. */
+  copied = 0;
   /** The pictures cut or taken out, by their object, with the place that names them. */
   readonly cutPictures = new Map<number, number>();
   /** The places a picture was in, whose words are not read. */
@@ -115,9 +117,16 @@ export class Walk {
     this.drawn.set(s, 0);
     const had = this.pictures;
     const plain = await this.graph.plain(s);
-    if (plain) await walkContent(this, plain, s.dict.Resources ?? resources, [1, 0, 0, 1, 0, 0], [], shown, depth + 1);
+    if (plain && this.isEnterable(depth))
+      await walkContent(this, plain, s.dict.Resources ?? resources, [1, 0, 0, 1, 0, 0], [], shown, depth + 1);
     else this.partial = true;
     this.drawn.set(s, this.pictures - had);
+  }
+
+  /** Whether a content painted in others, `depth` of them, is walked: not where they hold too much together. */
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  isEnterable(depth: number): boolean {
+    return depth < DEEPEST && this.copied <= COPIED_MOST;
   }
 }
 
@@ -218,6 +227,8 @@ const CAPITAL = 0.7;
 export const UNKNOWN = "\ufffd";
 /** The most forms nested one in another that are followed. */
 const DEEPEST = 24;
+/** Some 50 bytes each. */
+const COPIED_MOST = 200_000;
 const PAINT = /^(?:[SsFfBbn]|f\*|B\*|b\*)$/;
 
 /** Walks a content, and writes it again without what stands in `areas`. */
@@ -259,6 +270,7 @@ class Content {
   private readonly objects: Dict;
   private readonly usedObjects = new Set<string>();
   private made = 0;
+  private readonly copied: number;
 
   private readonly walk: Walk;
   private readonly plain: Uint8Array;
@@ -283,6 +295,8 @@ class Content {
     this.state = state;
     this.own = copyOf(walk.graph.dict(resources) ?? {});
     this.objects = copyOf(walk.graph.dict(this.own.XObject) ?? {});
+    this.copied = Object.keys(this.own).length + Object.keys(this.objects).length;
+    walk.copied += this.copied;
   }
 
   private resource(kind: string, key: PdfValue | undefined): PdfValue | undefined {
@@ -309,6 +323,7 @@ class Content {
 
   /** The content as written. A graphics state saved and never restored is restored, so that what follows is not in it. */
   end(): Rewritten {
+    this.walk.copied -= this.copied;
     this.flushShapes(null);
     for (let i = this.stack.length; i > 0; i--) this.put("Q");
     if (this.changed) {
@@ -546,7 +561,7 @@ class Content {
       return use(null);
     }
     const plain = await graph.plain(x);
-    if (!plain || this.depth >= DEEPEST) {
+    if (!plain || !this.walk.isEnterable(this.depth)) {
       this.walk.partial = true;
       if (this.areas.length) throw unproven("drawing_unread", this.areas[0]!.place);
       return use(null);
@@ -597,6 +612,7 @@ class Content {
       const ctm = m?.length === 6 ? times(m as unknown as Matrix, this.state.ctm) : this.state.ctm;
       const again =
         plain &&
+        this.walk.isEnterable(this.depth) &&
         (await walkContent(this.walk, plain, group.dict.Resources, ctm, this.areas, new Shown(), this.depth + 1));
       if (!again || again.changed) throw unproven("drawing_unread", this.areas[0]!.place);
     }
