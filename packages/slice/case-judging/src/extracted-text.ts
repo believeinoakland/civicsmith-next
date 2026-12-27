@@ -27,7 +27,7 @@ export const writeExtractedText = (units: readonly ExtractedUnit[]): string =>
   canonicalJson(units.map(({ extent, text }) => ({ extent, text })) as unknown as JsonValue);
 
 /** The units of a text `writeExtractedText` wrote, or `null` for any other. */
-function readUnits(text: string): readonly ExtractedUnit[] | null {
+export function readUnits(text: string): readonly ExtractedUnit[] | null {
   if (pastNesting(text, CASE_LIMITS.nesting)) return null;
   const read = parseJson(text);
   if (!Array.isArray(read)) return null;
@@ -45,7 +45,7 @@ export const isOwnAddress = ({ capture, extent, chain, address }: CitedPassage):
 export const hasNoWords = (extent: Extent): boolean => citedAs(extent) === "bytes";
 
 // Readers break a text into units at places of their own, so white space alone is not held against a passage.
-const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
+export const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 type PassageRead = Outcome<
   true,

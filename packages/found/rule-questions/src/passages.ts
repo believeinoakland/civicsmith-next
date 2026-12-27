@@ -261,7 +261,7 @@ function found(q: RuleQuestion, kind: SettlingInTurn, laid: Laid, reader: Reader
   }
 }
 
-const unread: Readonly<Record<ReadThrough, NotReadCode | null>> = {
+export const unread: Readonly<Record<ReadThrough, NotReadCode | null>> = {
   whole: null,
   unchecked: "text_unchecked",
   part: "read_in_part",
