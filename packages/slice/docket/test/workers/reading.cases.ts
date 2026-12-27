@@ -12,6 +12,7 @@ import {
   type FilingShown,
   type FilingStated,
   filings,
+  filingsOwed,
   readFiling,
 } from "../../contract.ts";
 import { type World, world } from "./world.ts";
@@ -80,6 +81,48 @@ export const Cases = casesObject({
       [],
     );
   },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what a document holds of a standard that is sold bars a filing by its kind, and where it can't be told a member looks":
+    async (state, env) => {
+      const w = await world(state, env);
+      const about: readonly string[] = ["holds_whole_standard", "holds_unfree_text", "standard_not_looked_for"];
+      const text = w.letter();
+      const kinds = [
+        ["response", await w.read(text)],
+        ["statement", await w.fetched("said", w.letter())],
+        ["outcome", await w.fetched("came", w.letter())],
+        ["disclosure", await w.fetched("told", w.letter())],
+        ["reaction", await w.fetched("post", w.letter())],
+      ] as const;
+      const filed = new Map<string, string>();
+      for (const [kind, document] of kinds) filed.set(kind, (await w.file(w.states(kind), w.on(document))).filing);
+      const told = async (heldBack: boolean | null, whole: boolean | null) => {
+        for (const [, document] of kinds) w.sold(document, { heldBack, whole });
+        const { items } = await w.done("ann", filings, list(w.edition.case) as never);
+        const owed = await filingsOwed(w.docket, await w.as("bo"), w.edition.case, null, 50);
+        const bars = new Map([...items, ...owed.items].map((one) => [one.filing as string, one.bars]));
+        return kinds.map(([kind]) => {
+          const one = filed.get(kind) ?? "";
+          const its = items.find(({ filing }) => filing === one)?.bars;
+          assert.deepEqual(bars.get(one), its);
+          return its?.filter((bar) => about.includes(bar)).join() ?? "not there";
+        });
+      };
+      const [sent, unfree, untold] = about as [string, string, string];
+      assert.deepEqual(await told(false, false), ["", "", "", "", ""]);
+      // A quotation goes in what others said, however exact, and not in what the team adds.
+      assert.deepEqual(await told(true, false), ["", "", unfree, unfree, ""]);
+      assert.deepEqual(await told(true, null), [untold, untold, unfree, unfree, ""]);
+      assert.deepEqual(await told(null, null), [untold, untold, untold, untold, ""]);
+      assert.deepEqual(await told(true, true), [sent, sent, unfree, unfree, ""]);
+      // Nobody is asked to look in a file that is out of use.
+      await w.hold(text);
+      assert.deepEqual((await told(true, true))[0], sent);
+      assert.deepEqual((await told(null, null))[0], "");
+    },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:yz1ber — There are no confidential docket entries

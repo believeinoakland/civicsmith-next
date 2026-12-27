@@ -1824,6 +1824,26 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **957** [A city's policy holds for all its departments, and its uneven use can itself be the finding](rulings/957.md). 27 December, Bob
 - **958** [The fourth value names all that our government is bound by](rulings/958.md). 27 December, Bob
 - **959** [That a body never took on a widely accepted standard may itself be the issue](rulings/959.md). 27 December, Bob
+- **960** [A finding against an office never rests on a rule that didn't apply](rulings/960.md). 27 December, Bob
+- **961** [What a city adopted or passed as law holds for its departments, as its policies do](rulings/961.md). 27 December, a session, under Bob's delegation
+- **962** [A page's picture goes to an AI by its own media type, and four things about AI accounts are told](rulings/962.md). 27 December, a session, under Bob's delegation
+- **963** [Every file that a PDF holds is told, and so are bytes joined to it](rulings/963.md). 27 December, a session, under Bob's delegation
+- **964** [A search always says that what only a text kept inside the team would find is left out](rulings/964.md). 27 December, a session, under Bob's delegation
+- **965** [The screens of AI](rulings/965.md). 27 December, a session, under Bob's delegation
+- **966** [Every table's cells are searched for telephone numbers with their headings, and where no heading can be read the member is told](rulings/966.md). 27 December, a session, under Bob's delegation
+- **967** [Captures that wait for somebody to vouch for them don't reach the queue](rulings/967.md). 27 December, a session, under Bob's delegation
+- **968** [The home, the queue, and where to look something up](rulings/968.md). 27 December, a session, under Bob's delegation
+- **969** [A to-do that names no act is marked done, and an invitation is a to-do](rulings/969.md). 27 December, a session, under Bob's delegation
+- **970** [A file written in a document's own characters is told by its first bytes, and never opened](rulings/970.md). 27 December, a session, under Bob's delegation
+- **971** [A whole copy of a sold standard isn't published on a docket, and a file that can't be told waits for a member's look](rulings/971.md). 27 December, a session, under Bob's delegation
+- **972** [A team's own wizard scripts](rulings/972.md). 27 December, a session, under Bob's delegation
+- **973** [People may be compared by race, ethnicity, sex, age or the like inside the team, and outside it only anonymized or as figures](rulings/973.md). 27 December, Bob
+- **974** [An owner whose removal is voted on votes like any other, and all owners see the same](rulings/974.md). 27 December, Bob
+- **975** [A scan of a sent letter too poor to read gives way to the letter's approved words, without the removed lines](rulings/975.md). 27 December, Bob
+- **976** [A finding against an office names what the office is measured against](rulings/976.md). 27 December, Bob
+- **977** [A file with something joined to it is graded high, since not all of it was looked through](rulings/977.md). 27 December, a session, under Bob's delegation
+- **978** [A web page's attributes are found as browsers find them](rulings/978.md). 27 December, a session, under Bob's delegation
+- **979** [A member's word on sold text speaks for just the files it was given for, those that can't be opened included](rulings/979.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

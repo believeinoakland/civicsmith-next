@@ -9,7 +9,7 @@ import { readBefore } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
-  originalsOf,
+  originalsGone,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -163,7 +163,7 @@ export class TimeState {
 
   /** From when the document's present file stands, where another gave way to it; else `null`. */
   fileSince(document: string): Instant | null {
-    return originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null;
+    return originalsGone(this.record, document as Id<string>).at(-1)?.at ?? null;
   }
 
   /** The version of the document that the call sees now, or `null` where it sees none. */

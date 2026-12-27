@@ -24,7 +24,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, LimitAsked, RemovedNote, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  LimitAsked,
+  NotedField,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -114,6 +121,7 @@ import {
   eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
   registerFollowReader as registerFollowReaderImpl,
@@ -1315,6 +1323,24 @@ export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDa
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
+
+/** An event by its id; the events of a kind that concern an entity or that it takes part in; or those that stand in a
+ *  relation to an event. */
+export type EventsAsked =
+  | { readonly event: Id<string> }
+  | { readonly concerning: Id<string>; readonly kind: EventKind }
+  | { readonly to: Id<string>; readonly relation: EventRelationKind };
+
+/** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
+ *  what the call is told went of what attests them, or links them so, as `removed` of `Event` has it, though the event be
+ *  gone with it. For a package whose answer stands on them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventsRemoved: (
+  time: Time,
+  ctx: CallContext,
+  asked: EventsAsked,
+  about: NotedField["about"],
+) => readonly RemovedNote[] = eventsRemovedImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see

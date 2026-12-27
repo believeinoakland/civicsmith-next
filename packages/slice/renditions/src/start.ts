@@ -23,6 +23,7 @@ import * as marks from "./marks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { originalShown } from "./sealing.ts";
+import { saySoldText, soldTextSaid } from "./sold-text.ts";
 import { RenditionsState } from "./state.ts";
 import { translateContent } from "./translating.ts";
 import { ownSession, seenNow } from "./viewer.ts";
@@ -127,6 +128,8 @@ function provide(state: RenditionsState): ProvisionCode | null {
     ({ mark }) => mark,
     (ctx, args) => marks.withdrawMark(state, ctx, args),
   );
+  op(D.soldTextSaid, [session], null, (ctx, args) => soldTextSaid(state, ctx, args));
+  op(D.saySoldText, [session, seen], onDocument, (ctx, args) => saySoldText(state, ctx, args));
   op(D.howItTravels, [session], null, (ctx, args) => howItTravels(state, ctx, args));
   op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
   return refusals[0] ?? null;

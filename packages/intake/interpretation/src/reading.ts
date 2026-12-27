@@ -1,5 +1,5 @@
 // The reader of a document's kind, run over the document's own words before its text lands.
-import type { View } from "@civicsmith/found-jurisdictions";
+import { telephoneHeadings, type View } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import {
   type ContentType,
@@ -14,6 +14,7 @@ import type { BodyText } from "@civicsmith/intake-text";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
+import { type Beside, headed, keysOf, namedIn } from "./beside.ts";
 import { READ, WordsLacking } from "./civic.ts";
 import { Contacts, type Leaving } from "./contacts.ts";
 import { Found, type StretchKept, type Thing } from "./found.ts";
@@ -209,11 +210,25 @@ export async function runReader(
   return { type, version: String(reader.version), why: null, ofPart, given, of: { reader, reading, over } };
 }
 
+/** What stands beside the words that a reader kept of a text and names them. A line of a budget is read from the columns
+ *  its reader knows alone, none of them a telephone's, and its sums stay whatever another column's heading says. */
+export function* besideWords(
+  reading: Reading | undefined,
+  given: TextGiven,
+  type: string | null,
+  view: View,
+): Iterable<Beside> {
+  yield* namedIn(reading);
+  if (type === "budget_table") return;
+  yield* keysOf(reading?.entities ?? []);
+  yield* headed(given, telephoneHeadings(view));
+}
+
 async function foundIn(state: State, ctx: CallContext, document: string, text: BodyText): Promise<Found> {
   const view = state.given.view();
   const { given, of, ...ran } = await runReader(state, ctx, document, text, view);
   if (of === null || given === null) return new Found(document, ran);
-  const contacts = new Contacts(view);
+  const contacts = new Contacts(view, () => besideWords(of.reading, given, ran.type, view));
   const machineRead = given.pieces.some((piece) => piece.machineRead);
   const isOwn = machineRead ? ownOf(given, of) : null;
   const whole = contacts.leaving(ran.type);

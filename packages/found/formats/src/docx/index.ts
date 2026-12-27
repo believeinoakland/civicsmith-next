@@ -603,12 +603,13 @@ export const openDocx: OfficeReader = async (file) => {
       if (!styles.ok) return styles;
       const parted: Extent[] = [];
       const elements = story.pieces.flatMap((piece): Element[] => {
-        const { place, text, index } = piece;
+        const { place, text, index, cells } = piece;
         if (place === null) return [];
         const words = styles.styles.hidden(piece.shows);
         if (words === "part") parted.push(place);
         const at = anchor({ piece: index, para: 0, run: null });
-        return [{ kind: side.kind, place, text, anchor: at, hidden: words === "all" }];
+        const own = cells === undefined ? {} : { cells };
+        return [{ kind: side.kind, place, text, ...own, anchor: at, hidden: words === "all" }];
       });
       addTo(parted, aside.parted);
       notes.push(...numbersUnread(side.part, read.numbered));
@@ -1074,7 +1075,7 @@ function asides(
     const words = styles.hidden(b.shows);
     const hidden = words === "all" || isCovered(b.cover, styles);
     if (words === "part" && !hidden) parted.push(one.place);
-    return { ...one, hidden };
+    return { ...one, ...(b.cells === undefined ? {} : { cells: b.cells }), hidden };
   });
   const described = story.described.map(({ at, text, cover }) => ({
     ...element("picture-text", at, text, at, `${nameOf({ ...at, run: null })} (picture)`),

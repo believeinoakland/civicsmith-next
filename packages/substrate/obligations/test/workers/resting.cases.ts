@@ -794,4 +794,61 @@ export const Cases = casesObject({
       const rows = kept.flatMap(({ name }) => [...s.storage.sql.exec(`SELECT * FROM "${name}"`)]);
       assert.ok(rows.length > 0 && !JSON.stringify(rows).includes("Removed"));
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an occurrence met by an event that a letter alone attested says to whoever sees the letter that it went, and so does a duty that such an event started one of":
+    async (s) => {
+      const w = await world(s);
+      const [letter, sealed, confidence] = [captured(w), captured(w, true), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const [office, n] = [await entity(w), await norm(w)];
+      const met = async (doc: string) => {
+        const duty = await declared(w, fields(office, n, { trigger: { kind: "date", date: day("2026-02-05") } }));
+        await matched(w, duty, { event: await eventIn(w, doc, "vote") });
+        return duty;
+      };
+      const duties = [await met(letter), await met(sealed)];
+      const started = await declared(
+        w,
+        fields(office, n, { trigger: { kind: "event", eventKind: "meeting", entity: office } }),
+      );
+      await eventIn(w, letter, "meeting", [office]);
+      const told = async (ctx = w.ctx.ann) => {
+        const all = [];
+        for (const obligation of [...duties, started]) {
+          const ask = { obligation, asOf: "2026-06-01T00:00:00Z", from: null, to: null };
+          const { occurrences, removed } = await looked(w, occurrencesOf, ask, ctx);
+          all.push([occurrences[0]?.state, removed.map(({ document }) => document)]);
+        }
+        return all;
+      };
+      const before = await told();
+      assert.deepEqual(before.slice(0, 2), [
+        ["met", []],
+        ["met", []],
+      ]);
+      assert.deepEqual([before[2]?.[0] !== undefined, before[2]?.[1]], [true, []]);
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      later();
+      await firePass(w);
+      later();
+      for (const one of [letter, sealed]) await givesWay(w, one, confidence);
+      const gone = [
+        [
+          ["overdue", [letter]],
+          ["overdue", [sealed]],
+          [undefined, [letter]],
+        ],
+        [
+          ["overdue", [letter]],
+          ["overdue", []],
+          [undefined, [letter]],
+        ],
+      ];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], gone);
+      later();
+      await firePass(w);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], gone, "told alike once it is removed");
+    },
 });

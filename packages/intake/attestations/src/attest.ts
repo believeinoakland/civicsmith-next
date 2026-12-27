@@ -835,8 +835,13 @@ export const attestConsumer = (state: AttestationsState): ConsumerSpec => ({
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function forgetDocument(attesting: Attesting, tx: Transaction, document: Id<string>): void {
+  forgetPlacesOf(AttestationsState.of(attesting).signIns, tx, document);
+  forgetAttested(attesting, tx, document);
+}
+/** All that is attested or owed of a document; what is remembered of where it was signed in stays. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function forgetAttested(attesting: Attesting, tx: Transaction, document: Id<string>): void {
   const state = AttestationsState.of(attesting);
-  forgetPlacesOf(state.signIns, tx, document);
   forgetIndexRows(state.fetching, tx, document);
   const own = joinTransaction(tx, state.store);
   for (const table of [WANTED, ATTESTATION, TEAM_RECEIPT])

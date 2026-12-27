@@ -7,14 +7,14 @@
 // goes on after it. Runs are numbered within their paragraph wherever they stand, inside a link or a change too.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { TableRead } from "../../contract.ts";
+import type { TableRead, UnitCell } from "../../contract.ts";
 import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
-import { isVisible, STATED, symbolsIn } from "../units.ts";
+import { type CellAt, isVisible, type Said, STATED, saidOf, symbolsIn } from "../units.ts";
 import { Kept, owned } from "./kept.ts";
 import { isOn, outlineOf } from "./styles.ts";
-import { type Cell, Tables } from "./tables.ts";
+import { type Cell, cellOf, Tables } from "./tables.ts";
 
 /** A place in a part: the paragraph by its number and the run in it, both from zero, and the piece (a note, a comment)
  * the paragraph is in, -1 in a part that is one text. */
@@ -80,7 +80,7 @@ export type Head = {
 };
 
 /** The same with its words. */
-export type Piece = Head & { readonly text: string; readonly shows: Shows };
+export type Piece = Head & Words;
 
 /** A place something of a name stands at, and the piece it is in, null for none. */
 export type Mark = Spot & { readonly in: Head | null };
@@ -92,6 +92,7 @@ export type Box = {
   readonly first: Spot;
   readonly from: Spot | null;
   readonly text: string;
+  readonly cells?: readonly UnitCell[];
   readonly shows: Shows;
   readonly cover: Cover;
 };
@@ -340,7 +341,7 @@ export function actionOfField(code: string): { readonly action: Action; readonly
   return { action: { type, target: named.join(" ") }, url: at === null ? null : named[at] || null };
 }
 
-type Words = { readonly text: string; readonly shows: Shows };
+type Words = Pick<Said, "text" | "cells"> & { readonly shows: Shows };
 
 /** The words of several paragraphs, a line each, and what says whether they are all hidden. */
 export class Lines {
@@ -348,11 +349,14 @@ export class Lines {
   private shown = false;
   private hid = false;
   private readonly by = new Set<string>();
+  // Where each stands is known once its cell has ended, before the words are asked.
+  private readonly cells = new Map<number, CellAt>();
   /** `drawn` are words that are no paragraph's, and are shown. */
   constructor(drawn: string | null = null) {
     if (drawn !== null) this.add(drawn, SHOWN);
   }
-  add(line: string, shows: Shows): void {
+  add(line: string, shows: Shows, cell: CellAt | null = null): void {
+    if (cell !== null) this.cells.set(this.lines.length, cell);
     this.lines.push(line);
     if (!isVisible(line)) return;
     this.shown ||= shows.shown;
@@ -360,7 +364,9 @@ export class Lines {
     for (const styles of shows.by) this.by.add(styles);
   }
   get words(): Words {
-    return { text: this.lines.join("\n"), shows: { shown: this.shown, hid: this.hid, by: this.by } };
+    const { text, cells } = saidOf(this.lines, new Map(), this.cells);
+    const shows = { shown: this.shown, hid: this.hid, by: this.by };
+    return cells === undefined ? { text, shows } : { text, cells, shows };
   }
 }
 
@@ -399,6 +405,8 @@ export class StoryReader {
   // The words of the text boxes kept, by the box's index, and of the pieces, by theirs.
   private readonly inBox = new Map<number, Lines>();
   private readonly inPiece = new Map<number, Lines>();
+  // The table that each box kept stands in, by the box's index, for those that stand in one.
+  private readonly boxedIn = new Map<number, number>();
 
   private readonly open: OpenParagraph[] = [];
   private count = 0;
@@ -1028,6 +1036,8 @@ export class StoryReader {
     if (!kept) return;
     this.holds();
     this.boxes.push(box);
+    const { table } = this.tables;
+    if (table !== null) this.boxedIn.set(index, table);
   }
 
   /** Words a file draws, as a watermark is: they are in no paragraph's text. */
@@ -1096,10 +1106,15 @@ export class StoryReader {
 
   private gives(end: number): void {
     for (const [number, one] of this.paragraphs.taken(end)) {
-      const { text, of } = one;
+      const { text, of, cell } = one;
       const lines = this.linesOf(of);
       if (lines === null || text === "") this.gathered.release(1, text.length);
-      else lines.add(text, of.shows);
+      else {
+        // The cell that a box itself stands in is none of its words'.
+        const own = cell === null || cell.table <= (this.boxedIn.get(of.box) ?? NOWHERE) ? null : cellOf(cell);
+        if (own !== null) this.gathered.paragraph();
+        lines.add(text, of.shows, own);
+      }
       this.taker(number, one);
     }
   }

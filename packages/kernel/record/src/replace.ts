@@ -23,7 +23,7 @@ import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { bundleRow, versionRow, versionRows } from "./rows.ts";
 import { BUNDLES, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
-import { originalsGoneIn, wholeExpungingIn } from "./tombstones.ts";
+import { bundlesGaveWayIn, originalsGoneIn, wholeExpungingIn } from "./tombstones.ts";
 import { machineEdgesOf } from "./withdraw.ts";
 import { add, land, liveOf, prepareOwnWrite, readReaches, write, writeReach, writerReader } from "./write.ts";
 
@@ -105,6 +105,8 @@ export function replaceOriginal(
   }
   for (const sha256 of new Set(held.flatMap((one) => inline(one.files))))
     if (!kept.has(sha256)) remove(TEXTS, { bundle, sha256 });
+  // What a call was told before of which originals gave way holds no more.
+  kernel.gaveWay = new WeakMap();
   return accept(Object.freeze({ landed: "original_replaced", bundle, version }));
 }
 
@@ -113,5 +115,20 @@ export function originalsOf(given: RecordHold, bundle: Id<string>): OriginalsOf 
   const seen = typeof bundle === "string" ? bundleSeen(hold, null, bundle) : null;
   const live = seen && versionRow(seen.reach, bundle, seen.row.version, writerReader(hold.kernel));
   const now = live?.files.find(({ path }) => path === live.capture)?.sha256 ?? null;
-  return Object.freeze({ now, gone: typeof bundle === "string" ? originalsGoneIn(readReaches(hold), bundle) : [] });
+  return Object.freeze({ now, gone: originalsGone(given, bundle) });
+}
+
+export const originalsGone = (given: RecordHold, bundle: Id<string>): OriginalsOf["gone"] =>
+  typeof bundle === "string" ? originalsGoneIn(readReaches(Hold.of(given)), bundle) : [];
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export function bundlesGaveWay(given: RecordHold, ctx: CallContext): ReadonlySet<Id<string>> {
+  const hold = Hold.of(given);
+  const { kernel } = hold;
+  const place = `${hold.scope} ${hold.project ?? ""}`;
+  const known = kernel.gaveWay.get(ctx) ?? new Map<string, ReadonlySet<Id<string>>>();
+  const told = known.get(place) ?? bundlesGaveWayIn(readReaches(hold));
+  known.set(place, told);
+  kernel.gaveWay.set(ctx, known);
+  return told;
 }

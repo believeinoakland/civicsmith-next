@@ -715,4 +715,21 @@ export const Cases = casesObject({
     );
     assert.deepEqual(every("gone_document"), []);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [one, two] = [await held(w, 1), await held(w, 2, { focus: PROJECT_A })];
+      const drawn = await wrote(w, recordDraw, { set: one.key, n: 1, seed: "s", question: null, focus: PROJECT_A });
+      for (const { document } of [one, two]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      const asked = { documents: [one.document as Id<string>], within: [], projects: [PROJECT_A, OTHER] };
+      const how = datasetsOutside(w.datasets, hiddenIn(w), stands(w))(asked);
+      const of = (counted: CountedRef) => outsideTogether(how(counted).filter((told) => told !== null));
+      assert.deepEqual(
+        [of({ table: one.key }), of({ draw: drawn.key }), of({ table: two.key })],
+        [...["goes", "goes", "apart"]],
+      );
+    },
 });

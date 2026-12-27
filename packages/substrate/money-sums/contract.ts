@@ -602,7 +602,8 @@ export type AmountCheckUndetermined =
  *  holds both sides' facts whole, or where none does, the shortest that serves every such side. `shareSourceGone` is
  *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`;
  *  and `shareRemoved` is what that share's `removed` tells, empty where the check reads no share. `removed` is told of
- *  the facts of both sides as `Summable` tells it; no detector's result has it, since that is kept. */
+ *  the facts of both sides as `Summable` tells it, and of any that went since it was read in the letter, or was found by
+ *  an event that did, and so counts on neither side; no detector's result has it, since that is kept. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart

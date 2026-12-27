@@ -4,6 +4,7 @@
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import {
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -43,6 +44,7 @@ class Outside {
   readonly #state: DatasetsState;
   readonly #hidden: HiddenReader;
   readonly #within: LimitAsked["within"];
+  readonly #gone: (went: readonly string[]) => StandsOutside;
   readonly #how: (id: Id<string>) => Told;
   readonly #known = new Map<string, Told>();
   readonly #counted = new Map<string, readonly Told[]>();
@@ -51,6 +53,7 @@ class Outside {
     this.#state = state;
     this.#hidden = hidden;
     this.#within = asked.within;
+    this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
     this.#how = (id) => this.#once(id, () => how(id));
   }
@@ -76,11 +79,11 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** How what was read of an id at an instant stands: seen by nobody once it stands no more. */
+  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. */
   readonly #read =
     (at: Instant) =>
     (id: string): Told =>
-      restStands(this.#state, id, at) ? this.id(id) : "hidden";
+      restStands(this.#state, id, at) ? this.id(id) : this.#gone([id]);
 
   /** What values told rest on, each seen by any one of its statements. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -143,7 +146,7 @@ class Outside {
         .rows(sql`SELECT key, focus FROM ${FROZEN_SET} WHERE key = ${key}`)
         .map((row) => this.freezing(row)),
     ];
-    const stands = byAny(each.map(together));
+    const stands = each.length === 0 ? this.#gone([]) : byAny(each.map(together));
     const on = each.find((one) => together(one) === stands) ?? [stands];
     this.#counted.set(key, on);
     return on;
@@ -172,7 +175,7 @@ class Outside {
     if ("table" in ref) return this.#whole(ref.table);
     if ("set" in ref) return this.#whole(ref.set);
     const [row] = this.#state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${ref.draw}`);
-    return row === undefined ? ["hidden"] : this.draw(row);
+    return row === undefined ? [this.#gone([])] : this.draw(row);
   }
 
   /** What an ingest is seen by: the two declarations of its table, the one its binding was adopted over and the one the

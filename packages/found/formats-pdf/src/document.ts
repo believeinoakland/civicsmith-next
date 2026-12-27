@@ -15,6 +15,7 @@ import {
   startsAscii,
 } from "./bytes.ts";
 import { type FilesWithin, joinedIn } from "./files.ts";
+import { startOf } from "./filling.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
@@ -217,9 +218,11 @@ export class PdfDoc implements PdfDocument {
     if (!this.notes.some((n) => n.startsWith(prefix))) this.note(msg, textLost);
   }
 
-  /** What a walk through every object may cost, in bytes read: a few times all that there is. */
+  /** What a walk through the objects may cost, in bytes read: a few times all that there is, of which what the object
+   *  streams open into counts only as far as programs pack them. */
   get workMost(): number {
-    return AGAIN_BYTES * 16 + 3 * (this.b.length + this.inflated);
+    const { length } = this.b;
+    return AGAIN_BYTES * 16 + 3 * (length + Math.min(this.inflated, INFLATED_A_BYTE * length));
   }
 
   // Looks for the marks of a file in what was opened.
@@ -278,7 +281,7 @@ export class PdfDoc implements PdfDocument {
     // Where the object last read ends; what stands from there to the next is no object's.
     const signature = signatureIn(b);
     let done = signature?.index ?? 0;
-    this.joined.before = skipWsBytes(b, 0) < done;
+    this.joined.before = startOf(b) < done;
     done += signature?.[0].length ?? 0;
     // Whether the object last read was left open, so that what follows may be its own.
     let isOpen = false;

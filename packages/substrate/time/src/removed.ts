@@ -13,12 +13,13 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Event, EventId } from "../contract.ts";
-import { attestedOnce } from "./events.ts";
+import type { Event, EventId, EventsAsked } from "../contract.ts";
+import { attestedOnce, kindSeen, standing } from "./events.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EVENT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
 
 const keepsOf = ({ store, record }: TimeState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 
@@ -51,8 +52,10 @@ function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly Read
 }
 
 /** Whether any of it was read in a file that gave way, which of most events nothing was. */
-function anyWent(state: TimeState, rests: readonly ReadThen[]): boolean {
-  const read = rests.flatMap(({ readIn, at }) => readIn.map((document) => ({ document, made_at: at })));
+function anyWent(state: TimeState, gaveWay: ReadonlySet<Id<string>>, rests: readonly ReadThen[]): boolean {
+  const read = rests.flatMap(({ readIn, at }) =>
+    readIn.filter((document) => gaveWay.has(document)).map((document) => ({ document, made_at: at })),
+  );
   return state.standing(read).length < read.length;
 }
 
@@ -109,9 +112,11 @@ export function eventRemoved(
   ctx: CallContext,
   event: EventId,
 ): Pick<Event, "removed" | "participantsRemoved"> {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return { removed: [], participantsRemoved: [] };
   // Whoever took part is named by an attestation of the event, so nothing went of them where none of those did.
   const read = eventRead(state, ctx, event);
-  if (!anyWent(state, read)) return { removed: [], participantsRemoved: [] };
+  if (!anyWent(state, gaveWay, read)) return { removed: [], participantsRemoved: [] };
   return {
     removed: told(state, ctx, event, "event", "other", read),
     participantsRemoved: participantsRemoved(state, ctx, event, null),
@@ -121,7 +126,51 @@ export function eventRemoved(
 /** What the call is told went from whom an event was sent to, copied to, or had present. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId): readonly RemovedNote[] =>
-  participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
+  bundlesGaveWay(state.record, ctx).size === 0
+    ? []
+    : participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
+
+/** What the events asked of were read in: what attests one, by which it is held and has its day; what says of those of a
+ *  kind that they concern an entity; or what says of others how they stand to one, each seen with that other. */
+function askedRead(state: TimeState, ctx: CallContext, asked: EventsAsked): readonly ReadThen[] {
+  if ("event" in asked)
+    return state
+      .rows(
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form FROM ${ATTESTATION} a WHERE a.event = ${standing(state, asked.event)}`,
+      )
+      .map(readBy);
+  if ("concerning" in asked) {
+    const { concerning, kind } = asked;
+    return state
+      .rows(
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event FROM (SELECT event, attestation FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form = 'dated_fact'`,
+      )
+      .filter((row) => kindSeen(state, ctx, text(row.event) as EventId) === kind)
+      .map(readBy);
+  }
+  return state
+    .rows(
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside, 0 AS itself FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
+    )
+    .flatMap((row) => readBeside(state, ctx, row));
+}
+
+/** What the call is told went of events, one that nobody is answered any more among them. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function eventsRemoved(
+  state: TimeState,
+  ctx: CallContext,
+  asked: EventsAsked,
+  about: NotedField["about"],
+): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
+  const read = askedRead(state, ctx, asked).filter(({ readIn }) => readIn.length > 0);
+  if (!anyWent(state, gaveWay, read)) return [];
+  const of = "event" in asked ? asked.event : "to" in asked ? asked.to : asked.concerning;
+  return told(state, ctx, of, "events", about, read);
+}
 
 // ---- a document's dates ----
 
@@ -138,7 +187,7 @@ const factRead = ({ document, made_at }: Row): ReadThen => ({
 // canon:tnxf4b — The removal of cited material is never silent
 export function datesRemoved(state: TimeState, ctx: CallContext, document: string): readonly RemovedNote[] {
   // Where its file never gave way, none of this went by that, and no mark was left.
-  if (state.fileSince(document) === null) return [];
+  if (!bundlesGaveWay(state.record, ctx).has(document as Id<string>)) return [];
   const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
   const stating = state.rows(
     sql`SELECT id, fact_from, json_extract(passage, '$.document') AS passage_of, made_at, form FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${document}`,

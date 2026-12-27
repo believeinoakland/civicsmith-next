@@ -972,7 +972,8 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
  *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as
- *  in each read below, `removed` is of every line at the entity asked, and on a page the first alone gives it. */
+ *  in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page
+ *  the first alone gives it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
@@ -989,7 +990,7 @@ export const linesOf: Op<
   "look"
 > = linesOfImpl;
 
-/** A read cut at the fan-out bound says so, never hiding what it left out. */
+/** A read cut at the bound says so. */
 // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
 export type Truncated = { readonly truncated: boolean };
 

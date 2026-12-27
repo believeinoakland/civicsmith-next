@@ -78,12 +78,12 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
   },
   contract_value: {
     purpose:
-      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a letter from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a letter from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
     args: money,
   },
   debt_service: {
     purpose:
-      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a letter from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a letter from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
     args: money,
   },
 });

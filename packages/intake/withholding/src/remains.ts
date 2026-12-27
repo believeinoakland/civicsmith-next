@@ -124,6 +124,12 @@ export function noteCopy(state: State, tx: Transaction, document: InformationId,
   const n = originalsOf(state.given.record, document).gone.length - 1;
   runIn(tx, sql`INSERT INTO ${COPY_WENT} (document, n, capture) VALUES (${document}, ${n}, ${capture})`);
 }
+/** The same of the file that a letter came as, whose digest is kept here no more, though something else may hold it yet. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function noteCame(state: State, tx: Transaction, document: InformationId, capture: Sha256Hex): void {
+  if (isHeldYet(state, capture))
+    runIn(tx, sql`INSERT INTO ${COPY_WENT} (document, n, capture) VALUES (${document}, 0, ${capture})`);
+}
 const notedOf = (state: State, document: string) =>
   state
     .rows(sql`SELECT n, capture FROM ${COPY_WENT} WHERE document = ${document} ORDER BY n`)
@@ -140,7 +146,10 @@ export function untoldOf(state: State, document: Id<string>): readonly Sha256Hex
   const { gone } = originalsOf(state.given.record, document);
   const told = gone.findLastIndex(({ ground }) => ground.ground !== "confidential");
   const came = cameAs(state.given.captureHold, document);
-  const files = [...(came === null ? [] : [{ n: 0, capture: came.capture }]), ...notedOf(state, document)];
+  const files = [
+    ...(came === null || came.capture === null ? [] : [{ n: 0, capture: came.capture }]),
+    ...notedOf(state, document),
+  ];
   return files.filter(({ n }) => n > told).map(({ capture }) => capture);
 }
 

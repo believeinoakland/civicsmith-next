@@ -5,6 +5,7 @@ import { type Figure, type StateChosen, type StatesWaitCode, statesCounted } fro
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { ContractMoney, DebtService, MoneySide, MoneyWaitsOn } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import {
@@ -14,7 +15,7 @@ import {
   type MoneyFactId,
   standingFactsOn,
 } from "@civicsmith/substrate-money";
-import { dateGiven, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, type EventId, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
 import type { SumChosen, WaitsOn } from "../contract.ts";
 import { contractOf } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
@@ -22,23 +23,42 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { eventsConcerning, eventsRelated } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { choiceKnown } from "./questions.ts";
-import { Reading, type Stated, type StateRead } from "./reading.ts";
+import { oneEach, Reading, type Stated, type StateRead } from "./reading.ts";
 import type { SumsState } from "./state.ts";
 import { leftOpen, type Part, sumOf, type Taken, take } from "./sums.ts";
 
-/** Several lists of facts as one, each fact once, in the order given. */
+/** Several lists of facts as one, each fact once, in the order given, with what went of any. */
 export function together(...given: readonly FactsGiven[]): FactsGiven {
   const facts = new Map(given.flatMap(({ facts }) => facts.map((fact) => [fact.id, fact] as const)));
-  return { facts: [...facts.values()], unseen: given.some(({ unseen }) => unseen) };
+  return {
+    facts: [...facts.values()],
+    unseen: given.some(({ unseen }) => unseen),
+    removed: oneEach(given.flatMap(({ removed }) => removed)),
+    eventsRemoved: () => oneEach(given.flatMap(({ eventsRemoved }) => eventsRemoved())),
+  };
 }
 
-/** A contract's award events the call may see, and the change-order events amending them. */
+/** Facts asked for by events, some of which went, so that nobody finds the facts by them: told as the facts' own. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const withRemoved = (given: FactsGiven, went: readonly RemovedNote[]): FactsGiven => ({
+  ...given,
+  removed: oneEach([...given.removed, ...went]),
+});
+
+/** A contract's award events the call may see, and the change-order events amending them, with what the call is told
+ *  went of either. */
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 function awardEvents(
   state: SumsState,
   ctx: CallContext,
   contract: EntityId,
-): { readonly awards: readonly EventId[]; readonly orders: readonly EventId[]; readonly cut: boolean } {
+): {
+  readonly awards: readonly EventId[];
+  readonly orders: readonly EventId[];
+  readonly awardsGone: readonly RemovedNote[];
+  readonly ordersGone: readonly RemovedNote[];
+  readonly cut: boolean;
+} {
   const concerning = eventsConcerning(state, ctx, contract);
   let cut = concerning.cut;
   const awards = concerning.events.filter((id) => {
@@ -51,7 +71,9 @@ function awardEvents(
     cut ||= amending.cut;
     for (const order of amending.events) if (!awards.includes(order)) orders.add(order);
   }
-  return { awards, orders: [...orders].sort(), cut };
+  const awardsGone = eventsRemoved(state.time, ctx, { concerning: contract, kind: "award" }, "other");
+  const ordersGone = awards.flatMap((to) => eventsRemoved(state.time, ctx, { to, relation: "amends" }, "other"));
+  return { awards, orders: [...orders].sort(), awardsGone, ordersGone: [...awardsGone, ...ordersGone], cut };
 }
 
 /** The facts a contract's sides are read over: committed at its award, committed by its change orders, paid, and what was
@@ -69,17 +91,17 @@ export function contractFacts(
   readonly adopted: () => FactsGiven;
   readonly cut: boolean;
 } {
-  const { awards, orders, cut } = awardEvents(state, ctx, contract);
+  const { awards, orders, awardsGone, ordersGone, cut } = awardEvents(state, ctx, contract);
   const on = (concerning: readonly Id<string>[], phase: "actual" | "adopted", stage: "encumbered" | "paid" | null) =>
     standingFactsOn(state.money, ctx, { concerning, phase, stage });
-  const award = on(awards, "actual", "encumbered");
+  const award = withRemoved(on(awards, "actual", "encumbered"), awardsGone);
   const atAward = new Set(award.facts.map(({ id }) => id));
-  const ordered = on(orders, "actual", "encumbered");
+  const ordered = withRemoved(on(orders, "actual", "encumbered"), ordersGone);
   return {
     award,
     orders: { ...ordered, facts: ordered.facts.filter(({ id }) => !atAward.has(id)) },
     paid: together(on([contract], "actual", "paid"), factsAttributed(state.money, ctx, contract)),
-    adopted: () => on(awards, "adopted", null),
+    adopted: () => withRemoved(on(awards, "adopted", null), awardsGone),
     cut,
   };
 }
@@ -155,7 +177,7 @@ export function contractMoney(
   const { award, orders, paid, cut } = contractFacts(state, ctx, contract);
   const committed = together(award, orders);
   const both = together(committed, paid);
-  const reading = new Reading(state, ctx, both.facts);
+  const reading = new Reading(state, ctx, both.facts, both);
   const known = choiceKnown(chosen, [{ reading, asked: idsIn(both) }]);
   if (!known.ok) return passedOn(known);
   const [ofCommitted, ofPaid] = [idsIn(committed), idsIn(paid)];
@@ -240,9 +262,9 @@ export function debtService(state: SumsState, ctx: CallContext, contract: Entity
   if (!read.ok) return passedOn(read);
   const chosen = read.value;
   if (contractOf(state, ctx, contract) === "not_a_contract") return refuse("not_a_contract" as ForeignCode);
-  const held = standingFactsOn(state.money, ctx, { concerning: [contract], phase: null, stage: null });
-  const debts = held.facts.filter(({ kind }) => kind === "debt");
-  const reading = new Reading(state, ctx, debts);
+  const held = standingFactsOn(state.money, ctx, { concerning: [contract], phase: null, stage: null, kind: "debt" });
+  const debts = held.facts;
+  const reading = new Reading(state, ctx, debts, withRemoved(held, held.eventsRemoved()));
   const known = choiceKnown(chosen, [{ reading, asked: debts.map(({ id }) => id) }]);
   if (!known.ok) return passedOn(known);
   const byDate = new Map<string, Row>();

@@ -38,6 +38,7 @@ import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as CasePreparation from "@civicsmith/slice-case-preparation";
+import type * as CaseSigning from "@civicsmith/slice-case-signing";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -86,6 +87,7 @@ import type * as Sweeps from "@civicsmith/slice-sweeps";
 import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
+import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
@@ -148,6 +150,7 @@ type OfOps =
   | RefusedBy<typeof CaseChecks>
   | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof CasePreparation>
+  | RefusedBy<typeof CaseSigning>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -198,6 +201,7 @@ type OfOps =
   | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
+  | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
@@ -435,6 +439,10 @@ export const REFUSALS = {
     "Your team already holds this same material open to everyone, so limiting it would protect nothing.",
     "Talk to the member who brought in the open copy.",
   ],
+  letter_as_sent: [
+    "This is a letter your team sent, as it was before a passage was removed from the team's copy, so the file isn't kept again.",
+    "Open the team's copy of the letter instead.",
+  ],
   limited_already: ["This document is already limited to certain projects.", "Open it to see which."],
   not_a_page: ["This document is not a web page.", "Use what this kind of document offers instead."],
   not_an_archive: [
@@ -442,6 +450,18 @@ export const REFUSALS = {
     "Open it as you would any other document.",
   ],
   not_aside: ["This document is not set aside.", "There is nothing more to do."],
+  grade_too_low: [
+    "The grade of this copy is below B, so it can't be vouched for.",
+    "Capture the document from its own address, then vouch for that copy.",
+  ],
+  never_in_a_batch: [
+    "This document is crucial or contested, or it can't be told whether it is, so it is never vouched for together with others.",
+    "Open it and vouch for it by itself.",
+  ],
+  attestations_unverified: [
+    "This document is crucial or contested, and what others vouch for of it has changed since you looked, or you haven't looked.",
+    "Open it, look at what stands there now, then vouch for it.",
+  ],
   not_collected: [
     "This document has already moved on from being newly collected.",
     "Open it to see where it stands and what can be done now.",
@@ -1441,6 +1461,57 @@ export const REFUSALS = {
     "You haven't said that you have no undeclared tie to anyone this case concerns.",
     "Declare any tie you have, then say so.",
   ],
+  case_format_unknown: [
+    "The case was written by another version of Civicsmith, in a form this one doesn't read.",
+    "Prepare it again.",
+  ],
+  case_method_unknown: [
+    "The case was graded by a method that this version of Civicsmith doesn't have.",
+    "Prepare it again.",
+  ],
+  case_malformed: ["The text of the case can't be read as a case.", "Prepare it again."],
+  case_page_differs: ["What the page of the case would show is not what its text says.", "Prepare it again."],
+  case_checks_failed: [
+    "The text of the case fails a check that any reader can make of it.",
+    "Settle what is named here, then prepare it again.",
+  ],
+  thinking_judged_since: [
+    "This case opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
+    "Prepare it again. What is to stay back is then left out.",
+  ],
+  finding_unsigned: ["A finding of the case has no signature of its own.", "Sign the case again, whole."],
+  evidence_unsigned: ["A document of the case has no signature of its own.", "Sign the case again, whole."],
+  already_signed: ["You have signed this case, and it is being published.", "See how far it has come."],
+  signing_moved: [
+    "This case was signed again, or another way, since you opened it.",
+    "Reload the page to see how it stands.",
+  ],
+  case_not_drawn: ["The case has a number that your team's Civicsmith never gave out.", "Prepare it again."],
+  case_other_project: [
+    "The earlier editions of this case belong to another project.",
+    "Prepare the next edition there, or publish this as a new case.",
+  ],
+  edition_held: ["An edition with this number is already published.", "Prepare the next edition."],
+  edition_stale: [
+    "Another edition of this case was published since this one was prepared.",
+    "Read that edition, then prepare this one again.",
+  ],
+  finding_edition_differs: [
+    "Another case has published a version of one of its findings since it was prepared.",
+    "Prepare it again.",
+  ],
+  signing_misdated: [
+    "The time of signing doesn't fit when the case was prepared, or when the edition before was published.",
+    "Try again in a few minutes. If it happens again, tell an administrator.",
+  ],
+  case_unseen: [
+    "This case rests on something you can't see, so you can't judge what would tell of its sources.",
+    "Ask an owner who can see all of it.",
+  ],
+  thinking_moved: [
+    "Something here was judged again, or its words changed, since you read it.",
+    "Read it again, then judge it.",
+  ],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
   draft_not_aside: ["This draft is not set aside.", "There is nothing more to do."],
   draft_published: [
@@ -1924,6 +1995,10 @@ export const REFUSALS = {
     "The assistant cited a place and gave none of its words.",
     "Set the proposal aside, or cite the place yourself.",
   ],
+  file_replaced: [
+    "This document has another file now than the one you opened.",
+    "Open it again, then say what is in it.",
+  ],
   staff_reason_missing: [
     "You asked to cover the faces of staff at work and gave no reason.",
     "Say why, or leave them uncovered.",
@@ -2315,6 +2390,52 @@ export const REFUSALS = {
   own_guide: ["You wrote this guide, so somebody else has to review it.", "Ask another member."],
   route_unsourced: ["One of the ways described names no source.", "Say where it comes from."],
   words_unknown: ["There are no such words on this guide.", "Reload the guide."],
+  act_absent: ["Nothing by that number was done to this script.", "Reload it to see what was done."],
+  recording_carries_more: [
+    "The recording holds more than the screens you were on and the acts you pressed.",
+    "Record the walk again. This is a fault of the page if it goes on: tell an administrator of your team.",
+  ],
+  screen_unknown: ["A step is on a screen that Civicsmith doesn't have.", "Leave that step out, or record it again."],
+  script_approved: ["This script is your team's own, or was approved already.", "Put it in use when it is ready."],
+  script_file_altered: [
+    "What this file says was changed after it was shared.",
+    "Ask the other team for the file again.",
+  ],
+  script_file_unreadable: [
+    "This file is not a wizard script shared from Civicsmith, or is too large.",
+    "Ask the other team for the file again.",
+  ],
+  script_malformed: [
+    "The script has no name or no steps, has more steps than fit, or a text in it is too long or more than one line.",
+    "Check its name and each step.",
+  ],
+  script_not_approved: [
+    "Another team shared this script, and nobody on your team has approved it yet.",
+    "Read it, and approve it if it suits your team.",
+  ],
+  script_retired: ["This script is retired.", "Put a version of it in use again first."],
+  script_unknown: ["Your team has no such script.", "Go back to the list of wizards."],
+  script_words_gone: [
+    "What this version said was removed for good.",
+    "Choose another version, or record the walk again.",
+  ],
+  step_concludes: [
+    "A step offers words where the member alone has to judge: beside an act that takes no draft or can't simply be taken back, or beside none.",
+    "Take those words out of the step.",
+  ],
+  step_not_recorded: [
+    "A step is on a screen, or at an act, that nobody recorded for this script.",
+    "Record the walk again onto this script to add a step.",
+  ],
+  step_unexplained: ["A step doesn't say what it is, or why it is needed.", "Write both, each in a line."],
+  trip_never_returns: ["A side trip leads back to this same script, so it would never end.", "Choose another wizard."],
+  trip_unknown: ["A step leads to a wizard that isn't offered.", "Choose one in use, or leave the side trip out."],
+  version_in_use: ["This version is in use already.", "There is nothing more to do."],
+  wizard_text_differs: [
+    "This isn't the text of the wizard as Civicsmith has it now.",
+    "Reload the page, and copy the wizard again.",
+  ],
+  wizard_unknown: ["There is no such wizard to use.", "Go back to the list of wizards."],
   not_accepted: ["Your team has not accepted this finding.", "Accept it first, with what it rests on."],
   acceptance_absent: [
     "Your team's acceptance of the other team's finding does not stand, or that can't be told.",
@@ -3612,8 +3733,8 @@ export const REFUSALS = {
     "Prepare it again; the words are taken from the edition.",
   ],
   receipt_not_fitting: [
-    "Nobody has said that this names a private person, or gives a person's home address or phone number, so it is listed with its text.",
-    "List it as it is. If it does name one or give one, say so first in what is filed.",
+    "Nobody has said that this names a private person, gives a person's home address or phone number, or has a whole copy of a standard that is sold in it, so nothing calls for listing it without its text.",
+    "List it as it is. If it does name one or give one, say so first in what is filed. If its file still has to be opened for a standard that is sold, open it and say what is in it.",
   ],
   signer_not_owner: [
     "Whoever signed this does not own the case's project, so it can't be published under that signature.",
@@ -3647,14 +3768,55 @@ export const REFUSALS = {
     "Choose another member.",
   ],
   task_anothers: ["This is not yours to do. It is with the member named here.", "Ask them, or an administrator."],
+  item_anothers: ["This is not yours to end. It is with whoever is named here.", "Ask them, or an administrator."],
+  not_marked_done: [
+    "This isn't marked done by itself: it leaves the list by an act of its own.",
+    "Open it, and take the act it leads with.",
+  ],
+  item_done: ["This was marked done already.", "What was lately done shows who marked it and when."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
+  class_not_set_aside: [
+    "Only what was noticed can be set aside for a project.",
+    "Do what this one asks, pass it on, or mute it for yourself where it offers that.",
+  ],
+  kind_not_set_aside: [
+    "This kind is not set aside for a project.",
+    "Use what it offers itself, or mute it for yourself.",
+  ],
+  told_to_one_member: ["This was told to you alone, so no project sets it aside.", "Mute it for yourself."],
+  no_project_home: ["This bears on no project that could set it aside.", "Mute it for yourself."],
+  not_under_project: [
+    "This is not on that project's list, or no longer.",
+    "Choose a project that it is under, or go back to your list.",
+  ],
   to_do_not_muted: [
     "Something to do can't be muted, since somebody is waiting for it.",
     "Do it, pass it on, or put off its question or project.",
   ],
   until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
   until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
+  cannot_hold: [
+    "That member can't be given this document: it is you, or they are not active, or have joined none of the projects that it, or something that goes with it, is limited to.",
+    "Choose another member. What is limited to another project is handed on first, by itself.",
+  ],
+  no_ocr_worker: [
+    "Your team's Civicsmith has no program that reads pictures of pages.",
+    "Ask whoever installed it to add one.",
+  ],
+  picture_not_readable: [
+    "No program here can read a picture of this kind.",
+    "Bring the document in as a file of another kind.",
+  ],
+  nothing_unread: ["Nothing is left to read here.", "There is nothing more to do."],
+  pictures_malformed: [
+    "No picture is named, one is named twice, or there are too many at once.",
+    "Choose each picture once, and fewer of them.",
+  ],
+  picture_is_page: [
+    "This picture is the whole page, so the page is read in its place.",
+    "Ask for the page to be read.",
+  ],
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
@@ -3742,6 +3904,21 @@ export const OWNERS_REFUSALS = {
       "Reload the page to see what is still there.",
     ],
     text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "case-signing": {
+    not_held: [
+      "The check of this case no longer holds, or it can't be told just now whether it does.",
+      "If something changed, prepare the case again. If it can't be told, try again in a few minutes.",
+    ],
+    signature_refused: [
+      "A signature does not match what is to be signed in this case, or can't be judged here.",
+      "Sign the case again with your current key.",
+    ],
+    case_not_ready: [
+      "The case can't be published as it stands: a check fails, or something is still needed.",
+      "Settle what is named here, then prepare it again.",
+    ],
+    case_too_large: ["The case is longer than a case may be.", "Shorten the draft, then prepare it again."],
   },
   citing: {
     opens_to_team: [
@@ -4060,6 +4237,9 @@ export const OWNERS_REFUSALS = {
     ],
   },
   ...OUTSIDE_OWNERS_REFUSALS,
+  "wizard-scripts": {
+    act_unknown: ["A step leads to an act that Civicsmith doesn't have.", "Leave that step out, or record it again."],
+  },
 } as const satisfies {
   action: OwnRefusals<typeof Action>;
   "action-dates": OwnRefusals<typeof ActionDates>;
@@ -4073,6 +4253,7 @@ export const OWNERS_REFUSALS = {
   "case-checks": OwnRefusals<typeof CaseChecks>;
   "case-evidence": OwnRefusals<typeof CaseEvidence>;
   "case-preparation": OwnRefusals<typeof CasePreparation>;
+  "case-signing": OwnRefusals<typeof CaseSigning>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
@@ -4118,6 +4299,7 @@ export const OWNERS_REFUSALS = {
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  "wizard-scripts": OwnRefusals<typeof WizardScripts>;
   aspirations: OwnRefusals<typeof Aspirations>;
   understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;

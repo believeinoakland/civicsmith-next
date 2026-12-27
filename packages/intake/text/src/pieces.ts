@@ -1,12 +1,14 @@
 // The units of one piece of a reading, as a batch of them lands, whichever text they land in.
 import type { Extent } from "@civicsmith/found-passages";
 import type { PageProducer, PageRecord, ReadingPiece } from "@civicsmith/found-reading";
+import { MACHINE_BEGINS, MACHINE_ENDS } from "@civicsmith/intake-withholding";
+import { originalsOf } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { PieceGiven } from "../contract.ts";
 import { dropUnits } from "./clearing.ts";
 import { type Missed, type PageStated, say, says, type UnitKept, writePage, writeUnits } from "./held.ts";
 import type { Body, Writing } from "./state.ts";
-import { NUMBERED } from "./tables.ts";
+import { NUMBERED, UNIT } from "./tables.ts";
 import { packed, promised } from "./values.ts";
 
 /** The page a unit is of, `null` in a document without pages. */
@@ -27,6 +29,23 @@ export function pagesOf(piece: ReadingPiece, from: number, to: number): Spans {
   return new Map([...spans].filter(([, { first, last }]) => first < to && last >= from));
 }
 
+/** Which units of a batch a machine had read in the file that a copy stands in the place of: those between the copy's own
+ *  notes, each a paragraph by itself. In any other file those sentences are its own. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function machinesIn(w: Writing, body: Body, batch: ReadingPiece["units"]): readonly boolean[] {
+  if (batch.length === 0 || originalsOf(w.state.given.record, w.document).gone.length === 0) return [];
+  const [last] = w.run(
+    sql`SELECT text FROM ${UNIT[body.side]} WHERE body = ${body.body} AND trim(text) IN (${MACHINE_BEGINS}, ${MACHINE_ENDS}) ORDER BY seq DESC, n DESC LIMIT 1`,
+  );
+  let isWithin = last !== undefined && String(last.text).trim() === MACHINE_BEGINS;
+  return batch.map(({ text }) => {
+    const said = text.trim();
+    if (said !== MACHINE_BEGINS && said !== MACHINE_ENDS) return isWithin;
+    isWithin = said === MACHINE_BEGINS;
+    return false;
+  });
+}
+
 /** Lands the units from one to another of a piece, and says of each page they are of how it then stands. */
 export function landUnits(
   w: Writing,
@@ -42,10 +61,22 @@ export function landUnits(
 
   const batch = piece.units.slice(from, to);
   const number = batch.length === 0 ? 0 : numbersFor(w, batch.length);
+  const isMachines = machinesIn(w, body, batch);
   const units = batch.map((unit, i): UnitKept => {
     const { seq, kind, place, text, lead, hidden, level, cell, anchor, lineRows, words } = unit;
     const more = { hidden, level, cell, anchor, lineRows, words, numbers: unit.numbers ?? null, tried: null };
-    return { n: number + i, seq, atSeq: 0, page: pageOfUnit(place), kind, place, text, lead, ...more };
+    return {
+      n: number + i,
+      seq,
+      atSeq: 0,
+      page: pageOfUnit(place),
+      kind,
+      place,
+      text,
+      lead,
+      machine: isMachines[i] === true,
+      ...more,
+    };
   });
   writeUnits(w, body, units);
 

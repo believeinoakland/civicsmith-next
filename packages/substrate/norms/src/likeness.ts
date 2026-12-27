@@ -191,3 +191,21 @@ export function isLike(
     isHalf(count(shared, below), count(other.runs, below))
   );
 }
+/** How much of a text is nearly all of it: page numbers, running heads and a cover set around one took no more than a
+ *  fourteenth of its runs in trials, and one with a fifth cut away never kept so many. */
+const NEARLY = 0.9;
+/** Whether nearly all of a norm's text lies in another: `false` where less than half of it does, and `null` between the
+ *  two or where no run stands for it. `common` is each run of the norm's sample that the other has; what is free, by its
+ *  runs, counts for neither. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isNearlyAll(
+  { runs }: Sample,
+  common: ReadonlySet<number>,
+  free: ReadonlySet<number> = new Set(),
+): boolean | null {
+  if (runs.size === 0) return null;
+  const all = [...runs].filter((run) => !free.has(run));
+  const shared = all.filter((run) => common.has(run)).length;
+  if (all.length === 0) return false;
+  return shared >= NEARLY * all.length ? true : isHalf(shared, all.length) ? null : false;
+}
