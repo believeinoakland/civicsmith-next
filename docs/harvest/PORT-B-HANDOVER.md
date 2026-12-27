@@ -1,6 +1,6 @@
 # From Port B #7 to whoever goes on with the repairs (27 December 2026, 09:35 UTC)
 
-Port B #7 is `session_018BhcediBXqcp8mCLnGqNv5`. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx`: it assigns, orders the merges, makes the folds, gives the item numbers. Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`) has the main chain. This page is brought up to date at each merge, for the work may move to another account at any hour: what follows is enough to go on from GitHub alone.
+Port B #7 is `session_018BhcediBXqcp8mCLnGqNv5`. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx`: it assigns, orders the merges, makes the folds, gives the item numbers. Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`) has the main chain. This page is brought up to date at each merge: what follows is enough to go on from GitHub alone.
 
 **Bob is away** (since 05:20 UTC): go on by your own recommendation; what is his goes into the viewer with "Do you agree, Bob?". At half your context: take nothing new, push or merge all, write the handover, start the next session with its prompt and this rule in it, stop.
 
