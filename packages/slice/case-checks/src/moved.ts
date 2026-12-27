@@ -13,7 +13,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type NormId, normsByDocument } from "@civicsmith/substrate-norms";
+import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { FORESEEN_VOIDS } from "./checked.ts";
@@ -251,14 +251,15 @@ const TOLD: Told = {
   },
 };
 /** Whether one of these norms, which the case doesn't name, may be what an office had to do by a passage alone: it states
- *  a finding against one, and a document of it holds that norm's text. Whether it binds the office is judged as the case
- *  is composed again. */
+ *  a finding against one, and a document of it holds that norm's words, or the passage that cites it. Whether it binds
+ *  the office is judged as the case is composed again. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 function mayBeDuty({ given }: State, norms: readonly NormId[], { findings, materials }: Pins): boolean {
   if (findings.every(({ office }) => office === null)) return false;
-  const asked = materials.map(({ material }) => material);
-  const held = [...normsByDocument(given.norms, given.whole(), asked).values()].flat();
-  return held.some(({ id }) => norms.includes(id));
+  return norms.some((norm) => {
+    const documents = normDocuments(given.norms, given.whole(), norm);
+    return !documents.ok || documents.value.some((one) => materials.some(({ material }) => material === one));
+  });
 }
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],

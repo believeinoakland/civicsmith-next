@@ -1215,13 +1215,16 @@ export type CaseMoved = {
  *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Three don't say so much:
+ *  again. Four don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or held irreconcilable
  *    and one of its sides is one that a finding of the case holds; `untold` where a side stands in a document that a
  *    leg cites, at another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over
  *    a hidden project has judged is in no feed, and signing refuses no case for it.
+ *  - *A standard, a law or a policy that the case doesn't name changed, or its binding did:* `untold` where the case
+ *    states a finding against an office and one of its documents holds that norm's words, or cites it, since a passage
+ *    there may be named as what the office had to do. A duty read there is in no feed asked here.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, the mark of
