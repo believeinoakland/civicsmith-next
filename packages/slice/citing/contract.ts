@@ -1155,12 +1155,12 @@ export type OfficeFound = {
  *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
  *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
  *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
- *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once and never of a question, whether what a leg rests on may be
- *  what the office named had to do: a rule that binds it on the day of the call, or of which that is undetermined, or
- *  that the record puts in force for it on another day, since the day of the act isn't told; or an occurrence of a duty
- *  that it owes, itself or by who acts for it. It is `false` only where the record shows otherwise: of a benchmark, of
- *  another's duty, of a passage of which it holds such rules and duties alone, and of a calculation or a connection,
- *  which are neither; and never where that can't be told. */
+ *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once and never of a question, whether
+ *  what a leg rests on may be what the office named had to do: a rule that binds it on the day of the call, or of
+ *  which that is undetermined, or that the record puts in force for it on another day, since the day of the act isn't
+ *  told; or an occurrence of a duty that it owes, itself or by who acts for it. It is `false` only where the record
+ *  shows otherwise: of a benchmark, of another's duty, of a passage of which it holds such rules and duties alone, and
+ *  of a calculation or a connection, which are neither; and never where that can't be told. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 export type OfficeFinder = {
@@ -1204,7 +1204,7 @@ export const againstOffice: Op<
 export type NotAnOffice = "not_an_office";
 /** A yes names no leg for what the office had to do, or the member says that what they named didn't apply to what the
  *  office did: nothing says then what the office is measured against. The member names a rule or a duty that did apply,
- *  or answers no, which is always taken: what happened is then concluded as a fact, against no office. */
+ *  or concludes what happened, as a fact against no office, and answers no, which is always taken. */
 // canon:wbsmnh — A finding against an office names what the office is measured against
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export type OfficeDutyUnnamed = "office_duty_unnamed";

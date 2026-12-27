@@ -4722,7 +4722,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-applied-yes": { en: "What I ticked applied to what the office did" },
   "screen.contradiction.office-ask": { en: "Is this a finding against an office?" },
   "screen.contradiction.office-ask-help": {
-    en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, say no: what happened is then concluded as a fact, against nobody.",
+    en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, conclude only what happened, as a fact against nobody, and say no.",
   },
   "screen.contradiction.office-bears": { en: "What bears on whether the rule applied" },
   "screen.contradiction.office-cause": { en: "Cause" },
@@ -4737,7 +4737,7 @@ export const SCREEN_WORDS = {
     en: "A rule or a duty that applied to what the office did. A rule on contracts over $50,000 didn't apply to one of $48,000.",
   },
   "screen.contradiction.office-duty-needed": {
-    en: "Tick a rule or a duty first, and that it applied to what the office did. If none applied, say no to whether this is a finding against an office: what happened is then concluded as a fact, against nobody.",
+    en: "Tick a rule or a duty first, and that it applied to what the office did. If none applied, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   },
   "screen.contradiction.office-effect": { en: "Effect" },
   "screen.contradiction.office-effect-help": { en: "What came of it, on one line. You can leave it empty." },

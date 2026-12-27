@@ -11,7 +11,8 @@ Mends the flaw notice `nd714y6ks`, by item [976](../../../../harvest/rulings/976
 
 - `slice/basis` `OfficeAnswer`, `readOfficeAnswer` -> none: a yes has `applied`, whether the member says that what the office had to do applied to what it did; `ui/question` and `ui/document` ask it here, and `slice/project-stances` and `slice/contradiction-acts` pass it on.
 - `slice/basis` `OfficeAnswerMalformed` -> none: a yes that says nothing of that is malformed in its `duty`.
-- `slice/citing` `OfficeDutyUnnamed`, `OfficeDutyBenchmark`, `OfficeAnswerRefused`, `judgeOfficeAnswer`, `concludeQuestion` -> none: a yes that names no rule or duty, or one that the member says didn't apply, is refused whatever its legs rest on, and so is one naming anything that the record shows not to bind the office; `edge/words` has the words here.
+- `slice/citing` `OfficeDutyUnnamed`, `OfficeDutyBenchmark`, `OfficeAnswerRefused`, `judgeOfficeAnswer`, `concludeQuestion` -> none: a yes that names no rule or duty, or one that the member says didn't apply, is refused whatever its legs rest on, and so is one naming anything that the record shows not to bind the office, a question concluded on such things alone among them; `edge/words` has the words here.
+- `slice/case-checks` `CaseChecksStart`, `Wanted` -> none: a yes is judged again by `slice/citing` as a case is composed, so that a duty that the record has come to show not to bind the office, a passage among them, is wanted anew (`office_answered`); `app/plane` and the tests that start the package give it `citing` here.
 - `slice/citing` `OfficeFinder` -> none: `mayBind` answers of a passage, a calculation and a connection too, and `false` only where the record shows it; `app/plane` answers so here.
 - `slice/case-facts` `AgainstOffice` -> none: `criteria` is always a part taken from legs; every reader is brought into step here.
 - `slice/case-document` `FixedWordKey` -> none: `office.criteria_none_cited` is gone.

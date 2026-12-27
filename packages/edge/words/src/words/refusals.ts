@@ -1291,11 +1291,11 @@ export const REFUSALS = {
   ],
   office_duty_unnamed: [
     "This finds fault with an office, and names no rule or duty that applied to what the office did.",
-    "Name one that applied, on a version that cites it. If there is none, say that this isn't a finding against an office: what happened is then concluded as a fact, against nobody.",
+    "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   ],
   office_duty_benchmark: [
     "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out, and name a rule or a duty that applied. If there is none, say that this isn't a finding against an office: what happened is then concluded as a fact, against nobody. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
+    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
