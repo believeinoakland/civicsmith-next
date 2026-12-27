@@ -1820,6 +1820,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **953** [The screen of a question](rulings/953.md). 27 December, a session, under Bob's delegation
 - **954** [The comparison of like cases is built before the trial installation](rulings/954.md). 27 December, Bob
 - **955** [One fall of a strength has one id, whoever asks and whoever meets it first](rulings/955.md). 27 December, a session, under Bob's delegation
+- **956** [How the comparison of like cases is divided among packages](rulings/956.md). 27 December, a session, under Bob's delegation
+- **957** [A city's policy holds for all its departments, and its uneven use can itself be the finding](rulings/957.md). 27 December, Bob
+- **958** [The fourth value names all that our government is bound by](rulings/958.md). 27 December, Bob
+- **959** [That a body never took on a widely accepted standard may itself be the issue](rulings/959.md). 27 December, Bob
 
 ### Leaning, not yet firm
 
