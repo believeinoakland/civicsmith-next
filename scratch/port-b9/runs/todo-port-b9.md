@@ -20,3 +20,5 @@
 - check-second DONE 8fa9c0fb8 on sm-b9-aide (rule turned round; 67% of ordinary steps pass). Decided: how a step is worded so that it passes goes into the purpose of the proposing tools (propose_step) in app/plane, not into the 23 rules (technical; mhtmea is Bob's). NEXT when mends-second is done: worker aide-pr: merge aide-mends into sm-b9-aide, main in, proposeReading quotes, step wording, pr.md, notices, PR; then thntxt to Arch, land6
 - 1103 (na3qberjz,n2gcd8zvg) lands: land-1103.log. reason-marks STARTED on sm-b9-marks (nbybnb9w6,nb87acfzv,np3apf9n9,nr4ttbx68,nh214thsc). Plans' n35xa0x9b with plans job B. Main chain's six told to Arch. After 1103 is on main: app/plane tools.ts suggestHeldCapture made -> null where takenUp (aide-pr)
 - Arch: sm-b9-marks lands AFTER assistant and ui/ai, unless the assistant itself writes such reasons in them (then before). Arch #20 from ~15:15
+- 14:28 1097 on main; B8 has STOPPED; all its branches are mine. notices/analysis.md of b8-aide can be raised (aide-pr). Counsel-packets' tests keep `apart`. After the assistant's PR opens: tool of analysis-proposals (units/b8-analysis/left.md)
+- 1103 MERGED

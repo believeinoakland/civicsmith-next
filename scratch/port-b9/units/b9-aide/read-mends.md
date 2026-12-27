@@ -7,3 +7,11 @@
 5. **A reading for a question, both limited.** `concernedBy` of `intake/interpretation`: document limited to P1 and P2, question to P2, the member in both. It concerns the document, so the run is over P1, where the question isn't seen: refused, though P2 sees both.
 
 Read and found right: `payerAgreed` and `choose` go by one judge; an answer that comes after another, or after the wait was looked at anew; a manual pick; a move set and then picked past; the moved account ruling out unattended work; `StoppedBy` out of the copies; `compared` against what determinations keeps and answers (a portion is trimmed alone); the registers' tools, work and offers; the parts of `surfaceNoticed`, `suggestResponse`, `proposeForTheme` and the guides; a search's words and its address, which `runProgress` alone tells.
+
+Found while mending:
+
+6. **Judging is taken though nothing it brings can be held.** `app/plane` `WORK_TAKEN` takes `JUDGMENT_WORK` and `RECOMMENDATION_WORK`; `measuredAtJudging` answers `null` always, and `RESPECTS_NAMED_MIN` is `null`. A member hands over a pair, accepts the estimate, the AI judges, and `propose_judgment` is refused `judge_untested`, every time.
+
+From mends-left.md, judged by the contract (`ProposedAs` of `slice/run-kinds`, `ProposalHeld` of `kernel/work`) a fault:
+
+7. **A run tells a member's recommendation as its own.** `recommendRespects`: bo recommended `scope`; a run recommends `scope`; it is answered bo's proposal, tells it as made by it and counts it to its bound.
