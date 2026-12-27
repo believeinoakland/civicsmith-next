@@ -8,7 +8,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { LegTarget, OfficeAnswer } from "@civicsmith/slice-basis";
 import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
-import { cite } from "@civicsmith/slice-content";
+import { cite, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type ActToKeep,
   type CandidateId,
@@ -352,6 +352,7 @@ function turnedRead(
   legs: Legs,
   turned: C.TurnedOut,
   held: ReadonlyMap<string, LegTarget>,
+  isHeld: (passage: PieceNamed) => boolean,
 ): Judged<TurnedOutKept, ConcludeRefused> {
   if (!isFit(one, turned)) return refuse("kind_unfit");
   if (turned.kind === "corrected") return isStoodOn(one, turned.wrong) ? refuse("no_wrong_side") : accept(turned);
@@ -363,12 +364,14 @@ function turnedRead(
   const isSide = (leg: string, target: LegTarget): boolean =>
     leg === legs.a || leg === legs.b || own.some((side) => side !== undefined && sameTarget(side, target));
   const absent: string[] = [];
+  // A passage of a letter's old file is held no more, and shows nothing.
+  const isThere = (target: LegTarget): boolean => target.kind !== "content" || isHeld(target);
   const kept = respects.value.map(({ respect, accepted, shownBy }) => ({
     respect,
     accepted,
     shownBy: shownBy.flatMap((leg): readonly Evidence[] => {
       const target = held.get(leg);
-      if (target !== undefined && (isSaidInPlace(respect) || !isSide(leg, target)))
+      if (target !== undefined && isThere(target) && (isSaidInPlace(respect) || !isSide(leg, target)))
         return [evidenceIn(leg as LegKey, target)];
       absent.push(leg);
       return [];
@@ -406,11 +409,12 @@ export async function concludeRun(
   const held = new Map<string, LegTarget>(
     read.ok ? read.value.basis.legs.map(({ leg, target }) => [leg, plain<never>(target)]) : [],
   );
+  const isHeld = (passage: PieceNamed) => contentNamed(given.contents, given.whole(), [passage])[0] !== null;
   const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof concludeRun>> => {
     const now = candidateToActOn(given.acting, ctx, of);
     if (now === null || now.takenUp === null) return refuse("not_a_contradiction");
     // A version that is not there is told of before what its legs show.
-    const turned = read.ok ? turnedRead(now, now.takenUp.legs, turnedOut, held) : null;
+    const turned = read.ok ? turnedRead(now, now.takenUp.legs, turnedOut, held, isHeld) : null;
     if (turned?.ok === false) return turned;
     const concluded = concludeFor(given.opener, tx, ctx, { ...concluding, question });
     if (!concluded.ok) {
@@ -424,6 +428,7 @@ export async function concludeRun(
     const act: ActToKeep = { did: "resolved_by_question", question, turnedOut: turned.value };
     const kept = keepAct(given.acting, tx, ctx, candidate, act);
     if (kept.ok) return accept({ candidate, ...concluded.value });
+    if (kept.code === "evidence_gone") return refuse("leg_shows_nothing");
     return kept.code === "text_malformed" ? passOn(kept.code, kept) : refuse("not_a_contradiction");
   });
   if (!done.ok) return done;

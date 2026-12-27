@@ -8,6 +8,8 @@ Newer than this page, where it says something else, is `scratch/p25/runs/todo-p2
 
 Landed by Port #25: 980 (`ui/ai`), 984 (`ui/home`), 985 (flaws of feed, home and question), 986 (`slice/wizard-scripts`), 991 (`slice/case-signing`), 995 (a finding against an office names what it is measured against), 999 (`ui/case`), 1001 (flaws of registers, attestations, interpretation, subjects). 935, 951, 965 and 971 of Port B are on `main` too.
 
+*Changed by Arch #18, 05:35 UTC: the order of the chain, by Bob's word (item [995](rulings/995.md)), and what of "Holds" and "With Bob" hung on it.*
+
 **Not on `main` yet:** `slice/filings` (998, open), counsel-packets, plans, plan-replies, the assistant; of the screens the assistant's panel in `ui/ai`, `ui/action`, `ui/matter` and `ui/wizards`. All are written but `ui/matter`, of which part 1 of four is being written, and `ui/wizards`, which isn't begun. The installer isn't begun either.
 
 **Port #25 still finishes these. Port #26 touches none of them until `todo-p25.md` says `MERGED` or `HANDED OVER: <branch>`:**
@@ -16,7 +18,7 @@ Landed by Port #25: 980 (`ui/ai`), 984 (`ui/home`), 985 (flaws of feed, home and
 |---|---|---|
 | `claude/six-filings`, 998 | filings, its last commits being read | Port #25 merges it, and closes the notices that the list names; `nwx14fh45` and `n3127b7gv` stay open |
 | `claude/sm-25-g` | a container's copy whose co-attestation was missed (`nbaa98nsp`), and `nzj77bag1` | Port #25 opens its pull request and merges it |
-| `claude/ui-matter` | the matter screens, part 1 of four | handed over after part 1; it doesn't land before Bob has decided (see "Holds") |
+| `claude/ui-matter` | the matter screens, part 1 of four | handed over after part 1; it lands with job 10 of the rebuild (see "Holds") |
 
 `claude/sm-25-j` was the fourth, and is **handed over already** (05:07).
 
@@ -30,14 +32,15 @@ A technical order, which the dependencies force; what is built when is Bob's to 
 
 | | Waits for | Read first, and settle | Closes | How |
 |---|---|---|---|---|
-| **Counsel-packets,** `claude/six-counsel-packets`, `83fbcb79e` | filings (998) | `83fbcb79e` is unread. Add `proposal` to `PacketShown` (`nmhcyeg4s`; `nextOf` in `ui/action` passes it on). `src/show.ts` gives `action?.action ?? null` to `exhibitsFor`. The tests' world gives `withholding` | by its `left.md`, and `nmhcyeg4s` | `python3 land.py six-pieces-5b-counsel-packets six-counsel-packets land` |
+| **The evidence decides whether a rule was broken** (item [995](rulings/995.md)): jobs 1, 3, 4 and 6 to 11; Port B #6 makes the two cuts, 2 and 5 | filings (998) | [`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), section 5: what waits for what; and [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md), jobs 3 to 6, made in the same jobs | | no run written yet |
+| **Counsel-packets,** `claude/six-counsel-packets`, `83fbcb79e` | the row above | `83fbcb79e` is unread. Add `proposal` to `PacketShown` (`nmhcyeg4s`; `nextOf` in `ui/action` passes it on). `src/show.ts` gives `action?.action ?? null` to `exhibitsFor`. The tests' world gives `withholding` | by its `left.md`, and `nmhcyeg4s` | `python3 land.py six-pieces-5b-counsel-packets six-counsel-packets land` |
 | **Plans,** `claude/six-plans`, `0cdce2f06` | counsel-packets | `3c479e2d3` is unread. The tests' world gives `withholding`. The description says how it stands with `n9s40my49` | by its `left.md`, and `nkfhxjmnn`, `nh31m80ag`, `n4tscx3jk`, `n2t9pdhcp`, `n8r7adkta` | `land.py six-pieces-7-plans six-plans land` |
 | **Plan-replies,** `claude/six-plan-replies`, `8e462ccce` | plans | of the join: `contract.ts` and `src/kept.ts` of `substrate/norms` | by its `left.md`, and `n4y7ew6m4`, `n81m164bb` | `land.py six-pieces-8-plan-replies six-plan-replies land` |
 | **The assistant,** `claude/six-assistant`, `0bf4cf1e7` | plan-replies; `n5wy82mdp` | of the join, in `app/plane`: `questionOfStep`, `proposeTheory`, `THEORIES_WORK`, `askForTheories`. It needs `applied` where it handles a yes (995), and `question` for `openSuggestedVersions` and `openStepProposals` (`app/plane`, `src/tools.ts`; [`fl25-a.md`](../engineering/slices/port/owed/fl25-a.md)), as `ui/action` and the panel may | by its `left.md`, and `n1yk3gms9`, `nphkvc1fr`, `n1vd9gvfh`, `ns4q2n2nb` | `land.py six-pieces-10-assistant six-assistant land` |
-| **The assistant's panel,** `claude/ui-ai-panel`, `902a0b450` | the assistant | `ddeffac20` is unread. The key list of `ui/ai` lacks `jyarfw` and `7h7gk4`: `canon package-keys`. 30 days is built; `qjkha8p9e` may change the number (`KEPT_DAYS`) | `n5p8nhefa`, `ncskeafaj`, `nm4b11g1f` | `land.py screens-ai ui-ai-panel land` |
+| **The assistant's panel,** `claude/ui-ai-panel`, `902a0b450` | the assistant | `ddeffac20` is unread. The key list of `ui/ai` lacks `jyarfw` and `7h7gk4`: `canon package-keys`. 30 days is built, and right (item [996](rulings/996.md)) | `n5p8nhefa`, `ncskeafaj`, `nm4b11g1f` | `land.py screens-ai ui-ai-panel land` |
 | **The action screens,** `claude/ui-action`, `617d1410d` | the assistant | `c415b81c4` is unread. `n30sb1md6` is Port B's: ask Arch how it stands. `ngfq61qks` stands on Arch's list as Port B's: tell Arch that this branch meets it | `npxm65b0r`, `ngfq61qks` | `land.py screens-action ui-action land` |
-| **The matter screens,** `claude/ui-matter` | its handover; to land, Bob's decision too | parts 2 to 4 are to write: `pieces-on.py screens-matter ui-matter build 2`. Part 1 (`src/making*.ts`) has the act of judging, which waits for the design | by its `left.md` | then `land.py screens-matter ui-matter land` |
-| **The wizards,** last | every screen its scripts name | no script on judging before Bob's decision. Arch folds `1zf3sf` with it | | `python3 start.py screens-wizards` |
+| **The matter screens,** `claude/ui-matter` | its handover; to land, job 10 of the rebuild | parts 2 to 4 are to write: `pieces-on.py screens-matter ui-matter build 2`. Part 1 (`src/making*.ts`) has the act of judging, which is made anew in job 10 | by its `left.md` | then `land.py screens-matter ui-matter land` |
+| **The wizards,** last | every screen its scripts name | no script on judging before job 10. Arch folds `1zf3sf` with it | | `python3 start.py screens-wizards` |
 
 **Beside the chain:**
 
@@ -92,7 +95,7 @@ Each is numbered as its package lands.
 
 ## Holds
 
-- **Who says that a rule was broken** (items [990](rulings/990.md) and [991](rulings/991.md)): only Civicsmith states it, never a member. Bob answered `qwp497yqt` and `qggbd35tc` so, in chat with Arch. **His answer doesn't lift the hold,** though the prompt and the list tie it to that question: it stands until he has decided on the design that Arch makes, `owed/civicsmith-states-breach.md`. Until then no new screen or package is begun in which a member picks an outcome for a norm or words a breach, and `ui/matter` doesn't land: if its lander opens a pull request, auto-merge goes off. Filings, counsel-packets, plans and plan-replies land as they are.
+- **Who says that a rule was broken** (items [990](rulings/990.md) and [991](rulings/991.md)): only Civicsmith states it, never a member. Bob answered `qwp497yqt` and `qggbd35tc` so, in chat with Arch. The evidence decides it (item [995](rulings/995.md)), and the design is decided, `owed/civicsmith-states-breach.md`. The hold ends with its jobs: until then no new screen or package is begun in which a member picks an outcome for a norm or words a breach, and `ui/matter` doesn't land: if its lander opens a pull request, auto-merge goes off. Filings lands as it is; counsel-packets, plans and plan-replies land after the rebuild, brought to it.
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
 - **Packages near the limit of 100,000 bytes:** [`splits/README.md`](../engineering/slices/splits/README.md), "What is near the limit". The contract of `slice/case-checks` has 99,771: units 8 and 10 of `held-to.md` add nothing to it. Filings has 97,000, plans 93,633, the assistant 90,800.
@@ -100,12 +103,9 @@ Each is numbered as its package lands.
 
 ## With Bob
 
-What is open in the viewer the canon says, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. On 27 December, 05:08 UTC, two were:
+What is open in the viewer the canon says, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. On 27 December, 05:30 UTC, none was; `qjkha8p9e` and `qwbh8nmfq` are settled (items [996](rulings/996.md) and [993](rulings/993.md)).
 
-- **`qjkha8p9e`,** on `7z23py`: how long a member's device keeps what was said with the assistant. 30 days is built, and nothing waits for it.
-- **`qwbh8nmfq`,** on `pnhkh1` (Arch's; item [992](rulings/992.md)): whether each thing is worked out only once while a member is answered. Start nothing on [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) before he answers.
-
-He is also to decide on the design of who states a breach, once Arch puts it to him, and in chat he owes the two answers under "The first tests with a real AI".
+In chat he owes the two answers under "The first tests with a real AI".
 
 - **Only he can do:** [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do". `www.fec.gov` and `registry.cloudflare.com` are allowed now.
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
@@ -115,7 +115,7 @@ He is also to decide on the design of who states a breach, once Arch puts it to 
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. The discussion session numbers them from the pull requests' descriptions, and gives the next free number: 993 by its handoff of 05:15 UTC |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. The discussion session numbers them from the pull requests' descriptions, and gives the next free number: 1001 by its handoff of 05:35 UTC |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p25-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p25/` into `S/p18`, but its `units/` straight into `S/p19`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/434858177031/scratchpad` by `S`, and `session_018BhceeJEABVR49faWuQ39m` by your session's id. (3) In `save.sh` change the branch and the folder from p25 to your number, and start `saveloop.sh` with `setsid`, again after each restart of the container; `merged.sh` and the watch too are started again then, while workflows go on by themselves. (4) Bring the first two paragraphs of `runs/later.md` up to `main`: every run is given it. (5) `runs/tree.sh <branch without claude/>` makes a worktree at `/home/user/<name>`; make one only of a branch that is yours. (6) Once a branch is handed over, take that unit's folder (`left.md`, `pr.md` or `body.md`) anew from `claude/p25-scratch`: what you copied first is older. `runs/refresh.sh <folder under units/>` does it, once you have put into it p25 for p24, and the path and session of (2) as what is replaced. The notes of the chain's units are in `six-pieces/<unit>/`, those of screens and small units under `units/` |

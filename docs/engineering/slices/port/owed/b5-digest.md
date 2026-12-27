@@ -6,10 +6,6 @@ A receipt stated the plain digest of another document: a redacted copy's origina
 
 - `nzxggwxxq` (`kernel/provenance`); `nhdgkdkcr` asks nothing of it.
 
-## Owed by others
-
-- `slice/registers` keeps the digest of an expunged file it was brought from: `nkw8ahdeq`.
-
 ## Must act
 
 - `kernel/provenance` `Receipt`, `Hop` -> none: `Receipt.madeFrom` is new, and `Hop.asserts.sha256` may be `null`. No page shows a receipt yet, and what reads one (`slice/case-checks`, `substrate/norms`, `intake/file-safety`) asks no digest of a hop. A page that comes to show one says by `madeFrom` what was removed.

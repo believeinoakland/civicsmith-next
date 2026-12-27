@@ -49,6 +49,7 @@ const started = starter("slice-inquiry", (w) => {
     organisations: organisationsOf(w),
     norms: normsOf(w),
     obligations: obligationsOf(w),
+    time: timeOf(w),
     analysis: analysisOf(w),
     rows: { EVT: (asked) => eventsOutside(timeOf(w), asked) },
     contribute: authority.contribute,

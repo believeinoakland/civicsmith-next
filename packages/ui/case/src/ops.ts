@@ -36,7 +36,7 @@ import type * as time from "@civicsmith/substrate-time";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
-  Pick<typeof inbox, "discardItems" | "inbox" | "inboxItem"> &
+  Pick<typeof inbox, "discardItems" | "inboxItem"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects" | "participants" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -110,6 +110,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "expungeFromDocketInbox"
     | "fileSubmission"
     | "openSuggestedResponses"
+    | "sentToCase"
     | "setClaimAside"
     | "setResponseAside"
     | "standingOf"
@@ -271,7 +272,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   importedReasons: opRef("imported_reasons"),
   importFromAddress: opRef("import_from_address"),
   importHistory: opRef("import_history"),
-  inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
   judgeThinking: opRef("judge_thinking"),
   keepAcceptance: opRef("keep_acceptance"),
@@ -326,6 +326,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayHowTheyKnow: opRef("say_how_they_know"),
   saySoldText: opRef("say_sold_text"),
   search: opRef("search"),
+  sentToCase: opRef("sent_to_case"),
   setClaimAside: opRef("set_claim_aside"),
   setDraftAside: opRef("set_case_draft_aside"),
   setDraftCase: opRef("set_draft_case"),

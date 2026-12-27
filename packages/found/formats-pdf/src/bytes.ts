@@ -44,6 +44,22 @@ export function isDelimiter(c: number | undefined): boolean {
 export const isJsSpaceByte = (c: number | undefined): boolean =>
   c !== undefined && ((c >= 0x09 && c <= 0x0d) || c === 0x20 || c === 0xa0);
 
+/** The numbers written in the first `end` of a source read through `at`, apart by white space, as many as `most`; a word
+ *  that is none is not a number. Made as they are read: a list of the words would weigh many times its source. */
+export function numbersIn(at: (i: number) => number, end: number, most: number): number[] {
+  const found: number[] = [];
+  for (let i = 0; found.length < most; ) {
+    while (i < end && isJsSpaceByte(at(i))) i++;
+    if (i >= end) break;
+    let word = "";
+    for (; i < end && !isJsSpaceByte(at(i)); i++) if (word.length <= WORD_MOST) word += String.fromCharCode(at(i));
+    found.push(Number(word));
+  }
+  return found;
+}
+/** No number that is of use is written longer. */
+const WORD_MOST = 400;
+
 /** A byte of a word: a digit, a letter or `_`. */
 export const isWordByte = (c: number | undefined): boolean =>
   c !== undefined && ((c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x5f);

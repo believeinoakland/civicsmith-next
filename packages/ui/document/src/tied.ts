@@ -32,7 +32,7 @@ import {
 import { quoteOf } from "./citing.ts";
 import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT } from "./parts.ts";
+import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT, wentFrom } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 
@@ -199,12 +199,13 @@ export function connections(view: DocumentView, document: string): View {
   return section(
     "screen.document.connections",
     together(
-      state(readings.drawn, ({ given: { items, next, truncated }, each }) => {
+      state(readings.drawn, ({ given: { items, next, truncated, removed }, each }) => {
         const [drawn, turned] = [drawnHere(items), turnedIn(memory, "drawn")];
         // A page may hold only what is listed apart, and others follow it.
         // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
         const none = next === null && turned.length === 0 && !truncated;
         return together(
+          wentFrom(view, removed),
           drawn.length === 0
             ? empty(none ? "screen.document.connections-none" : "screen.document.none-on-page")
             : layout("sheet", ...drawn.map((one) => row(connectionRow(view, one, each, document)))),
@@ -338,7 +339,11 @@ export function inThemes(view: DocumentView, document: string): View {
   return section(
     "screen.document.themes",
     together(
-      state(view.readings.placed, ({ each }) => {
+      state(view.readings.placed, ({ given, each }) => {
+        // Of what went from a theme, only what was placed of this document is missing here.
+        const went = [given, ...each.flatMap((read) => (read.is === "read" ? [read.value] : []))]
+          .flatMap(({ removed }) => removed)
+          .filter((one) => one.document === document);
         const rows = each.flatMap((read) =>
           read.is !== "read"
             ? []
@@ -348,6 +353,7 @@ export function inThemes(view: DocumentView, document: string): View {
         );
         const unread = each.some(({ is }) => is === "refused" || is === "unreached");
         return together(
+          wentFrom(view, went),
           rows.length > 0 ? layout("sheet", ...rows) : unread ? null : empty("screen.document.themes-none"),
           unread ? layout("small", strong(said("screen.document.themes-unread"))) : null,
         );

@@ -17,6 +17,7 @@ import {
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
 import { Authority, add, exec, type Session } from "./authority.ts";
+import { removalBallot } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { tellStake } from "./marks.ts";
@@ -136,18 +137,23 @@ function named(auth: Authority, { member }: Session, project: C.ProjectId, words
   return only(entry(HISTORY, ["project", "entry"], row, { reason: null }));
 }
 
+const hasReason = ({ reason }: Row): boolean => (reason ?? "") !== "";
+
 /** The rows that hold the words of an item, or why the caller may not have them removed. */
 function find(
   auth: Authority,
   session: Session,
   item: C.WordsItem,
-): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.NothingToExpunge> {
+): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.OwnRemovalVoteOpen | C.NothingToExpunge> {
   const { member } = session;
   let found: Found | null;
   const seen = seenBy(auth, member, item.project);
   if (seen === null && !everAsked(auth, item.project, member.member)) return refuse("project_absent");
   if ("words" in item) found = named(auth, session, item.project, item.words);
   else if (seen?.position !== "owner") return refuse("not_an_owner");
+  // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  else if (item.votesOn === member.member && removalBallot(auth, item.project, item.votesOn).votes.some(hasReason))
+    return refuse("own_removal_vote_open");
   else {
     const votes = auth.rows(
       sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}

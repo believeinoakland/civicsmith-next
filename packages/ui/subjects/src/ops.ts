@@ -69,6 +69,7 @@ type Owned = Pick<
     | "identityOf"
     | "personAt"
     | "personFactsOf"
+    | "personFactsRemoved"
     | "recordPersonFact"
     | "removedOfPerson"
     | "samePersonCandidates"
@@ -81,6 +82,7 @@ type Owned = Pick<
     | "addParticipant"
     | "attest"
     | "datedFactsFor"
+    | "datesRemoved"
     | "eventsFor"
     | "holdEvent"
     | "readEvent"
@@ -222,6 +224,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createEntity: opRef("create_entity"),
   createSet: opRef("create_money_set"),
   datedFactsFor: opRef("dated_facts_for"),
+  datesRemoved: opRef("dates_removed"),
   deadlineRules: opRef("deadline_rules"),
   decideQuestion: opRef("decide_question"),
   declareBenchmark: opRef("declare_norm_benchmark"),
@@ -274,6 +277,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
+  personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
   proceedingKinds: opRef("proceeding_kinds"),
   proceedings: opRef("proceedings_held"),

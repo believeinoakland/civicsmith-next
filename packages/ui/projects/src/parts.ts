@@ -10,14 +10,17 @@ import {
   field,
   gap,
   identifier,
+  type Liking,
   layout,
   loading,
   moment,
   type Phrase,
   press,
   type Reading,
+  removedSaid,
   type SendStep,
   said,
+  screenAddress,
   thing,
   together,
   type View,
@@ -125,6 +128,16 @@ export const documentAmong = (each: readonly Reading<HeldDocument>[], id: string
     ],
   });
 };
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: Parameters<typeof removedSaid>[0],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 /** A place in a document: a page by its number, any other as its reader names it. */
 export const placeOf = ({
   kind,

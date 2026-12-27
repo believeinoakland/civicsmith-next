@@ -1,15 +1,19 @@
 // What members are told of dates: one that passed, a reminder that came, and whose dates nobody is told of any more.
 import assert from "node:assert/strict";
 import * as store from "@civicsmith/kernel-store";
-import { attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
+import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, member, type Project, project, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
   ACTION_DATES_PACKAGE,
   actionDatesRebuild,
   actionHistory,
+  clocks,
   datesChangedAfter,
   remindMe,
   settleClock,
@@ -28,6 +32,44 @@ const passings = async (w: World, action: string) => {
 };
 
 export const Cases = casesObject({
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a date is counted from an event's older day once a letter's word on it went, and whoever sees the letter is told":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const action = await opened(w, await entity(w, "office", "Harbour Master"), { project: null });
+      const { id: event } = await w.done("ann", holdEvent, {
+        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { testimony: { basis: "The clerk said so.", date: day("2026-12-26") } },
+      });
+      const { clock } = await stated(w, action, {
+        basis: { basis: "dependency", precedes: event, lead: 1, why: "The papers are read before it." },
+      });
+      const letter = (await bring(w, "The board meets on the 29th.", { limitedTo: [TIPS] })).document;
+      const passage = { document: letter, extent: paragraph(0) };
+      const date = { passage, kind: "meeting", value: day("2026-12-29"), method: "typed" };
+      const { id: datedFact } = await w.done("ann", askForDate, date as never);
+      const attestation = { datedFact, passage };
+      const { attestations } = await w.done("ann", attest, { event, attestation } as never);
+      const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The board wrote it later." };
+      await w.done("ann", chooseGoverning, governs);
+      const read = async (who: Who) => {
+        const asked = { project: null, action, owedBy: null, stands: null, after: null, limit: 50 };
+        const one = (await w.done(who, clocks, asked)).items.find((held) => held.clock === clock);
+        const due = one?.due != null && "due" in one.due ? one.due.due : null;
+        return [due !== null && "value" in due ? due.value : null, one?.removed];
+      };
+      assert.deepEqual(await read("ann"), ["2026-12-28", []]);
+      const note = await passageGone(w, letter);
+      assert.deepEqual(
+        [await read("ann"), await read("cy")],
+        [
+          ["2026-12-25", [note]],
+          ["2026-12-25", []],
+        ],
+      );
+    },
+
   // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
   // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
   // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing

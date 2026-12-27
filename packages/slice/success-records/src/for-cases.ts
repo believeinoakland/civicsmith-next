@@ -26,6 +26,7 @@ import {
   waitingFor,
 } from "./outcomes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
+import { removedBeneath, removedUnder } from "./removed.ts";
 import { determinationRests, outcomeRests } from "./rests.ts";
 import { State } from "./state.ts";
 import { causeStated, determinationStated, isOfCase, isReadWhole, type Work, workKey, workOf } from "./stating.ts";
@@ -276,6 +277,15 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
           ? isDeterminationTold(state, ctx, project, one.determination)
           : isOutcomeTold(state, ctx, project, one.carried),
       ),
+    removed: (ctx, project, named) =>
+      named.map((one) => {
+        if ("determination" in one)
+          return isDeterminationTold(state, ctx, project, one.determination)
+            ? removedUnder(state, ctx, one.determination)
+            : [];
+        const carried = isOutcomeTold(state, ctx, project, one.carried) ? carriedHeld(state, one.carried) : null;
+        return carried === null ? [] : removedBeneath(state, ctx, carried);
+      }),
     restsOn: (project, named) =>
       named.map((one) =>
         "determination" in one

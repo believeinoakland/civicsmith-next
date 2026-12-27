@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { purge } from "@civicsmith/kernel-store";
@@ -19,6 +20,7 @@ import {
 import {
   stated as claimed,
   codesTold,
+  heldIrreconcilable,
   inConflict,
   placed,
   prepared,
@@ -255,6 +257,56 @@ export const Cases = casesObject({
         null,
       );
       assert.deepEqual([conflicts.map((one) => one.candidate), isWhole], [[since.candidate], true]);
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a conflict held irreconcilable that an edition states is disclosed still once a letter's passage, its side, went":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { withholding } = w.gives;
+      const body = "The Board approved the lease of pier one.\n\nYours.\n";
+      const letter = await w.read(body);
+      const source = await w.read("The minutes say what was approved.\n");
+      value(registerSentLetters(withholding, (document) => document === letter));
+      const finding = await w.claimed("lease", "The lease was approved without a vote", body, {
+        document: letter,
+        para: 0,
+      });
+      const [paper] = finding.papers;
+      assert.ok(paper);
+      const other = "The lease was never approved";
+      const a = { passage: { document: letter as never, address: paper.address } };
+      const reason = "Both can't be so.";
+      const { candidate } = await w.done("ann", flagCandidate, { a, b: { claim: await claimed(w, other) }, reason });
+      await heldIrreconcilable(w, candidate);
+      const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+      const stated = {
+        findings: ["lease"],
+        acknowledged: { by: { level: "team" }, at },
+        publisherSays: null,
+        standing: "held_irreconcilable",
+        sides: [
+          { at: { to: "leg", finding: "lease", leg: 0 }, says: paper.quoted },
+          { at: { to: "finding", finding: "lease" }, says: other },
+        ],
+      };
+      w.clock.advance(HOUR);
+      const over = () => ({ contradictions: [stated] }) as never;
+      const edition = await publish(w, { project: TIPS, findings: [finding], over });
+      await w.settle();
+      assert.deepEqual(await undisclosedNow(w, edition, finding.question), []);
+
+      w.clock.advance(HOUR);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document: source, ground, reason: "It may not be held." });
+      const words = [{ of: source }, "\n\nYours.\n"];
+      value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+      assert.deepEqual(await undisclosedNow(w, edition, finding.question), []);
+      await w.settle();
+      assert.deepEqual(await undisclosedNow(w, edition, finding.question), []);
+      assert.deepEqual((await owes(w, edition.case)).items, []);
     },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
