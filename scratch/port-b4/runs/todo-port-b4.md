@@ -108,3 +108,4 @@
 - 971 second reading: 5 musts (read971b.md; an outsider's 1 KB page hangs the reader); its reader mends; then a last reading of the diff, land, then 965's two lines
 - 965 CAN LAND (read965d.md); its reader mends small points a-i meanwhile; then 971's two lines, land
 - h1 DONE 0c4f5aa53 (Port B #5 told)
+- h2 DONE 498411019; slice/understanding noticed.cases.ts FAILS on sm-23-g itself (decision's words show after an expunging): told Port B #5

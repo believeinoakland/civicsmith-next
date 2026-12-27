@@ -14,3 +14,8 @@
 - `slice/watches` works out its looks and `substrate/calendar`'s `lateStage` its cases in the whole team's sight, where no note can be given: nothing to do unless the owner of the item wants one there.
 - `substrate/law`: an exception or a definition whose own relation (`law_excepts`, `law_defines`) went with a letter is missing from a provision, and `readProvision` doesn't say so; `Norm.removed` of the norm does. No row names it, so it was left alone.
 - `oneEach`, joining notes of several answers to one a letter, stands in small copies in norms, organisations, people and now in law, standards, calendar, analysis and interest-checks. One in `kernel/passages` would do, but was no part of this.
+
+**A test that falls on claude/sm-23-g itself, not by this branch**
+- `slice/understanding`, test/workers/noticed.cases.ts, "a detector over money and an obligation overdue are told as findings": after `expungeDocument` of the document a money fact was read from, what was decided of the finding still shows its words ("Kay Quillwort was paid."). With packages/substrate as at cbaf43f00 it falls the same way. No package here causes it. Not traced to its cause; the place to look first is `src/named.ts` ("whether something rests on a document, as its owner tells, though the document is gone") with what `substrate/money` now answers of a fact whose document is deleted. It must be mended before 935 lands.
+
+**Merging 498411019 with claude/sm-b4-h1 at 0c4f5aa53** (tried with `git merge-tree`, nothing built): only three pages conflict, flb2-join.md, flb2-p2.md and flb2-q1.md; no code does. Strike from each what either side struck.
