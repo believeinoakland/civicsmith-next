@@ -212,7 +212,7 @@ type CalculationRefusal =
 type Made = { readonly write: (tx: Transaction) => CalculationId; readonly readIn: readonly string[] };
 
 /** Judges and computes a calculation from what is given, and returns what writes it in a transaction, answering its id:
- *  the act `createCalculation` and an adopted proposal perform. */
+ *  the act `createCalculation` and `takeUpInAnalysis` perform. */
 export async function judgeCalculation(
   state: AnalysisState,
   ctx: CallContext,

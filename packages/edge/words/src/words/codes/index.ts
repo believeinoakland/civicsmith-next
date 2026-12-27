@@ -129,7 +129,7 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
-import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
@@ -138,7 +138,7 @@ import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
 import { casePreparation } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
-import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
+import { citing, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -269,6 +269,7 @@ import {
   wizardScriptsUsed,
 } from "./slice-wizard-scripts.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { datasets } from "./substrate-datasets.ts";
@@ -502,10 +503,9 @@ export const VOCABULARIES = {
   "question-reading": questionReading,
   "question-reading.question-act.did": questionReadingQuestionActDid,
   citing,
+  "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
-  "basis.office-answer-part": basisOfficeAnswerPart,
-  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -567,6 +567,7 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  "analysis-proposals": analysisProposals,
   datasets,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,

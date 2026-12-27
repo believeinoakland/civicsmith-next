@@ -198,15 +198,23 @@ function proposalSeen(state: State, ctx: CallContext, id: string): Held | null {
   return held !== null && seenBy(ctx, held) ? held : null;
 }
 
+/** The project that the assistant's run is over; `null` for a run over none, and for a member's own call. */
+const projectOfRun = (ctx: CallContext): string | null =>
+  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export async function proposeRun(
   state: State,
   ctx: CallContext,
-  { request, proposal }: Proposed<C.RegisterProposal>,
+  { request, proposal: sent }: Proposed<C.RegisterProposal>,
 ): Answered<ProposalHeld, "arguments_malformed" | C.RegisterProposalRefused> {
   if (state.assistedWaits) return refuse("assisted_waits");
   const isMember = ctx.class === "interface";
   if (isMember && !inSession(ctx)) return refuse("arguments_malformed");
+  // What the assistant sends is its run's project's, by the run and never by what it says: its words may tell of it.
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  const over = projectOfRun(ctx);
+  const proposal = sent.propose === "watch" && over !== null ? { ...sent, project: over } : sent;
   const judged = await judge(state, ctx, proposal, isMember);
   if (!judged.ok) return judged;
   const [asked] = request === null ? [] : state.rows(sql`SELECT * FROM ${WORK_ASKED} WHERE request = ${request}`);
@@ -216,7 +224,7 @@ export async function proposeRun(
   // Of a search with no request, only a member's own session says whose it is: a run's call names no member.
   if (proposal.propose === "search" && asked === undefined && !isMember) return refuse("arguments_malformed");
   const askedFor = textOrNull(asked?.project);
-  const project = proposal.propose === "watch" ? proposal.project : askedFor;
+  const project = proposal.propose === "watch" ? proposal.project : (over ?? askedFor);
   // What answers a request made for one project is for no other: whoever sees that one would learn of the request.
   if (askedFor !== null && project !== askedFor) return refuse("arguments_malformed");
   const id = newProposalId(state.given.work);

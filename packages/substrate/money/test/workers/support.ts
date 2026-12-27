@@ -36,6 +36,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -247,6 +248,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   invited: { caller: actor("ivy"), class: "interface", actsFor: actor("ivy"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -259,7 +268,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "admin" | "invited" | "sessionless" | "assistant" | "scheduler", CallContext>
+  Record<"ann" | "bo" | "admin" | "invited" | "sessionless" | "assistant" | "inRun" | "scheduler", CallContext>
 >;
 
 /** Everything a case starts from. */
@@ -516,6 +525,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {

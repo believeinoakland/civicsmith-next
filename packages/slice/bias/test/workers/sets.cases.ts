@@ -529,6 +529,12 @@ export const Cases = casesObject({
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
     const [one, two] = [newDraftId(randomness), newDraftId(randomness)];
     const marked = (text: unknown) => ({ drafted: { text, justification: null } });
+    const reasoned = { drafted: { text: null, justification: { draft: one, edited: false } } };
+    assert.deepEqual(
+      await codes(w, content([statement(reasoned)])),
+      ["content_malformed@0"],
+      "a reason is never drafted",
+    );
     const { set } = await make(w, content([statement(marked({ draft: one, edited: false }))]));
     const revise = async (change: Record<string, unknown>) => {
       const held = await read(w, set);
@@ -569,6 +575,33 @@ export const Cases = casesObject({
     assert.deepEqual(await revise(6, [{ ...first, drafted: unmarked }]), { draft, edited: true });
   },
 
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a justification held with a draft's mark, from before one was refused, keeps it and takes no other": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const [draft, newer] = [newDraftId(randomness), newDraftId(randomness)];
+    const { set } = await make(w);
+    // Nothing writes such a row any more, and what is held is never written over: the guard is lifted to make one.
+    const guards =
+      "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'meaning__slice_bias__statement'";
+    for (const { name } of state.storage.sql.exec(guards).toArray()) state.storage.sql.exec(`DROP TRIGGER "${name}"`);
+    state.storage.sql.exec(
+      "UPDATE meaning__slice_bias__statement SET words = json_set(words, '$.drafted.justification', json(?))",
+      JSON.stringify({ draft, edited: false }),
+    );
+    const { content: held } = await read(w, set);
+    const [first] = held.statements;
+    const other = { ...first, drafted: { text: null, justification: { draft: newer, edited: false } } };
+    assert.deepEqual(await codes(w, given(held, { statements: [other] }), { set }), ["content_malformed@0"]);
+    const next = given(held, { statements: [{ ...first, justification: "Another reason." }] });
+    await wrote(w, reviseBiasSet, { set, from: 1, content: next, standsAt: "draft", reason: null });
+    const [revised] = (await read(w, set)).content.statements;
+    assert.deepEqual(revised?.drafted.justification, { draft, edited: true });
+  },
+
   "a set whose words are no longer held is retired, and enters no other state": async (state) => {
     const w = await world(state);
     const { set } = await make(w, content(), "proposed");
@@ -589,7 +622,7 @@ export const Cases = casesObject({
       const words = content(
         [
           statement({ drafted: { text: machine, justification: null } }),
-          statement({ subject: clerk, text: "Ask who signed.", drafted: { text: null, justification: machine } }),
+          statement({ subject: clerk, text: "Ask who signed." }),
           statement({ subject: clerk, text: "Ask when." }),
         ],
         {
@@ -615,7 +648,7 @@ export const Cases = casesObject({
           { part: "statement", text: "Read this office's figures beside the audited ones.", machineWritten: true },
           { part: "justification", text: justification, machineWritten: false },
           { part: "statement", text: "Ask who signed.", machineWritten: false },
-          { part: "justification", text: justification, machineWritten: true },
+          { part: "justification", text: justification, machineWritten: false },
           { part: "statement", text: "Ask when.", machineWritten: false },
           { part: "justification", text: justification, machineWritten: false },
           { part: "not_enforced", text: "It checks no headline.", machineWritten: false },

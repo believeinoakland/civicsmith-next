@@ -128,13 +128,17 @@ export class Element {
       out.push({ name: names[values.at(i)]!, from: values.at(i + 1), to: values.at(i + 2) });
     return out;
   }
+  /** The place of the first element after all that stand in it. */
+  get past(): number {
+    return this.own(PAST);
+  }
   /** Whether no element stands in it. */
   get isLeaf(): boolean {
-    return this.own(PAST) === this.index + 1;
+    return this.past === this.index + 1;
   }
   /** The elements that stand in it and in no other within it. */
   *children(): Generator<Element> {
-    const end = this.own(PAST);
+    const end = this.past;
     for (let i = this.index + 1; i < end; i = this.m.tags.at(i * OF_ELEMENT + PAST)) yield new Element(this.m, i);
   }
   /** The first of its children that `test` says yes to. */
@@ -204,6 +208,17 @@ export class Markup {
     this.asides = new Listed(apart.length / 2, (i) => ({ from: apart.at(2 * i), to: apart.at(2 * i + 1) }));
   }
 
+  /** Tells of every attribute by its element's number, its name and where its value stands, none of them made a thing. */
+  eachAttribute(tell: (by: number, name: string, from: number, to: number) => void): void {
+    const { tags, values, names } = this;
+    let i = 0;
+    for (let by = 0; by < this.elements.length; by++) {
+      const next = (by + 1) * OF_ELEMENT + ATTRS;
+      for (const end = next < tags.length ? tags.at(next) : values.length; i < end; i += 3)
+        tell(by, names[values.at(i)]!, values.at(i + 1), values.at(i + 2));
+    }
+  }
+
   /** The texts that stand whole in `[from, to]`. */
   *textsIn(from: number, to: number): Generator<Text> {
     let [lo, hi] = [0, this.texts.length];
@@ -238,7 +253,8 @@ const DECLARATION =
   /^<\?xml(?:\s+(?:version\s*=\s*["'][\d.]+["']|encoding\s*=\s*["'][\w.-]+["']|standalone\s*=\s*["'](?:yes|no)["']))*\s*\?>/;
 
 const NAME = /[^\s/>=]+/y;
-const SPACE = /\s*/y;
+// The white space of a tag, which is less than that of a text.
+const SPACE = /[ \t\n\f\r]*/y;
 
 // Tells `take` of the attributes of the tag whose name ends at `at` and whose `>` is at `end`.
 function attrsOf(s: string, at: number, end: number, take: (name: string, from: number, to: number) => void): void {
@@ -270,23 +286,34 @@ function attrsOf(s: string, at: number, end: number, take: (name: string, from: 
       i = close + 1;
     } else {
       const from = i;
-      while (i < end && !/[\s>]/.test(s[i]!)) i++;
+      while (i < end && !/[ \t\n\f\r>]/.test(s[i]!)) i++;
       take(name, from, i);
     }
   }
 }
 
-const [GT, QUOTE, APOSTROPHE] = [">", '"', "'"].map((c) => c.charCodeAt(0)) as [number, number, number];
-
-// The `>` that ends the tag opened at `lt`, one inside a quoted value passed over; -1 where none does.
+// The `>` that ends the tag opened at `lt`, one inside a quoted value passed over; -1 where none does. A quote begins a
+// value only as the first of one, as a browser and `found/formats` have it (its `src/tag.ts`), and is otherwise a
+// character of a name or of a value with none.
 function tagEnd(s: string, lt: number): number {
-  for (let i = lt + 1; i < s.length; i++) {
+  let at: "tag" | "space" | "name" | "named" | "equals" | "value" = "tag";
+  for (let i = lt + (s[lt + 1] === "/" ? 2 : 1); i < s.length; i++) {
     const c = s.charCodeAt(i);
-    if (c === GT) return i;
-    if ((c === QUOTE || c === APOSTROPHE) && /=\s*$/.test(s.slice(Math.max(lt, i - 8), i))) {
+    if (c === 0x3e /* > */) return i;
+    if (c === 0x20 || (c >= 0x09 && c <= 0x0d && c !== 0x0b)) {
+      if (at === "name") at = "named";
+      else if (at !== "named" && at !== "equals") at = "space";
+    } else if (at === "equals") {
+      at = "value";
+      if (c !== 0x22 /* " */ && c !== 0x27 /* ' */) continue;
       i = s.indexOf(s[i]!, i + 1);
       if (i < 0) return -1;
-    }
+      at = "space";
+    } else if (at === "value") continue;
+    else if (c === 0x2f /* / */) at = "space";
+    else if (at === "tag") continue;
+    else if (c === 0x3d /* = */ && at !== "space") at = "equals";
+    else at = "name";
   }
   return -1;
 }
@@ -379,7 +406,8 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
       at = past;
       continue;
     }
-    const gt = tagEnd(s, lt);
+    // Any `>` ends a declaration, in quotes or not.
+    const gt = s[lt + 1] === "!" ? s.indexOf(">", lt) : tagEnd(s, lt);
     if (gt < 0) return null;
     at = gt + 1;
     if (s[lt + 1] === "!") {

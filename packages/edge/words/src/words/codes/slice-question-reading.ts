@@ -13,12 +13,10 @@ type Met = Codes<
   | At<QuestionReading.SetShown, "state">
   | At<QuestionReading.LegReadingShown, "state">
   | At<QuestionReading.OriginsShown, "shared.through">
-  | Extract<QuestionReading.OwnConclusion["againstOffice"], string>
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  "basis.office-kept": ["not_asked"],
   "basis.origin-kind": [
     "capture",
     "document",
@@ -67,7 +65,6 @@ export const questionReading = vocabulary<Met, Record<never, never>, typeof ELSE
     counted: "Counts",
     inert: "Counts for nothing",
     not_told: "not told",
-    withheld: "Withheld, since it names something you may not see",
   },
   ELSEWHERE,
 );

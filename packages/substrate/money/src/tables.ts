@@ -204,6 +204,8 @@ export const PROPOSAL = table(
       sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`],
+    // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`],
   ),
 );
 
