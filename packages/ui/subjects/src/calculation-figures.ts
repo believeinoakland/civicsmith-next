@@ -59,6 +59,7 @@ import {
   type Names,
   note,
   passageNamed,
+  removedSaid,
   screenOfDocument,
   spanGiven,
   wordFor,
@@ -451,9 +452,10 @@ export function triedOn(
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
   // Of one that was sent, the act itself says all else.
   if (memory.tried.sent === true) return null;
-  return state(trial, ({ given: { results }, more }) =>
+  return state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
     together(
       note("screen.calculation.looked-says"),
+      removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
       ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
     ),
   );

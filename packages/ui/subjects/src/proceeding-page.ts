@@ -14,7 +14,7 @@ import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
 import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Timeline } from "@civicsmith/substrate-time";
-import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";
+import { type Phrase, press, type RemovedFrom, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import type { PlacesRead } from "./from-places.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
@@ -48,6 +48,8 @@ export type Memory = Quoting & {
   readonly turnedDecisions: Turned;
   /** The follow that stood already when the member asked for a register to be followed. */
   readonly stood: Follow | null;
+  /** What went with a passage of a letter, of what whoever owes the duty just held was judged by. */
+  readonly went: readonly RemovedFrom[];
 };
 
 export type Judged = {
@@ -109,6 +111,7 @@ export const BEGUN: Memory = {
   turnedFollows: [],
   turnedDecisions: [],
   stood: null,
+  went: [],
 };
 /** What the page remembers once something was recorded: the pages turned to, and nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
