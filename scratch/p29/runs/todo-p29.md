@@ -50,3 +50,5 @@
 - 15:44 ARCH: ng9bjrcz0 (slice/determinations actCalled names an instant by its UTC day: an Oakland evening gets the next day's date, in statements, letters and cases; the day in the law's place is wanted), with n3e2qxnzh (norm-answers): AT THE HEAD OF WHAT IS LEFT in the handoff, beside 6b-2; not begun.
 - 15:45 ARCH: 1115 CARRIES ALL FIVE. Once 1108 and 1110 are on main (Arch writes): take main into br-10e, one ci, merge 1115 alone; 1111-1114 count as merged by their heads. A fault above: fall back to the highest that is green. Then close the notices of all five (landing.md) and make the last handoff in the same step.
 - 15:51 1115 with main (1108, 1110) joined: 92c9f2b06, pushed as its run before ends green (3 of 4 shares are). LAST HANDOFF being written on claude/p29-handoff-2.
+- 15:56 1115's run on five units GREEN; joined head 92c9f2b06 in ci. Handoff = 1117, merged after 1115.
+- 15:58 1115 MERGED, and with it 1111 to 1114; 32 notices closed. 1117 merges.
