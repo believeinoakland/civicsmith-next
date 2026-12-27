@@ -35,7 +35,7 @@ type TextPath = Texts<CaseDocument>;
 
 /** Whose words a text holds: a member's, which are judged; those of a document, which are where it is a member's own
  *  account; those of a comment, which are where its writer is of the team; those of something opened of the project's
- *  thinking, which are where it is what was concluded, but for the very words of a question opened beside it, and else a
+ *  thinking, which are where it is what was concluded, but for the very words of a question in the place of a claim left out, and else a
  *  question's; or another's, a record's or Civicsmith's. */
 type Whose = "member" | "quoted" | "comment" | "thought" | "other";
 const WHOSE: Readonly<Record<TextPath, Whose>> = {
@@ -371,10 +371,13 @@ export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
   const { materials } = listsOf(document);
   if (IN_ENGLISH === null) throw new Error("no words are held for the language of a case");
   const given = givenBy(document);
+  // Whether what was said is left out: a claim that has a question's very words by itself says them still.
+  const isLeftOut = (why: unknown): boolean => typeof why === "object" && why !== null;
   const asked = new Set(document.thinking.flatMap((one) => (one.is === "question" ? [one.text] : [])));
   const isMembers = (whose: Whose, within: Row): boolean => {
     if (whose === "comment") return !("recipient" in (within["by"] as Row));
-    if (whose === "thought") return within["is"] === "concluded" && !asked.has(within["text"] as string);
+    if (whose === "thought")
+      return within["is"] === "concluded" && !(isLeftOut(within["why"]) && asked.has(within["text"] as string));
     if (whose !== "quoted") return whose === "member";
     const of = (within["capture"] ?? (within["passage"] as Row | undefined)?.["document"]) as Sha256Hex | undefined;
     return (of === undefined ? within["is"] : materials.get(of)?.is) === "observation";

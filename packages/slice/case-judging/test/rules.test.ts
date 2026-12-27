@@ -503,7 +503,8 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   const leftOut = { why: { leftOut: "says_of_a_rule" } };
   assert.deepEqual(opened(leftOut), []);
   assert.deepEqual(opened({ is: "taken_back", ...leftOut }), []);
-  assert.deepEqual(opened({ why: accuses }), ["thinking[1].why"]);
+  assert.deepEqual(opened({ is: "taken_back", why: accuses }), ["thinking[1].why"]);
+  assert.deepEqual(opened({ why: null }), ["thinking[1].text"]);
   assert.deepEqual(opened({ ...leftOut, text: accuses }), ["thinking[1].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
   assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
