@@ -13,7 +13,7 @@ import {
   recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AccountingPeriod, FactSource, MoneyFact, Party } from "../contract.ts";
@@ -230,13 +230,15 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 function facts(state: MoneyState, ctx: CallContext): FindSource {
   return function* (after) {
+    const stands = state.standing();
     let { at, id } = after ?? { at: "", id: "" };
     for (;;) {
       const rows = state.rows(
         sql`SELECT * FROM ${FACT} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,
       );
       for (const row of rows)
-        if (withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row)) yield candidate(state, ctx, row);
+        if (withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
+          yield candidate(state, ctx, row);
       const last = rows.at(-1);
       if (last === undefined || rows.length < ROWS) return;
       [at, id] = [text(last.made_at), text(last.id)];
@@ -247,7 +249,9 @@ function facts(state: MoneyState, ctx: CallContext): FindSource {
 /** The standing facts whose own source is a passage of a document the call may see, with who recorded each. */
 function* recordedIn(state: MoneyState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document)) return;
+  const stands = state.standing();
   for (const row of state.rows(sql`SELECT * FROM ${FACT} WHERE source_document = ${document} ORDER BY made_at, id`)) {
+    if (!stands(document, text(row.made_at) as Instant)) continue;
     const source = json<FactSource>(row.source);
     if (!("passage" in source) || withdrawnOf(state, text(row.id)) !== null) continue;
     yield {

@@ -26,7 +26,7 @@ export const Cases = casesObject({
     assert.equal(JUDGMENTS_PACKAGE.scope, "meaning");
     assert.deepEqual(
       JUDGMENTS_PACKAGE.tables.map((one) => one.name),
-      ["proceeding_facet", "deletions_read", "gone_document"],
+      ["proceeding_facet", "deletions_read", "gone_document", "gave_way", "removed_note"],
     );
     assert.equal(JUDGMENTS_PACKAGE.idKinds.length, 0);
     for (const name of ["substrate-norms", "substrate-organisations", "substrate-time", "substrate-entities"])

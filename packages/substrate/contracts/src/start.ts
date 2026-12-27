@@ -19,11 +19,10 @@ import {
   registerFocusReader,
 } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
-import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
 import type {
-  Clause,
   ClauseRef,
-  ClauseUnknown,
   ContractMoneyReader,
   Contracts,
   MoneyReaderClosed,
@@ -152,11 +151,7 @@ export function subcontractKind(contracts: Contracts): RelationshipKindName {
 }
 
 /** The clause held at the reference, with its contract. */
-export function clauseAt(
-  contracts: Contracts,
-  ctx: CallContext,
-  ref: ClauseRef,
-): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
+export function clauseAt(contracts: Contracts, ctx: CallContext, ref: ClauseRef): ReturnType<typeof C.clauseAt> {
   return clauseAtRun(ContractsState.of(contracts), ctx, ref);
 }
 

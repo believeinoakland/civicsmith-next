@@ -10,6 +10,8 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as kernelMembers from "@civicsmith/kernel-members";
+import * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import * as aiUse from "@civicsmith/slice-ai-use";
 import * as biases from "@civicsmith/slice-bias";
 import * as content from "@civicsmith/slice-content";
 import * as sliceExport from "@civicsmith/slice-export";
@@ -116,6 +118,8 @@ test("each op is asked for by its own name", () => {
     ...fileSafety,
     ...fileTools,
     ...biases,
+    ...aiAccounts,
+    ...aiUse,
     ...find,
   };
   // An op whose package has its contract and not yet its code has no name to be held to: it is held once it has.
@@ -153,6 +157,13 @@ test("the team's settings are listed for an administrator, and for nobody else",
   assert.equal(drawn(settings).says("screen.settings.team"), 0);
   assert.equal(drawn(settings, { me: ADMINISTRATOR }).says("screen.settings.team"), 1);
   for (const me of [MEMBER, ADMINISTRATOR]) assert.equal(drawn(settings, { me }).says("screen.account.title"), 1);
+});
+
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+test("settings say that the assistant is not connected only once it is known that no account reaches the member", () => {
+  const says = (reached: Reading<never>): number =>
+    drawn(settings, { readings: { reached } }).says("screen.your-ai.not-connected");
+  assert.deepEqual([yes(false), yes(true), yes(null), WAITING].map(says), [1, 0, 0, 0]);
 });
 
 test("nothing leads to Your notes while the program has nothing that keeps them", () => {

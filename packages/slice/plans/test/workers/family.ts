@@ -1,5 +1,6 @@
 // What a plan reads of the packages of actions, and of those above them, started once for a world over what
 // `tools/world-actions` starts beneath them.
+import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { CustodyReader } from "@civicsmith/kernel-authority";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
@@ -22,7 +23,14 @@ import {
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
-import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
+import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  sentLetters,
+  startFilings,
+} from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
@@ -87,6 +95,7 @@ export const keepingOf = starter("slice-action-keeping", (w) => {
       owners: authority.owners,
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
+      passagesRemoved: () => null,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
@@ -212,7 +221,8 @@ export const datesOf = starter("slice-action-dates", (w) => {
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
-  return value(
+  const { capturing, withholding } = captureFamilyOf(w);
+  const filings = value(
     startFilings({
       store: own.store,
       ops: own.ops,
@@ -230,7 +240,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: publicReadOf(w),
-      capturing: captureFamilyOf(w).capturing,
+      capturing,
+      withholding,
       texts: textKeepingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
@@ -251,6 +262,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
+  value(registerSentLetters(withholding, sentLetters(filings)));
+  return filings;
 });
 
 const ZONE = () => "America/Los_Angeles";

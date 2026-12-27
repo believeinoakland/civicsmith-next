@@ -31,6 +31,7 @@ import {
   proposeJudgment,
   recommendRespects,
 } from "@civicsmith/slice-contradiction-acts";
+import { openTheories, proposeTheory } from "@civicsmith/slice-counsel-packets";
 import {
   comparisonFrom,
   determinations,
@@ -372,6 +373,14 @@ const listed = (op: unknown, more: (proposal: Json) => { readonly [name: string]
   },
 });
 
+/** The one question a proposed step is for, or `null` where it is for several or none. */
+function questionOfStep(proposal: Json): Json {
+  const questions = at(proposal, "place", "questions");
+  return (
+    at(proposal, "question") ?? (Array.isArray(questions) && questions.length === 1 ? (questions[0] as Json) : null)
+  );
+}
+
 type Proposal = readonly [op: unknown, use: Proposing["use"], open: Open | null, made?: ProposesOf["made"]];
 /** Each op that proposes. Where `open` is `null` its owner holds one of a thing, and given the same again makes no
  *  second. */
@@ -403,13 +412,17 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeToTime, "propose_reading", listed(openTimeProposals)],
   [surfaceQuestion, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
   [surfaceNoticed, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
-  [suggestVersion, "propose_version", listed(openSuggestedVersions)],
+  [
+    suggestVersion,
+    "propose_version",
+    listed(openSuggestedVersions, (proposal) => ({ question: at(proposal, "question") })),
+  ],
   [
     proposeHypothesis,
     "propose_hypothesis",
     listed(openHypothesisProposals, (proposal) => ({ question: at(proposal, "question") })),
   ],
-  [proposeStep, "propose_step", listed(openStepProposals)],
+  [proposeStep, "propose_step", listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) }))],
   [
     proposeJudgment,
     "propose_judgment",
@@ -437,6 +450,7 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeDrafting, "propose_account", listed(openDraftings, (drafting) => ({ project: at(drafting, "project") }))],
   [proposeForAction, "propose_for_action", listed(openActionProposals)],
   [proposeForFilings, "propose_for_filing", listed(openFilingsProposals)],
+  [proposeTheory, "propose_for_filing", listed(openTheories)],
   [proposeStanding, "propose_standing", listed(openStandingProposals)],
   [proposeFollow, "propose_standing", listed(openFollowProposals)],
   [proposeForRegisters, "propose_standing", listed(openRegisterProposals)],

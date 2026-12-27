@@ -89,6 +89,12 @@ import {
   casePreparationRebuild,
   type Preparing,
 } from "@civicsmith/slice-case-preparation";
+import {
+  CASE_SIGNING_PACKAGE,
+  CASE_SIGNING_READINGS,
+  type CaseSigning,
+  caseSigningRebuild,
+} from "@civicsmith/slice-case-signing";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -97,6 +103,12 @@ import {
   CONTRADICTION_ACTS_READINGS,
   CONTRADICTION_REBUILD,
 } from "@civicsmith/slice-contradiction-acts";
+import {
+  COUNSEL_PACKETS_PACKAGE,
+  COUNSEL_PACKETS_READINGS,
+  type CounselPackets,
+  counselPacketsRebuild,
+} from "@civicsmith/slice-counsel-packets";
 import {
   DETERMINATIONS_PACKAGE,
   DETERMINATIONS_READINGS,
@@ -233,6 +245,12 @@ import {
 } from "@civicsmith/slice-understanding";
 import { WATCHES_PACKAGE, WATCHES_READINGS, type Watches, watchesRebuild } from "@civicsmith/slice-watches";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
+import {
+  WIZARD_SCRIPTS_PACKAGE,
+  WIZARD_SCRIPTS_READINGS,
+  type WizardScripts,
+  wizardScriptsRebuild,
+} from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
@@ -246,9 +264,14 @@ import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-m
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
-import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import {
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_READINGS,
+  type Organisations,
+  organisationsRebuild,
+} from "@civicsmith/substrate-organisations";
 import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
-import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS, type People, peopleRebuild } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
@@ -358,13 +381,16 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_EVIDENCE_PACKAGE,
   CASE_CHECKS_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  CASE_SIGNING_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
   FILINGS_PACKAGE,
+  COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
   PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
+  WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
   ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
@@ -465,13 +491,16 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_EVIDENCE_READINGS,
   CASE_CHECKS_READINGS,
   CASE_PREPARATION_READINGS,
+  CASE_SIGNING_READINGS,
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
   FILINGS_READINGS,
+  COUNSEL_PACKETS_READINGS,
   PLANS_READINGS,
   PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
+  WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
   ASSISTANT_READINGS,
   EXPORT_READINGS,
@@ -514,6 +543,7 @@ export const RESTING: readonly Declared[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
+  COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
   PLAN_REPLIES_PACKAGE,
 ];
@@ -551,6 +581,8 @@ export const rebuildsOf = (made: {
   readonly everyProject: EveryProjectReader;
   readonly randomness: Randomness;
   readonly time: Time;
+  readonly organisations: Organisations;
+  readonly people: People;
   readonly calendar: Calendar;
   readonly looks: Looks;
   readonly keeping: FileKeeping;
@@ -571,6 +603,7 @@ export const rebuildsOf = (made: {
   readonly citing: Citing;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
+  readonly scripts: WizardScripts;
   readonly understanding: Understanding;
   readonly aspiring: Aspiring;
   readonly acts: StandingActs;
@@ -595,11 +628,15 @@ export const rebuildsOf = (made: {
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly packets: CounselPackets;
   readonly plans: Plans;
   readonly pursued: Projects;
+  readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
+  organisationsRebuild(made.organisations),
+  peopleRebuild(made.people),
   calendarRebuild(made.calendar),
   looksRebuild(made.looks),
   capturedFilesRebuild(made.keeping),
@@ -620,6 +657,7 @@ export const rebuildsOf = (made: {
   citingRebuild(made.citing),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
+  wizardScriptsRebuild(made.scripts),
   understandingRebuild(made.understanding),
   aspirationsRebuild(made.aspiring),
   standingActsRebuild(made.acts),
@@ -645,8 +683,10 @@ export const rebuildsOf = (made: {
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
+  counselPacketsRebuild(made.packets),
   plansRebuild(made.plans),
   projectsRebuild(made.pursued),
+  caseSigningRebuild(made.signingCases),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

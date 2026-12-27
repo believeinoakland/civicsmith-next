@@ -25,7 +25,8 @@ import { updates as updatesImpl } from "./src/updates.ts";
 // ---- a member's own ----
 
 /** Every setting in one list, at `/app/settings`, where the rail's entry leads: the member's own; for an administrator
- *  the team's; and what every member may look into. */
+ *  the team's; and what every member may look into. Where no AI account pays for their work, it says beside the way to
+ *  Your AI that the assistant is not connected. */
 // canon:nsavhn — Settings
 export const settings: AnyScreen = defineScreen(settingsImpl);
 

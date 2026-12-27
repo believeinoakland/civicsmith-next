@@ -327,6 +327,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.cite": "Which of what it cites, in order",
   "refusal.fact.links": "Invitations that still work",
   "refusal.fact.why": "Why",
+  "refusal.fact.with": "It is with",
   "refusal.fact.undrawn": "Could not be put together",
   "refusal.fact.step": "Step",
   "refusal.fact.step_part": "Part of the step",
@@ -377,6 +378,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.reads": "It reads as",
   "refusal.fact.status": "The site's answer, by its number",
   "refusal.fact.at": "When",
+  "refusal.fact.removed_from": "Letter from which something read here was removed",
+  "refusal.fact.removed_on": "Removed on",
   "refusal.fact.progression": "Progression",
   "refusal.fact.entity": "Person, body or place",
   // What a page or a search of the web met.
@@ -410,4 +413,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.changed": "Not as you were shown it",
   "refusal.fact.bound_of": "What the limit is on",
   "refusal.fact.most": "The most it may be",
+  // What stands in the way of a case.
+  "refusal.fact.check": "Check that fails",
+  "refusal.fact.want": "Still needed",
+  "refusal.fact.account": "Which signed account of it, in order",
 } as const;

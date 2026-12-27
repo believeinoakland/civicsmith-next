@@ -30,6 +30,7 @@ import { type DaySpan, daysCovered, inOrder, isSameDay, isSameDayIn, order, plai
 import { UNKNOWN_DAY } from "./day-moves.ts";
 import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
+import { eventRemoved } from "./removed.ts";
 import {
   heldBound,
   idText,
@@ -197,9 +198,10 @@ function datedFactSeen(
   const [row] = rowsIn(
     state,
     tx,
-    sql`SELECT f.document, coalesce(g.grade, f.grade) AS grade FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id WHERE f.id = ${id}`,
+    sql`SELECT f.document, f.made_at, coalesce(g.grade, f.grade) AS grade FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id WHERE f.id = ${id}`,
   );
-  if (row === undefined) return "part_unknown";
+  // One read in a file that gave way is answered as once it is removed.
+  if (row === undefined || state.wentBefore(text(row.document), row.made_at)) return "part_unknown";
   if (!state.sees(ctx, text(row.document))) return "passage_unknown";
   return { document: text(row.document), grade: json<Grade>(row.grade) };
 }
@@ -278,9 +280,11 @@ export function holdAttestation(
 ): AttestationId {
   const seq = nextSeq(tx, ATTESTATION);
   const id = must(allocateId(tx, ATTESTATION_ID, state.year(), null), "an attestation's id") as string as AttestationId;
+  const [fact] = runIn(tx, sql`SELECT document FROM ${DATED_FACT} WHERE id = ${given.datedFact}`);
+  const at = state.readAt(textOrNull(fact?.document ?? null), given.passage?.document ?? null);
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, (SELECT document FROM ${DATED_FACT} WHERE id = ${given.datedFact}), ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${textOrNull(fact?.document ?? null)}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${at})`,
   );
   if (event !== null && given.passage !== null)
     runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${id}, ${given.passage.document})`);
@@ -292,26 +296,32 @@ export function holdAttestation(
   return id;
 }
 
-/** Whether the event already holds an attestation the same as the one given; its id if so. */
-export function sameAttestation(tx: Transaction, event: EventId, given: GivenAttestation): AttestationId | null {
-  const [row] = runIn(
+/** Whether the event already holds an attestation the same as the one given, and one that counts; its id if so. */
+export function sameAttestation(
+  state: TimeState,
+  tx: Transaction,
+  event: EventId,
+  given: GivenAttestation,
+): AttestationId | null {
+  const row = runIn(
     tx,
-    sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND testifier IS ${given.testifier} AND basis IS ${given.basis} AND value IS ${given.date?.value ?? null} AND zone IS ${given.date?.zone ?? null} ORDER BY seq LIMIT 1`,
-  );
+    sql`SELECT id, form, fact_from, passage, made_at FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND testifier IS ${given.testifier} AND basis IS ${given.basis} AND value IS ${given.date?.value ?? null} AND zone IS ${given.date?.zone ?? null} ORDER BY seq`,
+  ).find((held) => !isOutdated(state, held));
   return row === undefined ? null : (text(row.id) as AttestationId);
 }
 
-/** The standing relation of that kind between the two events resting on an attestation the same as the one given;
- *  its id if so. */
+/** The standing relation of that kind between the two events resting on an attestation the same as the one given, and
+ *  one that counts; its id if so. */
 export function sameRelation(
+  state: TimeState,
   tx: Transaction,
   relation: { readonly kind: string; readonly from: EventId; readonly to: EventId },
   given: GivenAttestation,
 ): string | null {
-  const [row] = runIn(
+  const row = runIn(
     tx,
-    sql`SELECT r.id FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.kind = ${relation.kind} AND r.from_event = ${relation.from} AND r.to_event = ${relation.to} AND r.withdrawn_at IS NULL AND a.form = ${given.form} AND a.dated_fact IS ${given.datedFact} AND a.passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND a.testifier IS ${given.testifier} AND a.basis IS ${given.basis} AND a.value IS ${given.date?.value ?? null} AND a.zone IS ${given.date?.zone ?? null} AND a.directness = ${given.directness} ORDER BY r.seq LIMIT 1`,
-  );
+    sql`SELECT r.id, a.form, a.fact_from, a.passage, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.kind = ${relation.kind} AND r.from_event = ${relation.from} AND r.to_event = ${relation.to} AND r.withdrawn_at IS NULL AND a.form = ${given.form} AND a.dated_fact IS ${given.datedFact} AND a.passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND a.testifier IS ${given.testifier} AND a.basis IS ${given.basis} AND a.value IS ${given.date?.value ?? null} AND a.zone IS ${given.date?.zone ?? null} AND a.directness = ${given.directness} ORDER BY r.seq`,
+  ).find((held) => !isOutdated(state, held));
   return row === undefined ? null : text(row.id);
 }
 
@@ -349,7 +359,8 @@ export type DatedAttestation = {
 /** The dated attestations of an event in the order in which they govern its when: those a member chose, the latest
  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
  *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
- *  or that rests on a document marked expunged (`GONE`), gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. Asked `untold`, one so taken that
+ *  or that rests on a document marked expunged (`GONE`), or whose going has been told (`gone_told`), as is that of one read
+ *  in a file that gave way, gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. Asked `untold`, one so taken that
  *  nothing has told of yet stands in its place, with the day it gave, or `UNKNOWN_DAY` where that went with it. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function datedInOrder(
@@ -361,7 +372,7 @@ export function datedInOrder(
   const rows = rowsIn(
     state,
     tx,
-    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document)) WHERE a.event = ${event} ORDER BY a.seq`,
+    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document)) AND a.gone_told = 0 WHERE a.event = ${event} ORDER BY a.seq`,
   );
   const dated = rows.flatMap((row): readonly DatedAttestation[] => {
     const id = text(row.id) as AttestationId;
@@ -644,12 +655,22 @@ export function datedBy(state: TimeState, attestation: AttestationId, tx: Transa
 
 // ---- reading an event ----
 
+/** Whether an attestation was made of a file that has given way since, its dated fact's document's or its passage's. One
+ *  instant tells it of both, since no act rests on a dated fact read in a file that was gone by then. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function isOutdated(state: TimeState, row: Readonly<Record<string, unknown>>): boolean {
+  if (row.form !== "dated_fact") return false;
+  const documents = [row.fact_document ?? row.fact_from, row.passage && json<CitedPassage>(row.passage).document];
+  return [...new Set(documents)].some((one) => typeof one === "string" && state.wentBefore(one, row.made_at));
+}
+
 /** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
- *  fact's document and the passage's. */
+ *  fact's document and the passage's, and neither was read in a file that gave way. */
 export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
   if (row.form !== "dated_fact") return true;
   if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
-  return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
+  if (row.passage !== null && !state.sees(ctx, json<CitedPassage>(row.passage).document)) return false;
+  return !isOutdated(state, row);
 }
 
 /** What the call may see of an event's place in time: its attestations the call sees, their ids, the one that governs
@@ -687,7 +708,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
   ).some((row) => attestationSeen(state, ctx, row));
 }
 
@@ -697,7 +718,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
   const targets = state
     .rows(
-      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
+      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.target));
@@ -726,7 +747,7 @@ function statedSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
   )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => ({
@@ -776,13 +797,13 @@ export function linkedEvents(
   // event's after a split, as `concernsSeen` reads it.
   const parts = state
     .rows(
-      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
+      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
     )
     .filter((row) => roles === null || roles.includes(text(row.role)));
   const concerns =
     roles === null
       ? state.rows(
-          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
+          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
         )
       : [];
   const links = [...parts, ...concerns];
@@ -807,7 +828,7 @@ function largerSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transac
   return rowsIn(
     state,
     tx,
-    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY held DESC, place`,
+    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY held DESC, place`,
   )
     .filter((row) => attestationSeen(state, ctx, row))
     .filter((row) => Number(row.held) === 0 || seenStanding(state, ctx, row.larger, tx) !== null)
@@ -1087,6 +1108,14 @@ export function documentsOnce(state: TimeState, id: string, tx: Transaction | nu
   return [...new Set([textOrNull(row.fact_from) ?? id, textOrNull(row.passage_of)])].filter((one) => one !== null);
 }
 
+/** Of those documents, the ones that the record holds no more, or whose file gave way since the attestation was made. */
+export function documentsWent(state: TimeState, id: string, tx: Transaction): readonly string[] {
+  const [row] = runIn(tx, sql`SELECT made_at FROM ${ATTESTATION} WHERE id = ${id}`);
+  return documentsOnce(state, id, tx).filter(
+    (one) => !state.sees(NO_SIGHT, one) || (row !== undefined && state.wentBefore(one, row.made_at)),
+  );
+}
+
 export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null = null): LimitedTo =>
   documentsOf(state, id, tx).flatMap((document) => {
     const to = document === null ? null : wholeRestriction(state.record, document as Id<string>);
@@ -1151,6 +1180,7 @@ export function eventView(
     within,
     attestations: rows.map((att) => attestationOf(att, governing)),
     aliases,
+    ...eventRemoved(state, ctx, id),
   };
 }
 

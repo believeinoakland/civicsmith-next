@@ -3,15 +3,16 @@
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { readBefore } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, ActionKind, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
-import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { parted } from "./cutting.ts";
 import { type ApprovalState, approvalStates, type TemplateState } from "./stands.ts";
 import { add, runIn, type State } from "./state.ts";
 import {
@@ -22,8 +23,10 @@ import {
   EMPTIED,
   FILL,
   MARK,
+  MARK_KEY,
   OUTGOING,
   OUTGOING_VERSION,
+  PASSAGE,
   PROPOSAL,
   PROPOSED,
   REMOVAL,
@@ -35,12 +38,13 @@ import {
   TEMPLATE_VERSION,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, type Print, partsFilled, textOf } from "./values.ts";
+import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, textOf } from "./values.ts";
 
 // ---- acts and their words ----
 
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
- *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`. */
+ *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
+ *  emptied for another's sake, which no page shows. */
 export type Did =
   | "template_written"
   | "template_used"
@@ -63,6 +67,7 @@ export const SLOTS = Object.freeze({
   signed_by_partner: ["account"],
 } as const satisfies Readonly<Record<Did, readonly string[]>>);
 export const fillSlot = (blank: string): string => `fill.${blank}`;
+export const staysSlot = (blank: string, place: number): string => `stays.${blank}.${place}`;
 export const whySlot = (mark: number): string => `mark.${mark}.why`;
 export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
 
@@ -184,6 +189,14 @@ export const versionsHeld = (state: State, text: string): readonly VersionHeld[]
     )
     .map(versionRead);
 
+/** A passage of a filled blank, by the documents whose words it is (`PASSAGE`), any of which it goes with. */
+export type PassageHeld = {
+  readonly place: number;
+  readonly of: readonly Id<string>[];
+  readonly length: number;
+  readonly digest: string;
+  readonly key: string;
+};
 export type FillHeld = {
   readonly blank: C.BlankName;
   readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
@@ -191,40 +204,85 @@ export type FillHeld = {
   readonly acts: readonly ActionActId[];
   /** The documents by which what it was read from is known. */
   readonly through: readonly Id<string>[];
+  /** The passages of documents it holds, in their order. */
+  readonly passages: readonly PassageHeld[];
   /** `null` once it is expunged, or a document whose passage it holds is held no more. */
   readonly value: string | null;
 };
 /** The things a blank was read from, or that what a member changed was. */
 export const thingsOf = ({ from }: Pick<FillHeld, "from">): readonly Id<string>[] =>
   typeof from === "string" ? [] : "changed" in from ? from.changed : from;
-/** The documents of which a blank holds a passage, as it was read or as a member changed it: no other blank is read
- *  from a document itself. */
-// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export const passagesIn = (one: Pick<FillHeld, "from">): readonly InformationId[] =>
+/** The documents from which a blank was filled with passages, as it names them. */
+export const documentsIn = (one: Pick<FillHeld, "from">): readonly InformationId[] =>
   thingsOf(one).flatMap((thing) => {
     const document = parseId(INFORMATION_ID, thing);
     return document.ok ? [document.value] : [];
   });
+/** The documents of which a blank holds a passage, as it was read or as a member changed it, and those whose words a
+ *  passage was that came out of another letter: no other blank is read from a document itself. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const passagesIn = (one: Pick<FillHeld, "from" | "passages">): readonly Id<string>[] => [
+  ...new Set<Id<string>>([...documentsIn(one), ...one.passages.flatMap((passage) => passage.of)]),
+];
+/** The passages of each blank of a version, by the blank's name. */
+export function passagesHeld(
+  state: State,
+  of: Pick<VersionHeld, "text" | "version">,
+): ReadonlyMap<string, readonly PassageHeld[]> {
+  const held = new Map<string, PassageHeld[]>();
+  for (const row of state.rows(
+    sql`SELECT * FROM ${PASSAGE} WHERE outgoing = ${of.text} AND version = ${of.version} ORDER BY blank, place, source`,
+  )) {
+    const blank = String(row.blank);
+    const [place, source] = [Number(row.place), String(row.source) as Id<string>];
+    const mine = held.get(blank) ?? [];
+    held.set(blank, mine);
+    const last = mine.at(-1);
+    if (last?.place === place) mine[mine.length - 1] = { ...last, of: [...last.of, source] };
+    else
+      mine.push({ place, of: [source], length: Number(row.length), digest: String(row.digest), key: String(row.key) });
+  }
+  return held;
+}
+/** The words of each passage of a blank of a version, `null` for one whose words aren't held here any more. */
+export function passageWords(state: State, { act }: VersionHeld, one: FillHeld): readonly (string | null)[] {
+  if (one.value === null)
+    return one.passages.map(({ place }) => said(state, act, staysSlot(one.blank, place))?.words ?? null);
+  return parted(
+    one.value,
+    one.passages.map(({ length }) => length),
+  );
+}
 /** The blanks of a version that were filled, each with what is kept of it: for what works out or removes what is kept,
  *  since a passage stays there until it is removed. */
-export const fillsKept = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
-  state
+export function fillsKept(state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] {
+  const passages = passagesHeld(state, of);
+  return state
     .rows(
       sql`SELECT f.*, w.words FROM ${FILL} f LEFT JOIN ${WORDS} w ON w.act = ${of.act} AND w.slot = ${fillSlot("")} || f.blank WHERE f.outgoing = ${of.text} AND f.version = ${of.version} ORDER BY f.blank`,
     )
     .map((row) => ({
       ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
       through: jsonOf(row.through),
+      passages: passages.get(String(row.blank)) ?? [],
       value: textOf(row.words),
     }));
+}
 /** The same as anything else reads them, and all that is shown, approved or made anew: without a passage of a document
- *  that the record holds no more, whether or not it was removed here yet, as while a hold stops that. */
+ *  that the record holds no more, or whose file gave way since, whether or not it was removed here yet, as while a hold
+ *  stops that. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
-  fillsKept(state, of).map((one) =>
-    passagesIn(one).every((document) => stillHeld(state, document)) ? one : { ...one, value: null },
-  );
-const stillHeld = (state: State, document: Id<string>): boolean =>
+export const fillsHeld = (
+  state: State,
+  of: Pick<VersionHeld, "text" | "version" | "act" | "at">,
+): readonly FillHeld[] =>
+  fillsKept(state, of).map((one) => {
+    const stands =
+      passagesIn(one).every((document) => stillHeld(state, document)) &&
+      !documentsIn(one).some((document) => readBefore(state.given.record, document, of.at));
+    return stands ? one : { ...one, value: null };
+  });
+export const stillHeld = (state: State, document: Id<string>): boolean =>
   state.once(null, `held ${document}`, () => heldAndVisible(state.given.record, state.given.whole(), document).ok);
 /** When a passage was removed from a slot, `null` where it wasn't yet. */
 export function emptiedAt(state: State, act: string, slot: string): Instant | null {
@@ -252,6 +310,11 @@ export function partsLeft(state: State, of: VersionHeld): readonly (string | { r
   if (words === null) return null;
   return partsFilled(words, new Map(fillsHeld(state, of).map(({ blank, value }) => [blank, value])));
 }
+
+/** Whether all the words of a version stand, none of a filled blank gone among them, by its blanks as they are kept or
+ *  as they are shown. */
+export const standsWhole = (state: State, of: VersionHeld, fills: readonly FillHeld[]): boolean =>
+  (said(state, of.act, "words")?.words ?? null) !== null && fills.every((one) => one.value !== null);
 
 /** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
 export type CiteHeld =
@@ -308,15 +371,27 @@ export type ApprovalHeld = {
   readonly version: number;
   readonly by: Actor;
   readonly at: Instant;
-  readonly fingerprint: Sha256Hex;
+  /** `null`, as the stamp's digest is, once words it is of went before the version was sent. */
+  readonly fingerprint: Sha256Hex | null;
+  /** The same as it is kept: then under a secret (`isFingerprint`). */
+  readonly kept: string | null;
   readonly print: Print;
-  readonly stamp: Omit<InBandStamp, "matterStake">;
+  readonly stamp: Omit<C.Approval["stamp"], "matterStake">;
   /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
   readonly stakeSince: Instant | null;
   readonly basis: string;
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };
+const plainOf = (kept: unknown): Sha256Hex | null =>
+  textOf(kept)?.includes(".") === false ? (textOf(kept) as Sha256Hex) : null;
+/** Whether a fingerprint is the one that is kept, plain or under a secret; `false` too where that secret isn't here. */
+export function isFingerprint(state: State, kept: string | null, fingerprint: string): boolean {
+  const [key = "", keyed] = (kept ?? "").split(".");
+  if (keyed === undefined) return kept === fingerprint;
+  const secret = secretOf(state, { key });
+  return secret !== null && keyedFingerprint(fingerprint, key, secret) === kept;
+}
 /** The approvals of a text, of every version, the first given first. */
 export function approvalsHeld(state: State, text: string): readonly ApprovalHeld[] {
   const rows = state.rows(
@@ -325,7 +400,11 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
   const read = rows.map((row) => ({
     ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
     ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
-    ...{ fingerprint: row.fingerprint as unknown as Sha256Hex, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
+    ...{
+      fingerprint: plainOf(row.fingerprint),
+      kept: textOf(row.fingerprint),
+      stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp),
+    },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
@@ -350,6 +429,23 @@ export function fileHeld(
   return { rest: file, text: whole ? text : null };
 }
 
+/** The secret that a print is kept under, `null` for a plain one and where this copy doesn't hold it. */
+export function secretOf(state: State, { key }: Pick<Print, "key">): string | null {
+  if (key === undefined) return null;
+  const [row] = state.rows(sql`SELECT secret FROM ${MARK_KEY} WHERE key = ${key}`);
+  return row === undefined ? null : String(row.secret);
+}
+
+/** The secret that a digest is kept under, by its name: the one held last, or one drawn now. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function markKey(state: State, tx: Transaction): readonly [key: string, secret: string] {
+  const held = state.rows(sql`SELECT key, secret FROM ${MARK_KEY} ORDER BY write_order`).at(-1);
+  if (held !== undefined) return [String(held.key), String(held.secret)];
+  const [key, secret] = [state.drawn(), `${state.drawn()}${state.drawn()}`];
+  add(tx, MARK_KEY, { key, secret });
+  return [key, secret];
+}
+
 /** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */
 export const textsApprovedBy = (
   state: State,
@@ -368,6 +464,17 @@ export type SendingHeld = {
   readonly entry: EntryId;
   readonly at: Instant;
 };
+/** The versions recorded as sent by a document, each with the entry that records it, the first first. */
+export const sentBy = (
+  state: State,
+  document: Id<string>,
+): readonly { readonly version: VersionHeld; readonly entry: EntryId }[] =>
+  state
+    .rows(sql`SELECT outgoing, version, entry FROM ${SENDING} WHERE document = ${document} ORDER BY write_order`)
+    .flatMap((row) => {
+      const version = versionsHeld(state, String(row.outgoing)).find((one) => one.version === Number(row.version));
+      return version === undefined ? [] : [{ version, entry: row.entry as unknown as EntryId }];
+    });
 /** The times a text was recorded as sent, the first first; whether an entry stands is its action's to say. */
 export const sendingsHeld = (state: State, text: string): readonly SendingHeld[] =>
   state
@@ -377,9 +484,12 @@ export const sendingsHeld = (state: State, text: string): readonly SendingHeld[]
     .map(({ act, version, entry, at }) => ({ act, version, entry, at }) as unknown as SendingHeld);
 
 export type SignatureHeld = {
+  readonly text: C.TextId;
   readonly act: C.FilingsActId;
   readonly of: EntityId;
-  readonly fingerprint: Sha256Hex;
+  /** As an approval's is, and as it is kept. */
+  readonly fingerprint: Sha256Hex | null;
+  readonly kept: string | null;
   /** `null` for one held by a member's account, a slot of its act. */
   readonly document: InformationId | null;
   readonly by: Actor;
@@ -393,7 +503,14 @@ export const signaturesHeld = (state: State, text: string): readonly SignatureHe
     .map(
       (row) =>
         ({
-          ...{ act: row.act, of: row.signed_by, fingerprint: row.fingerprint, document: textOf(row.document) },
+          ...{
+            act: row.act,
+            text: row.outgoing,
+            of: row.signed_by,
+            fingerprint: plainOf(row.fingerprint),
+            kept: textOf(row.fingerprint),
+            document: textOf(row.document),
+          },
           ...{ by: row.by_actor, at: row.at },
         }) as unknown as SignatureHeld,
     );

@@ -57,6 +57,17 @@ async function graded(w: World, name: string, body: string | Uint8Array, type = 
   const { threat } = await w.shown("ann", document);
   return { document, threat, reasons: reasonsOf(threat), active: threat.threat === "low" ? [] : threat.active };
 }
+/** Pieces of a file, one after another. */
+const bytes = (...pieces: readonly (string | Uint8Array)[]): Uint8Array =>
+  Buffer.concat(pieces.map((one) => Buffer.from(one as Uint8Array)));
+/** A ZIP with a program between its last entry and its directory, which its end record places rightly. */
+function hollow(whole: Uint8Array): Uint8Array {
+  const end = whole.length - 22;
+  const place = new DataView(whole.buffer, whole.byteOffset).getUint32(end + 16, true);
+  const made = bytes(whole.subarray(0, place), "MZ a program", whole.subarray(place));
+  new DataView(made.buffer, made.byteOffset).setUint32(made.length - 6, place + 12, true);
+  return made;
+}
 const open = async (w: World, document: Id<string>, confirmed: readonly (typeof BOTH)[number][] = []) =>
   openOriginal(w.safety, await w.as("ann"), { document, file: null }, confirmed);
 
@@ -77,6 +88,17 @@ export const Cases = casesObject({
       ["d.webp", "RIFF\x04\0\0\0WEBPVP8 ", "image/webp"],
       ["d.tiff", new Uint8Array([0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 0, 0]), "image/tiff"],
       ["e.csv", "a,b\n1,2\n", "text/csv"],
+      // Letters of two bytes each, and what an old program fills a file up with.
+      [
+        "wide.txt",
+        bytes(new Uint8Array([0xff, 0xfe]), Buffer.from("the minutes ".repeat(6_000), "utf16le")),
+        "text/plain",
+      ],
+      ["filled.txt", bytes("the minutes ".repeat(6_000), new Uint8Array(300)), "text/plain"],
+      // A cell that a program filled up with NULs, far into a table; and what a site or a transfer adds to a file.
+      ["cells.csv", bytes("a,b\n".repeat(20_000), "a,\0\0\n1,2\n"), "text/csv"],
+      ["added.docx", bytes(docx(), "\r\n"), "application/zip"],
+      ["added.pdf", bytes(new Uint8Array([0xef, 0xbb, 0xbf]), pdf()), "application/pdf"],
       ["f.html", "<!doctype html><html><body><p>The minutes</p></body></html>", "text/html"],
       [
         "g.html",
@@ -132,6 +154,19 @@ export const Cases = casesObject({
       ],
       ["locked.pdf", pdf("", { trailer: "/Encrypt << /Filter /Standard /R 4 /V 4 >>" }), ["structure_unread"], []],
       ["two.pdf", new Uint8Array([...pdf(), ...zip({ name: "a.txt", body: "x" })]), ["structure_unread"], []],
+      // What is joined to a file, before it, after it or between its parts, may be a second one.
+      ["before.pdf", bytes("MZ a program\n", pdf()), ["structure_unread"], []],
+      ["after.pdf", bytes(pdf(), "MZ a program"), ["structure_unread"], []],
+      [
+        "far.pdf",
+        bytes(pdf("/OpenAction 4 0 R", script), zip({ name: "a.txt", body: "x" }), " ".repeat(70_000)),
+        ["structure_unread", "active_content"],
+        ["open_action", "script"],
+      ],
+      ["between.docx", hollow(docx()), ["structure_unread"], []],
+      ["joined.xml", bytes("<?xml version='1.0'?><a/>", zip({ name: "a.txt", body: "x" })), ["structure_unread"], []],
+      ["joined.txt", bytes("the minutes ".repeat(6_000), zip({ name: "a.txt", body: "x" })), ["structure_unread"], []],
+      ["joined.docx", bytes(docx(), "\nMZ a program"), ["structure_unread"], []],
       ["noise", new Uint8Array([1, 2, 3, 0, 255, 254, 9]), ["format_unchecked"], []],
     ] as const;
     // Bytes that are no text are not taken for a table because a server said so.

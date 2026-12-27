@@ -68,9 +68,11 @@ export type Release = {
  *    workers' among them.
  *  - `FETCH_APPETITE`, how many requests a minute the team is willing to send one host.
  *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `ARCHIVE_WORKER`, `PDF_WORKER`, `OCR_WORKER`,
- *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names; with `KEYHOLDER_ADDRESS`, its own
- *    public `https` origin, without which no page can send it a key), `AI_TESTER` and `AGENT`, the
+ *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names), `AI_TESTER` and `AGENT`, the
  *    assistant's worker, which is bound in turn to this program's `AssistantDesk` (`MainProgram`).
+ *  - `KEYHOLDER_ADDRESS`, `https://` and the host of the keyholder's own page, its configuration's `ADDRESS`: the one
+ *    other address that a page's form may be sent to, so that a member's browser gives a key to the keyholder alone.
+ *    Without it no key, token or pasted code can be given.
  *  - `AI`, the hosting platform's AI, with `SEARCH_GATEWAY`, the name of the gateway set as `slice/web-search`'s
  *    `SEARCH_GATEWAY` says. `FEDERATED_ACCOUNTS`, a JSON list of `slice/ai-accounts`' `FederatedAccount`.
  *    `SERVICE_ADDRESS`, the address of Civicsmith's service of the list of AIs. */

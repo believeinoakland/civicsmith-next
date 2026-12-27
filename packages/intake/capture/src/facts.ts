@@ -9,6 +9,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, notesOf } from "./arrivals.ts";
 import { WORDS_MAX } from "./declare.ts";
+import { COPY_TYPE, gaveWay } from "./giving-way.ts";
 import { arrivalsSeen, noteOf } from "./grade.ts";
 import {
   documentRow,
@@ -276,7 +277,9 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
     ...called,
     // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
     name: called.name ?? (redactedFrom === null ? null : calledBy(arrivalsSeen(state, ctx, redactedFrom)).name),
-    mediaType: arrivals.find(({ mediaType }) => mediaType !== null)?.mediaType ?? null,
+    mediaType: gaveWay(state, document)
+      ? COPY_TYPE
+      : (arrivals.find(({ mediaType }) => mediaType !== null)?.mediaType ?? null),
     note: arrivals.map(({ arrival }) => notes.get(arrival)).find((words) => words !== undefined) ?? null,
     entered: enteredAt(arrivalRows(state, document)),
     state: stateOf(state, document),

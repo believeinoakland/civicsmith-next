@@ -4,6 +4,7 @@
 // canon:1w356k — Tone by moment
 
 import type { ItemKindWords } from "../bind.ts";
+import { caseSigningStoppedBy } from "./codes/slice-case-signing.ts";
 import { reevaluation } from "./codes/slice-reevaluation.ts";
 
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
@@ -49,6 +50,18 @@ export const ITEMS = {
       unclear:
         "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
     },
+  },
+  case_not_published: {
+    name: "A signed case was not published",
+    says: {
+      publishing_stopped:
+        "Edition {edition} of this case was signed and is not published. Prepare it again, or sign it again if its check still holds.",
+      ...caseSigningStoppedBy.words,
+    },
+  },
+  asked_to_sign: {
+    name: "You are asked to sign a case",
+    says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
   },
   hold_unsaid: {
     name: "A legal threat",
@@ -1015,6 +1028,13 @@ export const ITEMS = {
       from_request: "{member} asked.",
     },
   },
+  project_invited: {
+    name: "You are invited to a project",
+    says: {
+      invited: "{by} invited you to join {project}.",
+      from_invitation: "{by} invited you.",
+    },
+  },
   ballot_open: {
     name: "A vote waits for you",
     says: {
@@ -1086,6 +1106,14 @@ export const ITEMS = {
       flow: "Something may have gone from one to the other: {statement}",
       other: "It may be so: {statement}",
       worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
+    },
+  },
+  wizard_broken: {
+    name: "A wizard no longer works",
+    says: {
+      wizard_broken:
+        "“{name}” names something that Civicsmith no longer has or allows, first in step {step}. Nobody is offered it until it is mended.",
+      broken_since_unknown: "It isn't known when it stopped working.",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

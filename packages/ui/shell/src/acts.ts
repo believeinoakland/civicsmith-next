@@ -96,6 +96,11 @@ class Stopped extends Error {
   }
 }
 
+/** Lets a step go that was not done after an act that was: the act stands whatever came of it. */
+const unlessStopped = (error: unknown): void => {
+  if (!(error instanceof Stopped)) throw error;
+};
+
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
   readonly program: Program;
@@ -677,9 +682,7 @@ export class Acts {
           came.value,
           made.given,
           this.#stepping(() => {}),
-        ).catch((error: unknown) => {
-          if (!(error instanceof Stopped)) throw error;
-        });
+        ).catch(unlessStopped);
     } catch (error) {
       at.busy = false;
       this.#desk.redraw();
@@ -720,6 +723,7 @@ export class Acts {
         break;
       }
     }
+    if (last !== null) await options.once?.(this.#stepping(() => {})).catch(unlessStopped);
     at.busy = false;
     if (last !== null)
       return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);

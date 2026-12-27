@@ -139,7 +139,7 @@ export const Cases = casesObject({
       // To bo, the one limited to a project that isn't his is not there.
       const byBo = await remove(w, "bo", forTips, CONFIDENTIAL);
       assert.deepEqual([...byBo.stillHeld].sort(), [open, archive].sort());
-      assert.deepEqual(gone(w, forTips).remains, { limitedTo: [TIPS], waits: null });
+      assert.deepEqual(gone(w, forTips).remains, { limitedTo: [TIPS], waits: [] });
       assert.equal(gone(w, forTips).stillHeld, null);
       assert.equal(gone(w, forTips).publishedIn, null);
 
@@ -147,7 +147,12 @@ export const Cases = casesObject({
       await remove(w, "ann", open, ORDER);
       const later = await w.bring("ann", "the same words");
       assert.deepEqual([...(gone(w, open).stillHeld ?? [])].sort(), [forDues, archive].sort());
-      assert.deepEqual(gone(w, open).remains, { limitedTo: null, waits: null });
+      assert.deepEqual(gone(w, open).remains, { limitedTo: null, waits: [] });
+      // Nor of a file of the same bytes that comes to wait later, though an archive held them then.
+      const digest = sha256(bytesOf("the same words"));
+      value(await w.outside.put(digest, bytesOf("the same words")));
+      assert.deepEqual(gone(w, open).remains, { limitedTo: null, waits: [] });
+      value(await w.outside.drop(digest));
 
       await remove(w, "cy", forDues);
       assert.deepEqual(gone(w, open).stillHeld, [archive]);
@@ -189,7 +194,7 @@ export const Cases = casesObject({
     const digest = sha256(bytesOf("a stranger's words"));
     value(await w.outside.put(digest, bytesOf("a stranger's words")));
     assert.deepEqual((await remove(w, "ann", document)).stillHeld, []);
-    assert.deepEqual(gone(w, document).remains, { limitedTo: null, waits: digest });
+    assert.deepEqual(gone(w, document).remains, { limitedTo: null, waits: [digest] });
     value(await w.outside.drop(digest));
     assert.equal(gone(w, document).remains, null);
     // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

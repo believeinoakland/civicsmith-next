@@ -7,6 +7,7 @@ import { checkExtentBounds, type Extent, readExtent } from "@civicsmith/found-pa
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { DOCX_MAIN, noise, opc, served } from "./support/files.ts";
+import { PDF } from "./support/within.ts";
 import { type Member, REL, rels, zip } from "./support/zip.ts";
 
 const W =
@@ -123,6 +124,21 @@ test("each paragraph is a unit by its number, inserted text in it and deleted te
   assert.deepEqual(piece.totals, { paragraphs: 6, rows: null, words: 9, setAside: 0 });
   // The check box is a symbol font's own character, which stands for no text.
   assert.deepEqual(unreads(piece.unread), [["symbols-unread", "word/document.xml", "-", 1]]);
+});
+
+test("a table in a header or a text box tells its cells, and the cell that a box stands in is none of its words'", async () => {
+  const cell = (inner: string): string => `<w:tc>${inner}</w:tc>`;
+  const boxed = table(2, row(cell(p(r("Phone"))), cell(p(r("12")))));
+  const body = table(1, row(cell(p(r("around"), box(p(r("In")) + boxed)))));
+  const piece = await read(main(partOf("document", `<w:body>${body}</w:body>`)));
+  const said = piece.units.find(({ kind }) => kind === "text-box");
+  assert.deepEqual(
+    said?.cells?.map(({ from, to, column }) => [said.text.slice(from, to), column]),
+    [
+      ["Phone", 1],
+      ["12", 2],
+    ],
+  );
 });
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -748,6 +764,7 @@ test("every link is in its partition, with the place it is made from, and none i
     web("rIdWeb", "https://example.org/a b?x=1"),
     web("rIdMail", "mailto:clerk@example.org"),
     web("rIdUnused", "page.html"),
+    web("rIdFile", `data:application/pdf;base64,${PDF}`),
     { ...rel("rIdT", "attachedTemplate", "file:///C:/t.dotm"), external: true },
     rel("rIdOle", "oleObject", "embeddings/one.bin"),
     rel("rIdOle2", "oleObject", "odd/two.bin"),
@@ -792,12 +809,13 @@ test("every link is in its partition, with the place it is made from, and none i
     ["anchor", "end 5", "5"],
     ["deferred", "http://example.org/law", "word/footnotes.xml|footnote 4"],
     ["deferred", "page.html", "-"],
+    ["refused", `data:application/pdf;base64,${PDF}`, "-"],
     ["refused", "file:///C:/t.dotm", "-"],
     ["intra", `one.bin ${sha("ONE")}`, "3.1"],
     ["intra", `two.bin ${sha("TWO")}`, "4.0"],
   ]);
   // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-  assert.deepEqual(active?.map((a) => a.kind).sort(), ["external", "object", "object"]);
+  assert.deepEqual(active?.map((a) => a.kind).sort(), ["embedded-file", "external", "object", "object"]);
 });
 
 test("a link that holds no run is placed at its paragraph, never at the run after it", async () => {

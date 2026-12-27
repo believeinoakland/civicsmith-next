@@ -28,9 +28,10 @@ import {
 } from "@civicsmith/slice-escalation";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
-import { declareObligation } from "@civicsmith/substrate-obligations";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { askForDate, holdEvent } from "@civicsmith/substrate-time";
 import { at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { keepingOf } from "./family.ts";
@@ -212,6 +213,23 @@ export async function duty(
     },
   } as never);
   return obligation;
+}
+
+/** A duty of an office due on 10 January is met on the 11th, as a document tells that only one project sees. */
+export async function metLate(w: World, obligation: string, office: string): Promise<void> {
+  const window = { obligation, asOf: "2027-01-02T20:00:00Z", from: null, to: null };
+  const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key;
+  const { document } = await bring(w, "They answered on 11 January.", { limitedTo: [TIPS] });
+  const passage = { document, extent: paragraph(0) };
+  const read = { passage, kind: "received", value: inTown("2027-01-11"), method: "as printed" };
+  const fact = await w.done("ann", askForDate, read);
+  const event = await w.done("ann", holdEvent, {
+    ...{ kind: "discretion", status: "scheduled", where: null, concerns: [office], within: null },
+    attestation: { datedFact: fact.id, passage: null },
+  } as never);
+  await w.done("ann", matchOccurrence, {
+    ...{ obligation, occurrence, reason: "They answered.", event: event.id, exception: null, payment: null },
+  } as never);
 }
 
 // ---- actions ----

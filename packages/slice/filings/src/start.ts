@@ -13,9 +13,10 @@ import {
   recordTextSentRun,
   takeBackApprovalRun,
 } from "./approving.ts";
+import { filingsSent } from "./as-sent.ts";
 import { focusReaders } from "./bundle.ts";
 import * as D from "./declare.ts";
-import { actionWordsCopied, expungeRun, filingsExpunged, publisherWordsCopied } from "./expunge.ts";
+import { actionWordsCopied, expungeRun, filingsExpunged, forgetUnsent, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
@@ -45,6 +46,14 @@ export const startFilings: typeof C.startFilings = (start) => {
     ["slice/action", () => registerWordsCopied(start.actions, D.PACKAGE_NAME, actionWordsCopied(state))],
     ["slice/import", () => registerPublisherWordsCopied(start.importing, D.PACKAGE_NAME, publisherWordsCopied(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, filingsExpunged(state))],
+    [
+      "kernel/scheduler",
+      () =>
+        registerConsumer(
+          start.scheduler,
+          filingsSent(state, (ctx) => forgetUnsent(state, ctx)),
+        ),
+    ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
   ];
   for (const [name, register] of registrations) {

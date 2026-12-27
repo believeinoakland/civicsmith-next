@@ -38,6 +38,7 @@ export const NORMS_READINGS: OwnerReadings = Object.freeze({
     [TEXT_MARK.name]: SAYS_NOTHING,
     [TEXT_KEY.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
     [REWRITING.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

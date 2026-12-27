@@ -122,8 +122,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
-      "KeyGiveCode",
-      "KeyReturned",
       "Keyholder",
       "OtherProvider",
       "OwnAiNameMalformed",
@@ -135,7 +133,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Registration",
       "RegistrationNeed",
       "SettingName",
-      "StoreCode",
       "StoreNotInstalled",
       "TestCallCode",
       "TestCalls",
@@ -689,12 +686,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
+    between_packages: ["DocumentForgetter", "NotASentLetter", "NotExpunged", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
       "PublishedReaderRegistered",
       "RestingReaderRegistered",
       "RestingReaderUnexpected",
+      "SentLettersRegistered",
     ],
   },
   "kernel/authority": {
@@ -855,8 +854,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/passages": {
-    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
-    between_packages: ["DespiteHold"],
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside", "WentReaderRegistered"],
+    between_packages: ["DespiteHold", "DocumentWent", "FileWent", "NotedField"],
+    shape: ["RemovedNote"],
   },
   "kernel/provenance": {
     starting: [
@@ -896,6 +896,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "StandingIntent",
     ],
   },
+  "kernel/record": { between_packages: ["OriginalReplaced"] },
   "kernel/record-declared": {
     starting: [
       "CheckTaken",
@@ -1223,6 +1224,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     between_programs: ["ManifestMalformed"],
   },
+  "slice/case-signing": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+  },
   "slice/citing": {
     starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
   },
@@ -1246,7 +1250,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["Measured"],
   },
   "slice/docket": {
-    starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
+    starting: ["FilingExpungedRegistered", "PlacingsRegistered", "SoldTextsRegistered"],
     between_packages: ["DocketMoved", "EntryDid", "FilingFits", "FilingToMake", "ToPublish"],
   },
   "slice/docket-inbox": {
@@ -1551,6 +1555,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/understanding": {
     starting: ["FalseAlarmsRegistered", "RegistrationRefused", "SourceTaken"],
     between_packages: ["UnderstandingChanged"],
+  },
+  "slice/wizard-scripts": {
+    starting: ["RegistrationRefused"],
   },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],

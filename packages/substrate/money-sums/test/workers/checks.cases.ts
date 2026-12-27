@@ -45,6 +45,8 @@ const told = (check: string, counted: readonly string[], more: object) => ({
   chosen: NOTHING,
   counted,
   leftOut: [],
+  shareRemoved: [],
+  removed: [],
   ...more,
 });
 const undetermined = (check: string, why: string, counted: readonly string[] = []) =>
@@ -92,6 +94,7 @@ export const Cases = casesObject({
           facts: [direct, loose],
           leftOut: [],
         },
+        removed: [],
       });
       await fact(w, doc, { ...paid, figure: "€5", concerns: [contract] });
       const refused = value(reader.money(w.ctx.ann, contract as never, null)).paid;
@@ -134,6 +137,7 @@ export const Cases = casesObject({
         chosen: NOTHING,
         committed: { refused: "no_committed_held", facts: [], leftOut: [], waitsOn: [] },
         paid: { refused: "no_paid_held", facts: [], leftOut: [], waitsOn: [] },
+        removed: [],
       });
       assert.equal(value(reader.money(w.ctx.ann, contract as never, null)).paid.facts.length, 1);
     },

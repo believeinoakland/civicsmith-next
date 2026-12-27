@@ -25,7 +25,7 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, inForceOn, seenHeld } from "./held.ts";
+import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
@@ -37,6 +37,7 @@ import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 import {
+  changeLimitsRead,
   changeSeenRead,
   liveDeadlinesRead,
   overdueNoticedRead,
@@ -152,13 +153,13 @@ export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   };
 }
 
-/** The commitment an obligation is to the norm; of a clause whose text is held no more, citing that document whole. */
+/** The commitment an obligation is to the norm; of a clause that went with its text, citing that document whole. */
 function commitmentOf(state: ObligationsState, ctx: CallContext, held: Held, norm: NormId): Commitment | null {
   const fields = fieldsOf(held);
   const s = fields.source;
   if (s.kind !== "clause" || fields.commitsTo !== norm) return null;
   const clause = clauseAt(state.contracts, ctx, s.clause);
-  const gone = held.gone.get(clauseKey(s.clause));
+  const gone = goneNow(held).get(clauseKey(s.clause));
   const cites = clause.ok ? clause.value.clause.passage : gone === undefined ? null : whole(gone.document);
   if (cites === null) return null;
   return {
@@ -207,6 +208,9 @@ export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =
 
 export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
   changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
+
+export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
+  changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);

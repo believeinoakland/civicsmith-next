@@ -6,11 +6,9 @@ import { sql } from "@civicsmith/kernel-store";
 import type { ActionId } from "@civicsmith/slice-action";
 import { courseOf, stateClock } from "@civicsmith/slice-action-dates";
 import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
-import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import {
   judgeCheckpoint,
@@ -328,19 +326,7 @@ export const Cases = casesObject({
       const action = await deeds.started(w, one, { project: null });
       w.clock.advance(25 * DAY);
       await w.settle();
-      const window = { obligation, asOf: "2027-01-02T20:00:00Z", from: null, to: null };
-      const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key ?? assert.fail("none");
-      const { document } = await bring(w, "They answered on 11 January.", { limitedTo: [TIPS] });
-      const passage = { document, extent: paragraph(0) };
-      const read = { passage, kind: "received", value: on("2027-01-11"), method: "as printed" };
-      const fact = await w.done("ann", askForDate, read);
-      const event = await w.done("ann", holdEvent, {
-        ...{ kind: "discretion", status: "scheduled", where: null, concerns: [one.office], within: null },
-        attestation: { datedFact: fact.id, passage: null },
-      } as never);
-      await w.done("ann", matchOccurrence, {
-        ...{ obligation, occurrence, reason: "They answered.", event: event.id, exception: null, payment: null },
-      } as never);
+      await deeds.metLate(w, obligation, one.office);
       await w.settle();
       const reply = await replied(w, action);
       const [overdue, late] = ["no_answer", "late"].map((key) => ["phase_opened", key, reply]);

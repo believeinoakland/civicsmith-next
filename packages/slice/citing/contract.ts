@@ -812,12 +812,13 @@ export const askForVersions: Op<
   "authored"
 > = askForVersionsImpl;
 
-/** Answers the suggested versions no member has decided on that name nothing the call may not see. */
+/** Takes a question, or `null` for any, and what is asked of open proposals, and answers those of its suggested versions
+ *  that no member has decided on and that name nothing the call may not see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedVersions: Op<
-  OpenProposalsAsked,
+  OpenProposalsAsked & { readonly question: string | null },
   readonly OpenProposal<VersionProposal>[],
-  ArgumentsMalformed,
+  ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openSuggestedVersionsImpl;
 
@@ -1380,8 +1381,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
  *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
- *  notes and reasons, a divided one's among them. It leaves a tombstone that says which act, on what ground, by whom
- *  and when.
+ *  notes and reasons, a divided one's among them. With no place named, all that goes, and nothing that it shows now
+ *  goes: so a member who has reworded a question removes what it said before. It leaves a tombstone that says which act, on
+ *  what ground, by whom and when.
  *
  *  A version goes whole: no read answers it, and those derived from it stand unchanged and are answered as derived
  *  from none. To that end the name of one that a version held was derived from stays held, and is not given again;
@@ -1390,8 +1392,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other three go
  *  on. No published edition changes. The removal of a suggestion that not everybody who sees the question may see, being
  *  held to a hidden project or resting on something limited, is told in a line of the history that only those who
- *  could see it are given, and where nothing else is named, nothing else of the question goes. Rung:
- *  terminal; it can never be undone. */
+ *  could see it are given; and where such suggestions alone are named, nothing else of the question goes, what it shows no
+ *  longer included. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
