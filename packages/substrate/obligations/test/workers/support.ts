@@ -944,18 +944,21 @@ export async function event(w: World, kind: string, date: unknown, concerns: rea
   });
 }
 
-/** A dated fact drawn from the first page of a fresh document restricted to project A, which Ann sees and Bo does
- *  not, for a request citing it; answers its id. */
-export async function hiddenFact(w: World, date: string): Promise<DatedFactId> {
-  const doc = captured(w, true);
+/** A dated fact drawn from the first page of a fresh document, restricted to project A where asked, for a request citing
+ *  it; answers its id. */
+export async function heldFact(w: World, date: string, restricted = false): Promise<DatedFactId> {
+  const doc = captured(w, restricted);
   const [fact] = await wrote(w, recordDatedFacts, {
     document: doc,
-    requestedBy: captured(w, true, [doc]),
+    requestedBy: captured(w, restricted, [doc]),
     facts: [{ passage: page(doc), kind: "meeting", value: date, method: "a member's reading", grade: "B" }],
   });
   if (fact === undefined) assert.fail("the dated fact was held");
   return fact.id;
 }
+
+/** A dated fact of a document restricted to project A, which Ann sees and Bo does not. */
+export const hiddenFact = (w: World, date: string): Promise<DatedFactId> => heldFact(w, date, true);
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
  *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; answers

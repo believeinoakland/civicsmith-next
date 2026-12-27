@@ -1005,11 +1005,12 @@ export const matchOccurrence: Op<
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
  *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
  *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
- *  public document because a hidden project captured it. What its source's in-force answer turned on withholds only a change
- *  to `discharged` that says that the source wasn't in force, and any from whoever reads for themselves that it wasn't; any
- *  other tells who may not see that what they read of the source themselves. Nor is a state told again that was taken back,
- *  and came back, by what the call may not see; and whoever may not see that the source wasn't in force is told each change
- *  that its dates and what met it give, which nobody else is. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  public document because a hidden project captured it. Whether its source was in force
+ *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
+ *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
+ *  that the other is told anything, nor the same again when the answers agree once more. Whoever may not see what an answer
+ *  turned on is told beside the change what they read of the source themselves; one by which something is owed isn't told to
+ *  whoever reads, by what not everybody sees, that the source wasn't in force. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day

@@ -24,6 +24,7 @@ import {
   event,
   fields,
   firePass,
+  heldFact,
   hiddenFact,
   looked,
   norm,
@@ -320,5 +321,110 @@ export const Cases = casesObject({
         [1, 1],
         [1, 1],
       ]);
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a source's end told, and taken back, by what all see and by what one alone sees: each is told every change on what they see, once, and no other":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const repeal = await event(w, "vote", "2030-12-31", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(doc) };
+      const due = { basis: "window", date: day("2026-06-10") };
+      const { clerk, id } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } }, due);
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      const attestations = () => value(eventOf(w.time, w.ctx.ann, repeal.id)).attestations;
+      const by = new Map([["stands", attestations()[0]?.id]]);
+      const facts = {
+        ended: await heldFact(w, "2026-01-10"),
+        "ended, hidden": await hiddenFact(w, "2026-01-15"),
+        "stands, hidden": await hiddenFact(w, "2030-06-01"),
+      };
+      for (const [name, datedFact] of Object.entries(facts)) {
+        await wrote(w, attest, { event: repeal.id, attestation: { datedFact, passage: null } });
+        by.set(name, attestations().find((one) => ![...by.values()].includes(one.id))?.id);
+      }
+      let passes = 0;
+      /** What each of the two was told, has as a deadline and was noticed of, once these governed in turn. */
+      const after = async (...names: string[]) => {
+        for (const name of names) {
+          w.clock.set(w.clock.now() + 1000);
+          const attestation = by.get(name) ?? assert.fail(name);
+          await wrote(w, chooseGoverning, { event: repeal.id, attestation, reason: "It tells the day." });
+        }
+        // The day it is due passes before the third.
+        passes += 1;
+        w.clock.set(Date.parse(passes < 3 ? NOW : "2026-06-20T12:00:00Z") + passes * 3_600_000);
+        await firePass(w);
+        return Promise.all(
+          [w.ctx.ann, w.ctx.bo].map(async (ctx) => {
+            const { occurrences, notOwed } = await read(w, id, ctx);
+            const told = [...occurrences, ...notOwed].flatMap(({ transitions }) => transitions.map((one) => one.state));
+            const noticed = value(overdueNoticed(w.obligations, ctx, null, 20)).items.length;
+            return [told.join(" "), value(liveDeadlines(w.obligations)(ctx)).length, noticed];
+          }),
+        );
+      };
+      const walk: Record<string, unknown> = {
+        "it stands": await after("stands"),
+        "it ended, as one alone sees": await after("ended, hidden"),
+        "the due day passes": await after(),
+        "it ended, as all see": await after("ended"),
+        "what one alone sees gives it back": await after("stands, hidden"),
+        "it stands for all again": await after("stands"),
+        "it ended for all at once": await after("ended"),
+        "it ended by what one alone sees too": await after("ended, hidden"),
+        "it is given back to all at once": await after("stands"),
+        "it ended for all but the one": await after("ended", "stands, hidden"),
+        "it ended for the one too": await after("ended"),
+      };
+      const [p, o, d] = ["pending", "overdue", "discharged"];
+      assert.deepEqual(walk, {
+        "it stands": [
+          [p, 1, 0],
+          [p, 1, 0],
+        ],
+        "it ended, as one alone sees": [
+          [`${p} ${d}`, 0, 0],
+          [p, 1, 0],
+        ],
+        "the due day passes": [
+          [`${p} ${d}`, 0, 0],
+          [`${p} ${o}`, 1, 1],
+        ],
+        "it ended, as all see": [
+          [`${p} ${d}`, 0, 0],
+          [`${p} ${o} ${d}`, 0, 1],
+        ],
+        "what one alone sees gives it back": [
+          [`${p} ${d} ${o}`, 1, 1],
+          [`${p} ${o} ${d}`, 0, 1],
+        ],
+        "it stands for all again": [
+          [`${p} ${d} ${o}`, 1, 1],
+          [`${p} ${o} ${d} ${o}`, 1, 2],
+        ],
+        "it ended for all at once": [
+          [`${p} ${d} ${o} ${d}`, 0, 1],
+          [`${p} ${o} ${d} ${o} ${d}`, 0, 2],
+        ],
+        "it ended by what one alone sees too": [
+          [`${p} ${d} ${o} ${d}`, 0, 1],
+          [`${p} ${o} ${d} ${o} ${d}`, 0, 2],
+        ],
+        "it is given back to all at once": [
+          [`${p} ${d} ${o} ${d} ${o}`, 1, 2],
+          [`${p} ${o} ${d} ${o} ${d} ${o}`, 1, 3],
+        ],
+        "it ended for all but the one": [
+          [`${p} ${d} ${o} ${d} ${o}`, 1, 2],
+          [`${p} ${o} ${d} ${o} ${d} ${o} ${d}`, 0, 3],
+        ],
+        "it ended for the one too": [
+          [`${p} ${d} ${o} ${d} ${o} ${d}`, 0, 2],
+          [`${p} ${o} ${d} ${o} ${d} ${o} ${d}`, 0, 3],
+        ],
+      });
     },
 });

@@ -16,7 +16,7 @@ import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
 import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
-import { addDays, canonical, isObject } from "./shapes.ts";
+import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** Inclusive local days, `null` at an end left open. */
@@ -83,17 +83,18 @@ export function forceReader(
   };
 }
 
-/** What a recorded change's word on its source rests on: the norm and the days it was asked of, whether it was in force on
- *  them (`no` where the change says that nothing was owed for that), and what the answer turned on, by which who may see it
- *  is told: the ids of documents and norms, and the events, each with what gave its day. `apart` where it was not in force,
- *  and the change says what stands for whoever may not see that: they are told of it, and nobody else is. */
+/** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
+ *  them, as the change has it (`no` where it says that nothing was owed for that); and what the answer turned on: the ids
+ *  of documents, norms and events, and the events with what gave the day of each. Where the record's answer and the one
+ *  that everybody reads part, or had parted, `to` says who alone is told of the change: whoever sees all that it turned on
+ *  (`seers`), or everybody else (`others`). */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
   readonly holds: Force["holds"];
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
-  readonly apart?: true;
+  readonly to?: "seers" | "others";
 };
 
 /** The call with the sight that everybody has: of no project's own material. */
@@ -101,7 +102,7 @@ export const withoutProjects = (ctx: CallContext): CallContext =>
   ({ ...ctx, sight: { projects: [], skeleton: [], administers: false } }) as unknown as CallContext;
 
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
- *  an event it goes by among them, the norms, and the events. */
+ *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
@@ -167,7 +168,11 @@ export function forceBehind(
   });
   for (const { event, governing, putOffBy } of dated)
     for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
-  return { documents: [...new Set(documents)].sort(), norms: [...new Set(beside)].sort(), events: dated };
+  return {
+    documents: [...new Set(documents)].sort(),
+    norms: [...new Set([...beside, ...idsIn(read)])].sort(),
+    events: dated,
+  };
 }
 
 /** The norms that an answer's reason names. */
@@ -182,33 +187,37 @@ const normsIn = (reason: unknown): readonly string[] =>
         ? Object.values(reason).flatMap(normsIn)
         : [];
 
-/** An in-force answer without what one call alone is told went of it. */
-const said = (read: InForceRead): string => ("answer" in read ? canonical({ ...read.answer, removed: null }) : "");
+/** Whether a call sees all that a recorded change's word on its source turned on. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function forceSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  { by, events }: Pick<ForceRests, "by" | "events">,
+  gone: ReturnType<Gone>,
+): boolean {
+  const isSeen = (id: string): boolean => {
+    if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as NormId).ok;
+    if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+    return state.sees(ctx, id) || goneSeen(state, ctx, gone, id);
+  };
+  return by.every(isSeen) && events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+}
 
-/** What a call is told of a recorded change's source: the answer recorded, where the call reads the same itself or sees
- *  all that it rested on; else its own answer for the same days, `own`, since the state recorded doesn't turn on it. It is
- *  `null`, and the change with it, where it does: the source was read, or the call reads it, as not in force. So nobody
- *  misses a change, or is told of one, by what they may not see. Of one held `apart` it is `null` to whoever sees that. */
+/** What a call is told of a recorded change's source: the answer recorded, where it sees all that this turned on; else its
+ *  own answer for the same days (`mine`), since what it is told of doesn't turn on what it can't see. It is `null`, and the
+ *  change with it, where the change is told to others alone (`to`), and where the call reads, by what not everybody sees,
+ *  that the source wasn't in force, though the change has it that something was owed. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function forceTold(
-  state: ObligationsState,
-  ctx: CallContext,
   read: InForceRead,
-  rests: ForceRests,
-  gone: ReturnType<Gone>,
-  own: Force,
+  { to, holds }: ForceRests,
+  isSeen: boolean,
+  own: () => { readonly mine: Force; readonly everybodys: Force },
 ): InForceRead | null {
-  if (!("answer" in read) || (rests.apart !== true && said(own.read) === said(read))) return read;
-  const norms = [...rests.by, ...idsIn(read)].filter((id) => id.startsWith("STD-"));
-  const documents = rests.by.filter((id) => !id.startsWith("STD-"));
-  const isSeen =
-    norms.every((id) => normOf(state.norms, ctx, id as NormId).ok) &&
-    documents.every((id) => state.sees(ctx, id) || goneSeen(state, ctx, gone, id)) &&
-    idsIn(read).every((id) => !id.startsWith("EVT-") || eventOf(state.time, ctx, id).ok) &&
-    rests.events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
-  if (rests.apart === true ? isSeen : rests.holds === "no" && !isSeen) return null;
+  if (to !== undefined && (to === "seers") !== isSeen) return null;
   if (isSeen) return read;
-  if (own.holds === "no") return null;
-  return "answer" in own.read ? { ...own.read, answer: { ...own.read.answer, removed: [] } } : own.read;
+  const { mine, everybodys } = own();
+  if (holds !== "no" && mine.holds === "no" && everybodys.holds !== "no") return null;
+  return "answer" in mine.read ? { ...mine.read, answer: { ...mine.read.answer, removed: [] } } : mine.read;
 }
