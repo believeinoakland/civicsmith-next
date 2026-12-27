@@ -128,7 +128,7 @@ import type {
   WordsPlace,
 } from "@civicsmith/slice-case-drafts";
 import type { Credit, HowTheyKnow, Material } from "@civicsmith/slice-case-facts";
-import type { CheckFault, DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
+import type { CheckFault, DocumentCheck, RecordCheck, StatedCheck } from "@civicsmith/slice-case-judging";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
@@ -289,7 +289,7 @@ export const startReviewCopies: (
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
-export type MissingCheck = DocumentCheck | RecordCheck | "not_factual" | "not_publishable";
+export type MissingCheck = DocumentCheck | RecordCheck | StatedCheck | "not_factual" | "not_publishable";
 
 /** Who may be told that something is missing: whoever reads the copy; the members who have joined the project; or its
  *  owners alone, where why would tell of a person, a source or a tie. */
