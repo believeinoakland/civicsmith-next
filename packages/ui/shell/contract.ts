@@ -1095,6 +1095,9 @@ export type SignsIn = "own_device" | "shared_device";
  *    is one, the act weighs as one that can never be undone does: by its mark, its dialog, which gives the sentences, and
  *    on a phone. It is asked anew at each drawing and as the member gives something. Once answered the button is ready
  *    again, unless the op itself is done for good.
+ *  - `warns`, for an act that can be done again until something else makes what stands then permanent, such as a
+ *    publication: the sentences that say so. The act opens the full dialog, which gives them, and keeps its own weight, so
+ *    it is done on a phone too.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
@@ -1121,6 +1124,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
   readonly forGood?: (given: Given) => readonly Phrase[];
+  readonly warns?: readonly Phrase[];
   readonly phone?: "larger";
   readonly label?: Phrase;
   readonly icon?: IconName;

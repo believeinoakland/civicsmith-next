@@ -21,8 +21,8 @@ import {
 } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
-import { isWriting, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
-import { line, missing, orNull, valueIn } from "./parts.ts";
+import { type Changed, changedIn, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
+import { formOf, line, missing, orNull, valueIn } from "./parts.ts";
 
 /** The parts that are nothing but sentences. */
 export type Told = "account" | "says" | "why_this_subject" | "scope" | "acknowledgment" | "what_changed";
@@ -54,6 +54,14 @@ const statedField = (name: string, part: Told | "left_out"): View =>
     choices: "menu",
   });
 
+/** How a sentence is stated, where that is no fact, and that a declared bias frames it. */
+export const statedAs = ({ as, framedBy }: Pick<DraftSentence, "as" | "framedBy">): readonly (View | null)[] => [
+  as === "fact"
+    ? null
+    : tag(codeWord("case-drafts", as), isDraftOnly(as) ? { as: "attention", means: "screen.case.draft-only" } : {}),
+  framedBy === null ? null : tag("screen.case.framed", { as: "attention", means: "screen.case.framed-by-help" }),
+];
+
 /** The declared bias a sentence is framed by, among the statements in force, or by none. */
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 function framedField(view: CaseView, name: string, isFramed: boolean): View | null {
@@ -82,53 +90,46 @@ const framedIn = (given: Given, name: string, now: unknown): unknown => {
   return chosen === null ? now : chosen === "none" ? null : JSON.parse(chosen);
 };
 
-/** One sentence being changed. What isn't chosen anew stays as it is. */
+/** One sentence being changed. What isn't chosen anew stays as it is. One that isn't there any more as the member read it
+ *  is saved as one more. */
 function changing(
   view: CaseView,
   draft: Draft,
   part: Told | "left_out",
   all: readonly DraftSentence[],
-  at: number,
+  { was, form: name, at, over }: Changed<DraftSentence>,
   wrap: Wrap,
 ) {
-  const one = all[at];
-  if (one === undefined) return null;
-  const of = `${part}-${at}-${view.memory.done}`;
-  const over = view.memory.writing?.over ?? draft.parts[part].stamp;
-  const cites = citesField(view, draft, of, one.cites, at);
+  const of = formOf(view, name);
+  const cites = citesField(view, draft, of, was.cites, at !== null);
   return form(
-    overtaken(view, draft),
+    overtaken(view, draft.parts[part], at),
     field({
       name: `${of}-text`,
       label: "screen.case.sentence",
       takes: "lines",
       ownWords: true,
-      starts: one.text,
+      starts: was.text,
       most: SENTENCE_MAX,
     }),
     statedField(`${of}-as`, part),
     cites.shown,
-    framedField(view, `${of}-framed`, one.framedBy !== null),
+    framedField(view, `${of}-framed`, was.framedBy !== null),
     layout(
       "acts",
       saving(view, {
-        ...{ part, over, key: of, tone: "primary" },
+        ...{ part, over, key: of, form: name, tone: "primary" },
         words: (given) => {
           const text = orNull(given.typed(`${of}-text`));
           if (text === null) return missing("screen.case.sentence-needed");
           const back = sentencesBack(all);
-          return wrap(
-            back.map((each, place) =>
-              place === at
-                ? {
-                    text,
-                    as: given.chosen(`${of}-as`) ?? one.as,
-                    framedBy: framedIn(given, `${of}-framed`, one.framedBy),
-                    cites: cites.chosen(given),
-                  }
-                : each,
-            ),
-          );
+          const made = {
+            text,
+            as: given.chosen(`${of}-as`) ?? was.as,
+            framedBy: framedIn(given, `${of}-framed`, was.framedBy),
+            cites: cites.chosen(given, at === null ? null : { at, cites: was.cites }),
+          };
+          return wrap(at === null ? [...back, made] : back.map((each, place) => (place === at ? made : each)));
         },
       }),
     ),
@@ -148,10 +149,13 @@ export function sentencesOf(
   wrap: Wrap = bare,
   beside: (at: number) => View | null = () => null,
 ): View | null {
-  if (all.length === 0) return null;
-  const may = mayWrite(view, draft) && draft.parts[part].removed === null;
+  const may = mayWrite(view, draft);
   const { stamp } = draft.parts[part];
-  return layout(
+  const writes = may ? changedIn(view, part, draft.parts[part], all) : null;
+  const change = writes === null ? null : changing(view, draft, part, all, writes, wrap);
+  const gone = writes?.at === null ? change : null;
+  if (all.length === 0) return gone;
+  const sheet = layout(
     "sheet",
     ...all.map((one, at) =>
       row({
@@ -159,25 +163,14 @@ export function sentencesOf(
         mark: withIcon("document"),
         words: written(one.text),
         beneath: line(
-          one.as === "fact"
-            ? null
-            : tag(
-                codeWord("case-drafts", one.as),
-                isDraftOnly(one.as) ? { as: "attention", means: "screen.case.draft-only" } : {},
-              ),
-          one.framedBy === null
-            ? null
-            : tag("screen.case.framed", { as: "attention", means: "screen.case.framed-by-help" }),
+          ...statedAs(one),
           citesLine(view, draft, one.cites, one.as === "fact" ? "screen.case.rests-on-nothing" : null),
         ),
-        says: together(
-          beside(at),
-          may && isWriting(view, part, at) ? changing(view, draft, part, all, at, wrap) : null,
-        ),
+        says: together(beside(at), writes?.at === at ? change : null),
         end: may
           ? layout(
               "acts",
-              opening(view, { part, over: stamp, at }, "screen.case.change", "screen.case.change-means"),
+              opening(view, { part, stamp, at, was: one }, "screen.case.change", "screen.case.change-means"),
               at === 0
                 ? null
                 : saving(view, {
@@ -198,6 +191,7 @@ export function sentencesOf(
       }),
     ),
   );
+  return gone === null ? sheet : layout("stack", sheet, gone);
 }
 
 /** Writing sentences: what is typed on each line is one of its own, each stated the same way until it is changed. */
@@ -208,7 +202,8 @@ export function adding(
   all: readonly DraftSentence[],
   given: { readonly label: Phrase; readonly help: Phrase; readonly wrap?: Wrap },
 ): View {
-  const of = `${part}-new-${view.memory.done}`;
+  const name = `${part}-more`;
+  const of = formOf(view, name);
   const { wrap = bare } = given;
   const writing = form(
     field({
@@ -222,7 +217,7 @@ export function adding(
     layout(
       "acts",
       saving(view, {
-        ...{ part, over: draft.parts[part].stamp, key: of },
+        ...{ part, over: draft.parts[part].stamp, key: of, form: name },
         words: ({ typed, chosen }) => {
           const texts = typed(of)
             .split("\n")

@@ -26,15 +26,24 @@ import {
 import { readers } from "./case-left-out.ts";
 import { mending } from "./case-mending.ts";
 import { searched, timeline } from "./case-record.ts";
-import { type Draft, findingHere, wantedRead } from "./case-seen.ts";
-import { type CeremonyView, checkedIn, documentsShown, preparedIn, which, wholeIn } from "./ceremony-seen.ts";
+import { type Draft, findingHere, isObservation } from "./case-seen.ts";
+import { statedAs } from "./case-statements.ts";
+import { writtenBy } from "./case-writing.ts";
+import {
+  type CeremonyView,
+  checkedIn,
+  documentsShown,
+  materialNamed,
+  preparedIn,
+  which,
+  wholeIn,
+} from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
   at,
   biasOf,
   byAndWhen,
-  documentAmong,
   isOwner,
   joined,
   line,
@@ -58,7 +67,7 @@ const toCase = (view: CeremonyView): View => {
 // canon:17htym — Publication is one-way
 export function permanent(view: CeremonyView, draft: Draft): View {
   const { stands } = draft;
-  const documents = documentsShown(view);
+  const documents = documentsShown(view)?.filter(({ document }) => !isObservation(document)) ?? null;
   const count = (draft.parts.findings.words ?? []).length;
   return section(
     "screen.publish.permanent",
@@ -117,8 +126,10 @@ export function strengths(view: CeremonyView): View {
   );
 }
 
+/** Sentences of the case, each with how it is stated where that is no fact. */
+// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
 const words = (all: readonly DraftSentence[]): View =>
-  paragraph(...all.map(({ text }) => [written(text), called(" ")]));
+  list(all.map((one) => line(written(one.text), ...statedAs(one))));
 
 /** What the case leaves out and who read that; what was searched, and the timeline, as they are computed. */
 // canon:tngehn — The publishing ceremony, from a concluded finding to a published edition
@@ -128,8 +139,11 @@ export function leaves(view: CeremonyView, draft: Draft): View {
     codeWord("case-document", "left_out"),
     layout(
       "stack",
+      writtenBy(draft.parts.left_out),
       held === null || (held.sentences.length === 0 && held.exclusions.length === 0)
-        ? note("screen.publish.leaves-unsaid")
+        ? draft.parts.left_out.removed === null
+          ? note("screen.publish.leaves-unsaid")
+          : null
         : layout(
             "stack",
             held.sentences.length === 0 ? null : words(held.sentences),
@@ -220,18 +234,21 @@ export function documents(view: CeremonyView, draft: Draft): View {
               const want = lacking.find(({ document }) => document === one.document);
               return row({
                 key: `document-${one.document}`,
-                mark: withIcon("document"),
-                words: strong(documentAmong(wantedRead(view), one.document)),
+                mark: withIcon(isObservation(one.document) ? "testimony" : "document"),
+                words: strong(materialNamed(view, one.document)),
                 end: one.grade === null ? null : grade({ scale: "capture", letter: one.grade }),
-                beneath: line(
-                  said(one.coAttested ? "screen.publish.confirmed" : "screen.publish.unconfirmed"),
-                  one.lacking.length === 0
-                    ? null
-                    : sentences(
-                        said("screen.case.ready-lacking"),
-                        joined(one.lacking.map((what) => said(codeWord("case-evidence", what)))),
-                      ),
-                ),
+                // An observation is its member's word, which nothing outside the team confirms as it does a capture.
+                beneath: isObservation(one.document)
+                  ? null
+                  : line(
+                      said(one.coAttested ? "screen.publish.confirmed" : "screen.publish.unconfirmed"),
+                      one.lacking.length === 0
+                        ? null
+                        : sentences(
+                            said("screen.case.ready-lacking"),
+                            joined(one.lacking.map((what) => said(codeWord("case-evidence", what)))),
+                          ),
+                    ),
                 says: layout(
                   "stack",
                   one.acknowledged === null
@@ -259,7 +276,7 @@ export function documents(view: CeremonyView, draft: Draft): View {
               row({
                 key: `document-${want.document}`,
                 mark: withIcon("document"),
-                words: strong(documentAmong(wantedRead(view), want.document)),
+                words: strong(materialNamed(view, want.document)),
                 beneath: said("screen.publish.unconfirmed"),
                 says: mending(view, draft, want),
               }),
@@ -284,7 +301,12 @@ export function declaredBias(view: CeremonyView, draft: Draft): View {
           ? small(sentences(said("screen.case.bias-in-force"), joined(lens.sets.map(({ title }) => called(title)))))
           : small(said("undetermined" in lens ? "screen.case.bias-untold" : "screen.case.bias-none")),
       ),
-      held.length === 0 ? note("screen.publish.bias-unsaid") : words(held),
+      writtenBy(draft.parts.acknowledgment),
+      held.length > 0
+        ? words(held)
+        : draft.parts.acknowledgment.removed === null
+          ? note("screen.publish.bias-unsaid")
+          : null,
       small(said("screen.publish.bias-fixed")),
       small(said("screen.case.bias-never-blocks")),
       layout(

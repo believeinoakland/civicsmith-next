@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import { importedCase } from "../src/imported.ts";
+import { isAsShown } from "../src/imported-seen.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 const [CASE, SHA] = ["IMPT-1", "a".repeat(64)];
@@ -92,6 +93,27 @@ test("accepting asks what follows from each gap, and lists what didn't recreate 
   assert.ok(open.says("screen.imported-case.gap-says") && open.says("screen.imported-case.accept-not"));
   const reader = at({ findings }, { open: "accept" }, { ...MEMBER, capabilities: [] });
   assert.deepEqual(reader.acts, []);
+});
+
+// canon:343836 — A write over a stale base is never silently applied
+test("an acceptance is given only over what the member was shown, and the rest of many gaps can be read", async () => {
+  const findings = [finding(1, "recreated")];
+  const open = (accepting: string) => at({ findings }, { open: "accept", accepting });
+  assert.ok(open("before").says("screen.imported-case.moved") && !open("s").says("screen.imported-case.moved"));
+  const readings = {
+    edition: yes({ given: edition, each: [list(findings), yes({ given: { items: [gap], next: "g2" }, each: [] })] }),
+  };
+  assert.ok(at({ readings }, { open: "accept", accepting: "s" }).says("screen.imported-case.gaps-more"));
+  const view = { memory: importedCase.memory, readings: { edition: yes({ given: edition, each: [list(findings)] }) } };
+  const shown = (now: readonly object[]) =>
+    isAsShown(
+      view as never,
+      { imported: CASE, edition: 2 },
+      (async () => ({ items: now, next: null })) as never,
+      false,
+    );
+  assert.ok(await shown([finding(1, "recreated")]));
+  assert.ok(!(await shown([finding(1, "did_not_recreate")])));
 });
 
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation

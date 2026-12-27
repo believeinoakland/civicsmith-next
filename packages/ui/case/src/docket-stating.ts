@@ -20,10 +20,10 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { type DocketView, editionSaid, editionsIn, isFiling, statedIn } from "./docket-seen.ts";
+import { type Chosen, type DocketView, editionSaid, editionsIn, isFiling, pickedIn, statedIn } from "./docket-seen.ts";
 import { findingDocument } from "./finding-document.ts";
 import type { Answer } from "./ops.ts";
-import { asked, choicesOf, line, missing, orNull, small, unreadSaid, valueIn } from "./parts.ts";
+import { asked, choicesOf, formOf, line, missing, orNull, small, unreadSaid, valueIn } from "./parts.ts";
 
 /** The bounds of what is written here (`DOCKET_TEXT_MAX` of `slice/docket`). */
 const MOST = { reason: 2000, summary: 600, says: 2000, name: 200, origin: 500, note: 2000 } as const;
@@ -33,8 +33,8 @@ type Who = (typeof WHO)[number];
 type Outcome = Extract<FilingStated, { kind: "outcome" }>["outcome"];
 
 /** What is known already of what is stated: at which place of the screen; its case; the kind and the edition, where the
- *  member doesn't choose them; whether its document is chosen here; and the words that stand in the fields to begin
- *  with, which are what a filing states now, or what was suggested. */
+ *  member doesn't choose them; whether its document is chosen here; and the choices and the words that stand in the
+ *  fields to begin with, which are what a filing states now, or what was suggested. */
 export type Preset = {
   readonly at: string;
   readonly case: string;
@@ -42,6 +42,7 @@ export type Preset = {
   readonly kinds?: readonly FilingKind[];
   readonly edition?: number;
   readonly picks: boolean;
+  readonly chosen?: Chosen;
   readonly starts?: Partial<Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note", string>>;
   /** Whether something the filing rests on is a document, where none is chosen here. */
   readonly rests?: boolean;
@@ -53,8 +54,7 @@ export type Preset = {
   readonly drafted?: Extract<FilingStated, { kind: "outcome" }>["drafted"];
 };
 
-const chosenAt = ({ memory }: DocketView, { at }: Preset): Readonly<Partial<Record<string, string>>> =>
-  memory.stating?.at === at ? memory.stating.chosen : {};
+const chosenAt = ({ memory }: DocketView, { at, chosen }: Preset): Chosen => ({ ...chosen, ...memory.stating[at] });
 /** One of several to choose from, whose choice may bring more fields. */
 function pick(
   view: DocketView,
@@ -64,18 +64,19 @@ function pick(
 ): View {
   const chosen = chosenAt(view, preset);
   return field({
-    name: `${preset.at}-${what}-${view.memory.done}`,
+    name: nameOf(view, preset, what),
     label: given.label,
     ...(given.help !== undefined && { help: given.help }),
     takes: { one: given.one },
     choices: given.menu ? "menu" : "plain",
     atOnce: {
       stands: chosen[what] ?? "",
-      choose: (value) => view.remember({ stating: { at: preset.at, chosen: { ...chosen, [what]: value } } }),
+      choose: (value) =>
+        view.remember({ stating: { ...view.memory.stating, [preset.at]: { ...chosen, [what]: value } } }),
     },
   });
 }
-const nameOf = (view: DocketView, preset: Preset, what: string): string => `${preset.at}-${what}-${view.memory.done}`;
+const nameOf = (view: DocketView, preset: Preset, what: string): string => `${formOf(view, preset.at)}-${what}`;
 const words = (
   view: DocketView,
   preset: Preset,
@@ -123,20 +124,32 @@ const mustBeListed = (kind: FilingKind, who: Who | null): boolean => isOutside(k
 
 // ---- the parts of the form ----
 
+/** The search and the choice of one form, apart from any other's. */
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+const finderIn = (view: DocketView, at: string): Parameters<typeof findingDocument>[0] => {
+  const { looked, documents } = view.memory;
+  return {
+    readings: view.readings,
+    memory: { looked: looked?.at === at ? looked.words : "", document: documents[at] ?? null },
+    remember: (to) =>
+      view.remember({ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } }),
+  };
+};
+
 /** The document it rests on, found by its name. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 const document = (view: DocketView, preset: Preset, kind: FilingKind): View =>
-  findingDocument(view, nameOf(view, preset, "find"), {
+  findingDocument(finderIn(view, preset.at), nameOf(view, preset, "find"), {
     label: "screen.docket.document",
     help: isOutside(kind) ? "screen.docket.document-help" : "screen.docket.document-optional",
-    forget: () => view.remember({ unclear: null }),
+    ...(view.memory.unclear?.at === preset.at && { forget: () => view.remember({ unclear: null }) }),
   });
 
 /** By which arrival a response came, once that had to be asked. */
 // canon:37xj01 — Where a response may have come by several arrivals, the member who files it is asked which
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function whichArrival(view: DocketView, preset: Preset): View | null {
-  if (view.memory.unclear === null) return null;
+  if (view.memory.unclear?.at !== preset.at) return null;
   return state(asked(view.readings.arrivals), ({ arrivals, whole }) =>
     layout(
       "stack",
@@ -167,7 +180,7 @@ export function whichArrival(view: DocketView, preset: Preset): View | null {
 }
 /** The arrival chosen, `null` where nothing was asked. */
 export function cameGiven(view: DocketView, preset: Preset, { chosen }: Given): CameNamed | null | Missing {
-  if (view.memory.unclear === null) return null;
+  if (view.memory.unclear?.at !== preset.at) return null;
   const which = chosen(nameOf(view, preset, "came"));
   if (which === null) return missing("screen.docket.arrival-needed");
   const one = valueIn(asked(view.readings.arrivals))?.arrivals[Number(which)];
@@ -303,7 +316,7 @@ export const printedIn = (view: DocketView, preset: Preset): HomeDetailsPrinted 
 export { document as documentField };
 
 const hasDocument = (view: DocketView, preset: Preset): boolean =>
-  preset.picks ? view.memory.document !== null : preset.rests === true;
+  preset.picks ? pickedIn(view, preset.at) !== null : preset.rests === true;
 
 function ofOurs(view: DocketView, preset: Preset, kind: "outcome" | "disclosure"): readonly (View | null)[] {
   return [
@@ -369,7 +382,8 @@ export function stated(view: DocketView, preset: Preset, given: Given): FilingSt
   const edition = preset.edition ?? Number(chosen.edition ?? Number.NaN);
   if (kind === null) return missing("screen.docket.kind-needed");
   if (Number.isNaN(edition)) return missing("screen.docket.edition-needed");
-  if (preset.picks && isOutside(kind) && view.memory.document === null) return missing("screen.docket.document-needed");
+  if (preset.picks && isOutside(kind) && pickedIn(view, preset.at) === null)
+    return missing("screen.docket.document-needed");
   const reason = typed("reason");
   const base = { case: preset.case, edition, reason } as Pick<FilingStated, "case" | "edition" | "reason">;
   const origin = orNull(typed("origin"));
@@ -428,7 +442,7 @@ export function stated(view: DocketView, preset: Preset, given: Given): FilingSt
 
 /** What a filing states now, as the choices and the words that its form begins with. */
 export function beginsAs(states: FilingStated): {
-  readonly chosen: Readonly<Partial<Record<string, string>>>;
+  readonly chosen: Chosen;
   readonly starts: NonNullable<Preset["starts"]>;
 } {
   const yes = (is: boolean): string => (is ? "yes" : "no");

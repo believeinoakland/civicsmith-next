@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { docket } from "../src/docket.ts";
+import { finished, pickedIn } from "../src/docket-seen.ts";
+import { formOf } from "../src/parts.ts";
+import { refused } from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 const [CASE, PROJECT, QUESTION, SHA] = ["CASE-2026-0001", "PROJ-1", "INQ-2026-0007", "a".repeat(64)];
@@ -108,7 +111,7 @@ test("what was sent to this case is filed by any member, and a claim set aside b
     claiming: list([sent("K-1", "subject"), sent("K-2", "subject", "CASE-OTHER")]),
     sending: list([]),
   };
-  const member = whole("joined", readings, { stating: { at: "sent-K-1", chosen: {} } });
+  const member = whole("joined", readings, { opened: "sent-K-1" });
   assert.ok(member.acts.includes("file_submission"));
   assert.ok(member.says("screen.docket.tell-them"));
   assert.ok(!member.says("screen.docket.claim-aside"));
@@ -139,6 +142,30 @@ test("a filing is listed whole, as received, or as withdrawn, as it stands", () 
   assert.ok(!withdrawn.says("screen.docket.decline"));
 });
 
+test("a filing changed while it is stated anew says so before it is saved over", () => {
+  // canon:343836 — A write over a stale base is never silently applied
+  const restating = (seen: string) => one("owner", {}, { restating: { form: "restate-s", states, seen } });
+  assert.ok(restating("before").says("screen.docket.filing-moved"));
+  assert.ok(restating("s").says("screen.docket.restate-why") && !restating("s").says("screen.docket.filing-moved"));
+});
+
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("what is done in one form empties that form alone, and its document is chosen in no other", () => {
+  const documents = { new: { id: "DOC-1", name: "A letter" }, "disclose-disclosed": null };
+  const memory = { ...docket.memory, documents, stating: { new: { kind: "response" }, "sent-K-1": { who: "other" } } };
+  const after = { ...memory, ...finished({ memory } as never, "sent-K-1") };
+  assert.deepEqual([after.stating, after.documents], [{ new: { kind: "response" } }, documents]);
+  assert.deepEqual([formOf({ memory: after }, "new"), formOf({ memory: after }, "sent-K-1")], ["new-0", "sent-K-1-1"]);
+  assert.equal(pickedIn({ memory: after } as never, "disclose-disclosed"), null);
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("whoever may not see the case's project is told nothing of that", () => {
+  const { value } = page("none") as unknown as { value: object };
+  const { says } = whole("none", { page: yes({ ...value, each: [refused("project_absent")] }) });
+  assert.ok(says("screen.docket.file") && !says("refusal.project_absent.says"));
+});
+
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 test("a filing whose words are gone can still be declined by an owner", () => {
   const gone = one("owner", { states: null, removed: { by: "dev", at: AT, ground: { ground: "confidential" } } });
@@ -165,7 +192,8 @@ const prepared = yes({ text: "{}", sha256: SHA, statement: "s", told });
 test("a prepared entry is shown whole, says what is final, and is signed by its own act", () => {
   const asked = { place: "withdrawal", case: CASE, editions: 2, reason: "Wrong" };
   const shown = whole("owner", { prepared }, { doing: { at: "withdraw", asked } });
-  for (const key of ["entry-text", "told-final", "last-withdrawal"]) assert.ok(shown.says(`screen.docket.${key}`), key);
+  for (const key of ["entry-text", "entry-signs", "told-final", "last-withdrawal"])
+    assert.ok(shown.says(`screen.docket.${key}`), key);
   assert.ok(shown.acts.includes("withdraw_editions") && !shown.acts.includes("place_entry"));
 });
 

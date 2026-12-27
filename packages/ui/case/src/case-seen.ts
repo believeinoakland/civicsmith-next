@@ -21,9 +21,11 @@ import { type Answer, OPS } from "./ops.ts";
 import {
   asked,
   contributes,
+  type Done,
   isAsk,
   isDraft,
   isIn,
+  isOwner,
   pageAt,
   questionNamed,
   space,
@@ -67,6 +69,8 @@ export type Reads = {
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
   readonly stances?: Answer<"stances">;
   readonly lens?: Answer<"readLens">;
+  /** For a member the case isn't checked for: the contradictions in what the project draws on. */
+  readonly conflicts?: Answer<"candidates">;
   readonly suggested?: Answer<"openDraftings">;
   readonly credits?: Answer<"credits">;
   /** Asked while a member looks through a document for where a person lives: what was found in it, and the words of the
@@ -83,9 +87,21 @@ export type Reads = {
   readonly looks?: Beside<Answer<"projectStanding">, Answer<"readFrontier">>;
   readonly outcomes?: Beside<Draft, Answer<"outcomesCarried">>;
 };
-/** What the member is writing: a part, over which stamp of it, and which of its sentences or entries, `null` for a new
- *  one. The stamp is the one they read, so nobody's words are written over unseen. */
-export type Writing = { readonly part: DraftPart; readonly over: string; readonly at: number | null };
+/** What the member is changing or adding in a part: which entry, by its key or by what it is about, and by its place in
+ *  the part, each `null` where it has none; and that entry as they opened it. `form` names its fields, and holds the stamp
+ *  they opened it at, so one opened over what somebody else wrote since is another form, which begins with their words.
+ *  `over` is the stamp they save over: that one, until they go on from what was made of the part since, so nobody's words
+ *  are written over unseen. */
+export type Writing = {
+  readonly part: DraftPart;
+  readonly key: string | null;
+  readonly at: number | null;
+  readonly was: unknown;
+  readonly form: string;
+  readonly over: string;
+};
+/** A detail that nobody had written as the member began to type it: over which stamp, and in which form. */
+export type Begun = { readonly over: string; readonly form: string };
 /** The document a member looks through for where a person lives or a telephone number, and in which row they opened it;
  *  what is to be covered besides what was found, `null` while that is what was marked before; the page they went to for
  *  more; and what is missing of a mark. */
@@ -93,6 +109,8 @@ export type Looking = {
   readonly document: string;
   readonly from: string;
   readonly marks: readonly ToCover[] | null;
+  /** How the document stood as they first changed those marks, so that nobody else's are written over unseen. */
+  readonly over: string | null;
   readonly page: number | null;
   readonly on: Turned;
   readonly missing: Phrase | null;
@@ -106,7 +124,13 @@ export type Memory = {
   /** The words being removed for good, by their place, and on what ground. */
   readonly removing: string | null;
   readonly ground: Ground | null;
+  /** The items of the inbox that hold the same words as something just removed here. */
+  readonly stillInInbox: readonly string[];
   readonly writing: Writing | null;
+  readonly begun_title: Begun | null;
+  readonly begun_addressed: Begun | null;
+  readonly begun_area: Begun | null;
+  readonly begun_offices: Begun | null;
   readonly publishedOn: Turned;
   readonly draftsOn: Turned;
   readonly keptOn: Turned | null;
@@ -116,8 +140,7 @@ export type Memory = {
   readonly editing: string | null;
   /** What is cited again that is limited to some projects, once an act was refused for want of saying so knowingly. */
   readonly limited: readonly string[];
-  /** How many acts were done here, by which a field of an act that was done begins empty again. */
-  readonly done: number;
+  readonly done: Done;
 };
 export const NOTHING: Memory = {
   looking: null,
@@ -125,14 +148,16 @@ export const NOTHING: Memory = {
   askedFor: null,
   removing: null,
   ground: null,
+  stillInInbox: [],
   writing: null,
+  ...{ begun_title: null, begun_addressed: null, begun_area: null, begun_offices: null },
   publishedOn: [],
   draftsOn: [],
   keptOn: null,
   removedOf: null,
   editing: null,
   limited: [],
-  done: 0,
+  done: {},
 };
 export type CaseView = ScreenView<Reads, Memory>;
 
@@ -155,6 +180,8 @@ function textFrom({ page, on }: Looking) {
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 export const draftOf = ({ within }: Address): string | null => within;
 
+/** Whether an id is an observation's, which stands among a case's documents and is none. */
+export const isObservation = (id: string): boolean => id.startsWith("OBS-");
 export const heldEach = (ids: readonly string[]): readonly Ask<Held>[] =>
   [...new Set(ids)].slice(0, MOST).map((document) => look(OPS.heldDocument, { document }));
 const documentsOf = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
@@ -191,7 +218,7 @@ export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
   wants.flatMap((one) =>
     "document" in one
       ? [one.document as string]
-      : one.want === "how_they_know" && !(one.material as string).startsWith("OBS-")
+      : one.want === "how_they_know" && !isObservation(one.material as string)
         ? [one.material as string]
         : "for" in one && typeof one.for === "object" && "attested" in one.for
           ? [one.for.attested as string]
@@ -257,6 +284,10 @@ export function asks(address: Address, memory: Memory): Asks {
             ),
         ),
         stances: look(OPS.stances, { project, states: ["open", "concluded"], after: null, limit: MOST }),
+        conflicts: look(OPS.candidates, {
+          ...{ about: { project }, weights: null, states: null, order: "newest" as const },
+          ...{ after: null, limit: MOST },
+        }),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
         credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
@@ -312,6 +343,11 @@ export const mayWrite = (view: CaseView, draft: Draft): boolean => isOpenTo(view
 // canon:n55d14 — Who may acknowledge the statement
 export const isOpenTo = (view: CaseView, { aside, stands }: Pick<Draft, "aside" | "stands">): boolean =>
   isIn(view) && !aside && stands.as !== "published";
+
+/** Whether the case is checked for the reader as it would be signed now: for an owner, while the draft is written. What
+ *  was published or set aside is told by its copy to everybody. */
+export const isChecked = (view: CaseView, { aside, stands }: Pick<Draft, "aside" | "stands">): boolean =>
+  isOwner(view) && !aside && stands.as !== "published";
 
 /** The outcomes that wait for the edition the draft would be. */
 export const outcomesIn = ({ readings: { outcomes } }: CaseView) =>

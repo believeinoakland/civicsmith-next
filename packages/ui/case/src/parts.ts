@@ -64,8 +64,11 @@ export const publicCase = (id: string, edition?: number): string =>
 /** The declared bias as a project has it (`ui/settings` states it). */
 export const biasOf = (project: string): string => `/app/bias/${encodeURIComponent(project)}`;
 export const isDraft = (id: string): boolean => id.startsWith("DRAFT-");
-/** Whether an address is of what one member is asked, which names no project, since they may not take part in it. */
-export const isAsk = (id: string): boolean => id !== "" && !isDraft(id) && !id.startsWith("PROJ-");
+/** Whether an address names a thing of another kind, by its id's prefix, such as a published case. */
+export const isElsewhere = (id: string): boolean => /^[A-Z]+-/.test(id) && !isDraft(id) && !id.startsWith("PROJ-");
+/** Whether an address is of what one member is asked, which names no project, since they may not take part in it. Its id
+ *  is opaque and has no prefix. */
+export const isAsk = (id: string): boolean => id !== "" && !/^[A-Z]+-/.test(id);
 
 // ---- small ways of putting words together ----
 
@@ -117,6 +120,19 @@ export function choicesOf(...all: readonly (readonly [Reading<unknown> | undefin
       : null;
   return { beside, instead: all.some(([one]) => (one?.is ?? "waiting") === "waiting") ? loading : beside };
 }
+
+// ---- the fields of a form ----
+
+/** How often each form was done with here, by its name. Its fields begin empty again only once it is done itself, so what
+ *  stands typed in another stays. */
+export type Done = Readonly<Record<string, number>>;
+type Filled = { readonly memory: { readonly done: Done } };
+/** What the fields of a form are named by. */
+export const formOf = ({ memory: { done } }: Filled, form: string): string => `${form}-${done[form] ?? 0}`;
+/** What is remembered once a form was sent or given up. */
+export const formDone = ({ memory: { done } }: Filled, form: string): { readonly done: Done } => ({
+  done: { ...done, [form]: (done[form] ?? 0) + 1 },
+});
 
 // ---- pages of a list ----
 

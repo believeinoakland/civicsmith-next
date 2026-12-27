@@ -44,6 +44,7 @@ import {
   byAndWhen,
   contributes,
   documentAmong,
+  formOf,
   line,
   member,
   note,
@@ -51,6 +52,7 @@ import {
   sentences,
   small,
   space,
+  told,
   turning,
 } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
@@ -87,7 +89,7 @@ function lastSaid(last: Read | null): View {
 function watching(view: ImportedView, of: Case): View {
   const { memory, me, readings, remember } = view;
   const imported = String(of.imported);
-  const name = `docket-${memory.done}`;
+  const name = formOf(view, "docket");
   const may = contributes(view);
   const isOpen = memory.open === "watch";
   return state(asked(readings.watch), ({ watch }) => {
@@ -124,7 +126,7 @@ function watching(view: ImportedView, of: Case): View {
               on: isOpen,
               does: () => remember({ open: isOpen ? null : "watch" }),
             }),
-            act(OPS.readDocketNow, { args: () => ({ imported }) }),
+            act(OPS.readDocketNow, { args: () => ({ imported }), ...told(view, OPS.readDocketNow) }),
           )
         : null,
       may && isOpen
@@ -139,12 +141,18 @@ function watching(view: ImportedView, of: Case): View {
               "acts",
               act(OPS.watchDocket, {
                 args: ({ typed }) => ({ imported, publisher: orNull(typed(name)) }),
-                then: () => remember(closed(view)),
+                ...told(view, OPS.watchDocket),
+                then: () => remember(closed(view, "docket")),
               }),
             ),
           )
         : null,
-      isMine ? layout("acts", act(OPS.stopWatching, { tone: "quiet", args: () => ({ imported }) })) : null,
+      isMine
+        ? layout(
+            "acts",
+            act(OPS.stopWatching, { tone: "quiet", args: () => ({ imported }), ...told(view, OPS.stopWatching) }),
+          )
+        : null,
     ];
   });
 }

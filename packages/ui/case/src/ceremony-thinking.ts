@@ -26,11 +26,25 @@ import {
   type List,
   listsFor,
   preparedIn,
+  sendThoughts,
   type Thought,
   thingsOf,
 } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { asked, byAndWhen, isOwner, missing, note, small, turning, unreadSaid, valueIn } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  formDone,
+  formOf,
+  isOwner,
+  missing,
+  note,
+  small,
+  told,
+  turning,
+  unreadSaid,
+  valueIn,
+} from "./parts.ts";
 
 const TITLES: Readonly<Record<List, Phrase>> = {
   stances: "screen.publish.thinking-questions",
@@ -38,6 +52,8 @@ const TITLES: Readonly<Record<List, Phrase>> = {
   reports: "screen.publish.thinking-reports",
   accounts: "screen.publish.thinking-accounts",
 };
+
+const thingsIn = ({ items }: Pick<Thought["given"], "items">) => (items as readonly unknown[]).flatMap(thingsOf);
 
 /** One list of it, a page at a time: each thing's words, how it was judged, and judging those the owner chooses. */
 function listed(
@@ -51,13 +67,12 @@ function listed(
   const thought = valueIn(read);
   const inner = thought?.each[0];
   const page = inner === undefined ? undefined : inner.is === "read" ? inner.value.each[0] : inner;
-  const of = `thinking-${list}-${view.memory.done}`;
+  const of = formOf(view, `thinking-${list}`);
   const judged = inner?.is === "read" ? inner.value.given : [];
   const byId = new Map<string, Judged>(judged.map((one) => [one.thing, one]));
   const items = page?.is === "read" ? (page.value as Thought["given"]).items : [];
   // Only what was stamped before it was read can be judged; and what the case carries itself is no question here.
-  const things = (items as readonly unknown[])
-    .flatMap(thingsOf)
+  const things = thingsIn({ items } as Thought["given"])
     .filter(({ id }, at, all) => all.findIndex((one) => one.id === id) === at)
     .flatMap((one) => {
       const how = byId.get(one.id);
@@ -115,7 +130,17 @@ function listed(
                     ? missing("screen.publish.thinking-needed")
                     : ({ project: projectOf(view.address), preparation, things: chose } as Taken<"judgeThinking">);
                 },
-                then: () => view.remember({ done: view.memory.done + 1 }),
+                // The words on the screen may have been read before the stamps beside them, where the one came and the other
+                // did not: read once more, they are the very words the member judged, or nothing is judged.
+                first: async (args, { chosen }, send) => {
+                  const again = thingsIn(await sendThoughts(send, projectOf(view.address), list, turned));
+                  const isSame = things
+                    .filter(({ id }) => chosen(`${of}-${id}`) !== null)
+                    .every((one) => again.some(({ id, words }) => id === one.id && words === one.words));
+                  return isSame ? args : missing("screen.publish.thinking-changed");
+                },
+                ...told(view, OPS.judgeThinking),
+                then: () => view.remember(formDone(view, `thinking-${list}`)),
               }),
             ),
           ),

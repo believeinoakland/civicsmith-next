@@ -31,6 +31,8 @@ import {
   asked,
   byAndWhen,
   courtOver,
+  formDone,
+  formOf,
   isUnread,
   line,
   missing,
@@ -203,7 +205,7 @@ export function asking(view: CaseView, draft: Draft, part: OfPart): View | null 
   if (!mayWrite(view, draft) || !view.offers(OPS.askForDrafting)) return null;
   if (part === "what_changed" && draft.stands.as !== "next_edition") return null;
   const which = { project: projectOf(view.address), draft: draftOf(view.address) ?? "" };
-  const of = `framings-${view.memory.done}`;
+  const of = formOf(view, "framings");
   const ask = (is: "what_changed" | "flags"): View =>
     act(OPS.askForDrafting, {
       key: is,
@@ -240,7 +242,7 @@ export function asking(view: CaseView, draft: Draft, part: OfPart): View | null 
             : { ...which, is: "account" as const, framings };
         },
         ...told(view, OPS.askForDrafting),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, "framings")),
       }),
       draft.parts.account.words === null ? null : ask("flags"),
     ),
@@ -279,8 +281,8 @@ function versionSays(kept: Answer<"keptVersions">["items"][number]): View {
 /** Removing for good words of this draft that no other act on this page takes away. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 const removingHere = (view: CaseView, place: Taken<"expungeFromDraft">["places"][number]): View | null =>
-  expunging(view, { project: projectOf(view.address), draft: draftOf(view.address) ?? "" }, place, () =>
-    view.remember({ removing: null, ground: null }),
+  expunging(view, { project: projectOf(view.address), draft: draftOf(view.address) ?? "" }, place, (stillInInbox) =>
+    view.remember({ removing: null, ground: null, stillInInbox }),
   );
 
 /** The earlier versions of this draft's parts. They are kept only while a litigation hold covers it, and it says so. */

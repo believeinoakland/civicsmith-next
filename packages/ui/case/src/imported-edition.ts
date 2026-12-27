@@ -53,6 +53,7 @@ import {
   contributes,
   courtOver,
   documentAmong,
+  formOf,
   importedAt,
   line,
   missing,
@@ -109,6 +110,7 @@ export function publisherSaid(view: ImportedView, of: Case, one: Edition): View 
         : layout(
             "acts",
             act(OPS.importFromAddress, {
+              ...told(view, OPS.importFromAddress),
               key: `newer-${edition}`,
               label: "screen.imported-case.newer-bring",
               args: () => ({ address: from, edition, into: "beside" as const, again: false }),
@@ -304,7 +306,7 @@ function itemSaid(view: ImportedView, item: Answer<"importedCheck">["items"][num
 export function checking(view: ImportedView, one: Edition): View {
   const { memory, remember } = view;
   const { check } = one;
-  const name = `keys-${memory.done}`;
+  const name = formOf(view, "keys");
   const turned = memory.turned.list ?? [];
   return section(
     "screen.imported-case.check",
@@ -395,7 +397,8 @@ export function checking(view: ImportedView, one: Edition): View {
                 "acts",
                 act(OPS.checkAgain, {
                   args: ({ typed }) => ({ at: atOf(one), publisher: orNull(typed(name)) }),
-                  then: () => remember(closed(view)),
+                  ...told(view, OPS.checkAgain),
+                  then: () => remember(closed(view, "keys")),
                 }),
               ),
             ),
@@ -569,7 +572,7 @@ export function materials(view: ImportedView, one: Edition): View {
           : null,
         may && isOpen
           ? form(
-              findingDocument(view, `complete-${memory.done}`, {
+              findingDocument(view, formOf(view, "complete"), {
                 label: "screen.imported-case.complete-which",
                 help: "screen.imported-case.complete-help",
               }),
@@ -580,7 +583,8 @@ export function materials(view: ImportedView, one: Edition): View {
                     memory.document === null
                       ? missing("screen.docket.document-needed")
                       : { at, document: memory.document.id },
-                  then: () => remember(closed(view)),
+                  ...told(view, OPS.completeWith),
+                  then: () => remember(closed(view, "complete")),
                 }),
               ),
             )

@@ -72,7 +72,11 @@ function ofCase(view: DocketView): View {
     laterSaid(page.value.given.laterMissing),
     layout("links", way(publicCase(caseIdOf(view)), "screen.docket.open-case")),
     justSigned(view),
-    owns(view) === null ? unreadSaid(page.value.each[0] ?? { is: "waiting" }) : null,
+    // A project the reader may not see is told of by nobody, and refused by its read as one that isn't there.
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    owns(view) === null && page.value.each[0]?.is !== "refused"
+      ? unreadSaid(page.value.each[0] ?? { is: "waiting" })
+      : null,
     listed(view),
     owedHere(view),
     signedHere(view),

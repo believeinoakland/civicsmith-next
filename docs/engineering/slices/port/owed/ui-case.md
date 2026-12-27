@@ -36,7 +36,7 @@ Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Do
 ## What an op offers that the canon gives to no screen
 
 - `slice/case-drafts`: a proposal taken up as the member's own words (`own_words`). A member writes the part itself, beside it.
-- `slice/case-evidence`: removing how a source knows, or another member's reasons, for good (`expungeFromEvidence`); no read shows either. `slice/case-checks`: the same of why a document was relied on (`expungeFromChecks`). The second is offered in the ceremony, where that reason is shown; the first nowhere, until a read shows those words.
+- `slice/case-evidence`: removing another member's reasons for how they are named, for good (`expungeFromEvidence` at `credit`); no read shows them, and their own member removes them (`expungeMyCredit`).
 - `slice/renditions`: how a document would travel (`howItTravels`); the copy's own list says it.
 - `slice/docket-inbox`: a member's own suggestion of a response (`suggestResponse`). A member files it.
 - `slice/import-lens`: applying a statement of one's own to a reason of a finding, taking it off and removing its words (`applyOwnStatement`, `takeOffStatement`, `expungeAppliedWords`). No read lists the reasons one would choose among. `endRerun` is Project's.
@@ -50,7 +50,10 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *An owner's Case checks the whole case as the page opens and after each act there,* and not every 45 seconds as the draft is read. *Tradeoff:* what another member changed meanwhile shows in the draft at once, and in what it still needs only at the next act or opening.
 - *A document chosen for a sentence is pinned to the copy held as it is chosen.* *Tradeoff:* none known.
 - *What a member is asked of how they are named has an address of its own,* `/app/case/<ask>`, told from a project's and a draft's by its form. *Tradeoff:* none known.
-- *Choosing how one is named opens the full dialog as an act for good does* (`9xr2xx`), though its op can be done again until the edition is published, which the dialog says. *Tradeoff:* on a phone it says to finish on a larger screen.
+- *Choosing how one is named opens the full dialog* (`9xr2xx`) by `warns` of `ui/shell`'s `act`, which keeps the act's own weight, since it can be done again until the edition is published: so it is done on a phone too. *Tradeoff:* none known.
+- *A sentence that somebody changed or took out while a member was changing it is saved as one more,* and says so, since nothing tells the changed one from another. *Tradeoff:* the member may have to take one of the two out.
+- *Which contradiction of the record a draft's copy states* is told, for a member the case isn't checked for, by the very words of both its sides among what the project draws on. *Tradeoff:* of one whose other side isn't shown, or among more than 200, only an owner writes the team's words.
+- *What the member is about to judge of the project's thinking, or accept of another team's case, is read once more at the press,* since the stamp and the words come by reads of their own. *Tradeoff:* the press takes as long as those reads.
 - *Something the search missed is marked by a passage of the text,* or, on a page of a PDF or in a picture, by the whole page or an area's four edges, as Document has it for a photo. *Tradeoff:* the edges are numbers to be measured, since nothing in the kit draws on a page.
 - *Which comments the case carries is offered to owners alone,* though its op takes any member who writes the draft: a reader is told that an owner may choose to publish what they send. *Tradeoff:* none known.
 - *A review copy's file is one page of the web,* with its stamp in the head of a table, which a browser prints again on every page, and the very text of the stamp at its end. *Tradeoff:* its words are English whatever language the member reads in, as those of the key's file are (`ui/settings`).
@@ -66,16 +69,17 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *Documents are named for the first 40 things filed on a page.* *Tradeoff:* the rest stand as "a document", which leads to it.
 - *A redacted copy is named by its id* when a filing is stated anew. *Tradeoff:* it has to be copied from the copy's page.
 - *The numbers a finding had are given as lines,* a number and a fingerprint on each. *Tradeoff:* none known.
-- *The entry is shown as its signed text,* which is data and not a page. *Tradeoff:* it reads less easily than the public page will; what was typed stands in it word for word.
+- *The entry is shown as its published text,* which is data and not a page, and the statement that the key signs beneath it. *Tradeoff:* it reads less easily than the public page will; what was typed stands in it word for word.
 - *An edition named by its own id alone is looked for among the cases held,* since no read takes one so. *Tradeoff:* one press more, and a list read for each case.
 - *A case is brought in "beside" what is held unless that failed,* as `importFromAddress` has it for one that fits; going apart, into one that is named, or in spite of a removal is offered on the row that says why it failed. *Tradeoff:* a member who knows beforehand presses twice.
 - *One statement answers every gap of one kind and one cause,* since a case may lack many files for one reason. *Tradeoff:* where two of them want different words, both stand in one text.
-- *An edition's gaps are read up to 1,200,* and the page says where there are more. *Tradeoff:* a finding of such an edition whose gaps aren't all listed can't be accepted here.
+- *An edition's gaps are read 1,200 at a time,* and the member reads on at a press where there are more. *Tradeoff:* none known.
 - *The files of a case are sent one at a time, each by one press,* and one sent in part goes on where it stopped once the same file is chosen again. *Tradeoff:* a case of many files takes many presses; its archives are few.
 - *Adding an edition's documents to the team's is offered where they are held back, or still wait an hour after the check,* since they join by themselves before that. *Tradeoff:* a stopped filing waits that hour.
 
 ## Must act
 
+- `ui/shell` act -> none: `warns` is new, and nothing that stands is changed.
 - `edge/words` codeWord -> none: `case-checker` has three vocabularies more, of what differs and of signatures.
 - `edge/words` codeWord -> none: one sentence of `case-document` is another now.
 - `edge/words` acts, codeWord -> none: what `grant_review` says of when a link ends, and `draft_moved` of `review-copies`, are corrected.

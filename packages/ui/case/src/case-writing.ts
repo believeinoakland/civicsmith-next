@@ -15,10 +15,10 @@ import {
   tag,
   type View,
 } from "@civicsmith/ui-shell";
-import type { CaseView, Draft, Writing } from "./case-seen.ts";
+import type { CaseView, Draft, Memory, Writing } from "./case-seen.ts";
 import { draftOf, projectOf } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { byAndWhen, line, small, space, told } from "./parts.ts";
+import { byAndWhen, formDone, line, small, space, told } from "./parts.ts";
 
 type Write = Taken<"writeDraft">["parts"][number];
 /** The sentences of a part as they are given back, each hidden cite named by where it stood. */
@@ -29,7 +29,8 @@ export const sentencesBack = (words: NonNullable<Draft["parts"]["account"]["word
     cites: cites.map((cite, place) => ("unseen" in cite ? { keep: { in: at, cite: place } } : cite)),
   }));
 
-/** What saves one part: its words whole, over the stamp the member read. */
+/** What saves one part: its words whole, over the stamp the member read. `form` is the form it is of, which begins
+ *  empty again once it is saved; without one nothing was typed, and what is being written elsewhere stays open. */
 export function saving(
   view: CaseView,
   given: {
@@ -37,11 +38,12 @@ export function saving(
     readonly over: string;
     readonly words: (given: Given) => unknown | Missing;
     readonly key: string;
+    readonly form?: string;
     readonly label?: Phrase;
     readonly tone?: "primary" | "quiet";
   },
 ): View {
-  const { part, over, words, key, label, tone } = given;
+  const { part, over, words, key, form, label, tone } = given;
   return act(OPS.writeDraft, {
     key,
     ...(label !== undefined && { label }),
@@ -58,44 +60,119 @@ export function saving(
           };
     },
     ...told(view, OPS.writeDraft),
-    then: () => view.remember({ writing: null, done: view.memory.done + 1 }),
+    ...(form !== undefined && { then: () => view.remember(left(view, form)) }),
   });
 }
 
-/** Whether the member is writing one sentence or entry of a part, or a new one (`null`). */
-export const isWriting = ({ memory: { writing } }: CaseView, part: DraftPart, at: number | null): boolean =>
-  writing !== null && writing.part === part && writing.at === at;
+// ---- changing one entry of a part ----
+
+/** What is remembered as a form is saved: it is empty, and closed where it was one that is opened. */
+const left = (view: CaseView, form: string): Partial<Memory> => {
+  const { writing } = view.memory;
+  return { ...formDone(view, form), ...(writing?.form === form && { writing: null }) };
+};
+
+/** An entry of a part as it is being changed: what stood there as the member opened it; its form; where it stands now,
+ *  `null` where it isn't there any more, or nowhere as they read it; and over which stamp it is saved. */
+export type Changed<Entry> = {
+  readonly was: Entry;
+  readonly form: string;
+  readonly at: number | null;
+  readonly over: string;
+};
+/** What the member is changing among the entries of a part, `null` where it is nothing of these. An entry is found again
+ *  by its key; a sentence, which has none, by being the very one they opened, wherever it was moved to since. */
+export function changedIn<Entry>(
+  { memory: { writing } }: CaseView,
+  part: DraftPart,
+  { stamp }: { readonly stamp: string },
+  all: readonly Entry[],
+  keyOf?: (one: Entry) => string,
+): Changed<Entry> | null {
+  if (writing === null || writing.part !== part || (writing.key === null) !== (keyOf === undefined)) return null;
+  const { key, over, was } = writing;
+  const at = writing.at ?? 0;
+  const same = JSON.stringify(was);
+  const now =
+    keyOf !== undefined
+      ? all.findIndex((one) => keyOf(one) === key)
+      : over === stamp
+        ? at
+        : (all
+            .flatMap((one, place) => (JSON.stringify(one) === same ? [place] : []))
+            .toSorted((a, b) => Math.abs(a - at) - Math.abs(b - at))[0] ?? -1);
+  const isThere = now >= 0 && now < all.length;
+  // What isn't there any more is written as one more, at the end, over what stands now.
+  return { was: was as Entry, form: writing.form, at: isThere ? now : null, over: isThere ? over : stamp };
+}
+
+/** Whether the member is writing a new entry of a part, which has a form of its own. */
+export const isAdding = ({ memory: { writing } }: CaseView, part: DraftPart): boolean =>
+  writing !== null && writing.part === part && writing.key === null && writing.at === null;
+
+/** An entry as it is opened for changing over a stamp. The form is of that stamp, so one opened again over what somebody
+ *  else wrote since is another form, and begins with their words. A new entry stands over nobody's. */
+export const begunOver = (what: Pick<Writing, "part" | "key" | "at" | "was">, stamp: string): Writing => ({
+  ...what,
+  form: what.key === null && what.at === null ? `${what.part}-new` : `${what.part}-${what.key ?? what.at}-${stamp}`,
+  over: stamp,
+});
 
 /** The button that opens what is written for changing it; and, once it is open, the one that leaves it as it was. */
-export function opening(view: CaseView, writing: Writing, label: Phrase, means: Phrase): View {
-  const isOpen = isWriting(view, writing.part, writing.at);
+export function opening(
+  view: CaseView,
+  what: Pick<Writing, "part"> & Partial<Pick<Writing, "key" | "at" | "was">> & { readonly stamp: string },
+  label: Phrase,
+  means: Phrase,
+): View {
+  const { part, key = null, at = null, was = null, stamp } = what;
+  const { writing } = view.memory;
+  const isOpen =
+    writing !== null &&
+    writing.part === part &&
+    writing.key === key &&
+    (key !== null ||
+      (writing.over === stamp ? writing.at === at : JSON.stringify(writing.was) === JSON.stringify(was)));
   return press({
-    key: `write-${writing.part}-${writing.at}`,
+    key: `write-${part}-${key ?? at}`,
     label: isOpen ? "screen.case.leave-it" : label,
     means: isOpen ? "screen.case.leave-it-means" : means,
     tone: "quiet",
-    does: () => view.remember({ writing: isOpen ? null : writing }),
+    does: () => view.remember({ writing: isOpen ? null : begunOver({ part, key, at, was }, stamp) }),
   });
 }
 
-/** Said where somebody else changed a part since the member began to write in it: what stands now is above, and what
- *  they typed stays in the fields. */
-export const overtaken = (view: CaseView, { parts }: Draft): View | null => {
+/** That a part was changed since the member began to write in it, with going on from there. */
+export const movedSince = (goOn: () => void, says: Phrase = "screen.case.moved"): View =>
+  layout(
+    "stack",
+    layout("note", said(says)),
+    layout("acts", press({ label: "screen.case.go-on", means: "screen.case.go-on-means", does: goOn })),
+  );
+
+/** Said where a part was changed since the member began to write in it: what stands now is above, and what they typed
+ *  stays in the fields. `at` is where the entry they change stands now, and `null` where it is there no more: then what
+ *  they typed is one more, and takes nobody's place. */
+export const overtaken = (view: CaseView, { stamp }: { readonly stamp: string }, at?: number | null): View | null => {
   const { writing } = view.memory;
-  return writing === null || parts[writing.part].stamp === writing.over
+  if (writing === null) return null;
+  if (at === null)
+    return layout(
+      "stack",
+      layout("note", said("screen.case.moved-gone")),
+      layout(
+        "acts",
+        press({
+          label: "screen.case.leave-it",
+          means: "screen.case.leave-it-means",
+          tone: "quiet",
+          does: () => view.remember({ writing: null }),
+        }),
+      ),
+    );
+  return writing.over === stamp
     ? null
-    : layout(
-        "stack",
-        layout("note", said("screen.case.moved")),
-        layout(
-          "acts",
-          press({
-            label: "screen.case.go-on",
-            means: "screen.case.go-on-means",
-            does: () => view.remember({ writing: { ...writing, over: parts[writing.part].stamp } }),
-          }),
-        ),
-      );
+    : movedSince(() => view.remember({ writing: { ...writing, over: stamp, at: at ?? writing.at } }));
 };
 
 type Shown = Pick<PartShown<DraftPart>, "by" | "at" | "began" | "removed">;

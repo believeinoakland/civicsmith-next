@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseWant } from "@civicsmith/slice-case-checks";
 import type { StatementKind } from "@civicsmith/slice-case-document";
+import type { EditionRefusal } from "@civicsmith/slice-publication";
 import {
   called,
   identifier,
@@ -27,12 +28,14 @@ import {
   type Evidence,
   evidenceOf,
   findingHere,
+  isChecked,
+  isObservation,
   isOpenTo,
   projectOf,
   questionByKey,
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, biasOf, courtOver, documentAmong, isOwner, line, small, unreadSaid, valueIn, way } from "./parts.ts";
+import { asked, biasOf, courtOver, documentAmong, line, small, unreadSaid, valueIn, way } from "./parts.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
@@ -58,11 +61,14 @@ const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
   what_changed: codeWord("case-document", "what_changed"),
 };
 
+/** A place in a case as a fault names it, with what else it says. */
+type Place = Pick<Fault, "finding" | "leg" | "axis" | "material" | "calculation" | "part" | "sentence" | "hour"> &
+  Partial<{ readonly name: string | null; readonly why: EditionRefusal | null }>;
 /** Where in the case a fault lies, as far as it says. `named` is what a finding of the evidence is called. */
-export function placeSaid(fault: Fault, facts: Evidence | null, named: (finding: string) => View): View {
+export function placeSaid(fault: Place, facts: Evidence | null, named: (finding: string) => View): View {
   const title =
     fault.material === null ? null : (facts?.materials?.find(({ sha256 }) => sha256 === fault.material)?.title ?? null);
-  const name = "name" in fault ? fault.name : null;
+  const { name = null, why = null } = fault;
   return line(
     fault.finding === null ? null : named(fault.finding),
     fault.leg === null ? null : said({ key: "screen.published.leg-of", values: { n: fault.leg + 1 } }),
@@ -73,7 +79,7 @@ export function placeSaid(fault: Fault, facts: Evidence | null, named: (finding:
     fault.sentence === null ? null : said({ key: "screen.case.sentence-at", values: { n: fault.sentence + 1 } }),
     name === null ? null : written(name),
     fault.hour === null ? null : said(codeWord("case-judging", fault.hour)),
-    "why" in fault && fault.why !== null ? said(codeWord("publication.edition-refusal", fault.why)) : null,
+    why === null ? null : said(codeWord("publication.edition-refusal", why)),
   );
 }
 
@@ -106,7 +112,7 @@ export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number
   const document =
     "document" in want
       ? want.document
-      : want.want === "how_they_know" && !want.material.startsWith("OBS-")
+      : want.want === "how_they_know" && !isObservation(want.material)
         ? want.material
         : null;
   const finding = "finding" in want ? want.finding : null;
@@ -139,7 +145,7 @@ export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export function needs(view: CaseView, draft: Draft): View {
   const { check, copy } = view.readings;
-  const isTheirs = isOwner(view);
+  const isTheirs = isChecked(view, draft);
   const read = isTheirs ? asked(check) : asked(copy);
   const checked = isTheirs ? valueIn(check)?.given : undefined;
   const drawn = isTheirs ? undefined : valueIn(copy)?.copy.missing;
@@ -154,7 +160,7 @@ export function needs(view: CaseView, draft: Draft): View {
       "stack",
       unreadSaid(read),
       rows.length > 0 && isOpenTo(view, draft) && isTheirs
-        ? courtOver(view, OPS.sayHowTheyKnow, OPS.acknowledgeForCase, OPS.checkHomeDetails, OPS.saySoldText)
+        ? courtOver(view, OPS.acknowledgeForCase, OPS.saySoldText)
         : null,
       rows.length === 0 ? null : layout("sheet", ...rows),
       read.is !== "read"

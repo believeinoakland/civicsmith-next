@@ -30,7 +30,6 @@ import {
 import { removingReason } from "./docket-listed.ts";
 import {
   caseIdOf,
-  closed,
   type DocketView,
   documentsBeside,
   editionSaid,
@@ -40,11 +39,13 @@ import {
   factsOf,
   filingAt,
   findingNamed,
+  finished,
   newestIn,
   owns,
+  pickedIn,
   projectOf,
 } from "./docket-seen.ts";
-import { preparing, publicReason, REASON_MOST, reasonGiven } from "./docket-sign.ts";
+import { disclosureIn, preparing, publicReason, REASON_MOST, reasonGiven, shortOf } from "./docket-sign.ts";
 import { documentField, type Preset, printedField, printedIn } from "./docket-stating.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
@@ -52,6 +53,7 @@ import {
   byAndWhen,
   courtOver,
   documentAmong,
+  formOf,
   isUnread,
   joined,
   line,
@@ -102,7 +104,7 @@ function disclosing(
   warns: View | null = null,
 ): View | null {
   const of = caseIdOf(view);
-  const preset: Preset = { at: `${at}-d`, case: of, kind: "disclosure", picks: true };
+  const preset: Preset = { at: disclosureIn(at), case: of, kind: "disclosure", picks: true };
   return preparing(view, at, {
     label: "screen.docket.disclose",
     means: "screen.docket.disclose-means",
@@ -118,7 +120,7 @@ function disclosing(
           most: REASON_MOST,
         }),
         documentField(view, preset, "disclosure"),
-        view.memory.document === null
+        pickedIn(view, preset.at) === null
           ? null
           : together(
               field({
@@ -134,7 +136,7 @@ function disclosing(
     asked: ({ typed }, name) => {
       const says = typed(`${name}-says`).trim();
       if (says === "") return missing("screen.docket.says-needed");
-      const { document } = view.memory;
+      const document = pickedIn(view, preset.at);
       return {
         ...{ place: "disclosure", case: of, edition, says, drafted: null, answers },
         document:
@@ -347,7 +349,7 @@ const factsHere = (view: DocketView) => {
 };
 
 function saying(view: DocketView): View {
-  const of = `numbers-${view.memory.done}`;
+  const of = formOf(view, "numbers");
   const digest = (what: "edition" | "entry"): View =>
     layout(
       "columns",
@@ -380,7 +382,7 @@ function saying(view: DocketView): View {
             : { case: caseIdOf(view), project: projectOf(view), edition, entry, why: reason };
         },
         ...told(view, OPS.settleCaseNumbers),
-        then: () => view.remember(closed(view.memory)),
+        then: () => view.remember(finished(view, "numbers")),
       }),
     ),
   );
@@ -388,7 +390,7 @@ function saying(view: DocketView): View {
 
 /** The versions of a finding, whose numbers run through every case. */
 function sayingFinding(view: DocketView): View {
-  const of = `finding-${view.memory.done}`;
+  const of = formOf(view, "finding");
   const chain = factsHere(view)?.chain ?? [];
   return form(
     courtOver(view, OPS.settleFindingNumbers),
@@ -422,7 +424,7 @@ function sayingFinding(view: DocketView): View {
               };
         },
         ...told(view, OPS.settleFindingNumbers),
-        then: () => view.remember(closed(view.memory)),
+        then: () => view.remember(finished(view, "finding")),
       }),
     ),
   );
@@ -522,7 +524,11 @@ export function deleting(view: DocketView): View | null {
                         takes: {
                           one: materials.map(({ sha256, title }) => ({
                             value: sha256 as string,
-                            words: title === null ? said("screen.document.a-document") : called(title),
+                            // Two may have one title or none, and nothing takes a deletion back.
+                            words: line(
+                              title === null ? said("screen.document.a-document") : called(title),
+                              called(shortOf(sha256)),
+                            ),
                           })),
                         },
                         choices: "menu",

@@ -128,7 +128,11 @@ const kindOf = ({ is }: Gap): string =>
 export type Told = { readonly name: string; readonly gaps: readonly Gap[] };
 export function toldTogether(gaps: readonly Gap[], prefix: string): readonly Told[] {
   const kinds = [...new Set(gaps.map(kindOf))];
-  return kinds.map((kind, at) => ({ name: `${prefix}-${at}`, gaps: gaps.filter((gap) => kindOf(gap) === kind) }));
+  // Each is named by what it is, so that what is typed stays with it as others come and go.
+  return kinds.map((kind) => ({
+    name: `${prefix}-${kind.replace(/\W+/g, "-")}`,
+    gaps: gaps.filter((gap) => kindOf(gap) === kind),
+  }));
 }
 
 /** The fields, one for each kind of gap, beneath what it is. */

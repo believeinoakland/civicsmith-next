@@ -1,7 +1,7 @@
 // What Review copy says and offers of one draft, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { reviewCopy } from "../src/review.ts";
 import { fileOf } from "../src/review-file.ts";
@@ -117,4 +117,40 @@ test("the file repeats its stamp on every page, holds the text the stamp is over
   for (const one of ["d".repeat(64), "2026-10-04", "lakeshore"]) assert.ok(head.includes(one), one);
   assert.ok(text.includes("{&quot;title&quot;:&quot;&lt;b&gt;&quot;}") && !text.includes("<b>"));
   assert.match(name, /^review-copy-dddddddd\.html$/);
+});
+
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+test("the file says how each sentence is stated, what began as a machine's draft, and what isn't in it", () => {
+  const { copy: held } = (
+    read({
+      words: { ...words, account: [{ ...sentence("They hid it.", [], "opinion"), framed: true }] },
+      ...{ statement: null, removed: ["left_out"], began: [{ part: "account" }], absent: ["relied_on"] },
+    }) as unknown as { value: { copy: object } }
+  ).value;
+  const { text } = fileOf({
+    file: { format: "", copy: held, leftOut: "readers_and_what_was_said" },
+    text: "{}",
+    stamp: {
+      ...{ sha256: "d".repeat(64), date: AT, author: { level: "team" }, bar: null, matterStake: null },
+      identity: { team: { slug: "lakeshore", displayName: "The Lake Watch" }, stake: null },
+    },
+  } as unknown as Parameters<typeof fileOf>[0]);
+  const said = (key: WordKey, values?: object) => say((values === undefined ? key : { key, values }) as WordKey, null);
+  for (const one of [
+    ...["The Lake Watch · lakeshore", said("screen.case.framed"), said(codeWord("case-drafts", "opinion"))],
+    ...[said("screen.case.began-machine"), said("screen.shell.expunged"), said("screen.case.not-written")],
+    said("screen.review-copy.absent", { count: 1 }),
+  ])
+    assert.ok(text.includes(one), one);
+  assert.ok(!text.includes(said("screen.case.left-out-none")));
+});
+
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+test("a member is told what a court can reach before each kind of act that records it", () => {
+  const told = [
+    ...["grant_review", "comment_on_case_draft", "acknowledge_statement"].map((occasion) => ({ occasion, at: AT })),
+  ];
+  const { says, acts } = at({ court: yes({ tell: true, told }) });
+  assert.ok(acts.includes("draw_review_copy") && says("screen.setup.court-says"));
 });

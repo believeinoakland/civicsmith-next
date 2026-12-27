@@ -28,9 +28,11 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
+import { onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
 import { choosingKey, ending, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
+import { checkingAgain } from "./ceremony-prepare.ts";
 import {
   type CeremonyView,
   checkedIn,
@@ -49,6 +51,8 @@ import {
   contributes,
   courtOver,
   docketOf,
+  formDone,
+  formOf,
   isIn,
   isOwner,
   joined,
@@ -207,7 +211,7 @@ const refusedNow = (view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { 
     layout(
       "sheet",
       ...toSign.wants.map((one, at) => wantRow(view, draft, one, at, null)),
-      ...toSign.faults.map((one, at) => faultRow(view, one, at, null)),
+      ...toSign.faults.map((one, at) => faultRow(view, one, at, onDocket(draft, one))),
     ),
   );
 
@@ -221,7 +225,7 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
   const accepted = ready.keys.map(String);
   const ways = waysToSign(view, accepted);
   const taken = wayTaken(view, ways);
-  const name = `sign-${view.memory.done}`;
+  const name = formOf(view, "sign");
   const texts = textsOf(ready);
   const { edition } = ready.as;
   if (ways.length === 0) return note("screen.publish.sign-no-key");
@@ -231,8 +235,7 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
     form(
       layout(
         "note",
-        me === null ? null : sentences(said("screen.publish.sign-as"), member(me.member)),
-        called(" "),
+        me === null ? null : together(sentences(said("screen.publish.sign-as"), member(me.member)), called(". ")),
         said("screen.publish.sign-public"),
       ),
       paragraph(strong(said({ key: "screen.publish.sign-all", values: { count: texts.length } }))),
@@ -271,7 +274,7 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
               ? ({ ...args, signatures: signaturesOf(ready, signed.value.signatures) } as Taken<"signCase">)
               : { missing: SIGNING_WORDS[signed.code] };
           },
-          then: () => view.remember({ done: view.memory.done + 1, with: null }),
+          then: () => view.remember({ ...formDone(view, "sign"), with: null }),
         }),
       ),
       small(said("screen.publish.sign-files")),
@@ -279,7 +282,6 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
   );
 }
 
-const UNSURE: EditionRefusal = "numbers_unsure";
 /** Signing, once the case is prepared and held by the reader; and what keeps them from it before. */
 export function sign(view: CeremonyView, draft: Draft): View | null {
   if (!isOwner(view) || !isOpenTo(view, draft)) return null;
@@ -301,16 +303,14 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
             : toSign === undefined || toSign.is === "waiting" || toSign.is === "unreached"
               ? unreadSaid(toSign ?? { is: "waiting" })
               : toSign.is === "refused"
-                ? together(
-                    unreadSaid(toSign),
-                    // How a case's numbers stand in a copy put back is settled on its docket.
-                    toSign.refusal.code === UNSURE && draft.stands.as !== "new_case"
-                      ? layout("links", way(docketOf(draft.stands.case), "screen.case.to-docket"))
-                      : note("screen.publish.sign-again"),
-                  )
+                ? together(unreadSaid(toSign), note("screen.publish.sign-again"))
                 : toSign.value.ready
                   ? signing(view, prepared.preparation, toSign.value)
                   : refusedNow(view, draft, toSign.value),
+        // Apart from the signing itself, beside which no other act stands.
+        isHeld
+          ? layout("stack", small(said("screen.publish.check-again-say")), layout("acts", checkingAgain(view, "sign")))
+          : null,
       ),
       { means: "screen.publish.sign-means" },
     ),

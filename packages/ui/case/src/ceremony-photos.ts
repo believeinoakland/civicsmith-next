@@ -25,14 +25,14 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { wantedRead } from "./case-seen.ts";
-import { type CeremonyView, checkedIn } from "./ceremony-seen.ts";
+import { type CeremonyView, checkedIn, materialNamed, photosIn } from "./ceremony-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
   contributes,
   courtOver,
-  documentAmong,
+  formDone,
+  formOf,
   line,
   missing,
   note,
@@ -104,7 +104,7 @@ const markRow = (view: CeremonyView, { mark, mine, areas, withdrawn }: Answer<"p
   });
 
 function opened(view: CeremonyView, document: string): View {
-  const of = `area-${document}-${view.memory.done}`;
+  const of = formOf(view, `area-${document}`);
   return layout(
     "stack",
     picture(fileAddress("picture", { document, place: WHOLE }), "screen.document.photo-picture"),
@@ -151,7 +151,7 @@ function opened(view: CeremonyView, document: string): View {
                 return "missing" in areas ? areas : ({ document, areas } as Taken<"markPhoto">);
               },
               ...told(view, OPS.markPhoto),
-              then: () => view.remember({ done: view.memory.done + 1 }),
+              then: () => view.remember(formDone(view, `area-${document}`)),
             }),
           ),
         ),
@@ -170,13 +170,9 @@ const wantsOf = (wants: readonly CaseWant[], document: string) =>
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function photos(view: CeremonyView): View {
   const checked = checkedIn(view);
-  const held = wantedRead(view);
   const wanted = (checked?.wants ?? []).flatMap((one) => (one.want === "photo_check" ? [String(one.document)] : []));
-  const pictures = held.flatMap((one) =>
-    one.is === "read" && one.value.mediaType?.startsWith("image/") ? [String(one.value.document)] : [],
-  );
+  const { photos: pictures, isWhole } = photosIn(view);
   const all = [...new Set([...wanted, ...pictures])];
-  const isWhole = checked !== null && held.every(({ is }) => is === "read");
   const { photo } = view.memory;
   return section(
     "screen.publish.photos",
@@ -195,7 +191,7 @@ export function photos(view: CeremonyView): View {
               return row({
                 key: `photo-${document}`,
                 mark: withIcon("camera"),
-                words: strong(documentAmong(held, document)),
+                words: strong(materialNamed(view, document)),
                 beneath: line(
                   wants.length > 0
                     ? line(...wants.map(({ want }) => said(codeWord("case-checks.want", want))))

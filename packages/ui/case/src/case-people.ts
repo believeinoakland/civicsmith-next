@@ -4,8 +4,8 @@ import { codeWord } from "@civicsmith/edge-words";
 import { called, field, form, layout, row, said, section, strong, type View, withIcon } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
-import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
-import { line, missing, orNull } from "./parts.ts";
+import { type Changed, changedIn, isAdding, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
+import { formOf, line, missing, orNull } from "./parts.ts";
 
 type Person = NonNullable<Draft["parts"]["people"]["words"]>[number];
 /** Why a case may name somebody, in the order they are offered. */
@@ -27,15 +27,20 @@ const back = (all: readonly Person[]) =>
     cites: cites.map((cite, place) => ("unseen" in cite ? { keep: { in: at, cite: place } } : cite)),
   }));
 
-/** Naming somebody with the reason, or changing that. */
-function naming(view: CaseView, draft: Draft, all: readonly Person[], at: number | null): View {
-  const one = at === null ? undefined : all[at];
-  const of = `person-${at}-${view.memory.done}`;
-  const { stamp } = draft.parts.people;
-  const over = view.memory.writing?.over ?? stamp;
-  const cites = citesField(view, draft, of, one?.cites ?? [], at);
+/** Naming somebody with the reason, or changing that: `writes` is who, as the member opened it. */
+function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Changed<Person> | null): View {
+  const part = draft.parts.people;
+  const {
+    was: one,
+    form: titled,
+    at,
+    over,
+  } = writes ?? { was: undefined, form: "people-new", at: null, over: part.stamp };
+  const of = formOf(view, titled);
+  const now = at === null ? undefined : all[at];
+  const cites = citesField(view, draft, of, one?.cites ?? [], now !== undefined);
   return form(
-    overtaken(view, draft),
+    writes === null ? null : overtaken(view, part, at),
     field({
       name: `${of}-name`,
       label: "screen.case.person-name",
@@ -55,14 +60,21 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], at: number
     layout(
       "acts",
       saving(view, {
-        ...{ part: "people", over, key: of, label: one === undefined ? "screen.case.person-add" : "screen.case.save" },
+        ...{
+          part: "people",
+          over,
+          key: of,
+          form: titled,
+          label: one === undefined ? "screen.case.person-add" : "screen.case.save",
+        },
         words: (given) => {
           const name = orNull(given.typed(`${of}-name`));
           const basis = given.chosen(`${of}-basis`) ?? one?.basis ?? null;
           if (name === null) return missing("screen.case.person-name-needed");
           if (basis === null) return missing("screen.case.person-basis-needed");
-          const made = { key: one?.key ?? null, name, basis, cites: cites.chosen(given) };
-          return one === undefined
+          const stands = at === null || now === undefined ? null : { at, cites: now.cites };
+          const made = { key: now?.key ?? null, name, basis, cites: cites.chosen(given, stands) };
+          return now === undefined
             ? [...back(all), made]
             : back(all).map((each, place) => (place === at ? made : each));
         },
@@ -75,7 +87,7 @@ export function people(view: CaseView, draft: Draft): View {
   const part = draft.parts.people;
   const all = part.words ?? [];
   const may = mayWrite(view, draft);
-  const adding = { part: "people", over: part.stamp, at: null } as const;
+  const writes = may ? changedIn(view, "people", part, all, ({ key }) => key) : null;
   return section(
     codeWord("case-document", "people"),
     layout(
@@ -95,13 +107,13 @@ export function people(view: CaseView, draft: Draft): View {
                   said(codeWord("case-document", one.basis)),
                   citesLine(view, draft, one.cites, "screen.case.person-unshown"),
                 ),
-                says: may && isWriting(view, "people", at) ? naming(view, draft, all, at) : null,
+                says: writes?.at === at ? naming(view, draft, all, writes) : null,
                 end: may
                   ? layout(
                       "acts",
                       opening(
                         view,
-                        { part: "people", over: part.stamp, at },
+                        { part: "people", stamp: part.stamp, key: one.key, was: one },
                         "screen.case.change",
                         "screen.case.change-means",
                       ),
@@ -116,8 +128,19 @@ export function people(view: CaseView, draft: Draft): View {
             ),
           ),
       writtenBy(part),
-      may ? layout("acts", opening(view, adding, "screen.case.person-new", "screen.case.person-new-means")) : null,
-      may && isWriting(view, "people", null) ? naming(view, draft, all, null) : null,
+      may
+        ? layout(
+            "acts",
+            opening(
+              view,
+              { part: "people", stamp: part.stamp },
+              "screen.case.person-new",
+              "screen.case.person-new-means",
+            ),
+          )
+        : null,
+      writes?.at === null ? naming(view, draft, all, writes) : null,
+      may && isAdding(view, "people") ? naming(view, draft, all, null) : null,
     ),
     { means: "screen.case.people-means" },
   );

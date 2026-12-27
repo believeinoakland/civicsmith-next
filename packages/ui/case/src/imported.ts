@@ -47,9 +47,12 @@ import {
   type Reads,
   teamNamed,
 } from "./imported-seen.ts";
+import { OPS } from "./ops.ts";
 import {
   AT,
   asked,
+  contributes,
+  courtOver,
   importedAt,
   line,
   note,
@@ -128,6 +131,14 @@ function ofAll(view: ImportedView): View {
         : layout("sheet", ...items.map(caseRow)),
       turning("cases", turned, next, (to) => remember({ turned: { ...memory.turned, cases: to } })),
     ]),
+    // The one notice of what this page's acts have in common.
+    contributes(view)
+      ? courtOver(
+          view,
+          ...[OPS.importFromAddress, OPS.openBringing, OPS.putPiece],
+          ...[OPS.finishFiles, OPS.takeUpBringing, OPS.stopBringing],
+        )
+      : null,
     bringingIn(view),
     underWay(view),
   );
@@ -192,6 +203,14 @@ function ofOne(view: ImportedView): View {
   return together(
     head,
     leftBehind(view),
+    // The one notice of what this page's acts have in common; an act of another kind has its own beside it.
+    contributes(view)
+      ? courtOver(
+          view,
+          ...[OPS.importFromAddress, OPS.openBringing, OPS.checkAgain, OPS.completeWith],
+          ...[OPS.startRerun, OPS.watchDocket, OPS.stopWatching, OPS.readDocketNow],
+        )
+      : null,
     of === null ? unreadSaid(held) : null,
     // One that was removed says so by its case, which keeps by whom, when and why.
     read.is === "refused" ? refusal({ refusal: read.refusal, op: read.op }) : unreadSaid(read),

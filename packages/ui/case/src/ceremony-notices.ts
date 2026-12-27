@@ -17,14 +17,13 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { calculationNamed } from "./case-needs.ts";
-import { findingHere, wantedRead } from "./case-seen.ts";
-import { type CeremonyView, noticesIn } from "./ceremony-seen.ts";
+import { calculationNamed, placeSaid } from "./case-needs.ts";
+import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
+import { type CeremonyView, materialNamed, noticesIn } from "./ceremony-seen.ts";
 import {
   asked,
   byAndWhen,
   docketOf,
-  documentAmong,
   joined,
   line,
   member,
@@ -50,7 +49,13 @@ const OF_SOURCES = [
 const ELSEWHERE = ["conflict_stated"] as const;
 const isAmong = (all: readonly string[], one: CaseNotice): boolean => all.includes(one.notice);
 
-const documentHere = (view: CeremonyView, id: string): View => documentAmong(wantedRead(view), id);
+const documentHere = materialNamed;
+/** Where a name stands in the case, by the finding of the evidence, the part and the sentence. */
+const placeHere = (view: CeremonyView, one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" }>): View =>
+  placeSaid({ ...one, hour: null, name: null }, evidenceOf(view), (finding) => {
+    const question = questionByKey(view, finding);
+    return question === null ? said("screen.case.a-finding") : findingHere(view, question);
+  });
 const editionOf = (at: { readonly case: string; readonly edition: number }): View =>
   way(publicCase(at.case, at.edition), {
     key: "screen.published.edition",
@@ -118,6 +123,8 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
     case "judge_by_reading":
       return small(
         line(
+          "document" in one.what ? documentHere(view, one.what.document) : null,
+          "finding" in one.what ? findingHere(view, one.what.finding) : null,
           said(codeWord("case-checks", one.what.in)),
           "item" in one.what ? said({ key: "screen.publish.item-at", values: { n: one.what.item + 1 } }) : null,
         ),
@@ -125,7 +132,7 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
     case "names_in_a_row":
       return small(joined(one.names.map((name) => called(name))));
     case "name_in_small_letters":
-      return small(called(one.name));
+      return small(line(called(one.name), placeHere(view, one)));
     case "left_out":
       return small(said(codeWord("case-evidence", one.what)));
     case "released_from_hold":
@@ -195,7 +202,10 @@ function noticeRow(view: CeremonyView, one: CaseNotice, at: number): View {
     words: said(codeWord("case-checks.notice", one.notice)),
     beneath: line(
       "document" in one ? documentHere(view, one.document) : null,
-      "finding" in one && typeof one.finding === "string" ? findingHere(view, one.finding) : null,
+      // Where a name stands is told by the case's own keys (`placeHere`), and not by its questions.
+      one.notice !== "name_in_small_letters" && "finding" in one && typeof one.finding === "string"
+        ? findingHere(view, one.finding)
+        : null,
     ),
     says: detail(view, one),
   });

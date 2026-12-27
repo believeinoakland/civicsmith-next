@@ -33,17 +33,18 @@ import {
 import {
   aboutIn,
   caseIdOf,
-  closed,
   type DocketView,
   documentsBeside,
   editionSaid,
   entryAt,
   entrySaid,
   filingAt,
+  finished,
   fromIn,
   itemNamed,
   mayFile,
   owns,
+  pickedIn,
   type Sent,
   type Suggested,
   statedIn,
@@ -57,6 +58,7 @@ import {
   byAndWhen,
   courtOver,
   documentAmong,
+  formOf,
   isUnread,
   line,
   member,
@@ -194,7 +196,7 @@ export function pressures(view: DocketView): View | null {
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 export function filing(view: DocketView): View | null {
   if (!mayFile(view)) return null;
-  const { document } = view.memory;
+  const document = pickedIn(view, "new");
   const preset: Preset = { at: "new", case: caseIdOf(view), picks: true };
   return section(
     "screen.docket.file",
@@ -217,10 +219,10 @@ export function filing(view: DocketView): View | null {
             } as unknown as Taken<"fileToDocket">;
           },
           refused: ({ code }) => {
-            if (code === UNCLEAR && document !== null) view.remember({ unclear: document.id });
+            if (code === UNCLEAR && document !== null) view.remember({ unclear: { at: "new", document: document.id } });
           },
           ...told(view, OPS.fileToDocket),
-          then: () => view.remember({ ...closed(view.memory) }),
+          then: () => view.remember(finished(view, "new")),
         }),
       ),
       small(said("screen.docket.file-says")),
@@ -265,14 +267,15 @@ const fileStated = (of: string): View =>
     }),
   );
 
-const opening = (view: DocketView, at: string, label: Phrase, means: Phrase, chosen = {}): View => {
-  const isOpen = view.memory.stating?.at === at;
+/** Opening the form of something sent or suggested, and closing it. What is typed anywhere stays as it is. */
+const opening = (view: DocketView, at: string, label: Phrase, means: Phrase): View => {
+  const isOpen = view.memory.opened === at;
   return press({
     key: at,
     label: isOpen ? "screen.case.leave-it" : label,
     means: isOpen ? "screen.case.leave-it-means" : means,
     ...(isOpen && { tone: "quiet" as const }),
-    does: () => view.remember({ ...closed(view.memory), ...(isOpen ? {} : { stating: { at, chosen } }) }),
+    does: () => view.remember({ opened: isOpen ? null : at }),
   });
 };
 
@@ -286,7 +289,7 @@ function filingSent(view: DocketView, one: Sent, edition: number, claims: boolea
     ...(claims && !isOwner && { kind: "response" as const }),
     ...(one.words !== null && { starts: { name: one.words } }),
   };
-  const of = `${at}-${view.memory.done}`;
+  const of = formOf(view, at);
   return form(
     claims ? note(isOwner ? "screen.docket.sent-claims-owner" : "screen.docket.sent-claims") : null,
     note("screen.docket.sent-look"),
@@ -314,7 +317,7 @@ function filingSent(view: DocketView, one: Sent, edition: number, claims: boolea
               } as unknown as Taken<"fileSubmission">);
         },
         ...told(view, OPS.fileSubmission),
-        then: () => view.remember({ ...closed(view.memory) }),
+        then: () => view.remember(finished(view, at)),
       }),
     ),
   );
@@ -323,7 +326,8 @@ function filingSent(view: DocketView, one: Sent, edition: number, claims: boolea
 /** Saying that a claim of standing isn't so, or that it is no response. An owner's act, since a true one would be owed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 function settingAside(view: DocketView, one: Sent): View {
-  const of = `aside-${one.item}-${view.memory.done}`;
+  const name = `aside-${one.item}`;
+  const of = formOf(view, name);
   const why = one.fileStayed
     ? (["file_stayed", "not_from_them"] as const)
     : (["not_from_them", "no_response", "sent_before"] as const);
@@ -346,7 +350,7 @@ function settingAside(view: DocketView, one: Sent): View {
             : ({ item: one.item, because, reason } as unknown as Taken<"setClaimAside">);
         },
         ...told(view, OPS.setClaimAside),
-        then: () => view.remember({ ...closed(view.memory) }),
+        then: () => view.remember(finished(view, name)),
       }),
     ),
   );
@@ -356,7 +360,7 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
   const claims = about.as !== "other";
   const [at, aside] = [`sent-${one.item}`, `aside-${one.item}`];
   const may = mayFile(view);
-  const { stating } = view.memory;
+  const { opened } = view.memory;
   return row({
     key: one.item,
     mark: withIcon("capture"),
@@ -385,8 +389,8 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
             })
           : null,
       ),
-      stating?.at === at && !one.fileStayed ? filingSent(view, one, about.edition, claims) : null,
-      stating?.at === aside ? settingAside(view, one) : null,
+      opened === at && !one.fileStayed ? filingSent(view, one, about.edition, claims) : null,
+      opened === aside ? settingAside(view, one) : null,
     ),
   });
 }
@@ -468,9 +472,11 @@ function removingInbox(view: DocketView, place: Taken<"expungeFromDocketInbox">[
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 function takingUp(view: DocketView, one: Suggested): View {
   const its = suggestionOf(one);
-  const from = its.from as unknown as { readonly name: string };
+  const from = its.from as unknown as { readonly name: string; readonly who: string; readonly grant?: unknown };
+  const at = `take-${one.id}`;
   const preset: Preset = {
-    ...{ at: `take-${one.id}`, case: its.case, kind: its.kind, edition: its.edition, picks: false, rests: true },
+    chosen: { who: from.who, ...(from.grant !== undefined && { grant: String(from.grant) }) },
+    ...{ at, case: its.case, kind: its.kind, edition: its.edition, picks: false, rests: true },
     machine: one.machine,
     starts: { name: from.name, ...(its.summary !== null && { summary: its.summary }) },
   };
@@ -499,10 +505,10 @@ function takingUp(view: DocketView, one: Suggested): View {
           } as unknown as Taken<"takeUpResponse">;
         },
         refused: ({ code }) => {
-          if (code === UNCLEAR) view.remember({ unclear: its.document });
+          if (code === UNCLEAR) view.remember({ unclear: { at, document: String(its.document) } });
         },
         ...told(view, OPS.takeUpResponse),
-        then: () => view.remember({ ...closed(view.memory) }),
+        then: () => view.remember(finished(view, at)),
       }),
     ),
   );
@@ -528,7 +534,7 @@ export function suggested(view: DocketView): View | null {
       ...here.map((one) => {
         const its = suggestionOf(one);
         const at = `take-${one.id}`;
-        const from = its.from as unknown as { readonly name: string; readonly who: string };
+        const from = its.from as unknown as { readonly name: string };
         const body = [
           paragraph(line(strong(called(from.name)), said(codeWord("docket", its.kind)), editionSaid(its.edition))),
           small(documentAmong(documentsBeside(read), its.document)),
@@ -537,10 +543,7 @@ export function suggested(view: DocketView): View | null {
           mayFile(view)
             ? layout(
                 "acts",
-                opening(view, at, "screen.docket.take-up", "screen.docket.take-up-means", {
-                  who: from.who,
-                  ...("grant" in from && { grant: String(from.grant) }),
-                }),
+                opening(view, at, "screen.docket.take-up", "screen.docket.take-up-means"),
                 act(OPS.setResponseAside, {
                   ...{ key: one.id, tone: "quiet", reason: "asked" },
                   args: ({ reason }) => ({ proposal: one.id, reason: orNull(reason) }),
@@ -548,7 +551,7 @@ export function suggested(view: DocketView): View | null {
                 }),
               )
             : null,
-          view.memory.stating?.at === at ? takingUp(view, one) : null,
+          view.memory.opened === at ? takingUp(view, one) : null,
           removingInbox(view, { at: "suggestion", suggestion: one.id }),
         ];
         return one.machine

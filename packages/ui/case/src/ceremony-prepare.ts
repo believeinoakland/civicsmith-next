@@ -36,6 +36,8 @@ import { OPS } from "./ops.ts";
 import {
   asked,
   courtOver,
+  formDone,
+  formOf,
   isOwner,
   line,
   missing,
@@ -74,6 +76,18 @@ const opening = ({ memory, remember, readings: { standing } }: CeremonyView): Vi
         },
       });
 
+/** Running every check again, by which all that this page shows of the case is read anew: the way on where something was
+ *  refused because it changed. `key` tells it from another here. */
+// canon:cg6zej — Publication ceremony
+export const checkingAgain = (view: CeremonyView, key: string): View =>
+  act(OPS.checkCase, {
+    key,
+    label: "screen.publish.check-again",
+    tone: "quiet",
+    reason: "none",
+    args: () => ({ ...which(view), opens: view.memory.opens ?? "closed" }),
+  });
+
 /** Saying so, how far the project's thinking opens, and preparing the case. */
 const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
   form(
@@ -101,8 +115,9 @@ const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
               }
             : missing("screen.publish.ties-needed"),
         ...told(view, OPS.prepareCase),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, "no-tie")),
       }),
+      checkingAgain(view, "prepare"),
     ),
     small(said("screen.publish.prepare-holds")),
   );
@@ -116,7 +131,7 @@ export function ties(view: CeremonyView, draft: Draft): View | null {
   const isUnderWay = valueIn(signing)?.stands.is === "publishing";
   const prepared = valueIn(preparedIn(view));
   const isHeld = prepared?.state.is === "held" && isMine(prepared, view.me);
-  const of = `no-tie-${view.memory.done}`;
+  const of = formOf(view, "no-tie");
   return section(
     "screen.publish.ties",
     layout(
@@ -217,6 +232,7 @@ export function held(view: CeremonyView): View | null {
               key: preparation,
               tone: "primary",
               args: () => ({ project: which(view).project, preparation }),
+              ...told(view, OPS.settlePrepared),
             })
           : null,
         mayEnd ? ending(view, prepared, isUnderWay) : null,

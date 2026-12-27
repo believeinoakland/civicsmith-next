@@ -3,6 +3,7 @@
 // same way.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import {
   act,
   called,
@@ -30,20 +31,21 @@ import {
   draftOf,
   evidenceOf,
   findingHere,
+  isChecked,
   isOpenTo,
   mayWrite,
   projectOf,
   questionByKey,
 } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
-import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
+import { opening, overtaken, saving, writtenBy } from "./case-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   asked,
   caseWhen,
   courtOver,
   credited,
-  isOwner,
+  formOf,
   joined,
   line,
   missing,
@@ -53,6 +55,7 @@ import {
   space,
   told,
   unreadSaid,
+  valueIn,
   whoAndWhen,
 } from "./parts.ts";
 
@@ -66,15 +69,21 @@ const isOf = ({ of }: Disclosure, what: Of): boolean =>
     ? "contradiction" in of && of.contradiction === what.contradiction
     : "calculation" in of && of.calculation === what.calculation;
 
-/** The team's words on one thing it discloses, and writing them; `place` tells its form from the others'. */
-function explaining(view: CaseView, draft: Draft, what: Of, place: number): View {
-  const { stamp, words } = draft.parts.disclosures;
-  const all = words ?? [];
+/** What tells one thing disclosed from another, wherever it stands on the page. */
+const keyOf = (what: Of): string => ("contradiction" in what ? what.contradiction : what.calculation);
+const ofKey = (key: string): Of => (key.startsWith("CTD-") ? { contradiction: key } : { calculation: key });
+
+/** The team's words on one thing it discloses, and writing them. */
+function explaining(view: CaseView, draft: Draft, what: Of): View {
+  const part = draft.parts.disclosures;
+  const all = part.words ?? [];
   const at = all.findIndex((one) => isOf(one, what));
   const held = all[at];
-  const isOpen = isWriting(view, "disclosures", place);
-  const of = `disclosure-${place}-${view.memory.done}`;
+  const { writing } = view.memory;
+  const isOpen = writing?.part === "disclosures" && writing.key === keyOf(what);
   const may = mayWrite(view, draft);
+  const was = isOpen ? ((writing.was as Disclosure | null)?.says ?? null) : null;
+  const of = isOpen ? formOf(view, writing.form) : "";
   return layout(
     "stack",
     held === undefined
@@ -86,21 +95,21 @@ function explaining(view: CaseView, draft: Draft, what: Of, place: number): View
           "acts",
           opening(
             view,
-            { part: "disclosures", over: stamp, at: place },
+            { part: "disclosures", stamp: part.stamp, key: keyOf(what), was: held ?? null },
             held === undefined ? "screen.case.explain" : "screen.case.change",
             "screen.case.explain-means",
           ),
           held === undefined
             ? null
             : saving(view, {
-                ...{ part: "disclosures", over: stamp, key: `out-${held.key}`, tone: "quiet" },
+                ...{ part: "disclosures", over: part.stamp, key: `out-${held.key}`, tone: "quiet" },
                 label: "screen.case.take-out",
                 words: () => (all.length === 1 ? null : back(all).filter((_, each) => each !== at)),
               }),
         ),
     may && isOpen
       ? form(
-          overtaken(view, draft),
+          overtaken(view, part),
           field({
             name: of,
             label: "screen.case.explain-words",
@@ -108,12 +117,12 @@ function explaining(view: CaseView, draft: Draft, what: Of, place: number): View
             takes: "lines",
             ownWords: true,
             most: SENTENCE_MAX,
-            ...(held !== undefined && { starts: held.says }),
+            ...(was !== null && { starts: was }),
           }),
           layout(
             "acts",
             saving(view, {
-              ...{ part: "disclosures", over: view.memory.writing?.over ?? stamp, key: of, tone: "primary" },
+              ...{ part: "disclosures", over: writing.over, key: of, form: writing.form, tone: "primary" },
               words: ({ typed }) => {
                 const says = orNull(typed(of));
                 const made = { of: what, says };
@@ -127,6 +136,18 @@ function explaining(view: CaseView, draft: Draft, what: Of, place: number): View
           ),
         )
       : null,
+  );
+}
+
+/** The words being written on something that is no longer among what the case discloses, or can't be told to be, so that
+ *  none of them is lost. */
+function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | null): View | null {
+  const { writing } = view.memory;
+  if (writing?.part !== "disclosures" || writing.key === null || listed?.includes(writing.key)) return null;
+  return layout(
+    "box",
+    listed === null ? null : layout("note", said("screen.case.explain-gone")),
+    explaining(view, draft, ofKey(writing.key)),
   );
 }
 
@@ -151,7 +172,7 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
   );
 }
 
-function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number): View {
+function conflictRow(view: CaseView, draft: Draft, one: Conflict): View {
   const { acknowledged, shown } = one;
   return row({
     key: `${one.finding}-${one.conflict}`,
@@ -161,7 +182,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number)
     says: layout(
       "stack",
       sides(view, one),
-      explaining(view, draft, { contradiction: one.conflict }, place),
+      explaining(view, draft, { contradiction: one.conflict }),
       acknowledged !== null
         ? small(said("screen.published.acknowledged-by"), space, whoAndWhen(acknowledged.by, acknowledged.at))
         : shown === null || !isOpenTo(view, draft)
@@ -185,8 +206,24 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number)
   });
 }
 
-/** What a member who is no owner is shown: the contradictions as the draft's copy states them. */
-function asDrawn(view: CaseView): View {
+/** Which contradiction of the record the draft's copy states, by the very words of its sides, which the copy gives as the
+ *  record does; `null` where that can't be told, as of one whose other side isn't shown. */
+function conflictOf(view: CaseView, { sides: [first, second] }: CopyContradiction): string | null {
+  if (second === undefined) return null;
+  const { items = [], next = null } = valueIn(view.readings.conflicts) ?? {};
+  const found = items.filter(({ a, b }) => {
+    const says = [a.words, b.words];
+    return "says" in second
+      ? says.includes(first.says) && says.includes(second.says) && (first.says !== second.says || a.words === b.words)
+      : says.includes(first.says);
+  });
+  return found.length === 1 && next === null ? (found[0]?.candidate ?? null) : null;
+}
+
+/** What is shown where the case isn't checked for the reader, who is no owner or whose draft is written no more: the
+ *  contradictions as the draft's copy states them. Whoever writes the draft writes the team's words on each. */
+// canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
+function asDrawn(view: CaseView, draft: Draft): View {
   const all = evidenceOf(view)?.contradictions ?? null;
   if (all === null) return undrawn(view);
   return layout(
@@ -198,6 +235,7 @@ function asDrawn(view: CaseView): View {
           "sheet",
           ...all.map((one, at) => {
             const [first, second] = one.sides;
+            const conflict = conflictOf(view, one);
             const about = joined(
               one.findings.map((key) => {
                 const question = questionByKey(view, key);
@@ -219,13 +257,15 @@ function asDrawn(view: CaseView): View {
                       called(": "),
                       "says" in second ? written(second.says) : said("screen.published.side-not-carried"),
                     ),
-                one.publisherSays === null
-                  ? null
-                  : paragraph(
-                      strong(said("screen.published.publisher-says")),
-                      called(": "),
-                      written(one.publisherSays),
-                    ),
+                conflict !== null
+                  ? explaining(view, draft, { contradiction: conflict })
+                  : one.publisherSays === null
+                    ? null
+                    : paragraph(
+                        strong(said("screen.published.publisher-says")),
+                        called(": "),
+                        written(one.publisherSays),
+                      ),
                 small(
                   one.acknowledged === null
                     ? said("screen.case.not-acknowledged")
@@ -246,7 +286,8 @@ function asDrawn(view: CaseView): View {
 export function tensions(view: CaseView, draft: Draft): View {
   const read = asked(view.readings.check);
   const part = draft.parts.disclosures;
-  const checked = isOwner(view) && read.is === "read" ? read.value.given : null;
+  const isTheirs = isChecked(view, draft);
+  const checked = isTheirs && read.is === "read" ? read.value.given : null;
   const conflicts = checked === null ? [] : conflictsIn(checked);
   const figures =
     checked === null
@@ -254,33 +295,47 @@ export function tensions(view: CaseView, draft: Draft): View {
       : checked.faults.flatMap((one) =>
           one.check === "calculation_undisclosed" && one.calculation !== null ? [String(one.calculation)] : [],
         );
+  const unread = isTheirs ? unreadSaid(read) : null;
+  const drawn = isTheirs ? null : (evidenceOf(view)?.contradictions ?? null);
+  const stated = (drawn ?? []).flatMap((one) => conflictOf(view, one) ?? []);
   // What is written already of something else, such as a contradiction that was settled since.
   const others = (part.words ?? []).filter(
     (one) =>
+      !stated.some((contradiction) => isOf(one, { contradiction })) &&
       !conflicts.some(({ conflict }) => isOf(one, { contradiction: conflict })) &&
       !figures.some((calculation) => isOf(one, { calculation })),
   );
-  const unread = !isOwner(view) ? null : unreadSaid(read);
   const wanting = checked?.wants.some((one) => one.want === "readable" && one.part === "contradictions") ?? false;
   return section(
     "screen.case.tensions",
     layout(
       "stack",
       layout("note", said("screen.case.tensions-say")),
-      !isOwner(view)
-        ? asDrawn(view)
+      !isTheirs
+        ? asDrawn(view, draft)
         : (unread ??
             (conflicts.length === 0
               ? layout("note", said(wanting ? "screen.case.tensions-unread" : "screen.case.tensions-none"))
-              : layout("sheet", ...conflicts.map((one, at) => conflictRow(view, draft, one, at))))),
-      isOpenTo(view, draft) && isOwner(view) ? courtOver(view, OPS.acknowledgeForCase) : null,
-      ...figures.map((calculation, at) =>
+              : layout("sheet", ...conflicts.map((one) => conflictRow(view, draft, one))))),
+      isOpenTo(view, draft) && isTheirs ? courtOver(view, OPS.acknowledgeForCase) : null,
+      ...figures.map((calculation) =>
         layout(
           "box",
           paragraph(said(codeWord("case-judging", "calculation_undisclosed"))),
-          explaining(view, draft, { calculation }, conflicts.length + at),
+          explaining(view, draft, { calculation }),
         ),
       ),
+      mayWrite(view, draft)
+        ? elsewhere(
+            view,
+            draft,
+            checked !== null
+              ? [...conflicts.map(({ conflict }) => conflict), ...figures]
+              : drawn !== null && valueIn(view.readings.conflicts) !== null
+                ? stated
+                : null,
+          )
+        : null,
       others.length === 0
         ? null
         : layout(

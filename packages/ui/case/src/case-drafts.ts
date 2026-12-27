@@ -31,6 +31,8 @@ import {
   contributes,
   courtOver,
   docketOf,
+  formDone,
+  formOf,
   isIn,
   isOwner,
   isUnread,
@@ -97,7 +99,7 @@ function beginning(view: CaseView): View | null {
   const published = asked(view.readings.published);
   const cases = valueIn(published)?.cases ?? [];
   const more = choicesOf([published, valueIn(published)?.next != null]);
-  const of = `begin-${view.memory.done}`;
+  const of = formOf(view, "begin");
   const offered = cases.length > 0 || isUnread(published);
   return section(
     "screen.case.begin",
@@ -275,7 +277,7 @@ export function whole(view: CaseView, draft: Draft): View | null {
   const published = asked(view.readings.published);
   const now = draft.stands.as === "next_edition" ? (draft.stands.case as string) : null;
   const cases = (valueIn(published)?.cases ?? []).filter((one) => one.case !== now);
-  const of = `move-${view.memory.done}`;
+  const of = formOf(view, "move");
   const more = choicesOf([published, valueIn(published)?.next != null]);
   const mayMove = mayEndLinks(view, draft);
   return section(
@@ -317,7 +319,7 @@ export function whole(view: CaseView, draft: Draft): View | null {
                     : { ...which, case: to === "new" ? null : to, from: draft.stands };
                 },
                 ...told(view, OPS.setDraftCase),
-                then: () => view.remember({ done: view.memory.done + 1 }),
+                then: () => view.remember(formDone(view, "move")),
               }),
             ),
           ),

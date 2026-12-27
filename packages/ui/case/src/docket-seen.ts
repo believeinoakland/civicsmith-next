@@ -26,6 +26,8 @@ import {
   asked,
   at,
   contributes,
+  type Done,
+  formDone,
   isIn,
   isOwner,
   pageAt,
@@ -80,9 +82,13 @@ export type Reads = {
 
 /** An entry that an owner has asked for, and where on the screen: it stands there, ready to be signed. */
 export type Doing = { readonly at: string; readonly asked: ListingAsked | WithdrawalAsked | DeletionAsked };
-/** What a member states of something to be filed: at which place of the screen, and each choice made so far. The words
- *  they type are the fields' own. */
-export type Stating = { readonly at: string; readonly chosen: Readonly<Partial<Record<string, string>>> };
+/** The choices a member has made in one form, by what each is of. The words they type are the fields' own. */
+export type Chosen = Readonly<Partial<Record<string, string>>>;
+/** A document chosen in a form, by its id and its name. */
+type Picked = { readonly id: string; readonly name: string };
+/** A filing being stated anew: how it was as the member began, in the form named so; and which reading of it they save
+ *  over, the same until they go on from what somebody else made of it. */
+export type Restating = { readonly form: string; readonly states: FilingStated; readonly seen: string };
 export type Memory = {
   readonly docketOn: Turned;
   readonly filedOn: Turned;
@@ -96,17 +102,23 @@ export type Memory = {
   /** What that form still wants, once its entry was to be prepared without it. */
   readonly wanting: { readonly at: string; readonly missing: Phrase } | null;
   readonly deleting: string | null;
-  readonly stating: Stating | null;
-  readonly looked: string;
-  readonly document: { readonly id: string; readonly name: string } | null;
-  /** The document of which it has to be said by which arrival it came, once filing it was refused for want of that. */
-  readonly unclear: string | null;
+  /** Of each form, by its place on the screen: its choices, and the document chosen in it. */
+  readonly stating: Readonly<Record<string, Chosen>>;
+  readonly documents: Readonly<Record<string, Picked | null>>;
+  /** What was sent or suggested whose form stands open. */
+  readonly opened: string | null;
+  readonly restating: Restating | null;
+  /** The words a document is looked for by, and in which form. */
+  readonly looked: { readonly at: string; readonly words: string } | null;
+  /** The document of which it has to be said by which arrival it came, once filing it was refused for want of that, and
+   *  in which form. */
+  readonly unclear: { readonly at: string; readonly document: string } | null;
   readonly stillInInbox: readonly string[];
   readonly kept: Kept;
   readonly with: string | null;
   readonly removing: string | null;
   readonly ground: Ground | null;
-  readonly done: number;
+  readonly done: Done;
 };
 export const NOTHING: Memory = {
   ...{ docketOn: [], filedOn: [], placedOn: [], owesOn: [], movedOn: [] },
@@ -116,26 +128,26 @@ export const NOTHING: Memory = {
     signed: null,
     wanting: null,
     deleting: null,
-    stating: null,
-    looked: "",
-    document: null,
   },
-  ...{ unclear: null, stillInInbox: [], kept: { is: "unread" }, with: null, removing: null, ground: null, done: 0 },
+  ...{ stating: {}, documents: {}, opened: null, restating: null, looked: null },
+  ...{ unclear: null, stillInInbox: [], kept: { is: "unread" }, with: null, removing: null, ground: null, done: {} },
 };
-/** What stands open is closed and its fields are empty, once something was done here. */
-export const closed = (memory: Memory): Partial<Memory> => ({
-  ...{
-    open: null,
-    doing: null,
-    wanting: null,
-    deleting: null,
-    stating: null,
-    looked: "",
-    document: null,
-    unclear: null,
-  },
-  ...{ removing: null, ground: null, done: memory.done + 1 },
-});
+/** What is remembered once these forms were sent or given up: they are empty again, and what a member has given in any
+ *  other stays. */
+export function finished({ memory }: DocketView, ...forms: readonly string[]): Partial<Memory> {
+  const { stating, documents, opened, looked, unclear } = memory;
+  const without = <T>(all: Readonly<Record<string, T>>): Readonly<Record<string, T>> =>
+    Object.fromEntries(Object.entries(all).filter(([form]) => !forms.includes(form)));
+  return {
+    ...forms.reduce<Pick<Memory, "done">>((now, form) => formDone({ memory: now }, form), memory),
+    ...{ stating: without(stating), documents: without(documents) },
+    ...(opened !== null && forms.includes(opened) && { opened: null }),
+    ...(looked !== null && forms.includes(looked.at) && { looked: null }),
+    ...(unclear !== null && forms.includes(unclear.at) && { unclear: null }),
+  };
+}
+/** The document chosen in one form. */
+export const pickedIn = ({ memory: { documents } }: DocketView, form: string): Picked | null => documents[form] ?? null;
 export const UNCLEAR: ArrivalUnclear = "arrival_unclear";
 export type DocketView = ScreenView<Reads, Memory>;
 
@@ -233,10 +245,8 @@ export function asks(
     ...(all as { readonly [K in keyof Reads]: Ask<Reads[K]> }),
     court: look(OPS.courtNotice, {}),
     roster: look(OPS.keyRoster, { member: me?.member ?? null }),
-    ...(looked !== "" && {
-      found: searchFor(looked),
-    }),
-    ...(unclear !== null && { arrivals: look(OPS.arrivalsToName, { document: unclear }) }),
+    ...(looked !== null && looked.words !== "" && { found: searchFor(looked.words) }),
+    ...(unclear !== null && { arrivals: look(OPS.arrivalsToName, { document: unclear.document }) }),
     ...(doing !== null && { prepared: look(OPS.prepareEntry, doing.asked as unknown as Taken<"prepareEntry">) }),
     ...(doing?.asked.place === "deletion" && {
       deletion: look(OPS.beforeDeletion, doing.asked as unknown as Taken<"beforeDeletion">),

@@ -32,6 +32,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { levelField, levelIn } from "./case-credits.ts";
+import { movedSince } from "./case-writing.ts";
 import { differsSaid, gapFields, gapSaid, gapsStated, toldTogether } from "./imported-gaps.ts";
 import {
   atOf,
@@ -43,7 +44,9 @@ import {
   findingsIn,
   gapsIn,
   type ImportedView,
+  isAsShown,
   moveSaid,
+  PAGES,
   partOf,
   teamNamed,
   type Weighed,
@@ -56,6 +59,8 @@ import {
   byAndWhen,
   contributes,
   courtOver,
+  formDone,
+  formOf,
   joined,
   line,
   missing,
@@ -196,8 +201,7 @@ const ON_ALL = "edition";
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function flagging(view: ImportedView, one: Edition): View | null {
   if (!contributes(view) || view.memory.open !== "flag") return null;
-  const { done } = view.memory;
-  const [on, issue] = [`flag-on-${done}`, `flag-issue-${done}`];
+  const [on, issue] = [`${formOf(view, "flag")}-on`, `${formOf(view, "flag")}-issue`];
   const findings = findingsIn(view) ?? [];
   return form(
     courtOver(view, OPS.flagImported),
@@ -233,7 +237,7 @@ export function flagging(view: ImportedView, one: Edition): View | null {
             : { at: atOf(one), finding: which === ON_ALL ? null : which, issue: words };
         },
         ...told(view, OPS.flagImported),
-        then: () => view.remember(closed(view)),
+        then: () => view.remember(closed(view, "flag")),
       }),
     ),
   );
@@ -358,7 +362,7 @@ export function acting(view: ImportedView, one: Edition): View | null {
       means,
       ...(tone !== undefined && memory.open !== which && { tone }),
       on: memory.open === which,
-      does: () => remember({ open: memory.open === which ? null : which, accepted: null }),
+      does: () => remember({ open: memory.open === which ? null : which, accepted: null, accepting: String(one.seen) }),
     });
   const read = partOf(view, "findings");
   const hasSome = read.is === "read" && (read.value.items.some(mayBeAccepted) || read.value.next !== null);
@@ -411,14 +415,15 @@ export function acceptedNow(view: ImportedView): View | null {
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function accepting(view: ImportedView, one: Edition): View | null {
   if (!contributes(view) || view.memory.open !== "accept") return null;
-  const { done } = view.memory;
-  const [which, checked, credit] = [`accept-${done}`, `checked-${done}`, `credit-${done}`];
+  const name = formOf(view, "accept");
+  const [which, checked, credit] = [`${name}-which`, `${name}-checked`, `${name}-credit`];
+  const seen = view.memory.accepting ?? String(one.seen);
   const read = partOf(view, "findings");
   if (read.is !== "read") return unreadSaid(read);
   const may = read.value.items.filter(mayBeAccepted);
   const not = read.value.items.filter(({ mark }) => mark === "did_not_recreate");
   const gaps = gapsIn(view);
-  const all = toldTogether(gaps.all, `gap-${done}`);
+  const all = toldTogether(gaps.all, `${name}-gap`);
   const taking = (findings: "all" | "ticked"): View =>
     act(OPS.acceptImported, {
       key: findings,
@@ -440,15 +445,20 @@ export function accepting(view: ImportedView, one: Edition): View | null {
         return level === null
           ? missing("screen.imported-case.credit-needed")
           : {
-              ...{ at: atOf(one), seen: String(one.seen), findings: findings === "all" ? ("all" as const) : ticked },
+              ...{ at: atOf(one), seen, findings: findings === "all" ? ("all" as const) : ticked },
               ...{ gaps: stated, checked: says, reason: given.reason, credit: level },
             };
       },
+      first: async (args, _, send) =>
+        (await isAsShown(view, atOf(one), send, true)) ? args : missing("screen.imported-case.not-as-shown"),
       ...told(view, OPS.acceptImported),
-      then: ({ written: accepted }) => view.remember({ ...closed(view), accepted }),
+      then: ({ written: accepted }) => view.remember({ ...closed(view, "accept"), accepted }),
     });
   return form(
     courtOver(view, OPS.acceptImported),
+    seen === one.seen
+      ? null
+      : movedSince(() => view.remember({ accepting: String(one.seen) }), "screen.imported-case.moved"),
     small(said(codeWord("import", one.limit))),
     field({
       name: which,
@@ -473,6 +483,18 @@ export function accepting(view: ImportedView, one: Edition): View | null {
     ...gapFields(view, all),
     unreadSaid(partOf(view, "gaps")),
     gaps.isWhole || partOf(view, "gaps").is !== "read" ? null : note("screen.imported-case.gaps-part"),
+    gaps.isWhole || gaps.all.length === 0
+      ? null
+      : layout(
+          "acts",
+          press({
+            key: "gaps",
+            label: "screen.imported-case.gaps-more",
+            means: "screen.imported-case.gaps-more-means",
+            tone: "quiet",
+            does: () => view.remember({ gapPages: view.memory.gapPages + PAGES }),
+          }),
+        ),
     field({
       name: checked,
       label: "screen.imported-case.checked",
@@ -552,13 +574,13 @@ export function acceptances(view: ImportedView, one: Edition): View {
           raised.flatMap(({ acceptance }) => acceptance?.unstated ?? []).map((gap) => [String(gap.gap), gap]),
         ).values(),
       ];
-      const gaps = toldTogether(found, `unstated-${memory.done}`);
+      const gaps = toldTogether(found, `${formOf(view, "keep")}-gap`);
       const moves = [
         ...new Map(
           raised.flatMap(({ acceptance }) => acceptance?.raised ?? []).map((move) => [JSON.stringify(move), move]),
         ).values(),
       ];
-      const which = `withdraw-${memory.done}`;
+      const which = formOf(view, "withdraw");
       const isOpen = memory.open === "withdraw";
       const written_ = new Set<string>();
       return [
@@ -610,8 +632,12 @@ export function acceptances(view: ImportedView, one: Edition): View {
                               ? stated
                               : { at, seen: String(one.seen), gaps: stated, reason: given.reason };
                           },
+                          first: async (args, _, send) =>
+                            (await isAsShown(view, at, send, false))
+                              ? args
+                              : missing("screen.imported-case.not-as-shown"),
                           ...told(view, OPS.keepAcceptance),
-                          then: () => remember(closed(view)),
+                          then: () => remember(formDone(view, "keep")),
                         }),
                       ),
                     ),
@@ -647,14 +673,14 @@ export function acceptances(view: ImportedView, one: Edition): View {
                         ? missing("screen.imported-case.withdraw-needed")
                         : { at, findings: ticked(which), reason },
                     ...told(view, OPS.withdrawAcceptance),
-                    then: () => remember(closed(view)),
+                    then: () => remember(closed(view, "withdraw")),
                   }),
                   act(OPS.withdrawAcceptance, {
                     key: "all",
                     label: "screen.imported-case.withdraw-all",
                     args: ({ reason }) => ({ at, findings: "all" as const, reason }),
                     ...told(view, OPS.withdrawAcceptance),
-                    then: () => remember(closed(view)),
+                    then: () => remember(closed(view, "withdraw")),
                   }),
                 ),
               ),

@@ -11116,7 +11116,7 @@ export const SCREEN_WORDS = {
   "screen.case.move-needed": { en: "Choose where it is to go." },
   "screen.case.move-up": { en: "Move up" },
   "screen.case.moved": {
-    en: "Somebody else changed this part while you were writing. What it says now is shown above, and what you typed is still here.",
+    en: "This part was changed while you were writing. What it says now is shown above, and what you typed is still here.",
   },
   "screen.case.needs": { en: "What it still needs" },
   "screen.case.needs-means": { en: "What would keep this case from being published as it stands." },
@@ -11955,7 +11955,7 @@ export const SCREEN_WORDS = {
   "screen.docket.edition-needed": { en: "Choose the edition it is about." },
   "screen.docket.entries-none": { en: "Nothing has been listed on this docket yet." },
   "screen.docket.entry-text": { en: "The entry, whole" },
-  "screen.docket.entry-text-says": { en: "This is exactly what is published and what your key signs." },
+  "screen.docket.entry-text-says": { en: "This is exactly what is published." },
   "screen.docket.file": { en: "File something on this docket" },
   "screen.docket.file-means": {
     en: "For a response, a statement, a reaction, an outcome or a disclosure. It goes on your team's record first.",
@@ -12670,5 +12670,46 @@ export const SCREEN_WORDS = {
   "screen.project.case-publish": { en: "Publish it" },
   "screen.project.case-docket": { en: "Its docket" },
   "screen.projects.imported": { en: "Imported cases: what other teams published and your team brought in" },
+  "screen.case.names-another": { en: "This address names neither a project nor one of its drafts." },
+  "screen.case.to-projects": { en: "Your projects" },
+  "screen.case.home-unheaded": {
+    en: "There are figures at these places that may be telephone numbers under a heading nothing could read. Look there, and mark what is a number:",
+  },
+  "screen.case.knows-now": { en: "How the source came to learn it, as the case says it now:" },
+  "screen.case.knows-anew": { en: "Say it otherwise" },
+  "screen.case.knows-remove-says": {
+    en: "The words are gone for good, and the case then needs this said again. An edition that is published doesn't change.",
+  },
+  "screen.case.settle-on-docket": { en: "Settle this on the docket" },
+  "screen.case.explain-gone": {
+    en: "What you were writing about is no longer among the things this case has to disclose. What you typed is still here.",
+  },
+  "screen.case.moved-gone": {
+    en: "What you were changing doesn't stand there any more as you read it: somebody changed it or took it out. What you typed is still here, and saving adds it as one more.",
+  },
+  "screen.case.axis-unrated": { en: "not rated" },
+  "screen.review-copy.file-gone": { en: "What isn't in this copy" },
+  "screen.publish.check-again": { en: "Check again" },
+  "screen.publish.check-again-say": {
+    en: "If something was refused because it had changed, check again. Everything on this page is then read anew.",
+  },
+  "screen.publish.thinking-changed": {
+    en: "Something here was changed since these words were read. Read them again once they are shown anew, then judge them.",
+  },
+  "screen.docket.entry-signs": { en: "What your key signs" },
+  "screen.docket.entry-signs-says": {
+    en: "It names the entry above by its fingerprint, so your signature holds for that text and no other.",
+  },
+  "screen.docket.filing-moved": {
+    en: "This was changed while you were writing. What it says now is shown above, and what you typed is still here.",
+  },
+  "screen.imported-case.not-as-shown": {
+    en: "Something about this edition was changed since it was shown here. Look at it again before you decide.",
+  },
+  "screen.imported-case.moved": {
+    en: "This edition doesn't stand as it did when you began. What is known of it now is shown above, and what you typed is still here.",
+  },
+  "screen.imported-case.gaps-more": { en: "Read more of what is missing" },
+  "screen.imported-case.gaps-more-means": { en: "Lists the rest, so that you can say what follows from each." },
   ...OUTSIDE_SCREEN_WORDS,
 } as const satisfies Record<string, ScreenWord>;

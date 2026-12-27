@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import { theCase } from "../src/case.ts";
+import { citesField } from "../src/case-citing.ts";
+import { begunOver, changedIn } from "../src/case-writing.ts";
 import * as given from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
@@ -103,6 +105,40 @@ test("each citation says that it is pinned, that it names a copy alone, or that 
   assert.equal(count(acts, "withdraw_leg"), 3);
 });
 
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
+test("the words on a contradiction stay with it, are any writer's, and are read by an owner whose draft is set aside", () => {
+  const told = { findings: ["one"], standing: "in_tension", acknowledged: null, publisherSays: null };
+  const contradictions = [{ ...told, sides: [{ says: "No vote." }, { says: "A vote in May." }] }];
+  const drawnAs = copy({ copy: { evidence: { facts: evidence({ contradictions }), undrawn: [] } } });
+  const side = (words: string) => ({ words, document: null, readInPart: false });
+  const conflicts = yes(page([{ candidate: "CTD-1", a: side("A vote in May."), b: side("No vote.") }]));
+  const writing = begunOver({ part: "disclosures", key: "CTD-1", at: null, was: null }, "s1");
+  const joined = at({ copy: drawnAs, conflicts }, { writing });
+  assert.equal(count(joined.keys, "screen.case.explain-words"), 1);
+  assert.ok(!joined.says("screen.case.explain-gone"));
+  // One that is told of no more keeps what was typed on it, apart from any other.
+  const other = at({ copy: drawnAs, conflicts }, { writing: { ...writing, key: "CTD-2" } });
+  assert.ok(other.says("screen.case.explain-gone") && other.says("screen.case.explain-words"));
+  const aside = { standing: standing("owner"), check: refused("draft_aside"), draft: yes(draft({}, { aside: true })) };
+  assert.ok(at({ ...aside, copy: drawnAs }).says("screen.case.not-acknowledged"));
+});
+
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+test("what the case says of how a source knows is shown, and an owner alone says it otherwise or removes it", () => {
+  const source = { withheld: true, reason: "They asked.", knows: { words: "They were there." } };
+  const materials = [{ document: "INFO-1", title: null, is: "document", travels: { as: "whole" }, source }];
+  const drawnAs = { copy: copy({ copy: { evidence: { facts: evidence({ materials }), undrawn: [] } } }) };
+  const owner = at({ ...drawnAs, standing: standing("owner"), check: beside(checked()) });
+  assert.ok(owner.says("screen.case.knows-now") && owner.acts.includes("say_how_they_know"));
+  assert.ok(!at(drawnAs).acts.includes("say_how_they_know"));
+});
+
+test("an address that names a thing of another kind says so, and leads to a case's docket", () => {
+  const { says } = drawn(theCase, { subject: "CASE-2026-0001" });
+  assert.ok(says("screen.case.names-another") && says("screen.case.to-docket") && !says("screen.case.named-say"));
+});
+
 // canon:1xppq4 — Case
 test("a machine's draft is labeled and offered for the account alone, and an owner alone writes the acknowledgment of bias", () => {
   const proposal = {
@@ -123,9 +159,40 @@ test("a machine's draft is labeled and offered for the account alone, and an own
 
 // canon:343836 — A write over a stale base is never silently applied
 test("what somebody else changed since the member began to write is said, before anything is written over it", () => {
-  const scope = part([sentence("The lease.", [], "own_reason")], { stamp: "s2" });
-  const writing = (over: string) => at({ draft: yes(draft({ scope })) }, { writing: { part: "scope", over, at: 0 } });
-  assert.ok(writing("s1").says("screen.case.moved") && !writing("s2").says("screen.case.moved"));
+  const [mine, theirs] = [sentence("The lease.", [], "own_reason"), sentence("The rents.", [], "own_reason")];
+  const begun = begunOver({ part: "scope", key: null, at: 0, was: mine }, "s1");
+  const now = (all: readonly object[], stamp = "s2") =>
+    at({ draft: yes(draft({ scope: part(all, { stamp }) })) }, { writing: begun });
+  assert.ok(!now([mine], "s1").says("screen.case.moved"));
+  assert.ok(now([theirs, mine]).says("screen.case.moved"));
+  // One that somebody changed or took out keeps its form, though the part is shorter now.
+  for (const all of [[theirs], []]) assert.ok(now(all).says("screen.case.moved-gone"));
+  // It is saved where it stands now, and in nobody's place where it stands nowhere.
+  const found = (all: readonly unknown[]) =>
+    changedIn({ memory: { writing: begun } } as never, "scope", { stamp: "s2" }, all);
+  assert.deepEqual([found([theirs, mine])?.at, found([theirs, mine])?.over], [1, "s1"]);
+  assert.deepEqual([found([theirs])?.at, found([theirs])?.over], [null, "s2"]);
+  // Opened again it is another form, which holds what stands now.
+  assert.notEqual(begunOver({ part: "scope", key: null, at: 0, was: theirs }, "s2").form, begun.form);
+});
+
+// canon:343836 — A write over a stale base is never silently applied
+test("a detail being typed when somebody else writes it first keeps its form, and says so", () => {
+  const begun = { over: "s1", form: "area-first-0" };
+  const theirs = { draft: yes(draft({ area: part("Housing", { stamp: "s2" }) })) };
+  const saves = (all: { readonly keys: readonly string[] }) => count(all.keys, "screen.case.save-detail");
+  const kept = at(theirs, { begun_area: begun });
+  assert.ok(kept.says("screen.case.moved") && !at(theirs).says("screen.case.moved"));
+  assert.equal(saves(kept), saves(at(theirs)) + 1);
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a cite that its member can't see is given back by where its sentence stands now", () => {
+  const cites = [{ unseen: true }, { to: "level", level: "content" }] as never;
+  const field = citesField({ readings: {} } as never, draft() as never, "f", cites, true);
+  const given = { ticked: (name: string) => (name === "f-now" ? ["hidden:0"] : []) } as never;
+  assert.deepEqual(field.chosen(given, { at: 3, cites }), [{ keep: { in: 3, cite: 0 } }]);
+  assert.deepEqual(field.chosen(given, null), []);
 });
 
 test("nothing is written in a draft that was published or set aside, nor by whoever takes no part", () => {
@@ -173,16 +240,25 @@ test("a document nothing confirms is asked for again before an owner can rely on
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 test("what was found of where a person lives says that it stays covered, and what can't be covered by itself says so", () => {
   const want = { want: "home_details_check", document: "INFO-1" };
-  const looking = { document: "INFO-1", from: want.want, marks: null, page: null, on: [], missing: null };
+  const looking = { document: "INFO-1", from: want.want, marks: null, over: null, page: null, on: [], missing: null };
   const found = [
     { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
   ];
   const home = yes({
-    ...{ document: "INFO-1", shown: "x", found, marked: [], unread: [], readsStreets: false, notLookedThrough: null },
+    ...{
+      document: "INFO-1",
+      shown: "x",
+      found,
+      marked: [],
+      unread: [],
+      unheaded: [{ at: {} }],
+      readsStreets: false,
+      notLookedThrough: null,
+    },
     ...{ checked: null, copy: null, cannot: null },
   });
   const open = at({ standing: standing("owner"), check: beside(checked({ wants: [want] })), home }, { looking });
-  for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets"])
+  for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
   assert.ok(open.acts.includes("check_home_details"));
 });

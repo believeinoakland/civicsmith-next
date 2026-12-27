@@ -15,13 +15,26 @@ import {
   type Reading,
   refreshed,
   type ScreenView,
+  type SendStep,
   said,
   type View,
   written,
 } from "@civicsmith/ui-shell";
 import { type Finding, searchFor } from "./finding-document.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, byAndWhen, importedAt, line, pageAt, publicCase, type Turned, valueIn, way } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  type Done,
+  formDone,
+  importedAt,
+  line,
+  pageAt,
+  publicCase,
+  type Turned,
+  valueIn,
+  way,
+} from "./parts.ts";
 import type { Ground } from "./removing.ts";
 
 export type Case = Answer<"importedCase">;
@@ -103,32 +116,42 @@ export type Memory = Finding & {
   readonly question: string | null;
   readonly removing: string | null;
   readonly ground: Ground | null;
-  readonly done: number;
+  readonly done: Done;
+  /** How the edition stood as the member began to accept: what they accept over, until they go on from what changed. */
+  readonly accepting: string | null;
+  /** How many pages of the edition's gaps are read, each of the most a read gives. */
+  readonly gapPages: number;
 };
+/** How many pages of the gaps are read at first, and how many more each time the member reads on. */
+export const PAGES = 6;
 export const NOTHING: Memory = {
   ...{ looked: "", document: null, turned: {}, open: null, anew: null, sending: null, accepted: null, left: null },
-  ...{ list: null, lens: null, under: null, project: null, question: null, removing: null, ground: null, done: 0 },
+  ...{ list: null, lens: null, under: null, project: null, question: null, removing: null, ground: null, done: {} },
+  ...{ accepting: null, gapPages: PAGES },
 };
 export type ImportedView = ScreenView<Reads, Memory>;
-/** What stands open is closed and its fields are empty, once something was done here. */
-export const closed = ({ memory }: Pick<ImportedView, "memory">): Partial<Memory> => ({
+/** What stands open is closed, once something was done here; and the fields of the form it was done by are empty again.
+ *  What is typed in any other stays. */
+export const closed = (view: Pick<ImportedView, "memory">, form?: string): Partial<Memory> => ({
   ...{ open: null, anew: null, sending: null, looked: "", document: null, removing: null, ground: null },
-  done: memory.done + 1,
+  ...{ accepting: null, ...(form !== undefined && formDone(view, form)) },
 });
 
 const MOST = 200;
-/** How many pages of an edition's gaps are read, each of the most a read gives. */
-const PAGES = 5;
 
 export const isCase = (id: string | null): boolean => id?.startsWith("IMPT-") === true;
 export const isEdition = (id: string | null): boolean => id?.startsWith("IMPE-") === true;
 export const isBringing = (id: string | null): boolean => id?.startsWith("BRING-") === true;
 
 type At = Taken<"importedFindings">["at"];
+const gapsAsked = (at: At, after: string | null) => ({ at, finding: null, after, limit: MOST });
 const gapsFrom = (at: At, after: string | null, pages: number): Ask<Gaps> =>
-  each(look(OPS.importedGaps, { at, finding: null, after, limit: MOST }), ({ next }) =>
-    next === null || pages === 0 ? [] : [gapsFrom(at, next, pages - 1)],
+  each(refreshed(look(OPS.importedGaps, gapsAsked(at, after))), ({ next }) =>
+    next === null || pages <= 1 ? [] : [gapsFrom(at, next, pages - 1)],
   );
+const findingsAsked = (at: At, { turned }: Pick<Memory, "turned">) => ({
+  ...{ at, after: pageAt(turned.findings ?? []), limit: MOST },
+});
 
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
 function ofCase(imported: string, edition: number | null, memory: Memory): Partial<Asks> {
@@ -140,8 +163,9 @@ function ofCase(imported: string, edition: number | null, memory: Memory): Parti
       const at = { imported, edition: one.edition };
       const { lens, list, under } = memory;
       return [
-        look(OPS.importedFindings, { at, ...on("findings") }),
-        gapsFrom(at, null, PAGES),
+        // Kept as fresh as the edition itself, over whose `seen` they are judged (`asShown`).
+        refreshed(look(OPS.importedFindings, findingsAsked(at, memory))),
+        gapsFrom(at, null, memory.gapPages),
         look(OPS.weighImported, { at, lens: "as_published", under }),
         look(OPS.importedMaterials, { at, ...on("materials") }),
         look(OPS.importedCalculations, { at, ...on("calculations") }),
@@ -211,6 +235,27 @@ export function gapsIn(view: ImportedView): { readonly all: readonly Gap[]; read
   };
   const [all, isWhole] = from(partOf(view, "gaps"));
   return { all, isWhole };
+}
+
+/** Whether the findings and the gaps that stand on the screen are those that the program gives now. `seen` of the
+ *  edition is read apart from them, so either may be older than the other: asked once more after it, as a step of an
+ *  act, they tell whether the member was shown what they judge. */
+// canon:343836 — A write over a stale base is never silently applied
+export async function isAsShown(view: ImportedView, at: At, send: SendStep, gaps: boolean): Promise<boolean> {
+  const shown = partOf(view, "findings");
+  if (shown.is !== "read") return false;
+  const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+  if (!isSame(await send(OPS.importedFindings, findingsAsked(at, view.memory)), shown.value)) return false;
+  let read: Reading<Gaps> | undefined = gaps ? partOf(view, "gaps") : undefined;
+  let after: string | null = null;
+  while (read !== undefined) {
+    if (read.is !== "read") return false;
+    const now: Gaps["given"] = await send(OPS.importedGaps, gapsAsked(at, after));
+    if (!isSame(now, read.value.given)) return false;
+    after = now.next;
+    read = read.value.each[0];
+  }
+  return true;
 }
 
 export const atOf = ({ imported, edition }: { readonly imported: string; readonly edition: number }): At => ({

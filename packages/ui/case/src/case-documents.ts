@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import { act, called, layout, row, said, section, thing, together, type View, withIcon } from "@civicsmith/ui-shell";
 import { lookingAt, lookThrough } from "./case-home.ts";
+import { knowsNow } from "./case-mending.ts";
 import { undrawn } from "./case-record.ts";
 import {
   type CaseView,
@@ -42,6 +43,7 @@ export function readying(view: CaseView, key: string): View {
     ...(next !== null && { label: "screen.case.ready-on" as const }),
     reason: "none",
     args: () => ({ project: projectOf(view.address), draft: draftOf(view.address) ?? "", after: next }),
+    ...told(view, OPS.readyEvidence),
     then: ({ written }) =>
       remember({
         ready: {
@@ -103,7 +105,8 @@ export function documents(view: CaseView, draft: Draft): View {
           ? layout("note", said("screen.case.documents-none"))
           : layout(
               "sheet",
-              ...all.map(({ document, title, is, travels }) => {
+              ...all.map((one) => {
+                const { document, title, is, travels } = one;
                 const name = title === null ? said("screen.document.a-document") : called(title);
                 const isText = is === "document" || is === "member_document";
                 return row({
@@ -125,7 +128,11 @@ export function documents(view: CaseView, draft: Draft): View {
                     said(codeWord("case-facts", travels.as)),
                     is === "photo" ? said("screen.case.mark-on-its-page") : null,
                   ),
-                  says: isText ? lookingAt(view, document, "documents") : null,
+                  says: layout(
+                    "stack",
+                    knowsNow(view, draft, one),
+                    isText ? lookingAt(view, document, "documents") : null,
+                  ),
                   end: isText && may ? lookThrough(view, document, "documents") : null,
                 });
               }),

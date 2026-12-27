@@ -6,18 +6,24 @@ import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import {
   type Address,
   type Ask,
+  called,
   each,
   look,
+  type OpRef,
   type Phrase,
   type Reading,
   refreshed,
   type ScreenView,
+  type SendStep,
+  said,
+  thing,
+  type View,
 } from "@civicsmith/ui-shell";
 import type { MemberKey } from "@civicsmith/ui-signing";
 import type { Beside } from "./case-seen.ts";
 import * as onCase from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, pageAt, type Turned, valueIn } from "./parts.ts";
+import { asked, documentAmong, pageAt, type Turned, valueIn } from "./parts.ts";
 
 export type Checked = Answer<"checkCase">;
 export type Prepared = Answer<"preparedCases">["items"][number];
@@ -103,8 +109,10 @@ export const isMine = (one: { readonly by: string }, me: { readonly member: stri
   one.by === me?.member;
 
 /** The documents of a case as it was checked, those something is wanted of first, as `candidatesOf` and `wantedOf` of
- *  `case-seen.ts` have them. */
-const documentsIn = (checked: Checked): readonly string[] => [
+ *  `case-seen.ts` have them; none of its observations, which no document's read answers. */
+const documentsIn = (checked: Checked): readonly string[] =>
+  documentsNamed(checked).filter((one) => !onCase.isObservation(one));
+const documentsNamed = (checked: Checked): readonly string[] => [
   ...onCase.wantedOf(checked),
   ...checked.documents.map(({ document }: DocumentShown) => document as string),
   ...checked.notices.flatMap((one) =>
@@ -161,16 +169,24 @@ export function thingsOf(item: unknown): readonly Thing[] {
 export const listsFor = (opens: OpenedTo): readonly List[] =>
   opens === "closed" ? [] : opens === "public" ? ["stances", "milestones"] : LISTS;
 
-function thoughts(project: string, preparation: string, list: List, turned: Turned): Ask<Thought> {
+/** Reads a page of one of these lists, by `read`. */
+function pageOf<T>(
+  read: (op: OpRef<never, never, never, "look">, args: object) => T,
+  project: string,
+  list: List,
+  turned: Turned,
+): T {
   const page = { project, after: pageAt(turned), limit: THOUGHTS };
+  const more = { stances: { states: null }, milestones: {}, reports: { question: null }, accounts: { kinds: null } };
+  return read(OPS[list] as never, { ...page, ...more[list] });
+}
+/** The same page read once more as a step of an act. */
+export const sendThoughts = (send: SendStep, project: string, list: List, turned: Turned): Promise<Thoughts> =>
+  pageOf((op, args) => send(op, args as never) as Promise<Thoughts>, project, list, turned);
+
+function thoughts(project: string, preparation: string, list: List, turned: Turned): Ask<Thought> {
   const read = (): Ask<Thoughts> =>
-    list === "stances"
-      ? look(OPS.stances, { ...page, states: null })
-      : list === "milestones"
-        ? look(OPS.milestones, page)
-        : list === "reports"
-          ? look(OPS.reports, { ...page, question: null })
-          : look(OPS.accounts, { ...page, kinds: null });
+    pageOf((op, args) => look(op, args as never) as Ask<Thoughts>, project, list, turned);
   // The words are read once more after the stamps, so that nobody's judgment passes to words they did not read.
   return each(read(), (first) => {
     const things = [...new Set(idsOn(first))].slice(0, MOST);
@@ -274,6 +290,37 @@ export function signingIn(view: CeremonyView): Reading<Signing | null> {
 /** What the owner is shown of the case: of the text that was prepared, where they may read that, else of the draft. */
 export function noticesIn(view: CeremonyView): Checked["notices"] | null {
   return wholeIn(view)?.notices ?? checkedIn(view)?.notices ?? null;
+}
+/** The photos the case carries, as far as each of its documents is known; and whether every one is. What isn't read by
+ *  itself, of a case of very many documents, is known by the evidence drawn into the draft's copy. */
+export function photosIn(view: CeremonyView): { readonly photos: readonly string[]; readonly isWhole: boolean } {
+  const checked = checkedIn(view);
+  if (checked === null) return { photos: [], isWhole: false };
+  const held = new Map(
+    onCase
+      .wantedRead(view)
+      .flatMap((one) => (one.is === "read" ? [[one.value.document as string, one.value.mediaType] as const] : [])),
+  );
+  const drawn = new Map(
+    (onCase.evidenceOf(view)?.materials ?? []).map((one) => [one.document as string, one.is] as const),
+  );
+  const all = checked.documents.map(({ document }) => document as string).filter((one) => !onCase.isObservation(one));
+  return {
+    photos: all.filter((one) => held.get(one)?.startsWith("image/") === true || drawn.get(one) === "photo"),
+    isWhole: all.every((one) => held.has(one) || drawn.has(one)),
+  };
+}
+/** A document or an observation of the case by its name, which the draft's copy gives where it isn't read by itself. */
+export function materialNamed(view: CeremonyView, id: string): View {
+  if (onCase.isObservation(id)) {
+    const name = said("screen.find.kind-observation");
+    return thing({ kind: "observation", id, name, card: [name] });
+  }
+  const read = onCase.wantedRead(view);
+  const title = onCase.evidenceOf(view)?.materials?.find(({ document }) => document === id)?.title ?? null;
+  return title === null || read.some((one) => one.is === "read" && one.value.document === id)
+    ? documentAmong(read, id)
+    : thing({ kind: "document", id, name: called(title), card: [called(title), said("screen.intake.document-card")] });
 }
 export const documentsShown = (view: CeremonyView): Checked["documents"] | null =>
   wholeIn(view)?.documents ?? checkedIn(view)?.documents ?? null;

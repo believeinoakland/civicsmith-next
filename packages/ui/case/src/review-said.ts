@@ -26,6 +26,8 @@ import {
   byAndWhen,
   contributes,
   courtOver,
+  formDone,
+  formOf,
   isIn,
   isOwner,
   isUnread,
@@ -92,7 +94,7 @@ const commentRow = (view: ReviewView, draft: Draft | null, one: Comment): View =
 /** Commenting oneself, on the whole draft or on one part of it. */
 // canon:bf2v5e — Read and comment on a review copy
 function commenting(view: ReviewView): View {
-  const of = `comment-${view.memory.done}`;
+  const of = formOf(view, "comment");
   return form(
     courtOver(view, OPS.commentOnDraft),
     field({
@@ -120,7 +122,7 @@ function commenting(view: ReviewView): View {
           return text === null ? missing("screen.review-outside.comment-needed") : { ...which(view), on, text };
         },
         ...told(view, OPS.commentOnDraft),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, "comment")),
       }),
     ),
   );

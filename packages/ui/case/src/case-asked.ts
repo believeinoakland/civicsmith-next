@@ -18,7 +18,22 @@ import {
 import { choosing, contribution, forgetting } from "./case-credits.ts";
 import { type CaseView, projectOf } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, courtOver, documentAmong, line, sentences, small } from "./parts.ts";
+import { asked, courtOver, docketOf, documentAmong, line, publicCase, sentences, small, way } from "./parts.ts";
+
+/** What stands at an address that names neither a project nor a draft: where that thing is, if it is a published case, and
+ *  the way to the member's projects. */
+export const elsewhere = (id: string): View =>
+  together(
+    heading("screen.case.purpose", "screen.case.title"),
+    layout("note", said("screen.case.names-another")),
+    layout(
+      "links",
+      ...(id.startsWith("CASE-")
+        ? [way(publicCase(id), "screen.publish.open-public"), way(docketOf(id), "screen.case.to-docket")]
+        : []),
+      way("/app/projects", "screen.case.to-projects"),
+    ),
+  );
 
 /** What one member is asked, and their choice. */
 // canon:9xr2xx — Choose how I am named for my observation in a case

@@ -4,8 +4,8 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
 import type { HowTheyKnow } from "@civicsmith/slice-case-facts";
-import type { Missing } from "@civicsmith/slice-review-copies";
-import { act, field, form, layout, type Phrase, said, strong, type View } from "@civicsmith/ui-shell";
+import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
+import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";
 import { leavingOut, readying } from "./case-documents.ts";
 import { coverUnmade, lookingAt, lookThrough } from "./case-home.ts";
 import {
@@ -19,7 +19,21 @@ import {
   projectOf,
 } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { joined, missing, orNull, sentences, small, told } from "./parts.ts";
+import {
+  courtOver,
+  docketOf,
+  formDone,
+  formOf,
+  isOwner,
+  joined,
+  missing,
+  orNull,
+  sentences,
+  small,
+  told,
+  way,
+} from "./parts.ts";
+import { groundOf, removing } from "./removing.ts";
 import { soldText } from "./sold-text.ts";
 
 /** Something a check found, of the case as an owner would sign it or of the draft's copy. */
@@ -49,7 +63,7 @@ function selfAttested(view: CaseView, { document, lacking, askedAgain, shown }: 
       small(said("screen.case.ready-first")),
       layout("acts", readying(view, `needs-${document}`)),
     );
-  const name = `attest-${document}-${view.memory.done}`;
+  const name = formOf(view, `attest-${document}`);
   return form(
     what,
     field({
@@ -73,7 +87,7 @@ function selfAttested(view: CaseView, { document, lacking, askedAgain, shown }: 
             : { ...which(view), shown, of: { selfAttested: document, reason } };
         },
         ...told(view, OPS.acknowledgeForCase),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, `attest-${document}`)),
       }),
     ),
   );
@@ -82,8 +96,9 @@ function selfAttested(view: CaseView, { document, lacking, askedAgain, shown }: 
 /** What the case says of how a source it doesn't name knows, in an owner's words, or that it isn't safe to say. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 function howTheyKnow(view: CaseView, material: string): View {
-  const name = `knows-${material}-${view.memory.done}`;
+  const name = formOf(view, `knows-${material}`);
   return form(
+    courtOver(view, OPS.sayHowTheyKnow),
     field({
       name: `${name}-which`,
       label: "screen.case.knows-which",
@@ -117,9 +132,51 @@ function howTheyKnow(view: CaseView, material: string): View {
             : ({ ...which(view), material, knows } as Taken<"sayHowTheyKnow">);
         },
         ...told(view, OPS.sayHowTheyKnow),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, `knows-${material}`)),
       }),
     ),
+  );
+}
+
+/** What the case says now of how a source it doesn't name knows, as the draft's copy states it, and for an owner saying it
+ *  otherwise, or removing it for good; nothing where no source is withheld or nobody has said it. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export function knowsNow(view: CaseView, draft: Draft, { document, source }: CopyMaterial): View | null {
+  const knows = source !== null && "knows" in source ? source.knows : null;
+  if (knows === null) return null;
+  const of = `knows-${document}`;
+  return layout(
+    "stack",
+    small(
+      sentences(
+        strong(said("screen.case.knows-now")),
+        "words" in knows ? written(knows.words) : said("screen.case.knows-unsafe"),
+      ),
+    ),
+    !isOwner(view) || !isOpenTo(view, draft)
+      ? null
+      : fold(`${of}-anew`, "screen.case.knows-anew", howTheyKnow(view, document)),
+    !isOwner(view)
+      ? null
+      : removing(view, of, {
+          says: "screen.case.knows-remove-says",
+          act: act(OPS.expungeFromEvidence, {
+            key: of,
+            reason: "asked",
+            args: (given) => {
+              const why = groundOf(view, given);
+              const { project, draft: id } = which(view);
+              return "missing" in why
+                ? why
+                : ({
+                    ...{ project, places: [{ at: "how_they_know", draft: id, material: document }] },
+                    ...{ ...why, reason: given.reason },
+                  } as Taken<"expungeFromEvidence">);
+            },
+            then: () => view.remember({ removing: null, ground: null }),
+          }),
+        }),
   );
 }
 
@@ -183,10 +240,29 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
   }
 }
 
+/** The way to the docket, where alone a fault of the published record is settled: how a case's numbers stand in a copy
+ *  that was put back, or the entry by which a document was deleted. */
+export function onDocket({ stands }: Pick<Draft, "stands">, fault: Fault): View | null {
+  if (fault.check !== "not_publishable") return null;
+  const by = "by" in fault ? fault.by : null;
+  if (by !== null)
+    return small(
+      sentences(
+        way(docketOf(by.case), "screen.case.settle-on-docket"),
+        said({ key: "screen.docket-public.entry", values: { n: by.entry } }),
+      ),
+    );
+  return fault.why === "numbers_unsure" && stands.as !== "new_case"
+    ? small(way(docketOf(stands.case), "screen.case.settle-on-docket"))
+    : null;
+}
+
 const TELLS = { timestamp: "timestamp", archived_copy: "archived_copy", signed_account: "signed_accounts" } as const;
 /** What is done about a fault of a document, as far as it is done here. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
+  const settled = isOwner(view) ? onDocket(draft, fault) : null;
+  if (settled !== null) return settled;
   const document = materialHere(view, fault.material)?.document ?? null;
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")

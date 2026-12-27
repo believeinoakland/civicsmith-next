@@ -66,6 +66,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "chooseCredit"
     | "creditAsked"
     | "credits"
+    | "expungeFromEvidence"
     | "expungeMyCredit"
     | "homeDetails"
     | "leaveOutOfCase"
@@ -173,7 +174,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<typeof lenses, "reruns" | "startRerun" | "weighImported"> &
   Pick<typeof finding, "search"> &
-  Pick<typeof contradiction, "readCandidate"> &
+  Pick<typeof contradiction, "candidates" | "readCandidate"> &
   Pick<typeof determining, "determinations"> &
   Pick<typeof stancesOf, "stances"> &
   Pick<typeof projects, "caseReadiness" | "readProject"> &
@@ -244,6 +245,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   expungeFromDocketInbox: opRef("expunge_from_docket_inbox"),
   expungeFromDraft: opRef("expunge_from_case_draft"),
   expungeImported: opRef("expunge_imported"),
+  expungeFromEvidence: opRef("expunge_from_evidence"),
   expungeMyCredit: opRef("expunge_my_credit"),
   expungeReasons: opRef("expunge_reasons"),
   fileMaterials: opRef("file_materials"),
@@ -297,6 +299,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   projectStanding: opRef("project_standing"),
   putPiece: opRef("put_piece"),
   questionHistory: opRef("question_history"),
+  candidates: opRef("candidates"),
   readCandidate: opRef("read_candidate"),
   readCase: opRef("read_case"),
   readDocket: opRef("read_docket"),

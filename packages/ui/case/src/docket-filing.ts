@@ -26,18 +26,20 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { movedSince } from "./case-writing.ts";
 import { filingStands } from "./docket-filed.ts";
 import {
   caseIdOf,
-  closed,
   type DocketView,
   documentsBeside,
   editionSaid,
   type Filing,
   filingAt,
+  finished,
   itemNamed,
   mayFile,
   owns,
+  type Restating,
   statedIn,
 } from "./docket-seen.ts";
 import { preparing, publicReason, reasonGiven } from "./docket-sign.ts";
@@ -49,6 +51,7 @@ import {
   contributes,
   courtOver,
   documentAmong,
+  formOf,
   line,
   member,
   missing,
@@ -145,6 +148,7 @@ function looksWanted(view: DocketView, one: Filing): View | null {
     "screen.docket.look",
     layout(
       "stack",
+      may ? courtOver(view, OPS.saySoldText) : null,
       ...one.lookTold.map((code) => note(codeWord("docket.look-told", code))),
       others.length === 0 ? null : list(others.map((document) => documentAmong(held, document))),
       !may
@@ -155,7 +159,7 @@ function looksWanted(view: DocketView, one: Filing): View | null {
                 layout("stack", strong(documentAmong(held, document)), soldText(view, held, [document])),
               ),
             )
-          : soldText(view, held, [one.document, ...others]),
+          : soldText(view, held, [one.document, ...others], one.lookLacking),
     ),
     { means: "screen.docket.look-means" },
   );
@@ -298,39 +302,52 @@ export function publishing(view: DocketView, one: Filing): View | null {
 
 // ---- what is done with it ----
 
-const opening = (view: DocketView, at: "restate" | "decline" | "back" | "press"): View => {
+const opening = (view: DocketView, one: Filing, at: "restate" | "decline" | "back" | "press"): View => {
   const LABEL = {
     restate: ["screen.docket.restate", "screen.docket.restate-means"],
     decline: ["screen.docket.decline", "screen.docket.decline-means"],
     back: ["screen.docket.take-back-filing", "screen.docket.take-back-filing-means"],
     press: ["screen.docket.press", "screen.docket.press-means"],
   } as const;
-  const isHere = view.memory.open === at;
+  const isHere = at === "restate" ? view.memory.restating !== null : view.memory.open === at;
   return press({
     key: at,
     label: isHere ? "screen.case.leave-it" : LABEL[at][0],
     means: isHere ? "screen.case.leave-it-means" : LABEL[at][1],
     ...(isHere && { tone: "quiet" as const }),
-    does: () => view.remember({ ...closed(view.memory), open: isHere ? null : at }),
+    does: () => {
+      const states = statedIn(one);
+      view.remember({
+        open: isHere ? null : at,
+        // Opened over another reading of it, it is another form, which begins with what stands then.
+        restating:
+          isHere || at !== "restate" || states === null
+            ? null
+            : { form: `restate-${one.seen}`, states, seen: one.seen },
+      });
+    },
   });
 };
 
-/** Stating it anew, over how it stood when the member read it. */
+/** Stating it anew, over how it stood when the member read it. The form holds what it stated then, and says so where it
+ *  was changed since. */
 // canon:343836 — A write over a stale base is never silently applied
-function restating(view: DocketView, one: Filing, states: FilingStated): View {
-  const chosen = { ...beginsAs(states).chosen, edition: String(states.edition) };
-  // The choices stand as they are stated now, there to be seen, until the member makes others.
-  const at = "restate";
-  const now = view.memory.stating?.at === at ? view : { ...view, memory: { ...view.memory, stating: { at, chosen } } };
+function restating(view: DocketView, one: Filing, { form: at, states, seen }: Restating): View {
+  const { chosen, starts } = beginsAs(states);
   const preset: Preset = {
     ...{ at, case: states.case, kind: one.kind, picks: false, rests: one.document !== null },
     // What was sent stays on the edition it was sent about.
     ...(one.item !== null && { edition: states.edition }),
-    ...{ starts: beginsAs(states).starts, told: true },
+    // The choices stand as they were stated, there to be seen, until the member makes others.
+    ...{ chosen: { ...chosen, edition: String(states.edition) }, starts, told: true },
   };
-  const [why, copy] = [`why-${view.memory.done}`, `copy-${view.memory.done}`];
+  const [why, copy] = [`${formOf(view, at)}-why`, `${formOf(view, at)}-copy`];
+  const restated = view.memory.restating;
   return form(
-    statingForm(now, preset),
+    one.seen === seen || restated === null
+      ? null
+      : movedSince(() => view.remember({ restating: { ...restated, seen: one.seen } }), "screen.docket.filing-moved"),
+    statingForm(view, preset),
     one.document === null
       ? null
       : field({ name: copy, label: "screen.docket.copy", help: "screen.docket.copy-help", takes: "line" }),
@@ -340,23 +357,23 @@ function restating(view: DocketView, one: Filing, states: FilingStated): View {
       act(OPS.restateFiling, {
         reason: "own",
         args: (given) => {
-          const next = stated(now, preset, given);
+          const next = stated(view, preset, given);
           if ("missing" in next) return next;
           if (given.typed(why).trim() === "") return missing("screen.docket.restate-why-needed");
           return {
-            ...{ filing: one.filing, seen: one.seen, states: next, why: given.typed(why).trim() },
+            ...{ filing: one.filing, seen, states: next, why: given.typed(why).trim() },
             copy: one.document === null ? null : orNull(given.typed(copy)),
           } as unknown as Taken<"restateFiling">;
         },
         ...told(view, OPS.restateFiling),
-        then: () => view.remember(closed(view.memory)),
+        then: () => view.remember({ ...finished(view, at), open: null, restating: null }),
       }),
     ),
   );
 }
 
 function declining(view: DocketView, one: Filing): View {
-  const of = `decline-${view.memory.done}`;
+  const of = formOf(view, "decline");
   const gone = one.states === null && one.removed !== null;
   // What the docket owes is declined for the parts taken out alone, and what states nothing any more for that alone.
   const all = DECLINED.filter((why) =>
@@ -384,7 +401,7 @@ function declining(view: DocketView, one: Filing): View {
             : ({ filing: one.filing, seen: one.seen, because, reason } as unknown as Taken<"declineFiling">);
         },
         ...told(view, OPS.declineFiling),
-        then: () => view.remember(closed(view.memory)),
+        then: () => view.remember({ ...finished(view, "decline"), open: null }),
       }),
     ),
   );
@@ -394,7 +411,7 @@ function declining(view: DocketView, one: Filing): View {
 // canon:2ch1t7 — Pressure is evidence
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 function pressing(view: DocketView, one: Filing): View {
-  const [of, why] = [`press-${view.memory.done}`, `press-why-${view.memory.done}`];
+  const [of, why] = [formOf(view, "press"), `${formOf(view, "press")}-why`];
   const NONE = "none";
   return form(
     field({
@@ -425,7 +442,7 @@ function pressing(view: DocketView, one: Filing): View {
           } as unknown as Taken<"markPressure">;
         },
         ...told(view, OPS.markPressure),
-        then: () => view.remember(closed(view.memory)),
+        then: () => view.remember({ ...finished(view, "press"), open: null }),
       }),
     ),
   );
@@ -479,12 +496,12 @@ export function workOn(view: DocketView, one: Filing): View | null {
       gone && isOpen(one) ? note("screen.docket.gone-say") : null,
       layout(
         "acts",
-        mayRestate ? opening(view, "restate") : null,
-        mayDecline ? opening(view, "decline") : null,
-        mayTakeBack ? opening(view, "back") : null,
-        may ? opening(view, "press") : null,
+        mayRestate ? opening(view, one, "restate") : null,
+        mayDecline ? opening(view, one, "decline") : null,
+        mayTakeBack ? opening(view, one, "back") : null,
+        may ? opening(view, one, "press") : null,
       ),
-      memory.open === "restate" && mayRestate ? restating(view, one, states) : null,
+      memory.restating !== null && mayRestate ? restating(view, one, memory.restating) : null,
       memory.open === "decline" && mayDecline ? declining(view, one) : null,
       memory.open === "back" && mayTakeBack
         ? form(
@@ -494,7 +511,7 @@ export function workOn(view: DocketView, one: Filing): View | null {
               act(OPS.takeBackFiling, {
                 args: ({ reason }) => ({ filing: one.filing, seen: one.seen, reason }),
                 ...told(view, OPS.takeBackFiling),
-                then: () => view.remember(closed(memory)),
+                then: () => view.remember({ open: null }),
               }),
             ),
           )

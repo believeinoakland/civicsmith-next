@@ -32,7 +32,7 @@ import {
   targetOf,
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, byAndWhen, courtOver, isUnread, line, missing, small, told } from "./parts.ts";
+import { asked, byAndWhen, courtOver, formDone, formOf, isUnread, line, missing, small, told } from "./parts.ts";
 
 /** The most characters shown of the words a leg quotes. */
 const QUOTED = 240;
@@ -137,7 +137,7 @@ function takenOff(view: CaseView, draft: Draft, question: Question): View | null
         layout(
           "sheet",
           ...gone.map((one) => {
-            const of = `restore-${one.leg}-${memory.done}`;
+            const of = formOf(view, `restore-${one.leg}`);
             return row({
               key: `gone-${one.leg}`,
               mark: withIcon("sever"),
@@ -182,7 +182,7 @@ function takenOff(view: CaseView, draft: Draft, question: Question): View | null
                           if (code === "target_limited") remember({ limited: [...memory.limited, one.leg ?? ""] });
                         },
                         ...told(view, OPS.restoreLeg),
-                        then: () => remember({ done: memory.done + 1 }),
+                        then: () => remember(formDone(view, `restore-${one.leg}`)),
                       }),
                     ),
                 memory.limited.includes(one.leg ?? "")

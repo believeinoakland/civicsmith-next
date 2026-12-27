@@ -34,6 +34,8 @@ import {
   byAndWhen,
   choicesOf,
   contributes,
+  formDone,
+  formOf,
   line,
   missing,
   note,
@@ -41,6 +43,7 @@ import {
   sentences,
   small,
   space,
+  told,
   unreadSaid,
   valueIn,
   way,
@@ -248,7 +251,7 @@ export function underLens(view: ImportedView, one: Edition): View {
 // canon:zp4ajy — Regrade is done by the open checker, and rerun in a project of the team's own
 export function redoing(view: ImportedView, one: Edition): View {
   const { memory, readings, remember } = view;
-  const name = `redo-${memory.done}`;
+  const name = formOf(view, "redo");
   const mine = workedIn(view);
   const nameOf = (id: string): string | null => mine.find(({ project }) => project === id)?.name ?? null;
   const read = partOf(view, "reruns");
@@ -302,12 +305,13 @@ export function redoing(view: ImportedView, one: Edition): View {
               layout(
                 "acts",
                 act(OPS.startRerun, {
+                  ...told(view, OPS.startRerun),
                   args: ({ chosen }) => {
                     const project = chosen(name);
                     return project === null ? missing("screen.imported-case.redo-needed") : { project, at: atOf(one) };
                   },
                   then: ({ written: { project } }) => {
-                    remember({ done: memory.done + 1 });
+                    remember(formDone(view, "redo"));
                     view.go(`/app/project/${encodeURIComponent(String(project))}`);
                   },
                 }),

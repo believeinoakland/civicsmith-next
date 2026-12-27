@@ -25,7 +25,19 @@ import {
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, documentsHeld, draftOf, isOpenTo, projectOf } from "./case-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, courtOver, documentAmong, isOwner, line, missing, sentences, small, told } from "./parts.ts";
+import {
+  asked,
+  courtOver,
+  documentAmong,
+  formDone,
+  formOf,
+  isOwner,
+  line,
+  missing,
+  sentences,
+  small,
+  told,
+} from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
 
 type Credit = Answer<"credits">["credits"]["items"][number];
@@ -93,7 +105,7 @@ export const levelIn = (chosen: string | null): CreditLevel | null => LEVELS.fin
 /** A member's own choice of how they are named; no name is typed. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 export function choosing(view: CaseView, on: On, key: string, what: CreditedFor): View {
-  const name = `credit-${key}-${view.memory.done}`;
+  const name = formOf(view, `credit-${key}`);
   return form(
     levelField(view, name, {
       label: "screen.case.credit-how",
@@ -104,13 +116,13 @@ export function choosing(view: CaseView, on: On, key: string, what: CreditedFor)
       "acts",
       act(OPS.chooseCredit, {
         key,
-        forGood: () => ["screen.case.credit-permanent"],
+        warns: ["screen.case.credit-permanent"],
         args: ({ chosen, reason }) => {
           const level = levelIn(chosen(name));
           return level === null ? missing("screen.case.credit-needed") : { on, credit: { level }, reason };
         },
         ...told(view, OPS.chooseCredit),
-        then: () => view.remember({ done: view.memory.done + 1 }),
+        then: () => view.remember(formDone(view, `credit-${key}`)),
       }),
     ),
   );

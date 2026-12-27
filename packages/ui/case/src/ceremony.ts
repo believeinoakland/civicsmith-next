@@ -23,13 +23,14 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { draftRow, whichDraft } from "./case-drafts.ts";
+import { onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, isOpenTo } from "./case-seen.ts";
 import { tensions } from "./case-tensions.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
 import { photos } from "./ceremony-photos.ts";
-import { held, ties } from "./ceremony-prepare.ts";
+import { checkingAgain, held, ties } from "./ceremony-prepare.ts";
 import {
   asks,
   type CeremonyView,
@@ -48,10 +49,12 @@ import {
 import { computed, declaredBias, documents, leaves, named, permanent, preview, strengths } from "./ceremony-shown.ts";
 import { askOwner, sign, whereSigned } from "./ceremony-sign.ts";
 import { thinking } from "./ceremony-thinking.ts";
+import { OPS } from "./ops.ts";
 import {
   AT,
   asked,
   at,
+  courtOver,
   isIn,
   isOwner,
   note,
@@ -192,7 +195,7 @@ function before(view: CeremonyView, draft: Draft): View {
   const faults = [...(checked?.faults ?? [])].sort((a, b) => rank(a) - rank(b));
   const atKey = mendedAt(view, "screen.publish.key");
   const rows: readonly View[] = [
-    ...faults.map((one, place) => faultRow(view, one, place, mendedAt(view, undefined))),
+    ...faults.map((one, place) => faultRow(view, one, place, onDocket(draft, one) ?? mendedAt(view, undefined))),
     ...(checked?.wants ?? []).map((one, place) => wantRow(view, draft, one, place, mendedAt(view, HERE[one.want]))),
     ...(has === false
       ? [row({ key: "no-key", mark: withIcon("clock"), words: said("screen.publish.key-none"), says: atKey })]
@@ -210,6 +213,7 @@ function before(view: CeremonyView, draft: Draft): View {
       checked === null ? null : checked.ready ? note("screen.publish.before-ready") : null,
       checked !== null && !checked.ready && rows.length === 0 ? note("screen.case.needs-untold") : null,
       checked !== null && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,
+      layout("acts", checkingAgain(view, "before")),
       small(said("screen.publish.before-writes-nothing")),
       small(said("screen.publish.before-phone")),
     ),
@@ -246,6 +250,10 @@ function oneCase(view: CeremonyView, draft: Draft): View {
     whichDraft(view, draft, "publish"),
     aside ? note("screen.case.aside-say") : null,
     isPublished ? note("screen.case.fixed") : null,
+    // The one notice of what this page's acts have in common; an act of another kind has its own beside it.
+    canPrepare
+      ? courtOver(view, OPS.writeDraft, OPS.readyEvidence, OPS.withdrawMark, OPS.judgeThinking, OPS.settlePrepared)
+      : null,
     whereSigned(view),
     isPublished
       ? null
@@ -253,15 +261,15 @@ function oneCase(view: CeremonyView, draft: Draft): View {
           askOwner(view, draft),
           canPrepare && !isUnderWay ? before(view, draft) : null,
           permanent(view, draft),
-          isTheirs ? strengths(view) : null,
+          canPrepare ? strengths(view) : null,
           leaves(view, draft),
           ...computed(view),
           named(view, draft),
           canPrepare ? photos(view) : null,
           isTheirs ? tensions(view, draft) : null,
-          isTheirs ? documents(view, draft) : null,
-          isTheirs ? ofSources(view) : null,
-          isTheirs ? otherNotices(view) : null,
+          canPrepare ? documents(view, draft) : null,
+          canPrepare ? ofSources(view) : null,
+          canPrepare ? otherNotices(view) : null,
           declaredBias(view, draft),
           ties(view, draft),
           held(view),

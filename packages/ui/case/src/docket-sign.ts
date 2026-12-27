@@ -34,19 +34,21 @@ import { choosingKey, keyGiven, keyMissing, waysToSign, wayTaken } from "./cerem
 import { whole } from "./ceremony-sign.ts";
 import {
   caseIdOf,
-  closed,
   type DocketView,
   type Doing,
   editionSaid,
   entryAt,
   entrySaid,
+  factsOf,
   findingNamed,
+  finished,
   owns,
 } from "./docket-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
   courtOver,
+  formOf,
   joined,
   line,
   member,
@@ -67,6 +69,8 @@ type Deletion = Answer<"beforeDeletion">;
 type Asked = Doing["asked"];
 type Place = Asked["place"];
 
+/** The form of what a disclosure states beside its words, by the place it is asked for at. */
+export const disclosureIn = (at: string): string => `${at}-disclosed`;
 /** The most of a reason that is published. */
 export const REASON_MOST = 2000;
 
@@ -89,7 +93,7 @@ export function preparing(
   if (owns(view) !== true) return null;
   const { memory, remember } = view;
   if (memory.doing?.at === at) return ready(view, memory.doing);
-  const of = `${at}-${memory.done}`;
+  const of = formOf(view, at);
   const prepare = (label: Phrase, means: Phrase): View =>
     press({
       key: `prepare-${at}`,
@@ -196,6 +200,15 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
   return says.filter((one) => one !== null);
 }
 
+/** The beginning of a fingerprint, enough to tell a case's documents apart by where it is only read. */
+export const shortOf = (sha256: string): string => sha256.slice(0, 12);
+/** A document of an edition by the title that states it, as the edition it is deleted from was read. */
+const materialNamed = (view: DocketView, sha256: string): View => {
+  const page = valueIn(asked(view.readings.deleteFrom));
+  const title = page === null ? null : factsOf(page).materials.find((one) => one.sha256 === sha256)?.title;
+  return title == null ? said("screen.document.a-document") : called(title);
+};
+
 /** What a deletion would do, and what it doesn't reach. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }: Deletion): View =>
@@ -212,8 +225,11 @@ const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }
               row({
                 key: `from-${one.edition}`,
                 mark: withIcon("document"),
-                words: strong(editionSaid(one.edition)),
-                beneath: said(codeWord("docket-signing.deletion-told.own-words", one.ownWords)),
+                words: strong(line(materialNamed(view, one.material), editionSaid(one.edition))),
+                beneath: line(
+                  identifier(one.material),
+                  said(codeWord("docket-signing.deletion-told.own-words", one.ownWords)),
+                ),
                 says:
                   one.findings.length === 0
                     ? small(said("screen.docket.delete-no-finding"))
@@ -285,13 +301,13 @@ const LAST: Readonly<Partial<Record<Place, Phrase>>> = {
 /** The one act: the owner's key signs the very text that is shown, and the entry is public. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 // canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
-function signing(view: DocketView, { asked: what }: Doing, prepared: Prepared, seen: string | null): View {
-  const { me, memory, readings } = view;
+function signing(view: DocketView, { at, asked: what }: Doing, prepared: Prepared, seen: string | null): View {
+  const { me, readings } = view;
   const roster = readings.roster;
   const accepted = (valueIn(roster) ?? []).filter((one) => one.accepted).map(({ key }) => String(key));
   const ways = waysToSign(view, accepted);
   const taken = wayTaken(view, ways);
-  const name = `entry-${memory.done}`;
+  const name = formOf(view, "entry");
   if (roster.is !== "read") return together(unreadSaid(roster));
   if (ways.length === 0)
     return together(note("screen.docket.no-key"), layout("links", way("/app/account", "screen.publish.key-account")));
@@ -314,7 +330,10 @@ function signing(view: DocketView, { asked: what }: Doing, prepared: Prepared, s
         : { missing: SIGNING_WORDS[signed.code] };
     },
     then: ({ written }: { readonly written: unknown }) =>
-      view.remember({ ...closed(memory), with: null, signed: written as Answer<"placeEntry"> }),
+      view.remember({
+        ...finished(view, "entry", at, disclosureIn(at)),
+        ...{ ...NOTHING_BEGUN, signed: written as Answer<"placeEntry"> },
+      }),
   };
   // The signature is put in once the key has made it.
   const signed = { asked: what, text: prepared.text, signature: "" };
@@ -409,6 +428,7 @@ function ready(view: DocketView, doing: Doing): View {
   return layout(
     "box",
     subsection("screen.docket.entry-text", whole(read.value.text), small(said("screen.docket.entry-text-says"))),
+    subsection("screen.docket.entry-signs", whole(read.value.statement), small(said("screen.docket.entry-signs-says"))),
     subsection("screen.docket.before-signing", list(toldOf(view, read.value))),
     !deletes
       ? null

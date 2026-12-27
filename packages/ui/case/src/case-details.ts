@@ -11,6 +11,7 @@ import {
   layout,
   type Phrase,
   paragraph,
+  press,
   row,
   said,
   section,
@@ -20,14 +21,29 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
-import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
-import { line, missing, orNull } from "./parts.ts";
+import { movedSince, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
+import { formDone, formOf, line, missing, orNull } from "./parts.ts";
 
 /** The most characters of a line (`DRAFT_LIMITS` of `slice/case-drafts`). */
 const LINE_MAX = 300;
 type Detail = "title" | "addressed" | "area" | "offices";
+/** The fields of a detail's form: what they are named by, what stands in them to begin with, and what is told once the
+ *  member pauses in one. */
+type Fields<Words> = {
+  readonly of: string;
+  readonly starts?: Words;
+  readonly paused?: (typed: string) => void;
+};
 
-const lineField = (name: string, label: Phrase, help: Phrase | null, starts: string | undefined): View =>
+const lineField = (
+  name: string,
+  label: Phrase,
+  help: Phrase | null,
+  {
+    starts,
+    paused,
+  }: { readonly starts?: string | undefined; readonly paused?: Fields<never>["paused"] | undefined } = {},
+): View =>
   field({
     name,
     label,
@@ -35,47 +51,77 @@ const lineField = (name: string, label: Phrase, help: Phrase | null, starts: str
     takes: "line",
     most: LINE_MAX,
     ...(starts !== undefined && { starts }),
+    ...(paused !== undefined && { paused }),
   });
 
-/** A detail that is written whole: what it says now, or that it isn't stated; and writing it. */
-function detail(
+/** A detail that is written whole: what it says now, or that it isn't stated; and writing it. One that nobody has written
+ *  has its form open by itself, and from the first words typed there it is known over which stamp they were: where
+ *  somebody else writes it meanwhile, the form stays with what was typed, and says so. */
+// canon:343836 — A write over a stale base is never silently applied
+function detail<Words>(
   view: CaseView,
   draft: Draft,
   part: Detail,
+  now: Words | null,
   given: {
     readonly title: Phrase;
-    readonly shown: View | null;
-    readonly fields: (of: string) => readonly View[];
+    readonly shown: (now: Words) => View;
+    readonly fields: (form: Fields<Words>) => readonly View[];
     readonly words: (given: Given, of: string) => unknown;
   },
 ): View {
+  const { memory, remember } = view;
   const { stamp } = draft.parts[part];
-  const may = mayWrite(view, draft);
-  const isOpen = given.shown === null || isWriting(view, part, null);
-  const of = `${part}-${view.memory.done}`;
+  const first = `${part}-first`;
+  const kept = memory[`begun_${part}`];
+  const begun = kept?.form === formOf(view, first) ? kept : null;
+  const writing = memory.writing?.part === part && now !== null && begun === null ? memory.writing : null;
+  const name = writing?.form ?? first;
+  const of = formOf(view, name);
+  const isOpen = now === null || begun !== null || writing !== null;
+  const begins = (over: string): void => remember({ [`begun_${part}`]: { over, form: of } });
   return subsection(
     given.title,
     layout(
       "stack",
-      given.shown ?? layout("small", said("screen.case.not-stated")),
+      now === null ? layout("small", said("screen.case.not-stated")) : given.shown(now),
       writtenBy(draft.parts[part]),
-      !may || given.shown === null
+      !mayWrite(view, draft) || now === null
         ? null
         : layout(
             "acts",
-            opening(view, { part, over: stamp, at: null }, "screen.case.change", "screen.case.change-means"),
+            begun === null
+              ? opening(view, { part, stamp, key: "whole", was: now }, "screen.case.change", "screen.case.change-means")
+              : press({
+                  key: `leave-${part}`,
+                  label: "screen.case.leave-it",
+                  means: "screen.case.leave-it-means",
+                  tone: "quiet",
+                  does: () => remember(formDone(view, first)),
+                }),
           ),
-      !may || !isOpen
+      !mayWrite(view, draft) || !isOpen
         ? null
         : form(
-            given.shown === null ? null : overtaken(view, draft),
-            ...given.fields(of),
+            writing !== null
+              ? overtaken(view, draft.parts[part])
+              : begun === null || begun.over === stamp
+                ? null
+                : movedSince(() => begins(stamp)),
+            ...given.fields({
+              of,
+              ...(writing !== null && { starts: writing.was as Words }),
+              ...(now === null &&
+                begun === null && {
+                  paused: (typed: string) => {
+                    if (typed.trim() !== "") begins(stamp);
+                  },
+                }),
+            }),
             layout(
               "acts",
               saving(view, {
-                part,
-                over: given.shown === null ? stamp : (view.memory.writing?.over ?? stamp),
-                key: of,
+                ...{ part, over: begun?.over ?? writing?.over ?? stamp, key: of, form: name },
                 label: "screen.case.save-detail",
                 words: (what) => given.words(what, of),
               }),
@@ -91,7 +137,7 @@ function relatedWork(view: CaseView, draft: Draft): View {
   const part = draft.parts.related_work;
   const all = part.words ?? [];
   const may = mayWrite(view, draft);
-  const of = `related-${view.memory.done}`;
+  const of = formOf(view, "related");
   return subsection(
     codeWord("case-document", "related_work"),
     layout(
@@ -119,13 +165,19 @@ function relatedWork(view: CaseView, draft: Draft): View {
       writtenBy(part),
       may
         ? form(
-            lineField(`${of}-title`, codeWord("case-drafts", "work_title"), null, undefined),
-            lineField(`${of}-team`, "screen.case.related-team", null, undefined),
-            lineField(`${of}-address`, "screen.case.related-address", "screen.case.related-address-help", undefined),
+            lineField(`${of}-title`, codeWord("case-drafts", "work_title"), null),
+            lineField(`${of}-team`, "screen.case.related-team", null),
+            lineField(`${of}-address`, "screen.case.related-address", "screen.case.related-address-help"),
             layout(
               "acts",
               saving(view, {
-                ...{ part: "related_work", over: part.stamp, key: of, label: "screen.case.related-add" },
+                ...{
+                  part: "related_work",
+                  over: part.stamp,
+                  key: of,
+                  form: "related",
+                  label: "screen.case.related-add",
+                },
                 words: ({ typed }) => {
                   const [title, team, address] = [
                     orNull(typed(`${of}-title`)),
@@ -151,44 +203,45 @@ export function details(view: CaseView, draft: Draft): View {
     layout(
       "stack",
       layout("note", said("screen.case.details-say")),
-      detail(view, draft, "title", {
+      detail(view, draft, "title", title.words, {
         title: codeWord("case-document", "title"),
-        shown: title.words === null ? null : paragraph(strong(called(title.words))),
-        fields: (of) => [lineField(of, codeWord("case-document", "title"), null, title.words ?? undefined)],
+        shown: (now) => paragraph(strong(called(now))),
+        fields: ({ of, ...more }) => [lineField(of, codeWord("case-document", "title"), null, more)],
         words: ({ typed }, of) => orNull(typed(of)) ?? missing("screen.case.detail-needed"),
       }),
-      detail(view, draft, "addressed", {
+      detail(view, draft, "addressed", addressed.words, {
         title: codeWord("case-document", "addressed"),
-        shown:
-          addressed.words === null
-            ? null
-            : paragraph(strong(called(addressed.words.to)), called(" · "), called(addressed.words.for)),
-        fields: (of) => [
-          lineField(`${of}-to`, codeWord("case-drafts", "to"), "screen.case.addressed-help", addressed.words?.to),
-          lineField(`${of}-for`, codeWord("case-drafts", "for"), null, addressed.words?.for),
+        shown: (now) => paragraph(strong(called(now.to)), called(" · "), called(now.for)),
+        fields: ({ of, starts, paused }) => [
+          lineField(`${of}-to`, codeWord("case-drafts", "to"), "screen.case.addressed-help", {
+            starts: starts?.to,
+            paused,
+          }),
+          lineField(`${of}-for`, codeWord("case-drafts", "for"), null, { starts: starts?.for, paused }),
         ],
         words: ({ typed }, of) => {
           const [to, what] = [orNull(typed(`${of}-to`)), orNull(typed(`${of}-for`))];
           return to === null || what === null ? missing("screen.case.addressed-needed") : { to, for: what };
         },
       }),
-      detail(view, draft, "area", {
+      detail(view, draft, "area", area.words, {
         title: "screen.case.area",
-        shown: area.words === null ? null : paragraph(strong(called(area.words))),
-        fields: (of) => [lineField(of, "screen.case.area", "screen.case.area-help", area.words ?? undefined)],
+        shown: (now) => paragraph(strong(called(now))),
+        fields: ({ of, ...more }) => [lineField(of, "screen.case.area", "screen.case.area-help", more)],
         words: ({ typed }, of) => orNull(typed(of)) ?? missing("screen.case.detail-needed"),
       }),
       relatedWork(view, draft),
-      detail(view, draft, "offices", {
+      detail(view, draft, "offices", offices.words, {
         title: codeWord("case-drafts", "offices"),
-        shown: offices.words === null ? null : layout("stack", ...offices.words.map(called)),
-        fields: (of) => [
+        shown: (now) => layout("stack", ...now.map(called)),
+        fields: ({ of, starts, paused }) => [
           field({
             name: of,
             label: codeWord("case-drafts", "offices"),
             help: "screen.case.offices-help",
             takes: "lines",
-            ...(offices.words !== null && { starts: offices.words.join("\n") }),
+            ...(starts !== undefined && { starts: starts.join("\n") }),
+            ...(paused !== undefined && { paused }),
           }),
         ],
         words: ({ typed }, of) => {

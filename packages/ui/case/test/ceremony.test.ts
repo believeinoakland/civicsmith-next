@@ -53,6 +53,40 @@ const at = (readings: Readonly<Record<string, Reading<never>>> = {}, position = 
     },
   });
 
+// canon:cg6zej — Publication ceremony
+test("where the check or the signing was overtaken the checks are run again, and what the docket settles leads there", () => {
+  const unsure = fault("not_publishable", { why: "numbers_unsure", by: null });
+  const next = draft({}, { stands: { as: "next_edition", case: "CASE-1", edition: 2 } });
+  const refusal = { ready: false, faults: [unsure], wants: [], requests: [] };
+  const { acts, says } = at({ draft: yes(next), prepared: holding(prepared(), refusal) });
+  assert.ok(acts.includes("check_case") && says("screen.publish.sign-not-now"));
+  assert.ok(says("screen.case.settle-on-docket"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("an observation is no document of the case, and hides no photo", () => {
+  const its = { coAttested: false, lacking: [], acknowledged: null, accounts: [] };
+  const documents = [
+    { ...its, document: "INFO-1", grade: "B" },
+    { ...its, document: "OBS-1", grade: null },
+  ];
+  const read = [{ document: "INFO-1", mediaType: "application/pdf", name: "a.pdf" }];
+  const { keys, says } = at({ check: beside(checked({ documents, over: "o", replaces: null }), read) });
+  assert.equal(keys.filter((one) => one === "screen.publish.unconfirmed").length, 1);
+  assert.ok(says("screen.publish.photos-none") && !says("screen.publish.photos-untold"));
+  const more = { ...its, document: "INFO-2", grade: "B" };
+  const part = at({ check: beside(checked({ documents: [...documents, more], over: "o", replaces: null }), read) });
+  assert.ok(part.says("screen.publish.photos-untold"));
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("what only a reader can judge names what is to be read", () => {
+  const notices = [{ notice: "judge_by_reading", what: { in: "claim", finding: "INQ-1" } }];
+  const { keys } = at({ check: beside(checked({ notices, over: "o", replaces: null })) });
+  const place = keys.indexOf(codeWord("case-checks", "claim"));
+  assert.ok(place > 0 && keys[place - 1] === "screen.project.question-card");
+});
+
 // canon:a1ndqv — Pre-flight
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
 test("a hunch nobody cleared is told before all else that refuses the case, and then the case can't be prepared", () => {

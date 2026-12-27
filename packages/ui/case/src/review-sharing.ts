@@ -34,6 +34,8 @@ import {
   byAndWhen,
   contributes,
   courtOver,
+  formDone,
+  formOf,
   isIn,
   isOwner,
   line,
@@ -118,7 +120,7 @@ function linkMade({ memory: { link } }: ReviewView): View | null {
 /** Making a link for one named person. What can't be called back is told in the act's own dialog. */
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
 function sharing(view: ReviewView): View {
-  const of = `share-${view.memory.done}`;
+  const of = formOf(view, "share");
   return form(
     courtOver(view, OPS.grantReview),
     field({
@@ -157,7 +159,7 @@ function sharing(view: ReviewView): View {
               recipient: grant.recipient,
               lastDay: grant.lastDay,
             },
-            done: view.memory.done + 1,
+            ...formDone(view, "share"),
           });
         },
       }),

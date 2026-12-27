@@ -32,6 +32,8 @@ import {
   asked,
   byAndWhen,
   contributes,
+  formDone,
+  formOf,
   importedAt,
   joined,
   line,
@@ -41,6 +43,7 @@ import {
   orNull,
   small,
   space,
+  told,
   turning,
 } from "./parts.ts";
 
@@ -69,9 +72,10 @@ const intoSaid = (view: ImportedView): View | null => {
 export function bringingIn(view: ImportedView): View | null {
   if (!contributes(view)) return null;
   const { memory, remember } = view;
-  const { open, done } = memory;
+  const { open } = memory;
+  const of = formOf(view, "bring");
   const to = memory.anew ?? BESIDE;
-  const [address, edition, publisher] = [`address-${done}`, `edition-${done}`, `publisher-${done}`];
+  const [address, edition, publisher] = [`${of}-address`, `${of}-edition`, `${of}-publisher`];
   const opening = (which: "address" | "files", label: Phrase, means: Phrase, tone?: "primary"): View =>
     press({
       key: which,
@@ -106,6 +110,7 @@ export function bringingIn(view: ImportedView): View | null {
           layout(
             "acts",
             act(OPS.importFromAddress, {
+              ...told(view, OPS.importFromAddress),
               key: "address",
               tone: "primary",
               args: ({ typed }) => {
@@ -132,6 +137,7 @@ export function bringingIn(view: ImportedView): View | null {
           layout(
             "acts",
             act(OPS.openBringing, {
+              ...told(view, OPS.openBringing),
               key: "files",
               tone: "primary",
               args: ({ typed }) => ({ what: { for: "edition" as const, ...to }, publisher: orNull(typed(publisher)) }),
@@ -144,7 +150,7 @@ export function bringingIn(view: ImportedView): View | null {
 }
 /** Where the screen goes once a bringing in began: to the edition where all of it is held already, else to its row. */
 const came = (view: ImportedView, one: Bringing): void => {
-  view.remember(closed(view));
+  view.remember(closed(view, "bring"));
   view.go(
     one.state === "done" ? importedAt(one.edition.imported, one.edition.edition) : importedAt(String(one.bringing)),
   );
@@ -155,7 +161,8 @@ const came = (view: ImportedView, one: Bringing): void => {
 /** The files of a bringing in: what has come of each, sending one, and saying that these are all. */
 function filesOf(view: ImportedView, one: Bringing): View {
   const { memory, remember } = view;
-  const name = `file-${one.bringing}-${memory.done}`;
+  const files = `file-${one.bringing}`;
+  const name = formOf(view, files);
   const { sending } = memory;
   /** The file chosen, with the place it has already where it was sent in part, and how many of its pieces are there. */
   const going = (given: Given) => {
@@ -234,15 +241,20 @@ function filesOf(view: ImportedView, one: Bringing): View {
           }
           return pieceArgs(held.file, it.last);
         },
+        ...told(view, OPS.putPiece),
         bytes: (given) => {
           const it = going(given);
           return it === null ? null : { at: ["bytes"], file: cut(it.file, it.last) };
         },
-        then: () => remember({ done: memory.done + 1 }),
+        then: () => remember(formDone(view, files)),
       }),
       one.files.length === 0
         ? null
-        : act(OPS.finishFiles, { tone: "primary", args: () => ({ bringing: String(one.bringing) }) }),
+        : act(OPS.finishFiles, {
+            tone: "primary",
+            args: () => ({ bringing: String(one.bringing) }),
+            ...told(view, OPS.finishFiles),
+          }),
     ),
     one.state === "taking_files" ? small(said("screen.imported-case.files-until"), space, moment(one.until)) : null,
   );
@@ -302,6 +314,7 @@ function anew(view: ImportedView, one: Failed): ViewPart {
             does: () => view.remember({ open: "files", anew: to }),
           })
         : act(OPS.importFromAddress, {
+            ...told(view, OPS.importFromAddress),
             key: `${one.bringing}-${key}`,
             label,
             args: () => ({ address: one.from ?? "", edition: one.case?.edition ?? null, ...to }),
@@ -387,12 +400,20 @@ function bringingRow(view: ImportedView, one: Bringing): View {
             "acts",
             one.from !== null && (one.state === "failed" || (one.state === "coming" && one.waits !== null))
               ? act(OPS.takeUpBringing, {
+                  ...told(view, OPS.takeUpBringing),
                   key: bringing,
                   ...(isMine && { label: "screen.imported-case.try-again" as const }),
                   args: () => ({ bringing }),
                 })
               : null,
-            under ? act(OPS.stopBringing, { key: bringing, tone: "quiet", args: () => ({ bringing }) }) : null,
+            under
+              ? act(OPS.stopBringing, {
+                  key: bringing,
+                  tone: "quiet",
+                  args: () => ({ bringing }),
+                  ...told(view, OPS.stopBringing),
+                })
+              : null,
           )
         : null,
     ),
@@ -428,6 +449,7 @@ export function underWay(view: ImportedView): View {
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 export const givingFiles = (view: ImportedView, at: { readonly imported: string; readonly edition: number }): View =>
   act(OPS.openBringing, {
+    ...told(view, OPS.openBringing),
     key: "missing",
     label: "screen.imported-case.give-files",
     args: (): Missing | { what: { for: "missing"; at: typeof at }; publisher: null } => ({

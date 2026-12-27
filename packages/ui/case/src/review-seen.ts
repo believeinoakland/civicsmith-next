@@ -3,7 +3,7 @@
 import { type Address, type Ask, each, look, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import type { Beside } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { isIn, pageAt, type Turned } from "./parts.ts";
+import { type Done, isIn, pageAt, type Turned } from "./parts.ts";
 import type { Ground } from "./removing.ts";
 
 type Copy = Answer<"readReviewCopy">;
@@ -38,7 +38,7 @@ export type Memory = {
   readonly uncounted: boolean;
   readonly removing: string | null;
   readonly ground: Ground | null;
-  readonly done: number;
+  readonly done: Done;
 };
 export const NOTHING: Memory = {
   draftsOn: [],
@@ -50,7 +50,7 @@ export const NOTHING: Memory = {
   uncounted: false,
   removing: null,
   ground: null,
-  done: 0,
+  done: {},
 };
 export type ReviewView = ScreenView<Reads, Memory>;
 

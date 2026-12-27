@@ -32,6 +32,8 @@ import {
   byAndWhen,
   contributes,
   documentAmong,
+  formDone,
+  formOf,
   isIn,
   joined,
   line,
@@ -92,7 +94,7 @@ export function lookThrough(view: CaseView, document: string, from: Looking["fro
     tone: "quiet",
     does: () =>
       remember({
-        looking: isOpen ? null : { ...{ document, from, marks: null, page: null, on: [], missing: null } },
+        looking: isOpen ? null : { ...{ document, from, marks: null, over: null, page: null, on: [], missing: null } },
       }),
   });
 }
@@ -143,9 +145,18 @@ function placeGiven(looking: Looking, units: readonly Unit[], of: string, given:
   return unit === undefined ? null : { at: "extent", extent: unit.place };
 }
 
+/** What is to be covered besides what was found: what was marked before, until the member changes it; and changing it,
+ *  over the document as it stood then. */
+const marksOf = (view: CaseView, looking: Looking, { marked, shown }: Shown) => ({
+  marks: looking.marks ?? marked,
+  marking: (marks: readonly ToCover[]): void =>
+    change(view, looking, { marks, over: looking.over ?? shown, missing: null }),
+});
+
 /** Marking something the search missed: going to where it stands, and what is to be covered there. */
-function missed(view: CaseView, looking: Looking, marks: readonly ToCover[]): View {
-  const of = `home-more-${marks.length}`;
+function missed(view: CaseView, looking: Looking, shown: Shown): View {
+  const { marks, marking } = marksOf(view, looking, shown);
+  const of = `${formOf(view, `home-${looking.document}`)}-more-${marks.length}`;
   const go = `${of}-page`;
   const read = asked(view.readings.homeText);
   const all = read.is === "read" ? read.value.items : [];
@@ -158,7 +169,7 @@ function missed(view: CaseView, looking: Looking, marks: readonly ToCover[]): Vi
     const what = DETAILS.find((one) => one === given.chosen(`${of}-what`));
     const place = placeGiven(looking, passages, of, given);
     if (what === undefined || place === null) return change(view, looking, { missing: "screen.case.home-more-needed" });
-    change(view, looking, { marks: [...marks, { what, place }], missing: null });
+    marking([...marks, { what, place }]);
   };
   const turnTo = ({ typed }: Given): void => {
     const page = Number(typed(go).trim());
@@ -270,10 +281,11 @@ function copySaid({ copy, cannot }: Shown): View | null {
 }
 
 function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
-  const marks = looking.marks ?? shown.marked;
-  const of = `home-found-${view.memory.done}`;
+  const { marks, marking } = marksOf(view, looking, shown);
+  // What is ticked is of this document as it was shown: another's, or what somebody else said since, begins anew.
+  const of = `${formOf(view, `home-${looking.document}`)}-found-${shown.shown}`;
   const may = isIn(view) && contributes(view);
-  const { checked: before, unread, readsStreets, notLookedThrough } = shown;
+  const { checked: before, unread, unheaded, readsStreets, notLookedThrough } = shown;
   return form(
     small(
       before === null
@@ -296,6 +308,9 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
             ),
           ),
         ),
+    unheaded.length === 0
+      ? null
+      : layout("stack", small(said("screen.case.home-unheaded")), list(unheaded.map(({ at }) => placedAt(at)))),
     notLookedThrough === null ? found(shown, of, may) : null,
     marks.length === 0
       ? null
@@ -313,7 +328,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
                       label: "screen.document.cover-drop",
                       means: "screen.document.cover-drop-means",
                       tone: "quiet",
-                      does: () => change(view, looking, { marks: marks.filter((_, each) => each !== at) }),
+                      does: () => marking(marks.filter((_, each) => each !== at)),
                     })
                   : null,
               }),
@@ -321,7 +336,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
           ),
         ),
     copySaid(shown),
-    may && notLookedThrough === null ? missed(view, looking, marks) : null,
+    may && notLookedThrough === null ? missed(view, looking, shown) : null,
     may
       ? layout(
           "acts",
@@ -332,12 +347,12 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
             args: ({ ticked }) =>
               ({
                 ...{ project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
-                ...{ document: looking.document, shown: shown.shown },
+                ...{ document: looking.document, shown: looking.over ?? shown.shown },
                 notPersonal: notLookedThrough === null ? ticked(of) : [],
                 marked: marks,
               }) as unknown as Taken<"checkHomeDetails">,
             ...told(view, OPS.checkHomeDetails),
-            then: () => view.remember({ looking: null, done: view.memory.done + 1 }),
+            then: () => view.remember({ looking: null, ...formDone(view, `home-${looking.document}`) }),
           }),
         )
       : null,

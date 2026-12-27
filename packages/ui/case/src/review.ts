@@ -17,11 +17,12 @@ import {
   whereItStands,
 } from "@civicsmith/ui-shell";
 import { draftNamed, draftRow, lastChanged, whichDraft } from "./case-drafts.ts";
-import type { Answer } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
   asked,
   at,
+  courtOver,
   isIn,
   line,
   member,
@@ -75,6 +76,10 @@ function oneCopy(view: ReviewView, read: Answer<"readReviewCopy">): View {
     }),
     draft === null ? null : whichDraft(view, draft, "review-copy"),
     marking(read),
+    // The one notice of what this page's acts have in common; an act of another kind has its own beside it.
+    isIn(view)
+      ? courtOver(view, OPS.drawCopy, OPS.writeDraft, OPS.recordReading, OPS.discardItems, OPS.revokeReview)
+      : null,
     draft?.stands.as === "published" ? note("screen.case.fixed") : null,
     draft?.aside === true ? note("screen.case.aside-say") : null,
     leftOut(view, read, draft),

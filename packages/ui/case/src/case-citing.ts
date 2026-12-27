@@ -286,15 +286,20 @@ function groupsOf(view: CaseView, draft: Draft): readonly Group[] {
   ];
 }
 
+/** What a cite the reader may not see is ticked by, before its place among the cites. */
+const HIDDEN = "hidden:";
+
 /** Choosing what something rests on: what it cites now, each still ticked until the member unticks it, and what else
- *  there is. `cites` are those it has, at the place `at` of its part; one the reader may not see stays what it was
- *  unless they take it out. */
-export function citesField(view: CaseView, draft: Draft, name: string, cites: readonly CiteShown[], at: number | null) {
+ *  there is. `cites` are those it had as the member began. One they may not see stays what it was unless they take it out,
+ *  and is given back by where the entry `stands` now, with its cites; `keeps` is whether it stands anywhere, since
+ *  without that a hidden one can't be named. */
+export function citesField(view: CaseView, draft: Draft, name: string, cites: readonly CiteShown[], keeps: boolean) {
   const { readings } = view;
-  const now = cites.map((cite, place) => ({
-    value: keyed(isUnseen(cite) ? { keep: { in: at ?? 0, cite: place } } : cite),
-    words: citeNamed(view, draft, cite),
-  }));
+  const now = cites.flatMap((cite, place) =>
+    isUnseen(cite) && !keeps
+      ? []
+      : [{ value: isUnseen(cite) ? `${HIDDEN}${place}` : keyed(cite), words: citeNamed(view, draft, cite) }],
+  );
   const isThere = new Set(now.map(({ value }) => value));
   const groups = groupsOf(view, draft)
     .map((group) => ({ ...group, all: group.all.filter(({ cite }) => !isThere.has(keyed(cite))) }))
@@ -340,10 +345,23 @@ export function citesField(view: CaseView, draft: Draft, name: string, cites: re
         ),
       ),
     ),
-    chosen: ({ ticked }: Given) =>
-      [...ticked(`${name}-now`), ...groups.flatMap(({ of }) => ticked(`${name}-${of}`))].map((value) =>
-        JSON.parse(value),
-      ),
+    chosen: ({ ticked }: Given, stands: { readonly at: number; readonly cites: readonly CiteShown[] } | null) => {
+      const held = ticked(`${name}-now`);
+      // Where the entry's own cites were changed since, which hidden one is which can't be told, and all of them stay.
+      const isSame = stands !== null && keyed(stands.cites) === keyed(cites);
+      const kept = (stands?.cites ?? []).flatMap((cite, place) =>
+        isUnseen(cite) && (!isSame || held.includes(`${HIDDEN}${place}`))
+          ? [{ keep: { in: stands?.at ?? 0, cite: place } }]
+          : [],
+      );
+      return [
+        ...kept,
+        ...[
+          ...held.filter((value) => !value.startsWith(HIDDEN)),
+          ...groups.flatMap(({ of }) => ticked(`${name}-${of}`)),
+        ].map((value) => JSON.parse(value) as unknown),
+      ];
+    },
   };
 }
 

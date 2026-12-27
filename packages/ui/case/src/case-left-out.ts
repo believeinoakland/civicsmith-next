@@ -22,11 +22,24 @@ import {
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, draftOf, isOpenTo, mayWrite, projectOf } from "./case-seen.ts";
 import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
-import { isWriting, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
+import { type Changed, changedIn, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
-import { asked, byAndWhen, courtOver, line, member, missing, orNull, sentences, told } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  courtOver,
+  formDone,
+  formOf,
+  line,
+  member,
+  missing,
+  orNull,
+  sentences,
+  told,
+} from "./parts.ts";
 
 type LeftOut = NonNullable<Draft["parts"]["left_out"]["words"]>;
+type Exclusion = LeftOut["exclusions"][number];
 const NONE: LeftOut = { sentences: [], exclusions: [] };
 const whole = ({ sentences: said, exclusions }: LeftOut, more: { sentences?: unknown; exclusions?: unknown } = {}) => ({
   sentences: sentencesBack(said),
@@ -34,13 +47,19 @@ const whole = ({ sentences: said, exclusions }: LeftOut, more: { sentences?: unk
   ...more,
 });
 
-/** Something named as left out, and why, which is another statement. Empty it is a new one. */
-function naming(view: CaseView, draft: Draft, now: LeftOut, at: number | null): View {
-  const of = `exclusion-${at}-${view.memory.done}`;
-  const one = at === null ? undefined : now.exclusions[at];
-  const over = at === null ? draft.parts.left_out.stamp : (view.memory.writing?.over ?? draft.parts.left_out.stamp);
+/** Something named as left out, and why, which is another statement: `writes` is which, as the member opened it, or a new
+ *  one. */
+function naming(view: CaseView, draft: Draft, now: LeftOut, writes: Changed<Exclusion> | null): View {
+  const part = draft.parts.left_out;
+  const {
+    was: one,
+    form: name,
+    at,
+    over,
+  } = writes ?? { was: undefined, form: "exclusion", at: null, over: part.stamp };
+  const of = formOf(view, name);
   return form(
-    at === null ? null : overtaken(view, draft),
+    writes === null ? null : overtaken(view, part, at),
     field({
       name: `${of}-what`,
       label: "screen.case.exclusion-what",
@@ -62,14 +81,20 @@ function naming(view: CaseView, draft: Draft, now: LeftOut, at: number | null): 
     layout(
       "acts",
       saving(view, {
-        ...{ part: "left_out", over, key: of, label: at === null ? "screen.case.exclusion-add" : "screen.case.save" },
+        ...{
+          part: "left_out",
+          over,
+          key: of,
+          form: name,
+          label: at === null ? "screen.case.exclusion-add" : "screen.case.save",
+        },
         words: ({ typed }) => {
           const [what, why] = [orNull(typed(`${of}-what`)), orNull(typed(`${of}-why`))];
           if (what === null) return missing("screen.case.exclusion-what-needed");
           if (why === null) return missing("screen.case.exclusion-why-needed");
           return whole(now, {
             exclusions:
-              one === undefined
+              at === null
                 ? [...now.exclusions, { key: null, what, why }]
                 : now.exclusions.map((each, place) => (place === at ? { ...each, what, why } : each)),
           });
@@ -94,7 +119,7 @@ export function readers(view: CaseView, draft: Draft): View {
         ({ readings: { read: all, writer } }) => {
           const mine = all.some(({ by }) => "member" in by && by.member === view.me?.member);
           const may = isOpenTo(view, draft) && writer !== null && writer !== view.me?.member && !mine;
-          const of = `acknowledge-${view.memory.done}`;
+          const of = formOf(view, "acknowledge");
           return [
             all.length === 0
               ? layout("note", said("screen.case.readers-none"))
@@ -143,7 +168,7 @@ export function readers(view: CaseView, draft: Draft): View {
                             };
                       },
                       ...told(view, OPS.acknowledgeStatement),
-                      then: () => view.remember({ done: view.memory.done + 1 }),
+                      then: () => view.remember(formDone(view, "acknowledge")),
                     }),
                   ),
                 ),
@@ -161,6 +186,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
   const part = draft.parts.left_out;
   const now = part.words ?? NONE;
   const may = mayWrite(view, draft);
+  const writes = may ? changedIn(view, "left_out", part, now.exclusions, ({ key }) => key) : null;
   const isEmpty = now.sentences.length === 0 && now.exclusions.length === 0;
   return section(
     codeWord("case-document", "left_out"),
@@ -178,14 +204,13 @@ export function leftOut(view: CaseView, draft: Draft): View {
                 mark: withIcon("finding"),
                 words: sentences(said("screen.case.left-out"), strong(written(one.what))),
                 beneath: sentences(said("screen.case.why"), written(one.why)),
-                // Its sentences and what it names are one part, so an entry stands after the last sentence's place.
-                says: isWriting(view, "left_out", now.sentences.length + at) ? naming(view, draft, now, at) : null,
+                says: writes?.at === at ? naming(view, draft, now, writes) : null,
                 end: may
                   ? layout(
                       "acts",
                       opening(
                         view,
-                        { part: "left_out", over: part.stamp, at: now.sentences.length + at },
+                        { part: "left_out", stamp: part.stamp, key: one.key, was: one },
                         "screen.case.change",
                         "screen.case.change-means",
                       ),
@@ -199,6 +224,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
               }),
             ),
           ),
+      writes?.at === null ? naming(view, draft, now, writes) : null,
       writtenBy(part),
       may
         ? adding(view, draft, "left_out", now.sentences, {

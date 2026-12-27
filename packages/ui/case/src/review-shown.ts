@@ -38,6 +38,8 @@ import {
   contributes,
   courtOver,
   credited,
+  formDone,
+  formOf,
   joined,
   line,
   member,
@@ -88,7 +90,7 @@ function readings(view: ReviewView, { readings: { writer, read }, copy }: Read, 
   const me = view.me?.member;
   const mine = read.some(({ by }) => "member" in by && by.member === me);
   const may = draft !== null && isOpen(view, draft) && writer !== null && writer !== me && !mine;
-  const of = `acknowledge-${view.memory.done}`;
+  const of = formOf(view, "acknowledge");
   return subsection(
     "screen.case.readers",
     layout(
@@ -142,7 +144,7 @@ function readings(view: ReviewView, { readings: { writer, read }, copy }: Read, 
                     : { ...which(view), statement: statement.stamp, words };
                 },
                 ...told(view, OPS.acknowledgeStatement),
-                then: () => view.remember({ done: view.memory.done + 1 }),
+                then: () => view.remember(formDone(view, "acknowledge")),
               }),
             ),
           ),
@@ -288,7 +290,12 @@ export function evidenceStands(view: ReviewView, { copy: { drawn } }: Read, draf
           said(codeWord("review-copies", drawn.why)),
         ),
     drawn.drawn && drawn.moved.length > 0 ? small(said("screen.case.drawn-moved")) : null,
-    may ? layout("acts", act(OPS.drawCopy, { reason: "none", args: () => which(view), tone: "quiet" })) : null,
+    may
+      ? layout(
+          "acts",
+          act(OPS.drawCopy, { reason: "none", args: () => which(view), tone: "quiet", ...told(view, OPS.drawCopy) }),
+        )
+      : null,
   );
 }
 

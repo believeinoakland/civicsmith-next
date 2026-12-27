@@ -25,6 +25,7 @@ import {
   AXES,
   asked,
   choicesOf,
+  formOf,
   isOwner,
   isUnread,
   line,
@@ -78,7 +79,7 @@ function pairFor(view: CaseView, question: string, role: FindingRole): View | nu
 function choosing(view: CaseView, draft: Draft, all: readonly Finding[]): View {
   const { stances } = view.readings;
   const read = asked(stances);
-  const name = `finding-new-${view.memory.done}`;
+  const name = formOf(view, "finding");
   const there = new Set(all.map(({ question }) => (typeof question === "string" ? question : "")));
   const offered = (valueIn(stances)?.items ?? []).filter(({ question }) => !there.has(question));
   const told = choicesOf([read, valueIn(stances)?.next != null || valueIn(stances)?.withheld === true]);
@@ -108,7 +109,13 @@ function choosing(view: CaseView, draft: Draft, all: readonly Finding[]): View {
     layout(
       "acts",
       saving(view, {
-        ...{ part: "findings", over: draft.parts.findings.stamp, key: name, label: "screen.case.finding-add" },
+        ...{
+          part: "findings",
+          over: draft.parts.findings.stamp,
+          key: name,
+          form: "finding",
+          label: "screen.case.finding-add",
+        },
         words: ({ chosen }) => {
           const [question, role] = [chosen(name), chosen(`${name}-role`)];
           return question === null

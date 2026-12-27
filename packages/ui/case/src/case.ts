@@ -18,7 +18,7 @@ import {
   type View,
   whereItStands,
 } from "@civicsmith/ui-shell";
-import { whatIsAsked } from "./case-asked.ts";
+import { elsewhere, whatIsAsked } from "./case-asked.ts";
 import { cited } from "./case-cited.ts";
 import { credits } from "./case-credits.ts";
 import { details } from "./case-details.ts";
@@ -34,6 +34,7 @@ import {
   type CaseView,
   type Draft,
   draftOf,
+  isOpenTo,
   type Memory,
   mayWrite,
   NOTHING,
@@ -52,6 +53,7 @@ import {
   docketOf,
   isAsk,
   isDraft,
+  isElsewhere,
   isOwner,
   line,
   member,
@@ -64,6 +66,7 @@ import {
   valueIn,
   way,
 } from "./parts.ts";
+import { stillHeld } from "./review-removing.ts";
 
 /** How ready the case is, by the project's own reckoning of it. */
 // canon:dcwvjr — A work product's readiness
@@ -196,7 +199,13 @@ function oneDraft(view: CaseView, draft: Draft): View {
     stands.as === "published" ? layout("note", said("screen.case.fixed")) : null,
     draft.aside ? layout("note", said("screen.case.aside-say")) : null,
     takenBefore(draft),
-    mayWrite(view, draft) ? courtOver(view, OPS.writeDraft) : null,
+    // The one notice of what this page's acts have in common; an act of another kind has its own beside it.
+    mayWrite(view, draft)
+      ? courtOver(view, OPS.writeDraft, OPS.drawCopy, OPS.readyEvidence, OPS.checkHomeDetails, OPS.leaveOutOfCase)
+      : isOpenTo(view, draft)
+        ? courtOver(view, OPS.leaveOutOfCase)
+        : null,
+    stillHeld(view.memory.stillInInbox),
     readiness(view, draft),
     stands.as === "published" ? null : needs(view, draft),
     statement(view, draft, "scope", { help: "screen.case.scope-help" }),
@@ -244,7 +253,7 @@ export const theCase: Screen<Reads, Memory> = {
   place: "projects",
   opens: ["case_draft", "credit_ask"],
   path: ({ address, readings: { standing } }) =>
-    isAsk(projectOf(address)) || standing.is !== "read"
+    isAsk(projectOf(address)) || isElsewhere(projectOf(address)) || standing.is !== "read"
       ? []
       : [
           { words: called(standing.value.name), to: `/app/project/${encodeURIComponent(projectOf(address))}` },
@@ -256,6 +265,7 @@ export const theCase: Screen<Reads, Memory> = {
   asks,
   draw: (view) => {
     if (isAsk(projectOf(view.address))) return whatIsAsked(view);
+    if (isElsewhere(projectOf(view.address))) return elsewhere(projectOf(view.address));
     if (isDraft(projectOf(view.address))) return finding(view);
     if (draftOf(view.address) === null) return drafts(view);
     const read = asked(view.readings.draft);
