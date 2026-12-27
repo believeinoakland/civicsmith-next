@@ -162,7 +162,7 @@ export const fileSafetyThreatReason = vocabulary<Codes<FileSafety.ThreatReason>>
   address_unchecked: "because its address could not be looked up",
   format_unchecked: "because files of this kind can't be looked into",
   structure_waiting: "because what it is made of is still being looked at",
-  structure_unread: "because what it is made of could not be read",
+  structure_unread: "because not all of it could be read",
   archive_not_open: "because the archive could not be opened",
   archive_link: "because the archive holds a link to another file",
   archive_file_high: "because a file in the archive is risky to open",
