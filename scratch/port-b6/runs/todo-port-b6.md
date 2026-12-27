@@ -58,3 +58,11 @@
 - checks DONE 1030; blocked on canon fold for slice/case-check-forms (asked Arch; draft units/b6-checks/fold.json), then package-keys + commit CLAUDE.md; checks-read STARTED -> read1030.md
 - 07:23 Arch folded k4c3mz (case-check-forms); checks-read told to run package-keys. cxrh3a01t right. Next item 1015
 - 07:26 Arch #19 = session_018BhceeGP2Sd29aP4oaY5Tx. 1032 and 1030 land first (main chain waits). B7 near 50%, handover on main
+- 1030 READY, land6.sh runs (no notices)
+- once STARTED (repeated-reads jobs 1+2, sm-b6-once)
+- cutting DONE 1038 draft (closes ntxpxn199); cutting-read STARTED -> read1038.md
+- two-read DONE af6ddf113 (also closes ngdp76rpc); land after 1030
+- 1029 diff read, READY, land6.sh queued behind 1030
+- effects-read DONE 20a02a394; 1032 READY; queue: 1030, 1032, 1029
+- 1030's branch merged into 1032; queue by after6.sh: 1030 -> 1032 -> 1029
+- redact-read DONE fa0fc252e; 1031 READY, queued behind 1029 (nkt2rzrjt). images STARTED (nka772ee5 + n2vyfnx2y, sm-b6-images off redact)

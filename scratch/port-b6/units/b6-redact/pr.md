@@ -4,7 +4,7 @@ Mends the flaw notice `nkt2rzrjt` (`found/redaction` `findPlaces`, `redactFile`)
 
 A small PDF made to hold more than a Worker's memory no longer ends the process that looks for places in it or redacts it. Its pages are read, or said to be unread; a copy is made and proved, or refused as `file_unreadable`, `too_large`. An ordinary file is answered as before.
 
-| With a heap of 110 MB | Before | Now |
+| With a heap of 110 MB, buffers not counted | Before | Now |
 |---|---|---|
 | The notice's file, 5 KB: places looked for | out of memory | found, 2.6 s |
 | The same, redacted at a place with no words in it | out of memory | `place_empty`, 2.7 s |
@@ -43,6 +43,8 @@ Seventeen ordinary large files, ten of them over 3 MB: every answer the same, an
 `test/heavy.test.ts` looks through and redacts three such files in a process with a heap of 110 MB, which ends the base: one copied whole, with what was removed gone from what no page shows; one refused; one whose page is unread. And 38 pages of 55 fonts, all taken out whole, are copied. One test in `found/formats-pdf` for `pdfRevision`.
 
 ## Raised
+
+The reader of `found/formats-pdf` holds a page's content twice as it inflates it, on `main` too, so that one near 64 MB passes a Worker's 128 MB, buffers counted, before anything here is reached; `contentOf` here joins it the same way: `n2vyfnx2y`.
 
 `found/images` `cleanDocument` holds a PDF's objects the same way, on `main` too, and the 11 KB file ends it: `nka772ee5`.
 
