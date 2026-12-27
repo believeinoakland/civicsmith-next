@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import { openPdf, type PdfReading, pageFacts, readPdf } from "@civicsmith/found-formats-pdf";
+import {
+  openPdf,
+  type PdfDocument,
+  type PdfReading,
+  type PdfStream,
+  type PdfValue,
+  pageFacts,
+  readPdf,
+} from "@civicsmith/found-formats-pdf";
 import { decodePng, imagePixels } from "@civicsmith/found-images";
 import { type Place, redactFile } from "../contract.ts";
 import { area, bytesOf, copied, fixture, holds, line, pages, refused } from "./support.ts";
@@ -16,6 +24,11 @@ const texts = async (b: Uint8Array): Promise<string[]> => (await read(b)).text.p
 /** The text `found/formats-pdf` finds in each rectangle of a page, by a link laid over it. */
 async function under(b: Uint8Array): Promise<(string | null)[]> {
   return (await read(b)).links.map((l) => l.anchor.text);
+}
+/** Every object of a document's latest revision. */
+function valuesOf(doc: PdfDocument): (PdfValue | PdfStream)[] {
+  const file = doc.revision()!;
+  return file.reached({ t: "dict", map: file.trailer })!.numbers.map((n) => file.object(n));
 }
 const link = (x0: number, y0: number, x1: number, y1: number): string =>
   `<</Type /Annot /Subtype /Link /Rect [${x0} ${y0} ${x1} ${y1}] /A <</S /URI /URI (https://x.org)>>>>`;
@@ -191,13 +204,9 @@ test("a picture's mask loses the same part, since a mask draws a shape too", asy
   const file = pages([DRAWN], { 100: picture("/ColorSpace /DeviceRGB /SMask 101 0 R", points(3)), 101: mask });
   const r = copied(await redactFile(file, [area(0, 90, 90, 155, 130)]));
   const doc = (await openPdf(r.bytes))!;
-  const masks = doc
-    .objects()!
-    .objects.flatMap(({ value: v }) =>
-      v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("DeviceGray")
-        ? [v]
-        : [],
-    );
+  const masks = valuesOf(doc).flatMap((v) =>
+    v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("DeviceGray") ? [v] : [],
+  );
   assert.equal(masks.length, 1);
   const now = (await doc.streamDecoded(masks[0]!))!;
   assert.ok([0, 1, 2].every((y) => now.subarray(y * W, y * W + 6).every((v) => v === 0)));
@@ -575,13 +584,11 @@ test("a compact font numbered by codes keeps its numbers and loses the glyphs of
     assert.equal((await texts(r.bytes))[0], "TUV");
     assert.deepEqual(r.leftOut, ["fonts"]);
     const doc = (await openPdf(r.bytes))!;
-    const kept = doc
-      .objects()!
-      .objects.flatMap(({ value: v }) =>
-        v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
-          ? [v]
-          : [],
-      );
+    const kept = valuesOf(doc).flatMap((v) =>
+      v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
+        ? [v]
+        : [],
+    );
     const now = (await doc.streamDecoded(kept[0]!))!;
     assert.equal(now.length, program.length);
     // An emptied glyph is ends of an outline (14) and nothing else.

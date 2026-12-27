@@ -1248,7 +1248,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-judging": {
     between_packages: [
+      "AnswerTextSearched",
       "ExtractedTextMalformed",
+      "StatedParts",
       "ManifestFaultCode",
       "PassageAddressDiffers",
       "PassageNotFound",
@@ -1703,6 +1705,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RecordNotInCase",
       "ReweighedFinding",
       "Reweighing",
+      "RuleLimits",
+      "ListStands",
       "SealLimits",
       "SeveralCaseFiles",
       "StatementRef",

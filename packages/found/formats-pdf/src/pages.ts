@@ -155,13 +155,13 @@ export async function pageContent(doc: PdfDoc, pageMap: PdfDictMap): Promise<Pag
       unread.push("content-stream-undecodable");
     }
   }
-  if (parts.length === 1) return { data: parts[0]!, unread };
-  const joined: Uint8Array[] = [];
-  parts.forEach((part, i) => {
-    if (i) joined.push(Uint8Array.of(0x0a));
-    joined.push(part);
-  });
-  return { data: concat(joined), unread };
+  return { data: joinedParts(parts), unread };
+}
+
+// A content's parts joined by a line feed; one alone as it is, so that a large one isn't held twice.
+function joinedParts(parts: readonly Uint8Array[]): Uint8Array {
+  if (parts.length === 1) return parts[0]!;
+  return concat(parts.flatMap((part, i) => (i ? [Uint8Array.of(0x0a), part] : [part])));
 }
 
 /** A page's content streams decoded and joined, or which failed: null data when one would not decode or passed the
@@ -185,12 +185,7 @@ export async function decodeContentStreams(
     if (total > bound) return { data: null, over: true };
     parts.push(got.data);
   }
-  const joined: Uint8Array[] = [];
-  parts.forEach((part, i) => {
-    if (i) joined.push(Uint8Array.of(0x0a));
-    joined.push(part);
-  });
-  return { data: concat(joined) };
+  return { data: joinedParts(parts) };
 }
 
 /** Whether a page shows text anywhere it paints, its forms included to FORM_DEPTH_LIMIT and never re-entered: true the

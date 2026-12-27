@@ -215,7 +215,13 @@ export const laid = (
   over: Partial<rq.Laid> & { doc?: Partial<rq.DocumentLaid> } = {},
 ): rq.Laid => {
   const { doc: of, ...more } = over;
-  const none = { day: null, votes: null, elsewhere: [], through: "whole" as const };
+  const none = {
+    day: null,
+    votes: null,
+    elsewhere: [],
+    through: "whole" as const,
+    sums: { each: [], through: "whole" as const },
+  };
   return { laid: id, of: doc(as, of), shows: read(words), ...none, ...more };
 };
 export const answer = (question: string, over: Partial<rq.AnswerGiven> = {}): rq.AnswerGiven => ({
