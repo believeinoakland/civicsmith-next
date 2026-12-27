@@ -29,3 +29,4 @@
 - 09:20 Arch gives: (1) six page packages that hand on the note (ui/subjects, document, projects, find, settings, entry), base on sm-b5-gone (removedSaid is in ui/shell there); (2) nd0ykg5xg (slice/renditions + end of archiveWaits' own walk in slice/case-evidence; after 1052 if it touches it); (3) nf5h9r8w4 (intake/text legibility per page; land alone, tell Arch; use in filings is main chain's 9b). NOT mine: n7jbxzpjs, nw7g5vgd9, n33c4cax9, n72a0thfv. nnnrew9xp waits for Bob
 - legible (sm-b7-legible) and renditions (sm-b7-renditions) STARTED
 - gone-read B DONE 3fe169bcd (sm-b7-gone-b); contradiction worker told to merge it into sm-b5-gone and finish the description. Then: read mends' diffs, land 1053
+- 09:28 Arch: push each step, land 1053+1054 before new jobs, keep docs/harvest/PORT-B-HANDOVER.md up to date at each merge (1058 lands; text in runs/HANDOVER-PORT-B8.md; tree sm-b7-handover)
