@@ -284,12 +284,17 @@ export async function begun(w: World) {
 /** The bylaw on contracts of the place of tests, which has a list, in force and adopted by the city; the signing of a
  *  contract at a price, which its paper dates; and a published finding. `asked` is all that a determination of it is made
  *  of; `lays` puts a paragraph of a paper before a question; and by `contracted` and then `certified` the evidence comes
- *  to show that nobody voted on it. */
-export async function bylaw(w: World, price = "£72,000") {
+ *  to show that nobody voted on it. The bylaw is limited to projects where some are named. */
+export async function bylaw(
+  w: World,
+  price = "£72,000",
+  { only = null }: { readonly only?: readonly (typeof TIPS | typeof DUES)[] | null | undefined } = {},
+) {
   const office = await entity(w, "office", "City of Port Ellery");
   const list = ruleList("port-ellery-contracts-over-50000");
   const { rule } = list?.holds as unknown as { readonly rule: { readonly text: string; readonly citation: string } };
   const text = await bring(w, rule.text);
+  if (only !== null) await limit(w, text.document, [...only]);
   const cites = { document: text.document, extent: paragraph(0) };
   const held = (value: string) => ({ stated: true, date: day(value), cites });
   const { id } = await w.done("ann", declareNorm, {
@@ -297,7 +302,7 @@ export async function bylaw(w: World, price = "£72,000") {
     held: { state: "text", text: [cites] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: held("2019-05-01"), end: held("2027-12-31") },
-    ...{ basis: null, supersedes: null, reason: "It is the bylaw.", inquiry: null, restrictedTo: null, detail: null },
+    ...{ basis: null, supersedes: null, reason: "It is the bylaw.", inquiry: null, restrictedTo: only, detail: null },
   } as never);
   await adopts(w, { norm: String(id), kind: "policy" }, office);
   const words = `Signed on 3 March 2026.\n\nThe total price is ${price}.\n\nThe Supplier is a private company.`;
@@ -352,6 +357,7 @@ export async function bylaw(w: World, price = "£72,000") {
     paper: paper as string,
     text: text.document,
     laying,
+    lays,
     contracted,
     certified,
     signed,

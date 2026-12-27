@@ -1,98 +1,253 @@
 // What the evidence shows is read here as `slice/norm-answers` works it out: in every determination of one act alike, told
 // to each once, and stated only while the determination stands. The rule is the bylaw on contracts of the place of tests.
 import assert from "node:assert/strict";
-import { ruleList } from "@civicsmith/found-jurisdictions";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { lay } from "@civicsmith/slice-norm-answers";
-import { declareNorm } from "@civicsmith/substrate-norms";
-import { holdEventFound } from "@civicsmith/substrate-time";
+import { lay, leaveOut } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { beginDetermination, determinationsChangedAfter, statementOf, statementStands } from "../../contract.ts";
-import { adopts, day, entity, finding, seenBy } from "./support.ts";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { placed as entered } from "@civicsmith/world/editions";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
+import {
+  beginDetermination,
+  type ComparisonProposal,
+  DETERMINATIONS_PACKAGE,
+  determinations,
+  determinationsChangedAfter,
+  determinationsMark,
+  expungeFromDeterminations,
+  proposeComparison,
+  statementOf,
+  statementStands,
+} from "../../contract.ts";
+import { norm as another, bylaw, says, seenBy } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
-const CONTRACT = "Signed on 3 March 2026.\n\nThe total price is £48,000.\n\nThe Supplier is a private company.";
+const begins = async (w: World, asked: object, who: Who = "ann") =>
+  String((await w.done(who, beginDetermination, { project: TIPS, ...asked } as never)).determination);
+const removed = (w: World, document: string) =>
+  w.done("ann", expungeDocument, {
+    ...{ document, ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." },
+  } as never);
+const told = async (w: World, who: Who = "ann") =>
+  (await w.items(who, DETERMINATIONS_PACKAGE)).map(({ subject, summary }) => [subject.id, summary.code]);
+/** Every row that this package keeps, as text. */
+const everyRow = (state: DurableObjectState): string =>
+  [
+    ...state.storage.sql.exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_determinations%'",
+    ),
+  ]
+    .map(({ name }) => JSON.stringify([...state.storage.sql.exec(`SELECT * FROM "${name}"`)]))
+    .join("\n");
+/** What was laid before a question, as a page gives it. */
+const laidAt = async (w: World, id: string, question: string) =>
+  (await seenBy(w, id)).norms[0]?.answers.find((one) => one.question === question)?.laid ?? [];
 
 export const Cases = casesObject({
-  "a determination of one act reads as another of it does, and each is told once of what was laid": async (
-    state,
-    env,
-  ) => {
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  "determinations of one act read alike, and each is told once of what was laid": async (state, env) => {
     const w = world(state, env);
-    const office = await entity(w, "office", "City of Port Ellery");
-    const list = ruleList("port-ellery-contracts-over-50000");
-    const { rule } = list?.holds as unknown as { readonly rule: { readonly text: string; readonly citation: string } };
-    const text = await bring(w, rule.text);
-    const cites = { document: text.document, extent: paragraph(0) };
-    const bound = (value: string) => ({ stated: true, date: day(value), cites });
-    const { id: norm } = await w.done("ann", declareNorm, {
-      ...{ citation: rule.citation, kind: "policy", issuer: { name: "The Selectboard" } },
-      held: { state: "text", text: [cites] },
-      copy: { declared: "official", saysOfItself: [], currentThrough: null },
-      period: { start: bound("2019-05-01"), end: bound("2027-12-31") },
-      ...{ basis: null, supersedes: null, reason: "It is the bylaw.", inquiry: null, restrictedTo: null, detail: null },
-    } as never);
-    await adopts(w, { norm: String(norm), kind: "policy" }, office);
-    const paper = await bring(w, CONTRACT);
-    const its = { document: paper.document, extent: paragraph(0) };
-    const { id: event } = await w.done("ann", holdEventFound, {
-      ...{ kind: "signing", status: "scheduled", passage: its, directness: "direct", where: null, concerns: [] },
-      ...{ within: null, date: { passage: its, kind: "signed", value: day("2026-03-03"), method: "read" } },
-    } as never);
-    const found = await finding(w);
-    const at = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const shows = await passage(w, paper.document, 1);
-    const asked = {
-      act: { event: String(event), office, shownBy: [shows] },
-      ...{ findings: [at], norms: [{ norm: String(norm), portion: null, rows: [] }], cause: null, comparison: null },
+    const { act, asked, paper, laying, contracted, edition, signed } = await bylaw(w, "£48,000");
+    const [one, other] = [await begins(w, asked), await begins(w, asked, "bo")];
+    const listed = async (reads: string) => {
+      const any = { project: null, event: null, office: null, norm: null, finding: null, outcome: null };
+      const page = await w.done("ann", determinations, {
+        ...{ ...any, reads, superseded: false, after: null, limit: 10 },
+      } as never);
+      return page.items.map(({ determination }) => determination);
     };
-    const one = (await w.done("ann", beginDetermination, { project: TIPS, ...asked })).determination;
-    const other = (await w.done("ann", beginDetermination, { project: TIPS, ...asked })).determination;
     const before = await seenBy(w, one);
     assert.deepEqual([before.norms[0]?.reads, before.norms[0]?.called], ["undetermined", "unclear"]);
     assert.match(before.norms[0]?.says ?? "", /A signing of 2026-03-03/);
-    await w.done("ann", lay, {
-      ...{ project: TIPS, event: String(event), office, norm: String(norm), portion: null, question: "over_limit" },
-      lays: {
-        lays: "passage",
-        of: {
-          document: paper.document,
-          as: "signed_contract",
-          marks: [await passage(w, paper.document, 0)],
-          dated: null,
-        },
-        ...{ shows, day: null, votes: null },
-      },
-      drafted: null,
-    });
+    assert.deepEqual([await listed("undetermined"), await listed("asked_nothing")], [[other, one], []]);
+    await contracted();
     await w.settle();
     for (const id of [one, other]) {
       const now = await seenBy(w, id);
       assert.deepEqual([now.norms[0]?.reads, now.norms[0]?.called], ["asked_nothing", null]);
       assert.ok(now.stirred.includes("outcome_moved"));
     }
-    const told = determinationsChangedAfter(determinationsOf(w), null, 100).changes.filter(
-      ({ did }) => did === "restated",
-    );
-    assert.deepEqual(told.map(({ determination }) => determination).sort(), [one, other].sort());
+    assert.deepEqual([await listed("undetermined"), await listed("asked_nothing")], [[], [other, one]]);
+    const { changes } = determinationsChangedAfter(determinationsOf(w), null, 100);
+    const restated = changes.filter(({ did }) => did === "restated");
+    assert.deepEqual(restated.map(({ determination }) => determination).sort(), [one, other].sort());
+    // Whoever laid it knows it, and whoever else looked last is told, until it reads as it did.
+    assert.deepEqual(await told(w), [[other, "outcome_moved"]]);
+
     const of = { norm: before.norms[0]?.norm as never, portion: null };
-    const stated = statementOf(determinationsOf(w), await w.as("ann"), one, of, null);
+    const stating = async () => statementOf(determinationsOf(w), await w.as("ann"), one, of, null);
+    const stated = await stating();
     assert.ok(stated.ok);
-    assert.equal(statementStands(determinationsOf(w), stated.value.mark), "same");
-    await w.done("ann", expungeDocument, {
-      ...{ document: paper.document, ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." },
+    const stands = () => statementStands(determinationsOf(w), stated.value.mark);
+    assert.equal(stands(), "same");
+    const [price] = await laidAt(w, one, "over_limit");
+    await w.done("ann", leaveOut, {
+      ...{ ...act, question: "over_limit", what: { laid: price?.laid }, why: "another_act", shownBy: [] },
+      says: says("The Whistlejack told us of another price."),
     } as never);
     await w.settle();
-    assert.notEqual(statementStands(determinationsOf(w), stated.value.mark), "same");
-    const rows = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
-      .map((row) => String(row.name))
-      .filter((name) => /determinations.*(determination|judged|stood|in_copy)$/.test(name));
-    assert.ok(rows.length >= 4, rows.join());
-    for (const name of rows)
-      for (const row of state.storage.sql.exec(`SELECT * FROM "${name}"`))
-        assert.ok(!JSON.stringify(row).includes(shows.address), name);
+    assert.deepEqual([(await seenBy(w, other)).norms[0]?.reads, await told(w)], ["undetermined", []]);
+    assert.notEqual(stands(), "same");
+
+    // Why something was left out is a member's words, which go for good like any other, but for a hold.
+    const why = (await seenBy(w, one)).norms[0]?.answers.flatMap(({ leftOut }) => leftOut)[0]?.says.act;
+    const removing = { what: [{ act: why }], reason: "It was told in confidence." };
+    w.here.hold = true;
+    const confidential = { ...removing, ground: { ground: "confidential" } } as never;
+    assert.equal(await w.refused("ann", expungeFromDeterminations, confidential), "hold_in_place");
+    w.here.hold = false;
+    await w.done("ann", expungeFromDeterminations, confidential);
+    assert.equal((await seenBy(w, one)).norms[0]?.answers.flatMap(({ leftOut }) => leftOut)[0]?.says.gone, "expunged");
+
+    // Of one that reads undetermined by its findings nothing is stated, whatever the evidence shows.
+    await w.done("ann", lay, {
+      ...{ ...act, question: "over_limit", lays: await laying(paper, 1, signed), drafted: null },
+    });
+    assert.equal((await stating()).ok, true);
+    const withdrawal = { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." } as const;
+    await entered(w, edition, withdrawal, null);
+    const fallen = await stating();
+    assert.deepEqual([fallen.ok, fallen.ok ? null : fallen.code], [false, "no_statement"]);
+    const read = (await seenBy(w, one)).norms[0];
+    assert.deepEqual([read?.reads, read !== undefined && "by" in read.shows], ["undetermined", true]);
+
+    const { address } = asked.act.shownBy[0] ?? assert.fail("nothing shows the act");
+    assert.ok(everyRow(state).includes(address));
+    await removed(w, paper);
+    await w.settle();
+    assert.equal(everyRow(state).includes(address), false);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a page counts the papers left out as another act's that its reader is told of, each once": async (state, env) => {
+    const w = world(state, env);
+    const { act, asked, lays, signed, contracted } = await bylaw(w);
+    await contracted();
+    const id = await begins(w, asked);
+    const counted = async (who: Who) => {
+      const { says: said, shows } = (await seenBy(w, id, who)).norms[0] ?? assert.fail("no norm is read");
+      const [, count = "0"] = /left out (\d+) document/.exec(said ?? "") ?? [];
+      return ["aboutOthers" in shows ? shows.aboutOthers : null, Number(count)];
+    };
+    const paper = async (words: string) =>
+      (
+        await bring(
+          w,
+          `Signed on 4 May 2026.\n\nThe total price is £61,000.\n\nThe Supplier is a private company.\n\n${words}`,
+        )
+      ).document as string;
+    const last = async (question: string, document: string) =>
+      (await laidAt(w, id, question)).findLast(({ documents }) => documents.some((one) => one.document === document));
+    const leaves = async (question: string, document: string, why: string, shownBy: readonly string[] = []) =>
+      w.done("ann", leaveOut, {
+        ...{ ...act, question, what: { laid: (await last(question, document))?.laid }, why },
+        ...{
+          says: says("It is of another contract."),
+          shownBy: await Promise.all(shownBy.map((one) => passage(w, one))),
+        },
+      } as never);
+    const both = async () => [await counted("ann"), await counted("bo")];
+    assert.deepEqual(await both(), [
+      [0, 0],
+      [0, 0],
+    ]);
+
+    // One paper left out of two questions is one.
+    const twice = await paper("The first.");
+    await lays("over_limit", twice, 1, signed);
+    await lays("with_public_body", twice, 2, signed);
+    for (const question of ["over_limit", "with_public_body"]) await leaves(question, twice, "another_act");
+    assert.deepEqual(await both(), [
+      [1, 1],
+      [1, 1],
+    ]);
+    // One laid again is none.
+    const again = await paper("The second.");
+    await lays("over_limit", again, 1, signed);
+    await leaves("over_limit", again, "another_act");
+    assert.deepEqual((await both())[0], [2, 2]);
+    await lays("over_limit", again, 1, signed);
+    assert.deepEqual((await both())[0], [1, 1]);
+    await leaves("over_limit", again, "another_act");
+
+    // One shown to be another's by a paper that bo doesn't see isn't told to him, but where another passage of it is too.
+    const secret = (await bring(w, "The chair wrote of the other contract.")).document as string;
+    const hidden = await paper("The third.");
+    await lays("over_limit", hidden, 1, signed);
+    await leaves("over_limit", hidden, "another_act", [secret]);
+    await limit(w, secret, [TIPS, DUES]);
+    assert.deepEqual(await both(), [
+      [3, 3],
+      [2, 2],
+    ]);
+    await limit(w, again, [TIPS, DUES]);
+    assert.deepEqual(await both(), [
+      [3, 3],
+      [1, 1],
+    ]);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "what is laid before a norm marks a determination anew, though the norm before it was purged": async (state, env) => {
+    const w = world(state, env);
+    const { asked, contracted } = await bylaw(w);
+    const gone = await another(w, "LP 303");
+    const norms = [{ norm: gone.norm, portion: null, rows: [] }, ...asked.norms];
+    const id = await begins(w, { ...asked, norms });
+    await w.purge(gone.norm);
+    const mark = () => determinationsMark(determinationsOf(w), [id as never]);
+    const before = mark();
+    assert.equal(mark(), before);
+    await contracted();
+    assert.notEqual(mark(), before);
+  },
+
+  // canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+  // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
+  "what a comparison found is told until it is laid, and decides nothing": async (state, env) => {
+    const w = world(state, env);
+    const { act, asked, paper, laying, contracted, signed } = await bylaw(w);
+    const { project, event, office, norm } = act;
+    const found = [{ question: "over_limit", lays: await laying(paper, 1, signed) }];
+    const proposal: ComparisonProposal = {
+      ...{ project, event, office, unanswered: [] },
+      norms: [{ norm, portion: null, rows: [], found }] as never,
+    };
+    const comparison = (await w.done("bo", proposeComparison, { request: null, proposal })).proposal;
+    const id = await begins(w, { ...asked, comparison });
+    const left = async () => {
+      const { comparison: drawn, norms } = await seenBy(w, id);
+      return [norms[0]?.reads, drawn?.found.map((one) => [one.question, one.lays])];
+    };
+    assert.deepEqual(await left(), ["undetermined", found.map((one) => [one.question, one.lays])]);
+    await contracted();
+    assert.deepEqual(await left(), ["undetermined", []]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a comparison keeps no place in a document that went, where nothing was determined": async (state, env) => {
+    const w = world(state, env);
+    const { act, paper, text, laying, signed } = await bylaw(w);
+    const { project, event, office, norm } = act;
+    const lays = await laying(paper, 1, signed);
+    const requires = await passage(w, paper, 2);
+    const row = { requires: await passage(w, text, 0), did: { piece: requires } };
+    const rows = [{ ...row, note: null, reading: "open" as const }];
+    const proposal = {
+      ...{ project, event, office, unanswered: [] },
+      norms: [{ norm, portion: null, rows, found: [{ question: "over_limit", lays }] }],
+    };
+    await w.done("bo", proposeComparison, { request: null, proposal } as never);
+    await w.settle();
+    const isKept = () => [lays.shows.address, requires.address].map((address) => everyRow(state).includes(address));
+    assert.deepEqual(isKept(), [true, true]);
+    await removed(w, paper);
+    await w.settle();
+    assert.deepEqual(isKept(), [false, false]);
   },
 });
