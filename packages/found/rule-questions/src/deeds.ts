@@ -2,6 +2,7 @@
 // silence of the record that would, and what its keeper wrote (rules: a thing done, or voted; silence).
 import type { AnswerGiven, Day, NotReadCode, ReadBy, RuleQuestion, Shown, Takes } from "../contract.ts";
 import { type Possible, possible } from "./days.ts";
+import { ownOf } from "./known.ts";
 import { deedWords, type Read } from "./passages.ts";
 import { silenceOf } from "./silence.ts";
 import { standsAs, type Tally, type World } from "./values.ts";
@@ -109,6 +110,7 @@ export function readDeed(q: RuleQuestion, given: AnswerGiven, reads: readonly Re
   const silence = absence
     ? silenceOf({
         absence,
+        own: ownOf(q),
         test: takes.test,
         words: deedWords(takes),
         lost: takes.kind === "vote",
@@ -133,7 +135,10 @@ export function readDeed(q: RuleQuestion, given: AnswerGiven, reads: readonly Re
       t.gave.set(id, "not_that_document");
       t.why.add("not_that_document");
     }
-  for (const g of silence?.gave ?? []) t.gave.set(g.by, g.why);
+  for (const g of silence?.gave ?? []) {
+    t.gave.set(g.by, g.why);
+    t.sentences.set(g.by, g.sentences);
+  }
   const quiet = [...(silence?.silent ?? []), ...(silence?.kept ?? [])];
 
   // Whether the passages count for more than the record's silence and its keeper, or for less.

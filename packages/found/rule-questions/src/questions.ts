@@ -33,7 +33,14 @@ function bothWays(q: RuleQuestion, shown: readonly Shown[], by: ReadBy): NotRead
 
 /** Reads one question. */
 function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World): QuestionRead {
-  const t: Tally = { ways: [], why: new Set(), gave: new Map(), outranked: new Set(), missing: [] };
+  const t: Tally = {
+    ways: [],
+    why: new Set(),
+    gave: new Map(),
+    sentences: new Map(),
+    outranked: new Set(),
+    missing: [],
+  };
   const answer = given ?? { question: q.question, laid: [], looks: [], keeper: [], unread: [], removed: false };
   const { takes } = q;
   const beside = [...answer.looks.map((l) => l.looked), ...answer.keeper.map((k) => k.laid)];
@@ -43,6 +50,7 @@ function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World)
     return told(q, t);
   }
   const reads = answer.laid.map((l) => readOne(q, l, w.reader));
+  for (const r of reads) t.sentences.set(r.laid.laid, r.sentences);
   if (takes.kind === "done" || takes.kind === "vote") readDeed(q, answer, reads, w, t);
   else {
     readValue(q, reads, w, t);
@@ -70,7 +78,9 @@ function told(q: RuleQuestion, t: Tally): QuestionRead {
     shown,
     why,
     missing: why.length > 0 ? t.missing : [],
-    gave: [...t.gave].map(([by, code]) => ({ by, why: code })).sort((a, b) => byText(a.by, b.by)),
+    gave: [...t.gave]
+      .map(([by, code]) => ({ by, why: code, sentences: [...new Set(t.sentences.get(by))].sort(byText) }))
+      .sort((a, b) => byText(a.by, b.by)),
     outranked: [...t.outranked].filter((x) => !t.gave.has(x)).sort(byText),
   };
 }

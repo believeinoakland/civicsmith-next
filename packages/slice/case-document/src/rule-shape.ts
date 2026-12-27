@@ -95,6 +95,7 @@ const why = oneOf<NotReadCode>({
   law_untold: true,
   judgment: true,
   left_open: true,
+  words_unknown: true,
   rule_untold: true,
 });
 
@@ -130,7 +131,9 @@ function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
   });
   const looked: Shape<RecordLooked<Sha256Hex>> = object<RecordLooked<Sha256Hex>>({
     looked: text,
-    listed: list(object({ of, through, days: list(object({ day, read })), begins: day, reaches: day })),
+    listed: list(
+      object({ of, through, days: list(object({ day, read })), year: orNull(read), begins: day, reaches: day }),
+    ),
     held: list(object({ day, of, through, named: list(read) })),
     terms: list(object({ term: text, read })),
   });
@@ -202,7 +205,7 @@ const questionRead: Shape<QuestionRead> = object<QuestionRead>({
   shown: list(shown),
   why: list(why),
   missing: days,
-  gave: list(object({ by: text, why })),
+  gave: list(object({ by: text, why, sentences: list(text) })),
   outranked: list(text),
 });
 const missing: Shape<Missing> = object<Missing>({ needs, why: list(why), days, calls: list(text) });

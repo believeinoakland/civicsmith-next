@@ -130,12 +130,15 @@ test("'promptly' has no measure, and the days between stand beside it", () => {
 
 test("what a member is shown before laying a passage, and what the program finds elsewhere in its document", () => {
   const text =
-    "AGREEMENT\nTotal price: $48,000 for the base work.\nThe sum shall not to\nexceed $72,000 in all. A fee of $90,000 is no part.";
+    "AGREEMENT\n\nTotal price: $48,000 for the work.\nThe sum paid is not to\nexceed $72,000. A fee of $90,000 is no part.";
   const found = rq.standsIn(contracts(), "amount", text, place);
   assert.deepEqual(
     found.map((f) => text.slice(f.start, f.end)),
-    ["Total price: $48,000", "not to\nexceed $72,000"],
+    ["Total price: $48,000 for the work.", "The sum paid is not to\nexceed $72,000."],
   );
+  // Whatever a member marks is widened to the whole sentence.
+  const marked = { start: text.indexOf("$72,000"), end: text.indexOf("$72,000") + 7 };
+  assert.deepEqual(rq.wholeSentences(contracts(), "amount", text, marked, place), found[1]);
   const one = laid("a", "contract", "Total price: $48,000");
   const by = { place, corrected: [], level: "city", act: null } as const;
   const shown = rq.readLaid(contracts(), "amount", one, by);

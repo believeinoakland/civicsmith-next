@@ -115,6 +115,7 @@ const TOLD_APART: ReadonlySet<NotReadCode> = new Set([
   "calendar_unsettled",
   "judgment",
   "left_open",
+  "words_unknown",
 ] as const);
 
 /** Why the day that a question is held against isn't known: a document for the question itself wouldn't tell it. */
@@ -141,6 +142,7 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
 const NO_DOCUMENT_FOR: Partial<Record<NotReadCode, string>> = {
   same_day: "The two days are one, and which came first isn't known.",
   calendar_unsettled: "The calendar doesn't settle the days to be counted.",
+  words_unknown: "A sentence that would answer this holds words that can't be read surely.",
 };
 
 /** What it would take to tell, for one thing missing; none where its question has said it. */

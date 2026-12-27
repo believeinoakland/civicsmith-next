@@ -234,8 +234,9 @@ export type DocumentAsLaid = {
 /** What is laid before a question, unchecked: a `passage`, with the piece that gives the day a thing was done, and those
  *  that give a vote's counts, `null` where the list asks for none; a `look` through a record, with the documents that
  *  list its days, the document held for each, and the pieces of the act's own documents that give its terms; or what
- *  the record's `keeper` wrote. For a look the copy itself finds each item in which a term stands (`termStands`),
- *  the days listed, how far each document was read and from which day to which its list reaches; and for a passage,
+ *  the record's `keeper` wrote. A passage is widened to whole sentences
+ *  (`wholeSentences`). For a look the copy itself finds each item in which a term stands (`termStands`), or one of the
+ *  list's own words for one, which needs no piece; the days listed, the words in which a calendar names its year, how far each document was read and from which day to which its list reaches; and for a passage,
  *  every other place in a document of one act alone (`standsIn`), and how far it was read. A record that is one file is
  *  named in `listed` and in `held` both. The member names documents and pieces, and is told what was found. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -653,7 +654,7 @@ export type BindingUndetermined =
 
 Take these as they stand. A package that needs another name asks here first.
 
-**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `termStands`, `daysIn`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
+**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `wholeSentences`, `termStands`, `daysIn`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
 
 **The published form** as it was first drawn. It now stands in the contract of `slice/case-facts`, and [`case-form-answers.md`](case-form-answers.md) governs it and the rows of the four packages of units 4a and 4b, with what it has otherwise (its §2), what unit 3b's `Statement` must give, and unit 6 in two pieces (its §6):
 

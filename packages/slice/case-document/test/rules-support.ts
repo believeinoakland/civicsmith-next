@@ -115,6 +115,7 @@ export const told = (
                   { day: "2026-02-10", read: read(CONTRACT, "meets on the 10th") },
                   { day: "2026-02-24", read: read(CONTRACT, "meets on the 24th") },
                 ],
+                year: null,
                 begins: "2026-01-01",
                 reaches: "2026-03-31",
               },
@@ -185,8 +186,8 @@ export const told = (
           ],
           missing: ["2026-02-24"],
           gave: [
-            { by: "laid-3", why: "says_nothing" },
-            { by: "looked-1", why: "record_incomplete" },
+            { by: "laid-3", why: "says_nothing", sentences: [] },
+            { by: "looked-1", why: "record_incomplete", sentences: [] },
           ],
         }),
         reads("hour", { why: ["left_open"] }),

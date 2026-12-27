@@ -5,20 +5,49 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { languageWords } from "@civicsmith/found-jurisdictions";
 import { matchersOf } from "@civicsmith/found-recognisers";
 import type { Day } from "../contract.ts";
-import { breaksIn, endsBetween, hits } from "./phrases.ts";
+import {
+  dayStands,
+  daysTold,
+  isKnown,
+  links,
+  type Own,
+  type Purpose,
+  type Stretch,
+  sentencesOf,
+  wordsHeld,
+} from "./known.ts";
+import { hits } from "./phrases.ts";
 
-/** An amount or a day found, with the word that calls it so where the list asks for one; `null` where what stands there
- *  makes no one amount or day. */
-export type Value<T> = { readonly start: number; readonly end: number; readonly value: T | null };
+/** An amount or a day found; `null` where what stands there makes no one amount or day, or where its sentence holds words
+ *  that aren't known (`known.ts`), so that it can't be told whether it is the one. */
+export type Value<T> = Stretch & { readonly value: T | null };
 
 /** The readings of one place. */
 export type Reader = {
-  readonly figures: (text: string, called: readonly string[]) => readonly Value<Figure>[];
-  readonly days: (text: string, called: readonly string[]) => readonly Value<Day>[];
+  /** The amounts, or the days, that the question's own words call so; each there is where it has none. */
+  readonly figures: (text: string, own: Own) => readonly Value<Figure>[];
+  readonly days: (text: string, own: Own) => readonly Value<Day>[];
+  /** The days on which something was done, none taken for one that only bounds it ("posted before 3 March 2026"). */
+  readonly daysOfDeed: (text: string, own: Own) => readonly Value<Day>[];
+  /** Every day that stands in a text, whatever is said of it. */
+  readonly dates: (text: string) => readonly Value<Day>[];
   /** The one whole number that a text gives, in digits or words; `null` for none, and `"several"` for more. */
   readonly count: (text: string) => number | null | "several";
-  /** Where one thing said ends (`breaksIn`). */
-  readonly breaks: (text: string) => readonly number[];
+  readonly sentences: (text: string, own: Own) => readonly Stretch[];
+  /** Whether everything a sentence says is known, but for what `covers` holds. */
+  readonly known: (text: string, purpose: Purpose, own: Own, covers?: readonly Stretch[]) => boolean;
+  /** Whether the words of the place's language are held: without them nothing is read. */
+  readonly held: boolean;
+};
+
+/** A figure without the text it was read from, and without the zeros that end its decimals. */
+export const figureKey = (f: Figure): string => {
+  const plain = (n: string) => (n.includes(".") ? n.replace(/\.?0+$/, "") : n);
+  return JSON.stringify(
+    f.precision === "range"
+      ? [plain(f.low), plain(f.high), f.lowPrecision ?? "exact", f.highPrecision ?? "exact", f.approximate ?? false]
+      : [f.precision === "exact" ? plain(f.value) : f.value, f.sign, f.precision],
+  ).concat(f.unit ?? "", " ", f.currency ?? "");
 };
 
 const NAMES = ["short", "long", "shortGeneric", "longGeneric", "shortOffset", "longOffset"] as const;
@@ -71,16 +100,46 @@ export function readerOf(place: Jurisdiction): Reader {
   };
   const numbers = [...(words?.numbers ?? []), ...(words?.other_numbers ?? [])];
 
-  function called<T>(text: string, all: readonly Value<T>[], others: readonly Value<unknown>[], by: readonly string[]) {
-    if (by.length === 0) return all;
-    const names = hits(text, { called: by });
-    const between = [...all, ...others];
+  const held = wordsHeld(place);
+  const sentences = (text: string, own: Own) => sentencesOf(text, own, abbreviations);
+  const known: Reader["known"] = (text, purpose, own, covers = []) => {
+    if (!held) return false;
+    const days = dates(text);
+    if (purpose === "filed" && daysTold(text, days, own.phrases).length > 0) return true;
+    return isKnown(text, purpose, own, [...covers, ...amounts(text), ...days]);
+  };
+
+  /** The values that the question's own words call so: each that one of them stands before in its sentence, with no
+   *  other value between. It counts only where the whole sentence is known, nothing but a few words stands between the
+   *  two, and no other amount that isn't called so stands beside it. */
+  function called<T>(
+    text: string,
+    find: (text: string) => readonly Value<T>[],
+    besides: (text: string) => readonly Value<unknown>[],
+    own: Own,
+    kind: "figure" | "day",
+    keyOf: (value: T) => string,
+  ): readonly Value<T>[] {
     const out: Value<T>[] = [];
-    for (const v of all) {
-      const name = names.findLast((n) => n.end <= v.start);
-      if (!name || between.some((o) => o !== v && o.start >= name.end && o.end <= v.start)) continue;
-      if (endsBetween(text, name.end, v.start, abbreviations)) continue;
-      out.push({ ...v, start: name.start });
+    for (const s of sentences(text, own)) {
+      const said = text.slice(s.start, s.end);
+      const all = find(said);
+      if (all.length === 0) continue;
+      const between = [...all, ...besides(said)];
+      const names = hits(said, { own: own.phrases });
+      const mine = all.flatMap((v) => {
+        if (own.phrases.length === 0) return [{ v, stands: kind === "figure" || dayStands(said, v.start, own) }];
+        const name = names.findLast((n) => n.end <= v.start);
+        if (!name || between.some((o) => o !== v && o.start >= name.end && o.end <= v.start)) return [];
+        return [{ v, stands: links(said.slice(name.end, v.start), kind) }];
+      });
+      // One that stands there otherwise ("a $72,000 not-to-exceed amount") isn't passed over.
+      if (mine.length === 0 && names.length > 0) out.push({ start: s.start, end: s.end, value: null });
+      const keys = new Set(mine.flatMap(({ v }) => (v.value === null ? [] : [keyOf(v.value)])));
+      const alone = kind === "day" || all.every((v) => v.value !== null && keys.has(keyOf(v.value)));
+      const plain = alone && known(said, kind === "figure" ? "paid" : "filed", own);
+      for (const { v, stands } of mine)
+        out.push({ start: s.start, end: s.end, value: plain && stands ? v.value : null });
     }
     return out;
   }
@@ -89,7 +148,9 @@ export function readerOf(place: Jurisdiction): Reader {
       const read = parseFigure(m.figure);
       if (!read.ok) return { start: m.start, end: m.end, value: null };
       const { ok: _, ...value } = read;
-      return { start: m.start, end: m.end, value };
+      // More decimals than money has: a digit misread.
+      const odd = "value" in value && /\.\d{3,}$/.test(value.value);
+      return { start: m.start, end: m.end, value: odd ? null : value };
     });
   const dates = (text: string): readonly Value<Day>[] =>
     (matchers?.dates(text) ?? []).map((m) => ({
@@ -99,9 +160,23 @@ export function readerOf(place: Jurisdiction): Reader {
     }));
 
   return {
-    breaks: (text) => breaksIn(text, abbreviations),
-    figures: (text, by) => called(text, amounts(text), dates(text), by),
-    days: (text, by) => called(text, dates(text), amounts(text), by),
+    held,
+    sentences,
+    known,
+    dates,
+    figures: (text, own) => called(text, amounts, dates, own, "figure", figureKey),
+    days: (text, own) =>
+      sentences(text, own).flatMap((s) => {
+        const said = text.slice(s.start, s.end);
+        const told = held ? daysTold(said, dates(said), own.phrases) : [];
+        const all = told.length > 0 ? told : called(said, dates, amounts, own, "day", (d) => d);
+        return all.map((v) => ({ ...s, value: v.value }));
+      }),
+    daysOfDeed: (text, own) =>
+      sentences(text, own).flatMap((s) => {
+        const said = text.slice(s.start, s.end);
+        return dates(said).map((d) => ({ ...s, value: dayStands(said, d.start, own) ? d.value : null }));
+      }),
     count(text) {
       const seen = new Set<number>();
       for (const m of text.matchAll(/(?<![\p{L}\p{N}.,])\d+(?![\p{L}\p{N}]|[.,]\d)/gu)) seen.add(Number(m[0]));

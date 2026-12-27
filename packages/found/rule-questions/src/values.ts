@@ -11,6 +11,8 @@ export type Tally = {
   readonly ways: Shown[];
   readonly why: Set<NotReadCode>;
   readonly gave: Map<string, NotReadCode>;
+  /** The sentences that couldn't be read, by what was laid. */
+  readonly sentences: Map<string, readonly string[]>;
   readonly outranked: Set<string>;
   missing: readonly Day[];
 };
