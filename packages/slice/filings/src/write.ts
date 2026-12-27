@@ -71,7 +71,7 @@ export type MarkKept = {
   readonly as: C.StatedAs;
   readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
   readonly resolved: { readonly stands: Wording } | { readonly claimsBreach: true } | null;
-  readonly covered: readonly (Omit<ReasonHeld, "phrase"> & { readonly phrase: string })[];
+  readonly covered: readonly ReasonHeld[];
 };
 /** A version as it is kept. Its words are spelled already (`wordsOf`), the blanks standing in them. */
 export type VersionKept = Pick<VersionHeld, "language" | "namesBallot" | "starterBorn" | "basis"> & {
@@ -159,7 +159,7 @@ function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt
   for (const [reason, { for: pointed, by, phrase }] of one.covered.entries()) {
     const [came, proposal] = typeof by === "string" ? [by, null] : ["proposal", by.proposal as string];
     add(tx, COVERED, { outgoing: text, version, mark, reason, pointed_for: pointed, pointed_by: came, proposal });
-    act.gives(reasonSlot(mark, reason), phrase);
+    if (phrase !== null) act.gives(reasonSlot(mark, reason), phrase);
   }
 }
 
@@ -270,6 +270,7 @@ export function keepProposal(
     version,
     request: of.request,
     machine: ctx.class === "assistant" ? 1 : 0,
+    project: ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null,
     by_actor: ctx.caller,
     at: state.instant(),
   });

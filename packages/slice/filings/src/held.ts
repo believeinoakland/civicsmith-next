@@ -307,7 +307,8 @@ export type CiteHeld =
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
   readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
-  /** `null` once it is expunged, by the version's act or with its proposal. */
+  /** `null` once it is expunged, by the version's act or with its proposal; and of a proposal that is one project's, which
+   *  alone holds it. */
   readonly phrase: string | null;
 };
 export type MarkHeld = {
@@ -507,6 +508,8 @@ export type ProposalKept = {
   readonly version: number;
   readonly request: string | null;
   readonly machine: boolean;
+  /** The project that the assistant's run was over, which alone is told of it (`isToldOf`); `null` for any other. */
+  readonly project: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
   /** What it proposes, each sentence by its key, so that its words are the text's alone; `null` once expunged. */
@@ -515,7 +518,7 @@ export type ProposalKept = {
 const proposalRead = (row: Row): ProposalKept =>
   ({
     ...{ proposal: row.proposal, text: row.outgoing, version: Number(row.version), request: textOf(row.request) },
-    ...{ machine: row.machine === 1, by: row.by_actor, at: row.at, says: jsonOrNull(row.says) },
+    ...{ machine: row.machine === 1, project: row.project, by: row.by_actor, at: row.at, says: jsonOrNull(row.says) },
   }) as unknown as ProposalKept;
 export const proposalsHeld = (state: State, text: string): readonly ProposalKept[] =>
   state

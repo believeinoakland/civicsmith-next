@@ -407,7 +407,7 @@ export const startFilings: (
 > = startFilingsImpl;
 /** Takes the handle, and returns what filings does over its own tables once a team's copy is put back: its feed goes on
  *  past the last position given, and what a blank or an exhibit was read from is indexed again. All else is as it was.
- *  What was proposed is gone, but for the reason a resolved mark keeps; and each page is read once more before an act,
+ *  What was proposed is gone, but for the reason a resolved mark keeps, of one that is no one project's; and each page is read once more before an act,
  *  since `TextSeen` begins anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const filingsRebuild: (filings: Filings) => OwnerRebuild = filingsRebuildImpl;
@@ -1147,7 +1147,10 @@ export const askForFilings: Op<
 > = askForFilingsImpl;
 /** Takes a proposal on a text that can still be revised, and holds it apart, labeled the machine's where the assistant
  *  sent it. It shows on each version of the text that has the sentence, until a member resolves it there, and is never
- *  set aside (rule: how a sentence stands). Admitted to a member's session and to the assistant. */
+ *  set aside (rule: how a sentence stands). The assistant's shows, and holds an approval back, only for a call that sees
+ *  the project its run is over; why it proposes goes into no version, and what it was resolved for stays resolved as a
+ *  member who isn't told of it gives the mark back. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
