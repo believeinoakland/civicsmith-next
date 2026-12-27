@@ -72,3 +72,4 @@
 - 1029 MERGED
 - 1031 MERGED; 1042 opened
 - once DONE b6aebcaf5 (1042 draft); HANDED OVER to Port B #7
+- images DONE 1c5fa04b4 (1045 draft; closes nka772ee5,n2vyfnx2y; raised njx2k57rv redactFile office files); HANDED OVER to Port B #7

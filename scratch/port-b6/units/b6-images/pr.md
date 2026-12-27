@@ -26,7 +26,7 @@ The most that array buffers came to while a page near the ceiling was looked thr
 
 ## Mended on the way
 
-- An object stream that states where its objects begin by a reference was not looked into, and a file with something left in it could be answered as carrying nothing to remove.
+- An object stream that states where its objects begin by a reference to an object that the document uses too was not looked into, so a file with something left in it was answered as carrying nothing to remove.
 - An OpenDocument manifest whose quotes never pair threw, where the contract promises a refusal.
 - A part of an office file was held twice as it was unpacked (`found/formats-container`).
 
