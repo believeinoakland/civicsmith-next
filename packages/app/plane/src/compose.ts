@@ -91,6 +91,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
   registerPublishedReader,
@@ -189,6 +190,7 @@ import {
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,
+  registerWentReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
@@ -280,7 +282,14 @@ import {
   preparationsResting,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
-import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
+import {
+  bindQuestionOpener,
+  CITING_ITEMS,
+  CITING_PACKAGE,
+  registerOfficeFinder,
+  startCiting,
+  VERSION_WORK,
+} from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
   memberAccounts,
@@ -305,6 +314,14 @@ import {
   CONTRADICTION_WORK,
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
+import {
+  actionOfPacket,
+  COUNSEL_PACKETS_PACKAGE,
+  COUNSEL_PACKETS_TYPES,
+  packetsResting,
+  startCounselPackets,
+  THEORIES_WORK,
+} from "@civicsmith/slice-counsel-packets";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -394,6 +411,7 @@ import {
   holdsResting,
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
+  registerBundleAction,
   registerRemovedUnderHold,
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
@@ -404,6 +422,7 @@ import {
   registerAuthority,
   registerEntityReader,
   registerFrontierSource,
+  registerKeptReader as registerKeptInLooks,
   startLooks,
 } from "@civicsmith/slice-looks";
 import {
@@ -507,7 +526,7 @@ import {
   startRegisterImports,
 } from "@civicsmith/slice-register-imports";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
-import { REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { filesRead, REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
@@ -756,8 +775,9 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { escalationReaders } from "./escalating.ts";
-import { filingsReaders } from "./filings.ts";
+import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
+import { officeFinder } from "./offices.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
@@ -1011,6 +1031,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startLooks({ ...holds(LOOKS_PACKAGE), ...common, record: recordOf(LOOKS_PACKAGE), provenance, joined: hasJoined }),
   );
   const own = recordOf(PLANE_PACKAGE);
+  const ownOps = opsOf(PLANE_PACKAGE);
   const sees = (ctx: CallContext, document: Id<string>): boolean => heldAndVisible(own, ctx, document).ok;
   const entities = kept(
     startEntities(
@@ -1186,6 +1207,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FIND_PACKAGE,
     STANDING_PACKAGE,
   ].map(({ name }) => name);
+  // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const namesAlone = [OPERATIONS_PACKAGE, WATCHES_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -1198,13 +1222,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       redactor,
       forgetters,
+      namesAlone,
       resting: RESTING.map(({ name }) => name),
     }),
   );
   // Withholding stands on the log of looks, so the log can't register this itself.
   kept(
-    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (...removal) => {
-      kept(forgetLookWords(looks, ...removal));
+    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (tx, document, ground, by, hold) => {
+      kept(forgetLookWords(looks, tx, document, ground, by, hold));
     }),
   );
   const safety = kept(
@@ -1320,6 +1345,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(registerTextReader(ties, textReader(text)));
   kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
+  kept(
+    registerKeptInLooks(looks, (ctx) => {
+      const keptIn = keptFrom(text, ctx);
+      return (document) => keptIn(document) !== null;
+    }),
+  );
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1350,6 +1381,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
+  kept(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const inbox = kept(
     startInbox({
       ...holds(INBOX_PACKAGE),
@@ -1928,6 +1960,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...intake,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
       record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
       work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),
@@ -2096,9 +2129,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contradictions: contradictionActs,
       publication,
       reevaluating,
+      reading,
       stances,
       importing,
       contents,
+      reviewing,
       text,
       norms,
       bindings,
@@ -2107,6 +2142,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       analysis,
       money,
+      capturing,
       held: heldCases,
     }),
   );
@@ -2137,6 +2173,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
       record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
+      passagesRemoved: passagesRemoved(withholding),
       determinations: determining,
       successes,
       steps,
@@ -2378,7 +2415,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
       ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ norms, time, analysis, obligations, entities, organisations },
+      ...{ norms, time, analysis, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
       texts: text,
@@ -2387,6 +2424,20 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  const packets = kept(
+    startCounselPackets({
+      ...holds(COUNSEL_PACKETS_PACKAGE),
+      ...common,
+      record: recordOf(COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_TYPES),
+      work: workOf(COUNSEL_PACKETS_PACKAGE, [THEORIES_WORK]),
+      ...{ filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
+      holds: litigation,
+      determinations: determining,
+      profiles: jurisdiction,
+    }),
+  );
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  kept(registerBundleAction(litigation, COUNSEL_PACKETS_PACKAGE.name, (bundle) => actionOfPacket(packets, bundle)));
   const plans = kept(
     startPlans({
       ...holds(PLANS_PACKAGE),
@@ -2427,8 +2478,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inbox,
       sources,
     },
+    ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, bindings, obligations, moneySums, datasets, analysis },
+    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
@@ -2443,7 +2495,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates, escalations, filings, plans },
+    ...{ guides, actions, dates, escalations, filings, packets, plans },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2539,6 +2591,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
+    [COUNSEL_PACKETS_PACKAGE.name]: packetsResting(packets),
     [PLANS_PACKAGE.name]: plansResting(plans),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
@@ -2558,7 +2611,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerCited(contents, citedReader(reading)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
-  kept(registerRegisterFiles(text, rowsAt.holds));
+  kept(registerRegisterFiles(text, rowsAt.holds, filesRead(registers)));
   registerKeptTexts(text, () => keptTexts(norms));
   registerKeptReader(entities, (ctx) => keptFrom(text, ctx));
   kept(registerInterestSource(readings, interestSource(bringingIn)));
@@ -2579,6 +2632,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const office = officeReadAs(organisations, named);
         return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
       }),
+    () =>
+      registerOfficeFinder(
+        citing,
+        officeFinder({
+          ...{ ops: ownOps, clock, dimensions, text, contents, entities },
+          ...{ organisations, norms, bindings, obligations, money, time },
+        }),
+      ),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
@@ -2698,6 +2759,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     randomness,
     provenance,
     time,
+    organisations,
+    people,
     calendar,
     looks,
     keeping,
@@ -2742,6 +2805,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     litigation,
     dates,
     filings,
+    packets,
     plans,
     pursued,
   };
@@ -2750,7 +2814,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the feed, last, since it reads the items of every package above ----
 
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
-  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
+  const reads = { record: own, ops: ownOps, reviewing };
   const named = nameReader(reads);
   const instanceNamed: InstanceNamer = instanceNamer({
     ...{ ...reads, named, norms, steps, acts },

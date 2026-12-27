@@ -21,7 +21,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { atTimes, dot, ELSEWHERE, gapless, note, UNTOLD } from "./parts.ts";
+import { atTimes, dot, ELSEWHERE, gapless, note, UNTOLD, writtenOut } from "./parts.ts";
 
 type Held = readonly HeldPlace[];
 /** Every place this release holds, for their names. */
@@ -41,8 +41,6 @@ export const placeNamed = (reading: Reading<Held> | undefined, id: string): View
 /** A basis that is a reading: its day, then where it was read. */
 const READING = /^(\d{4}-\d{2}-\d{2})(?:\s+(.*))?$/s;
 const NOT_REREAD = "NOT_YET_REREAD";
-const writtenOut = (day: string, language: string): string =>
-  new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(day));
 function currency(basis: string, language: string): Phrase {
   if (basis === NOT_REREAD) return "screen.subject.current-not-reread";
   const [, day, source] = READING.exec(basis) ?? [];

@@ -22,6 +22,7 @@ import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, importedKey, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import { asJson, must } from "./values.ts";
+import { standardOf } from "./venue.ts";
 
 type Point = C.AccountPoint;
 
@@ -186,7 +187,7 @@ function responsibleIn(eyes: Eyes) {
 export const givenFor: GivenFor = async (eyes) => {
   const claims = await claimsRead(eyes);
   const points = await pointsOf(eyes, claims);
-  const exhibits = exhibitsSeen(eyes, eyes.action?.kind ?? null, piecesUnder(eyes, []));
+  const exhibits = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, []));
   return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 

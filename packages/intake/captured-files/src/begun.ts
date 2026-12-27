@@ -64,13 +64,17 @@ export function begin(state: State, tx: Transaction, is: Sha256Hex | null, bytes
   );
   return begun as C.FileBegun;
 }
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+/** The running digest of a row that takes no more parts. That of the parts would hold the file's last bytes, up to 63 of
+ *  them, as they are, and the row outlives the file. */
+export const NO_HASH: Sha256Snapshot = startSha256().snapshot();
 /** Gives a file begun up. Its parts go at the next clearing; while one is being put, not before that put has ended. */
 export function giveUp(state: State, tx: Transaction, begun: string): void {
   const [putting] = state.rows(sql`SELECT 1 FROM ${PART} WHERE begun = ${begun} AND held = 0 LIMIT 1`);
   const clearAt = state.instant(putting === undefined ? 0 : TERM);
   runIn(
     tx,
-    sql`UPDATE ${BEGUN} SET state = 'dropped', clear_at = ${clearAt} WHERE begun = ${begun} AND state = 'coming'`,
+    sql`UPDATE ${BEGUN} SET state = 'dropped', hash = ${NO_HASH}, clear_at = ${clearAt} WHERE begun = ${begun} AND state = 'coming'`,
   );
 }
 

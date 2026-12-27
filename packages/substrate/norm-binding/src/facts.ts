@@ -44,6 +44,7 @@ import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { textRefused, toldPart } from "./refusals.ts";
+import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -60,12 +61,12 @@ import {
 import { appendRow, type BindingState, isMember, runIn } from "./state.ts";
 import { ADOPTION, BENCHMARK, IMPOSITION, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
-import { acted, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
+import { acted, type ProposalClosed, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
 /** What an act makes ready to be written, once judged. */
-type Ready<T, Codes extends string> = ReturnType<CitingAct<T, Codes | ProposalDecided>>;
+type Ready<T, Codes extends string> = ReturnType<CitingAct<T, Codes | ProposalClosed>>;
 
 /** Allocates a fact's id, and tells it as recorded with the norms it names, the one it is of first. */
 function newFact(
@@ -140,7 +141,7 @@ export async function recordAdoptionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Adoption, AdoptionJudgedCodes | CitationRefused | ProposalDecided> {
+): Answer<C.Adoption, AdoptionJudgedCodes | CitationRefused | ProposalClosed> {
   return acted(state, ctx, taking, () => adoptionJudged(state, ctx, given, taking));
 }
 
@@ -208,7 +209,7 @@ function adoptionJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.nowOf([cites.document]);
         const id = newFact(state, tx, "adoption", actNorm === null ? [norm] : [norm, actNorm], at);
         appendRow(tx, ADOPTION, {
           id,
@@ -270,7 +271,7 @@ export async function recordImpositionRun(
   ctx: CallContext,
   given: unknown,
   taking: Taking | null = null,
-): Answer<C.Imposition, ImpositionJudgedCodes | CitationRefused | ProposalDecided> {
+): Answer<C.Imposition, ImpositionJudgedCodes | CitationRefused | ProposalClosed> {
   return acted(state, ctx, taking, () => impositionJudged(state, ctx, given, taking));
 }
 
@@ -311,7 +312,7 @@ function impositionJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.nowOf([cites.document]);
         const id = newFact(state, tx, "imposition", [norm, law.id], at);
         appendRow(tx, IMPOSITION, {
           id,
@@ -385,8 +386,9 @@ export async function declareBenchmarkRun(
 
 // ---- withdrawal, and a fact's sight ----
 
-/** The norms, the passages and the events a fact names. */
+/** The norms, the passages and the events a fact names, and when it was recorded. */
 type Named = {
+  readonly at: Instant;
   readonly norms: readonly string[];
   readonly passages: readonly CitedPassage[];
   readonly events: readonly string[];
@@ -399,37 +401,59 @@ export function namedBy(kind: FactKind, row: Row): Named {
     return read.event === undefined ? [] : [read.event];
   };
   const norm = text(row.norm);
+  const at = text(row.at) as Instant;
   switch (kind) {
     case "adoption":
       return {
+        at,
         norms: row.act_norm === null ? [norm] : [norm, text(row.act_norm)],
         passages: [json(row.cites)],
         events: [...event(row.act), ...event(row.start)],
       };
     case "imposition":
-      return { norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
+      return { at, norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
     case "benchmark":
-      return { norms: [norm], passages: [], events: [] };
+      return { at, norms: [norm], passages: [], events: [] };
   }
 }
 
-/** Every standing fact, as what its row names. Internal: it applies no sight. */
+/** Whether every passage a fact names still says what was read there. */
+const passagesStand = (state: BindingState, { passages, at }: Named): boolean =>
+  passages.every((one) => state.stands(one, at));
+
+/** Every standing fact, as what its row names, but one read where it stands no more, which nobody is shown. Internal:
+ *  it applies no sight. */
 export function* standingFacts(state: BindingState): Iterable<Named> {
   for (const kind of ["adoption", "imposition", "benchmark"] as const)
-    for (const row of state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id NOT IN (SELECT fact FROM ${WITHDRAWAL})`))
-      yield namedBy(kind, row);
+    for (const row of state.rows(
+      sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+    )) {
+      const named = namedBy(kind, row);
+      if (passagesStand(state, named)) yield named;
+    }
 }
 
 /** Whether the call may see every norm that the fact's row names, the document each of its passages lies in, a
- *  restriction included, and every event. */
+ *  restriction included, and every event, and what it was read from still stands: as things are; or, given how the call
+ *  saw them once (`seenOnce`), whatever became of them since. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function rowSeen(state: BindingState, ctx: CallContext, kind: FactKind, row: Row): boolean {
-  const { norms, passages, events } = namedBy(kind, row);
+export function rowSeen(
+  state: BindingState,
+  ctx: CallContext,
+  kind: FactKind,
+  row: Row,
+  once: Sees | null = null,
+): boolean {
+  const named = namedBy(kind, row);
+  const { norms, passages, events } = named;
+  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) };
+  const sees = once ?? now;
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&
-    passages.every((one) => state.sees(ctx, one.document)) &&
-    events.every((event) => state.seesEvent(ctx, event))
+    passages.every((one) => sees.document(one.document)) &&
+    (once !== null || passagesStand(state, named)) &&
+    events.every(sees.event)
   );
 }
 
@@ -438,11 +462,12 @@ export function factSeen(
   state: BindingState,
   ctx: CallContext,
   id: string,
+  once: Sees | null = null,
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const kind = factKind(state, id);
   if (kind === null) return null;
   const [row] = state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id = ${id}`);
-  return row !== undefined && rowSeen(state, ctx, kind, row) ? { kind, row } : null;
+  return row !== undefined && rowSeen(state, ctx, kind, row, once) ? { kind, row } : null;
 }
 
 /** Withdraws a standing fact with a reason, kept with who withdrew it and when. */

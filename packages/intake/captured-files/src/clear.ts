@@ -53,7 +53,7 @@ async function clearFile(state: State, { capture }: FileRow): Promise<boolean> {
   const made = madeOf(state, capture);
   const isGoing = state.write((tx) => {
     if (isNamed(state, capture)) return false;
-    runIn(tx, sql`UPDATE ${FILE} SET state = 'going' WHERE capture = ${capture}`);
+    runIn(tx, sql`UPDATE ${FILE} SET state = 'going', read_hash = NULL WHERE capture = ${capture}`);
     runIn(
       tx,
       sql`UPDATE ${BEGUN} SET state = 'done', clear_at = ${state.instant()} WHERE whole = ${capture} AND state = 'made'`,

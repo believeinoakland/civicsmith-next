@@ -103,6 +103,7 @@ export const concluding = async (
   seen: (await w.read(question)).seen,
   version,
   falsifier: { none: true },
+  againstOffice: { against: false },
   drafted: null,
   ...given,
 });

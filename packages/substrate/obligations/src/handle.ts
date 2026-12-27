@@ -25,7 +25,7 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, inForceOn, seenHeld } from "./held.ts";
+import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
@@ -153,13 +153,13 @@ export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   };
 }
 
-/** The commitment an obligation is to the norm; of a clause whose text is held no more, citing that document whole. */
+/** The commitment an obligation is to the norm; of a clause that went with its text, citing that document whole. */
 function commitmentOf(state: ObligationsState, ctx: CallContext, held: Held, norm: NormId): Commitment | null {
   const fields = fieldsOf(held);
   const s = fields.source;
   if (s.kind !== "clause" || fields.commitsTo !== norm) return null;
   const clause = clauseAt(state.contracts, ctx, s.clause);
-  const gone = held.gone.get(clauseKey(s.clause));
+  const gone = goneNow(held).get(clauseKey(s.clause));
   const cites = clause.ok ? clause.value.clause.passage : gone === undefined ? null : whole(gone.document);
   if (cites === null) return null;
   return {

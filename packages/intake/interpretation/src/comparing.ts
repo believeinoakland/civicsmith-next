@@ -258,7 +258,7 @@ function digestsShown(detail: Readonly<Record<string, unknown>>, { sides, byMark
 function shownOf(assessed: Assessed, around: Around): C.ChangeShown {
   const { both, sides, view, readersDiffer } = around;
   const type = assessed.contentType === undefined || assessed.contentType === GENERIC.key ? null : assessed.contentType;
-  const telling = new Telling(view, type);
+  const telling = new Telling(view, type, both);
   const beside = both?.beside ?? null;
   const confirmedOf = (): C.ChangeShown["confirmed"] => {
     const { confirmation } = assessed;

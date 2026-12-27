@@ -122,7 +122,8 @@ export const authorityOf = starter("the reads of authority", (w: World) => {
   const parts = async (_ctx: unknown, { project }: { readonly project: string }) =>
     told(
       [...(of(project)?.owners ?? []), ...(of(project)?.joined ?? [])].map((member) => ({
-        ...{ member: actor(member), owner: of(project)?.owners.has(member) === true, joined: true, leaving: null },
+        ...{ member: actor(member), owner: of(project)?.owners.has(member) === true, joined: true },
+        ...{ leaving: null, ownership: null },
       })),
     );
   value(provideOp(ops, participants, parts, null, null));

@@ -6,7 +6,7 @@ import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import type { LegTarget } from "@civicsmith/slice-basis";
+import type { LegTarget, OfficeAnswer } from "@civicsmith/slice-basis";
 import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
 import { cite } from "@civicsmith/slice-content";
 import {
@@ -293,6 +293,7 @@ type Concluding = {
   readonly version: string;
   readonly falsifier: { readonly stated: string } | { readonly none: true };
   readonly drafted: DraftMark | null;
+  readonly againstOffice: OfficeAnswer | null;
   readonly acknowledged?: readonly string[];
   readonly limited?: boolean;
   readonly turnedOut: C.TurnedOut;

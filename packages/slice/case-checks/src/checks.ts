@@ -86,6 +86,12 @@ const bindingOf = (leg: Leg): unknown => {
   const because = "because" in binding ? String(binding.because).replace(/^as of \d{4}-\d\d-\d\d, /, "") : null;
   return { ...leg.standard, binding: { ...binding, because } };
 };
+/** What a member answered of a finding against an office. What its two sides say is their legs', and is told of those. */
+const answerIn = ({ againstOffice: against }: CaseDocument["chain"][number]): unknown => {
+  if (against === null) return null;
+  const { criteria, condition } = against;
+  return { ...against, criteria: criteria === "none_cited" ? criteria : criteria.legs, condition: condition.legs };
+};
 /** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
 const derivedIn = (leg: Leg): unknown => {
   if ("occurrence" in leg) return leg.occurrence;
@@ -205,11 +211,14 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     if (kept === null) return unconcluded;
     const [stood, stands] = [new Map(kept.stands), new Map(now.pins.stands)];
     const worth = new Map(document.findings.map(({ key, strength }) => [key, strength]));
+    const answers = ({ chain }: CaseDocument) => new Map(chain.map((one) => [one.key, answerIn(one)]));
+    const [answered, answer] = [answers(document), answers(now.undrawn.has("chain") ? document : now.document)];
     const moved = kept.findings.flatMap(({ question, key, role }) => {
       const strength = now.chain.strengths.get(question);
       const isOther = stood.get(question) !== stands.get(question);
       const isWorth = role !== null && strength !== undefined && !same(strength, worth.get(key));
-      return isOther || isWorth ? [{ finding: key }] : [];
+      const isAnswered = same(answered.get(key), answer.get(key));
+      return isOther || isWorth || !isAnswered ? [{ finding: key }] : [];
     });
     const legs = [...legsDiffering(judging, derivedIn), ...derivedMoved(judging, kept)];
     return [...unconcluded, ...moved, ...legs, ...(differs(judging, "bar") ? [{}] : [])];
@@ -308,11 +317,16 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     const legs = legsDiffering(judging, bindingOf);
     // A leg that can't be stated now says nothing of the standards behind it.
     if (kept === null || now.undrawn.has("chain") || now.undrawn.has("materials")) return legs;
-    const passages = ({ travels }: CaseDocument["materials"][number]) =>
-      travels.as === "passages_only" ? travels : null;
+    type Travels = CaseDocument["materials"][number]["travels"];
+    const passages = (travels: Travels) => (travels.as === "passages_only" ? travels : null);
+    const archive = (travels: Travels) => (travels.as === "whole" ? travels.container : null);
     const travelling = document.materials.flatMap((one) => {
       const other = now.document.materials.find((read) => read.document === one.document);
-      return other === undefined || same(passages(one), passages(other)) ? [] : [{ material: one.sha256 }];
+      if (other === undefined) return [];
+      const [was, is] = [one.travels, other.travels];
+      // An archive that it brought and may bring no more holds such a text besides.
+      const isSame = same(passages(was), passages(is)) && (archive(was) === null || archive(is) !== null);
+      return isSame ? [] : [{ material: one.sha256 }];
     });
     return [...legs, ...travelling];
   },

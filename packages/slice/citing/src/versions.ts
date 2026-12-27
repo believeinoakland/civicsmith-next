@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { compareVersions, compositionDigest } from "@civicsmith/slice-basis";
 import {
   type HeldBasis,
+  type HeldLeg,
   type HeldQuestion,
   type HeldVersion,
   heldQuestion,
@@ -33,6 +34,9 @@ export function versionNamed(state: State, ctx: CallContext, question: HeldQuest
 /** An account as `basisRead` takes one: its legs and sets of reasons, and what it is. */
 const readAs = (question: HeldQuestion, found: Found): HeldVersion | SuggestedAccount =>
   "held" in found ? found.held : accountOf(question, found.suggested);
+
+/** The legs of an account. */
+export const legsOf = (question: HeldQuestion, found: Found): readonly HeldLeg[] => readAs(question, found).legs;
 
 /** An account suggested, told as the version it would be as proposed. */
 export const suggestedAs = (one: Suggested) => {

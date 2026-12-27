@@ -172,6 +172,7 @@ import {
   evidenceExpungedUnderHold as evidenceExpungedUnderHoldImpl,
   evidenceMovedAfter as evidenceMovedAfterImpl,
   evidenceStill as evidenceStillImpl,
+  materialBehind as materialBehindImpl,
   materialOf as materialOfImpl,
   momentOf as momentOfImpl,
   reachOf as reachOfImpl,
@@ -397,6 +398,12 @@ export type CaseReach = {
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
 export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsked) => Promise<CaseReach> = reachOfImpl;
+
+/** Takes the handle and a document or an observation, and answers what stands behind it, as `reachOf` does of one that a
+ *  case reaches (`MaterialReached.behind`), one expunged since included. Internal: it applies no sight, and what it
+ *  tells is shown to nobody. For `slice/case-checks`, which is asked of a document in no case. */
+export const materialBehind: (evidencing: Evidencing, material: Id<string>) => readonly Id<string>[] =
+  materialBehindImpl;
 
 /** What stands behind a connection the record derives, by what it is: that two documents name one thing (`named_alike`),
  *  with the thing and the version of the rule that pairs them; or that an event met a duty or used a power, with both,
@@ -871,7 +878,9 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *  A timestamp is asked for at once, but where it would tell the hour: for material from an unnamed source; and for
  *  every document of a case in which such material came in on this very day, by UTC. There it is owed, to be asked for
  *  after the day has ended, and `waits`. So nothing asked here is a cause of `hour_told`, unless such material comes in
- *  later that same day, when it can be left out (`leaveOutOfCase`). An archive is not asked on such a day either. A
+ *  later that same day, when it can be left out (`leaveOutOfCase`). An archive is not asked on such a day either. None
+ *  is asked for over the team's own copy of a letter that a passage went from (`TeamsOwnCopy` of
+ *  `intake/attestations`): there it is lacking at once, on any day, and doesn't wait. A
  *  timestamp of a day's end over a document's own file is asked for by itself; an archive's copy, and any other
  *  timestamp, by the next call once the day has ended, and from then until that call the document reads as `not asked`.
  *
@@ -955,6 +964,7 @@ export type ShownMoved = "shown_moved";
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
+ *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
  *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
  *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
@@ -967,6 +977,7 @@ export type HomeDetailsShown = {
   readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
   readonly marked: readonly ToCover[];
   readonly unread: AsData<PrintedDetails["unread"]>;
+  readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
   readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
   readonly checked: { readonly by: Actor; readonly at: Instant } | null;

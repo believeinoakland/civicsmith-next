@@ -4,7 +4,22 @@ import assert from "node:assert/strict";
 import { holdPortion, type Norm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { readProvision, relateLaw } from "../../contract.ts";
-import { act, captured, norm, on, refusedWith, UNSTATED, value, type World, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  captured,
+  givesWay,
+  hiddenEvent,
+  norm,
+  on,
+  PROJECT_A,
+  refusedWith,
+  UNSTATED,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 /** A law at the citation given, in force from 2020 through 2030 (its period resting on its own text), holding a
  *  portion at each path given whose requirement is the whole text. */
@@ -135,6 +150,29 @@ export const Cases = casesObject({
     assert.equal(before.inForce.answer, "not_in_force");
     assert.deepEqual(before.limits, ["not_in_force_answered", "no_definition_linked"]);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what went with a letter's old file of an exception's repeal is told beside the provision, to whoever sees the letter":
+    async (s) => {
+      const w = await world(s);
+      const [{ norm: a }, { norm: x }] = [await law(w, "P.E.B.L. § 12", ["12"]), await law(w, "P.E.B.L. § 30", ["30"])];
+      const { norm: r } = await law(w, "P.E.B.L. § 50", []);
+      const except = await relate(w, "excepts", x, "30", a, "12");
+      const letter = captured(w, { restrictedTo: [PROJECT_A] });
+      const ending = await hiddenEvent(w, "2024-01-01", letter);
+      await relate(w, "repeals", r, null, x, null, { event: ending.id });
+      const read = async (ctx = w.ctx.ann) => {
+        const provision = { norm: a.id, path: "12", date: "2025-06-01" };
+        const { exceptions, inForce, relatedRemoved } = value(await act(w, readProvision, provision, ctx));
+        return [exceptions.map(({ id }) => id), inForce.removed, relatedRemoved];
+      };
+      const bos = await read(w.ctx.bo);
+      assert.deepEqual([await read(), bos[2]], [[[], undefined, []], []]);
+      await givesWay(w, letter);
+      const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
+      assert.deepEqual(await read(), [[except.id], undefined, removed]);
+      assert.deepEqual(await read(w.ctx.bo), bos);
+    },
 
   // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
   "the provision is read at the version in force on the date": async (s) => {

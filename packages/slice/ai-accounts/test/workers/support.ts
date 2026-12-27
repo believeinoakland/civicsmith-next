@@ -104,6 +104,7 @@ import {
   type ConnectionGiven,
   confirmKeyEntered,
   connectAccount,
+  exploringAccounts,
   type KeyPlace,
   type LimitUsed,
   registerUseOfAccounts,
@@ -604,6 +605,7 @@ export async function world(
     assistant,
     everything,
     suggests: suggestionsReader(root),
+    exploring: exploringAccounts(root),
     scheduler: SCHEDULER,
     now: () => now,
     pass: (ms: number) => {

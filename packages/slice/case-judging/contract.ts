@@ -187,8 +187,8 @@ export type DocumentCheck =
    *  finding, one that is neither a photo nor a document a member supplied travels as a copy with nothing covered, an
    *  observation travels as a covered one, one carried whole is quoted and its extracted text is not stated, so nobody
    *  could find the words in it, or one travels as the passages relied on alone and is a member's account, says its text
-   *  may be had otherwise than every leg on a standard held in it does, where it holds no leg's occurrence or connection,
-   *  whose duty may rest on another standard there, or is a relied-on leg's and no words of it are quoted. */
+   *  may be had otherwise than every leg on a standard held in it that is not free does, where it holds no leg's
+   *  occurrence or connection, whose duty may rest on another standard there, or is a relied-on leg's and no words of it are quoted. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
@@ -242,16 +242,18 @@ export type DocumentCheck =
    *  a cure the breach it is of, a success what shows it, and the edition before another published edition. What a
    *  determination says of a norm rests on that norm, and its act and its cause on all of them; an outcome's own words
    *  rest on what a sentence that cites it does. A sentence that cites none of these, and no finding or leg, rests on
-   *  what the title does. Words that a sentence, a determination or an outcome quotes are another's and are not judged;
-   *  nor is what rests on another published edition, or on something the case does not carry, since whether what stands
-   *  beneath that binds is not in the document. */
+   *  what the title does. Words that a sentence, a determination or an outcome quotes are another's and are not judged,
+   *  and nor are those that what an office had to do, or did, quotes of the legs it is taken from; nor is what rests on
+   *  another published edition, or on something the case does not carry, since whether what stands beneath that binds is
+   *  not in the document. */
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
   /** A finding against an office leaves the office, or one of its parts, blank; or what was to be done, what was done,
    *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it says that no rule
    *  or duty is cited while a leg of it states a standard that binds that office, or of which it is undetermined whether
-   *  it does, or a duty that office owes, by the same name. */
+   *  it does, or a duty that office owes, by the same name; or it takes what was to be done from a leg that states a
+   *  benchmark, which no office had to meet. */
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   | "office_finding_unsupported"

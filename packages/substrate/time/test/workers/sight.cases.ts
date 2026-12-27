@@ -22,6 +22,7 @@ import {
   correctParticipant,
   eventDateHeld,
   eventForAct,
+  eventMovesGone,
   eventMovesSeen,
   holdEvent,
   mergeEvents,
@@ -515,10 +516,13 @@ export const Cases = casesObject({
         w.clock.advance(1000);
         await wrote(w, chooseGoverning, { event, attestation: last, reason: "It is the later notice." });
       };
+      const changesOf = (source: string) =>
+        value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100))
+          .cascades.filter((one) => one.event.source === source)
+          .map(({ event, at }) => ({ ...event, at }));
       /** Who is told of each cascade over the source, in the order set off: Ann, Bo, both or neither. */
       const told = (source: string) => {
-        const fed = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
-        const changes = fed.filter((one) => one.event.source === source).map(({ event, at }) => ({ ...event, at }));
+        const changes = changesOf(source);
         const [ann, bo] = [w.ctx.ann, w.ctx.bo].map((ctx) => eventMovesSeen(w.time, ctx, changes));
         return changes.map((_, i) => `${ann?.[i] === "seen" ? "Ann " : ""}${bo?.[i] === "seen" ? "Bo" : ""}`.trim());
       };
@@ -562,10 +566,19 @@ export const Cases = casesObject({
       await fireOnce(w);
       assert.deepEqual(told(lost), ["", "Ann"], "an expunged document is told of to whoever could see it");
       assert.deepEqual(told(forgotten), ["", ""], "and a purged one to nobody");
+      const by = (source: string) => eventMovesGone(w.time, changesOf(source));
+      assert.deepEqual(
+        [by(openly), by(lost), by(forgotten)],
+        [
+          [[], []],
+          [[], [gone]],
+          [[], [purged]],
+        ],
+      );
 
-      const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+      const acts = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
       const release = { bundle: papers as Id<string>, reason: "It may be read now." };
-      value(transact(w.docs.store, by, (tx) => releaseRestriction(w.docs.hold, tx, w.ctx.admin, release)));
+      value(transact(w.docs.store, acts, (tx) => releaseRestriction(w.docs.hold, tx, w.ctx.admin, release)));
       assert.deepEqual([told(part.id), told(hidden)], [["Ann Bo"], ["Ann Bo", "Ann Bo", "Ann Bo"]]);
       assert.deepEqual(told(between), ["Ann Bo", "Ann Bo"], "what Bo was told of is told him still");
 

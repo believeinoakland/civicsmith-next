@@ -2,8 +2,9 @@
 // that whoever takes words from a source can leave both behind; and the marks that stand in their place.
 import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
-import { DASHES, wordPiece, wordSources } from "./localities.ts";
-import { BLANK, otherPhonesFinder } from "./phone-runs.ts";
+import { wordPiece, wordSources } from "./localities.ts";
+import { BLANK, DASHES, otherPhonesFinder } from "./phone-runs.ts";
+import { plainSigns } from "./signs.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
@@ -42,7 +43,7 @@ const WHOLES = new RegExp(`^${WHOLE}(?:${JOIN}${WHOLE})*(?!\\d)`);
 /** More than what can stand between the end of a run and that of a number that begins in it and goes on after a blank. */
 const PAST_RUN = 24;
 /** What follows the first three digits of a parcel's number, parted by one sign throughout. */
-const PARCEL_AFTER = `(?:${[...DASHES, "\\."]
+const PARCEL_AFTER = `(?:${[DASHES, "\\."]
   .map((sign) => `${sign}\\d{4}${sign}(?:\\d{2}|\\d{3}(?:${sign}\\d{2})?)`)
   .join("|")})`;
 /** Digits of a parcel's shape whose first can begin no telephone number. */
@@ -233,7 +234,8 @@ export function contactFinder(view: View): ContactFinder {
   return {
     readsStreets,
     in: (whole) => {
-      const text = hideParcels(whole);
+      if (!/\d/.test(whole)) return [];
+      const text = hideParcels(plainSigns(whole));
       const known = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))];
       const found = [...known, ...othersIn(text, known)].sort((a, b) => a.from - b.from || b.to - a.to);
       const apart: ContactPlace[] = [];

@@ -1,0 +1,72 @@
+// Finding a passage in the text of a letter that was sent, and cutting it out of that alone.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Blank, bared, bareWords, cutOut, located, type Place, passageMark } from "../src/cutting.ts";
+
+const SECRET = "a secret of this copy";
+const placed = (words: string, is: "goes" | "gone" | "stays" = "goes"): Place => {
+  const bare = bareWords(words);
+  const known = { length: bare.length, digest: passageMark(bare, SECRET), secret: SECRET };
+  return is === "stays" ? { ...known, is } : { ...known, is, of: "inf_x" as never };
+};
+/** What is left of a document, `<gone>` where a passage was. */
+const left = (document: string, blank: Blank, own = [blank.before, blank.after], days: string[] = []): string => {
+  const found = located(bared(document), [blank], own, days)?.found ?? assert.fail("a text too long");
+  return cutOut(bared(document), found)
+    .map((part) => (typeof part === "string" ? part : "<gone>"))
+    .join("");
+};
+
+const LAW =
+  "Government Code section 7920.000 and the sections that follow it, called the California Public Records Act";
+const PASSAGE = `On the third of May the clerk wrote that no record of the meeting was kept, and that under ${LAW} nobody had to say so to those who had asked for it in writing twice before.`;
+const HEAD = "The Port Watch, 3 Main Street";
+const before = `Dear Clerk,\nWe ask under ${LAW}, for what follows.\n\nYou said: `;
+const after = "\nPlease answer within ten days.\nThe Port Watch";
+const LETTER: Blank = { before, places: [placed(PASSAGE)], after };
+
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+test("a passage goes whole though the letter's own words share some of it, and those stay", () => {
+  const page = "\nPage 2 of 3, The Port Watch\n";
+  for (const head of ["", page])
+    assert.equal(
+      left(`${HEAD}\n${before}${head}${PASSAGE}${after}`, LETTER),
+      `${HEAD}\n${before}${head}<gone>${after}`,
+    );
+  const broken = PASSAGE.replace(" no record", `${page}no record`);
+  assert.equal(
+    left(`${HEAD}\n${before}${broken}${after}\n\nDear Mayor: ${PASSAGE} Goodbye.`, LETTER),
+    `${HEAD}\n${before}<gone>${page}${after}\n\nDear Mayor: <gone> Goodbye.`,
+  );
+  const theirs = `Office under ${LAW}, 12 Main Street\n`;
+  const short: Blank = { before: "You said: ", places: [placed(PASSAGE)], after: "\nYours" };
+  assert.equal(left(`${theirs}You said: ${PASSAGE}\nYours`, short), `${theirs}You said: <gone>\nYours`);
+  const other = `Whoever asks under ${LAW} is told that nothing is there, said the mayor.`;
+  const both = { ...short, places: [placed(PASSAGE), placed(other, "stays")] };
+  assert.equal(left(`You said: ${PASSAGE} ${other}\nYours`, both), `You said: <gone> ${other}\nYours`);
+});
+test("a line that a passage has and hundreds of pages have too stays on those, and is looked through at once", () => {
+  const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council Item 12";
+  const says = Array.from({ length: 90 }, (_, one) => `Item ${one} was put off for the ${one * 7919}th time`).join(
+    ". ",
+  );
+  const pages = Array.from({ length: 300 }, (_, one) => `\nPage ${one} says ${one * 104_729}\n${foot}`).join("");
+  const passage = `${says} ${foot} ${says.slice(100, 900).trim()}`;
+  const blank: Blank = { before: "You said: ", places: [placed(passage)], after: ". Goodbye now" };
+  const since = Date.now();
+  assert.equal(left(`You said: ${passage}. Goodbye now${pages}`, blank), `You said: <gone>. Goodbye now${pages}`);
+  assert.ok(Date.now() - since < 10_000);
+});
+test("brackets of the letter's own that hold the day of a removal are no note of one", () => {
+  const gone: Blank = { before: "You said: ", places: [placed(PASSAGE, "gone")], after };
+  const copy = (said: string) => `[Seen on 2026-12-27]\nYou said: ${said}${after}`;
+  assert.equal(left(copy("[Removed on 2026-12-27.]"), gone, undefined, ["2026-12-27"]), copy("<gone>"));
+});
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+test("nothing that a passage is known by is told by the words alone, or by a sum that others' words give away", () => {
+  const sums = (secret: string) =>
+    (passageMark(bareWords(PASSAGE), secret).match(/.{23}/g) ?? []).map((one) => one.slice(0, 7));
+  assert.ok(sums(SECRET).every((one, at) => one !== sums("another")[at]));
+  // As they would be bare, no more than the prime they are of.
+  assert.ok(sums(SECRET).some((one) => Number.parseInt(one, 16) > 67_108_859));
+});

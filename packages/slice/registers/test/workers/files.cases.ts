@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
-import { holdersOf } from "@civicsmith/intake-capture";
+import { digestsOf, holdersOf } from "@civicsmith/intake-capture";
 import { whyBroughtIn } from "@civicsmith/intake-review";
+import { keptFrom, TEXT_PACKAGE } from "@civicsmith/intake-text";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { askHold } from "@civicsmith/kernel-store";
 import {
@@ -11,7 +13,7 @@ import {
   registerRead,
 } from "@civicsmith/slice-register-list";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { HOUR, keptOf as keptTextsOf, SCHEDULER, value } from "@civicsmith/world";
+import { HOUR, keptOf as keptTextsOf, MINE, SCHEDULER, value } from "@civicsmith/world";
 import {
   type FileSettled,
   filterFor,
@@ -52,7 +54,9 @@ import {
   reads,
   registersOf,
   scannerOf,
+  textOf,
   world,
+  zipOf,
 } from "./world.ts";
 
 export const Cases = casesObject({
@@ -127,6 +131,192 @@ export const Cases = casesObject({
       (await filesOf(w, read)).map(({ order }) => order),
       ["last", "earlier", "earlier", "earlier"],
     );
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  "a text declared from one row keeps that row alone, and one from the file it came in keeps them all": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const keptTexts = keptTextsOf(w);
+    const read = await named(w);
+    const source = await brought(w, csv(ADA, BEN));
+    const { reading } = await reads(w, read, csv(ADA, BEN), { document: source });
+    const [kept] = keptOf(registersOf(w), reading).files.map((one) => String(one.document));
+    const search = { registers: [read.register], filter: EVERY, standing: false, order: "as_filed" } as const;
+    const ask = { ...search, after: null, limit: 9 };
+    const isLast = (place: Extent) => place.kind === "sheet-range" && place.range.endsWith("3");
+    keptTexts.texts = () => (one) => (one === kept ? isLast : null);
+    const given = await w.done({ unsigned: "bo" }, searchRegisters, ask);
+    assert.deepEqual([given.items.length, given.membersOnly], [1, true]);
+    keptTexts.texts = () => (one) => (one === source ? isLast : null);
+    assert.equal(await w.refused({ unsigned: "bo" }, searchRegisters, ask), "not_a_session");
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a row is kept by its own place, and by every document that has its file, held or gone, and by nothing beside them":
+    async (state, env) => {
+      const w = world(state, env);
+      const keptTexts = keptTextsOf(w);
+      const read = await named(w);
+      const file = csv(ADA, BEN);
+      const ofNames = (names: readonly string[]) => ({ ...EVERY, names }) as typeof EVERY;
+      const at = { on: "2024-01-01" };
+      /** Nothing says that this one has the file but that it was read from it. */
+      const first = await brought(w, "an archive that nobody opened");
+      // One that a project alone sees, and an open one.
+      const second = await brought(w, file, [MINE]);
+      const byItself = await brought(w, file);
+      const sold = await brought(w, "a standard that is sold");
+      const adas = await reads(w, read, file, { ...at, document: first, filter: ofNames(["Ada Lane"]) });
+      const bens = await reads(w, read, file, { ...at, document: byItself, filter: ofNames(["Ben Stone"]) });
+      const [ada, ben] = [adas, bens].map(({ kept }) => String(kept?.document));
+      const ask = { registers: [read.register], filter: EVERY, standing: false, order: "as_filed" } as const;
+      /** Whose rows are given to whoever is no member, where a text is declared from a document. */
+      const given = async (from: string | undefined, isIn: (place: Extent) => boolean = () => true) => {
+        keptTexts.texts = () => (one) => (one === from ? isIn : null);
+        const found = await w.ask({ unsigned: "bo" }, searchRegisters, { ...ask, after: null, limit: 9 });
+        keptTexts.texts = () => () => null;
+        if (!found.ok) return found.code;
+        const { items, membersOnly } = found.value;
+        return [...items.map(({ latest }) => written(latest, 0)), ...(membersOnly ? ["and more"] : [])];
+      };
+      const isRow = (place: Extent) => place.kind === "sheet-range" && place.range.endsWith("2");
+      const same = async () => {
+        assert.deepEqual(await given(ada, isRow), ["Ben Stone", "and more"]);
+        assert.deepEqual(await given(ben), ["Ada Lane", "and more"]);
+        assert.deepEqual(await given(sold), ["Ada Lane", "Ben Stone"]);
+      };
+      // By being held, the second copy keeps nothing; nor does an archive, one that a project alone sees or an open one.
+      await same();
+      const files = { "gifts.csv": file, "standard.txt": "a standard that is sold" };
+      const hidden = await brought(w, zipOf(files), [MINE]);
+      const open = await brought(w, zipOf({ ...files, "a.txt": "another" }));
+      await w.pass(HOUR);
+      await same();
+      const having = [first, byItself, second, hidden, open];
+      for (const one of having) assert.equal(await given(one), "not_a_session");
+
+      const expunged = async (document: string) => {
+        await w.done("ann", expungeDocument, {
+          document,
+          ground: { ground: "confidential" },
+          reason: "It was given so.",
+        });
+        await w.settle();
+      };
+      const table = (name: string) => JSON.stringify(state.storage.sql.exec(`SELECT * FROM corpus__${name}`).toArray());
+      for (const one of having) await expunged(one);
+      await w.pass(HOUR);
+      // In a team's copy put back, too, where what never leaves has no row.
+      for (const isBack of [false, true]) {
+        if (isBack)
+          for (const [owner, { tables }] of [
+            ["slice_registers", REGISTERS_PACKAGE],
+            ["intake_text", TEXT_PACKAGE],
+          ] as const)
+            for (const { name, exportClass } of tables)
+              if (exportClass === "never") state.storage.sql.exec(`DELETE FROM corpus__${owner}__${name}`);
+        await same();
+        for (const one of having) assert.equal(await given(one), "not_a_session");
+      }
+      const kept = ["slice_registers__carrier", "slice_registers__kept_file", "intake_text__gone_line"].map(table);
+      for (const one of having) assert.ok(!kept.join("").includes(one));
+
+      // They go with the last document of the line, but where a text is declared still, and within a day once none is.
+      const left = () => JSON.parse(table("intake_text__gone_line")).length;
+      await expunged(String(ada));
+      assert.ok(left() >= having.length);
+      keptTexts.texts = () => (one) => (one === first ? () => true : null);
+      for (const one of [String(ben), sold, await brought(w, "another")]) await expunged(one);
+      await w.pass(25 * HOUR);
+      assert.ok(left() >= having.length);
+      keptTexts.texts = () => () => null;
+      await w.pass(25 * HOUR);
+      assert.equal(left(), 0);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "a kept file and each document that is its file are kept by one another, wherever its rows were read from": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const keptTexts = keptTextsOf(w);
+    const read = await named(w);
+    const expunged = async (document: string) => {
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It was given so." });
+      await w.settle();
+    };
+    const isRow = (place: Extent) => place.kind === "sheet-range" && place.range.endsWith("2");
+    /** How much of each document is kept from whoever is no member, and whose rows they are given. */
+    const told = async (from: string, isIn: (place: Extent) => boolean, ...asked: readonly string[]) => {
+      keptTexts.texts = () => (one) => (one === from ? isIn : null);
+      const keptIn = keptFrom(textOf(w), await w.as({ unsigned: "bo" }));
+      const line = (n: number) => ({ kind: "sheet-range", ref: "", sheet: "csv", range: `A${n}:C${n}` }) as const;
+      const parts = asked.map((one) => {
+        const test = keptIn(one);
+        return test === null ? "open" : test(line(3)) ? "whole" : test(line(2)) ? "a line" : "open";
+      });
+      const ask = { registers: [read.register], filter: EVERY, standing: false, order: "as_filed" } as const;
+      const found = await w.ask({ unsigned: "bo" }, searchRegisters, { ...ask, after: null, limit: 9 });
+      keptTexts.texts = () => () => null;
+      return [parts, found.ok ? found.value.items.map(({ latest }) => written(latest, 0)).toSorted() : found.code];
+    };
+    const [DEE, EVE] = ["Dee Park,30.00,F-4", "Eve Rowe,20.00,F-5"];
+    const documentOf = ({ kept }: Reading): string => String(kept?.document);
+    const [ofAda, ofCid, ofDee] = [csv(ADA, BEN), csv(CID), csv(DEE, EVE)];
+
+    // Read at its source, whole: the kept file has not the file's very bytes, or one line of it would be all.
+    const ada = documentOf(await reads(w, read, ofAda, { on: "2024-01-01" }));
+    assert.notEqual(digestsOf(captureOf(w).capturing, [ada]).get(ada), sha256(ofAda));
+    const byItself = await brought(w, ofAda);
+    // Read out of an archive after the file cut from it was expunged, and another beside it.
+    const files = { "a.csv": ofCid, "b.txt": "a standard beside it" };
+    const archive = await brought(w, zipOf(files));
+    await w.pass(HOUR);
+    const [cut, beside] = [await brought(w, files["a.csv"]), await brought(w, files["b.txt"])];
+    for (const one of [cut, beside]) await expunged(one);
+    const cid = documentOf(await reads(w, read, ofCid, { year: 2023, on: "2023-12-01", document: archive }));
+    // Read out of an archive that is open.
+    const others = { "c.csv": ofDee, "d.txt": "another beside it" };
+    const second = await brought(w, zipOf(others));
+    await w.pass(HOUR);
+    const [filed, next] = [await brought(w, others["c.csv"]), await brought(w, others["d.txt"])];
+    const dee = documentOf(await reads(w, read, ofDee, { year: 2022, on: "2022-12-01", document: second }));
+
+    const [allButAda, allButCid, allButDee] = [
+      ["Cid Moor", "Dee Park", "Eve Rowe"],
+      ["Ada Lane", "Ben Stone", "Dee Park", "Eve Rowe"],
+      ["Ada Lane", "Ben Stone", "Cid Moor"],
+    ];
+    const all = [...allButAda, "Ada Lane", "Ben Stone"].toSorted();
+    const whole = () => true;
+    const asBefore = async () => {
+      assert.deepEqual(await told(byItself, isRow, ada, cid, dee), [["whole", "open", "open"], allButAda]);
+      assert.deepEqual(await told(cut, whole, ada, cid, dee), [["open", "whole", "open"], allButCid]);
+      assert.deepEqual(await told(beside, whole, ada, cid, dee), [["open", "open", "open"], all]);
+      assert.deepEqual(await told(filed, whole, ada, cid, dee), [["open", "open", "whole"], allButDee]);
+      assert.deepEqual(await told(next, whole, ada, cid, dee), [["open", "open", "open"], all]);
+    };
+    await asBefore();
+    const [parts, given] = await told(ada, isRow, ada, byItself);
+    assert.deepEqual([parts, given?.length], [["a line", "whole"], 4]);
+    assert.deepEqual((await told(cid, whole, archive, ada))[0], ["whole", "open"]);
+    assert.deepEqual((await told(dee, whole, filed, second, next))[0], ["whole", "whole", "open"]);
+    for (const one of [byItself, filed, next]) await expunged(one);
+    await asBefore();
+    // The same file brought in again is known, and so is one line of what was kept of it.
+    const again = await brought(w, ofAda);
+    assert.deepEqual((await told(byItself, whole, again, ada))[0], ["whole", "whole"]);
+    assert.deepEqual((await told(again, isRow, again, ada))[0], ["a line", "whole"]);
   },
 
   // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
@@ -605,7 +795,7 @@ export const Cases = casesObject({
     assert.deepEqual([kept.added, said], [2, [kept]]);
     const body = `Contributor,Amount,Filing ID\n${begun.compared.keep.map((one) => JSON.parse(JSON.parse(one).kept).cells.join(",")).join("\n")}\n`;
     assert.deepEqual(
-      holdersOf(captureOf(w).capturing, sha256(body)).map(({ document }) => document),
+      holdersOf(captureOf(w).capturing, sha256(`${body}\n`)).map(({ document }) => document),
       [kept.document],
     );
     // Asked again it does no more than call its caller back.

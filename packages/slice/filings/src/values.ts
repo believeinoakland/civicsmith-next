@@ -133,21 +133,38 @@ export function partsFilled(
 // ---- telling words in a copy of them ----
 
 /** Letters, digits and marks alone, by which words are told wherever the lines and pages of a copy end. */
-const bare = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+export const bareOf = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 /** By what words are told in a copy once some of them are removed here: the digest of all of them, bare, and how many
- *  characters those are. */
-export type Print = { readonly digest: string; readonly length: number };
+ *  characters those are; and, where that digest is kept under a secret of the team's copy, by which (`key`). */
+export type Print = { readonly digest: string; readonly length: number; readonly key?: string };
+/** A print that this copy alone can read, by one of its secrets. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const keyedPrint = ({ digest, length }: Print, key: string, secret: string): Print => ({
+  ...{ digest: underSecret(digest, secret), length, key },
+});
+/** A fingerprint as it is kept once the words it is of went unsent: by the name of the secret it is under. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const keyedFingerprint = (fingerprint: string, key: string, secret: string): string =>
+  `${key}.${underSecret(fingerprint, secret)}`;
+const underSecret = (digest: string, secret: string): string => sha256(`${secret}\n${digest}`);
 export const printOf = (words: string): Print => {
-  const all = bare(words);
+  const all = bareOf(words);
   return { digest: sha256(all), length: all.length };
 };
 /** The most characters digested to tell words in one copy. */
 const DIGESTED = 8_000_000;
-/** Whether a copy holds the words of a print, one after another. `left` is what is left of them here, by which the places
- *  where they may begin are found. `false` never says that the copy is of other words. */
-export function holdsPrinted(copy: string, { digest, length }: Print, left: ReturnType<typeof partsFilled>): boolean {
-  const within = bare(copy);
-  const [first, last] = [left[0], left.at(-1)].map((one) => (typeof one === "string" ? bare(one) : "")) as [
+/** Whether a copy holds the words of a print, one after another; `null` where that can't be told: the secret of the print
+ *  isn't here (`secret`, `null`), or too many places would have to be tried. `left` is what is left of them here, by which
+ *  the places where they may begin are found. `false` never says that the copy is of other words. */
+export function holdsPrinted(
+  copy: string,
+  { digest, length, key }: Print,
+  left: ReturnType<typeof partsFilled>,
+  secret: string | null,
+): boolean | null {
+  if (key !== undefined && secret === null) return null;
+  const within = bareOf(copy);
+  const [first, last] = [left[0], left.at(-1)].map((one) => (typeof one === "string" ? bareOf(one) : "")) as [
     string,
     string,
   ];
@@ -155,8 +172,10 @@ export function holdsPrinted(copy: string, { digest, length }: Print, left: Retu
   for (let at = within.indexOf(first); at !== -1 && at + length <= within.length; at = within.indexOf(first, at + 1)) {
     if (!within.startsWith(last, at + length - last.length)) continue;
     digested += length;
-    if (digested > DIGESTED || length === 0) return false;
-    if (sha256(within.slice(at, at + length)) === digest) return true;
+    if (length === 0) return false;
+    if (digested > DIGESTED) return null;
+    const found = sha256(within.slice(at, at + length));
+    if ((key === undefined || secret === null ? found : underSecret(found, secret)) === digest) return true;
   }
   return false;
 }

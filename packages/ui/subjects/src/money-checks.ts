@@ -277,7 +277,7 @@ function yearOf({ start, namedBy }: StatedFiscalYear, year: number): { readonly 
   return { start: begins(first), end: new Date(Date.parse(begins(first + 1)) - DAY).toISOString().slice(0, 10) };
 }
 
-/** One check, and beneath it what it waits for, what was chosen for it and which figures it counted. */
+/** One check, its share told as lost where the source of it is no longer held, and beneath it what it waits for, what was chosen for it and which figures it counted. */
 function checkOn(
   one: AmountCheck,
   known: Called,
@@ -295,7 +295,12 @@ function checkOn(
         mark: withIcon("money"),
         words: strong(said(codeWord("money-sums", one.check))),
         beneath: isOpen
-          ? [undetermined(said(codeWord("money-sums", one.undetermined))), said(LEVELS.meaning)]
+          ? [
+              undetermined(
+                said(one.shareSourceGone ? "screen.money.share-source-gone" : codeWord("money-sums", one.undetermined)),
+              ),
+              said(LEVELS.meaning),
+            ]
           : one.noticed === null
             ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
             : [

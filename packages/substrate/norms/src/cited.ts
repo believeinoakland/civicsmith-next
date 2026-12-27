@@ -2,7 +2,7 @@
 // inside it. The record's judgment is waited for, so an act is judged whole, waits, and is judged again in the one turn
 // that writes it, each passage on its document's version live in that turn. A passage whose place cannot be told is
 // admitted, and held beside the fact so that its reads say so.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type DocumentNotInUse, readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
@@ -171,11 +171,11 @@ export function holdUndetermined(tx: Transaction, subject: string, passages: C.P
   if (!appended.ok) throw new TypeError(`norms: passages of no known place were refused (${appended.code})`);
 }
 
-/** Those passages as the call may read them: each in a document it may see. */
+/** Those passages as the call may read them, held at that instant: each one it may see. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function undeterminedOf(state: NormsState, ctx: CallContext, subject: string): C.PlaceUndetermined {
+export function undeterminedOf(state: NormsState, ctx: CallContext, subject: string, at: Instant): C.PlaceUndetermined {
   const [row] = state.rows(sql`SELECT passages FROM ${PLACE_UNDETERMINED} WHERE subject = ${subject}`);
   if (row === undefined) return [];
-  return json<C.PlaceUndetermined>(row.passages).filter((one) => state.sees(ctx, one.document));
+  return json<C.PlaceUndetermined>(row.passages).filter((one) => state.seesPassage(ctx, one, at));
 }

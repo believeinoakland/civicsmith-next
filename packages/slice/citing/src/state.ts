@@ -19,6 +19,7 @@
 //   how does a version count                               `versionRole`
 //   what does a leg carry; whose is it; its key            `carry`
 //   may the question be written so, and what follows       `writeHeld`
+//   is a member asked of an office; is the answer taken    `askingOf`, `answerJudged` of `offices.ts`
 //   which legs were withdrawn and are not back             `withdrawnFrom` here
 //   who asserts a set of reasons that lost a leg           `regrounded` here
 //   whose a leg's notice is; which are open for it         `noticed`, `openPairs` of `pairings.ts`
@@ -68,6 +69,8 @@ export class State {
   readonly given: C.CitingStart;
   /** The packages that have a hold on the questions they open. */
   readonly openers = new Set<string>();
+  /** What reads the dimensions for what bears on an office, once the composition root has registered it. */
+  offices: C.OfficeFinder | null = null;
   constructor(given: C.CitingStart) {
     this.given = given;
   }

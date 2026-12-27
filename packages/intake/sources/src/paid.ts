@@ -10,11 +10,10 @@ import {
   type WordsMalformed,
 } from "@civicsmith/intake-capture";
 import { cutInReasons } from "@civicsmith/intake-inbox";
-import { heldDocument } from "@civicsmith/intake-review";
 import { type AddressKept, type AddressNotCut, cutPaidAddress } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { isSameAddress, receiptsOf } from "@civicsmith/kernel-provenance";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { isSameAddress } from "@civicsmith/kernel-provenance";
 import {
   type Actor,
   askHold,
@@ -85,7 +84,7 @@ export async function markPaidResult(
   if (service !== null && !within(service, SERVICE_MAX)) return refuse("words_malformed");
   if (service === null) return keep === null ? takeBack(state, ctx, document, own) : refuse("address_not_cut");
 
-  const address = await addressOf(state, ctx, document, own);
+  const { address } = own;
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const kept = await askHold(state.given.store, { form: "whole" }, (hold) =>
     state.commit(ctx.caller, (tx) => {
@@ -125,24 +124,6 @@ function mark(
     whole: bit(whole),
     at: state.instant(),
   });
-}
-
-/** The address kept of one arrival of a document the call was found to see, by its receipt, `null` for one of none: the
- *  same bytes may have come at another address, which is the document's. */
-async function addressOf(
-  state: SourcesState,
-  ctx: CallContext,
-  document: string,
-  arrival: Arrived,
-): Promise<string | null> {
-  const held = await call(state.given.ops, ctx, heldDocument, { document });
-  if (!held.ok) throw new TypeError(`sources: a document that is seen was not answered (${held.code})`);
-  if (held.value.capture === null) return held.value.address;
-  const receipt = receiptsOf(state.given.provenance, ctx, held.value.capture).find(
-    (one) => one.document === document && one.at === arrival.at,
-  );
-  const origin = receipt?.hops.at(-1)?.asserts.locator;
-  return origin?.locator === "address" ? origin.address : null;
 }
 
 /** Cuts the address where a member gave it here, as evidence, a public citation, a reason or what shows a document
@@ -201,19 +182,14 @@ function cutCited(state: SourcesState, tx: Transaction, address: string, kept: s
 }
 
 /** Takes a mark back. What was cut stays cut, and the address answered is the one capture has kept since. */
-async function takeBack(
-  state: SourcesState,
-  ctx: CallContext,
-  document: string,
-  arrival: Arrived,
-): Promise<Outcome<Marked, never>> {
+function takeBack(state: SourcesState, ctx: CallContext, document: string, arrival: Arrived): Outcome<Marked, never> {
   const before = latest(state, document, arrival.at, ctx.caller);
   if (markOf(before) !== null)
     state.write(ctx.caller, (tx) => mark(state, tx, ctx, document, arrival, null, isSet(before?.whole)));
   return accept({
     document: idOf<"INFO">(document),
     mark: null,
-    address: await addressOf(state, ctx, document, arrival),
+    address: arrival.address,
     wholeElsewhere: isSet(before?.whole),
   });
 }

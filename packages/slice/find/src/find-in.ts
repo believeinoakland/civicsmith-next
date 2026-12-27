@@ -8,7 +8,6 @@ import { keptFrom, type UnitShown, type UnitsPosition, unitsHeld, unitsNamed } f
 import { FIND_IDS_MAX, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call as callOp } from "@civicsmith/kernel-ops";
-import { referencesIn } from "@civicsmith/substrate-entities";
 import type {
   DimensionLane,
   FindAsk,
@@ -31,7 +30,19 @@ import { PeopleNames } from "./people.ts";
 import { type Made, opened, sealed } from "./positions.ts";
 import { scopeOf } from "./scope.ts";
 import { documentsTold, mostFor } from "./search.ts";
-import { type ColumnHeld, cellAt, Gathered, type PartOf, type Segment, segmentsOf, type Table } from "./segments.ts";
+import {
+  type ColumnHeld,
+  cellAt,
+  Gathered,
+  headedBy,
+  type KeptCells,
+  keptWith,
+  type PartOf,
+  type Segment,
+  segmentsOf,
+  type Table,
+  type TableAgain,
+} from "./segments.ts";
 import type { TextStands } from "./standing.ts";
 import type { FindState } from "./state.ts";
 import { spansOf, tokensOf } from "./tokens.ts";
@@ -41,7 +52,6 @@ import {
   FIND_DOCUMENTS_MAX,
   headOf,
   inGroups,
-  LOOK_CHARS,
   limitOf,
   plain,
   TERM_MAX,
@@ -66,15 +76,19 @@ type Place = {
   readonly unread: readonly FindKind[];
 };
 /** Where a find is in one document: the batch of units it is at, by the position that is read after, and how many
- *  matches of it were given; what the readings placed among the units before it; and the tables that go on into it,
- *  with where their cells are read ahead from, `null` where that is done. */
+ *  matches of it were given, with the key of the last, by which it is told that a text kept from the call since was
+ *  among them; what the readings placed among the units before it; and the tables that go on into it, with where their
+ *  cells are read ahead from, `null` where that is done. Of a document that holds a text kept from the call it has
+ *  `again` in place of the tables: what stands in them is read again for each page. */
 type Begun = {
   readonly document: string;
   readonly units: string | null;
   readonly given: number;
+  readonly last?: string;
   readonly placed: string;
   readonly tables: readonly Table[];
   readonly ahead: string | null;
+  readonly again?: { readonly tables: readonly TableAgain[]; readonly before: KeptCells | null };
 };
 /** In the place of a batch: every unit is gone through, and what the readings placed at none of them is being given. */
 const AFTER_UNITS = "after";
@@ -119,6 +133,11 @@ class Reading {
    *  those not whole yet are read on. */
   #tables: ReadonlyMap<string, Gathered>;
   #ahead: string | null;
+  /** Whether some of its text is kept from the call; then its tables as `TableAgain` has them, and the kept cells that
+   *  stand right before each batch read, by the position it is read after. */
+  readonly isInPart: boolean;
+  #again: ReadonlyMap<string, TableAgain>;
+  readonly #before = new Map<string | null, KeptCells | null>();
 
   constructor(finder: Finder, document: Id<string>, begun: Begun | null) {
     this.#finder = finder;
@@ -143,6 +162,11 @@ class Reading {
     const isKept = this.hasText ? finder.call.keptIn(document) : null;
     if (isKept !== null) unread.push({ kinds, why: "part", membersOnly: true });
     this.unread = unread;
+    this.isInPart = isKept !== null;
+    const again = begun?.again;
+    this.#again = new Map(again?.tables.map((one) => [one.table, one]));
+    for (const { from, before } of again?.tables ?? []) this.#before.set(from, before);
+    if (again !== undefined) this.#before.set(begun?.units ?? null, again.before);
     this.#placed = isKept === null ? placed : placed.filter(({ place }) => !isKept(place));
     this.#consumed = new Given(begun?.placed);
     this.#waiting = new Set(this.#placed.filter((one) => !this.#consumed.has(placedKey(one))));
@@ -157,7 +181,7 @@ class Reading {
   #references(): readonly Placed[] {
     const { call, people } = this.#finder;
     const found = new Map<string, Placed>();
-    for (const one of referencesIn(call.state.given.entities, call.ctx, this.#document)) {
+    for (const one of call.facts.references(this.#document).given) {
       if (!("entity" in one) || one.stale !== undefined || people?.has(one.entity) !== true) continue;
       const place = one.reference.passage.extent as unknown as Extent;
       const read: FoundAs = { as: "people", entity: one.entity, name: one.matched, by: "reference" };
@@ -203,17 +227,33 @@ class Reading {
     const units = [...inGroups(named, UNITS_AT_ONCE)].flatMap((group) =>
       unitsNamed(text, this.#finder.call.ctx, group),
     );
-    return { units: units.filter((unit) => unit !== null), next: held.value.next };
+    const { next } = held.value;
+    const kept = new Map<UnitShown, KeptCells | null>();
+    if (this.isInPart) {
+      let before = this.#before.get(after) ?? null;
+      for (const [n, unit] of held.value.units.entries()) {
+        const told = units[n] ?? null;
+        if (told !== null) kept.set(told, before);
+        if (told === null) before = keptWith(before, unit);
+        else if (told.kind !== "picture-words") before = null;
+      }
+      if (next !== null) this.#before.set(next, before);
+    }
+    return { units: units.filter((unit) => unit !== null), kept, next };
   }
 
   /** Where it stands, at the start of a batch of its units. */
-  standing(units: string | null): Omit<Begun, "given"> {
+  standing(units: string | null): Omit<Begun, "given" | "last"> {
+    const here = { document: this.#document, units, placed: this.#consumed.kept() };
+    const tables = [...this.#tables.values()].map((one) => one.kept());
+    if (!this.isInPart) return { ...here, tables, ahead: this.#ahead };
+    const told = new Map(tables.map((one) => [one.table, one.told]));
+    const again = [...this.#again.values()].map((one) => ({ ...one, told: told.get(one.table) ?? one.told }));
     return {
-      document: this.#document,
-      units,
-      placed: this.#consumed.kept(),
-      tables: [...this.#tables.values()].map((one) => one.kept()),
-      ahead: this.#ahead,
+      ...here,
+      tables: [],
+      ahead: null,
+      again: { tables: again, before: this.#before.get(units) ?? null },
     };
   }
 
@@ -236,8 +276,10 @@ class Reading {
   /** Has the tables of a batch gone through to their ends, which may lie batches ahead, since a column is told by all
    *  its cells. A table ends where a batch holds none of it. Answers how much text was read, and whether they all ended
    *  before that was more than is given. */
-  gather({ units, next }: Batch, most: number): { readonly characters: number; readonly isDone: boolean } {
+  gather(after: string | null, batch: Batch, most: number): { readonly characters: number; readonly isDone: boolean } {
     if (!this.#mayHaveColumns()) return { characters: 0, isDone: true };
+    if (this.isInPart) return { characters: this.#gatherAgain(after, batch), isDone: true };
+    const { units, next } = batch;
     if (this.#ahead === null) {
       const here = cellsAmong(units);
       this.#tables = new Map([...this.#tables].filter(([table]) => here.has(table)));
@@ -245,7 +287,7 @@ class Reading {
       if (begun.length === 0) return { characters: 0, isDone: true };
       const tables = new Map(this.#tables);
       for (const [table, cells] of begun) {
-        const one = this.#gathered({ table, top: cells[0]?.cell?.row ?? 1 });
+        const one = this.#gathered({ table, top: cells[0]?.cell?.row ?? 1, isDoubted: false, told: [] });
         for (const cell of cells) one.add(cell);
         tables.set(table, one);
       }
@@ -271,6 +313,60 @@ class Reading {
     for (const one of this.#tables.values()) one.isWhole = true;
     this.#ahead = null;
     return { characters, isDone: true };
+  }
+
+  /** The same where a text of the document is kept from the call: each table of the batch after a position is gone through
+   *  from its first cells to its end, before that batch and after it, for more of it may be kept than was on the page
+   *  before. One of more text than one call reads is not, and gives no columns: it is counted from its first batch, so
+   *  that every page finds it alike. Answers how much text was read beside the batch. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  #gatherAgain(after: string | null, batch: Batch): number {
+    const again = new Map<string, TableAgain>();
+    const tables = new Map<string, Gathered>();
+    /** Those to be gone through, by the position each begins after. */
+    const begun = new Map<string | null, Set<string>>();
+    for (const table of cellsAmong(batch.units).keys()) {
+      const before = this.#before.get(after) ?? null;
+      const one = this.#again.get(table) ?? { table, from: after, before, told: [], isLong: false };
+      again.set(table, one);
+      const held = this.#tables.get(table);
+      if (held !== undefined) tables.set(table, held);
+      else if (!one.isLong) begun.set(one.from, (begun.get(one.from) ?? new Set()).add(table));
+    }
+    let characters = 0;
+    for (const [from, going] of begun) {
+      const first = from === after ? batch : this.batch(from);
+      if (first === batch) characters -= lengthOf(batch.units);
+      let read = 0;
+      for (let at = first; at !== null && going.size > 0; at = at.next === null ? null : this.batch(at.next)) {
+        if (read > this.#finder.call.state.findChars) {
+          for (const table of going) {
+            tables.delete(table);
+            again.set(table, { ...(again.get(table) as TableAgain), isLong: true });
+          }
+          break;
+        }
+        read += lengthOf(at.units);
+        const there = cellsAmong(at.units);
+        for (const table of going) {
+          const cells = there.get(table) ?? [];
+          const [top] = cells;
+          // Its first cells may be kept from the call since the page that found it.
+          if (top?.cell == null) {
+            if (tables.has(table)) going.delete(table);
+            continue;
+          }
+          const headed = headedBy(top.cell, at.kept.get(top.unit) ?? null);
+          const one = tables.get(table) ?? this.#gathered({ table, ...headed, told: again.get(table)?.told ?? [] });
+          for (const cell of cells) one.add(cell);
+          tables.set(table, one);
+        }
+      }
+      characters += read;
+    }
+    this.#again = again;
+    this.#tables = tables;
+    return characters;
   }
 
   /** The column a text is a cell of, where that is one match and of a kind asked. */
@@ -401,7 +497,12 @@ class Reading {
   }
 }
 
-type Batch = { readonly units: readonly UnitShown[]; readonly next: string | null };
+/** Some units that the call is given, and the kept cells right before each, where a text of the document is kept. */
+type Batch = {
+  readonly units: readonly UnitShown[];
+  readonly kept: ReadonlyMap<UnitShown, KeptCells | null>;
+  readonly next: string | null;
+};
 const lengthOf = (units: readonly UnitShown[]): number => units.reduce((sum, { text }) => sum + text.length, 0);
 
 /** The cells of tables among some units, by the table each is of. */
@@ -617,6 +718,11 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
   /** Looks in one document, answering where it is where the page ended first. */
   const lookedIn = (document: Id<string>, begun: Begun | null): Begun | null => {
     const reading = new Reading(finder, document, begun);
+    // What a position keeps of a document none of whose text was kept from the call isn't good once some is, nor the
+    // other way round: it is gone through again from its start.
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    if (begun !== null && reading.hasText && reading.isInPart !== (begun.again !== undefined))
+      return lookedIn(document, null);
     const isOver = begun?.units === AFTER_UNITS;
     const first = !reading.hasText || isOver ? null : reading.batch(begun?.units ?? null);
     // One read again since the last page is gone through again from its start.
@@ -631,32 +737,44 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
       }
     if (!reading.hasText) return null;
     let passed = begun?.given ?? 0;
+    const last = begun?.last === undefined ? {} : { last: begun.last };
+    /** Whether what was given of some matches isn't what stands there now, as where more was kept from the call since:
+     *  then too the document is gone through again from its start. */
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const isMoved = (some: readonly Match[]): boolean =>
+      reading.isInPart && passed > 0 && some[passed - 1]?.key !== begun?.last;
     /** Takes what of some matches the page has room for; answers how many of them it took where that is not all. */
-    const take = (some: readonly Match[]): number | null => {
+    const take = (some: readonly Match[]): Pick<Begun, "given" | "last"> | null => {
       const rest = some.slice(passed);
       const taken = rest.slice(0, limit - matches.length);
       for (const { kind } of taken) found.add(kind);
       matches.push(...taken);
       const given = passed + taken.length;
       passed = 0;
-      return given < some.length ? given : null;
+      if (given === some.length) return null;
+      const key = some[given - 1]?.key;
+      return { given, ...(key === undefined ? {} : { last: key }) };
     };
     let units = begun?.units ?? null;
     for (let batch = first; batch !== null; ) {
-      if (characters > LOOK_CHARS) return { ...reading.standing(units), given: passed };
+      if (characters > finder.call.state.findChars) return { ...reading.standing(units), given: passed, ...last };
       characters += lengthOf(batch.units);
-      const gathered = reading.gather(batch, LOOK_CHARS - characters);
+      const gathered = reading.gather(units, batch, finder.call.state.findChars - characters);
       characters += gathered.characters;
       const standing = reading.standing(units);
-      if (!gathered.isDone) return { ...standing, given: passed };
-      const given = take(reading.matchesIn(batch.units));
-      if (given !== null) return { ...standing, given };
+      if (!gathered.isDone) return { ...standing, given: passed, ...last };
+      const some = reading.matchesIn(batch.units);
+      if (isMoved(some)) return lookedIn(document, null);
+      const given = take(some);
+      if (given !== null) return { ...standing, ...given };
       units = batch.next;
       batch = units === null ? null : reading.batch(units);
     }
     const standing = reading.standing(AFTER_UNITS);
-    const given = take(reading.left());
-    return given === null ? null : { ...standing, given };
+    const some = reading.left();
+    if (isMoved(some)) return lookedIn(document, null);
+    const given = take(some);
+    return given === null ? null : { ...standing, ...given };
   };
   const ended = (begun: Begun | null, isEnd: boolean, looked: number): Page => ({
     matches,

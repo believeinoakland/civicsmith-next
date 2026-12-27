@@ -41,6 +41,7 @@ export const Cases = casesObject({
           reason: "It was let, or it was not.",
         },
       });
+      if (candidate === null) assert.fail("not told");
       assert.equal(await w.refused("bo", C.takeUpCandidate, w.taking(candidate)), "candidate_unknown");
       assert.equal((await w.shown(candidate)).firstActOpens, true);
       const question = await w.takeUp(candidate);
@@ -50,7 +51,14 @@ export const Cases = casesObject({
       await w.version(question, "plain", "Both papers were found.");
       const concluding = async (version = "plain") => {
         const { seen } = await w.done("ann", readQuestion, { question });
-        return { question, seen, version, falsifier: { none: true }, drafted: null } as const;
+        return {
+          question,
+          seen,
+          version,
+          falsifier: { none: true },
+          drafted: null,
+          againstOffice: { against: false },
+        } as const;
       };
       assert.equal(await w.refused("ann", concludeQuestion, await concluding()), "concluded_elsewhere");
 

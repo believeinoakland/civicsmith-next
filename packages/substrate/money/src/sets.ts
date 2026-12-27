@@ -19,6 +19,7 @@ import {
 } from "./declare.ts";
 import { factRow, factSeen, seenRow } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { actsRemoved } from "./removed.ts";
 import { idText, memberReason, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { MONEY_SET, PROPOSAL, SET_ACT } from "./tables.ts";
@@ -55,15 +56,22 @@ const actOf = (row: Row): SetAct => ({
 
 /** Every act in a set up to a moment (or all), oldest first, on facts the call may see. */
 function actsOf(state: MoneyState, ctx: CallContext | null, set: string, at: Instant | null): readonly Row[] {
+  const stands = state.standing();
   return state
     .rows(sql`SELECT * FROM ${SET_ACT} WHERE money_set = ${set} ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => {
       if (ctx === null) return true;
       const fact = factRow(state, row.fact);
-      return fact !== null && factSeen(state, ctx, fact);
+      return fact !== null && factSeen(state, ctx, fact, stands);
     });
 }
+
+/** The facts that a set has acts on up to a moment (or all), whoever may see them. */
+const factsActedOn = (state: MoneyState, set: string, at: Instant | null): readonly Row[] =>
+  [...new Set(actsOf(state, null, set, at).map((row) => text(row.fact)))]
+    .map((id) => factRow(state, id))
+    .filter((row) => row !== null);
 
 /** The latest act on each fact in a set, as of a moment (or now). */
 export function latestActs(
@@ -208,6 +216,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
     included: [...latest.values()].filter((row) => row.act === "include").map(actOf),
     acts: acts.map(actOf),
     proposed,
+    removed: actsRemoved(state, ctx, id, factsActedOn(state, id, at)),
   };
 }
 

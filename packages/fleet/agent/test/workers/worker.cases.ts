@@ -29,7 +29,7 @@ const ASK: OneAsk = {
   ai: AI,
   leave: LEAVE,
   told: "TOLD",
-  messages: [{ kind: "picture", png: new Uint8Array([1, 2, 255]) }],
+  messages: [{ kind: "picture", bytes: new Uint8Array([1, 2, 255]), mediaType: "image/jpeg" }],
   answer: null,
 };
 
@@ -87,7 +87,7 @@ export const Cases = casesObject({
     const came = await client.askOnce(ASK);
     assert.ok(came.ok);
     assert.deepEqual(came.answer, { text: "Hello.", stopped: "finished", model: "model-1" });
-    assert.ok(JSON.stringify(heard[0]?.body).includes("data:image/png;base64,AQL/"));
+    assert.ok(JSON.stringify(heard[0]?.body).includes("data:image/jpeg;base64,AQL/"));
     assert.deepEqual(await client.askOnce(ASK), came);
     assert.deepEqual([heard.length, names], [1, ["once:call-1", "once:call-1"]]);
   },

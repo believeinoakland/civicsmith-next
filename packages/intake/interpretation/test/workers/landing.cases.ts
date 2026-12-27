@@ -85,6 +85,16 @@ export const Cases = casesObject({
     assert.equal(typeof told === "object" && told?.entries, "reader_failed");
     assert.deepEqual(kindReadersNewer(w.kinds, w.whole, [agenda]), [false]);
   },
+  // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
+  "a document read before more was left out of what is kept is found for reading again": async (state, env) => {
+    const w = await world(state, env, { text: true });
+    const agenda = await w.bring(AGENDA);
+    await w.read(agenda, "text", AGENDA);
+    const { sql } = state.storage;
+    const [found] = [...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%judges TEXT%'")];
+    sql.exec(`UPDATE "${found?.name}" SET judges = replace(judges, ' left_out@', ' before@')`);
+    assert.deepEqual(kindReadersNewer(w.kinds, w.whole, [agenda]), [true]);
+  },
   "a text cleared leaves nothing told, and what was found of one document lands with no other": async (state, env) => {
     const w = await world(state, env, { text: true });
     const agenda = await w.bring(AGENDA);

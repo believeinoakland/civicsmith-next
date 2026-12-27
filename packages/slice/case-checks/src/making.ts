@@ -18,6 +18,8 @@ import {
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { opensOf } from "./seen.ts";
@@ -46,6 +48,7 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
   in_your_sight: "owners",
   readable: "readers",
   falsifier_stated: "readers",
+  office_answered: "readers",
   cited_again: "readers",
   calculation_stated: "readers",
   factual_only: "readers",
@@ -66,6 +69,7 @@ type Resting = Pick<
   | "acknowledged"
   | "calculations"
   | "derived"
+  | "offices"
   | "norms"
   | "sets"
   | "rows"
@@ -76,7 +80,8 @@ type Resting = Pick<
   | "grants"
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
-  readonly leftOut: { events: number };
+  texts: Pins["texts"];
+  readonly leftOut: { events: number; readonly looks: string[] };
 };
 /** The mark of a machine's draft, as a text that began as one carries it. */
 type Began = { readonly edited: boolean } | null;
@@ -104,6 +109,7 @@ export class Making {
     acknowledged: [],
     calculations: [],
     derived: [],
+    offices: [],
     norms: [],
     sets: [],
     rows: [],
@@ -112,7 +118,8 @@ export class Making {
     people: [],
     comments: [],
     grants: [],
-    leftOut: { events: 0 },
+    texts: null,
+    leftOut: { events: 0, looks: [] },
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
@@ -121,6 +128,8 @@ export class Making {
   /** Another team's work it rests on, and the legs whose acceptance is in force no more. */
   readonly teams: TeamsWork[] = [];
   readonly unaccepted: { readonly question: string; readonly leg: number }[] = [];
+  /** Each finding against an office of whose cause, or of whose effect, no leg was named that shows it. */
+  readonly unshown: { readonly finding: string; readonly notice: "cause_not_established" | "effect_left_out" }[] = [];
   /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
   readonly rowNames = new Map<string, readonly string[]>();
   readonly signedIn = new Set<string>();
@@ -138,9 +147,14 @@ export class Making {
   /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
    *  to quote what reads otherwise since (`copied.ts`). */
   readonly quoted = new Map<string, Quoted>();
-  /** The documents that hold the text of a standard not free to publish, and how each travels. */
+  /** The documents that hold the text of a standard not free to publish which a leg, or a duty that one names, rests on,
+   *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
+  /** What the files in each document are held as, and the archive that would travel with it, with the same (`pins.ts`). */
+  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive">>();
+  /** The documents whose words the searches stated give (`searched.ts`). */
+  readonly lookedIn = new Set<string>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -199,6 +213,15 @@ export class Making {
       : (one as Stated);
   }
 
+  /** An entity to name or to go by in the place of one that the record names: an office that was corrected is read as
+   *  the one it really is. Which was read is kept, so that a correction made since is found. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  readAs(named: string): EntityId {
+    const read = officeReadAs(this.state.given.organisations, named as EntityId);
+    if (!this.rests.offices.some((one) => one.named === named)) this.rests.offices.push({ named, read });
+    return read;
+  }
+
   /** How a member is credited for something. Where no level is in force it is wanted, and the team is credited, which
    *  names nobody. */
   // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -250,6 +273,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
+      ...(this.archives.get(material) ?? { inside: [], archive: null }),
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

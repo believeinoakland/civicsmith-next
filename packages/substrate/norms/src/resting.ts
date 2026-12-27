@@ -7,7 +7,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Norms } from "../contract.ts";
 import { standingFacts } from "./facts.ts";
-import { eventsOf, restsOn } from "./find.ts";
+import { eventsOf, restsStanding } from "./find.ts";
 import { text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { NORM } from "./tables.ts";
@@ -26,7 +26,7 @@ export function normsResting(norms: Norms): RestingReader {
       events.some((one) => event(one as Id<string>) === "goes");
     const resting = new Set<string>();
     for (const row of state.rows(sql`SELECT * FROM ${NORM}`))
-      if (seen(text(row.id)) && goes(restsOn(state, row), eventsOf(state, row))) resting.add(text(row.id));
+      if (seen(text(row.id)) && goes(restsStanding(state, row), eventsOf(state, row))) resting.add(text(row.id));
     // A fact is seen only with everything its row names; a part of its detail is withheld alone.
     for (const { norm, row, detail } of standingFacts(state)) {
       const { norms, passages, events } = row;

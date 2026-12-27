@@ -7,7 +7,7 @@ import { bundleHistory } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Time } from "../contract.ts";
 import { type Basis, movedForReader } from "./day-moves.ts";
-import { documentsOf, nextSeq } from "./events.ts";
+import { attestationIdSeen, documentsOf, nextSeq } from "./events.ts";
 import { json } from "./shapes.ts";
 import { NO_SIGHT, runIn, TimeState } from "./state.ts";
 import { MOVED_FOR } from "./tables.ts";
@@ -15,8 +15,13 @@ import { MOVED_FOR } from "./tables.ts";
 /** Whom a cascade is told to. `by` holds, for each reader it was on something for, the documents they read that by, but
  *  for one who read all that another did: told to whoever sees all of one of these, who may be that reader, whatever else
  *  they see by now. `basis` is what a date rested on, where that is not everybody: told as well to whoever it moved for
- *  by what they see now, as though they had seen that then. */
-export type Readers = { readonly by: readonly (readonly string[])[]; readonly basis: Basis | null };
+ *  by what they see now, as though they had seen that then. `gone` is kept of one that no act set off, but that documents
+ *  went, those deleted, expunged or purged, or the file it was read in: which. */
+export type Readers = {
+  readonly by: readonly (readonly string[])[];
+  readonly basis: Basis | null;
+  readonly gone?: readonly string[];
+};
 
 export const NOBODY: Readers = { by: [], basis: null };
 
@@ -26,15 +31,11 @@ export function readersBy(by: readonly (readonly string[])[], basis: Basis): Rea
   return { by: [...new Map(by.map((one) => [canonicalJson(one), one])).values()], basis };
 }
 
-/** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where the record
- *  holds one of them no more, and nobody sees it. */
+/** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where nobody sees
+ *  it: the record holds one of them no more, or it was read in a file that gave way. */
 export function documentsHeld(state: TimeState, by: string, tx: Transaction): readonly string[] | null {
-  const held: string[] = [];
-  for (const document of documentsOf(state, by, tx)) {
-    if (document === null || !state.sees(NO_SIGHT, document)) return null;
-    held.push(document);
-  }
-  return held;
+  if (!attestationIdSeen(state, NO_SIGHT, by, tx)) return null;
+  return documentsOf(state, by, tx).filter((document) => document !== null);
 }
 
 /** Those who see an attestation as it stands. */
@@ -64,11 +65,18 @@ export function keepReaders(
 const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
   state.sees(ctx, document) || bundleHistory(state.record, ctx, document as Id<string>, 0, 1).ok;
 
+type Change = { readonly source: Id<string>; readonly at: Instant };
+/** Whom each cascade over the source at the instant is told to, as it was kept. */
+const keptOf = (state: TimeState, { source, at }: Change): readonly Readers[] =>
+  state
+    .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
+    .map(({ readers }) => json<Readers>(readers));
+
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
   time: Time,
   ctx: CallContext,
-  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+  changes: readonly Change[],
 ): readonly ("seen" | "withheld")[] {
   const state = TimeState.of(time).serve();
   const known = new Map<string, boolean>();
@@ -84,11 +92,15 @@ export function eventMovesSeen(
       basis.rests[one]?.[side]?.every((document) => sees(basis.documents[document] ?? "")) ?? false;
     return movedForReader(basis, seen("was"), seen("now"));
   };
-  return changes.map(({ source, at }) =>
-    state
-      .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
-      .some(({ readers }) => tells(json<Readers>(readers)))
-      ? "seen"
-      : "withheld",
-  );
+  return changes.map((change) => (keptOf(state, change).some(tells) ? "seen" : "withheld"));
+}
+
+/** Of several at one instant it answers what is so of all alike, else none, since which of them is asked of can't be
+ *  told. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function movesGone(state: TimeState, changes: readonly Change[]): readonly (readonly string[])[] {
+  return changes.map((change) => {
+    const [first = [], ...more] = keptOf(state, change).map(({ gone }) => gone ?? []);
+    return more.every((other) => canonicalJson(other) === canonicalJson(first)) ? first : [];
+  });
 }

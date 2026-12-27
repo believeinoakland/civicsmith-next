@@ -8,6 +8,7 @@ import {
   CONNECTION,
   DERIVATION,
   DERIVATION_MADE,
+  EXPUNGED,
   FEED,
   FILE_JUDGMENT,
   GONE,
@@ -36,6 +37,7 @@ export const TIES_READINGS: OwnerReadings = Object.freeze({
     [FEED.name]: SAYS_NOTHING,
     [LAST_POSITION.name]: SAYS_NOTHING,
     [GONE.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

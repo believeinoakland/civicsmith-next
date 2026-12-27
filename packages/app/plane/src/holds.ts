@@ -16,6 +16,7 @@ import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from 
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
+import { type CounselPackets, packetsExpungedUnderHold } from "@civicsmith/slice-counsel-packets";
 import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
@@ -48,7 +49,9 @@ import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
 import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
+import { entitiesExpungedUnderHold } from "@civicsmith/substrate-entities";
 import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { moneyExpungedUnderHold } from "@civicsmith/substrate-money";
 import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
 import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
@@ -56,6 +59,7 @@ import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations"
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
+import { timeExpungedUnderHold } from "@civicsmith/substrate-time";
 
 // ---- the cases ----
 
@@ -166,11 +170,14 @@ export type HoldFeedsGiven = {
   readonly sources: First<typeof detailsExpungedUnderHold>;
   readonly calendar: First<typeof calendarExpungedUnderHold>;
   readonly contracts: First<typeof contractsExpungedUnderHold>;
+  readonly entities: First<typeof entitiesExpungedUnderHold>;
   readonly judgments: First<typeof judgmentsExpungedUnderHold>;
+  readonly money: First<typeof moneyExpungedUnderHold>;
   readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
   readonly ties: First<typeof tiesExpungedUnderHold>;
+  readonly time: First<typeof timeExpungedUnderHold>;
   readonly bindings: First<typeof bindingsExpungedUnderHold>;
   readonly obligations: First<typeof obligationsExpungedUnderHold>;
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
@@ -209,6 +216,7 @@ export type HoldFeedsGiven = {
   readonly escalations: Escalations;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly packets: CounselPackets;
   readonly plans: Plans;
 };
 
@@ -225,11 +233,14 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
   "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),
   "substrate/contracts": source(contractsExpungedUnderHold, given.contracts),
+  "substrate/entities": source(entitiesExpungedUnderHold, given.entities),
   "substrate/judgments": source(judgmentsExpungedUnderHold, given.judgments),
+  "substrate/money": source(moneyExpungedUnderHold, given.money),
   "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
   "substrate/ties": source(tiesExpungedUnderHold, given.ties),
+  "substrate/time": source(timeExpungedUnderHold, given.time),
   "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
   "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
@@ -268,5 +279,6 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
+  "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
   "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
 });

@@ -16,7 +16,7 @@ import { producer } from "./items.ts";
 import { checkRun, homeRun } from "./look.ts";
 import { materialIn } from "./material.ts";
 import { creditPinsOf } from "./pins.ts";
-import { reachIn } from "./reach.ts";
+import { behindOf, reachIn } from "./reach.ts";
 import { knowsRun, leaveRun, readyRun } from "./ready.ts";
 import { expungeOwnRun, expungeRun } from "./removing.ts";
 import { statedOn } from "./standing.ts";
@@ -72,6 +72,8 @@ export const startCaseEvidence: typeof C.startCaseEvidence = (start) => {
 };
 
 export const reachOf: typeof C.reachOf = (evidencing, ctx, asked) => reachIn(State.of(evidencing), ctx, asked);
+export const materialBehind: typeof C.materialBehind = (evidencing, material) =>
+  behindOf(State.of(evidencing), material, "any");
 export const connectionBehind: typeof C.connectionBehind = (evidencing, ctx, target) =>
   connectionIn(State.of(evidencing), ctx, target);
 export const materialOf: typeof C.materialOf = (evidencing, ctx, reach, of) =>

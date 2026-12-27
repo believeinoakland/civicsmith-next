@@ -76,7 +76,7 @@ export const Cases = casesObject({
       const holder = await looked<unknown, HolderAt, string>(w, holderAt, { office: clerk, at }, ctx);
       assert.deepEqual(
         holder.holder === null ? holder : holder.holder,
-        sees ? pat : { holder: null, undetermined: "no_line_covers", lines: [] },
+        sees ? pat : { holder: null, undetermined: "no_line_covers", lines: [], removed: [] },
         label,
       );
       const structure = await looked<unknown, Structure, string>(
@@ -131,7 +131,7 @@ export const Cases = casesObject({
     assert.equal((await looked<unknown, Line, string>(w, readLine, { line: id })).id, id);
     refusedWith(await act(w, readLine, { line: id }, w.ctx.bo), "line_unknown");
     const holder = await looked<unknown, HolderAt, string>(w, holderAt, { office: clerk, at: "2021-06-01" }, w.ctx.bo);
-    assert.deepEqual(holder, { holder: null, undetermined: "no_line_covers", lines: [] });
+    assert.deepEqual(holder, { holder: null, undetermined: "no_line_covers", lines: [], removed: [] });
     await legistar(w, pat, "P-4");
     const row = {
       kind: "holds",

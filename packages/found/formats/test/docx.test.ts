@@ -125,6 +125,21 @@ test("each paragraph is a unit by its number, inserted text in it and deleted te
   assert.deepEqual(unreads(piece.unread), [["symbols-unread", "word/document.xml", "-", 1]]);
 });
 
+test("a table in a header or a text box tells its cells, and the cell that a box stands in is none of its words'", async () => {
+  const cell = (inner: string): string => `<w:tc>${inner}</w:tc>`;
+  const boxed = table(2, row(cell(p(r("Phone"))), cell(p(r("12")))));
+  const body = table(1, row(cell(p(r("around"), box(p(r("In")) + boxed)))));
+  const piece = await read(main(partOf("document", `<w:body>${body}</w:body>`)));
+  const said = piece.units.find(({ kind }) => kind === "text-box");
+  assert.deepEqual(
+    said?.cells?.map(({ from, to, column }) => [said.text.slice(from, to), column]),
+    [
+      ["Phone", 1],
+      ["12", 2],
+    ],
+  );
+});
+
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("a text box's words are its own unit and no other's, and the paragraph around it goes on after it", async () => {
   const body =

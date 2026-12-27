@@ -6,7 +6,7 @@ import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
-import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
+import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
@@ -128,7 +128,7 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
-import { basisUnmet } from "./slice-basis.ts";
+import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -146,6 +146,7 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
+import { counselPackets } from "./slice-counsel-packets.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
@@ -279,6 +280,7 @@ export const VOCABULARIES = {
   "file-scanner": fileScanner,
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
+  "keyholder.key-returned.refused": keyholderKeyReturnedRefused,
   "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
@@ -422,6 +424,7 @@ export const VOCABULARIES = {
   "plans.plan-check.stands": planCheckStands,
   "plans.plan-act.did": planActDid,
   export: exported,
+  "counsel-packets": counselPackets,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
@@ -476,6 +479,8 @@ export const VOCABULARIES = {
   citing,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
+  "basis.office-answer-part": basisOfficeAnswerPart,
+  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,

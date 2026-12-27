@@ -3,6 +3,7 @@
 // nothing of its own.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import {
   type Adoption,
@@ -186,41 +187,50 @@ function inForceAmong(adoptions: readonly Dated[], day: number): C.EditionInForc
   return undetermined("two_decide", last);
 }
 
-/** The edition in force for the body on the date, over every edition of the designation the call may see. With no
- *  edition held the body cannot be checked, and none decides. */
+/** One note for each letter, by its id, with the last day. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
+/** The edition in force for the body on the date, over every edition of the designation the call may see, with what the
+ *  call is told went of whether any of these binds the body. With no edition held the body cannot be checked, and none
+ *  decides. */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+// canon:tnxf4b — The removal of cited material is never silent
 export function editionAtOf(
   state: StandardsState,
   ctx: CallContext,
   ask: { readonly designation: string; readonly body: EntityId; readonly date: string },
-): Outcome<C.EditionInForce, N.EntityUnknown | N.DateMalformed> {
+): Outcome<C.EditionRead, N.EntityUnknown | N.DateMalformed> {
   const day = dayNumber(ask.date);
   if (day === null) return refuse("date_malformed");
   // Designations are held trimmed (`judgeStandard`); one blank or past its limit names no edition held.
   const designation = trimmedText(ask.designation, DESIGNATION_MAX);
   const editions = designation === null ? [] : editionsOf(state, ctx, designation);
-  const [any] = editions;
-  if (any === undefined) return accept(undetermined("none_decides", []));
-  // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
-  const body = binds(state.bindings, ctx, { norm: any.norm.id, body: ask.body, date: ask.date });
-  if (!body.ok) {
-    if (body.code === "norm_unknown") throw new TypeError("standards: an edition just read is unknown to the core");
-    return refuse(body.code);
-  }
   const adoptions: Dated[] = [];
+  const removed: RemovedNote[] = [];
   for (const edition of editions) {
+    // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
+    const bound = binds(state.bindings, ctx, { norm: edition.norm.id, body: ask.body, date: ask.date });
+    if (!bound.ok) {
+      if (bound.code === "norm_unknown") throw new TypeError("standards: an edition just read is unknown to the core");
+      return refuse(bound.code);
+    }
+    removed.push(...bound.value.removed);
     const held = adoptionsOf(state.bindings, ctx, edition.norm.id);
     if (!held.ok) throw new TypeError("standards: an edition just read is unknown to the core");
     for (const one of held.value) if (one.adoption.body === ask.body) adoptions.push({ held: one, edition });
   }
-  return accept(inForceAmong(adoptions, day));
+  return accept({ ...inForceAmong(adoptions, day), removed: oneEach(removed) });
 }
 
 export function editionAt(
   standards: C.Standards,
   ctx: CallContext,
   ask: { readonly designation: string; readonly body: EntityId; readonly date: string },
-): Outcome<C.EditionInForce, N.EntityUnknown | N.DateMalformed> {
+): Outcome<C.EditionRead, N.EntityUnknown | N.DateMalformed> {
   return editionAtOf(StandardsState.of(standards), ctx, ask);
 }
 
@@ -229,7 +239,7 @@ export async function editionInForceRun(
   state: StandardsState,
   ctx: CallContext,
   given: unknown,
-): Answer<C.EditionInForce, N.ArgumentsMalformed | N.NormUnknown | C.NotAStandard | N.EntityUnknown | N.DateMalformed> {
+): Answer<C.EditionRead, N.ArgumentsMalformed | N.NormUnknown | C.NotAStandard | N.EntityUnknown | N.DateMalformed> {
   const args = parseEditionInForce(given);
   if (!args.ok) return args;
   const { designation, standard, body, date } = args.value;

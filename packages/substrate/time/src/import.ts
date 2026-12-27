@@ -22,6 +22,7 @@ import { parseImport } from "./declare.ts";
 import { giveWay, holdParticipant, inTransaction, logChange, newEventId, replaceParticipant } from "./event-acts.ts";
 import {
   addConcerns,
+  attestationSeen,
   type DatedAttestation,
   datedInOrder,
   entityHeld,
@@ -43,7 +44,7 @@ import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, markFits, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, PARTICIPANT, STATED, WITHIN } from "./tables.ts";
+import { ATTESTATION, DATED_FACT, PARTICIPANT, STATED, WITHIN } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -233,6 +234,7 @@ function bringParticipant(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
+  open: OpenToTeam,
   own: { readonly event: EventId; readonly attestation: string },
   part: Stated,
   stated: readonly Stated[],
@@ -252,11 +254,13 @@ function bringParticipant(
         return [replaceParticipant(state, tx, ctx, one, { entity, stated: entity }, null).moved];
     }
   }
-  const [present] = runIn(
+  // One stated only by what some member may not see, or by what went, is held here too, since the row states it to all.
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  const isPresent = runIn(
     tx,
-    sql`SELECT 1 AS held FROM ${PARTICIPANT} WHERE event = ${own.event} AND (entity = ${entity} OR (stated = ${entity} AND attestation = ${own.attestation})) AND role = ${role} AND vote IS ${vote} AND replaced_by IS NULL`,
-  );
-  if (present === undefined)
+    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${role} AND p.vote IS ${vote} AND p.replaced_by IS NULL`,
+  ).some((row) => attestationSeen(open, ctx, row));
+  if (!isPresent)
     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
   return [];
 }
@@ -436,7 +440,7 @@ export async function importSourceRowsRun(
       };
       if (!isDone) {
         const corrected = row.participants.flatMap((part) =>
-          bringParticipant(state, tx, ctx, own, part, row.participants),
+          bringParticipant(state, tx, ctx, open, own, part, row.participants),
         );
         changed.push(...corrected);
         if (corrected.length > 0) keep({ corrected: true });

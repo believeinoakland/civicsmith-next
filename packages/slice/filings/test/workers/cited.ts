@@ -36,7 +36,14 @@ export async function findingOf(
   await accepted(w, question, claim);
   const { seen } = await w.done("ann", readQuestion, { question });
   await w.done("ann", concludeQuestion, {
-    ...{ question, seen, version: "first", falsifier: { none: true }, drafted: null },
+    ...{
+      question,
+      seen,
+      version: "first",
+      falsifier: { none: true },
+      drafted: null,
+      againstOffice: { against: false },
+    },
   });
   await w.settle();
   const finding = {

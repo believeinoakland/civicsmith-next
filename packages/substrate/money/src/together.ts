@@ -5,7 +5,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId, Phase, Stage } from "../contract.ts";
-import { factRow, factSeen, factView, withdrawnOf } from "./facts.ts";
+import { factRow, factSeen, factSight, factView, withdrawnOf } from "./facts.ts";
 import { hypothesisFence } from "./judge.ts";
 import { accept } from "./outcome.ts";
 import { periodNow, rowNow, rowUndetermined } from "./period.ts";
@@ -13,12 +13,20 @@ import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
 
-/** Standing facts as the call may see them, and whether any was left out because it may not. */
+/** Standing facts as the call may see them, and whether any was left out because it may not. One gone with what it was
+ *  read from is nobody's, and is no reason to withhold what the others give. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function given(state: MoneyState, ctx: CallContext, rows: readonly Row[]): FactsGiven {
-  const seen = rows.filter((row) => factSeen(state, ctx, row));
-  return { facts: seen.map((row) => factView(state, ctx, rowNow(state, ctx, row))), unseen: seen.length < rows.length };
+  const stands = state.standing();
+  const seen: Row[] = [];
+  let unseen = false;
+  for (const row of rows) {
+    const sight = factSight(state, ctx, row, stands);
+    if (sight === "seen") seen.push(row);
+    else unseen ||= sight === "unseen";
+  }
+  return { facts: seen.map((row) => factView(state, ctx, rowNow(state, ctx, row))), unseen };
 }
 
 const listed = (ids: readonly string[]): string => canonicalJson(ids as unknown as JsonValue);
@@ -57,12 +65,13 @@ export function setsIncluding(
   facts: readonly Id<string>[],
 ): readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] {
   const state = MoneyState.of(money).serve();
+  const stands = state.standing();
   const seen = new Map<string, boolean>();
   const isSeen = (fact: string): boolean => {
     const known = seen.get(fact);
     if (known !== undefined) return known;
     const row = withdrawnOf(state, fact) === null ? factRow(state, fact) : null;
-    const answer = row !== null && factSeen(state, ctx, row);
+    const answer = row !== null && factSeen(state, ctx, row, stands);
     seen.set(fact, answer);
     return answer;
   };
@@ -91,7 +100,8 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
 }
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone
- *  with its expunged document, an act on a fact in a set, and what was said of facts; with the periods held undetermined, as they are read now. */
+ *  with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
+ *  undetermined, as they are read now. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function moneyMoved(money: Money, whole: () => CallContext): string {
   const state = MoneyState.of(money).serve();

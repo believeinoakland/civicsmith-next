@@ -122,8 +122,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
-      "KeyGiveCode",
-      "KeyReturned",
       "Keyholder",
       "OtherProvider",
       "OwnAiNameMalformed",
@@ -135,7 +133,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Registration",
       "RegistrationNeed",
       "SettingName",
-      "StoreCode",
       "StoreNotInstalled",
       "TestCallCode",
       "TestCalls",
@@ -678,6 +675,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ReadingListenerRegistered", "RegisterFilesRegistered", "RegistrationRefused", "TextIndexRegistered"],
     between_packages: [
       "BodyBegun",
+      "FilesRead",
       "LandingOver",
       "PageStands",
       "PassageOver",
@@ -688,12 +686,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
+    between_packages: ["DocumentForgetter", "NotASentLetter", "NotExpunged", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
       "PublishedReaderRegistered",
       "RestingReaderRegistered",
       "RestingReaderUnexpected",
+      "SentLettersRegistered",
     ],
   },
   "kernel/authority": {
@@ -854,8 +854,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/passages": {
-    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
-    between_packages: ["DespiteHold"],
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside", "WentReaderRegistered"],
+    between_packages: ["DespiteHold", "DocumentWent", "FileWent", "NotedField"],
+    shape: ["RemovedNote"],
   },
   "kernel/provenance": {
     starting: [
@@ -895,6 +896,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "StandingIntent",
     ],
   },
+  "kernel/record": { between_packages: ["OriginalReplaced"] },
   "kernel/record-declared": {
     starting: [
       "CheckTaken",
@@ -934,7 +936,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ChecksFailed",
       "CorrectionUnauthored",
       "CreationNotLowest",
-      "DateMoved",
       "DeclaredCheck",
       "DocumentMissing",
       "DocumentUnreadable",
@@ -944,7 +945,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "EveryStamp",
       "FileOversize",
       "FocusUnknown",
-      "GatedDeletion",
       "IdHeld",
       "IdUnallocated",
       "InlineFile",
@@ -952,16 +952,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MechanicalWriter",
       "NotAccretive",
       "OperationMalformed",
-      "ParticipantCorrected",
       "PathMalformed",
       "ReplayUnsighted",
-      "SourceStatus",
       "StampChanged",
       "StateMalformed",
-      "SubstantiveAnnotation",
       "TeamUnreadable",
       "TeamUnstated",
-      "UpstreamRetraction",
       "UseHeld",
       "UseReleased",
       "WarningSeverity",
@@ -1223,7 +1219,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_programs: ["ManifestMalformed"],
   },
   "slice/citing": {
-    starting: ["OpenerBound", "RegistrationRefused"],
+    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1325,6 +1321,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "AuthorityRegistered",
       "EntityReaderRegistered",
+      "KeptReaderRegistered",
       "ChannelMisplaced",
       "FrontierSourceRegistered",
       "RepairReaderRegistered",
@@ -1598,6 +1595,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NormChanged",
       "OverrideHeld",
       "RegistrationMalformed",
+      "TextIn",
     ],
   },
   "substrate/obligations": {

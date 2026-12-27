@@ -4,7 +4,7 @@
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { parseActor, sql } from "@civicsmith/kernel-store";
+import { parseActor, type Row, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -22,7 +22,7 @@ import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } fr
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, MATCH_FIELDS, oneOf } from "./declare.ts";
-import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
+import { basisInUse, citedBy, entityAt, holdLine, isOfNow, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -73,19 +73,23 @@ const isInLists = ({ kind, role, capacity }: Extract<OrganisationsProposal, { li
 
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a person named at a passage the call may see; a line between entities the call
- *  reads, from such a passage; or a match between two records, by the fields it rests on. */
+ *  reads, from such a passage; or a match between two records, by the fields it rests on. Of one held, `readAt` is when it
+ *  was read, and what no longer stands is as what the call may not see. */
 function judged(
   state: OrgState,
   ctx: CallContext,
   value: unknown,
+  readAt: Instant | null = null,
 ): Outcome<OrganisationsProposal, "arguments_malformed" | "entity_refused" | "passage_unknown", OffendingItems> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
+  const isSeen = (document: string) =>
+    state.sees(ctx, document) && (readAt === null || state.standing()(document, readAt));
   if (isObject(value.person)) {
     const p = value.person;
     const at = passage(p.passage);
     const label = memberText(p.label, NAME_MAX);
     if (!keysAre(p, ["label", "passage"]) || at === null || label === null) return refuse("arguments_malformed");
-    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    if (!isSeen(at.document)) return refuse("passage_unknown");
     return accept({ person: { label, passage: at } });
   }
   if (isObject(value.line)) {
@@ -95,7 +99,7 @@ function judged(
       return refuse("arguments_malformed");
     for (const end of ["from", "to"] as const)
       if (entityAt(state, ctx, p[end]) === null) return refuse("entity_refused", aboutField(end));
-    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    if (!isSeen(at.document)) return refuse("passage_unknown");
     return accept({
       line: { ...(p as unknown as Extract<OrganisationsProposal, { line: unknown }>["line"]), passage: at },
     });
@@ -110,25 +114,28 @@ function judged(
   return refuse("arguments_malformed");
 }
 
-/** A proposal with the passage it cites as it is held, or the refusal of one that may not be cited; a match cites
- *  none. */
+/** A proposal with the passage it cites as it is held, and whether that was judged by the version its document has now;
+ *  or the refusal of one that may not be cited. A match cites none. */
 async function citedProposal(
   state: OrgState,
   ctx: CallContext,
   proposal: OrganisationsProposal,
-): Promise<Outcome<OrganisationsProposal, CitationRefused, OffendingItems>> {
-  if ("match" in proposal) return accept(proposal);
-  const cited = await citePassage(
-    state.record,
-    ctx,
-    "person" in proposal ? proposal.person.passage : proposal.line.passage,
-  );
+): Promise<
+  Outcome<
+    { readonly proposal: OrganisationsProposal; readonly isOfNow: () => boolean },
+    CitationRefused,
+    OffendingItems
+  >
+> {
+  if ("match" in proposal) return accept({ proposal, isOfNow: () => true });
+  const cited = await citePassage(state, ctx, "person" in proposal ? proposal.person.passage : proposal.line.passage);
   if (!cited.ok) return cited;
-  return accept(
-    "person" in proposal
-      ? { person: { ...proposal.person, passage: cited.value } }
-      : { line: { ...proposal.line, passage: cited.value } },
-  );
+  const { passage, isOfNow } = cited.value;
+  return accept({
+    proposal:
+      "person" in proposal ? { person: { ...proposal.person, passage } } : { line: { ...proposal.line, passage } },
+    isOfNow,
+  });
 }
 
 /** The documents a proposal cites. */
@@ -142,13 +149,14 @@ const documentsOf = (proposal: OrganisationsProposal): readonly string[] =>
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
 
-/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
- *  neither read nor decided. */
+/** Whether the call may see everything a held proposal names, and that still stands. To a caller who may not, the proposal
+ *  is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function seen(state: OrgState, ctx: CallContext, held: OrganisationsProposal): boolean {
-  // A decided one that cited a document since expunged holds nothing of what it proposed.
+function seen(state: OrgState, ctx: CallContext, row: Row): boolean {
+  const held = json<OrganisationsProposal>(row.proposal);
+  // A decided one that cited what went since holds nothing of what it proposed.
   if (Object.keys(held).length === 0) return false;
-  const read = judged(state, ctx, held);
+  const read = judged(state, ctx, held, text(row.made_at) as Instant);
   return read.ok || !UNSEEN.includes(read.code);
 }
 
@@ -172,14 +180,15 @@ export async function proposeToOrganisationsRun(
   if ("line" in read.value && !isInLists(read.value.line)) return refuse("arguments_malformed");
   const cited = await citedProposal(state, ctx, read.value);
   if (!cited.ok) return cited;
-  const proposal = cited.value;
+  if (!cited.value.isOfNow()) return proposeToOrganisationsRun(state, ctx, given);
+  const { proposal } = cited.value;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, documentsOf(proposal));
     if (!used.ok) return used;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...documentsOf(proposal))})`,
     );
     return accept({ proposal: id });
   });
@@ -198,9 +207,8 @@ export async function openOrganisationsProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, json<OrganisationsProposal>(row.proposal)))
-      return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT seq, proposal, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -208,13 +216,12 @@ export async function openOrganisationsProposalsRun(
   );
   const items: OpenProposal<OrganisationsProposal>[] = [];
   for (const row of rows) {
-    const held = json<OrganisationsProposal>(row.proposal);
-    if (!seen(state, ctx, held)) continue;
+    if (!seen(state, ctx, row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: held,
+      proposal: json<OrganisationsProposal>(row.proposal),
       by: text(row.proposer) as OpenProposal<OrganisationsProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
@@ -244,23 +251,31 @@ export async function acceptOrganisationsProposalRun(
   const args = parseAcceptance<OrganisationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(
+    sql`SELECT proposal, made_at, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+  );
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
-  if (!seen(state, ctx, held)) return refuse("proposal_unknown");
+  if (!seen(state, ctx, row)) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   // None of organisations' kinds vouches, so `judgeUptake` refusing one would be a defect here.
   if (!uptake.ok) throw new TypeError(`organisations: an uptake was refused (${uptake.code})`);
   const read = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (!read.ok) return read;
   const content = read.value;
-  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
+  const taking = (): Taking => ({
+    id: args.value.proposal,
+    uptake: uptake.value as unknown as Taking["uptake"],
+    at: state.readAt(...documentsOf(content)),
+  });
   if ("person" in content) {
     const cited = await citedProposal(state, ctx, content);
-    return cited.ok ? await registerPerson(state, ctx, content.person, taking) : cited;
+    if (!cited.ok) return cited;
+    if (!cited.value.isOfNow() || !seen(state, ctx, row)) return acceptOrganisationsProposalRun(state, ctx, given);
+    return await registerPerson(state, ctx, content.person, taking());
   }
   if (!("line" in content)) {
-    const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
+    const taken = inTransaction(state, ctx, (tx) => takeUp(tx, ctx, taking(), null));
     return taken.ok ? accept({ made: null }) : taken;
   }
   const p = content.line;
@@ -277,16 +292,18 @@ export async function acceptOrganisationsProposalRun(
   if ("code" in line) return refusalOf(line);
   const hypothesis = hypothesisIn(state, p);
   if (!hypothesis.ok) return hypothesis;
+  if (!isOfNow(cited) || !seen(state, ctx, row)) return acceptOrganisationsProposalRun(state, ctx, given);
   return inTransaction(state, ctx, (tx) => {
     const used = basisInUse(state, ctx, line.basis);
     if (!used.ok) return used;
     const made = holdLine(
       state,
       tx,
+      ctx,
       { ...line, from: { entity: line.from }, attribution: null, machine: false },
       ctx.caller,
     );
-    const taken = takeUp(state, tx, ctx, taking, made);
+    const taken = takeUp(tx, ctx, taking(), made);
     return taken.ok ? accept({ made }) : taken;
   });
 }
@@ -310,7 +327,7 @@ async function registerPerson(
 > {
   const taken = inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, [cited.document]);
-    return used.ok ? takeUp(state, tx, ctx, taking, null) : used;
+    return used.ok ? takeUp(tx, ctx, taking, null) : used;
   });
   if (!taken.ok) return taken;
   let person: EntityId | null = null;
@@ -346,8 +363,7 @@ export async function setAsideOrganisationsProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", aboutField("reason"));
-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, json<OrganisationsProposal>(row.proposal)))
-    return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT proposal, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

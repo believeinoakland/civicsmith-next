@@ -44,7 +44,8 @@
 //   which text is told, and whether it may be given       `State.told`
 //   whether a call may be given it, or land in it         `outOfUse` (`gate.ts`)
 //   what of it is kept from a call that is no member's    `keptFor` (`asking.ts`)
-//   which copies hold such a text of a document expunged   `keptCopies` (`asking.ts`)
+//   what an expunged document was tied to                `GONE_LINE`, read by `Line` alone
+//   which documents may hold another's text, or a file's  `Line` (`line.ts`)
 //   whether a landing goes on                             `landingOf` (`gate.ts`)
 //   whether a document is a register's file               `State.isRegisterFile`
 //   why no text can be given, sight and use apart         `textKnown` (`cited.ts`)
@@ -106,6 +107,7 @@ export class State {
   index: C.TextIndex | null = null;
   listener: C.ReadingListener | null = null;
   registers: C.RegisterFiles | null = null;
+  read: C.FilesRead | null = null;
   kept: C.KeptTexts | null = null;
   constructor(given: C.TextStart) {
     this.given = given;

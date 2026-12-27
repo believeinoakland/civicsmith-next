@@ -107,7 +107,9 @@ export const EVENT = table(
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
  *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
- *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when; and whether what a purge or an expunging of what it rests on moved has been told (`gone_told`), so that a copy put back tells of what hasn't been. */
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when; and whether what a purge or an
+ *  expunging of what it rests on moved, or the going of a file it was read in, has been told (`gone_told`), from when it
+ *  gives no day, so that a copy put back tells of what hasn't been and of nothing twice. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -369,8 +371,8 @@ export const CHANGE = table(
 );
 
 /** Whom each cascade that time set off is told to: the event or the participant it was set off over; two instants that
- *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id. It holds no day and no
- *  word. */
+ *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id, with those by whose
+ *  going it was set off. It holds no day and no word. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const MOVED_FOR = table(
   "moved_for",
@@ -408,6 +410,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ATTESTATION,
   PASSAGE_ON,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
   EXPUNGED.read,
   CHOICE,
   WHEN,

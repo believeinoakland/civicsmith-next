@@ -5,6 +5,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import {
   ATTESTATION,
   CONCERN,
+  EXPUNGED,
   FACT,
   FUND_TYPE,
   GONE,
@@ -34,6 +35,7 @@ export const MONEY_READINGS: OwnerReadings = Object.freeze({
     [FUND_TYPE.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
     [GONE.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

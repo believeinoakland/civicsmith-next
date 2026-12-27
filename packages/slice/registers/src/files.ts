@@ -6,11 +6,12 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { noteCarrier } from "./carriers.ts";
 import type { World } from "./history.ts";
 import { fileTold } from "./kept.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
-import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
+import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, KEPT_FILE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
 // ---- the data a file holds ----
@@ -259,6 +260,7 @@ export const setCutTold = (tx: Transaction, document: string, isCut: boolean): v
 export function noteFile(state: State, tx: Transaction, register: string, file: C.FileToPlace): number {
   const held = fileHeld(state, register, file.data.part, file.from);
   if (held !== null) {
+    noteCarrier(state, tx, held.n, file.from.document);
     if (held.why === null && file.reason !== null)
       changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
     if (file.from.cut) changeFile(tx, (table) => sql`UPDATE ${table} SET cut = 1 WHERE n = ${held.n}`);
@@ -280,6 +282,7 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
         ${standingBy === null ? jsonOf(file.standing) : UNDETERMINED}, ${standingBy}, ${file.reason === null ? null : jsonOf(file.reason)},
         ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of}, ${from.cut ? 1 : 0})`,
   );
+  noteCarrier(state, tx, n, from.document);
   return n;
 }
 const UNDETERMINED = jsonOf({ standing: "undetermined", words: null, passage: null, by: null });
@@ -362,7 +365,12 @@ export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: 
   fileTold(
     state,
     ctx,
-    file.from.document,
+    file.from,
+    state
+      .rows(
+        sql`SELECT document FROM ${KEPT_FILE} WHERE register = ${file.register} AND file = ${file.n} AND document IS NOT NULL`,
+      )
+      .map((kept) => String(kept.document)),
     toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) }),
   );
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
@@ -397,5 +405,5 @@ export function sourceOf(state: State, ctx: CallContext, register: string, file:
     order: null,
     why: file.reason ?? "none_needed",
   });
-  return fileTold(state, ctx, file.from.document, told);
+  return fileTold(state, ctx, file.from, [], told);
 }
