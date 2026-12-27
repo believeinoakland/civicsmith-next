@@ -25,7 +25,7 @@ Two flaw notices, `nd7x99v6j` (`kernel/instance`) and `n24xd5k4h` (`slice/operat
 
 **Must act:** none is left; the screens change here.
 
-**Checked:** @@CHECKED@@
+**Checked:** `pnpm check` of `edge/words`, `ui/home`, `ui/intake`, `kernel/instance`, `slice/watches`, `slice/operations`, `app/plane` and `ui/interface` passes. New cases: each flaw, what the help tells and leaves unknown, and "Stop" in the queue and on the page of a watched address. The screens were drawn from the profiles and set beside the approved drawing.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

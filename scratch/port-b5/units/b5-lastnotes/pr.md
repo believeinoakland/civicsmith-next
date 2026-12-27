@@ -15,7 +15,7 @@ Found beside them, by the same mistake, and mended: an occurrence says it itself
 
 Raised by the blind reading, by the same mistake in two answers that this change doesn't touch: `ncxgxxaj9` (an occurrence met by a calculation that went) and `neg6msza3` (a roster missing from an office's staffing). The call of `registerSentLetters` waits for them too.
 
-Closes `nghpmpx7h` (its last step, in `slice/projects`, is under "Must act" of `docs/engineering/slices/port/owed/b5-lastnotes.md`), `nb5m4bbkk` and `n0rwsrgd4`.
+Closes `nb5m4bbkk` and `n0rwsrgd4`. `nghpmpx7h` closes once `slice/projects` asks `factsWent` ("Must act" of `docs/engineering/slices/port/owed/b5-lastnotes.md`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -80,3 +80,8 @@
 - nedtcxjvg design DONE (p19/b5-gone/design.md, no question): U1 STARTED on claude/sm-b5-gone; U2+U3 side by side after slices+lastnotes on main; U4 last; ONE PR. Leak seenWhenHeld raised as a flaw on substrate/people linesRemovedOf (id by canon notices), U3 mends
 - 1002 DRAFT (pdftime nv0f7djw4) opened; wait for report, then one reading of the diff
 - pdftime DONE 1063b83f5; agent reads blind + mends + ntjtxs6x5 -> read1002.md; then diff look, land (closes nv0f7djw4, ntjtxs6x5)
+- 04:56 Arch #18: after the slices ONE unit: nec51mt2e + ngfq61qks + ng18f7qjq (item 985: administrators vote likewise; kernel/members, kernel/authority, ui/feed, ui/home, ui/settings, ui/projects, edge/words). THEN nk605np49 (slice/import + edge + ui/case). qbravbxk2 agreed by Bob = item 986. Next free item 991
+- order of what waits: action-keeping pair (nb711pwe9+n30sb1md6), nq2tprmth, n5d9tr7mw+n0tw934wq, votes unit, nk605np49, nnnrew9xp last
+- 04:57 Arch #18 relays a ruling of Bob's (chat, 27 Dec): a member never claims that anybody broke a rule; only Civicsmith states it, facts and evidence, no narratives. Open: qggbd35tc on n6hchy. BEGIN NOTHING NEW in which a member picks an outcome for a norm or words a breach. (nb711pwe9/n30sb1md6, nq2tprmth, n5d9tr7mw, n0tw934wq: check against it before starting)
+- lastnotes: PR 1006, merged.sh runs (closes nb5m4bbkk,n0rwsrgd4; nghpmpx7h stays till projects asks factsWent -> slices). sm-b5-two (ncxgxxaj9, neg6msza3 + a table of EVERY such answer in the substrate) STARTED; registerSentLetters waits for it too
+- 05:05 Bob: 60%, close down. Nothing new. 997 READY, merged.sh runs. Workers told to finish or leave left.md + push

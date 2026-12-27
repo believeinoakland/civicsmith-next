@@ -15,4 +15,5 @@ S=/tmp/claude-0/s/126628363155/scratchpad. The repository is believeinoakland/ci
 - A step the permission check refuses is left alone and told of: no other way round it. Signal no process you didn't start. Wait for no ci and no other session. Put throwaway files in your scratch folder, not in the worktree.
 - Stay under 400,000 tokens: past that commit, write left.md and return. Your last message is at most 10 lines.
 - The old repository is at /home/user/neobobkrause/civicsmith-copy, read-only: its drawings are in docs/development/ux-substrate.
+- By a ruling of Bob (27 December 2026): it is never the place of a member to claim that anybody broke a rule; only Civicsmith states that, by facts and evidence, with no narrative. Build nothing new in which a member picks the outcome for a norm or words a breach; if your unit comes to that, stop there and say so.
 - Do not subscribe to the pull request you open (subscribe_pr_activity): each notice costs the coordinator. If you did, unsubscribe.

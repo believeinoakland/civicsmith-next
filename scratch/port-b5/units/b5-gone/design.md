@@ -143,3 +143,14 @@ The ground, the member, the document's name or type, a count, that it was limite
 ## 11. For Bob
 
 Nothing. Item 931 gave this unit its reading, and `3d7khy` and `8vc2p7` settle who is told.
+
+## 12. Changed while U1 was built (these govern over the text above)
+
+1. **Only `expungeHistory` resets the guard's cache, not `deleteBundle`.** A deletion keeps every version, so by itself it puts nothing in the set.
+2. **`expungedSeen` is asked only of ids in the set** (`bundlesGaveWay`), and each document's instants are read once in a call. `DELETIONS` has an index on `(project, bundle)` (a second migration step; no table, no row, so `isNewCopy` is untouched).
+3. **What stands fills a single value only where the call sees all it takes now.** A thing read in a letter that stands, but seen by a document that is gone, is shown to nobody; counted as filling the field it would have silenced the note of another that did go. The design was silent. Reason: `tnxf4b`.
+4. **A document in `seenBy` that goes takes nothing and is never named**, as for a file. A package whose thing goes with such a document must hand it over in `readIn`.
+5. **The order for a person or an organisation:** the going that took the thing is judged first; if that was a file's, `WentReader` is asked, though the letter is gone since (`3d7khy`). Only a thing that went with the document itself is told by `expungedSeen` alone.
+6. **`goneOutside` isn't touched**: it asks who stands outside a limit, not who is told.
+7. **`wentAt`: the last instant of a gone document takes whatever none before it took**, a row dated a moment (obligations: a second) ahead too. A comparison by time alone would miss such a row, though the kernel tells it.
+8. **`removed_note` may be declared without `files: true`**, since a mark is left for a document as well. No package on main states `files: false`.
