@@ -414,7 +414,9 @@ export const Cases = casesObject({
       before: (bindings) =>
         value(
           registerCommitmentsReader(bindings, (_ctx, n) =>
-            n === closed ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
+            n === closed
+              ? { ok: false, code: "commitments_closed" as ForeignCode }
+              : { ok: true, value: { commitments: [], removed: [] } },
           ),
         ),
     });

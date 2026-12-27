@@ -7,7 +7,9 @@ import {
   dimensions,
   neighbours,
   registerDimension,
+  relationshipsRemoved,
 } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, type CallContext, createOps } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { bindPackage, openStore, parseStoreName, tombstones } from "@civicsmith/kernel-store";
@@ -554,6 +556,14 @@ export const Cases = casesObject({
       );
     };
     const UNTOLD = ["", "", "", "", ""];
+    /** The days told to whoever asks who holds a number, and of what a walk finds at the letter, at Pat and at the firm. */
+    const gaps = async (ctx: CallContext, value12 = "V-12") => {
+      const asked = { space: "vendor", value: value12, at: "2026-06-01" };
+      const at = (node: string) =>
+        relationshipsRemoved(w.reader, ctx, ENTITIES_PACKAGE.name, { node: node as Id<string>, kinds: null });
+      const told = [value(await act(w, entityByIdentifier, asked, ctx)).removed, at(letter), at(pat), at(firm)];
+      return told.map((of) => [...new Set(of.map(({ on }) => on))].join());
+    };
 
     // Read, and the file gives way on a confidence that a hold stops: hidden before any run, and told once by one.
     const old = await reads("V-000012");
@@ -562,6 +572,7 @@ export const Cases = casesObject({
     assert.deepEqual([before.numbers, before.cited, before.found], [["V-12", "V-12"], [old], "entity"]);
     assert.deepEqual([before.seen, before.isNamed, before.resting.length], [[true, true], [1, 1, 1, 1], 2]);
     assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
+    assert.deepEqual(await gaps(w.ctx.ann), ["", "", "", ""]);
     await expunge(confidence, { ground: "confidential" });
     await expunge(court, { ground: "court_order", order: "Order 14" });
     w.clock.advance(DAY);
@@ -572,6 +583,9 @@ export const Cases = casesObject({
     const [first, second] = ["2026-12-22", "2026-12-23"];
     const FIRST = [first, first, first, first, first];
     assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [FIRST, ["", "", "", "", first]]);
+    const [WENT, NONE] = [Array(4).fill(first), ["", first, "", ""]];
+    assert.deepEqual([await gaps(w.ctx.ann), await gaps(w.ctx.bo)], [WENT, NONE]);
+    assert.deepEqual(await gaps(w.ctx.ann, "V-14"), ["", first, first, first], "nothing is told of another number");
     // Every text counts as kept inside the team here, so whoever is no member is told on what members state alone.
     assert.deepEqual(await notes(w.ctx.assistant), [first, "", "", first, ""]);
     holds.add(letter);
@@ -614,6 +628,10 @@ export const Cases = casesObject({
       [await notes(w.ctx.ann), await notes(w.ctx.bo)],
       [LAST, OPEN].map((told) => [...told.slice(0, 5), "", second]),
     );
+    assert.deepEqual([(await gaps(w.ctx.ann))[0], (await gaps(w.ctx.bo))[0]], [second, second], "by its mark alone");
+    const { sql } = s.storage;
+    const marked = sql.exec("SELECT mark FROM meaning__substrate_entities__number_mark").toArray();
+    assert.ok(marked.length > 0 && marked.every(({ mark }) => /^[0-9a-f]{64}$/u.test(String(mark))));
     const left = await shown();
     assert.deepEqual([left.numbers, left.cited, left.isNamed], [["V-13", "V-13"], [third], [1, 1, 1, 1]]);
     assert.equal(value(await act(w, relationsOf, { entity: firm })).length, 3, "what a member declared stays");

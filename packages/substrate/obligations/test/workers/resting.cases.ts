@@ -2,8 +2,10 @@
 // would then stand; and what is left of one, and told of it, once a document it rests on is expunged, or its file gave
 // way.
 import assert from "node:assert/strict";
+import { relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { holdTerms } from "@civicsmith/substrate-contracts";
+import { whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { setSector } from "@civicsmith/substrate-organisations";
 import {
   attest,
@@ -22,6 +24,7 @@ import {
   linkUse,
   liveDeadlines,
   matchOccurrence,
+  OBLIGATIONS_PACKAGE,
   type ObligationId,
   type Occurrences,
   obligationRests,
@@ -969,4 +972,36 @@ export const Cases = casesObject({
     await firePass(w);
     assert.deepEqual(await told(), alike(0, [letter]), "told alike once it is removed");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
+  "whom a norm binds says that a commitment went with a letter's old file, or the clause of one that stays, and so does a walk from who owed it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, follows, office] = [captured(w), captured(w), await entity(w)];
+      await expunged(w, follows, { ground: "unlawful_to_hold" });
+      const standard = await norm(w, { citation: "P.E.B.L. § 20" });
+      const one = await contractClause(w);
+      const under = { source: { kind: "clause", clause: one.clause, contract: one.contract }, commitsTo: standard.id };
+      await declared(w, fields(office, standard, under));
+      const exceptions = [{ words: "in winter", cites: page(letter) }];
+      await declared(w, fields(office, standard, { ...under, exceptions }));
+      const told = async () => {
+        const { commitments, commitmentsRemoved } = await looked(w, whomItBinds, { norm: standard.id });
+        const node = { node: office as Id<string>, kinds: null };
+        const walked = relationshipsRemoved(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, node);
+        const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document }) => document);
+        return [(commitments as readonly unknown[]).length, names(commitmentsRemoved), names(walked)];
+      };
+      assert.deepEqual(await told(), [2, [], []]);
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      later();
+      await givesWay(w, letter, follows);
+      assert.deepEqual(await told(), [1, [letter], [letter]]);
+      later();
+      await firePass(w);
+      assert.deepEqual(await told(), [1, [letter], [letter]], "told alike once it is removed");
+      await givesWay(w, one.document, follows);
+      assert.deepEqual(await told(), [1, [letter, one.document].toSorted(), [letter]]);
+    },
 });

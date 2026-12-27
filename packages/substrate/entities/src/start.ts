@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type KindNotDeclared, type RecordHold, type RowKindTaken, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Clock, PackageStore } from "@civicsmith/kernel-store";
+import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
 import type { DocumentSight, Entities, JurisdictionReader, KindsUnregistered } from "../contract.ts";
 import {
   addAlias,
@@ -60,7 +60,7 @@ import {
   withdrawAliasRun,
 } from "./registry.ts";
 import { declareRelationRun, reachOf, standingRelations, withdrawRelationRun } from "./relations.ts";
-import { referencesRemoved as removedOfLetter } from "./removed.ts";
+import { relationshipsRemoved, referencesRemoved as removedOfLetter } from "./removed.ts";
 import { markStaleRun, reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
 import { documentId } from "./shapes.ts";
 import { EntitiesState, type KindNames } from "./state.ts";
@@ -95,6 +95,7 @@ export function startEntities(
       if (state.kinds === null) throw new TypeError("entities: its kinds were not registered");
       return neighboursOf(state, state.kinds, ctx, ask);
     },
+    removed: (ctx, { node }) => relationshipsRemoved(state, ctx, node),
   });
   if (!registered.ok) return refuse("kinds_unregistered", { dimensionCode: registered.code });
   const [proxyFor, memberOf, overlaps, resolvesTo] = registered.value;
@@ -140,7 +141,7 @@ export function startEntities(
       null,
       null,
     ),
-    provideOp(ops, entityByIdentifier, (_ctx, args) => entityByIdentifierRun(state, args), null, null),
+    provideOp(ops, entityByIdentifier, (ctx, args) => entityByIdentifierRun(state, ctx, args), null, null),
     provideOp(
       ops,
       resolutionsFor,
@@ -224,8 +225,10 @@ export const registerEntitiesExpunged = (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
+  randomness: Randomness,
 ): ReturnType<typeof registerConsumer> => {
   const state = EntitiesState.of(entities);
   state.record = record;
+  state.randomness = randomness;
   return registerConsumer(scheduler, entitiesExpunged(state, record));
 };

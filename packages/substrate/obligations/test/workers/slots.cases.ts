@@ -211,7 +211,7 @@ export const Cases = casesObject({
       (await looked(w, readObligation, { obligation: unkeyed, at: "2026-03-01" })).fields.commitsTo,
       standard.id,
     );
-    const commitments = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
+    const { commitments } = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
     assert.equal(commitments.length, 2);
     const keyed = commitments.find((one) => one.contract === contract);
     assert.deepEqual(keyed?.clause, clause);
@@ -242,7 +242,7 @@ export const Cases = casesObject({
       );
     const contracts = (ctx: CallContext) =>
       value(commitmentsReader(w.obligations)(ctx, standard.id))
-        .map((one) => one.contract)
+        .commitments.map((one) => one.contract)
         .sort();
     assert.deepEqual(contracts(w.ctx.ann), [keyed.contract, water.contract].sort());
     assert.deepEqual(contracts(w.ctx.bo), []);

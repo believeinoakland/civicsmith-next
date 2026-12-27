@@ -19,6 +19,7 @@ import {
   type RelationshipId,
   type RelationshipKind,
   type RelationshipKindName,
+  type RelationshipsRemovedRead,
   registerDimension,
 } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
@@ -94,6 +95,8 @@ const connection = (letter: GradeLetter | null): Grade => ({ scale: "connection"
 
 /** A fake owner: its kinds, what it holds, the most it answers in one page, and what it was asked. */
 export type Owner = {
+  /** What it tells went of the relationships at a node; absent where it tells nothing. */
+  readonly removed?: RelationshipsRemovedRead;
   readonly name: string;
   readonly kinds: readonly RelationshipKind[];
   readonly holds: readonly Held[];
@@ -198,6 +201,7 @@ export function world(owners: readonly Owner[]) {
         relationshipKinds: owner.kinds,
         neighbours: readOf(owner, log) as never,
         rederive: derives ? (rederiveOf(owner) as never) : null,
+        removed: owner.removed ?? null,
       }),
     );
   }

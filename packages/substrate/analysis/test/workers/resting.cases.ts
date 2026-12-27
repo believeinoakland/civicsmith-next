@@ -484,7 +484,13 @@ export const Cases = casesObject({
       const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
       const made = await counted(w, { table: letter.key }, { evidenceOf });
       const fenced = await counted(w, { table: letter.key }, { evidenceOf, focus: PROJECT_A });
-      for (const calculation of [made, fenced]) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      // One that rests on its letter by a payment read there, and by nothing else.
+      const bill = captured(w);
+      const source = { passage: page(bill) };
+      const fact = await payment(w, await entity(w), await entity(w), "$7.00", false, { source });
+      const paid = await count(w, [{ moneyFacts: [fact] }], { kind: "total", recipe: null, evidenceOf });
+      const all = [made, fenced, paid];
+      for (const calculation of all) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
       const told = async (ctx: CallContext) => {
         const days = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
         const read = await looked(w, occurrencesOf, { obligation: power, ...days }, ctx);
@@ -499,13 +505,15 @@ export const Cases = casesObject({
           [items.map(({ id }) => id as string), names(removed)],
         ];
       };
-      assert.deepEqual(await told(w.ctx.ann), [[made, fenced], [], [], [[fenced], []]]);
+      assert.deepEqual(await told(w.ctx.ann), [all, [], [], [[fenced], []]]);
       later(w, 1);
       await givesWay(w, letter.document, follows, "the letter without a passage");
+      await givesWay(w, bill, follows, "the bill without a passage");
       const { document } = letter;
+      const both = [document, bill].toSorted();
       const gone = [
-        [[], [document], [document], [[], [document]]],
-        [[], [document], [document], [[], []]],
+        [[], both, both, [[], [document]]],
+        [[], both, both, [[], []]],
       ];
       assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
       later(w, 1);

@@ -12,6 +12,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { ProjectsUnreadable, ReleaseNotOwner, ReleaseUnrestricted } from "@civicsmith/kernel-record";
 import type { Actor, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type {
@@ -415,6 +416,14 @@ export const policyDetail: (
   norm: NormId,
 ) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
+/** A provision's discretion, or `null`, and `removed`, what the call is told went from the norm with a letter's file
+ *  (`Norm.removed` of `substrate/norms`), which a confirmed force may be among. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DiscretionRead = {
+  readonly discretion: DiscretionDetail | null;
+  readonly removed: readonly RemovedNote[];
+};
+
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
  *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its
  *  confirmed force is mandatory or none is confirmed, or the norm is not a policy or a commitment. It is answered
@@ -427,4 +436,4 @@ export const discretionOf: (
   ctx: CallContext,
   norm: NormId,
   path: PortionPath,
-) => Promise<Outcome<DiscretionDetail | null, NormUnknown | PortionUnknown>> = discretionOfImpl;
+) => Promise<Outcome<DiscretionRead, NormUnknown | PortionUnknown>> = discretionOfImpl;

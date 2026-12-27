@@ -1,7 +1,7 @@
 // What time does with what it read in a letter that stays while its file gives way: hidden at once, told to whoever may
 // see it, removed once no hold keeps it, and read again in the copy.
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
@@ -31,9 +31,11 @@ import {
   seenOrGone,
   setStatus,
   setWhere,
+  statementsOf,
   TIME_PACKAGE,
   teamTime,
   timeExpungedUnderHold,
+  timeline,
   whoWasSent,
 } from "../../contract.ts";
 import {
@@ -97,6 +99,7 @@ export const Cases = casesObject({
           .map(({ name }) => String(name))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text));
       const words = ["page 7", "page 9", "2026-11-05", "2026-11-07", "Canal Room", "aye", old.id];
+      const whose = (entity: string) => ({ entity, kinds: null, from: null, to: null, limit: 9 });
       const reads = async (ctx: CallContext = w.ctx.ann) => ({
         kept: value(await act(w, readEvent, { event: kept.id }, ctx)),
         alone: [eventListed(w.time, ctx, alone.id), eventOffs(w.time, ctx, alone.id)],
@@ -105,6 +108,14 @@ export const Cases = casesObject({
           await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after: null, limit: 9 }, ctx),
         ).items.map(({ id }) => id),
         sent: value(await act(w, whoWasSent, { event: kept.id }, ctx)),
+        gaps: [
+          value(await act(w, eventsFor, { ...whose(council), after: null }, ctx)).removed,
+          value(await act(w, eventsFor, { ...whose(council), kinds: ["award"], after: null }, ctx)).removed,
+          value(await act(w, statementsOf, { entity: clerk, from: null, to: null, limit: 9 }, ctx)).removed,
+          value(await act(w, timeline, { over: [council], from: null, to: null, limit: 9 }, ctx)).removed,
+          relationshipsRemoved(w.reader, ctx, TIME_PACKAGE.name, { node: council as Id<string>, kinds: null }),
+          relationshipsRemoved(w.reader, ctx, TIME_PACKAGE.name, { node: kept.id, kinds: null }),
+        ],
         dates: await act(w, datedFactsFor, { document: letter }, ctx),
         removed: await act(w, datesRemoved, { document: letter }, ctx),
         fact: datedFactOf(w.time, ctx, old.id),
@@ -143,6 +154,8 @@ export const Cases = casesObject({
         ],
       );
       assert.deepEqual(gone.sent, { sentTo: [], copied: [], present: [], removed });
+      assert.deepEqual([before.gaps, hidden.gaps], [Array(6).fill([]), Array(6).fill([])]);
+      assert.deepEqual(gone.gaps, [removed, [], [], removed, removed, removed]);
       assert.deepEqual([gone.fact, gone.seen, gone.once, gone.proposed, gone.found], [null, false, true, 0, 0]);
       assert.deepEqual(await reads(w.ctx.bo), hidden, "nobody else's answer moves, and nothing is told them");
       w.went.told = false;

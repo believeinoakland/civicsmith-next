@@ -102,11 +102,13 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   authority_chain: {
-    purpose: "Follow a money fact up to the acts that authorized the spending.",
+    purpose:
+      "Follow a money fact up to the acts that authorized the spending. `removed` names a letter from which something of those acts was removed, and the day: say so, since one may be missing.",
     args: oneFact,
   },
   follow_flow: {
-    purpose: "Follow money from one entity to others, payment by payment, each hop cited.",
+    purpose:
+      "Follow money from one entity to others, payment by payment, each hop cited. `removed` names a letter from which something this rests on was removed, and the day: say so, since a payment may be missing.",
     args: record("The flow.", {
       from: text("The entity id it starts from."),
       to: orNull(text("The entity id it must reach; null for every flow within the depth.")),

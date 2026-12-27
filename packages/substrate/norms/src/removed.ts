@@ -223,6 +223,20 @@ export const normRemoved = (state: NormsState, ctx: CallContext, norm: Row): rea
     rests: (gaveWay) => [...declarationRead(state, ctx, norm), ...besideRead(state, ctx, norm, gaveWay)],
   });
 
+/** What the call is told went of the standing relations at a norm, or of the events by which they take effect. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationsRemoved(state: NormsState, ctx: CallContext, node: string): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0 || state.normRow(ctx, node) === null) return [];
+  const rests = state
+    .rows(sql`SELECT * FROM ${RELATION} WHERE from_norm = ${node} OR to_norm = ${node}`)
+    .filter((row) => withdrawalOf(state, text(row.id)) === null)
+    .map(relationRead);
+  return [
+    ...told(state, ctx, node, "relations", { holds: "several", rests: () => rests }),
+    ...eventsRemoved(state, ctx, rests),
+  ];
+}
+
 // ---- what bears on whether a norm is in force ----
 
 /** A norm that an in-force answer was read from, each seen by the call: for a portion of it or, by `null`, the whole;

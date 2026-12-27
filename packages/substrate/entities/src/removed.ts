@@ -17,11 +17,12 @@ import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
+import { citedIfSeen } from "./shapes.ts";
 import { type EntitiesState, runIn, type Standing, text, textOrNull } from "./state.ts";
-import { ALIAS, EXPUNGED, REFERENCE, RESOLUTION } from "./tables.ts";
+import { ALIAS, EXPUNGED, REFERENCE, RELATION, RESOLUTION } from "./tables.ts";
 
 /** What each place on an entity, a relation or a letter is called. */
-export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references";
+export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references" | "numbers";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 
 /** When something was read that was held before its time was kept: before any file could give way. */
@@ -54,7 +55,7 @@ export function toldOf(
 }
 
 /** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
-function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
+export function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
   const gaveWay = record === null ? null : bundlesGaveWay(record, ctx);
   return gaveWay === null || gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
 }
@@ -138,5 +139,28 @@ export function referencesRemoved(state: EntitiesState, ctx: CallContext, docume
   return toldOf(state, ctx, document, "references", rows);
 }
 
-const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
+/** Of rows, those that stand no more, each given with its document and when it was read there. */
+export const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
   rows.filter(({ document, at }) => !stands(text(document), textOrNull(at) as Instant | null));
+
+/** What the call is told went of the relationships at a node: of an entity, the documents that concerned it; of a letter,
+ *  its references; and what the declared relations at it cite. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(state: EntitiesState, ctx: CallContext, node: string): readonly RemovedNote[] {
+  if (gaveWayIn(state, ctx) === null) return [];
+  const relations = state.rows(
+    sql`SELECT id, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND withdrawn_at IS NULL`,
+  );
+  return [
+    ...documentsRemoved(state, ctx, node as string as EntityId),
+    ...referencesRemoved(state, ctx, node as string as DocumentId),
+    ...relations.flatMap((row) => citesRemoved(state, ctx, row)),
+  ];
+}
+
+/** What the call is told went from what a declared relation cites, given its row. */
+export function citesRemoved(state: EntitiesState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const cited = citedIfSeen(row.cites, () => true);
+  const rests = cited === null ? [] : [{ document: cited.document, at: text(row.made_at) }];
+  return toldOf(state, ctx, text(row.id), "cites", rests);
+}

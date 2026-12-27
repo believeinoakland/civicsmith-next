@@ -350,9 +350,11 @@ export function bindingTurnsOn(
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.WhomItBinds {
   let commitments: C.WhomItBinds["commitments"] = { unread: true };
+  let commitmentsRemoved: C.WhomItBinds["commitmentsRemoved"] = [];
   if (state.commitments !== null) {
     const read = state.commitments(ctx, norm);
-    commitments = read.ok ? read.value : { refused: read.code };
+    commitments = read.ok ? read.value.commitments : { refused: read.code };
+    if (read.ok) commitmentsRemoved = read.value.removed;
   }
   return {
     adoptions: standing(state, ctx, "adoption", norm, null).map((one) => adoptionFrom(state, ctx, one)),
@@ -361,6 +363,7 @@ export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.W
     commitments,
     adoptionsRemoved: listRemoved(state, ctx, "adoption", norm),
     impositionsRemoved: listRemoved(state, ctx, "imposition", norm),
+    commitmentsRemoved,
   };
 }
 

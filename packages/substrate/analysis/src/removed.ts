@@ -76,8 +76,7 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 }
 
 /** What the call is told went of these calculations, given their rows: of each that it is answered no more and could see
- *  all that stood behind. One that the pass which marks what went hasn't come to is judged by the letters found behind it,
- *  so one that rests on a letter by another package's row alone is told of from that pass on. */
+ *  all that stood behind. One that the pass which marks what went hasn't come to is judged by the letters found behind it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:m3nb22 — A count is a disclosure
 export function calculationsRemoved(

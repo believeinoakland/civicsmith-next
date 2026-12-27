@@ -686,3 +686,45 @@ test("pages that repeat a position, repeat a relationship, or together pass the 
     refusedWith(walk(w.traverse, await w.context(), ask()), { code: "answer_nonconforming" }, label);
   }
 });
+
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+test("what owners tell went at the nodes walked on from is told once for each letter, and nothing of a hub", async () => {
+  const note = (letter: string, on: string) => ({ went: "passage" as const, document: id(letter), on });
+  const asked: (readonly [string, readonly string[] | null])[] = [];
+  const hub = { name: "crowds", kinds: [graded("crowd", 1)], holds: [] };
+  const w = world([
+    {
+      ...{ name: "links", kinds: [graded("link")] },
+      holds: [held("r1", "link", A, B), held("r2", "link", B, C), held("r3", "link", C, D)],
+      removed: (_ctx, { node, kinds }) => {
+        asked.push([node, kinds]);
+        const told = { [A]: [note("L2", "2026-03-01")], [B]: [note("L1", "2026-01-01"), note("L2", "2026-04-01")] };
+        return told[node] ?? (node === C ? [note("L3", "2026-05-01")] : []);
+      },
+    },
+    {
+      ...hub,
+      holds: [held("h1", "crowd", A, B), held("h2", "crowd", A, C)],
+      removed: () => [note("L9", "2026-01-01")],
+    },
+  ]);
+  const { removed, hubs } = value(walk(w.traverse, await w.context(), ask({ depth: 2 })));
+  assert.deepEqual(
+    hubs.map(({ node }) => node),
+    [A],
+  );
+  assert.deepEqual(
+    removed.map(({ document, on }) => [document, on]),
+    [
+      ["L1", "2026-01-01"],
+      ["L2", "2026-04-01"],
+      ["L9", "2026-01-01"],
+    ],
+  );
+  assert.deepEqual(
+    asked,
+    [A, B].map((node) => [node, [kind("link")]]),
+    "of no node that isn't walked on from",
+  );
+});

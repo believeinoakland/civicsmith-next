@@ -3,6 +3,7 @@
 import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type {
   AnswerNonconforming,
@@ -15,6 +16,7 @@ import type {
   RederiveAsk,
   RegisteredKind,
   Relationship,
+  RelationshipsRemovedAsk,
 } from "../contract.ts";
 import { isId, isObject, judged, type Loose } from "./answer.ts";
 import { derivedRelationshipId } from "./derived.ts";
@@ -46,6 +48,14 @@ export function neighbours(
 
   return judged<NeighboursPage>(read(ctx, ask), (page) => conforms(page, dimension, owner, ask, inquiry));
 }
+
+// canon:tnxf4b — The removal of cited material is never silent
+export const relationshipsRemoved = (
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: RelationshipsRemovedAsk,
+): readonly RemovedNote[] => Reader.of(reader).registry.dimensions.get(owner)?.removed?.(ctx, ask) ?? [];
 
 // The owner is typed code, but its rows come from storage and its read may be written loosely, so the answer is read
 // as `unknown` and every part of the promise is checked, the shapes included.

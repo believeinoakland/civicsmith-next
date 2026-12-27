@@ -3,6 +3,7 @@
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Hop, type HubMet, walk } from "@civicsmith/substrate-traverse";
 import type { ArgumentsMalformed, EndUnknown, Overlap } from "../contract.ts";
@@ -37,7 +38,11 @@ export async function overlapsRun(
   args: OverlapsArgs,
 ): Promise<
   Outcome<
-    { readonly overlaps: readonly Overlap[]; readonly hubs: readonly Hubbed[] },
+    {
+      readonly overlaps: readonly Overlap[];
+      readonly hubs: readonly Hubbed[];
+      readonly removed: readonly RemovedNote[];
+    },
     ArgumentsMalformed | EndUnknown | ForeignCode,
     OffendingItems
   >
@@ -48,11 +53,17 @@ export async function overlapsRun(
   const b = entityOf(state.entities, ctx, args.b);
   if (!a.ok || !b.ok) return refuse("end_unknown");
   const kinds = [...state.overlapKinds];
-  if (kinds.length === 0 || a.value.id === b.value.id) return accept({ overlaps: [], hubs: [] });
+  if (kinds.length === 0 || a.value.id === b.value.id) return accept({ overlaps: [], hubs: [], removed: [] });
   const hubs = new Map<string, Hubbed>();
   const noteHubs = (met: readonly HubMet[]) => {
     for (const hub of met)
       hubs.set(`${hub.node}\u0000${hub.kind}`, { node: hub.node, kind: hub.kind, setSize: hub.setSize });
+  };
+  // What the walks tell of what went, each letter once with the last day.
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = new Map<string, RemovedNote>();
+  const noteRemoved = (told: readonly RemovedNote[]) => {
+    for (const note of told) if ((removed.get(note.document)?.on ?? "") < note.on) removed.set(note.document, note);
   };
   const oneHop = (from: Id<string>, asked: readonly RelationshipKindName[], moment: Instant) =>
     walk(state.traverse, ctx, { from, to: null, kinds: asked, at: moment, depth: 1 });
@@ -62,6 +73,7 @@ export async function overlapsRun(
   if (!fromB.ok) return refuse(fromB.code as ForeignCode);
   noteHubs(fromA.value.hubs);
   noteHubs(fromB.value.hubs);
+  noteRemoved([...fromA.value.removed, ...fromB.value.removed]);
   const hopsA = hopsFrom(fromA.value.paths);
   const hopsB = hopsFrom(fromB.value.paths);
   const people = new Set<string>([a.value.id, b.value.id]);
@@ -74,6 +86,7 @@ export async function overlapsRun(
     const set = oneHop(shared, [first.kind], at.value);
     if (!set.ok) return refuse(set.code as ForeignCode);
     noteHubs(set.value.hubs);
+    noteRemoved(set.value.removed);
     const hub = set.value.hubs.find((met) => met.node === shared && met.kind === first.kind);
     const holders = new Set(set.value.paths.map((path) => path.hops[0]?.reaches).filter((node) => node !== undefined));
     // A hub's measure counts the node's relationships of the kind, the two people's own hops among them, so those are
@@ -92,5 +105,5 @@ export async function overlapsRun(
           setSize,
         });
   }
-  return accept({ overlaps: out, hubs: [...hubs.values()] });
+  return accept({ overlaps: out, hubs: [...hubs.values()], removed: [...removed.values()] });
 }
