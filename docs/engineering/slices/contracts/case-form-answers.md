@@ -184,6 +184,8 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.states` | Civicsmith states what the evidence shows: {says} |
 | `rule.none.no_list` | Civicsmith states no outcome here: it has published no list of questions for this rule. |
 | `rule.none.other_wording` | Civicsmith states no outcome here: its list of questions is for another wording of this rule. |
+| `rule.none.other_body` | Civicsmith states no outcome here: its list of questions is for another body's rule. |
+| `rule.none.other_citation` | Civicsmith states no outcome here: its list of questions is for a rule that is cited otherwise. |
 | `rule.none.overridden` | Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it. |
 | `rule.none.not_stated` | Civicsmith states no outcome here. |
 | `rule.requires` | The rule says: {requires} |

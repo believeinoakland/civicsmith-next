@@ -174,7 +174,11 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
     ]),
     ...looks.flatMap(({ listed, held, terms }) => [
       ...terms.map(({ read }) => read),
-      ...listed.flatMap(({ of, days }) => [...days.map(({ read }) => read), ...of.marks]),
+      ...listed.flatMap(({ of, days, year }) => [
+        ...days.map(({ read }) => read),
+        ...(year === null ? [] : [year]),
+        ...of.marks,
+      ]),
       ...held.flatMap(({ of, named }) => [...named, ...of.marks]),
     ]),
   ]),
