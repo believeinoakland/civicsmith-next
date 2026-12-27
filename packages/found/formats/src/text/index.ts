@@ -1,8 +1,10 @@
 // Plain text, JSON and XML, by paragraphs between blank lines, or by lines where the file has no blank line. A piece
 // begins at the paragraph the one before it ended at, and reads its own windows.
 
-import type { DocumentFacts } from "@civicsmith/found-passages";
+import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import type {
+  ActivePart,
+  DocumentFormat,
   DocumentRefusal,
   DocumentStructure,
   DocumentTotals,
@@ -11,8 +13,12 @@ import type {
   Unread,
 } from "../../contract.ts";
 import { type CursorState, isCount } from "../cursor.ts";
+import { Letters } from "../files/letters.ts";
+import { Files, partsFound, picturesFound } from "../files/scan.ts";
+import { lettersIn, opensParts } from "../openings.ts";
 import type { TextOpened, TextPiece, TextReader } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
+import type { StructureStretch } from "../structure.ts";
 import { isVisible, PieceRoom, paraPlace, refused, unitsOf } from "../units.ts";
 import { NO_SEAM, runsOf, runUnit, type Seam } from "./runs.ts";
 import { type Decoded, PART, partlyDecoded, TextView, WINDOW, type Window } from "./view.ts";
@@ -163,7 +169,7 @@ async function longFrom(
 // full before a whole window is, and the rest of it would be read again by the next.
 const FIRST_WINDOW = 65_536;
 
-const structure = (paragraphs: number, unread: readonly Unread[]): DocumentStructure => {
+const structure = (paragraphs: number, active: readonly ActivePart[], unread: readonly Unread[]): DocumentStructure => {
   const facts: DocumentFacts = {
     container: "plain-text",
     pages: null,
@@ -186,7 +192,7 @@ const structure = (paragraphs: number, unread: readonly Unread[]): DocumentStruc
     links: [],
     properties: null,
     envelope: [],
-    active: [],
+    active,
     unread,
   };
 };
@@ -198,8 +204,12 @@ class TextDocument implements TextOpened {
   readonly ok = true;
   readonly head: TextOpened["head"];
   private readonly view: TextView;
-  constructor(view: TextView) {
+  private readonly format: DocumentFormat;
+  // What stands between two paragraphs, once the text was begun.
+  private between = "\n";
+  constructor(view: TextView, format: DocumentFormat) {
     this.view = view;
+    this.format = format;
     const { encoding, assumed, headReplaced: replaced, headDisagrees: disagree, head } = view;
     this.head = { title: null, dialect: null, encoding: { encoding, assumed, replaced, disagree }, head };
   }
@@ -240,12 +250,34 @@ class TextDocument implements TextOpened {
     };
   }
 
-  async structure(): Promise<DocumentStructure | DocumentRefusal> {
+  /** The files that stand in the text are found by going over it, once more for each stretch of very many: a stretch
+   * begins after so many of them. */
+  async structure(stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> {
+    const given = stretch ?? 0;
+    if (!isCount(given)) return refused("cursor-differs");
+    const { format, view } = this;
+    const files = new Files<Extent>(format, given);
+    const isMail = format === "text" && (lettersIn(view.head) !== null || opensParts(view.head));
+    const letters = isMail ? new Letters(files) : null;
+    let last = "";
     let state: CursorState | null = null;
     for (;;) {
       const piece: TextPiece | DocumentRefusal = await this.units(state, undefined);
       if (!piece.ok) return piece;
-      if (piece.totals !== null) return structure(piece.totals.paragraphs ?? 0, piece.unread);
+      for (const { text, place } of piece.units) {
+        const words = letters === null ? text : letters.take(text, place);
+        if (words === null) continue;
+        files.take(place.ref === last || last === "" ? words : `${this.between}${words}`, place);
+        last = place.ref;
+      }
+      if (piece.totals !== null) files.end();
+      if (files.full || piece.totals !== null) {
+        const active = partsFound(files, ({ ref }) => ref);
+        const pictures = picturesFound(files, (place) => place);
+        if (piece.totals !== null && !files.full)
+          return structure(piece.totals.paragraphs ?? 0, active, [...piece.unread, ...pictures]);
+        return { ok: true, lists: { active, unread: pictures }, next: given + files.found.length };
+      }
       state = piece.next;
     }
   }
@@ -255,6 +287,7 @@ class TextDocument implements TextOpened {
     const { view } = this;
     const end = await endFrom(view, view.start, true);
     if (end === null) return null;
+    this.between = end.found ? "\n\n" : "\n";
     const none = { para: 0, seq: 0, given: 0, words: 0, replaced: 0, chars: 0, disagree: [], long: null };
     return { at: view.start, blank: end.found, ...none };
   }
@@ -347,5 +380,5 @@ class TextDocument implements TextOpened {
 /** Opens a plain text, a JSON or an XML file. */
 export const openText: TextReader = async (file) => {
   const view = TextView.of(file, file.format === "xml" ? "xml" : "text");
-  return view instanceof TextView ? new TextDocument(view) : view;
+  return view instanceof TextView ? new TextDocument(view, file.format) : view;
 };
