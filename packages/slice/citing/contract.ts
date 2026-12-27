@@ -1217,7 +1217,8 @@ export type OfficeDutyBenchmark = "office_duty_benchmark";
 /** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
  *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
  *  version's that the caller sees; the office is none; no rule or duty that applied is named; or
- *  one named doesn't bind the office. A no is taken whatever the version cites. A member may answer where nothing is asked, and may name an office that wasn't found. */
+ *  one named doesn't bind the office. A no is taken whatever the version cites. A member may answer where nothing is
+ *  asked, and may name an office that wasn't found. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export type OfficeAnswerRefused =
   OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed | OfficeDutyBenchmark;
