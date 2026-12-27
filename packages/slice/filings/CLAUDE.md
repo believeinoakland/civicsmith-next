@@ -2,7 +2,7 @@
 
 The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
-**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 6,000 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
+**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 7,000 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
 ## Keys this package implements
 

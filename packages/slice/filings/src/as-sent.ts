@@ -7,7 +7,8 @@
 //   stands        the sending is recorded after that            -> leaving, in the same commit
 //   leaving       the act is about to be asked for              -> asked
 //   asked         the act went through                          -> taken, for good, and named again with each later one
-//   asked         a hold stops it, or no file can be reached    -> leaving, a day later
+//   asked         a hold stops it, no file can be reached, or
+//                 nobody says yet which documents are letters   -> leaving, a day later
 //   asked         the run was stopped before either was kept    -> asked, and asked for by itself first: it may be gone
 //   leaving       the text of the letter is still to be read    -> leaving, a day later, for a week at most
 //   leaving       another one asked for may be gone or not      -> leaving, a day later
@@ -52,14 +53,11 @@ const takenFrom = (state: State, document: Id<string>) =>
 /** A document is a letter sent while the entry of a sending recorded here stands by it, and for good once a passage was
  *  taken out of it, since it holds no longer what came, though a run was stopped before that was kept. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
-export const sentLetters: typeof C.sentLetters = (handle) => (document) => {
-  const state = State.of(handle);
-  return (
-    takenFrom(state, document).length > 0 ||
-    sendingsStanding(state, document).length > 0 ||
-    (askedFor(state, document).length > 0 && gaveWay(state, document))
-  );
-};
+export const sentLetters: typeof C.sentLetters = (handle) => (document) => isLetter(State.of(handle), document);
+const isLetter = (state: State, document: Id<string>): boolean =>
+  takenFrom(state, document).length > 0 ||
+  sendingsStanding(state, document).length > 0 ||
+  (askedFor(state, document).length > 0 && gaveWay(state, document));
 /** What was asked for with nothing kept yet of what came of that. */
 const askedFor = (state: State, document: Id<string>): readonly Row[] =>
   state.rows(sql`SELECT source FROM ${LEAVING} WHERE document = ${document} AND asked = 1`);
@@ -507,7 +505,9 @@ async function takeOut(
     end(state, document, sources, { named, elsewhere: done.value.elsewhere });
     return false;
   }
-  if (done.code === "document_unknown" || done.code === "not_a_sent_letter") end(state, document, sources, null);
+  // One that is a letter all the same is asked of before the root registers the reader that says so.
+  const isNone = done.code === "not_a_sent_letter" && !isLetter(state, document);
+  if (done.code === "document_unknown" || isNone) end(state, document, sources, null);
   else put(state, document, sources, 0);
   return done.code === "hold_in_place" || done.code === "hold_unknown";
 }
