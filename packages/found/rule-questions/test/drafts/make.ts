@@ -336,9 +336,12 @@ export const legislativeBody = {
         "governing body of the county",
         "governing body of the district",
         "legislative body of the city",
-        "is created by this ordinance",
-        "is hereby created by ordinance",
-        "is created by resolution of the city council",
+        // A committee so created may be one of less than a quorum of the council, which is none: so it isn't among these.
+        ...["commission", "board"].flatMap((body) => [
+          `the ${body} is created by this ordinance`,
+          `the ${body} is hereby created by ordinance`,
+          `the ${body} is created by resolution of the city council`,
+        ]),
       ],
       // The section leaves out only such a committee that is no standing one, so the paper must say all of it.
       [
@@ -355,6 +358,7 @@ export const legislativeBody = {
       yes("The council is the governing body of the city."),
       yes("The commission is hereby created by ordinance."),
       nothing("The corporation is governed by a board of nine."),
+      nothing("The committee is created by resolution of the city council."),
     ],
   ),
   parts: [

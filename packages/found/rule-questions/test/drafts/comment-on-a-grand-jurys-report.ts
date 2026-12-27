@@ -38,6 +38,8 @@ const LETTER = plain("letter_to_the_judge", "the dated letter to the presiding j
 const RECEIPT = plain("courts_receipt", "the court's receipt");
 const COURT_FILE = plain("courts_file", "the clerk of the court's file of responses to that report", [], true);
 const BODIES = ["city council", "board of supervisors", "board of education", "board of directors"];
+/** What the file may call the responder by instead: "Response of the City of Marlow" is its Council's. */
+const ALSO_CALLED = ["city", "town", "county", "district", "council", "mayor", "supervisors", "trustees", "directors"];
 const OFFICERS = ["district attorney", "sheriff", "assessor", "treasurer", "auditor-controller"];
 
 const within = (days: number) => either(...daysAfter(days, dayOf("submitted"), CITED));
@@ -63,7 +65,11 @@ const commented = (question: string, asks: string, words: string, days: number) 
           // The file holds the responses of others too, each of which names whose it is.
           terms: [
             { term: "responder", calls: "the name of the body or officer that responds", needed: true, most: 3 },
-            { term: "kind_of_responder", calls: "what the responder is", words: [...BODIES, ...OFFICERS] },
+            {
+              term: "kind_of_responder",
+              calls: "what the responder is",
+              words: [...BODIES, ...OFFICERS, ...ALSO_CALLED],
+            },
           ],
           samples: [
             {
@@ -95,7 +101,7 @@ const commented = (question: string, asks: string, words: string, days: number) 
   );
 
 /** Due in 60 days or in 90: an order counts where it was made by both. */
-const s1 = suspension("933", "penal code", ["grand jury"], either(within(60), within(90)));
+const s1 = suspension("933", "penal code", ["grand jury", "grand juries"], either(within(60), within(90)));
 const ordinary = {
   final_report: "yes",
   short_jury: "no",

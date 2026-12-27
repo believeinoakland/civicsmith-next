@@ -19,6 +19,7 @@ import {
   NOT_YET_READ,
   named,
   no,
+  not,
   nothing,
   open,
   ownWords,
@@ -34,7 +35,7 @@ import { PUBLIC_AGENCY, VACANCIES } from "./texts.ts";
 const AGENCY = "public_agency_defined";
 const RESOLUTION = plain("resolution", "the resolution that adopts the budget");
 const YEAR = [paper(RESOLUTION), paper(plain("charter", "the agency's charter or code"))];
-const s1 = suspension("3502.3", "government code", ["Meyers-Milias-Brown Act"], ACT);
+const s1 = suspension("3502.3", "government code", ["Meyers-Milias-Brown Act", "3500"], ACT);
 
 const yearsFirstDay = (question: string, asks: string, test: rq.DayTest) =>
   asked(
@@ -50,8 +51,8 @@ const yearsFirstDay = (question: string, asks: string, test: rq.DayTest) =>
     ],
     [{ words: "The fiscal year began on 1 July 2026.", reads: { day: "2026-07-01" } }],
   );
-/** Held, since one that was only opened may have been put off with nothing presented. Both halves, vacancies and recruitment and retention, and that it was a public hearing: with one of them wanting it
- *  can't be told. */
+/** Held, since one that was only opened may have been put off with nothing presented. Both halves, vacancies and
+ *  recruitment and retention, and that it was a public hearing: with one of them wanting it can't be told. */
 const HEARD = ["a", "the"].flatMap((the) => [
   `${the} public hearing on vacancies, recruitment and retention was held`,
   `${the} public hearing on the status of vacancies and recruitment and retention efforts was held`,
@@ -61,6 +62,7 @@ const ordinary = {
   year_began: "yes",
   year_holds_the_budget: "yes",
   presented: "yes",
+  before_a_committee: "no",
   budget_adopted: "yes",
   whole_budget: "yes",
   suspended: "no",
@@ -120,14 +122,14 @@ export const hearingOnJobVacancies: rq.RuleList = {
       stands: "after",
       than: back(1, "years", dayOf("budget_adopted")),
     }),
-    // A hearing of an earlier year may be laid while this year's isn't.
+    // A hearing of an earlier year, or a committee's, may be laid while this year's before the board isn't.
     open(
       "another_hearing",
       "Was there another hearing, in this fiscal year and before the budget?",
       [rule("at least once per fiscal year")],
       "form",
       ["a day that must stand after one day and before another at once"],
-      "Whether the hearing was in the fiscal year of the budget can't be told.",
+      "Whether another hearing was held before the board in the fiscal year of the budget can't be told.",
     ),
     // 7.3
     asked(
@@ -183,6 +185,26 @@ export const hearingOnJobVacancies: rq.RuleList = {
       ],
       "last",
     ),
+    // 7.3, "a committee's and not the board's"
+    asked(
+      "before_a_committee",
+      "Was the meeting at which it was held a committee's, and not the board's own?",
+      [rule("before the governing board")],
+      named(
+        ["standing committee", "advisory committee", "committee meeting", "committee"],
+        ["city council", "board of supervisors", "board of directors"],
+      ),
+      [paper(MINUTES)],
+      [
+        "The minutes call it a committee's meeting.",
+        "The minutes call it a meeting of the {{value}}.",
+        "Whether the hearing was before the board itself is not known.",
+      ],
+      [
+        yes("Minutes of the regular meeting of the standing committee"),
+        no("Minutes of the regular meeting of the City Council"),
+      ],
+    ),
     // 7.4
     asked(
       "budget_adopted",
@@ -222,11 +244,17 @@ export const hearingOnJobVacancies: rq.RuleList = {
     s1.question,
   ],
   covers: all(is("public_agency"), is("budget_adopted"), is("whole_budget")),
-  kept: all(is("presented"), any(all(is("year_began"), is("year_holds_the_budget")), is("another_hearing"))),
+  kept: all(
+    is("presented"),
+    any(all(is("year_began"), is("year_holds_the_budget"), not(is("before_a_committee"))), is("another_hearing")),
+  ),
   excepted: [s1.excepted],
   parts: [
     ...parts("rule", VACANCIES, [
-      ["(a) (1) A public agency", { by: ["public_agency", "presented", "year_began", "another_hearing"] }],
+      [
+        "(a) (1) A public agency",
+        { by: ["public_agency", "presented", "before_a_committee", "year_began", "another_hearing"] },
+      ],
       ["(2) If the governing board", { by: ["budget_adopted", "whole_budget", "presented", "year_holds_the_budget"] }],
     ]),
     ...parts({ law: AGENCY }, PUBLIC_AGENCY, [["(c) Except as otherwise", { by: ["public_agency"] }]]),
@@ -251,6 +279,11 @@ export const hearingOnJobVacancies: rq.RuleList = {
     {
       says: "The hearing that was laid is one of the fiscal year before.",
       reads: { ...ordinary, year_began: "no" },
+      comes: "undetermined",
+    },
+    {
+      says: "The hearing in May was before a committee.",
+      reads: { ...ordinary, before_a_committee: "yes" },
       comes: "undetermined",
     },
     {

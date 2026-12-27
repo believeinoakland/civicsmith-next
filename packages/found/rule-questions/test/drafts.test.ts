@@ -161,6 +161,9 @@ test("2. the notice of a special meeting", () => {
   const but = (...answers: rq.AnswerGiven[]) =>
     stated(list, "2026-01-15", [...meeting.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
   const declared = says("posted", "posting_declaration", "The notice was posted on 13 January 2026.");
+  // A committee so created may be one of less than a quorum, which is no legislative body.
+  const created = "The committee is created by resolution of the city council.";
+  assert.ok(but(declared, says("legislative_body", "founding_law", created)).includes("legislative_body"));
   const left = ["time_place_and_business", "other_business", "the_rest"];
   assert.deepEqual(but(declared), left);
   const late = keeper(
@@ -243,7 +246,7 @@ test("4. the review of a local emergency", () => {
   const of = (...answers: rq.AnswerGiven[]) => {
     const other = [
       says("proclaimed", "resolution", councils),
-      says("by_official", "resolution", "Resolution of the City Council"),
+      says("by_official", "resolution", "The City Council hereby proclaims a local emergency."),
       noEnd,
       notSuspended,
     ].filter((m) => !answers.some((a) => a.question === m.question));
@@ -272,6 +275,9 @@ test("4. the review of a local emergency", () => {
   // Nobody looked whether its papers set one.
   const unasked = answer("ends_by_itself");
   assert.ok(of(...stretch(continued), silent("ended"), silent("reviewed"), unasked).includes("ends_by_itself"));
+  // The heading of a resolution, as of the one that ratifies an official's, doesn't say who proclaimed it.
+  const heading = says("by_official", "resolution", "Resolution of the City Council");
+  assert.ok(of(...stretch(continued), silent("ended"), silent("reviewed"), heading).includes("by_official"));
   // An official's: 64 days from the proclamation, 57 from the ratification.
   const officials = "On 5 January 2026 a local emergency is proclaimed.";
   const first = "On 10 March 2026 the local emergency is continued.";
@@ -352,7 +358,7 @@ test("6. the statement on taking office", () => {
   const listing = (question: string, as: string, named: string[] = []) => {
     const one = file(question, as, "2027-03-31", named);
     const terms = [
-      { term: "person", read: read("Ada Example") },
+      { term: "person", read: read("Example") },
       { term: "office", read: read("City Council") },
     ];
     return { ...one, looks: one.looks.map((l) => ({ ...l, terms })) };
@@ -365,7 +371,7 @@ test("6. the statement on taking office", () => {
     says("same_office_before", "certificate", "Item 4: newly elected"),
     says("term_begun", "certificate", "The term begins on 4 January 2027."),
     listing("filed", "commissions_record"),
-    listing("filed_with_the_clerk", "clerks_list"),
+    listing("filed_with_the_clerk", "both_records"),
     listing("yearly_filed_before", "both_records"),
     notSuspended,
   ];
@@ -384,6 +390,17 @@ test("6. the statement on taking office", () => {
   // On paper with the clerk, in time.
   const withClerk = says("filed_with_the_clerk", "clerks_list", "Assuming office statement filed 29 January 2027");
   assert.deepEqual(of(withClerk), ["paper_counts", "the_rest"]);
+  // Mailed in time, so the Commission's record has it by a later day and the clerk's list not at all.
+  const mailed = listing("filed_with_the_clerk", "both_records", [
+    "Example, Ada: assuming office statement filed 10 February 2027",
+  ]);
+  const late = keeper(
+    "filed",
+    "commissions_record_answer",
+    "No assuming office statement was filed by 3 February 2027.",
+    "2027-04-01",
+  );
+  assert.deepEqual(of(late, mailed), ["filed_with_the_clerk", "paper_counts", "the_rest"]);
   assert.deepEqual(of(says("office", "certificate", "Certificate of Election as City Auditor")), ["office"]);
   assert.deepEqual(of(says("same_office_before", "certificate", "Item 4: re-elected")), ["whether_assumed_then"]);
   // Sworn in before the term began.
@@ -401,6 +418,7 @@ test("7. the hearing on job vacancies", () => {
     says("public_agency", "founding_law", "The city is a chartered city."),
     ...["year_began", "year_holds_the_budget"].map((q) => says(q, "resolution", year)),
     says("budget_adopted", "resolution", "On 22 June 2027 the two-year budget is adopted."),
+    says("before_a_committee", "approved_minutes", "Minutes of the regular meeting of the City Council"),
     says("whole_budget", "resolution", "Resolution: Two-year budget"),
     notSuspended,
   ];
@@ -414,6 +432,8 @@ test("7. the hearing on job vacancies", () => {
     );
   assert.equal(of(heard("4 May 2027")), "followed");
   assert.equal(of(none()), "not_followed");
+  const committees = says("before_a_committee", "approved_minutes", "Minutes of the standing committee");
+  assert.deepEqual(of(heard("4 May 2027"), committees), ["another_hearing"]);
   // Received and filed on the consent calendar: nothing shows a public hearing, and it isn't passed over.
   assert.deepEqual(of(none({ "2027-05-04": "Report on vacancies, received and filed." })), [
     "year_began",
@@ -450,6 +470,17 @@ test("8. a school district's budget", () => {
   const none = keeper("filed", "superintendents_answer", "No budget was received by 28 June 2027.", "2027-07-06");
   assert.equal(of(none), "not_followed");
   assert.equal(of(none, says("district_board", "list_of_districts", "Charter School")), "asked_nothing");
+  // The agenda came late: whether there was another hearing, with one in time, its secretary has to say.
+  const late = keeper(
+    "agenda_posted",
+    "clerks_answer",
+    "The agenda was not posted 72 hours before the meeting.",
+    "2027-07-06",
+  );
+  assert.ok(of(received("25 June 2027"), late).includes("another_hearing"));
+  const no = "No other public hearing on the budget was held.";
+  const other = keeper("another_hearing", "secretarys_certificate", no, "2027-07-06");
+  assert.equal(of(received("25 June 2027"), late, other), "not_followed");
   const never = minutes("hearing_first", "2026-06-01", "2027-06-30", ["2026-09-08", "2027-06-09"]);
   assert.equal(of(received("25 June 2027"), never), "not_followed");
 });

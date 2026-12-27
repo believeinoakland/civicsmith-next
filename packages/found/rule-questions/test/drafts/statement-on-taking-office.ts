@@ -77,17 +77,18 @@ const THIRTY = either(...daysAfter(30, dayOf("assumed"), CITED));
 const FILED = ["assuming office statement filed", "assuming office statement was filed"];
 const YEARLY = ["annual statement filed", "annual statement was filed"];
 
-/** A list of statements filed names the person and the office; one of 60 days before may be that of (a)(4). */
+/** A list of statements filed names the person and the office; one of 60 days before may be that of (a)(4). The person by
+ *  one word of the last name, since a list may write it first ("Example, Ada"), or the first name otherwise. */
 const inList = (list: rq.Settling, elsewise: readonly string[], none: string) =>
   oneFile(list, {
     from: back(60, "days", dayOf("assumed")),
     elsewise,
     terms: [
-      { term: "person", calls: "the person's name", needed: true, most: 3 },
+      { term: "person", calls: "the person's last name, or one word of it", needed: true, most: 1 },
       { term: "office", calls: "the office's name", needed: true, most: 5 },
     ],
     samples: [
-      { term: "person", words: "Ada Example, Marlow Harbor Seat, statement filed 29 January 2027", as: "Ada Example" },
+      { term: "person", words: "Example, Ada, Marlow Harbor Seat, statement filed 29 January 2027", as: "Example" },
       {
         term: "office",
         words: "Ada Example, Marlow Harbor Seat, statement filed 29 January 2027",
@@ -117,13 +118,18 @@ const filed = (
     settledBy,
     [
       `The statement was filed ${where} on {{day}}. The last day was {{than}}.`,
-      `{{record}} shows no statement on taking office by {{than}}.`,
+      `No statement on taking office by {{than}} stands in {{record}}.`,
       `Whether the statement was filed ${where} within 30 days is not known.`,
     ],
     [yes("Assuming office statement filed 29 January 2027"), nothing("Candidate statement filed 29 January 2027")],
   );
 
-const s1 = suspension("87202", "government code", ["Political Reform Act", "economic interests"], THIRTY);
+const s1 = suspension(
+  "87202",
+  "government code",
+  ["Political Reform Act", "economic interests", "81000", "87200"],
+  THIRTY,
+);
 const ordinary = {
   office: "yes",
   state_officer: "no",
@@ -317,7 +323,8 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
         paper(plain("clerks_stamp", "the statement with the clerk's stamp")),
         paper(plain("postmark", "the postmark")),
       ],
-      CLERKS_LIST,
+      // Both: one mailed in time may stand in the Commission's record alone, by a later day.
+      BOTH_RECORDS,
       "with the clerk",
     ),
     open(

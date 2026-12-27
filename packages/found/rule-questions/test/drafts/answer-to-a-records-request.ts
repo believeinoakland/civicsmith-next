@@ -60,7 +60,9 @@ const LONGEST = either(...counted(24, 24), ...counted(40, 25));
  *  words leaves the silence not known. */
 const LETTERS = [
   "your request",
-  "request for records",
+  "request",
+  "requests",
+  "requested",
   "records",
   "determined",
   "determination",
@@ -77,6 +79,28 @@ const LETTERS = [
   "link",
   "denied",
   "withheld",
+  "closed",
+  "completed",
+  "fulfilled",
+  "provided",
+  "released",
+  "uploaded",
+  "respond",
+  "response",
+  "reply",
+  // More time, however it is put: a notice of extension not seen would be told as none.
+  "extend",
+  "extended",
+  "extending",
+  "extension",
+  "additional time",
+  "more time",
+  "days",
+  // A request taken back or left unclear.
+  "withdraw",
+  "withdrawn",
+  "clarify",
+  "clarification",
 ];
 const inTheFile = (from: rq.DayFrom, elsewise: readonly string[], words: readonly string[]) =>
   oneFile(FILE, {

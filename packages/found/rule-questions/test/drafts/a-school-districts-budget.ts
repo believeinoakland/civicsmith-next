@@ -6,6 +6,7 @@ import type * as rq from "../../contract.ts";
 import {
   ACT,
   all,
+  any,
   asked,
   back,
   dayOf,
@@ -40,6 +41,7 @@ const COUNTY = "county_board_serves";
 const RESOLUTION = plain("resolution", "the signed resolution, or the state's budget certification form");
 const RECEIPT = plain("countys_receipt", "the county office's receipt");
 const COUNTY_FILE = plain("countys_file", "the county superintendent's file of that year's budgets", [], true);
+const SECRETARY = plain("secretarys_certificate", "the certificate of the board's secretary", [], true);
 const heard = ["a", "the"].flatMap((the) =>
   ["budget", "proposed budget"].flatMap((b) => [
     `${the} public hearing on the ${b} was held`,
@@ -49,13 +51,19 @@ const heard = ["a", "the"].flatMap((the) =>
 const CITED = "Cal. Educ. Code § 42127(a)(2)(A)";
 const FIFTH_DAY = daysAfter(5, dayOf("adopted"), CITED);
 /** Due on the day of the vote, or for the filing on the fifth day after it. */
-const s1 = suspension("42127", "education code", ["school district budgets"], either(ACT, ...FIFTH_DAY));
+const s1 = suspension(
+  "42127",
+  "education code",
+  ["school district budget", "school district budgets", "42100"],
+  either(ACT, ...FIFTH_DAY),
+);
 const ordinary = {
   district_board: "yes",
   hearing_first: "yes",
   adopted: "yes",
   filed: "yes",
   agenda_posted: "yes",
+  another_hearing: "no",
   suspended: "no",
 } as const;
 
@@ -130,7 +138,7 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
         absence: everyMeeting(MINUTES, {
           from: back(1, "years", dayOf("adopted")),
           keeper: {
-            by: plain("secretarys_certificate", "the certificate of the board's secretary", [], true),
+            by: SECRETARY,
             words: ["no public hearing on the budget was held"],
           },
           ...ownWords("budget", "the budget", ["budget"], "Public hearing on the budget.", "budget"),
@@ -180,14 +188,15 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
         absence: oneFile(COUNTY_FILE, {
           from: dayOf("adopted"),
           terms: [
-            { term: "district", calls: "the district's name", needed: true, most: 5 },
+            // Two words of it, since a file may write the rest otherwise: "Unified School District", "USD".
+            { term: "district", calls: "the first two words of the district's name", needed: true, most: 2 },
             { term: "code", calls: "the district's county-district code", needed: true, most: 2 },
           ],
           samples: [
             {
               term: "district",
               words: "Marlow Harbor Unified, 01-99999: budget received 25 June 2027",
-              as: "Marlow Harbor Unified",
+              as: "Marlow Harbor",
             },
             { term: "code", words: "Marlow Harbor Unified, 01-99999: budget received 25 June 2027", as: "01-99999" },
           ],
@@ -219,6 +228,28 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
       72,
       back(3, "days", dayOf("hearing")),
       back(6, "months", dayOf("hearing")),
+    ),
+    // Of two hearings one with its agenda in time is enough, and a team may hold the minutes of the other alone. So a
+    // late agenda tells only where the board's secretary writes that there was no other.
+    asked(
+      "another_hearing",
+      "Was another public hearing on the budget held before the vote?",
+      [rule("Hold a public hearing"), rule("The agenda for that hearing")],
+      done(["another public hearing on the budget was held", "a second public hearing on the budget was held"], {
+        test: { stands: "before", than: dayOf("adopted") },
+        absence: everyMeeting(MINUTES, {
+          from: back(1, "years", dayOf("adopted")),
+          keeper: { by: SECRETARY, words: ["no other public hearing on the budget was held"] },
+          ...ownWords("budget", "the budget", ["budget"], "Public hearing on the budget.", "budget"),
+        }),
+      }),
+      [paper(MINUTES)],
+      [
+        "Another public hearing on the budget was held on {{day}}, whose agenda is not asked for here.",
+        "No other public hearing on the budget was held before {{than}}.",
+        "Whether another public hearing on the budget was held is not known.",
+      ],
+      [yes("On 16 June 2027 a second public hearing on the budget was held.")],
     ),
     open(
       "place_of_inspection",
@@ -254,7 +285,7 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
     is("adopted"),
     is("by_1_july"),
     is("filed"),
-    is("agenda_posted"),
+    any(is("agenda_posted"), is("another_hearing")),
     is("place_of_inspection"),
     is("conducted_so"),
     is("the_rest"),
@@ -267,7 +298,7 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
       ["conducted in accordance with Section 42103", { judgment: "conducted_so" }],
       [" on the budget to be adopted", { by: ["hearing", "adopted"] }],
       ["The budget to be adopted shall be prepared", { by: ["the_rest"] }],
-      ["The agenda for that hearing", { by: ["agenda_posted", "place_of_inspection"] }],
+      ["The agenda for that hearing", { by: ["agenda_posted", "another_hearing", "place_of_inspection"] }],
       ["(2) (A) Adopt a budget.", { by: ["adopted"] }],
       ["Not later than five days", { by: ["filed", "by_1_july"] }],
     ]),
@@ -296,6 +327,16 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
       says: "Adopted with no public hearing in the minutes of every meeting for a year before.",
       reads: { ...ordinary, hearing_first: "no" },
       comes: "not_followed",
+    },
+    {
+      says: "The agenda was posted the day before the only hearing.",
+      reads: { ...ordinary, agenda_posted: "no" },
+      comes: "not_followed",
+    },
+    {
+      says: "The agenda of one hearing was late, and another was held, whose agenda isn't asked for.",
+      reads: { ...ordinary, agenda_posted: "no", another_hearing: "yes" },
+      comes: "undetermined",
     },
     {
       says: "The body is a charter school's board.",

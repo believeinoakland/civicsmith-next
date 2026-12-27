@@ -76,7 +76,7 @@ const inMinutes = (from: rq.DayFrom, keeper: readonly string[]) =>
     ...ownWords(
       "emergency",
       "the emergency",
-      ["emergency", "emergencies", "proclamation", "proclaimed", "disaster", "8630"],
+      ["emergency", "emergencies", "proclamation", "proclaimed", "declaration", "declared", "disaster", "8630"],
       "Report on the local emergency, received.",
       "emergency",
     ),
@@ -174,9 +174,11 @@ export const reviewOfALocalEmergency: rq.RuleList = {
         ["city administrator", "city manager", "county administrator", "director of emergency services"].flatMap(
           (who) => [`proclamation of the ${who}`, `the ${who} proclaims a local emergency`],
         ),
+        // Not "resolution of the City Council", as the paper is headed too by which it ratifies an official's.
         ["city council", "board of supervisors"].flatMap((who) => [
-          `resolution of the ${who}`,
           `the ${who} proclaims a local emergency`,
+          `the ${who} hereby proclaims a local emergency`,
+          `the ${who} hereby proclaims the existence of a local emergency`,
         ]),
       ),
       [paper(PROCLAMATION), paper(RESOLUTION)],
@@ -185,7 +187,11 @@ export const reviewOfALocalEmergency: rq.RuleList = {
         "The governing body proclaimed it: “{{value}}”.",
         "Who proclaimed the emergency is not known.",
       ],
-      [yes("Proclamation of the City Administrator"), no("Resolution of the City Council")],
+      [
+        yes("Proclamation of the City Administrator"),
+        no("The City Council hereby proclaims a local emergency."),
+        nothing("Resolution of the City Council"),
+      ],
     ),
     // 4.2
     asked(
@@ -290,6 +296,12 @@ export const reviewOfALocalEmergency: rq.RuleList = {
               "ends",
               "remain in effect",
               "remains in effect",
+              "in effect",
+              "effective",
+              "terminate",
+              "terminates",
+              "termination",
+              "days",
             ],
             "The local emergency expires on 11 February 2026.",
             "expires",
