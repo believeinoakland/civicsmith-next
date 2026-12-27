@@ -38,8 +38,12 @@ function limitsOn(rows: PlanRows, eyes: Eyes, { kind, id }: Named): readonly (Pr
   }
   // It is of the project of the determination it pursues, which the matter named beside it is limited to.
   if (kind === "escalation") return [];
-  // It tells for its duty and the event that set that running too, which are no bundles of the record.
-  if (kind === "change") return changeLimits(eyes.state.given.obligations, eyes.ctx, changeNamed(id));
+  // It tells for its duty and what set that running too: the event, which is no bundle of the record, or the request,
+  // which nothing else names once the duty, written again, gives that occurrence no more.
+  if (kind === "change") {
+    const { limitedTo, item } = changeLimits(eyes.state.given.obligations, eyes.ctx, changeNamed(id));
+    return [...limitedTo, ...(item === null ? [] : limitsOn(rows, eyes, { kind: "reply", id: item }))];
+  }
   if (kind === "reply" || kind === "action") {
     const action = eyes.action(kind === "action" ? id : (eyes.entry(id)?.action ?? ""));
     return action === null ? NOWHERE : [action.project === null ? null : [action.project]];

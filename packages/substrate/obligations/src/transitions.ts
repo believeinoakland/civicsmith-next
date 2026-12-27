@@ -9,8 +9,8 @@ import { append, type Row, type Statement, sql, type Transaction } from "@civics
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import type { LimitedTo } from "@civicsmith/substrate-time";
 import type {
+  ChangeLimits,
   ObligationId,
   Occurrence,
   OccurrenceKey,
@@ -29,7 +29,7 @@ import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
 import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { daysStand, limitsOf, NOBODY, type Rests, sameMatch, transitionSight } from "./rests.ts";
+import { daysStand, limitsOf, type Rests, SEEN_BY_NOBODY, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
@@ -336,9 +336,9 @@ export function changeLimitsRead(
   state: ObligationsState,
   whole: CallContext,
   { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
-): LimitedTo {
+): ChangeLimits {
   const row = changeOf(state, transitionSight(state, whole), [obligation, occurrence, reached, asOf]);
-  return row === undefined ? NOBODY : limitsOf(state, whole, row);
+  return row === undefined ? SEEN_BY_NOBODY : limitsOf(state, whole, row);
 }
 
 /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded

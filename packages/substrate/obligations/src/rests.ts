@@ -20,6 +20,7 @@ import {
   limitedTo,
 } from "@civicsmith/substrate-time";
 import type {
+  ChangeLimits,
   Derivation,
   EvidenceAsk,
   InForceRead,
@@ -272,15 +273,19 @@ export function transitionSight(
 }
 
 /** The limits of what nobody is taken to see. */
-export const NOBODY: LimitedTo = [[]];
-/** The limits on who may see a recorded change, by all that `transitionSight` judges but a matter's proceeding and a
- *  trigger source's item, read with a sight of the whole record. What can't be told is seen by nobody: so too, which of an
- *  event's attestations a reader has to see is not told apart, and each of them counts. */
+const NOBODY: LimitedTo = [[]];
+/** What a change that nobody is taken to see is limited to. */
+export const SEEN_BY_NOBODY: ChangeLimits = { limitedTo: NOBODY, item: null };
+/** The limits on who may see a recorded change, by all that `transitionSight` judges, read with a sight of the whole
+ *  record: a trigger source's item is named and not judged, and a matter's proceeding, an entity, limits no member. What
+ *  can't be told is seen by nobody: so too, which of an event's attestations a reader has to see is not told apart, and
+ *  each of them counts. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): LimitedTo {
+export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): ChangeLimits {
   const held = seenHeld(state, whole, row.obligation);
   const rests = json<Rests>(row.rests);
-  if (held === null || rests.evidence !== null) return NOBODY;
+  const read = documentsOf(row);
+  if (held === null || rests.evidence !== null || read === null) return SEEN_BY_NOBODY;
   // What went with a text is as limited as that text was, or as it is where it is held still.
   const under = (gone: ReturnType<Gone>) => (id: string) => {
     const went = gone.get(id);
@@ -309,15 +314,13 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
     ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
   ];
   const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
-  const others = [
-    ...inForce.filter((id) => !id.startsWith("EVT-")),
-    ...(row.documents === null ? [] : json<readonly string[]>(row.documents)),
-  ];
-  return [
+  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...read];
+  const limits = [
     ...named,
     ...[...new Set(events)].flatMap((id) => (id === null ? [] : byEvent(id))),
     ...statuses.flatMap((id) => (id === null ? [] : by(id))),
     ...others.flatMap(by),
     ...(rests.match?.payment ?? []).flatMap(factUnder(then)),
   ];
+  return { limitedTo: limits, item: trigger.kind === "source" ? (trigger.ref as Id<string>) : null };
 }

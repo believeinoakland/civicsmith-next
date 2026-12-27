@@ -1046,17 +1046,23 @@ export const changeSeen: (
   change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
 ) => boolean = changeSeenImpl;
 
+/** Who may see a recorded change of state: `limitedTo`, by all it rests on that this package can ask about; and `item`, the
+ *  item of a trigger source that set its occurrence running, `null` for a trigger of another kind. Who sees that item is
+ *  its own package's to say, and whoever may not see it may not see the change. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
 /** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
  *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
- *  not see it, and may leave out who may: an event counts as limited by each of its attestations, and a change that rests
- *  on measured evidence or on a money fact of a table, or that isn't recorded, as seen by nobody. The item of a trigger
- *  source and the proceeding of a matter are not judged: their own packages say who sees them. */
+ *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
+ *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
+ *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
+ *  entity, which every member sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const changeLimits: (
   obligations: Obligations,
   whole: CallContext,
   change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
-) => LimitedTo = changeLimitsImpl;
+) => ChangeLimits = changeLimitsImpl;
 
 /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
  *  were recorded before it. Made only by `overdueNoticed`. */
