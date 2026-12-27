@@ -196,8 +196,7 @@ export const hasSentence = (text: string): boolean =>
   );
 /** Whether numbers only begin as an icon or a pointer does: its first picture would stand after its directory. */
 const isLikeIcon = (b: Uint8Array): boolean =>
-  (carries(b, [0, 0, 1, 0]) || carries(b, [0, 0, 2, 0])) &&
-  (at(b, 21, 20) > 0 || at(b, 19, 18) < 6 + 16 * at(b, 5, 4));
+  (carries(b, [0, 0, 1, 0]) || carries(b, [0, 0, 2, 0])) && (at(b, 21, 20) > 0 || at(b, 19, 18) < 6 + 16 * at(b, 5, 4));
 /** Whether a list of numbers is one of bytes, by its first 4,096: they are the head of a file that is known, or take more
  * than 200 of the 256 values that a byte has, or are letters in a sentence. Amounts lie nearer each other. */
 export function areBytes(first: Uint8Array, known: boolean): boolean {

@@ -525,7 +525,11 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
     [partOf(3000, "application/pkcs7-signature"), "text", []],
     // What is only written about.
     ["Write `Content-Transfer-Encoding: base64` first.\n\nThen the digits: `JVBERi0xLjcK`.", "text", []],
-    [`{"file": "data:application/pdf;base64,JVBERi0xLjQK...", "sha256": "${"0123456789abcdef".repeat(4)}"}`, "json", []],
+    [
+      `{"file": "data:application/pdf;base64,JVBERi0xLjQK...", "sha256": "${"0123456789abcdef".repeat(4)}"}`,
+      "json",
+      [],
+    ],
     ["begin 644 name\nThe data follow it. M and so on\nend\n", "text", []],
     ["It opens with\n\n-----BEGIN PGP MESSAGE-----\n\nand the data follow.", "text", []],
     ["# Parts\n\n```\n--B\nContent-Type: application/json\n\n{}\n```\n", "text", []],
