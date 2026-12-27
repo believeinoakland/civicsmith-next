@@ -7263,6 +7263,11 @@ export const SCREEN_WORDS = {
   "screen.project.start-from-says": {
     en: "The new project is yours alone to begin with. Once it is there, you bring along what this one set out to do. Whoever can't see this one isn't told of it.",
   },
+  "screen.project.stop-owning": { en: "Vote to stop being an owner" },
+  "screen.project.stop-owning-says": {
+    en: "If you vote to stop being an owner, you stay in the project. You stay an owner too until more than half of all owners have voted for it, your own vote counted. To stand down is another thing: it is done at once, and takes you out of the project.",
+    protected: true,
+  },
   "screen.project.strength-unread": { en: "because something it rests on couldn't be read" },
   "screen.project.suggested": { en: "Suggested questions" },
   "screen.project.suggested-means": {

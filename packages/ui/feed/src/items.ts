@@ -290,7 +290,8 @@ const invitations = (state: State) => (ctx: CallContext) =>
   });
 
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
-/** An open ballot, told to each who may still act, whom its tally names; of an owner's removal, with the reason given. */
+/** An open ballot, told to each who may still act, with who has acted and who hasn't yet, as its tally names them; of an
+ *  owner's removal, with the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 function ballot(
@@ -331,6 +332,7 @@ function ballot(
         detail: words("standing", {
           ...counted,
           eligible: tally.eligible,
+          voted: tally.acted.join(", "),
           awaited: tally.awaited.join(", "),
         }),
         door: [on(op, ref)],
