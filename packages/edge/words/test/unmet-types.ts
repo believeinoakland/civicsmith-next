@@ -1263,7 +1263,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotFilled"],
   },
   "slice/citing": {
-    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
+    starting: ["OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1604,6 +1604,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
+    starting: ["RegistrationRefused"],
+  },
+  "substrate/analysis-proposals": {
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

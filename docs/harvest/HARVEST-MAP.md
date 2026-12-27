@@ -1923,6 +1923,17 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1056** [What the evidence shows of a rule is worked out from what members lay before its questions, and what is missing or removed leaves it not known](rulings/1056.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8`, `qfyvrj1mv` and `qfa275cgc` are open
 - **1057** [How like cases are recorded, set side by side and counted](rulings/1057.md). 27 December, a session, under Bob's delegation
 - **1058** [What an office is held to, and how the uneven use of a policy is counted](rulings/1058.md). 27 December, a session, under Bob's delegation
+- **1059** [The forms of organizations stand in a contract of their own, and nobody who uses them changes a line](rulings/1059.md). 27 December, a session, under Bob's delegation
+- **1060** [Two cases of signing put a copy back step by step, no longer in one write](rulings/1060.md). 27 December, a session, under Bob's delegation
+- **1061** [What is proposed in analysis is a package of its own, and the assistant says of no rule whether it was followed](rulings/1061.md). 27 December, a session, under Bob's delegation
+- **1062** [A stray quote in a file hides no words, and a marked picture stays in a redacted copy in no other form](rulings/1062.md). 27 December, a session, under Bob's delegation
+- **1063** [Nobody who concludes is asked whether an office broke a rule, and a conclusion that says so in its own words is refused](rulings/1063.md). 27 December, a session, under Bob's delegation; `qfa275cgc` and `njh17h8dw` are open
+- **1064** [A duty arises only where its source was in force on the day that sets it off](rulings/1064.md). 27 December, a session, under Bob's delegation; `qs9wxebng` is open
+- **1065** [Each shape of an older office drawing is a drawing of its own](rulings/1065.md). 27 December, a session, under Bob's delegation
+- **1066** [What the assistant proposes in a run over a project belongs to that project, in ten packages](rulings/1066.md). 27 December, a session, under Bob's delegation; `nwd92j0qk` is open
+- **1067** [The answer whether an office broke a rule is no longer kept with a conclusion](rulings/1067.md). 27 December, a session, under Bob's delegation
+- **1068** [What the assistant proposes for an action or a letter belongs to its run's project](rulings/1068.md). 27 December, a session, under Bob's delegation
+- **1069** [The screen on one act beside its rules has its package, and the assistant's panel shows what Civicsmith states of a rule apart from the assistant's words](rulings/1069.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

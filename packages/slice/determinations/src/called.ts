@@ -47,7 +47,7 @@ export function actCalled({ kind, when }: Event): string {
   return `${KINDS[kind]} of ${last === null ? first : `${first} to ${last}`}`;
 }
 /** The whole of what Civicsmith says of a norm, by the list that it is read by; `null` where none is stated. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export function saysOf({ state, ctx }: Eyes, act: { readonly event: string; readonly office: string }, read: NormRead) {
   const { shows } = read;
   if (!("by" in shows)) return null;

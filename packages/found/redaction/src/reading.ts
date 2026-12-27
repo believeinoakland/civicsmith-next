@@ -187,6 +187,14 @@ export function stretchesIn(p: Piece, piece: number, extent: Extent): Stretch[] 
   );
 }
 
+/** The places `stretchesIn` sets an extent against: those of the element, and of the cell or the slide it is in. */
+export const placesOf = (p: Piece): readonly Extent[] => [
+  ...(p.cell ? [p.cell] : []),
+  ...(p.anchor?.kind === "slide-shape" ? [p.anchor] : []),
+  wholePlace(p),
+  ...p.runs.map((r) => r.place),
+];
+
 // An element's own place, which its runs' places add to: by a field, or outside the body by their name.
 function wholePlace(p: Piece): Extent {
   const place = p.place;

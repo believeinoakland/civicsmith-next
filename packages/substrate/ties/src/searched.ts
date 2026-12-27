@@ -23,8 +23,9 @@ import { connectionOf, KINDS, seenBy, testimony } from "./connections.ts";
 import { toldTo } from "./kept.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
+import { standingFor } from "./placed.ts";
 import { boundIn, uncheckedParts } from "./shapes.ts";
-import { placedAt, type TiesState, text } from "./state.ts";
+import { placedAt, type Standing, type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
 
 /** Ties' record types in its own order, which a position numbers. */
@@ -277,6 +278,7 @@ class Look {
     for (const row of this.#rows(after, statement)) {
       if (!this.#state.sees(this.#ctx, text(row.document), this.#seen)) continue;
       if (!stands(text(row.document), placedAt(row))) continue;
+      if (!member && !this.#isStanding(row, stands)) continue;
       const by = text(member ? row.placed_by : row.proposed_by) as Actor;
       const note = member ? row.note : row.proposal_note;
       const notes = note === null || note === undefined ? [] : [text(note)];
@@ -298,6 +300,17 @@ class Look {
     }
   }
 
+  /** Whether a hunch is the placement that stands for the call at its target. */
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  #isStanding(hunch: Row, stands: Standing): boolean {
+    const rows = this.#state
+      .rows(
+        sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${text(hunch.theme)} AND target_key = ${text(hunch.target_key)} AND ended IS NULL ORDER BY seq`,
+      )
+      .filter((row) => stands(text(row.document), placedAt(row)));
+    return standingFor(this.#ctx, rows)[0]?.seq === hunch.seq;
+  }
+
   /** Every citation of a document that a record of ties makes and the call may see, but a derived connection's, which
    *  nobody recorded: the record, its type, the passage and who recorded it. */
   *citations(document: string): Iterable<RecordedAt> {
@@ -312,10 +325,10 @@ class Look {
       for (const passage of connection.cites)
         if (passage.document === document) yield recorded("connection", connection.id, passage, text(row.recorded_by));
     }
-    for (const row of this.#state.rows(
-      sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`,
-    )) {
-      if (!stands(document, placedAt(row))) continue;
+    const placed = this.#state
+      .rows(sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`)
+      .filter((row) => stands(document, placedAt(row)));
+    for (const row of standingFor(this.#ctx, placed)) {
       const passage = JSON.parse(text(row.target)) as CitedPassage;
       if (row.standing === "member")
         yield recorded("theme_placement", `${text(row.theme)}:${text(row.target_key)}`, passage, text(row.placed_by));

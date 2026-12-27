@@ -18,6 +18,7 @@ import {
   corroborationOf,
   declareOrigin,
   giveReasonBroughtIn,
+  type HeldSuggestion,
   heldAt,
   heldSuggestions,
   keepReasonBroughtIn,
@@ -44,7 +45,28 @@ const PLAN = "https://city.example.org/plan.pdf";
 const whyOf = async (w: World, who: Who, ...documents: readonly string[]) =>
   (await w.done(who, whyBroughtIn, { documents })).map((one) => one?.why ?? null);
 
+/** A suggestion as members read it, less what only the run that made it is told. */
+const listed = ({ takenUp: _, ...suggestion }: HeldSuggestion & { readonly takenUp: boolean }): HeldSuggestion =>
+  suggestion;
+
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a suggestion made in a run over a project is told, answered and counted against only by those who see that project":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [document, question] = [await w.bring("ann", "a lease"), await w.question()];
+      const suggested = { document, question, reason: "Both name the lessee.", connects: ["the lessee"] };
+      const within = await w.done("assistant-dues", suggestHeldCapture, suggested);
+      assert.deepEqual(await w.done("bo", heldSuggestions, { question }), []);
+      const { suggestion } = within;
+      assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [listed(within)]);
+      await w.done("cy", answerSuggestion, { suggestion, taken: false });
+      // To a run that sees no project it was never made, so nothing was dismissed.
+      const open = await w.done("assistant", suggestHeldCapture, suggested);
+      assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [listed(open)]);
+    },
+
   // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
   "a suggestion stands until a member answers it, and one dismissed comes back only for something new": async (
     state,
@@ -56,7 +78,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", suggestHeldCapture, suggested), "class_refused");
     const standing = await w.done("assistant", suggestHeldCapture, suggested);
     const { suggestion } = standing;
-    assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [standing]);
+    assert.equal(standing.takenUp, false);
+    assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [listed(standing)]);
     // One that stands is answered again, whatever more is named.
     const more = { ...suggested, connects: ["the lessee", "the year"] };
     assert.deepEqual(await w.done("assistant", suggestHeldCapture, more), standing);
@@ -64,7 +87,7 @@ export const Cases = casesObject({
     // A member who wants none is shown none, and nobody else's are changed.
     await w.done("bo", wantSuggestions, { wanted: false });
     assert.deepEqual(await w.done("bo", heldSuggestions, { question }), []);
-    assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [standing]);
+    assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [listed(standing)]);
     await w.done("bo", wantSuggestions, { wanted: true });
 
     assert.deepEqual(await w.done("bo", answerSuggestion, { suggestion, taken: false }), { ended: true });
@@ -77,7 +100,7 @@ export const Cases = casesObject({
     const second = await w.done("assistant", suggestHeldCapture, more);
     assert.notEqual(second.suggestion, suggestion);
     await w.done("ann", answerSuggestion, { suggestion: second.suggestion, taken: true });
-    assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), second, "it was taken up");
+    assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), { ...second, takenUp: true });
     assert.deepEqual(await w.done("ann", heldSuggestions, { question }), []);
     assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 1 });
   },
@@ -94,7 +117,7 @@ export const Cases = casesObject({
       assert.notEqual(other.suggestion, first.suggestion);
       assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), first);
       assert.deepEqual(await w.done("assistant-bo", suggestHeldCapture, suggested), other);
-      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [first]);
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [listed(first)]);
       await w.done("cy", answerSuggestion, { suggestion: first.suggestion, taken: false });
       assert.deepEqual(await w.done("cy", heldSuggestions, { question }), []);
       assert.equal(await w.refused("assistant-bo", suggestHeldCapture, suggested), "suggestion_dismissed");
@@ -110,9 +133,12 @@ export const Cases = casesObject({
       const first = await w.done("assistant", suggestHeldCapture, naming("the lessee"));
       const second = await w.done("assistant-bo", suggestHeldCapture, naming("the year"));
       await w.done("cy", answerSuggestion, { suggestion: second.suggestion, taken: false });
-      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [first]);
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [listed(first)]);
       await w.done("cy", answerSuggestion, { suggestion: first.suggestion, taken: true });
-      assert.deepEqual(await w.done("assistant", suggestHeldCapture, naming("the lessee")), first);
+      assert.deepEqual(await w.done("assistant", suggestHeldCapture, naming("the lessee")), {
+        ...first,
+        takenUp: true,
+      });
 
       const third = await w.done("assistant", suggestHeldCapture, naming("the street"));
       await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
@@ -127,19 +153,19 @@ export const Cases = casesObject({
     const [open, hidden] = [await w.question(), await w.question([DUES])];
     const document = await w.bring("ann", "a lease", { limitedTo: [DUES] });
     const words = { reason: "Both name the lessee.", connects: [] };
-    const { suggestion } = await w.done("assistant", suggestHeldCapture, { document, question: open, ...words });
+    const { suggestion } = await w.done("assistant-dues", suggestHeldCapture, { document, question: open, ...words });
     assert.deepEqual(await w.done("bo", heldSuggestions, { question: open }), []);
     assert.equal(await w.refused("bo", heldSuggestions, { question: hidden }), "purpose_unknown");
     assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
     assert.equal((await w.done("cy", heldSuggestions, { question: open })).length, 1);
     const other = { document, question: document, ...words };
-    assert.equal(await w.refused("assistant", suggestHeldCapture, other), "purpose_unknown");
+    assert.equal(await w.refused("assistant-dues", suggestHeldCapture, other), "purpose_unknown");
     // Once released it is no held capture, and nothing more is suggested of it.
     const release = { documents: [{ document, seen: null }], reason: "I read it.", alike: null };
     assert.equal((await w.done("ann", releaseDocuments, release))[0]?.outcome.ok, true);
     assert.deepEqual(await w.done("cy", heldSuggestions, { question: open }), []);
     assert.equal(
-      await w.refused("assistant", suggestHeldCapture, { document, question: hidden, ...words }),
+      await w.refused("assistant-dues", suggestHeldCapture, { document, question: hidden, ...words }),
       "not_collected",
     );
   },

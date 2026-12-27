@@ -98,11 +98,12 @@ export const Cases = casesObject({
         return now?.expunged;
       };
       const cause = { says: says("The clerk was away.") };
-      const determination = await its.determined("noncompliant", its.act, its.findings, { cause });
+      const other = await event(w, day("2024-06-10"));
+      const determination = await its.determined("noncompliant", other, its.findings, { cause });
       const act = (await w.done("ann", readDetermination, { determination })).determination.cause?.says.act;
       words.push({ determination });
       assert.equal(gone(), false);
-      await its.determined("compliant", its.act, its.findings, { inPlaceOf: determination });
+      await its.determined("compliant", other, its.findings, { inPlaceOf: determination });
       assert.equal(gone(), false);
       const ground = { ground: "unlawful_to_hold" } as const;
       const reason = "It named a witness.";
