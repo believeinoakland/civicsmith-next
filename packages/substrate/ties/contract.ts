@@ -59,6 +59,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  Removed,
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
@@ -168,11 +169,16 @@ export type ThemeLeg = "theme_leg";
  *  (it derives the connections of entities whose resolutions changed, read from entities' feed, at most a batch a
  *  firing) and `ties-expunged` (it removes what was read here out of a document that is expunged, by `whenExpunged` of
  *  `kernel/passages`: the document's derived connections and placements, and the passages, mentions and values that any
- *  other row holds of it, which stays and is seen by nobody); provides every op below; and returns the handle, or refuses. Its work hold is the one the composition root
- *  bound with `THEME_PLACEMENT_WORK`. Called once, at startup. */
+ *  other row holds of it, which stays and is seen by nobody; and so, of a document that stays while its file gives way
+ *  to a copy, what was read up to then, while what is read in the copy is held anew). From the moment the document is
+ *  expunged, or its file gives way, no read here answers or counts any of that, a member's choice of a mention neither,
+ *  though a hold may keep it here a while; what a member asserted on their word alone stands. It provides
+ *  every op below; and returns the handle, or refuses. Its work hold is the one the composition root bound with
+ *  `THEME_PLACEMENT_WORK`. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const startTies: (
   start: TiesStart,
 ) => Outcome<
@@ -520,7 +526,8 @@ export type DerivationPosition = Branded<number, "DerivationPosition">;
  *  considered under that call's sight, by id, strongest resolution first, empty where none resolves to the entity; how
  *  many pairs it wrote, none among them; the bound applied; whether that bound kept documents out (`overBound`);
  *  whether a pair was left out for a document not in use (`notInUse`); and the strongest connection it wrote with its
- *  two ends, `null` where it wrote none, or where a document at an end was expunged since. It is how the derivation went,
+ *  two ends, `null` where it wrote none, or where a document at an end was deleted since, or its file
+ *  gave way. It is how the derivation went,
  *  otherwise never rewritten: what stands now is
  *  `connectionsOf`'s to say, and the connection named may since have been replaced. */
 // canon:arfq6z — What each level's looks record
@@ -563,14 +570,15 @@ export const derivationsMade: (
  *  package's feed is never taken for it. Positions only increase, and are no count. */
 export type TiesUnderHoldPosition = Branded<number, "TiesUnderHoldPosition">;
 
-/** One derivation as made whose strongest connection was expunged while a hold stood, or could not be asked
- *  (`DespiteHold` of `kernel/passages`). `over` is `null`, the whole store: it rests on more than one document. */
+/** One thing expunged while a hold stood, or could not be asked (`DespiteHold` of `kernel/passages`): the strongest
+ *  connection of a derivation as made, `over` being `null`, the whole store, since it rests on more than one document;
+ *  or what was read out of one file that gave way, `over` being its document, which stays. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type TiesExpungedDespiteHold = DespiteHold<TiesUnderHoldPosition>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
  *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators. What else ties read out of the document goes by the hold on the document, and is told of with it.
+ *  administrators. What else ties read out of a document expunged whole goes by the hold on it, and is told of with it.
  *  `next` is the position to read after, the one given where none is returned. In a copy put back each made before reads
  *  `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -590,7 +598,8 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again. Rung: reversible, by choosing again. */
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way is gone for good, as
+ *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
@@ -922,7 +931,9 @@ export const themes: Op<
 > = themesImpl;
 
 /** Takes a theme and a limit, and answers it with its memberships and its hunches apart, never mixed, each list
- *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. */
+ *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. `removed` tells of
+ *  the memberships alone, whatever the limit (`Removed` of `substrate/entities`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const readTheme: Op<
   { readonly theme: string; readonly limit: number },
@@ -931,7 +942,7 @@ export const readTheme: Op<
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
-  },
+  } & Removed,
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = readThemeImpl;
@@ -950,13 +961,15 @@ export const readTheme: Op<
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
  *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is
  *  left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where
- *  one was would tell whom the text names. */
+ *  one was would tell whom the text names. `removed` tells of the whole list, on the first page alone, and only a caller
+ *  that nothing is ever kept from (`Removed` of `substrate/entities`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
-  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
+  Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = connectionsOfImpl;
@@ -978,7 +991,8 @@ export type Mention = {
  *  holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`:
  *  the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else
  *  `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most
- *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. Who chose
+ *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. `removed`:
+ *  that the mention a member chose here went with a passage removed from the letter, till one is chosen again. Who chose
  *  is not told, as nobody is told who marked a passage. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
@@ -991,7 +1005,7 @@ export type EndMentions = {
   readonly lapsed: Reference | null;
   readonly others: readonly Mention[];
   readonly more: boolean;
-};
+} & Removed;
 
 /** One connection read from one of its ends: the connection, which end that is, and the mentions there, `null` for a
  *  connection made otherwise than through an entity, which rests on no mention. */

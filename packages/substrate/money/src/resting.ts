@@ -1,7 +1,7 @@
 // What here rests on documents about to be limited to some projects, by no edge of the record, and how a fact would then
 // stand. A fact is seen with its one source, so it goes with the document that source is in, the captured one its table
 // was read from included. Where a table's binding names no document, what turns on it can't be told, and is `null`.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
@@ -15,9 +15,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Money, MoneyFactId } from "../contract.ts";
 import { boundOf, concernsOf, factRow, tablePassage } from "./facts.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import { standingDocuments } from "./standing.ts";
-import { MoneyState } from "./state.ts";
+import { MoneyState, type Standing } from "./state.ts";
 import { CONCERN, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
@@ -29,18 +29,23 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 const ofOneTable = (a: Row, b: Row): boolean =>
   a.sight_table !== null && a.sight_table === b.sight_table && a.sight_binding === b.sight_binding;
 
+/** What a fact's source is: how it stands, `null` where no document of its table is told, and that document. */
+type Source = { readonly stands: StandsOutside | null; readonly document: string | null };
+
 /** How facts stand once the documents asked are limited. */
 class Outside {
+  readonly #isStanding: Standing;
   readonly #state: MoneyState;
   readonly #whole: () => CallContext;
   readonly #document: (bundle: Id<string>) => StandsOutside;
   /** `hidden` for a document that whoever sees no project may not see already. */
   readonly #restricted: (bundle: Id<string>) => StandsOutside;
-  readonly #tables = new Map<string, StandsOutside | null>();
+  readonly #tables = new Map<string, Source>();
   readonly event: (event: Id<string>) => StandsOutside;
 
   constructor(state: MoneyState, whole: () => CallContext, asked: LimitAsked) {
     this.#state = state;
+    this.#isStanding = state.standing();
     this.#whole = whole;
     this.#document = documentOutside(state.record, asked);
     const { projects } = asked;
@@ -48,17 +53,27 @@ class Outside {
     this.event = eventsOutside(state.time, asked);
   }
 
-  /** A fact as its source shows it; `null` where the document of its table is not told. */
-  // canon:m6svhy — A money fact follows its source's visibility
-  source(row: Row): StandsOutside | null {
-    if (row.sight_document !== null) return this.#document(text(row.sight_document) as Id<string>);
+  #source(row: Row): Source {
+    const of = (document: string): Source => ({ stands: this.#document(document as Id<string>), document });
+    if (row.sight_document !== null) return of(text(row.sight_document));
     const key = `${row.sight_table}:${row.sight_binding}`;
     const known = this.#tables.get(key);
     if (known !== undefined) return known;
     const passage = tablePassage(this.#state, this.#whole(), row);
-    const stands = passage === null ? null : this.#document(passage.document as Id<string>);
-    this.#tables.set(key, stands);
-    return stands;
+    const source = passage === null ? { stands: null, document: null } : of(passage.document);
+    this.#tables.set(key, source);
+    return source;
+  }
+
+  /** A fact as its source shows it; `null` where the document of its table is not told. One gone with what it was read
+   *  from is hidden from everybody already. A row that says no time is asked of its source alone. */
+  // canon:m6svhy — A money fact follows its source's visibility
+  source(row: Row): StandsOutside | null {
+    const { stands, document: named } = this.#source(row);
+    const document = named ?? textOrNull(row.table_document);
+    const isGone =
+      document !== null && row.made_at !== undefined && !this.#isStanding(document, text(row.made_at) as Instant);
+    return isGone ? "hidden" : stands;
   }
 
   /** What a fact names beside its source: the fact it adjusts, each event it concerns, and each passage by which its
@@ -108,8 +123,9 @@ export function factsOutside(
 const typedBy = (state: MoneyState, limited: string): readonly string[] =>
   state
     .rows(
-      sql`SELECT fund AS id FROM ${FUND_TYPE} WHERE seq IN (SELECT max(seq) FROM ${FUND_TYPE} GROUP BY fund) AND json_extract(basis, '$.passage.document') IN (SELECT value FROM json_each(${limited}))`,
+      sql`SELECT fund AS id, made_at, json_extract(basis, '$.passage.document') AS document FROM ${FUND_TYPE} WHERE seq IN (SELECT max(seq) FROM ${FUND_TYPE} GROUP BY fund) AND json_extract(basis, '$.passage.document') IN (SELECT value FROM json_each(${limited}))`,
     )
+    .filter((row) => state.standing()(text(row.document), text(row.made_at) as Instant))
     .map((row) => text(row.id));
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -132,13 +148,14 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
       if (stands !== "goes" && stands !== null) continue;
       const into = stands === null ? doubtful : kept;
       for (const row of state.rows(
-        sql`SELECT id FROM ${FACT} WHERE sight_document IS ${group.sight_document ?? null} AND sight_table IS ${group.sight_table ?? null} AND sight_binding IS ${group.sight_binding ?? null}`,
+        sql`SELECT id, made_at, table_document FROM ${FACT} WHERE sight_document IS ${group.sight_document ?? null} AND sight_table IS ${group.sight_table ?? null} AND sight_binding IS ${group.sight_binding ?? null}`,
       ))
-        into.push({ id: text(row.id) as Id<string>, on: ["goes"] });
+        if (outside.source({ ...group, ...row }) !== "hidden")
+          into.push({ id: text(row.id) as Id<string>, on: ["goes"] });
     }
     const left = new Set<string>();
     for (const act of state.rows(
-      sql`SELECT DISTINCT s.money_set, f.sight_document, f.sight_table, f.sight_binding FROM ${SET_ACT} s JOIN ${FACT} f ON f.id = s.fact WHERE f.sight_document IS NULL OR f.sight_document IN (SELECT value FROM json_each(${limited}))`,
+      sql`SELECT DISTINCT s.money_set, f.sight_document, f.sight_table, f.sight_binding, f.table_document, f.made_at FROM ${SET_ACT} s JOIN ${FACT} f ON f.id = s.fact WHERE f.sight_document IS NULL OR f.sight_document IN (SELECT value FROM json_each(${limited}))`,
     )) {
       const stands = outside.source(act);
       if (stands === null) return null;
@@ -170,8 +187,9 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
       if (source === "goes" || source === "hidden") continue;
       if (source === null) return null;
       for (const row of state.rows(
-        sql`SELECT id, standing IS NOT NULL OR id IN (SELECT fact FROM ${STANDING_SAID}) AS own FROM ${FACT} WHERE sight_table = ${group.sight_table ?? null} AND sight_binding = ${group.sight_binding ?? null} AND source_fact IS NULL AND (standing IS NULL OR standing_passage IS NOT NULL) AND id NOT IN (SELECT fact FROM ${STANDING_SAID} WHERE standing_passage IS NULL)`,
+        sql`SELECT id, made_at, table_document, standing IS NOT NULL OR id IN (SELECT fact FROM ${STANDING_SAID}) AS own FROM ${FACT} WHERE sight_table = ${group.sight_table ?? null} AND sight_binding = ${group.sight_binding ?? null} AND source_fact IS NULL AND (standing IS NULL OR standing_passage IS NOT NULL) AND id NOT IN (SELECT fact FROM ${STANDING_SAID} WHERE standing_passage IS NULL)`,
       )) {
+        if (outside.source({ ...group, ...row }) === "hidden") continue;
         const own = Number(row.own) === 1 ? factRow(state, row.id) : null;
         if (own === null || outside.standing(own)) left.add(text(row.id));
       }
@@ -180,12 +198,14 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
     // that some act names, one governs always; of a withdrawn fact, none does.
     // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
     for (const row of state.rows(
-      sql`SELECT DISTINCT f.id, f.sight_document, f.sight_table, f.sight_binding, g.sight_document AS on_document, g.sight_table AS on_table, g.sight_binding AS on_binding FROM ${SAME_FACT} s JOIN ${SAME_FACT} t ON t.said = s.said AND t.fact <> s.fact JOIN ${FACT} f ON f.id = s.fact JOIN ${FACT} g ON g.id = t.fact WHERE (g.sight_document IS NULL OR g.sight_document IN (SELECT value FROM json_each(${limited}))) AND f.id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+      sql`SELECT DISTINCT f.id, f.sight_document, f.sight_table, f.sight_binding, f.table_document, f.made_at, g.made_at AS on_made, g.table_document AS on_table_document, g.sight_document AS on_document, g.sight_table AS on_table, g.sight_binding AS on_binding FROM ${SAME_FACT} s JOIN ${SAME_FACT} t ON t.said = s.said AND t.fact <> s.fact JOIN ${FACT} f ON f.id = s.fact JOIN ${FACT} g ON g.id = t.fact WHERE (g.sight_document IS NULL OR g.sight_document IN (SELECT value FROM json_each(${limited}))) AND f.id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
     )) {
       const beside = {
         sight_document: row.on_document,
         sight_table: row.on_table,
         sight_binding: row.on_binding,
+        table_document: row.on_table_document,
+        made_at: row.on_made,
       } as Row;
       if (ofOneTable(row, beside)) continue;
       const source = outside.source(row);
@@ -204,10 +224,14 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
 }
 
 export function factsConcerning(money: Money, targets: readonly Id<string>[]): readonly MoneyFactId[] {
-  return MoneyState.of(money)
-    .serve()
+  const state = MoneyState.of(money).serve();
+  const stands = state.standing();
+  // Of a fact from a table only a call can be told what document its binding names now, which whoever asks reads the fact
+  // with; here it goes by the one named as it was written.
+  return state
     .rows(
-      sql`SELECT DISTINCT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(targets)})) AND fact NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY fact`,
+      sql`SELECT id, coalesce(sight_document, table_document) AS document, made_at FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(targets)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
     )
-    .map((row) => text(row.fact) as MoneyFactId);
+    .filter((row) => row.document === null || stands(text(row.document), text(row.made_at) as Instant))
+    .map((row) => text(row.id) as MoneyFactId);
 }

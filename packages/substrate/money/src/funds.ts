@@ -9,6 +9,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { FUND_TYPES, oneOf, parseFundTypeOf, parseSetFundType } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
+import { basisRemoved } from "./removed.ts";
 import { json, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { FUND_TYPE } from "./tables.ts";
@@ -47,22 +48,25 @@ export async function setFundTypeRun(
   const type = args.value.type;
   const stated = args.value.basis === null ? null : passage(args.value.basis);
   if (args.value.basis !== null && stated === null) return refuse("arguments_malformed");
-  const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
+  const cited = stated === null ? null : await citePassage(state, ctx, stated);
   if (cited !== null && !cited.ok) return cited;
-  const basis = cited === null ? { memberWord: true } : { passage: cited.value };
+  if (cited !== null && !cited.value.isOfNow()) return setFundTypeRun(state, ctx, given);
+  const cites = cited === null ? null : cited.value.passage;
+  const basis = cites === null ? { memberWord: true } : { passage: cites };
   const done = inTransaction(state, ctx, (tx) => {
-    const used = documentsInUse(state.record, ctx, cited === null ? [] : [cited.value.document]);
+    const used = documentsInUse(state.record, ctx, cites === null ? [] : [cites.document]);
     if (!used.ok) return used;
     runIn(
       tx,
-      sql`INSERT INTO ${FUND_TYPE} (fund, type, basis, author, made_at) VALUES (${fund}, ${type}, ${JSON.stringify(basis)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${FUND_TYPE} (fund, type, basis, author, made_at) VALUES (${fund}, ${type}, ${JSON.stringify(basis)}, ${ctx.caller}, ${state.readAt(cites?.document ?? null)})`,
     );
     return accept(true);
   });
   return done.ok ? accept({ fund, type }) : done;
 }
 
-/** A fund's type now, with who set it, when and on what basis: the passage only to who may see its document. */
+/** A fund's type now, with who set it, when and on what basis: the passage only to who may see its document, and while it
+ *  stands there. */
 export async function fundTypeOfRun(
   state: MoneyState,
   ctx: CallContext,
@@ -75,13 +79,20 @@ export async function fundTypeOfRun(
   const [row] = state.rows(sql`SELECT * FROM ${FUND_TYPE} WHERE fund = ${fund} ORDER BY seq DESC LIMIT 1`);
   if (row === undefined) return refuse("fund_type_absent");
   const held = json<NonNullable<FundTypeRead["basis"]>>(row.basis);
+  const at = text(row.made_at) as Instant;
+  const isShown = ({ document }: { readonly document: string }) =>
+    state.sees(ctx, document) && state.standing()(document, at);
   const basis: FundTypeRead["basis"] =
-    "memberWord" in held ? { memberWord: true } : state.sees(ctx, held.passage.document) ? held : null;
+    "memberWord" in held ? { memberWord: true } : isShown(held.passage) ? held : null;
   return accept({
     fund,
     type: text(row.type) as FundType,
     by: text(row.author) as Actor,
-    at: text(row.made_at) as Instant,
+    at,
     basis,
+    removed:
+      basis === null && "passage" in held
+        ? basisRemoved(state, ctx, fund, { document: held.passage.document, at })
+        : [],
   });
 }

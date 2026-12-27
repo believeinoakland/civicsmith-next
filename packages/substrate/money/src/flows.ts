@@ -78,11 +78,12 @@ export function neighboursOf(
   const kind = state.flowKind();
   if (ask.kinds !== null && !ask.kinds.includes(kind)) return accept({ items: [], next: null, hub: null });
   const node = ask.node as string;
+  const stands = state.standing();
   const rows = state
     .rows(
       sql`SELECT * FROM ${FACT} WHERE (payer_entity = ${node} OR (payer_entity IS NULL AND payer_fund = ${node}) OR payee_entity = ${node} OR (payee_entity IS NULL AND payee_fund = ${node})) AND COALESCE(payer_entity, payer_fund) IS NOT NULL AND COALESCE(payee_entity, payee_fund) IS NOT NULL ORDER BY id`,
     )
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row));
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands));
   const items = rows.flatMap((row) => flowOf(state, ctx, kind, row, ask.at) ?? []);
   if (items.length > HUB_BOUND) return accept({ items: [], next: null, hub: { setSize: items.length } });
   const after = ask.after as string | null;

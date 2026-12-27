@@ -4,6 +4,7 @@
 // but the acts.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { ReadThen } from "@civicsmith/kernel-passages";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
@@ -11,13 +12,25 @@ import type { FigureState, MayBeOne, Money, MoneyFactId, SameSaid, StatesAnswere
 import { inTransaction, isMember } from "./acts.ts";
 import { Alike, type Axis } from "./alike.ts";
 import { parseSayWhetherSame } from "./declare.ts";
-import { boundOf, concernsSeen, factRow, factSeen, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import {
+  boundOf,
+  concernsSeen,
+  factRow,
+  factSight,
+  figureOf,
+  isUnquoted,
+  type SourceSight,
+  seenRow,
+  sourceSight,
+  withdrawnOf,
+} from "./facts.ts";
 import { isGivenAll, unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
+import { type Read, statesRemoved } from "./removed.ts";
 import { idText, memberReason, text, textOrNull } from "./shapes.ts";
-import { standingOf } from "./standing.ts";
-import { MoneyState, runIn } from "./state.ts";
+import { standingOf, standingRemoved } from "./standing.ts";
+import { MoneyState, runIn, type Standing } from "./state.ts";
 import { FACT, SAME_FACT, SAME_SAID, WITHDRAWAL } from "./tables.ts";
 import { axis, textTold } from "./told.ts";
 
@@ -35,6 +48,10 @@ const CROWD = 100;
 type Act = SameSaid & { readonly seq: number };
 
 const inList = (ids: readonly string[]): string => canonicalJson(ids as unknown as JsonValue);
+
+/** By what facts have one source, as `sourceSight` tells it. */
+const sourceKey = (row: Row): string =>
+  [row.sight_document, row.sight_table, row.sight_binding, row.table_document].join("|");
 
 /** Every two of a list, each pair once. */
 function* pairs<T>(of: readonly T[]): Iterable<readonly [T, T]> {
@@ -83,11 +100,16 @@ export class Figures {
   readonly #alike: Alike;
   /** By what it is told which may be one. */
   readonly #told: Alike;
-  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not. */
+  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not, and of those gone
+   *  for everybody with what they were read from. */
   readonly #facts = new Map<string, Row>();
   readonly #hidden = new Set<string>();
+  readonly #gone = new Map<string, Read | null>();
+  /** By each fact read, what an act on it named that is gone for everybody, and what it took to see that act. */
+  readonly #lost = new Map<string, ReadThen[]>();
   readonly #withdrawn = new Set<string>();
-  readonly #sight = new Map<string, boolean>();
+  readonly #sight = new Map<string, SourceSight>();
+  readonly #stands: Standing;
   /** The acts that name a fact read, by its id: those whose facts the call may all see, and whether there are others. */
   readonly #acts = new Map<string, Act[]>();
   readonly #actHidden = new Set<string>();
@@ -102,6 +124,7 @@ export class Figures {
     this.#state = state;
     this.#ctx = ctx;
     this.#alike = new Alike(state);
+    this.#stands = state.standing();
     this.#told = told ?? alikeTold(state, ctx, this.#alike);
     this.#judge(this.#gather(asked));
   }
@@ -110,16 +133,24 @@ export class Figures {
 
   /** Reads the facts not read yet of those named, each with its period afresh, the ones the call may not see apart. */
   #load(ids: readonly string[]): void {
-    const missing = [...new Set(ids)].filter((id) => !this.#facts.has(id) && !this.#hidden.has(id));
+    const missing = [...new Set(ids)].filter(
+      (id) => !this.#facts.has(id) && !this.#hidden.has(id) && !this.#gone.has(id),
+    );
     for (let at = 0; at < missing.length; at += IDS) {
       const listed = inList(missing.slice(at, at + IDS));
       for (const row of this.#state.rows(
         sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed}))`,
       )) {
-        const [id, sight] = [text(row.id), `${row.sight_document}|${row.sight_table}|${row.sight_binding}`];
-        const seen = this.#sight.get(sight) ?? factSeen(this.#state, this.#ctx, row);
-        this.#sight.set(sight, seen);
-        if (seen) this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
+        const [id, sight] = [text(row.id), sourceKey(row)];
+        const source = this.#sight.get(sight) ?? sourceSight(this.#state, this.#ctx, row);
+        this.#sight.set(sight, source);
+        const is = factSight(this.#state, this.#ctx, row, this.#stands, source);
+        if (is === "seen") this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
+        else if (is === "gone")
+          this.#gone.set(
+            id,
+            source.document === null ? null : { document: source.document, at: text(row.made_at) as Instant },
+          );
         else this.#hidden.add(id);
       }
       for (const row of this.#state.rows(
@@ -155,7 +186,8 @@ export class Figures {
 
   /** Reads the facts asked, and from each the acts on it, the facts that they name and the fact it adjusts, until nothing
    *  new is named; and answers the acts that the call may see, the latest first. An act that names a fact out of the
-   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. */
+   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. One that names a fact gone
+   *  with what it was read from is none for anybody, which each other fact that it named tells (`removed`). */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #gather(asked: readonly string[]): readonly Act[] {
     const read = new Set<number>();
@@ -171,7 +203,8 @@ export class Figures {
       for (const act of found) {
         read.add(act.seq);
         if (!act.facts.every((fact) => this.#facts.has(fact))) {
-          for (const fact of act.facts) this.#actHidden.add(fact);
+          if (act.facts.some((fact) => this.#hidden.has(fact))) for (const fact of act.facts) this.#actHidden.add(fact);
+          else this.#lose(act);
           continue;
         }
         acts.push(act);
@@ -188,6 +221,28 @@ export class Figures {
       next = [...named].filter((id) => !this.#gathered.has(id));
     }
     return acts.sort((a, b) => b.seq - a.seq);
+  }
+
+  /** Keeps, for each fact of an act that stays, what the act named that is gone; one withdrawn before is missed by
+   *  nobody. Whoever saw the act saw the document of every fact in it. */
+  #lose({ facts }: Act): void {
+    const gone = facts.flatMap((fact) => (this.#withdrawn.has(fact) ? [] : (this.#gone.get(fact) ?? [])));
+    const documents = new Set([
+      ...facts.flatMap((fact) => this.#gone.get(fact)?.document ?? []),
+      ...facts.flatMap((fact) => {
+        const row = this.#facts.get(fact);
+        return (row === undefined ? null : this.#sight.get(sourceKey(row))?.document) ?? [];
+      }),
+    ]);
+    const rests = gone.map(
+      ({ document, at }): ReadThen => ({
+        readIn: [document as Id<string>],
+        seenBy: [...documents].filter((one) => one !== document) as Id<string>[],
+        at,
+      }),
+    );
+    for (const fact of facts)
+      if (this.#facts.has(fact)) this.#lost.set(fact, [...(this.#lost.get(fact) ?? []), ...rests]);
   }
 
   // ---- which are one ----
@@ -380,7 +435,7 @@ export class Figures {
   }
 
   /** The states of a fact's figure, the later first and those out of order last. */
-  ordered(id: string): readonly Omit<FigureState, "figure" | "standing">[] {
+  ordered(id: string): readonly Pick<FigureState, "fact" | "place" | "laterThan">[] {
     const states = [...this.states(id)].sort();
     const later = this.#later(states);
     const under = (one: string) => later.get(one) ?? [];
@@ -412,6 +467,7 @@ export class Figures {
           fact: state.fact,
           figure: (isKept ? unprinted(figureOf(row)) : figureOf(row)) as FigureState["figure"],
           standing: standingOf(this.#state, this.#ctx, row),
+          standingRemoved: standingRemoved(this.#state, this.#ctx, row),
           place: state.place,
           laterThan: state.laterThan,
           ...(isKept ? { membersOnly: true as const } : {}),
@@ -419,6 +475,12 @@ export class Figures {
       }),
       others: [...others].filter((one) => !this.#withdrawn.has(one)).sort() as MoneyFactId[],
       said: [...acts.values()].sort((a, b) => a.seq - b.seq).map(({ seq: _seq, ...said }) => said),
+      removed: statesRemoved(
+        this.#state,
+        this.#ctx,
+        this.#row(id),
+        own.flatMap((one) => this.#lost.get(one) ?? []),
+      ),
     };
   }
 

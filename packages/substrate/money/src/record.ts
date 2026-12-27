@@ -1,15 +1,23 @@
 // The acts on facts: a member records a fact, withdraws one, attests another member's typed figure; and the machine
 // writes facts from a table a member bound, at a member's request, for the rows whose payer and payee resolve.
 import { localDay } from "@civicsmith/found-civil-time";
-import type { Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, parseActor, type Row, sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityByIdentifier } from "@civicsmith/substrate-entities";
-import type { BoundRow, MoneyFactId, MoneyGrade, RowRefusal, RowWritten, Withdrawal } from "../contract.ts";
+import type {
+  AdoptedBinding,
+  BoundRow,
+  MoneyFactId,
+  MoneyGrade,
+  RowRefusal,
+  RowWritten,
+  Withdrawal,
+} from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { documentsInUse } from "./citations.ts";
 import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
-import { factRow, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
+import { factRow, factSight, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
 import { nextPosition } from "./feed.ts";
 import {
   holdFact,
@@ -51,6 +59,7 @@ export async function recordFactRun(
   const judged = await judgeFact(state, ctx, args.value);
   if (!judged.ok) return judged;
   const matched = await matchedSides(state, ctx, judged.value);
+  if (!judged.value.isOfNow()) return recordFactRun(state, ctx, given);
   const held = inTransaction(state, ctx, (tx) =>
     holdFact(state, ctx, tx, judged.value, ctx.caller, false, null, matched),
   );
@@ -257,6 +266,49 @@ async function rowFact(
   };
 }
 
+/** Whether a fact still stands for the row it was written from: not one withdrawn, nor one gone with what the table was
+ *  read from. Where the fact's own binding isn't answered, nothing names its document, so one older than the present
+ *  file of the document that the binding asked with names is taken for gone. */
+// canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+function isLive(state: MoneyState, ctx: CallContext, { passage }: AdoptedBinding, held: Row): boolean {
+  if (withdrawnOf(state, text(held.id)) !== null) return false;
+  const stands = state.standing();
+  const sight = factSight(state, ctx, held, stands);
+  if (sight !== "unseen") return sight === "seen";
+  return passage === undefined || stands(passage.document, text(held.made_at) as Instant);
+}
+
+/** Writes a fact from one row of a table, or answers the live one held for it, or why it is refused. */
+async function writeRow(
+  state: MoneyState,
+  ctx: CallContext,
+  table: string,
+  adopted: AdoptedBinding,
+  bound: BoundRow,
+): Promise<RowWritten> {
+  const key = `${table}:${bound.row}`;
+  const liveOf = (rows: readonly Row[]) => rows.find((held) => isLive(state, ctx, adopted, held));
+  const byKey = sql`SELECT * FROM ${FACT} WHERE row_key = ${key} ORDER BY id`;
+  const live = liveOf(state.rows(byKey));
+  if (live !== undefined) return { row: bound.row, alreadyWritten: text(live.id) as MoneyFactId };
+  const read = await rowFact(state, ctx, table, adopted.binding, bound);
+  if ("refused" in read) return { row: bound.row, refused: read.refused, detail: read.detail };
+  const judged = await judgeFact(state, ctx, read.args, read.inRow);
+  if (!judged.ok) return rowRefused(bound.row, judged);
+  if (!judged.value.isOfNow()) return writeRow(state, ctx, table, adopted, bound);
+  // Both sides resolved through their identifiers before the row was read into a fact.
+  const matched = { payer: true, payee: true };
+  const held = inTransaction<RowWritten, JudgeCode>(state, ctx, (tx) => {
+    // Another call may have written the row while this one waited to resolve its sides.
+    const already = liveOf(runIn(tx, byKey));
+    if (already !== undefined) return accept({ row: bound.row, alreadyWritten: text(already.id) as MoneyFactId });
+    const made = holdFact(state, ctx, tx, judged.value, MACHINE, true, key, matched);
+    return made.ok ? accept({ row: bound.row, written: made.value }) : made;
+  });
+  return held.ok ? held.value : rowRefused(bound.row, held);
+}
+
 /** Writes a fact from each row whose payer and payee resolve, citing its row, attributed to the machine; a row whose
  *  live fact is held, under this binding or another of the same table, is listed with it, and a refused row with its
  *  code. Called at a member's request, never alone. */
@@ -302,35 +354,6 @@ export async function writeFactsFromTableRun(
     if (!used.ok) return used.code === "document_not_in_use" ? { ...used, code: used.code } : refuse("binding_refused");
   }
   const out: RowWritten[] = [];
-  for (const bound of rows) {
-    const key = `${table}:${bound.row}`;
-    const liveOf = (rows: readonly Row[]) => rows.find((held) => withdrawnOf(state, text(held.id)) === null);
-    const byKey = sql`SELECT id FROM ${FACT} WHERE row_key = ${key} ORDER BY id`;
-    const live = liveOf(state.rows(byKey));
-    if (live !== undefined) {
-      out.push({ row: bound.row, alreadyWritten: text(live.id) as MoneyFactId });
-      continue;
-    }
-    const read = await rowFact(state, ctx, table, binding, bound);
-    if ("refused" in read) {
-      out.push({ row: bound.row, refused: read.refused, detail: read.detail });
-      continue;
-    }
-    const judged = await judgeFact(state, ctx, read.args, read.inRow);
-    if (!judged.ok) {
-      out.push(rowRefused(bound.row, judged));
-      continue;
-    }
-    // Both sides resolved through their identifiers before the row was read into a fact.
-    const matched = { payer: true, payee: true };
-    const held = inTransaction<RowWritten, JudgeCode>(state, ctx, (tx) => {
-      // Another call may have written the row while this one waited to resolve its sides.
-      const already = liveOf(runIn(tx, byKey));
-      if (already !== undefined) return accept({ row: bound.row, alreadyWritten: text(already.id) as MoneyFactId });
-      const made = holdFact(state, ctx, tx, judged.value, MACHINE, true, key, matched);
-      return made.ok ? accept({ row: bound.row, written: made.value }) : made;
-    });
-    out.push(held.ok ? held.value : rowRefused(bound.row, held));
-  }
+  for (const bound of rows) out.push(await writeRow(state, ctx, table, adopted.value, bound));
   return accept(out);
 }

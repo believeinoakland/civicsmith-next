@@ -5,7 +5,17 @@ import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { type EdgeKind, heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { readBefore } from "@civicsmith/kernel-passages";
+import {
+  bundleHeld,
+  type EdgeKind,
+  heldAndVisible,
+  originalsOf,
+  type RecordHold,
+  readBundle,
+  type VersionKey,
+  wholeExpunging,
+} from "@civicsmith/kernel-record";
 import {
   type Attribution,
   type Clock,
@@ -23,7 +33,10 @@ import type { Traverse } from "@civicsmith/substrate-traverse";
 import type { ConnectionKind, HypothesisTest, KeptReader, OriginReader, TextReader, TiesStart } from "../contract.ts";
 import { PRODUCED_BY, THEME_ID } from "./declare.ts";
 import { isObject } from "./shapes.ts";
-import { THEME } from "./tables.ts";
+import { GONE, THEME } from "./tables.ts";
+
+/** Whether what was read of a document at an instant still stands. */
+export type Standing = (document: string, at: Instant) => boolean;
 
 /** Whether the call is a member acting in their own session. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
@@ -142,6 +155,48 @@ export class TiesState {
     return this.sees(ctx, document, memo);
   }
 
+  /** Tells, for one read or act, what of a document still stands: nothing from the moment the document was expunged, and
+   *  nothing read up to when its file last gave way to another; of one that was only purged, what it said stays. Every
+   *  read that shows or counts what was read of a document asks this, whether or not its rows have gone yet, for each
+   *  document once. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2fvj3r — Expunging
+  standing(): Standing {
+    const asked = new Map<string, { readonly isGone: boolean; readonly since: Instant | null }>();
+    return (document, at) => {
+      const held = asked.get(document) ?? { isGone: this.#isGone(document), since: this.#since(document) };
+      asked.set(document, held);
+      return !held.isGone && (held.since === null || !readBefore(this.record, document as Id<string>, at));
+    };
+  }
+
+  /** Whether a document went with all that it said. One held no more, of which nothing says so, was purged: the record of
+   *  a copy put back doesn't know that any was. */
+  #isGone(document: string): boolean {
+    const bundle = document as Id<string>;
+    if (bundleHeld(this.record, bundle)) return false;
+    if (wholeExpunging(this.record, bundle) !== null) return true;
+    return this.rows(sql`SELECT 1 AS marked FROM ${GONE} WHERE document = ${document}`).length > 0;
+  }
+
+  /** When the file that a document has now took the place of another, or `null` where it is its first. */
+  #since(document: string): Instant | null {
+    return originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null;
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  readAt(...documents: readonly string[]): Instant {
+    const since = documents.map((document) => this.#since(document)).flatMap((at) => (at === null ? [] : [at]));
+    return instantAt(Math.max(this.nowMs(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
+  }
+
+  /** The live version of a document, or `null` where the call may not see it. Compared, and never kept. */
+  versionOf(ctx: CallContext, document: string): VersionKey | null {
+    const read = readBundle(this.record, ctx, document as Id<string>);
+    return read.ok ? read.value.version : null;
+  }
+
   /** Whether a theme of that id is held. */
   holdsTheme(id: string): boolean {
     if (!parseId(THEME_ID, id).ok) return false;
@@ -160,6 +215,8 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 }
 
 export const text = (value: unknown): string => String(value);
+/** When a placement's target was read as it stands there: as it was placed, or proposed where nobody has placed it. */
+export const placedAt = (row: Row): Instant => text(row.placed_at ?? row.proposed_at) as Instant;
 export const textOrNull = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
 export const jsonOrNull = <T>(value: unknown): T | null =>
