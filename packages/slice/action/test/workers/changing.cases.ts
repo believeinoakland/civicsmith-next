@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import { correctOffice, recordLine, seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, value } from "@civicsmith/world";
+import { type ArgsOf, DUES, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { actionKinds, changeAction, suggestOffices } from "../../contract.ts";
 import { change, changeFor, code, declareMeeting, move, shown, started, words, world } from "./world.ts";
@@ -108,6 +110,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
+    lettersOf(w);
     // The office made from the profile's entry: a name alone may be another place's office's.
     const { created } = await w.done("ann", seedOffices, {});
     const clerk = created.find(({ rule }) => rule.entry === "counterparties/Town Clerk/City of Port Ellery")?.office;
@@ -135,15 +138,26 @@ export const Cases = casesObject({
     );
 
     const body = await entity(w, "body", "The Port Board");
-    const { line } = await w.done("ann", recordLine, {
-      ...{ kind: "custodian_of", from: clerk, to: body, role: null, capacity: null, title: null },
-      valid: { valid: { from: "2020-01-01", to: null, precision: "day", zone: "America/Halifax" } },
-      basis: { testimony: { author: "ann", statement: "Ann saw the files there." } },
-    });
+    const keeps = (from: string, basis: ArgsOf<typeof recordLine>["basis"]) =>
+      w.done("ann", recordLine, {
+        ...{ kind: "custodian_of", from, to: body, role: null, capacity: null, title: null },
+        valid: { valid: { from: "2020-01-01", to: null, precision: "day", zone: "America/Halifax" } },
+        basis,
+      });
+    const { line } = await keeps(clerk, { testimony: { author: "ann", statement: "Ann saw the files there." } });
     const offices = async (about: string) => (await w.done("ann", suggestOffices, { about })).offices;
     assert.deepEqual(await offices(body), [{ office: clerk, because: "custodian_of", line }]);
     assert.deepEqual(await offices(clerk), [{ office: clerk, because: "itself", line: null }]);
     assert.deepEqual(await offices((await bring(w, "A letter.")).document), []);
     assert.equal(await w.refused("ann", suggestOffices, { about: TIPS }), "entity_unknown");
+
+    // canon:tnxf4b — The removal of cited material is never silent
+    const letter = (await bring(w, "The harbour master keeps the board's files.", { limitedTo: [TIPS] })).document;
+    await keeps(await entity(w, "office", "Port Warden"), { passage: { document: letter, extent: paragraph(0) } });
+    assert.equal((await offices(body)).length, 2);
+    const removed = [await passageGone(w, letter)];
+    const left = [{ office: clerk, because: "custodian_of", line }];
+    assert.deepEqual(await w.done("ann", suggestOffices, { about: body }), { offices: left, removed });
+    assert.deepEqual(await w.done("cy", suggestOffices, { about: body }), { offices: left, removed: [] });
   },
 });

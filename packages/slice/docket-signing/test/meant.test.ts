@@ -47,3 +47,22 @@ test("of conflicts of two passages in the same words, a disclosure is of the one
   assert.deepEqual(read([leg(0), leg(0)], [one, two]).certain, [], "and stated twice it is never of the other");
   assert.deepEqual(read([leg(0)], [conflict(1, 8)]).may, [[]], "nor is it where the other side is in another document");
 });
+
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+test("a disclosure is of a conflict whose passage went with a letter's file, by the name that stands for it since", () => {
+  const now = { document: "DOC-1", address: "stands for address-1" } as never;
+  const side = { passage: now } as never;
+  const gone = { key: sideKey(side), in: placesOf(side, []), words: null };
+  const claimed = { claim: { question: "INQ-1", version: "first" } } as never;
+  const own = { key: sideKey(claimed), in: [], words: finding.claim };
+  const conflicts: readonly Conflict[] = [{ candidate: "it", isRead: true, ways: [{ held: own, other: gone }] }];
+  const stated = {
+    sides: [
+      { at: { to: "finding", finding: "lease" }, says: finding.claim },
+      { at: { to: "leg", finding: "lease", leg: 0 }, says: SAYS },
+    ],
+  } as unknown as Stated;
+  const names = (one: { readonly document: string }) => (one.document === "DOC-1" ? [one, now] : [one]) as never;
+  const held = sidesHeld(edition, finding as never, names);
+  assert.deepEqual(certainlyMeant([meaningOf(edition, held, stated, conflicts, names).may]), new Set(["it"]));
+});

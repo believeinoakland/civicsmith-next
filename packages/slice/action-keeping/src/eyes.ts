@@ -3,6 +3,7 @@
 import { localDay } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type DeterminationId, determinationOf } from "@civicsmith/slice-determinations";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { stepOf } from "@civicsmith/slice-steps";
@@ -140,24 +141,35 @@ export class Eyes {
 
   addressee(to: ActionParts["to"]): C.Addressee {
     if (to.is === "office") {
-      const holder = holderToday(this.state, this.ctx, to.office);
-      return { ...to, heldBy: holder === null ? null : this.#unless(this.tells(holder), holder) };
+      const { holder, removed } = holderToday(this.state, this.ctx, to.office);
+      return {
+        ...to,
+        heldBy: holder === null ? null : this.#unless(this.tells(holder), holder),
+        holderRemoved: removed.filter(({ document }) => !this.tells(document)),
+      };
     }
     return this.read(to) as C.Addressee;
   }
 }
 
-/** Who holds an office today, by the team's own day; `null` where the record names nobody, or nobody the call may see. */
+/** Who holds an office today, by the team's own day; `null` where the record names nobody, or nobody the call may see;
+ *  and what the call is told went of who held it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
-export function holderToday(state: State, ctx: CallContext, office: EntityId): EntityId | null {
+export function holderToday(
+  state: State,
+  ctx: CallContext,
+  office: EntityId,
+): { readonly holder: EntityId | null; readonly removed: readonly RemovedNote[] } {
+  const untold = { holder: null, removed: [] };
   const { view } = state.given.profiles();
   const zone = isObject(view.time_zone) ? view.time_zone.value : null;
-  if (typeof zone !== "string") return null;
+  if (typeof zone !== "string") return untold;
   const now = `${state.instant().slice(0, 19)}Z`;
   const value = localDay(now, zone);
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") return untold;
   const holds = holderOf(state.given.organisations, ctx, office, { value, precision: "day", zone });
-  return holds.ok ? holds.value.holder : null;
+  return holds.ok ? { holder: holds.value.holder, removed: holds.value.removed } : untold;
 }
 
 /** A kept shape as it is read. */

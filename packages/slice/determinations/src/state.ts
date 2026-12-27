@@ -75,6 +75,12 @@ export class State {
     const made = `${this.drawn()}${this.drawn()}`;
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
   }
+  /** What is pinned in the place of words that may go: a digest under the secret of this copy, and which secret that was,
+   *  since the pin leaves with a copy and the secret doesn't. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  pinnedUnder(...parts: readonly string[]): { readonly under: string; readonly says: string } {
+    return { under: this.sealed("under").slice(0, 16), says: this.sealed("says", ...parts) };
+  }
   /** A digest that nobody without the secret can make again, or learn anything of what is under it by trying. */
   sealed(...parts: readonly string[]): string {
     const secret = this.kept("secret");
