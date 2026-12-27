@@ -58,4 +58,4 @@ Export classes: the checks that were made, with what each pinned, when and why e
 
 ## Dependencies
 
-`slice/case-evidence` and `slice/case-checks`; `slice/case-document` (types), `case-drafts`, `inquiry` and `project-stances` (types), `public-docket` (types), `publication`, `review-copies`; `intake/file-safety` and `withholding` (types); `substrate/organisations` (the owner's word on their ties) and `analysis` (the read an item on a method note leads to); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance` (a reason that begins with a web address), `scheduler`, `store`. No third-party dependency.
+`slice/case-evidence`, `slice/case-checks` and `slice/case-check-forms`; `slice/case-document` (types), `case-drafts`, `inquiry` and `project-stances` (types), `public-docket` (types), `publication`, `review-copies`; `intake/file-safety` and `withholding` (types); `substrate/organisations` (the owner's word on their ties) and `analysis` (the read an item on a method note leads to); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance` (a reason that begins with a web address), `scheduler`, `store`. No third-party dependency.

@@ -141,6 +141,7 @@ function world(state: DurableObjectState, zone: string | null = "America/Los_Ang
     registerDimension(hold, {
       recordTypes: ["tie" as ObjectTypeName],
       relationshipKinds: [{ name: "worked_with", graded: true, hubBound: 1000 }],
+      removed: () => [],
       neighbours: ownRead,
     }),
   );

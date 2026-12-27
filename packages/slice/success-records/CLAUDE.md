@@ -51,4 +51,4 @@ What goes through states, and which one place answers each fact, stand in two ta
 
 ## Dependencies
 
-`slice/determinations`; `slice/case-checks`, `case-document`, `find`, `public-docket` (types); `slice/content`, `import`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/analysis`, `entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `passages` (a type), `provenance` (what begins with a web address), `record`, `store`. No third-party dependency.
+`slice/determinations`, `breach-effects`; `slice/case-checks`, `case-document`, `find`, `public-docket` (types); `slice/content`, `import`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/analysis`, `entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `passages` (a type), `provenance` (what begins with a web address), `record`, `store`. No third-party dependency.

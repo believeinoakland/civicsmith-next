@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
@@ -52,7 +53,7 @@ import type {
   UndeterminedReason,
 } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn } from "./held.ts";
-import { matchesRemoved } from "./matched.ts";
+import { matchesRemoved, oneEach } from "./matched.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
@@ -552,8 +553,8 @@ export function transitionsFor(
     .flatMap((row) => seen(row) ?? []);
 }
 
-/** The measured evidence registered sources answer for an occurrence, with the names of those read and those that
- *  refused. */
+/** The measured evidence registered sources answer for an occurrence, with what the call is told went of it, and the
+ *  names of those read and those that refused. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 function evidenceFor(
   state: ObligationsState,
@@ -565,10 +566,12 @@ function evidenceFor(
   due: DueDate,
 ): {
   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
+  readonly removed: readonly RemovedNote[];
   readonly read: readonly string[];
   readonly unread: readonly SourceUnread[];
 } {
   const evidence: ({ readonly source: string } & MeasuredEvidence)[] = [];
+  const removed: RemovedNote[] = [];
   const read: string[] = [];
   const unread: SourceUnread[] = [];
   for (const [name, source] of [...state.slots.evidence].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -584,9 +587,10 @@ function evidenceFor(
       continue;
     }
     read.push(name);
-    for (const one of answered.value) evidence.push({ source: name, ...one });
+    removed.push(...answered.value.removed);
+    for (const one of answered.value.evidence) evidence.push({ source: name, ...one });
   }
-  return { evidence, read, unread };
+  return { evidence, removed, read, unread };
 }
 
 /** One occurrence as of the instant, and the sources that could not be read while deriving it. */
@@ -604,7 +608,7 @@ export function deriveOccurrence(
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const { match, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
-  const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
+  const { evidence, removed, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null =
     "nothingOwed" in due ? { state: "discharged", reason: null } : null;
@@ -668,7 +672,8 @@ export function deriveOccurrence(
       key,
       trigger,
       triggerRemoved: resting?.removed ?? [],
-      matchRemoved: matchesRemoved(state, ctx, matches),
+      // Measured evidence counts only where no member's match governs.
+      matchRemoved: oneEach([...matchesRemoved(state, ctx, matches), ...(match === null ? removed : [])]),
       due: due as unknown as DueRead,
       state: state_.state,
       reason: state_.state === "undetermined" ? state_.reason : null,

@@ -115,7 +115,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   placings_in: {
     purpose:
-      "List what members placed in the stages of one entity's progression, and what they took out again, with who, when and why.",
+      "List what members placed in the stages of one entity's progression, and what they took out again, with who, when and why. `removed` names a letter from which an event placed here was removed, and the day: say so.",
     args: record("The progression and the entity.", {
       progression: text("The progression's key."),
       entity: text("The entity's id."),

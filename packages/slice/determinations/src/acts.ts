@@ -5,20 +5,13 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { flagOn, readBundle, recordReevaluation } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { consequenceDocument, determinationDocument, makeBundle, wordsGiven } from "./bundles.ts";
+import { determinationDocument, makeBundle, wordsGiven } from "./bundles.ts";
 import { EFFECTS, type EffectOf } from "./effects.ts";
 import { type ActorRefused, actorRefused, type Eyes, mayAct, type Seen } from "./eyes.ts";
 import { tell } from "./feed.ts";
-import {
-  type ConsequenceStated,
-  type DeterminationKept,
-  type DeterminationStated,
-  keepRests,
-  keepStood,
-  type Pinned,
-} from "./kept.ts";
+import { type DeterminationKept, type DeterminationStated, keepRests, keepStood, type Pinned } from "./kept.ts";
 import { runIn, type State } from "./state.ts";
-import { ACT, CONSEQUENCE, DETERMINATION, HARMED, JUDGED, NOTED } from "./tables.ts";
+import { ACT, DETERMINATION, JUDGED, NOTED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
 import { keepTexts, slotsOf, type Texts } from "./words.ts";
 
@@ -175,40 +168,4 @@ export function makeDetermination(
   }
   settle(state, tx, did, { determination, project: stated.project });
   return determination;
-}
-
-/** Records one part of a harm, new or in another's place, on a determination. */
-export function makeConsequence(
-  state: State,
-  tx: Transaction,
-  eyes: Eyes,
-  determination: C.DeterminationId,
-  stated: ConsequenceStated,
-  made: {
-    readonly texts: Texts;
-    /** What is pinned with it, by all that it names. */
-    readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
-    readonly inPlaceOf: C.ConsequenceId | null;
-  },
-): C.ConsequenceId {
-  const did = made.inPlaceOf === null ? "record_consequence" : "revise_consequence";
-  const act = keepAct(state, tx, eyes.ctx, did, eyes.project, null, made.texts);
-  const says = consequenceDocument(act, determination, stated, wordsGiven(made.texts));
-  const consequence = makeBundle(state, tx, eyes.ctx, eyes.project, says) as C.ConsequenceId;
-  runIn(tx, sql`UPDATE ${ACT} SET on_bundle = ${consequence} WHERE act = ${act}`);
-  keepTexts(tx, act, consequence, made.texts);
-  const { affected, extent, followsBy, measure, norm, period, portion } = stated;
-  const entity = affected.is === "person" ? null : affected.entity;
-  runIn(
-    tx,
-    sql`INSERT INTO ${CONSEQUENCE} (consequence, determination, norm, portion, affected, entity, measure, extent, period_from, period_to, question, answer, replaces, act) VALUES (${consequence}, ${determination}, ${norm}, ${portion}, ${affected.is}, ${entity}, ${written(measure)}, ${written(extent)}, ${period.from}, ${period.to}, ${followsBy?.question ?? null}, ${followsBy?.answer ?? null}, ${made.inPlaceOf}, ${act})`,
-  );
-  if (affected.is === "person" && affected.named !== null)
-    runIn(
-      tx,
-      sql`INSERT INTO ${HARMED} (consequence, entity, document, address) VALUES (${consequence}, ${affected.named.entity}, ${affected.named.in.document}, ${affected.named.in.address})`,
-    );
-  keepStood(tx, act, consequence, made.stood(new Set(says.names.map(([thing]) => thing))));
-  settle(state, tx, did, { determination, project: eyes.project });
-  return consequence;
 }

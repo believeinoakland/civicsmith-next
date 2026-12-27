@@ -45,7 +45,8 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
     }),
   },
   entity_by_identifier: {
-    purpose: "Find what held an official identifier, such as a parcel or vendor number, on a date.",
+    purpose:
+      "Find what held an official identifier, such as a parcel or vendor number, on a date. `removed` names a letter from which something that said who holds it was removed, and the day: say so.",
     args: record("The identifier and the date.", {
       space: text("The identifier space's name, as the jurisdiction's profile gives it."),
       value: text("The identifier as written."),

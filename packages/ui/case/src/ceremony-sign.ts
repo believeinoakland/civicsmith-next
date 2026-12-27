@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { NS_RATIFY } from "@civicsmith/found-signatures";
-import type { CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { EditionRefusal } from "@civicsmith/slice-publication";
 import {
   act,
