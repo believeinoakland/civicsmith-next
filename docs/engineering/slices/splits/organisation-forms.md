@@ -1,6 +1,6 @@
 # How `substrate/organisations` is cut again
 
-*Paper only, 27 December 2026, under ruling [528](../../../harvest/rulings/528.md). The first cut, which took out `substrate/people` and `substrate/interest-checks`, is in [`organisations.md`](organisations.md) and stands on `main`. Measured from `contract.ts` with pull request 1083 in it: 101,238 bytes, 1,238 over the limit. Both contracts below were put together by script from that text and measured; neither was compiled. No second reader has read this drawing.*
+*Built on 27 December 2026, the day it was drawn, under ruling [528](../../../harvest/rulings/528.md). The first cut, which took out `substrate/people` and `substrate/interest-checks`, is in [`organisations.md`](organisations.md) and stands on `main`. Measured from `contract.ts` with pull request 1083 in it: 101,238 bytes, 1,238 over the limit. Both contracts were put together by script from that text; as built they came to 71,599 bytes (`organisations`) and 34,396 (`organisation-forms`), and the script shows each of the 165 items in one of them, word for word. The builder read this drawing against the contract and against the cuts of `kernel/record` and `substrate/obligations`; the figures below are the drawing's.*
 
 **In short**
 - **Two packages:** `substrate/organisations` **71.5 KB** (every act and read, all its tables) and, beneath it, `substrate/organisation-forms` **34 KB** (what each act and read is asked and answers, and the codes they refuse with). Types alone go.
@@ -49,13 +49,13 @@ There are no new promises. `substrate/organisations` falls under 75,000, so one 
 
 ## The name, and the canon
 
-`substrate/organisation-forms`, by `kernel/record-forms`, `substrate/obligation-forms` and `slice/case-check-forms`. The entry, for whoever keeps the canon to word and fold, beneath `prhh8k`:
+`substrate/organisation-forms`, by `kernel/record-forms`, `substrate/obligation-forms` and `slice/case-check-forms`. The entry, folded as `7vbye9` beneath `prhh8k`, with the package at level 4 of `q74d9r` and `substrate/organisations` at 5:
 
 > **`substrate/organisation-forms`: what each act and read of organizations is asked and answers**
 > What a line says, with its kind, ends, basis and grade; how a sector and an office are told; what each act takes, what each read answers, and the codes they refuse with. It keeps no table and does nothing: whether a line is held, stands or may be seen, and which office is read in another's place, is `substrate/organisations`' alone, which stands above it and passes its items on.
 > *Why:* Together with `substrate/organisations` it passes the size that a contract is held to.
 
-To the body of `4c80v3` is added: "What each act and read is asked and answers stands beneath it in `substrate/organisation-forms`, whose items it passes on." No rule changes.
+To the body of `4c80v3` was added: "What each act and read is asked and answers stands beneath it in `substrate/organisation-forms`, whose items it passes on." No rule changes.
 
 ## Who changes, and when it may land
 
@@ -63,7 +63,7 @@ To the body of `4c80v3` is added: "What each act and read is asked and answers s
 |---|---|
 | `substrate/organisation-forms`, new | `contract.ts`, `CLAUDE.md`, `package.json`, `tsconfig.json`: no `src/`, no tests, as `kernel/record-forms` |
 | `substrate/organisations` | the contract, its `CLAUDE.md`, one dependency and one reference. No file of `src/` or `test/` |
-| `edge/words` | one dependency and one reference; in `test/read.ts` and `test/unmet-types.ts`, the entries of the types that went. No word and no key of a word |
+| `edge/words` | one dependency and one reference; in `test/read.ts` and `test/unmet-types.ts`, the entries of the types that went; `test/bound.test.ts`. No word and no key of a word |
 | `app/plane` | one line in `test/names.test.ts`, the packages that aren't started |
 
 The other 45 or so packages that name `organisations` change nothing. **One pull request, four packages, of the five that item 528 allows.**
@@ -82,7 +82,7 @@ So it may land the moment 1083 has, and best at once, since nothing may be added
 2. **`CandidateNamed` isn't exported.** It goes with `OrganisationsProposal`, which alone names it, and isn't passed on. `PassageAsked` is `substrate/money`'s: the forms import it, and `organisations` goes on passing it on.
 3. **`Staffing` names `RosterAnswer`,** which takes `RosterEntry`, `TableKey` and `RosterNotReadCode` along; `RosterAsk` and `RostersRead` stay with the slot.
 4. **Comments that tell how something behaves go down with their type,** above all `LineEnd` (who is answered a tie), `HolderAt`, `DisclosedTie`, `TieNoticed` and `RemovedForGood`. They are said once, there. Both heads say so: whoever changes the behavior changes that comment in the same pull request.
-5. **`edge/words`:** in `READ_AS`, `ValidityAsked` goes to the forms and `Binding` stays. In `unmet-types.ts`, `RegistrationRefused`, `SlotClosed`, `SourceNameTaken` and `proceedingLinks` stay; `ExpungedDespiteHold`, `LineExpunged`, `SignatoriesUnread`, `CandidateNamed` and `BoundAsked` go. Whether one line in `TOLD_AS` serves for the rest, as for `slice/case-check-forms`, or a list as for `substrate/obligation-forms`, its tests tell. Refusals still name `substrate-organisations`.
+5. **`edge/words`:** in `READ_AS`, `ValidityAsked` goes to the forms and `Binding` stays. In `unmet-types.ts`, `RegistrationRefused`, `SlotClosed`, `SourceNameTaken` and `proceedingLinks` stay; `ExpungedDespiteHold`, `LineExpunged`, `SignatoriesUnread`, `CandidateNamed` and `BoundAsked` go. One line in `TOLD_AS` serves for the rest: `test/bound.test.ts` now takes the ops and the kinds of item of the package it names, too, as those that refuse with the codes and say them. So no refusal is listed by hand, and what was read of a refusal that several packages declare goes on being asked of organisations. Refusals still name `substrate-organisations`.
 6. **The key lists** of both packages are made anew (`canon package-keys`), after the entry is folded. 25 of the 92 entries cited in the contract go down whole, among them `8b4704` (Line), `xj5pn0` (Capacity, of a post) and `xw2sj3` (Two-part grade).
 7. **The unit's page** says `substrate/organisations` * -> none: every item is as it was, 76 types moved and all but one passed on.
 8. **Read blind once,** the two contracts against today's. No behavior changes, so no test is added.

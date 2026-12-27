@@ -146,6 +146,9 @@
       "path": "packages/substrate/money-sums"
     },
     {
+      "path": "packages/substrate/organisation-forms"
+    },
+    {
       "path": "packages/substrate/organisations/test"
     },
     {
