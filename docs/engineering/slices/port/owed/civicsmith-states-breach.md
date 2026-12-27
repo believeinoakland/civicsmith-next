@@ -65,7 +65,7 @@ They choose acts and rules, bring in documents, say which passage answers a ques
 |---|---|
 | `found/rule-questions`, new; `found/jurisdictions` | The form of a list and its program, pure; the lists of a place |
 | `slice/determinations` (90,987 bytes) | **Cut first:** what a breach did, and its cures, to a new `slice/breach-effects`. Then answers replace the member's outcome; sight, pins and history stay |
-| `substrate/norm-binding` | No record of whom a rule binds reads *not known*, no longer "doesn't bind": else one side's gap contradicts the other |
+| `substrate/norm-binding` | Of policies and standards only: where nothing recorded puts one in force for the body, it reads *not known*, no longer "not binding on" it (`jkdhqp`), else one side's gap contradicts the other. Of a law it is so already (`pb1xbd`) |
 | `slice/basis`, `slice/citing`, `ui/question` | The answer on an office comes out; accusing words refused |
 | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` | The case carries list, answers and outcome; the checker works it out again |
 | `slice/case-checks` (100,107), `slice/success-records` | The first **cut first,** then states it; a cure is a later "followed" |
@@ -86,9 +86,18 @@ They choose acts and rules, bring in documents, say which passage answers a ques
 - `2rxmp5`, `16nmcn`, `c4nwjv`, `n6hchy`, `rq3rct`: Civicsmith states one of five outcomes per rule, from the list and the answers.
 - `h7kqz5`: from the team's own record. `yh2xs7`: names what is missing. `7kx8wp`: "followed", with the same care.
 - `bjt473`, `dwfzth`: hold for an AI's proposal alone.
+- `jkdhqp`: a policy or a standard with nothing recorded is *not known*; a benchmark only where the record shows that it doesn't bind, or a member declared it one. It rests in part on Bob's item [957](../../../../harvest/rulings/957.md), so it changes only with his decision on this design.
 - `fn3v54`, `e2accy`, `fgqh1e`: binding not known gives "can't be told"; worked out anew when an answer or the list changes.
 - `ghfdbc`, `3w90h4`, `xmn9ry`: the yes or no goes. `nh6ewp`, `xq8p37`: filled from the statement. `wbsmnh`, `9bf6xc`: stay.
 - `kg2pxq`, `7tkt9r`: a breach stands in Civicsmith's sentence alone. `t110k1`, with `5b700g` and the rest beneath: retired.
 - `7bv7sp`, `s0wwq3`, `v2vz12`, `pra5kr`, `kx7enk`: on Civicsmith's outcome, not a new judgment.
 - `xkhh58`, `0yvtgx`, `4vgeqc`, `dsrz04`, `qvxctx`: the words "a member's determination".
 - `3j86ah`, `e9s7mm`: cover the lists. New: the list and its check; absence as a fact; two figures; accusing words; the same act in another team's case.
+
+## 7. Questions for Bob
+
+One is open in the viewer: `qw8pq8gcd`, on `c4nwjv`, when this is built.
+
+*No question to him any more:* that only lists published by Civicsmith give an outcome (`q86ea9p5d`). The session decided it, since his words of items 990 and 991 settle it, and he may overturn it (item [994](../../../../harvest/rulings/994.md)). Who keeps the lists isn't decided.
+
+*Not put to him,* court complaints, by the session's reading, for him to overturn: a counsel packet is never fileable as it stands (`7616x2`, `73kaj7`), so what a court is told that the law was broken is written by the lawyer, outside Civicsmith. A complaint to an agency carries the facts, and Civicsmith's own statement where it has one; otherwise it asks the agency to determine it. Those two entries don't speak of a member who goes to court without a lawyer; by item 990 that text carries the same as one to an agency.
