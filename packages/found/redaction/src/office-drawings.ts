@@ -63,6 +63,18 @@ interface Use {
   readonly part: string;
 }
 
+/** A shape of an older drawing: the numbers it and those in it have, its pictures, and whether it says itself what it is
+ *  (a note's, a header's), which is no object's. */
+interface Shape {
+  readonly numbers: string[];
+  readonly pictures: Set<string>;
+  isSaid: boolean;
+}
+
+/** An object or a control, by its local name. */
+const OBJECT = /^(?:object|oleObj|oleObject|control)$/;
+const numberOf = (id: string): string | undefined => /_s(\d+)$/.exec(id)?.[1];
+
 /** What one weighs in memory, in bytes about. */
 const USE_WEIGHT = 250;
 
@@ -90,6 +102,8 @@ export class Drawings {
   /** What the drawings of a part name by the name of a style, which names the picture: none of it is a form that a
    *  program shows in the place of another, so it is held by itself. */
   private readonly byStyle = new Map<string, Use[]>();
+  /** The older drawings, in VML, that a slide or sheet has beside its own. */
+  private readonly older = new Set<string>();
   /** Whether a relationship leads to a part that the package is not found to have. */
   private isLost = false;
   /** The parts each has a relationship to, and those that have one to it. */
@@ -178,6 +192,7 @@ export class Drawings {
       await parts.read(name, (m) => {
         const isApart = apartIn(m);
         const kind = kindIn(m, isApart);
+        if (isOlder(m.elements.at(0)!)) this.older.add(name);
         this.kinds.set(name, PICTURE_OR_DRAWING.test(name) ? "lines" : kind);
         const own = ids.get(name);
         // What a part within another says may be numbered as that one numbers it.
@@ -228,49 +243,118 @@ export class Drawings {
         }
       });
     if (odf) await this.gatherStyled(markups);
-    else for (const name of markups) await this.gatherShapes(name);
+    else for (const name of this.leads.keys()) await this.gatherShapes(name);
   }
 
   // An object or a control names what an older program draws of it by a shape's number, not by a part: the shape stands
-  // in the older drawing that the slide or sheet has a relationship to. A shape of another number is a thing of its own:
-  // a note, a header's picture.
-  private async gatherShapes(older: string): Promise<void> {
-    const shapes = new Map<string, Set<string>>();
-    await this.parts.read(older, (m) => {
-      if (!isOlder(m.elements.at(0)!)) return;
-      const pictures = new Map<number, Set<string>>();
-      for (const { unit, part } of this.inPart.get(older) ?? []) if (this.isPicture(part)) add(pictures, unit, part);
-      if (!pictures.size) return;
-      const unitOf = unitsIn(m, apartIn(m), new Set());
-      m.eachAttribute((by, attribute, from, to) => {
-        if (attribute !== "id" && !/:spid$/.test(attribute)) return;
-        const id = expand(m.source.slice(from, to));
-        const number = /_s(\d+)$/.exec(id)?.[1];
-        for (const part of pictures.get(unitOf(m.elements.at(by)!)) ?? [])
-          for (const one of number === undefined ? [id] : [id, number]) {
-            this.parts.room.take(USE_WEIGHT + 2 * one.length);
-            add(shapes, one, part);
-          }
-      });
+  // in an older drawing that the slide or sheet (`source`) has a relationship to. One that isn't shown to have a shape of
+  // its own is taken to name every shape that nothing explains, so that none passes for a thing apart unshown.
+  private async gatherShapes(source: string): Promise<void> {
+    const olders = [...(this.leads.get(source) ?? [])].filter((one) => this.older.has(one));
+    if (!olders.some((one) => this.inPart.has(one))) return;
+    const shapes: Shape[] = [];
+    const byNumber = new Map<string, Shape[]>();
+    const byName = new Map<string, Shape[]>();
+    const headers = new Set<string>();
+    await this.parts.read(source, (m) => {
+      for (const older of olders) {
+        const uses = (this.ofPart.get(older) ?? []).filter((u) => u.source === source);
+        if (uses.length && uses.every((u) => m.elements.at(u.by)!.local === "legacyDrawingHF")) headers.add(older);
+      }
     });
-    if (!shapes.size) return;
-    const isOwn = (name: string): boolean => ![...(this.leads.get(name) ?? [])].some((one) => /\.vml$/i.test(one));
-    const around = new Set<string>();
-    for (const source of this.ledFrom.get(older) ?? [])
-      for (const one of [source, ...[...(this.leads.get(source) ?? [])].filter(isOwn)]) around.add(one);
-    around.delete(older);
+    for (const older of olders)
+      await this.parts.read(older, (m) => {
+        this.step(m.elements.length);
+        const unitOf = unitsIn(m, apartIn(m), new Set());
+        const own = new Map<number, Shape>();
+        const shapeOf = (unit: number): Shape => {
+          let shape = own.get(unit);
+          if (!shape) {
+            this.parts.room.take(USE_WEIGHT);
+            shape = { numbers: [], pictures: new Set(), isSaid: headers.has(older) };
+            own.set(unit, shape);
+            shapes.push(shape);
+          }
+          return shape;
+        };
+        for (const { unit, part } of this.inPart.get(older) ?? [])
+          if (this.isPicture(part)) shapeOf(unit).pictures.add(part);
+        for (const e of m.elements) {
+          const ids: string[] = [];
+          for (const { name, from, to } of e.attrs) {
+            if (name === "id" || /:spid$/.test(name)) ids.push(expand(m.source.slice(from, to)));
+            // A note says that it is one.
+            if (name === "ObjectType" && m.source.slice(from, to) === "Note" && e.parent?.index === unitOf(e))
+              shapeOf(unitOf(e)).isSaid = true;
+          }
+          const unit = ids.length ? unitOf(e) : -1;
+          if (unit < 0) continue;
+          const shape = shapeOf(unit);
+          const number = ids.map(numberOf).find((one) => one !== undefined) ?? ids[0]!;
+          this.parts.room.take(USE_WEIGHT + 2 * number.length);
+          shape.numbers.push(number);
+          addTo(byNumber, number, shape);
+          for (const id of ids) addTo(byName, id, shape);
+        }
+      });
+    // What names a shape, by its whole name in any attribute or by its number in one for that; and each object or
+    // control, one written for several programs being one.
+    const named = new Map<string, { readonly by: number; readonly shape: Shape }[]>();
+    const things = new Map<string, { name: string; at: number[]; numbers: Set<string>; isObject: boolean }>();
+    const isOwn = (name: string): boolean => ![...(this.leads.get(name) ?? [])].some((one) => this.older.has(one));
+    const around = [source, ...[...(this.leads.get(source) ?? [])].filter((one) => !this.older.has(one) && isOwn(one))];
     for (const name of around)
       await this.parts.read(name, (m) => {
-        const named: { readonly by: number; readonly part: string }[] = [];
+        this.step(m.elements.length);
+        const says = new Map<number, string>();
         m.eachAttribute((by, attribute, from, to) => {
           const id = expand(m.source.slice(from, to));
-          if (/^\d+$/.test(id) && !/^(?:.*:)?(?:spid|shapeid)$/i.test(attribute)) return;
-          for (const part of shapes.get(id) ?? []) named.push({ by, part });
+          const isNumber = /^(?:.*:)?(?:spid|shapeid)$/i.test(attribute);
+          const number = numberOf(id) ?? id;
+          if (isNumber) says.set(by, number);
+          for (const shape of (isNumber ? byNumber.get(number) : byName.get(id)) ?? []) {
+            this.parts.room.take(USE_WEIGHT);
+            if (shape.pictures.size) addTo(named, name, { by, shape });
+          }
         });
-        if (!named.length) return;
-        this.parts.room.take(USE_WEIGHT * named.length);
-        const unitOf = unitsIn(m, apartIn(m), new Set(named.map(({ by }) => by)));
-        const uses = named.map(({ by, part }) => ({ source: name, by, unit: unitOf(m.elements.at(by)!), part }));
+        const objects = m.names.some((one) => OBJECT.test(one.slice(one.indexOf(":") + 1)));
+        const all = objects ? m.elements.filter((e) => OBJECT.test(e.local)).map((e) => e.index) : [];
+        for (const by of new Set([...all, ...says.keys()])) {
+          const e = m.elements.at(by)!;
+          const isObject = OBJECT.test(e.local);
+          let either = isObject ? e.parent : null;
+          for (; either && either.local !== "AlternateContent"; either = either.parent) this.step(1);
+          const id = e.attrs.find((one) => one.name.endsWith(":id"));
+          const own = id ? `r ${expand(m.source.slice(id.from, id.to))}` : `s ${says.get(by) ?? by}`;
+          const key = either ? `${either.index} ${own} ${name}` : `at ${by} ${name}`;
+          this.parts.room.take(USE_WEIGHT + 2 * key.length);
+          const thing = things.get(key) ?? { name, at: [], numbers: new Set(), isObject };
+          things.set(key, thing);
+          thing.at.push(by);
+          if (says.has(by)) thing.numbers.add(says.get(by)!);
+        }
+      });
+    // A number shows whose a shape is where one shape has it and one object says it.
+    const saidBy = new Map<string, number>();
+    for (const { numbers, isObject } of things.values())
+      for (const one of isObject ? numbers : []) saidBy.set(one, (saidBy.get(one) ?? 0) + 1);
+    const isShown = (one: string): boolean => byNumber.get(one)?.length === 1 && (saidBy.get(one) ?? 0) <= 1;
+    const isExplained = ({ isSaid, numbers }: Shape): boolean =>
+      isSaid || (numbers.length > 0 && numbers.every((one) => isShown(one) && saidBy.has(one)));
+    const loose = shapes.filter((one) => one.pictures.size > 0 && !isExplained(one));
+    for (const { name, at, numbers } of things.values()) {
+      if (numbers.size && [...numbers].every(isShown)) continue;
+      this.step(at.length * loose.length);
+      this.parts.room.take(USE_WEIGHT * at.length * loose.length);
+      for (const by of at) for (const shape of loose) if (shape.pictures.size) addTo(named, name, { by, shape });
+    }
+    for (const [name, own] of named)
+      await this.parts.read(name, (m) => {
+        const unitOf = unitsIn(m, apartIn(m), new Set(own.map(({ by }) => by)));
+        const uses = own.flatMap(({ by, shape }) =>
+          [...shape.pictures].map((part) => ({ source: name, by, unit: unitOf(m.elements.at(by)!), part })),
+        );
+        this.parts.room.take(USE_WEIGHT * uses.length);
         for (const use of uses) addTo(this.ofPart, use.part, use);
         this.inPart.set(
           name,
@@ -578,7 +662,7 @@ export class Drawings {
       for (let e = m.elements.at(start) ?? null; e; branch = e, e = e.parent) {
         const { local } = e;
         if (branch && (local === "AlternateContent" || local === "frame")) tell(e, branch);
-        else if (/^(?:object|oleObj|oleObject|control)$/.test(local) && !passed.has(e.index)) tell(e, null);
+        else if (OBJECT.test(local) && !passed.has(e.index)) tell(e, null);
         if (passed.has(e.index)) break;
         this.parts.room.take(8);
         passed.add(e.index);

@@ -589,12 +589,19 @@ test("an object's picture in a slide's older drawing is known by its shape's num
     });
   // An object that is linked: its two pictures go, by either; the slide's other and the other shape's stay.
   const linked = file("oleObj", "#");
-  for (const one of [marked!, form!]) {
-    const now = unzip(copied(await redactFile(linked, [pictureOf(one)])).bytes);
-    const isKept = [marked!, form!, other!, shape!].map((b, i) =>
-      Buffer.from(now[`ppt/media/i${i + 1}.png`]!).equals(b),
-    );
-    assert.deepEqual(isKept, [false, false, true, true]);
+  const black = async (of: Uint8Array, one: Uint8Array): Promise<boolean[]> => {
+    const now = unzip(copied(await redactFile(of, [pictureOf(one)])).bytes);
+    return [marked!, form!, other!, shape!].map((b, i) => !Buffer.from(now[`ppt/media/i${i + 1}.png`]!).equals(b));
+  };
+  for (const one of [marked!, form!]) assert.deepEqual(await black(linked, one), [true, true, false, false]);
+  // One that isn't shown to have a shape of its own may have any that nothing explains: it says no number, or one that
+  // two shapes have.
+  for (const [part, from, to] of [
+    [slide, ' spid="_x0000_s1026"', ""],
+    ["ppt/drawings/vmlDrawing1.vml", "_s1027", "_s1026"],
+  ] as const) {
+    const unshown = changed(linked, { [part]: (s) => s.replace(from, to) });
+    assert.deepEqual(await black(unshown, marked!), [true, true, false, true]);
   }
   // A control is drawn again by the program, whichever of its pictures is marked.
   const control = file("control", "../activeX/activeX1.xml");
