@@ -90,7 +90,7 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
     if (asksConnection(need)) connecting.push(chain);
   }
   const linked = connecting.length === 0 ? null : linkedBy(state, connecting);
-  const read = await conditionRead(eyes, true);
+  const read = await conditionRead(eyes, "kept");
   const documents = isKept ? await sourcesNamed(state, project, [whole]) : [];
   const condition = conditionAct(state, project);
   const through = asksThrough(state, project);

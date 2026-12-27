@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
+import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
 import { drawCaseId } from "@civicsmith/slice-publication";
@@ -16,6 +17,7 @@ import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -113,6 +115,42 @@ export const Cases = casesObject({
         (await judged(w, prepared)).wants.map(({ want: what }) => what),
         ["conflict_acknowledged"],
       );
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document: letter } = await capture(w, "https://port.example.gov/letter", "One was of pier two.");
+      const [one, other] = [await finding(w, [document]), await finding(w, [document], {}, "It was put to a vote")];
+      const claim = (question: string) => ({ claim: { question, version: "first" } });
+      const candidate = await conflict(w, claim(one), claim(other));
+      const shownBy = [{ passage: { document: letter, place: paragraph(0) } }] as const;
+      const respects = [{ respect: "scope", accepted: null, shownBy }] as const;
+      const said = { a: "Of pier one.", b: "Of pier two." };
+      await w.done("ann", sayHowTheyDiffer, { candidate, respects, words: "One was of pier two.", said });
+      await w.pass(SECOND);
+      const draft = await drafted(w, [one], [document]);
+      assert.deepEqual(wants(await composed(w, draft)), []);
+
+      const note = await passageGone(w, letter);
+      const read = async () => {
+        const made = await composed(w, draft);
+        const [want] = made.wants;
+        if (want?.want !== "conflict_acknowledged") assert.fail("it is not wanted");
+        const left = (await judged(w, made)).notices.filter(({ notice }) => notice === "rests_on_what_is_left");
+        return { left, shown: want.shown as string };
+      };
+      const { left, shown } = await read();
+      assert.deepEqual(left, [{ notice: "rests_on_what_is_left", what: { conflictsOn: one }, removed: [note] }]);
+      const act = { project: TIPS, draft, shown, of: { conflict: candidate, finding: one } };
+      await w.done("ann", C.acknowledgeForCase, act);
+      await w.settle();
+      await w.pass(SECOND);
+      assert.deepEqual(wants(await composed(w, draft)), []);
     },
 
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published

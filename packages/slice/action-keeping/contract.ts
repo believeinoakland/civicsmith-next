@@ -73,6 +73,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -332,12 +333,20 @@ export type AsWritten<T> = T extends Written
 // ---- what an action says ----
 
 /** The same as it is read, with whoever holds the office on the day asked, `null` where the record names nobody or the
- *  call may not see it. */
+ *  call may not see it; and as `holderRemoved` what the call is told went of who held it, with a passage of a letter
+ *  removed since, and the day (`HolderAt` of `substrate/organisations`), so that whoever is named holds it by what is
+ *  left. It is empty for anybody else, and no action keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
 // canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 export type Addressee =
-  | { readonly is: "office"; readonly office: EntityId; readonly heldBy: EntityId | null }
+  | {
+      readonly is: "office";
+      readonly office: EntityId;
+      readonly heldBy: EntityId | null;
+      readonly holderRemoved: readonly RemovedNote[];
+    }
   | { readonly is: "press"; readonly role: Written; readonly outlet: EntityId; readonly name: Written | null }
   | { readonly is: "organization" | "civic_team"; readonly role: Written; readonly of: EntityId }
   | { readonly is: "audience"; readonly described: Written }

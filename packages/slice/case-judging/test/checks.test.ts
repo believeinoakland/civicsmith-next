@@ -1452,7 +1452,8 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
       ...legs(minutesLeg, onCalculation),
       calculations: [calculation({ recomputed, disclosed })],
     });
-    for (const none of [null, " "]) has("calculation_undisclosed", on(none), { finding: "lease", leg: 1 });
+    for (const none of [null, " "])
+      has("calculation_undisclosed", on(none), { finding: "lease", leg: 1, calculation: calculation().calculation });
     clean("calculation_undisclosed", on("The sheet was lost"));
   }
   clean("calculation_undisclosed", { calculations: [calculation({ recomputed: "differs" })] });
@@ -1469,7 +1470,7 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
     { bindings: [{ ...binding, agreed: false }] },
     { recompute: { at: instant(), outcome: "differs", engine } },
   ] as const) {
-    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1 });
+    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1, calculation: workbook().calculation });
     clean("calculation_undisclosed", on(over, "One cell is off"));
   }
   clean("calculation_undisclosed", on({}));

@@ -1848,6 +1848,23 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **981** [Once a passage goes from a letter the team sent, all that was read from its old file goes too, and whoever may know is told](rulings/981.md). 27 December, a session, under Bob's delegation
 - **982** [How an open vote to remove an owner is shown and counted](rulings/982.md). 27 December, a session, under Bob's delegation
 - **983** [A cell that names a value's kind says that the next is a telephone number only where that one's heading names nothing of its own](rulings/983.md). 27 December, a session, under Bob's delegation
+- **984** [In the published copy of a document that lists private persons by race or the like, what tells who they are is covered, and the race stays](rulings/984.md). 27 December, Bob
+- **985** [An administrator whose removal is voted on votes like any other, and all administrators see the same](rulings/985.md). 27 December, Bob
+- **986** [A sent letter that is itself limited, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't](rulings/986.md). 27 December, Bob
+- **987** [That a rule applied to what an office did is the member's word, asked by itself and stated in the case as the team's](rulings/987.md). 27 December, a session, under Bob's delegation
+- **988** [The digest of a removed document goes from the receipts of whatever was made from it](rulings/988.md). 27 December, a session, under Bob's delegation
+- **989** [Preparing, signing and answering for a case, on five screens](rulings/989.md). 27 December, a session, under Bob's delegation
+- **990** [A member never claims that anybody broke a rule; only Civicsmith states it](rulings/990.md). 27 December, Bob
+- **991** [Two cases on the same issue never contradict each other, so Civicsmith itself states whether a rule was followed](rulings/991.md). 27 December, Bob
+- **992** [No check is repeated without need](rulings/992.md). 27 December, Bob
+- **993** [Each thing is worked out once while Civicsmith answers a member](rulings/993.md). 27 December, a session, under Bob's delegation
+- **994** [Only a list that Civicsmith publishes, the same for everybody, gives a verdict on whether a rule was followed](rulings/994.md). 27 December, a session, under Bob's delegation
+- **995** [The evidence decides whether a rule was broken, never a member; and Civicsmith comes to state it right after filings](rulings/995.md). 27 December, Bob
+- **996** [A member's device keeps what was said with the assistant for 30 days, or until the project publishes, whichever comes first](rulings/996.md). 27 December, Bob
+- **997** [Once a register's file is expunged as a document, no fingerprint of it stays, and a case that cites its rows says so](rulings/997.md). 27 December, a session, under Bob's delegation
+- **998** [A payment, a table's edition or a duty's match that went with a letter is told where an answer rested on it](rulings/998.md). 27 December, a session, under Bob's delegation
+- **999** [What a place's records law asks of an office is told, and a watch says that other work relies on it](rulings/999.md). 27 December, a session, under Bob's delegation
+- **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

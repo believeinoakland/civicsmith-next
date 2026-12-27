@@ -2,7 +2,7 @@
 // since can be read for nobody, so a disclosure is held against all that the edition pins and all that is known of each
 // conflict; and where it may be of more than one, nothing is taken to be disclosed for it.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import type { Side, SideNamed } from "@civicsmith/slice-contradiction";
+import type { passagesNow, Side, SideNamed } from "@civicsmith/slice-contradiction";
 import type { PublishedEdition } from "@civicsmith/slice-publication";
 
 type Edition = PublishedEdition["document"]["document"];
@@ -89,8 +89,12 @@ const claimHeld = ({ project }: Edition, { inquiry, version, claim }: Chained): 
   keys: claimKeys(inquiry, version, project),
   in: [],
 });
+/** What says by which names a passage that an edition cites is known now (`passagesNow` of `slice/contradiction`). */
+export type Names = (passage: Parameters<typeof passagesNow>[1]) => ReturnType<typeof passagesNow>;
+const AS_CITED: Names = (passage) => [passage];
+
 /** What a leg names. */
-function legHeld(edition: Edition, leg: Chained["legs"][number]): readonly Held[] {
+function legHeld(edition: Edition, leg: Chained["legs"][number], named: Names): readonly Held[] {
   const { chain, materials } = edition;
   const { target } = leg;
   const unnamed = { words: null, keys: [], in: [] } as const;
@@ -109,15 +113,15 @@ function legHeld(edition: Edition, leg: Chained["legs"][number]): readonly Held[
   // Beside a sealed fingerprint the address isn't the one the record knows the passage by.
   const isNamed = materials.some((one) => one.document === document && "sealed" in one && !one.sealed);
   const passage = isNamed
-    ? { ...unnamed, words, keys: [digestOf({ passage: { document, address } })] }
+    ? { ...unnamed, words, keys: named({ document, address } as never).map((one) => digestOf({ passage: one })) }
     : { ...unnamed, words, in: [within("passage", document)] };
   return [passage, { ...unnamed, in: [within("amount", document)] }];
 }
 /** Every side a finding holds: its claim, and what each of its legs names. */
 // canon:g2hjvc — The disclosure reaches one level, and says so
-export const sidesHeld = (edition: Edition, finding: Chained): readonly Held[] => [
+export const sidesHeld = (edition: Edition, finding: Chained, named: Names = AS_CITED): readonly Held[] => [
   claimHeld(edition, finding),
-  ...finding.legs.flatMap((leg) => legHeld(edition, leg)),
+  ...finding.legs.flatMap((leg) => legHeld(edition, leg, named)),
 ];
 
 // ---- which conflicts a disclosure may be of ----
@@ -138,7 +142,7 @@ const meets = (reach: Reach, side: Known): boolean =>
 type Carried = Extract<Stated["sides"][number], { readonly says: string }>;
 /** What a side is known by where an edition cites it, or `null` where the cite doesn't tell: a finding or a leg tells it
  *  of what says the very words there, and a document of whatever is in it. */
-function citedAt(edition: Edition, { at, says }: Carried): readonly Reach[] | null {
+function citedAt(edition: Edition, { at, says }: Carried, named: Names): readonly Reach[] | null {
   if (at.to === "material") {
     const documents = edition.materials.filter((one) => one.sha256 === at.material).map((one) => one.document);
     const its = documents.flatMap((one) =>
@@ -149,7 +153,7 @@ function citedAt(edition: Edition, { at, says }: Carried): readonly Reach[] | nu
   if (at.to !== "finding" && at.to !== "leg") return null;
   const cited = edition.chain.find((one) => one.key === at.finding);
   const leg = at.to === "leg" ? cited?.legs[at.leg] : undefined;
-  const there = at.to === "leg" ? leg && legHeld(edition, leg) : cited && [claimHeld(edition, cited)];
+  const there = at.to === "leg" ? leg && legHeld(edition, leg, named) : cited && [claimHeld(edition, cited)];
   const its = (there ?? []).filter((one) => (one.words ?? says) === says);
   return its.length === 0 ? null : its;
 }
@@ -160,10 +164,11 @@ export function meaningOf(
   held: readonly Held[],
   stated: Stated,
   conflicts: readonly Conflict[],
+  named: Names = AS_CITED,
 ): { readonly may: readonly string[]; readonly whole: readonly string[] } {
   const carried = stated.sides.flatMap((side) => {
     if ("notCarried" in side) return [];
-    const cited = citedAt(edition, side);
+    const cited = citedAt(edition, side, named);
     const fits = (one: Known) =>
       (one.words ?? side.says) === side.says && (cited === null || cited.some((reach) => meets(reach, one)));
     return [{ says: side.says, fits }];

@@ -73,6 +73,10 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, [at(filing)]), "expunged");
     const left = await w.shown(filing, "dee");
     assert.deepEqual([left.states, left.removed?.ground, left.removed?.by], [null, unlawful, "ann"]);
+    // What it is of stays, by which it is stated anew, and of what was said only what is no word of anybody's.
+    const { received } = w.states("response");
+    assert.deepEqual([left.case, left.edition], [w.edition.case, w.edition.edition]);
+    assert.deepEqual(left.kept, { who: "subject", received, goes: "public", contests: true });
     assert.deepEqual(
       [left.stands, left.owed, left.bars, left.document],
       [{ is: "to_place" }, true, ["expunged"], document],

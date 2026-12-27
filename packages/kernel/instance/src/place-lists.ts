@@ -125,7 +125,7 @@ function differenceOf(fact: C.RuleDifference["fact"], own: readonly OwnDeadline[
 const NOT_THE_RULE: ReadonlySet<string> = new Set(["status", "basis", "confirm_by"]);
 
 /** A value of a profile as the rule alone, in whatever order the profile writes its fields. */
-const ruleAlone = (value: unknown): string =>
+export const ruleAlone = (value: unknown): string =>
   JSON.stringify(value, (_, part: unknown) =>
     typeof part === "object" && part !== null && !Array.isArray(part)
       ? Object.fromEntries(
@@ -136,7 +136,7 @@ const ruleAlone = (value: unknown): string =>
       : part,
   );
 
-const alike = (values: readonly string[]): boolean => new Set(values).size < 2;
+export const alike = (values: readonly string[]): boolean => new Set(values).size < 2;
 
 /** What the list would show of each place's later text. */
 const shownChanges = (own: readonly OwnDeadline[]): readonly string[] =>

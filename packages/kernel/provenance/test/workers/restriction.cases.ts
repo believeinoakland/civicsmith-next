@@ -11,6 +11,7 @@ import {
   type CorroboratingEdge,
   homesOf,
   type Observation,
+  type Receipt,
   receiptsAt,
   receiptsOf,
   recordReceipt,
@@ -259,7 +260,14 @@ export const Cases = casesObject({
           releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: inner.document, reason: "Read into the minutes." }),
         ),
       );
-      assert.deepEqual(receiptsOf(w.provenance, w.ctx.run, inner.capture), [inner], "its facts are the team's now");
+      const [open] = receiptsOf(w.provenance, w.ctx.run, inner.capture);
+      const facts = ({ hops, source, by }: Receipt) => [
+        hops.map(({ who, asserts }) => [who, asserts.locator]),
+        source,
+        by,
+      ];
+      assert.deepEqual(open && facts(open), facts(inner), "its facts are the team's now");
+      assert.deepEqual(open?.madeFrom, [{ said: "not_told" }], "and the archive's digest is the archive's still");
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
