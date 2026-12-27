@@ -164,8 +164,8 @@ const isSaid = ({ by }: TextIn): boolean => by === "document" || by === "text";
 type Format = TextHeld["reading"]["profile"]["format"]["format"];
 /** The formats of a file that can hold no other. */
 const HOLDS_NO_FILE: ReadonlySet<Format> = new Set(["jpeg", "png"]);
-/** The formats that have no parts, whose readers tell no link to a file within. */
-const WITHOUT_PARTS: ReadonlySet<Format> = new Set(["html", "text", "json", "delimited"]);
+/** The formats that have no parts, so that no link of theirs is to a file within. */
+const WITHOUT_PARTS: ReadonlySet<Format> = new Set(["html", "xml", "text", "json", "delimited"]);
 /** The active parts that are a file, or hold one, or may: a form may hold a file as text, and nobody looks for one there;
  *  and by `unread` a reader says, of whatever format, that it couldn't look everywhere. */
 const FILES_WITHIN: ReadonlySet<string> = new Set([
@@ -189,10 +189,7 @@ function holdsFiles({ given }: State, document: Id<string>, held: TextHeld): boo
   const active = besideOf(given.text, given.whole(), document, "active");
   if (!active.ok) return true;
   if ([...active.value.items].some((one) => one.of === "active" && FILES_WITHIN.has(one.kind))) return true;
-  // An office document may be written as XML, with its objects among the rest, and no reader looks for them there.
-  if (format === "xml") return true;
-  // Nor does one look in a web page: what is told counts.
-  if (!active.value.lookedFor) return !WITHOUT_PARTS.has(format);
+  if (!active.value.lookedFor) return true;
   if (WITHOUT_PARTS.has(format)) return false;
   const links = besideOf(given.text, given.whole(), document, "link");
   if (!links.ok || !links.value.lookedFor) return true;

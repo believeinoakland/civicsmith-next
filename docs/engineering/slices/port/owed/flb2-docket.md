@@ -34,7 +34,7 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 - `slice/renditions`: a word is on the bytes, so every document with the same file has it. `soldTextSaid` tells a word given on another document only to who may see that one; the judgment goes by it all the same, and says nothing of why. So a member may see a bar go, or a whole copy said to be there, with no word shown: they learn that somebody looked at the same bytes. *Tradeoff:* it goes with the document it was given on, and a file held under another id is then looked at again.
 - `slice/case-checks`: a standard that was purged since counts from its declaring on, by the feed of what was done to norms, whose `kept` is read from the norm's row, which stays: a law, a policy, a free standard or one cited without its text asks for no look.
 - `slice/case-checks`: of the links that lead nowhere only one to a file within that can't be found or read counts. A dead place in the document, or a link to another file, is no file in it. Rich media in a PDF is.
-- `slice/case-checks`: an XML file waits for a member's word, since an office document may be written as one with its objects within, and no reader tells of those. *Tradeoff:* each other XML file is looked at too.
+- `slice/case-checks`: a web page, an XML file, a text, JSON or a delimited file waits for a member's word only where its reader tells of a file in it, or says that it couldn't look everywhere. *Tradeoff:* one read before that reader looked waits too, until it is read again.
 - `slice/renditions`: who gave the word, and when, is told to every member who may see the document. The act names the digest of the file that was opened, and is refused (`file_replaced`) where the document has another by then.
 - `slice/docket`: the slot has one step and not two, since nothing has to be waited for: the files of an archive are read as it is held (`filesInArchive`), what stands behind a document and the members' words too. A first step in the call's own name would have been refused in the scheduler's, in which a signed placing goes on, and every such placing would have stopped. *Tradeoff:* the texts are read again at each judging, each part of a placing among them. Timed once, before the last mend, with a free law of 900,000 letters and a standard of 80,000 that repeats some of it: 0.7 s to judge one filing, and 3.7 s for forty of one sender after twenty that are public. So a page of eighty filings takes some 6 to 8 s, where `main` asked nothing, and a placing some 2 s, since it is judged three times or more. It grows with the length of the free norms held.
 - `slice/docket`: a statement of the subject's goes by the rule for a response, a session's reading of `86xy7f`.
@@ -44,10 +44,6 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 - `slice/docket-signing`: a receipt refused where nobody has looked keeps the code `receipt_not_fitting`, with the bar as its fact.
 - `substrate/norms`: "nearly all" of a text is nine tenths of the runs kept of it. In trials with drawn words, texts of 200 to 20,000 letters set in pages with numbers and running heads, a cover before them, kept 93 in a hundred or more; with a fifth cut away 85 at most. One with a tenth cut away may count as whole.
 - `substrate/norms`: a standard whose text lies in several documents is whole in a file only where each of them is.
-
-## Found beneath, and told
-
-- `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file within a web page, a mailbox (`.mbox`), a letter as Apple's Mail keeps it (`.emlx`), or an office document written as XML. claude/sm-b4-webin mends it. What is told counts here already, of every format; two lines of `holdsFiles`, which let a format pass or wait whose reader doesn't look, go once it is on `main`.
 
 ## Open
 
