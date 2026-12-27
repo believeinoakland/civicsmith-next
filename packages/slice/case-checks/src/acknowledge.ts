@@ -1,14 +1,15 @@
 // An owner's acknowledgment of one thing the case may carry only where one says that they know of it. The case is
 // composed as it stands, and what is given back must be how the thing stands there. If it moves before the act is
 // written, or later, the act reads as moved (`standing.ts`), so nothing need be asked again in the transaction.
+
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
+import type { Acknowledged } from "@civicsmith/slice-case-check-forms";
 import { draftHeld, draftNaming } from "@civicsmith/slice-case-drafts";
 import { type AsShown, CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { draftFor } from "@civicsmith/slice-review-copies";
-import type * as C from "../contract.ts";
 import { composedToLook, compositionOf, editionOf } from "./compose.ts";
 import { type Acknowledgeable, thingKey } from "./making.ts";
 import type { Thing } from "./standing.ts";
@@ -102,6 +103,6 @@ export async function acknowledgeRun(state: State, ctx: CallContext, args: Ackno
     runIn(tx, sql`INSERT INTO ${ACKNOWLEDGED_SALT} (project, act, salt) VALUES (${project}, ${act}, ${salt})`);
     if (reason !== null)
       runIn(tx, sql`INSERT INTO ${ACKNOWLEDGED_WORDS} (project, act, reason) VALUES (${project}, ${act}, ${reason})`);
-    return accept<C.Acknowledged>({ by: ctx.caller, at });
+    return accept<Acknowledged>({ by: ctx.caller, at });
   });
 }

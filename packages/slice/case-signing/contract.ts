@@ -150,7 +150,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { OpenRequest } from "@civicsmith/slice-action-dates";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-check-forms";
 import type {
   CaseFormatUnknown,
   CaseMalformed,

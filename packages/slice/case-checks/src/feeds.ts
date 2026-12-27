@@ -8,6 +8,7 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
+import type { MoveTold } from "@civicsmith/slice-case-check-forms";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
 import { evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
@@ -60,7 +61,10 @@ export const FEEDS = {
   },
   documents_gone: ({ given }: State, _: Id<string>, after: never) => {
     const { gone, next } = documentsGone(given.withholding, after, PAGE);
-    return { entries: gone, next };
+    // The position's type is another package's own, which this one doesn't name.
+    const entries: readonly { readonly position: Kept; readonly document: Id<"INFO"> }[] = gone;
+    const on: Kept = next;
+    return { entries, next: on };
   },
   observations: ({ given }: State, _: Id<string>, after: never) => {
     const { changes, next } = observationsChangedAfter(given.contents, after, PAGE);
@@ -94,7 +98,7 @@ export const FEEDS = {
 export type FeedName = keyof typeof FEEDS;
 /** What `MoveTold` calls each of these feeds: of two that are told by one name, both are read. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const TOLD_BY: Readonly<Record<FeedName, C.MoveTold>> = {
+export const TOLD_BY: Readonly<Record<FeedName, MoveTold>> = {
   stances: "stances",
   questions: "questions",
   conflicts: "conflicts",

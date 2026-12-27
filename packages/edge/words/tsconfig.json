@@ -205,6 +205,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-check-forms"
+    },
+    {
       "path": "../../slice/case-checks"
     },
     {

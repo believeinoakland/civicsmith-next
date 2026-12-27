@@ -1,7 +1,9 @@
 // A finding against an office, as the member who concluded it answered; and what a sentence's search would tell of a text
 // that isn't known to be free.
+
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { type OfficeFinder, registerOfficeFinder } from "@civicsmith/slice-citing";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
@@ -43,7 +45,7 @@ import {
 import { checksOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board let the pier go unseen.\n\nNobody inspected it.";
-type Notice = C.CaseNotice["notice"];
+type Notice = CaseNotice["notice"];
 
 /** Gives a project's answer on a finding anew, and answers its stance. */
 async function answered(w: World, question: string, againstOffice: object) {
