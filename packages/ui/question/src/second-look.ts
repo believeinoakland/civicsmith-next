@@ -281,7 +281,7 @@ export function secondLook(view: QuestionView, question: Question): View | null 
                       called(": "),
                       note.words === null ? said("screen.question.words-removed") : written(`“${note.words}”`),
                     ),
-                    beneath: causeShown(cause, known, id),
+                    beneath: together(causeShown(cause, known, id), wentFrom(view, id, cause.removed ?? [])),
                   }),
                 ),
               ),

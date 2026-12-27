@@ -23,7 +23,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { regrouping } from "./grouping.ts";
-import { asked, byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
+import { asked, byWhom, joined, line, sentences, space, untold, valueIn, wentFrom } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Stance, type Strength, shownOf, stanceIn } from "./seen.ts";
 import { type Leg, saidOf } from "./targets.ts";
 
@@ -322,6 +322,8 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
           phrase: againstBar(view, shown),
           weakest: held.length === 0 ? said("screen.question.no-weakest") : held.map(({ says }) => paragraph(says)),
         }),
+        // Of everything the strength was read through, beneath what is cited too; each thing cited says its own.
+        wentFrom(view, id, read.removed),
         layout("small", said("screen.question.two-grades")),
         ...held.map(({ says }) => layout("small", says)),
         ...AXES.map((axis) => unratedOn(shown, here, axis, id)),
@@ -464,6 +466,7 @@ export function whatIf(view: QuestionView, question: Question, shown: Shown): Vi
                 joined(tried.legs.map((leg) => legNamed(shown, leg, id))),
               ),
             ),
+            // What went of it is told with the strength above, which was read through all that this is.
             state(asked(readings.whatIf), (left) => strengthPlain(left, said("screen.question.would-be-left"))),
             view.address.within === null ? null : layout("small", said("screen.question.what-if-as-team")),
           ),

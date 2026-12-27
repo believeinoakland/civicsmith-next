@@ -19,7 +19,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
-import { type CeremonyView, materialNamed, noticesIn } from "./ceremony-seen.ts";
+import { type CeremonyView, checkedIn, materialNamed, noticesIn } from "./ceremony-seen.ts";
 import {
   asked,
   byAndWhen,
@@ -33,6 +33,7 @@ import {
   small,
   unreadSaid,
   way,
+  wentFrom,
 } from "./parts.ts";
 
 /** Those that would tell something of a source, which stand together; the tensions and what was left out have sections
@@ -61,6 +62,22 @@ const editionOf = (at: { readonly case: string; readonly edition: number }): Vie
     key: "screen.published.edition",
     values: { edition: at.edition },
   } as Parameters<typeof way>[1]);
+
+/** What it is that rests on what is left. */
+function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice: "rests_on_what_is_left" }>["what"]) {
+  if ("leg" in what)
+    return line(
+      findingHere(view, what.finding),
+      said({ key: "screen.published.leg-of", values: { n: what.leg + 1 } }),
+    );
+  if ("conflictsOn" in what) return findingHere(view, what.conflictsOn);
+  if ("calculation" in what) return calculationNamed(what.calculation);
+  if ("timelineOf" in what) {
+    const name = checkedIn(view)?.concerns.find(({ entity }) => entity === what.timelineOf)?.name;
+    return name === undefined ? identifier(what.timelineOf) : called(name);
+  }
+  return identifier("event" in what ? what.event : "determination" in what ? what.determination : what.carried);
+}
 
 /** What a notice says beyond its own sentence. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -177,6 +194,8 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return small(identifier(one.carried));
     case "waits_for_publication":
       return small(identifier("determination" in one.what ? one.what.determination : one.what.carried));
+    case "rests_on_what_is_left":
+      return layout("stack", small(leftOf(view, one.what)), wentFrom(view, one.removed));
     case "method_note":
     case "calculation_inputs_moved":
       return small(calculationNamed(one.calculation));

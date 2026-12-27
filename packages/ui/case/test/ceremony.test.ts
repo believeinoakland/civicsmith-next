@@ -87,6 +87,14 @@ test("what only a reader can judge names what is to be read", () => {
   assert.ok(place > 0 && keys[place - 1] === "screen.project.question-card");
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("what rests on what is left is named, with the letter it was read in", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const notices = [{ notice: "rests_on_what_is_left", what: { finding: "INQ-1", leg: 0 }, removed }];
+  const { says } = at({ check: beside(checked({ notices, over: "o", replaces: null })) });
+  assert.ok(says("screen.published.leg-of") && says("screen.subject.removed-from-letter"));
+});
+
 // canon:a1ndqv — Pre-flight
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
 test("a hunch nobody cleared is told before all else that refuses the case, and then the case can't be prepared", () => {
