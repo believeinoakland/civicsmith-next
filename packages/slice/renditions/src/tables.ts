@@ -1,5 +1,5 @@
 // The tables of renditions, in the corpus. Every row about a document names it in `document`, so that a purge of it takes
-// them all. Members' marks on photos and the secrets that seal originals are exported; what waits to be made, the record
+// them all. Members' marks on photos, their words on sold text and the secrets that seal originals are exported; what waits to be made, the record
 // of the copies, whose files never leave, and the places reached never are.
 import {
   type AppendOnlyTable,
@@ -47,6 +47,16 @@ export const MARK = table("mark", { key: ["mark"] }, (t) => [
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export const MARK_WITHDRAWN = table("mark_withdrawn", { key: ["mark"] }, (t) => [
   sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, reason TEXT NOT NULL)`,
+]);
+/** Each word a member gave of the text of standards that are sold in a document's file, or in several files together:
+ *  a row for each of them, with its digest and how many they are (`files`), so that one gone since leaves a word on
+ *  several that is of no files any more. The newest stands, on every document with the same file, and those before it
+ *  stay. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export const SOLD_TEXT_WORD = table("sold_text_word", { key: ["word", "document"] }, (t) => [
+  sql`CREATE TABLE ${t} (word TEXT NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, files INTEGER NOT NULL, says TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
 ]);
 
 const working = { mode: "mutable", exportClass: "never" } as const;
@@ -97,6 +107,7 @@ export const REACHED = table("reached", { key: ["name"], ofNone: true, ...workin
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MARK,
   MARK_WITHDRAWN,
+  SOLD_TEXT_WORD,
   COPY,
   COPY_FILE,
   ARCHIVE,

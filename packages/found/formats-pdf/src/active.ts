@@ -166,7 +166,7 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   };
   let walked = 0;
   const walk = function* (): Generator<void, void> {
-    for (const { num, old, v } of doc.objs.definitions()) {
+    for (const { num, old, v } of doc.objs.definitions("acts")) {
       if (++walked % SLICE_OBJECTS === 0) yield;
       if (old < 0) walkActive(doc, v, files, 0, emitOf(num, itemsOf(num)));
     }

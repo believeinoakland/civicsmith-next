@@ -94,6 +94,7 @@ export const ELSEWHERE = {
   members: "/app/members",
   places: "/app/places",
   registers: "/app/registers",
+  spotChecks: "/app/help/spot-checks",
   standards: "/app/standard",
 } as const;
 

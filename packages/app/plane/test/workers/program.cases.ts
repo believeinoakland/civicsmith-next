@@ -919,16 +919,26 @@ export const Cases = casesObject({
         assert.ok(policy.split("; ").includes(held), held);
       assert.doesNotMatch(policy, /unsafe|https?:|\*/u);
       // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-      const formsOf = async (more: object) => {
-        const page = await worker.fetch(new Request(`${HOME}/`), { ...installed, ...more });
-        const said = page.headers.get("content-security-policy") ?? "";
-        return said.split("; ").filter((part) => part.startsWith("form-action"));
+      const formsTo = async (keyholder: object) => {
+        const page = await worker.fetch(new Request(`${HOME}/`), { ...installed, ...keyholder } as typeof installed);
+        return page.headers
+          .get("content-security-policy")
+          ?.split("; ")
+          .find((one) => one.startsWith("form-action"));
       };
-      const keys = { KEYHOLDER_ADDRESS: "https://keys.example.org/give" };
-      assert.deepEqual(await formsOf(keys), ["form-action 'none'"]);
-      assert.deepEqual(await formsOf({ ...keys, KEYHOLDER: { fetch: async () => new Response() } }), [
-        "form-action 'self' https://keys.example.org",
-      ]);
+      const [KEYHOLDER, KEYHOLDER_ADDRESS] = [{}, "https://keys.example.org"];
+      assert.deepEqual(
+        await Promise.all(
+          [
+            { KEYHOLDER, KEYHOLDER_ADDRESS },
+            { KEYHOLDER, KEYHOLDER_ADDRESS: "https://*.example.org" },
+            { KEYHOLDER, KEYHOLDER_ADDRESS: `${KEYHOLDER_ADDRESS};sandbox` },
+            { KEYHOLDER: undefined, KEYHOLDER_ADDRESS },
+          ].map(formsTo),
+        ),
+        [`form-action 'self' ${KEYHOLDER_ADDRESS}`, ...Array(3).fill("form-action 'none'")],
+        "a page sends a form to the keyholder alone, and only where the installation names one",
+      );
       assert.deepEqual(
         ["content-type", "x-content-type-options", "x-frame-options", "referrer-policy"].map((name) =>
           headers.get(name),

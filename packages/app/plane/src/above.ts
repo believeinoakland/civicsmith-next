@@ -10,7 +10,7 @@ import { changesAfter, dependentsOf, heldAndVisible, onProject, type RecordHold 
 import { readBiasSet } from "@civicsmith/slice-bias";
 import type { FollowSubject } from "@civicsmith/slice-follow-readings";
 import { follows, policyWatches } from "@civicsmith/slice-following";
-import { IMPORT_PAGE_MAX, importedCases, importedEditions } from "@civicsmith/slice-import";
+import { editionNamed } from "@civicsmith/slice-import";
 import { INQUIRY_TYPES, type InstanceNamer } from "@civicsmith/slice-inquiry";
 import { editionsOf, type Publication, publishedEdition } from "@civicsmith/slice-publication";
 import { INQUIRY_PAGE_MAX, readQuestion, restingOn } from "@civicsmith/slice-question-reading";
@@ -107,16 +107,11 @@ function titleOfCase(publication: Publication, id: Id<"CASE">): string | null {
   return edition.value.document.document.title;
 }
 
-/** An imported edition's title. Its own id names it to no read of `slice/import`, so it is looked for by its case. */
-const titleOfImported = (ops: PackageOps, ctx: CallContext, id: string): Promise<string | null> =>
-  amongPages(
-    (after) => call(ops, ctx, importedCases, { after, limit: IMPORT_PAGE_MAX }),
-    ({ imported }) =>
-      amongPages(
-        (after) => call(ops, ctx, importedEditions, { imported, after, limit: IMPORT_PAGE_MAX }),
-        (edition) => (edition.id === id ? edition.title : null),
-      ),
-  );
+/** An imported edition's title. */
+async function titleOfImported(ops: PackageOps, ctx: CallContext, id: string): Promise<string | null> {
+  const named = await call(ops, ctx, editionNamed, { id, finding: null });
+  return named.ok ? named.value.edition.title : null;
+}
 
 /** What a follow is called, as `slice/following` calls it: the address it reads, or the body it follows. */
 function titleOfFollow(entities: Entities, ctx: CallContext, subject: FollowSubject): string | null {

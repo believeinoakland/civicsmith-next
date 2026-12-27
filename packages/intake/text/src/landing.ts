@@ -175,7 +175,7 @@ function endPiece(w: Writing, body: Body, given: C.PieceGiven): void {
     const { unread, ...lists } = structure.lists;
     stated.push(...unread.map((said): Missed => ({ of: "part", said })));
     writeBeside(w, body, lists);
-    if (structure.end !== null) say(w, body, "structureEnd", { ...structure.end, tellsHidden: true });
+    if (structure.end !== null) say(w, body, "structureEnd", { ...structure.end, tellsHidden: true, tellsFiles: true });
   }
   writeMissed(w, body, stated);
 

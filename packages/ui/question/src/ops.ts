@@ -62,7 +62,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
   Pick<typeof content, "contentOfDocument" | "newerCopiesOf" | "readContent" | "readObservation"> &
   Pick<typeof contradiction, "marksOn"> &
   Pick<typeof finding, "search"> &
-  Pick<typeof importing, "importedCases" | "importedEditions" | "importedFindings"> &
+  Pick<typeof importing, "editionNamed" | "importedCases" | "importedEditions" | "importedFindings"> &
   Pick<
     typeof inquiry,
     | "answerWait"
@@ -162,6 +162,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   holdHypothesis: opRef("hold_hypothesis"),
   hunchesToClear: opRef("hunches_to_clear"),
   hypotheses: opRef("hypotheses"),
+  editionNamed: opRef("edition_named"),
   importedCases: opRef("imported_cases"),
   importedEditions: opRef("imported_editions"),
   importedFindings: opRef("imported_findings"),

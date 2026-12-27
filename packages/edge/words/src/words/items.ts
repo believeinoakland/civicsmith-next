@@ -1015,6 +1015,13 @@ export const ITEMS = {
       from_request: "{member} asked.",
     },
   },
+  project_invited: {
+    name: "You are invited to a project",
+    says: {
+      invited: "{by} invited you to join {project}.",
+      from_invitation: "{by} invited you.",
+    },
+  },
   ballot_open: {
     name: "A vote waits for you",
     says: {
@@ -1086,6 +1093,14 @@ export const ITEMS = {
       flow: "Something may have gone from one to the other: {statement}",
       other: "It may be so: {statement}",
       worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
+    },
+  },
+  wizard_broken: {
+    name: "A wizard no longer works",
+    says: {
+      wizard_broken:
+        "“{name}” names something that Civicsmith no longer has or allows, first in step {step}. Nobody is offered it until it is mended.",
+      broken_since_unknown: "It isn't known when it stopped working.",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

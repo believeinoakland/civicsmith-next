@@ -1,0 +1,168 @@
+// Beginning, on the home: what a new member and a new team are told, and "What happened?", which leads what a member comes
+// with to the place it belongs.
+
+import {
+  door,
+  layout,
+  link,
+  list,
+  type Phrase,
+  quiet,
+  row,
+  said,
+  section,
+  strong,
+  subsection,
+  type View,
+  type ViewPart,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { starting } from "./home-projects.ts";
+import type { Happened, HomeView } from "./home-seen.ts";
+import { OPS } from "./ops.ts";
+import { AT, space } from "./parts.ts";
+
+const address = (parts: readonly string[]): string => `/${parts.join("/")}`;
+
+// ---- what happened ----
+
+type Icon = Parameters<typeof withIcon>[0];
+/** A place that what happened may lead to: where, and in a line what doing so comes to. */
+type Way = { readonly to: string; readonly icon: Icon; readonly name: Phrase; readonly says: Phrase };
+const way = (to: string, icon: Icon, name: Phrase, says: Phrase): Way => ({ to, icon, name, says });
+
+const EXISTING = way("/app/projects", "project", "screen.home.way-existing", "screen.home.way-existing-says");
+const LEAD = way("/app/leads", "testimony", "screen.home.way-lead", "screen.home.way-lead-says");
+const WATCH = way("/app/watched", "clock", "screen.home.way-watch", "screen.home.way-watch-says");
+const DOCUMENT = way("/app/add", "add", "screen.home.way-document", "screen.home.way-document-says");
+const PERSON = way("/app/people", "subject", "screen.home.way-person", "screen.home.way-person-says");
+const STEP = way("/app/find", "next", "screen.home.way-step", "screen.home.way-step-says");
+const HELD = way("/app/find", "search", "screen.home.way-find", "screen.home.way-find-says");
+const REGISTERS = way("/app/registers", "money", "screen.home.way-registers", "screen.home.way-registers-says");
+
+/** What a member may come with, and the places it may lead to beside a project of its own, the likeliest first. A step is
+ *  planned on the page of the question it serves, which Find leads to. An action is among the six that `p7434p` names, and
+ *  has no screen yet. */
+// canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
+const STARTS: readonly {
+  readonly of: Happened;
+  readonly name: Phrase;
+  readonly says: Phrase;
+  readonly ways: readonly Way[];
+}[] = [
+  {
+    of: "problem",
+    name: "screen.home.problem",
+    says: "screen.home.problem-says",
+    ways: [EXISTING, DOCUMENT, LEAD, WATCH, STEP],
+  },
+  {
+    of: "person",
+    name: "screen.home.person",
+    says: "screen.home.person-says",
+    ways: [PERSON, EXISTING, LEAD, WATCH, STEP],
+  },
+  {
+    of: "payment",
+    name: "screen.home.payment",
+    says: "screen.home.payment-says",
+    ways: [HELD, REGISTERS, DOCUMENT, EXISTING, LEAD, STEP],
+  },
+  {
+    of: "read",
+    name: "screen.home.read",
+    says: "screen.home.read-says",
+    ways: [DOCUMENT, WATCH, EXISTING, LEAD, STEP],
+  },
+  { of: "tip", name: "screen.home.tip", says: "screen.home.tip-says", ways: [LEAD, DOCUMENT, EXISTING, STEP] },
+];
+
+const wayRow = ({ to, icon, name, says }: Way): View =>
+  row({ key: `${to} ${icon}`, mark: withIcon(icon), words: strong(link(to, said(name))), beneath: said(says) });
+
+/** Where to go with what is a member's own to settle, and no work of Civicsmith's. */
+const elsewhere = (): View =>
+  link(
+    address(AT.elsewhere),
+    [strong(said("screen.home.own-situation")), quiet(said("screen.home.own-situation-says"))],
+    {
+      as: "door",
+    },
+  );
+
+/** "What happened?": the five things a member may come with, each of which opens the places it may lead to, and help for
+ *  their own situation. Nothing is begun for them. One who may neither add to the record nor start a project has the last
+ *  alone. */
+// canon:8mank3 — Your team's home
+// canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
+export function whatHappened(view: HomeView): ViewPart {
+  const { me, memory, remember } = view;
+  const mayStart = view.offers(OPS.createProject);
+  if (!mayStart && me?.capabilities.includes("contribute") !== true) return layout("doors", elsewhere());
+  const open = STARTS.find(({ of }) => of === memory.happened);
+  return section(
+    "screen.home.happened",
+    layout(
+      "welcome",
+      layout(
+        "doors",
+        ...STARTS.map(({ of, name, says }) =>
+          door({
+            name,
+            says,
+            open: of === open?.of,
+            does: () => remember({ happened: of === open?.of ? null : of }),
+          }),
+        ),
+        elsewhere(),
+      ),
+      open === undefined
+        ? null
+        : subsection(
+            open.name,
+            layout("small", said("screen.home.you-decide")),
+            layout("sheet", ...open.ways.map(wayRow)),
+          ),
+      starting(view),
+    ),
+    { means: "screen.home.happened-means" },
+  );
+}
+
+// ---- a new member, and a new team ----
+
+/** What a new member is told first. */
+export const welcome = ({ me }: HomeView): View =>
+  section({ key: "screen.home.welcome", values: { member: me?.member ?? "" } }, [
+    layout("note", said("screen.home.welcome-says")),
+    layout(
+      "links",
+      link("/app/account", withIcon("settings", said("screen.home.welcome-account"))),
+      link(address(AT.glossary), withIcon("standard", said("screen.home.welcome-glossary"))),
+    ),
+  ]);
+
+/** What the administrator of a team that holds nothing yet is told: that it is ready, and what to do first. */
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export function firstSteps({ readings: { identity, description } }: HomeView): View {
+  const team = identity.is === "read" ? identity.value.shown.team : null;
+  const isUnnamed = team !== null && typeof team === "object" && team.displayName === null;
+  const isUnsaid = description.is === "read" && description.value.description === null;
+  const step = (to: string, words: Phrase, says: Phrase): View[] => [
+    link(to, said(words), { as: "button" }),
+    space,
+    said(says),
+  ];
+  return section("screen.home.ready", [
+    layout("note", said("screen.home.ready-says")),
+    list(
+      [
+        ...(isUnnamed ? [step("/app/team", "screen.home.step-name", "screen.home.step-name-says")] : []),
+        step("/app/members", "screen.home.step-invite", "screen.home.step-invite-says"),
+        ...(isUnsaid ? [step("/app/team-identity", "screen.home.step-who", "screen.home.step-who-says")] : []),
+        said("screen.home.step-project"),
+      ],
+      { numbered: true },
+    ),
+  ]);
+}

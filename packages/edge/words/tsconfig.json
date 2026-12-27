@@ -367,6 +367,9 @@
       "path": "../../slice/web-search"
     },
     {
+      "path": "../../slice/wizard-scripts"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {

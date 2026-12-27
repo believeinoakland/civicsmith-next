@@ -5,7 +5,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { archivedAt, barsOf, type Copies, copiesFor, gradeNow } from "./bars.ts";
+import { archivedAt, barsOf, copiesFor, gradeNow, type Known, lookOf } from "./bars.ts";
 import {
   documentTold,
   filingSeen,
@@ -25,13 +25,14 @@ import { ACT } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 
-/** A filing as the call is shown it, waiting for nothing; `copies` as `copiesFor` answered it. */
+/** A filing as the call is shown it, waiting for nothing; `known` as `copiesFor` answered it. */
 // canon:cn9keg — The docket has three shelves
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
-function shown(state: State, ctx: CallContext, held: Held, copies: Copies): C.FilingShown {
+function shown(state: State, ctx: CallContext, held: Held, known: Known): C.FilingShown {
   const { filing, kind, item, found, by, at, project, seen } = held;
   const { who } = held.stated;
+  const bars = barsOf(state, ctx, held, known);
   const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
   const stands = standing(state, ctx, held);
@@ -49,7 +50,8 @@ function shown(state: State, ctx: CallContext, held: Held, copies: Copies): C.Fi
     by,
     at,
     stands,
-    bars: barsOf(state, ctx, held, copies),
+    bars,
+    ...lookOf(state, ctx, held, known, bars),
     withdrawn: withdrawal?.day ?? null,
     senderUntold: withdrawal?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),
@@ -93,7 +95,7 @@ export async function filingsRun(
   const start = placeAt(state, list, args.after, Number.MAX_SAFE_INTEGER);
   if (!start.ok) return start;
   const limit = limitOf(args.limit);
-  const { selected, copies } = await copiesFor(
+  const { selected, known } = await copiesFor(
     state,
     ctx,
     () => pageOf(state, ctx, { case: of, stands }, start.value, limit),
@@ -101,7 +103,7 @@ export async function filingsRun(
   );
   const last = selected.found.at(-1);
   return accept({
-    items: selected.found.map((held) => shown(state, ctx, held, copies)),
+    items: selected.found.map((held) => shown(state, ctx, held, known)),
     next: selected.more && last !== undefined ? positionAt(state, list, last.n) : null,
   });
 }
@@ -123,12 +125,12 @@ export async function readRun(
   ctx: CallContext,
   args: { readonly filing: string },
 ): Promise<Outcome<C.FilingShown & { readonly history: readonly C.FilingAct[] }, C.FilingUnknown, OffendingItems>> {
-  const { selected: held, copies } = await copiesFor(
+  const { selected: held, known } = await copiesFor(
     state,
     ctx,
     () => filingSeen(state, ctx, args.filing),
     (one) => (one === null ? [] : [one]),
   );
   if (held === null) return unknownFiling(args.filing);
-  return accept({ ...shown(state, ctx, held, copies), history: historyOf(state, ctx, held.filing) });
+  return accept({ ...shown(state, ctx, held, known), history: historyOf(state, ctx, held.filing) });
 }
