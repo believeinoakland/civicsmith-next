@@ -109,10 +109,11 @@ function disclosed(
   ];
 }
 
-/** For a kind that thanks, what for, the first that fits: that a determination stands by which a norm was followed and none wasn't, or
- *  a cure of a breach by a later act; a success; or only what was promised. `null` too where that turns on what is withheld
- *  from the call: a determination or a success that it may not see, or a norm whose answers it may not, since any of
- *  these may be what fits first, or what keeps an act from being thanked for. */
+/** For a kind that thanks, what for, the first that fits: that a determination stands by which a norm was followed and none
+ *  wasn't, or a cure of a breach by a later act; a cure by which the office undid the act, which is never told as a norm
+ *  followed; a success; or only what was promised. `null` too where that turns on what is withheld from the call: a
+ *  determination or a success that it may not see, or a norm whose answers it may not, since any of these may be what fits
+ *  first, or what keeps an act from being thanked for. */
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 function thanksFor(
   eyes: Eyes,
@@ -120,17 +121,18 @@ function thanksFor(
   determinations: readonly DeterminationHeld[],
 ): C.ActionHeld["thanksFor"] {
   const told = determinations.map((judged) => ({ ...judged, isTold: eyes.isToldWhole(judged) }));
+  const cures = told.flatMap(({ curedBy }) => curedBy.filter(({ stands }) => stands));
   const complies = told.some(
-    ({ norms, standing, curedBy, isTold }) =>
-      curedBy.some(({ stands }) => stands) ||
-      (isTold &&
-        standing.is === "live" &&
-        norms.some(({ reads }) => reads === "followed") &&
-        !norms.some(({ reads }) => reads === "not_followed")),
+    ({ norms, standing, isTold }) =>
+      isTold &&
+      standing.is === "live" &&
+      norms.some(({ reads }) => reads === "followed") &&
+      !norms.some(({ reads }) => reads === "not_followed"),
   );
-  if (complies) return "compliant";
+  if (complies || cures.some(({ by }) => "followed" in by)) return "compliant";
   const shown = rests.filter(({ as }) => as === "rests_on").length;
   if (shown < restedOn(eyes.held).length || told.some(({ isTold, withheld }) => !isTold || withheld)) return null;
+  if (cures.some(({ by }) => "undone" in by)) return "undone";
   return rests.some(({ on, as }) => as === "rests_on" && "success" in on) ? "success" : "promise_only";
 }
 

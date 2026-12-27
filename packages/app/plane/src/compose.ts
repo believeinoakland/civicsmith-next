@@ -212,6 +212,7 @@ import {
   nameRestorer,
   type PackageDeclaration,
   registerHoldCheck,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
@@ -603,15 +604,19 @@ import {
 } from "@civicsmith/slice-wizard-scripts";
 import {
   ANALYSIS_PACKAGE,
-  ANALYSIS_WORK_KINDS,
   analysesResting,
   registerHypothesisTest as analysisHypotheses,
   calculationsOutside,
   occurrenceEvidence,
   registerAccountTest,
-  registerSuggestionsReader,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
+import {
+  ANALYSIS_PROPOSALS_PACKAGE,
+  ANALYSIS_WORK_KINDS,
+  registerSuggestionsReader,
+  startAnalysisProposals,
+} from "@civicsmith/substrate-analysis-proposals";
 import {
   CALENDAR_PACKAGE,
   correctedDays,
@@ -1580,7 +1585,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   const analysis = kept(
     startAnalysis({
-      ...dimensional(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
+      ...holds(ANALYSIS_PACKAGE),
+      dimension: dimensionOf(ANALYSIS_PACKAGE),
+      record: recordOf(ANALYSIS_PACKAGE),
       ...common,
       datasets,
       time,
@@ -1592,6 +1599,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       captures: captureReader(safety),
       keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
+    }),
+  );
+  const analysisProposals = kept(
+    startAnalysisProposals({
+      ...holds(ANALYSIS_PROPOSALS_PACKAGE),
+      ...common,
+      record: recordOf(ANALYSIS_PROPOSALS_PACKAGE),
+      work: workOf(ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_WORK_KINDS),
+      datasets,
+      analysis,
+      captures: captureReader(safety),
     }),
   );
   const patterns = kept(
@@ -2150,6 +2168,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         shipped: profiles.shipped,
         corrected: (place, from, to) => correctedDays(calendar, place, from, to),
       },
+      writes: () => writesSoFar(bound.store),
     }),
   );
   const determining = kept(
@@ -2558,7 +2577,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     },
     ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis },
+    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis, analysisProposals },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
@@ -2731,7 +2750,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
-    () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
+    () => registerSuggestionsReader(analysisProposals, suggestionsReader(aiAccounts)),
     () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),

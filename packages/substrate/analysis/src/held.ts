@@ -5,8 +5,7 @@ import { type AnalysisState, runIn } from "./state.ts";
 import { HELD_JSON } from "./tables.ts";
 
 /** Whose part of what is held: a calculation's inputs, recipe, results, grade facts, passages not placed, and what its
- *  evaluation read; a workbook's envelope and lint, by its calculation, and each recompute of it by its number; and a
- *  proposal's content and how it was taken up. */
+ *  evaluation read; and a workbook's envelope and lint, by its calculation, and each recompute of it by its number. */
 export const heldAs = {
   inputs: (calculation: string) => `${calculation} inputs`,
   recipe: (calculation: string) => `${calculation} recipe`,
@@ -17,8 +16,6 @@ export const heldAs = {
   envelope: (calculation: string) => `${calculation} envelope`,
   lint: (calculation: string) => `${calculation} lint`,
   recompute: (calculation: string, seq: number) => `${calculation} recompute ${seq}`,
-  proposal: (proposal: string) => `${proposal} proposal`,
-  uptake: (proposal: string) => `${proposal} uptake`,
 } as const;
 
 /** The most characters one run holds, well under the store's bound whatever they are. */
