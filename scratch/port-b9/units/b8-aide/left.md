@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9)
+**History.** This branch goes on as claude/sm-b9-aide: its notes are ../b9-aide. Still in use here: plan-parts.md (for slice/plan-replies' lander), notices/ and pr.md (for the pull request).
+
+---
 # After J2 (claude/sm-b8-aide, pushed; J3 is pull request 1096). For J4: read by another, and landed
 J2 is done. The three things of Port B #9 are done too: the import was mended before; a quote names only served uses; `moveAt` to another account of who pays already (`vm0wjs`).
 

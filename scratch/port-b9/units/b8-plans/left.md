@@ -1,3 +1,13 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9): this governs over what stands below
+**Paused; job B is not begun.** claude/sm-b8-plans at 986167730 (main 4f28fe84f is in it), pushed, no pull request.
+- "First: merge claude/sm-b8-packets again" is **done**: that branch is on main (1081) and in this one.
+- **Take main in first.** Conflicts today, three: packages/app/plane/CLAUDE.md, and packages/substrate/obligations src/rests.ts and src/transitions.ts, where 1089 met this branch's `changeLimits` and `changeSeen`. In `limitsOf` (src/rests.ts) what `Rests.force` names (`by` and `events`) is to be counted too, or `changeLimits` may let in somebody who may not see the change; of a change with `Rests.force.to` it says that `seers` takes seeing all of those, and `others` not seeing them all; and `changeOf` goes through `transitionSight` (../b8-force/pr.md, the point on slice/plans).
+- By 1089 `occurrencesFor` answers no occurrence for a day on which the source is known not to have been in force, and `transitionsFor` may end in `discharged` for one taken back: a phase that waits on such a one waits on nothing.
+- **contract.B.diff, contract.diff and edit.py are on no branch** (the saving leaves out such files). Job B's text is written anew from the table below and paper.md, which say each change by item.
+- Read: the code before job A by two blind readers (check-H1, check-H2, mended). **Job A is read by nobody but its writer:** a blind reading of A and B together, in two halves, comes after B.
+- Notices come since: **n35xa0x9b** (flaw: the reasons of `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside` take no draft's mark: do as claude/sm-b9-marks does, `null` by the type), with job B; nz9hb0f69 (`e49y3a`, no overrides): met by job A (F7), closed as this lands.
+
+---
 # slice/plans: what is left (27 December 2026, after job A). Read this, then paper.md; old/left.md is history
 **Branch** claude/sm-b8-plans, pushed, no pull request; main 10dfaf009 is in it. Job A is done (account.md). `pnpm check packages/slice/plans` passed on 4b7724ce6. Not run: tests of app/plane, edge/words, ui/find, substrate/obligations (unchanged by A; app/plane type-checks).
 **First:** merge claude/sm-b8-packets again. On this branch the tests of slice/counsel-packets don't type-check since main's filings ask for `effects` (test/workers/family.ts:182); that is mended on claude/sm-b8-packets (d70cbdb19), not here.

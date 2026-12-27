@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9)
+**Not begun.** The package is on main (1097). What is left is the tool below, in app/plane alone, on a new branch from main once the assistant (claude/sm-b9-aide) is there. Give it `parts` and `ofProject` as every tool has them there, and `quotes: ["words"]`, since `words` are the source's own, as written.
+
+---
 # Left of J5: the tool `proposeToAnalysis` and its three kinds of work
 
 The cut and both flaws are done (claude/sm-b8-analysis). What the assistant's branch needs to offer the tool, in `app/plane` alone:

@@ -1,3 +1,12 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9): this governs; all below is history
+slice/counsel-packets is **on main** (1081), its branch with it. Left are two units, **not begun**, each on a new branch from main:
+- **Unit B, nzeddt6dh** (n-b.md, some 20 lines), once 3b-3 (pull request 1104) and 8a are on main; before slice/plans if it can be.
+- **Unit C, n78cx7s93** (n-c.md, some 100 lines), once 9b (slice/filings, with the two functions asked of it) is on main.
+- `ui/action`, when it comes to main, passes on a theory's `proposal` and takes `removed` and `words_accuse`.
+- The tests' world stores each call's writes before the next (`apart`): keep it.
+claude/sm-b9-marks changes `PacketAsked.reason` of this package (nh214thsc): it lands first.
+
+---
 # NOW (27 Dec 2026, second reader for Port #25): read this first; what stands below is older, and wrong where it differs
 **Branch** claude/six-counsel-packets at 83fbcb79e, pushed, no pull request.
 **Read now by another:** cfb955c61, 6c35b17bf, and every resolution of d505cfb51 and 3e5f05f99 (none lost anything). Two faults, mended in 83fbcb79e: two events of one day had the same digest, so an expunged day could be told by the other's in a copy read without the secret (each digest is now of what names the thing and of the part too); and the secret was exempt from purge, so it outlived what it was for (a purge of the whole store clears it, one packet's doesn't).

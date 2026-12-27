@@ -1,3 +1,8 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9): this governs; all below is history
+**Paused.** claude/sm-b8-assistant at 7feb300b0 (join.md): the first assistant with its tools for plans, over slice/plan-replies. **The assistant that lands is claude/sm-b9-aide, without them.** This branch is never landed: it is kept as the place from which whoever lands slice/plan-replies takes the plan parts, by the list ../b8-aide/plan-parts.md (`git show 7feb300b0:<file>`), into claude/sm-b8-replies once the assistant is on main. The tool then needs `parts` and `ofProject` as every tool of sm-b9-aide has them. claude/six-assistant is older still.
+**Job J6** (paper.md, section 8), in app/plane alone, not begun: `readNormAnswers` and `askForMissing` among the assistant's tools, and what 3b-3 changed in a comparison. It waits for the assistant and 3b-3 (pull request 1104) on main. No real AI call, in no test.
+
+---
 # NOW (27 Dec 2026, 03:50 UTC, for Port #25): read this first; what stands below is older
 **Branch** claude/six-assistant at 0bf4cf1e7, pushed, no pull request. It holds claude/six-plan-replies 8e462ccce (so plans, counsel-packets, filings, 935 as of 40016e4f8) and origin/main at c894f4be1 (991).
 **Passed on it:** type-check; `pnpm check` of slice/assistant, slice/ai-use, app/plane, edge/words (191 tasks, `.turbo/check-1798342972063.log`) and slice/restore; e2e/journeys' type-check; Biome; package-keys.

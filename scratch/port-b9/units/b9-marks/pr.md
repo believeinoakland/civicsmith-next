@@ -1,4 +1,4 @@
-In five more packages, a member's reason for an act takes no mark of a machine's draft any more: `slice/aspirations` (`nbybnb9w6`), `slice/understanding` (`nb87acfzv`), `slice/litigation-holds` (`np3apf9n9`), `slice/filing-templates` (`nr4ttbx68`) and `slice/counsel-packets` (`nh214thsc`). It stands on #1103, which did the same for `slice/bias`, and merges after it.
+In five more packages, a member's reason for an act takes no mark of a machine's draft any more: `slice/aspirations` (`nbybnb9w6`), `slice/understanding` (`nb87acfzv`), `slice/litigation-holds` (`np3apf9n9`), `slice/filing-templates` (`nr4ttbx68`) and `slice/counsel-packets` (`nh214thsc`). It stands on #1103, which did the same for `slice/bias` and is on `main`.
 
 The flaw was real in all five: each contract took such a reason as a `Wording`, and the code kept whatever mark came with it, against `4kb8pd` and `dfk3b4`.
 
@@ -25,7 +25,7 @@ A reason's mark is now `null` by its type, and any other is refused as `argument
 
 ## Checked
 
-`pnpm check` passed on the five packages. In a first run of all five at once, three failed: storage timeouts while the machine was short of memory, and a wrong id in one new test, since mended; those three were then run one at a time. The three screens' packages, `slice/filings` and `slice/action-dates` were type-checked. One test is new in each package. `canon merged --dry-run` would raise no notice for this change; the one it names, to `app/plane`, is #1103's.
+`pnpm check` passed on the five packages. In a first run of all five at once, three failed: storage timeouts while the machine was short of memory, and a wrong id in one new test, since mended; those three were then run one at a time. The three screens' packages, `slice/filings` and `slice/action-dates` were type-checked. One test is new in each package. `canon merged --dry-run` would raise no contract notice. `main` was merged in after those runs; `pnpm check packages/edge/words` passed after it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

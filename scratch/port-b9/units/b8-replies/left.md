@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9)
+**Paused; C2 is not begun.** claude/sm-b8-replies at 347977f77, which holds claude/sm-b8-plans at 986167730 (main 4f28fe84f). It conflicts with main as slice/plans does, and in nothing else: main comes in by that branch. Read: the code before C1 by one blind reader (check, mended); C1, a small thing, by nobody but its writer. New since: n1241vmgm (`e49y3a`, no overrides): neither contract.ts nor CLAUDE.md on this branch speaks of overrides, so it is met and closed as this lands.
+
+---
 # slice/plan-replies: what is left (27 December 2026, after C1). Read this, then paper.md; old/left.md is history
 **Branch** claude/sm-b8-replies, pushed, no pull request. C1 is done (account.md). `pnpm check packages/slice/plan-replies` passed on it; after that only slice/plans' tests came in by a merge. app/plane and slice/restore type-check; their tests weren't run.
 **C2, after job B of slice/plans:** merge claude/sm-b8-plans; the tests' world over `judged` of tools/world-determinations wherever `oneOfEach` (tools/world-actions/cases) still gives an outcome by hand; no code. If B's `startOption` takes `states`, `actionOn` in test/workers/plan-replies.cases.ts gives `states: []`. Type-check app/plane and slice/restore; `pnpm check packages/slice/plan-replies`.

@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 14:55 UTC, Port B #9)
+**Paused:** claude/sm-b9-like at f632a8ccf, contracts and pages alone, no pull request, folded (items 1057, 1058). No code before the main chain's packages are in (item 954). Main 3f155b066 is in it, and today's main merges without a conflict.
+
+---
 # claude/sm-b9-like: like cases and held-to, in line with 1089
 
 Branch: claude/sm-b8-like with origin/main (3f155b066) merged in; the one conflict was pnpm-lock.yaml (main's, then `pnpm install --lockfile-only`). Contracts on paper and pages only. No pull request.
