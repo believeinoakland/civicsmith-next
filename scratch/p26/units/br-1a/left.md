@@ -63,3 +63,8 @@ For 3b and br-4a:
 - br-3b, br-4a: `listed[].reaches` now bounds a `yearly` calendar that gives no day of its own, so fill it with the copy's day at the latest. A clerk's letter that says "on 3 March 2026 the council took no vote" is `other_day`: ask for "by 3 March 2026", or no day.
 - Read by nobody but its writer: de862084d.
 - Also read by nobody but its writer: a8c51cbc7 (a count that denies the words reads `says_both`).
+
+## What can't be read is never told as what isn't there (no name or type changed)
+- `standsIn` gives more: every sentence that may answer, read or not, for a vote by its counts too (`Laid.elsewhere` is then filled for it as for the rest; it was empty).
+- `daysIn` gives `day: null` for "2 March" and "March 2026" too. br-3b, br-4a: a calendar in which it gives a `null` is laid with `through: "part"`; one with no day at all tells nothing (`record_incomplete`).
+- Read by nobody but its writer: ba88262c5.
