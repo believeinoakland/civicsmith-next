@@ -539,8 +539,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 // ---- two projects' conclusions ----
 
-export const LAWFUL = "The lease was lawful.";
-export const NOT_LAWFUL = "The lease was unlawful.";
+export const LAWFUL = "The lease was put to a vote.";
+export const NOT_LAWFUL = "The lease was signed with no vote.";
 /** Two projects that conclude otherwise on one question, and a member who sees both saying that they conflict. */
 export async function concluded(w: World) {
   const question = await w.open("Was the lease lawful?");
