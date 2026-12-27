@@ -181,7 +181,7 @@ function everyText(view: ProjectView): View {
   );
 }
 
-/** The reasons given with the votes on an owner that still wait, which nobody is shown and an owner can remove. */
+/** The reasons given with the votes on an owner that still wait, which an owner can remove. */
 const openVotes = (view: ProjectView): View => {
   const { given: all } = view.readings.who.is === "read" ? view.readings.who.value : { given: [] };
   const project = projectOf(view.address);

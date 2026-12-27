@@ -247,7 +247,7 @@ export const ACTS = {
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
-    "They stop being an owner once more than half of all owners have voted for it.",
+    "They stop being an owner once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the first reason given.",
   ],
   withdraw_confirmation: ["Take back my confirmation", "It stays readable that you confirmed it and took it back."],
   withdraw_invitation: ["Withdraw this invitation", "Its link no longer works."],

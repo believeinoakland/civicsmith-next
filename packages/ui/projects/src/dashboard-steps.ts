@@ -27,7 +27,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { type DashboardView, isUnread, legsOn, valueOf } from "./dashboard-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, courtBefore, courtBeforeAny, documentAmong, joined, line, placeOf, space, turning } from "./parts.ts";
+import {
+  asked,
+  courtBefore,
+  courtBeforeAny,
+  documentAmong,
+  joined,
+  line,
+  placeOf,
+  reasonGiven,
+  space,
+  turning,
+} from "./parts.ts";
 import { from, openIt, projectOf } from "./project-seen.ts";
 import { takingUp } from "./taking-up.ts";
 
@@ -289,13 +300,16 @@ const MOVE = {
 function wordsOf(item: Item): View {
   const words = itemKindWords({ name: item.kind, says: [] });
   const says = words?.says(item.summary.code) ?? null;
-  const { deadline, subject } = item;
+  const { deadline, subject, summary } = item;
+  const { reason } = summary.values;
   return together(
     itemClass(item.class),
     space,
     says === null
       ? said(words?.name ?? "screen.project-dashboard.something")
       : said({ key: says, values: item.summary.values }),
+    // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+    summary.code === "owner_removal" && (reason === null || typeof reason === "string") ? reasonGiven(reason) : null,
     layout(
       "small",
       line(

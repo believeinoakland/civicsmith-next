@@ -170,8 +170,22 @@ test("a change of owners that waits says who acted and who is awaited, and is of
   assert.ok(mine.acts.includes("agree_owner"));
   assert.ok(!seen([MEMBER.member], ["dev"]).acts.includes("agree_owner"));
   assert.ok(seen(["dev", MEMBER.member], [MEMBER.member]).says("screen.project.owner-again"));
-  // One of two owners votes on their own removal too.
-  assert.ok(seen(["dev"], [MEMBER.member], true).acts.includes("vote_owner_removal"));
+  // Of an addition it isn't said that reasons were given.
+  assert.ok(!mine.says("screen.project.owner-why"));
+});
+
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+test("an owner whose removal is voted on votes too, and sees the reason given, or that it was removed for good", () => {
+  const seen = (reason: string | null) => {
+    const tally = { acted: ["dev"], awaited: [MEMBER.member, "kai"], needed: 2, eligible: 3 };
+    const ownership = { by: "dev", at: AT, reason, tally };
+    const mine = { member: MEMBER.member, owner: true, joined: true, leaving: null, ownership };
+    return shown({ who: beside([mine]) }, { position: "owner" });
+  };
+  const held = seen("Absent since May.");
+  assert.ok(held.acts.includes("vote_owner_removal") && held.says("screen.project.owner-why"));
+  assert.ok(!held.says("screen.shell.expunged") && seen(null).says("screen.shell.expunged"));
 });
 
 // canon:zvhwga — No interface overstates what membership or hiding protects
