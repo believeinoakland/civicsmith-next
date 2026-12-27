@@ -118,6 +118,26 @@ test("an axis that can't be told is undetermined, with why", () => {
   assert.ok(says("mark.gap.undetermined.name") && says(codeWord("basis", "unread")));
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+test("a thing cited of which its grade can't be told is undetermined, and never unrated", () => {
+  const untold = axis("undetermined", null, null, [{ ...counted("1", ""), state: "undetermined", why: "unread" }]);
+  const { says } = drawn({ readings: read({}, undefined, worth({}, { capture: untold, connection: untold })) });
+  assert.ok(says("mark.gap.undetermined.name") && !says("mark.gap.unrated.name"));
+});
+
+// canon:4kcqa8 — A mark's explanation opens beside it on hover, focus or tap, never over what it explains
+test("where a project reads another grade than the team, what sets the team's is never given for its own", () => {
+  const own = stance();
+  const letter = (at: string) => ({ state: "graded", letter: at, sourceWithheld: false });
+  const strength = { ...own.reading.strength, capture: letter("A"), connection: letter("C") };
+  const { says, keys } = ofProject({ ...own, reading: { ...own.reading, strength } });
+  assert.ok(says("screen.question.project-grade-untold") && !says("screen.question.sets-capture"));
+  assert.ok(says("screen.question.sets-connection"));
+  assert.ok(keys.lastIndexOf("screen.question.held-capture") > keys.indexOf("screen.question.project-reads-otherwise"));
+  assert.ok(!ofProject(own).says("screen.question.project-reads-otherwise"));
+});
+
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 test("a reason that is enough beside another doesn't take the answer with it, and a shared origin is said", () => {
   const ground = (label: string) => ({ label, assertedBy: "dev", at: AT, statement: null, drafted: null });
@@ -261,6 +281,7 @@ test("who reopened or divided a question is told, with why", () => {
           version: null,
           words: null,
           document: null,
+          ground: null,
         },
       ],
       next: null,

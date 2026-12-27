@@ -96,6 +96,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "judgeOutcome"
     | "openStepProposals"
     | "planStep"
+    | "readStep"
     | "referStep"
     | "setStepAside"
     | "startStep"
@@ -195,6 +196,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readQuestion: opRef("read_question"),
   readStance: opRef("read_project_stance"),
   readText: opRef("read_text"),
+  readStep: opRef("read_step"),
   readTheme: opRef("read_theme"),
   readVersion: opRef("read_version"),
   recordReevaluation: opRef("record_reevaluation"),

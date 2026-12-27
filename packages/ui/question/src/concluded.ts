@@ -16,6 +16,7 @@ import {
   section,
   strong,
   together,
+  undetermined,
   type View,
   withIcon,
   written,
@@ -26,18 +27,23 @@ import { officeKept } from "./office.ts";
 import { OPS } from "./ops.ts";
 import { byWhom, line, space, valueIn } from "./parts.ts";
 import {
+  claimsWith,
+  conclusionSides,
   headKnown,
   knownOfVersion,
   type Naming,
   officeKeptIn,
   type Question,
   type QuestionView,
+  readOf,
   type Stance,
+  shownOf,
+  sidesOfConclusion,
   stanceIn,
-  stoodOn,
 } from "./seen.ts";
-import { legNamed } from "./strength.ts";
+import { effectShown, legNamed } from "./strength.ts";
 import { labelsAsk, toldOf } from "./targets.ts";
+import { marksBeside, tensionsOn } from "./tension.ts";
 
 type Own = NonNullable<Question["conclusion"]>;
 type Projects = NonNullable<Stance["stance"]["conclusion"]>;
@@ -74,11 +80,13 @@ function ofOffice(view: QuestionView, question: Naming<Question>, conclusion: Ow
   const version =
     each === null
       ? valueIn(valueIn(readings.ownConclusion)?.each[0])
-      : (valueIn(stoodOn(each[0], "version"))?.version ?? null);
+      : ([...readOf(each, "version"), ...readOf(each, "before")].find(
+          (one) => one.version.given.name === conclusion.version,
+        )?.version ?? null);
   const labels =
     each === null
       ? toldOf(headKnown(view, question), labelsAsk(officeKeptIn(kept)).key, "labels")?.labels
-      : valueIn(stoodOn(each[4], "office"))?.labels;
+      : readOf(each, "office")[0]?.labels;
   const id = question.given.question;
   const cited =
     version === null ? null : { basis: version.given.basis, known: knownOfVersion(version, id, memory.every, project) };
@@ -96,9 +104,24 @@ const takingBack = (view: QuestionView, project: string, question: string, was: 
     ...told(view, OPS.withdrawConclusion),
   });
 
+/** What a project said beside its conclusion, which is no evidence. */
+const commentShown = (comment: Projects["comment"]): View | null =>
+  comment === null
+    ? null
+    : layout(
+        "small",
+        together(
+          said("screen.question.comment"),
+          space,
+          comment.words === null ? said(codeWord("project-stances", comment.gone)) : written(`“${comment.words}”`),
+        ),
+        space,
+        quiet(said("screen.question.comment-no-evidence")),
+      );
+
 type Entry = Stance["record"]["items"][number];
 /** What an entry says beyond what was done: the member's words, or that they are gone. */
-function entrySays(entry: Entry): View | null {
+function entrySays(view: QuestionView, question: Naming<Question>, entry: Entry): View | null {
   const words = (one: { readonly words: string | null; readonly gone: string | null }): View =>
     one.words === null ? said(codeWord("project-stances", one.gone as "expunged")) : written(`“${one.words}”`);
   switch (entry.did) {
@@ -107,7 +130,13 @@ function entrySays(entry: Entry): View | null {
         "stack",
         layout("small", entry.claim === null ? said("screen.question.claim-removed") : written(`“${entry.claim}”`)),
         layout("small", overturns(entry.falsifier, entry.falsifierDrafted)),
+        ofOffice(view, question, entry),
+        commentShown(entry.comment),
       );
+    case "applied":
+      return entry.effect === null
+        ? layout("small", said("screen.question.statement-off"))
+        : layout("small", effectShown(entry.effect));
     case "looked_again":
       return layout("small", words(entry.note));
     case "withdrawn":
@@ -132,10 +161,10 @@ const entryDid = (entry: Entry): View =>
       )
     : said(codeWord("project-stances.stance-entry.did", entry.did));
 
-/** All that the project decided on the question, the newest first: each conclusion with its claim and what would overturn
- *  it, and what was taken back. */
+/** All that the project decided on the question, the newest first: each conclusion with its claim, what would overturn it,
+ *  what was answered of an office and what was said beside it; and what was taken back. */
 // canon:vcecev — Question
-export function decidedBefore(view: QuestionView): View | null {
+export function decidedBefore(view: QuestionView, question: Naming<Question>): View | null {
   const stance = stanceIn(view);
   if (stance === null || stance.record.items.length === 0) return null;
   const { items, next, withheld } = stance.record;
@@ -155,14 +184,48 @@ export function decidedBefore(view: QuestionView): View | null {
                 ? together(said("screen.question.reading"), space, called(entry.version))
                 : null,
             ),
-            says: entrySays(entry),
+            says: entrySays(view, question, entry),
           }),
         ),
       ),
-      next === null ? null : layout("small", said("screen.question.project-history-more")),
+      next === null ? null : layout("small", said("screen.question.more-than-shown")),
       withheld ? layout("small", said("screen.question.project-history-withheld")) : null,
     ),
   );
+}
+
+/** What a conclusion was drawn under and what became of its words: the statements of bias applied to it, whether its
+ *  reading still says it, and what conflicts with it. */
+// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+// canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+function marksOfOwn(view: QuestionView, naming: Naming<Question>, own: Own): readonly (View | null)[] {
+  const { given } = naming;
+  const shown = {
+    known: headKnown(view, naming),
+    claims: claimsWith(given, null),
+  };
+  return [
+    tensionsOn(
+      shown,
+      shownOf(given.basis.legs, view.memory.every),
+      { claim: { question: given.question, version: own.version } },
+      "own-conclusion",
+    ),
+    own.adopted === null ? layout("small", undetermined(said("screen.question.claim-untold"))) : null,
+    ...own.applied.map(({ effect, by, at }) =>
+      layout(
+        "small",
+        line(together(said("screen.question.on-the-claim"), called(": "), effectShown(effect)), byWhom(by, at)),
+      ),
+    ),
+  ];
+}
+/** What conflicts with the project's conclusion, or with the claim that it took over. */
+function marksOfProject(view: QuestionView, question: string, project: string, version: string): View | null {
+  const marks = valueIn(view.readings.conclusionMarks);
+  if (marks === null) return null;
+  const asked = conclusionSides(question, marks.given);
+  return marksBeside(asked, marks.each[0], sidesOfConclusion(question, project, version), "conclusion");
 }
 
 /** A conclusion that stands, `null` where there is none. */
@@ -176,7 +239,6 @@ export function concluded(view: QuestionView, naming: Naming<Question>): View | 
   const conclusion = own ?? theirs;
   if (conclusion === null) return null;
   const drafted = own?.drafted ?? theirs?.falsifierDrafted ?? null;
-  const comment = theirs?.comment ?? null;
   return section(
     "screen.question.concluded",
     layout(
@@ -196,22 +258,11 @@ export function concluded(view: QuestionView, naming: Naming<Question>): View | 
         ),
         says: layout(
           "stack",
+          ...(own === null ? [] : marksOfOwn(view, naming, own)),
+          project === null ? null : marksOfProject(view, question.question, project, conclusion.version),
           layout("small", overturns(conclusion.falsifier, drafted)),
           ofOffice(view, naming, conclusion),
-          comment === null
-            ? null
-            : layout(
-                "small",
-                together(
-                  said("screen.question.comment"),
-                  space,
-                  comment.words === null
-                    ? said(codeWord("project-stances", comment.gone))
-                    : written(`“${comment.words}”`),
-                ),
-                space,
-                quiet(said("screen.question.comment-no-evidence")),
-              ),
+          commentShown(theirs?.comment ?? null),
           ...(own?.conditions ?? []).flatMap(({ conditions }) =>
             conditions.map(({ what, since }) =>
               changed(codeWord("question-reading", what), since === null ? null : moment(since)),

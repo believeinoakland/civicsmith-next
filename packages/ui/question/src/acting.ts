@@ -7,14 +7,15 @@ import {
   type Given,
   layout,
   type OpRef,
+  type Reading,
   type RefusalCame,
   type SendStep,
   said,
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { valueIn } from "./parts.ts";
-import type { Question, QuestionView, Shown } from "./seen.ts";
+import { space, untold, valueIn } from "./parts.ts";
+import { isCutShort, type Question, type QuestionView, type Shown } from "./seen.ts";
 
 /** Whether what members do with its evidence is offered at all: a question that was divided takes no more. */
 export const isWorked = ({ state }: Question): boolean => state !== "divided";
@@ -53,7 +54,7 @@ export function knowingly(view: QuestionView, key: string) {
       ? field({
           name,
           label: "screen.question.limited-cite",
-          takes: { any: [{ value: "yes", words: said("screen.question.limited-cite-yes") }] },
+          takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
         })
       : null,
     said: ({ ticked }: Given): boolean => isAsked && ticked(name).length > 0,
@@ -93,6 +94,32 @@ export function naming(view: QuestionView, at: string) {
     },
   } as const;
 }
+
+/** Whose words are taken up from a suggestion that the member could change: the suggestion's with their changes, or their
+ *  own written in its place, which only they can say. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const ownWordsField = (name: string): View =>
+  field({
+    name,
+    label: "screen.question.own-words",
+    takes: { any: [{ value: "own", words: said("screen.question.own-words-yes") }] },
+  });
+export const changedAs = ({ ticked }: Given, name: string): "own_words" | "edited" =>
+  ticked(name).length > 0 ? "own_words" : "edited";
+
+/** That what was suggested here couldn't be read, or that there may be more of it: each asking answers so many
+ *  suggestions of the whole team's, whatever they are for. `null` where all of it is here, or is still being read. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
+export const suggestionsUntold = (
+  reading: Reading<unknown> | undefined,
+  all: readonly unknown[] | undefined,
+): View | null =>
+  reading?.is === "refused" || reading?.is === "unreached"
+    ? layout("small", said("screen.question.suggestions-unread"), space, untold(reading))
+    : all !== undefined && isCutShort(all)
+      ? layout("small", said("screen.question.suggestions-more"))
+      : null;
 
 /** Why, where a member may leave it unsaid. */
 export const whyField = (name: string): View =>

@@ -303,6 +303,23 @@ export function head(view: QuestionView, question: Naming<Question>, shown: Show
   );
 }
 
+/** On what ground something was removed for good, with the order or the demand it names. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function groundShown(ground: NonNullable<Act["ground"]>): View {
+  const named =
+    ground.ground === "court_order"
+      ? ground.order
+      : ground.ground === "lawful_demand"
+        ? `${ground.demandKind}, ${ground.demand}`
+        : null;
+  return together(
+    said("screen.question.on-ground"),
+    space,
+    said(codeWord("store", ground.ground)),
+    named === null ? null : called(` (${named})`),
+  );
+}
+
 /** One act of its history, with what it concerned as it stood then. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 function actShown(act: Act, shown: Shown, question: string): View {
@@ -316,6 +333,7 @@ function actShown(act: Act, shown: Shown, question: string): View {
           ? null
           : said(codeWord("basis", targetOf({ target: act.target }).kind))
         : saidOf(cited, shown.known, question).name,
+      act.ground === null ? null : groundShown(act.ground),
       act.version === null ? null : together(said("screen.question.reading"), space, called(act.version)),
       act.document === null
         ? null

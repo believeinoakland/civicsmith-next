@@ -12,6 +12,7 @@ import {
   hunch,
   layout,
   list,
+  lit,
   moment,
   origin,
   type Phrase,
@@ -28,7 +29,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Strength, shownOf } from "./seen.ts";
-import { AXES, type Axis, readingOn, structureStated } from "./strength.ts";
+import { AXES, type Axis, effectShown, otherwiseOn, readingOn, structureStated } from "./strength.ts";
 import { type Leg, saidOf, sideOf } from "./targets.ts";
 import { marksRead, tensionsOn } from "./tension.ts";
 import { bearingOn, removing, working } from "./working.ts";
@@ -38,6 +39,16 @@ const badges = (leg: Leg, strength: Strength | null): readonly View[] =>
   AXES.flatMap((axis) => {
     const reading = readingOn(strength, axis, leg.leg);
     return reading?.state === "counted" ? [grade({ scale: axis, letter: reading.letter, short: true })] : [];
+  });
+/** The axes on which it can't be told what a leg carries, each with why: too many words for the place of a badge. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+const untoldOn = (leg: Leg, strength: Strength | null): readonly View[] =>
+  AXES.flatMap((axis) => {
+    const reading = readingOn(strength, axis, leg.leg);
+    return reading?.state === "undetermined"
+      ? [together(said(codeWord("basis", axis)), space, undetermined(said(codeWord("basis", reading.why))))]
+      : [];
   });
 
 /** What a leg carries on one axis: its letter, with every bound behind it, and what lowered it further; that it carries
@@ -117,7 +128,7 @@ const connectedBy = ({ through }: Leg): View | null =>
 /** What a bias statement did to a leg. */
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 const appliedTo = ({ applied }: Leg): readonly View[] =>
-  applied.map(({ effect, by, at }) => together(said(codeWord("basis", effect.did)), called(" · "), byWhom(by, at)));
+  applied.map(({ effect, by, at }) => together(effectShown(effect), called(" · "), byWhom(by, at)));
 
 /** One thing cited, as a row. Its marks say what it carries; its words are its source's own. */
 // canon:cz5tcg — Leg
@@ -128,11 +139,17 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
   const letters = stated === true ? strength : null;
   const { words, from, notes } = saidOf(leg, shown.known, question.question);
   const marks = badges(leg, letters);
+  const without = untoldOn(leg, letters);
   const ungraded = letters?.ungraded.includes(leg.leg) ?? false;
+  // Where the project reads another grade than the team, what sets the team's sets nothing that the box shows.
+  const otherwise = letters === null ? [] : otherwiseOn(view, shown, letters);
   const sets =
     letters === null
       ? []
-      : AXES.filter((axis) => letters.axes[axis].setBy === leg.leg && letters.axes[axis].state === "graded");
+      : AXES.filter(
+          (axis) =>
+            letters.axes[axis].setBy === leg.leg && letters.axes[axis].state === "graded" && !otherwise.includes(axis),
+        );
   const carries = letters === null ? [] : AXES.flatMap((axis) => carriesOn(leg, letters, axis) ?? []);
   const inside: readonly View[] = [
     ...carries,
@@ -156,9 +173,9 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
         ]),
     ...appliedTo(leg),
   ];
-  return row({
+  const drawn = row({
     key: leg.leg,
-    mark: marks.length > 0 ? joined(marks, " ") : letters === null ? null : gap("unrated"),
+    mark: marks.length > 0 ? joined(marks, " ") : letters === null || without.length > 0 ? null : gap("unrated"),
     words,
     beneath: [
       line(
@@ -167,6 +184,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
           ? origin({ by: "machine" })
           : together(said("screen.question.cited-by"), space, byWhom(leg.by.member, leg.at)),
       ),
+      ...without,
       leg.hunch ? hunch(leg.by.by === "member" ? called(leg.by.member) : said("screen.question.the-assistant")) : null,
       leg.ground === null ? null : together(said("screen.question.in-set"), space, called(`“${leg.ground}”`)),
       sets.length === 0
@@ -199,6 +217,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
     ),
     end: removing(view, question, shown, leg),
   });
+  return view.memory.lit === leg.leg ? lit(drawn) : drawn;
 }
 
 /** What supports the question, or what cuts against it, in the reading shown. */
@@ -260,6 +279,9 @@ export function evidence(
     shown.basis.withheld ? layout("note", said("screen.question.basis-withheld")) : null,
     marks !== null && (marks.is === "refused" || marks.is === "unreached")
       ? layout("small", together(said("screen.question.marks-unread"), space, untold(marks)))
+      : null,
+    legs.length > 0 && (shown.bearing.is === "refused" || shown.bearing.is === "unreached")
+      ? layout("small", together(said("screen.question.bias-unread"), space, untold(shown.bearing)))
       : null,
   );
 }

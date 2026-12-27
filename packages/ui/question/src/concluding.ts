@@ -34,7 +34,7 @@ import {
   type Version,
 } from "./seen.ts";
 import { legNamed } from "./strength.ts";
-import { quoted } from "./targets.ts";
+import { quoted, quotedWhole } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
 /** The most readings that stand one under another to choose from; more open in a list. */
@@ -72,7 +72,7 @@ function chosenShown(view: QuestionView, question: Question, version: Naming<Ver
   return together(
     claim === null
       ? null
-      : layout("box", layout("small", said("screen.question.conclude-takes")), layout("passage", quoted(claim))),
+      : layout("box", layout("small", said("screen.question.conclude-takes")), layout("passage", quotedWhole(claim))),
     held.length === 0
       ? null
       : layout(

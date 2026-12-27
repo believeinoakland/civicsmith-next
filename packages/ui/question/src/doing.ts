@@ -15,6 +15,7 @@ import {
   type Missing,
   moment,
   origin,
+  type Phrase,
   row,
   said,
   section,
@@ -26,10 +27,20 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { courtOver, isWorked, mayDo, told, typedIn, whyField } from "./acting.ts";
-import { type Answer, OPS } from "./ops.ts";
+import {
+  changedAs,
+  courtOver,
+  isWorked,
+  mayDo,
+  ownWordsField,
+  suggestionsUntold,
+  told,
+  typedIn,
+  whyField,
+} from "./acting.ts";
+import { type Answer, OPS, type Takes } from "./ops.ts";
 import { asked, byWhom, line, member, projectNamed, space, valueIn } from "./parts.ts";
-import { knownIn, projectName, type Question, type QuestionView } from "./seen.ts";
+import { knownIn, projectName, type Question, type QuestionView, stepsNamedIn } from "./seen.ts";
 import { type Known, toldOf } from "./targets.ts";
 
 type Step = Answer<"steps">["items"][number];
@@ -37,9 +48,9 @@ type Proposed = Answer<"openStepProposals">[number];
 type Outcome = NonNullable<Step["outcomes"][number]["outcome"]>;
 const OUTCOMES: readonly Outcome[] = ["helped", "dead_end"];
 
-const workOf = ({ work }: Step): View =>
+const workOf = ({ work }: Pick<Step, "work">): View =>
   work.words === null ? said("screen.question.words-removed") : written(work.words);
-const doneBy = ({ doer, state: stands }: Step): View | null =>
+const doneBy = ({ doer, state: stands }: Pick<Step, "doer" | "state">): View | null =>
   doer === null
     ? null
     : doer.by === "member"
@@ -317,12 +328,55 @@ function planning(view: QuestionView, question: string): View | null {
   );
 }
 
-/** A step that was suggested, which nobody does until a member takes it up. */
+/** The step that is there already and that the question is suggested to refer to: its work, where it stands and who does
+ *  it; or why it can't be told. */
+function existing(
+  view: QuestionView,
+  question: string,
+  step: string,
+): { readonly shown: View; readonly isTold: boolean } {
+  const all = valueIn(view.readings.stepsProposed);
+  const read = asked(all?.each[stepsNamedIn(question, all.given).indexOf(step)]);
+  return {
+    isTold: read.is === "read",
+    shown: state(read, (one) =>
+      layout("small", together(workOf(one), called(" · "), line(said(codeWord("steps", one.state)), doneBy(one)))),
+    ),
+  };
+}
+
+/** A step that was suggested, which nobody does until a member takes it up: as it is, or with its work in other words;
+ *  or that the question refer to one that is there already, which is shown before that is taken up. */
 // canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function proposedRow(view: QuestionView, question: string, { id, proposal, machine, by, at }: Proposed): View {
   const { memory, remember, address } = view;
   const of = (part: string): string => `proposed-${part}-${id}-${memory.done}`;
   const then = () => remember({ alike: null, done: memory.done + 1 });
+  const named = proposal.propose === "refer" ? existing(view, question, proposal.step) : null;
+  let work = proposal.propose === "step" ? proposal.work : "";
+  const taking = (key: string, taken: (given: Given) => Takes<"acceptStep">["taken"] | Missing, label?: Phrase): View =>
+    act(OPS.acceptStep, {
+      key,
+      ...(label !== undefined && { label }),
+      args: (given) => {
+        const how = taken(given);
+        return "missing" in how
+          ? how
+          : {
+              proposal: id,
+              taken: how,
+              // Another wording may be like other steps, which the member hasn't looked at.
+              apart: memory.alike?.work === work ? apartIn(view, id, of("apart"), given) : [],
+              project: address.within,
+            };
+      },
+      ...told(view, OPS.acceptStep),
+      refused: ({ code }) => {
+        if (code === "alike_unweighed" && proposal.propose === "step") remember({ alike: { key: id, work } });
+      },
+      then,
+    });
   return row({
     key: `proposed-${id}`,
     mark: machine ? origin({ by: "machine", facts: said("screen.question.step-by-machine") }) : null,
@@ -336,25 +390,50 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
     says: mayDo(view, OPS.acceptStep)
       ? layout(
           "stack",
+          named?.shown ?? null,
           likeIt(view, question, id, of("apart")),
-          layout(
-            "acts",
-            act(OPS.acceptStep, {
-              key: id,
-              args: (given) => ({
-                proposal: id,
-                taken: { uptake: "as_proposed" },
-                apart: apartIn(view, id, of("apart"), given),
-                project: address.within,
-              }),
-              ...told(view, OPS.acceptStep),
-              refused: ({ code }) => {
-                if (code === "alike_unweighed" && proposal.propose === "step")
-                  remember({ alike: { key: id, work: proposal.work } });
-              },
-              then,
-            }),
-          ),
+          named?.isTold === false
+            ? null
+            : layout(
+                "acts",
+                taking(id, () => {
+                  if (proposal.propose === "step") work = proposal.work;
+                  return { uptake: "as_proposed" };
+                }),
+              ),
+          proposal.propose !== "step"
+            ? null
+            : fold(
+                `own-${id}`,
+                "screen.question.accept-in-own-words",
+                form(
+                  field({
+                    name: of("work"),
+                    label: "screen.question.step-work",
+                    help: "screen.question.step-work-help",
+                    takes: "line",
+                    most: 500,
+                    ownWords: true,
+                    starts: proposal.work,
+                  }),
+                  ownWordsField(of("own")),
+                  layout(
+                    "acts",
+                    taking(
+                      `${id}-own`,
+                      (given) => {
+                        const typed = typedIn(given, of("work"));
+                        if (typed === null) return { missing: "screen.question.step-work-needed" };
+                        work = typed;
+                        return typed === proposal.work
+                          ? { uptake: "as_proposed" }
+                          : { uptake: changedAs(given, of("own")), content: { ...proposal, work: typed } };
+                      },
+                      "screen.question.accept-changed",
+                    ),
+                  ),
+                ),
+              ),
           fold(
             `decline-${id}`,
             "screen.question.step-decline",
@@ -478,7 +557,8 @@ function checking(view: QuestionView, question: string): View {
 /** What is being done toward an answer. */
 export function doing(view: QuestionView, question: Question): View {
   const id = question.question;
-  const offered = (valueIn(view.readings.stepsProposed) ?? []).filter(isFor(id));
+  const proposed = valueIn(view.readings.stepsProposed)?.given;
+  const offered = (proposed ?? []).filter(isFor(id));
   return section(
     "screen.question.steps",
     together(
@@ -503,6 +583,7 @@ export function doing(view: QuestionView, question: Question): View {
             layout("small", said("screen.question.steps-offered-says")),
             layout("sheet", ...offered.map((one) => proposedRow(view, id, one))),
           ),
+      isWorked(question) ? suggestionsUntold(view.readings.stepsProposed, proposed) : null,
       checking(view, id),
     ),
     { means: "screen.question.steps-means" },

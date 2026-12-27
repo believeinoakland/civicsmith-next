@@ -31,9 +31,20 @@ import {
 import { courtOver, isLive, isWorked, knowingly, mayDo, told, typedIn } from "./acting.ts";
 import { LETTERS, letterField, letterIn, roleField, roleIn } from "./citing.ts";
 import { type Answer, OPS, type Takes } from "./ops.ts";
-import { asked, byWhom, documentFor, documentName, isObservation, line, sentences, space, valueIn } from "./parts.ts";
+import {
+  asked,
+  byWhom,
+  documentFor,
+  documentName,
+  isObservation,
+  line,
+  sentences,
+  space,
+  untold,
+  valueIn,
+} from "./parts.ts";
 import { type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
-import { keyOf, type Leg, placeOf, quoted, saidOf, targetOf, toldOf } from "./targets.ts";
+import { keyOf, type Leg, placeOf, quotedWhole, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
 type In = Takes<"narrowLeg">["where"];
@@ -334,7 +345,7 @@ function insideOf(view: QuestionView, question: Question, shown: Shown, leg: Leg
               row({
                 key: `${key}-${at}`,
                 mark: origin({ by: "search" }),
-                words: words === null ? said("screen.question.words-members-only") : quoted(words),
+                words: words === null ? said("screen.question.words-members-only") : quotedWhole(words),
                 beneath: line(placeOf(place), said(WHY[because])),
                 says: layout(
                   "stack",
@@ -383,9 +394,10 @@ const after = ({ memory }: QuestionView, version: string | null) => ({
   limited: memory.limited,
 });
 
-type Copy = Answer<"newerCopiesOf">["newer"][number];
+type Survives = Answer<"newerCopiesNoticed">[number]["survives"];
 /** Where a passage stands in a newer copy, `undefined` where it isn't found there or that can't be told. */
-const standsAt = (leg: Leg, shown: Shown, { survives }: Copy) => {
+const standsAt = (leg: Leg, shown: Shown, survives: Survives) => {
+  if (survives === null) return undefined;
   if (survives.grade === "A") {
     const place = toldOf(shown.known, keyOf(targetOf(leg)), "content")?.content.place;
     return place?.kind === "document" ? null : place;
@@ -404,91 +416,110 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
   const key = `newer-${leg.leg}`;
   const known = knowingly(view, key);
   const written_ = writtenIn(view, shown, key, known.said);
-  const noticed = valueIn(readings.noticed)?.map(({ document }) => document as string) ?? [];
-  return state(asked(readings.newer), ({ given: { historyRead, newer, more }, each }) => [
-    newer.length > 0
-      ? null
-      : layout(
-          "small",
-          historyRead ? said("screen.document.newer-none") : undetermined(said("screen.document.newer-untold")),
-        ),
-    newer.length === 0 ? null : together(written_.fields, known.box),
-    newer.length === 0
-      ? null
-      : layout(
-          "sheet",
-          ...newer.map((copy, at) => {
-            const { survives, document } = copy;
-            const held = valueIn(each[at]);
-            const place = standsAt(leg, shown, copy);
-            const why = `keep-${key}-${document}`;
-            return row({
-              key: `${key}-${document}`,
-              words: strong(held?.of === "document" ? documentName(held.held) : said("screen.document.a-document")),
-              beneath:
-                survives.grade === "undetermined"
-                  ? undetermined(said(codeWord("content", survives.why)))
-                  : line(
-                      said(codeWord("content", survives.grade)),
-                      survives.grade === "C"
-                        ? said({
-                            key: "screen.question.likeness",
-                            values: { percent: Math.floor(survives.likeness * 100) },
-                          })
-                        : null,
-                      survives.grade === "B" || survives.grade === "C" ? placeOf(survives.at) : null,
-                    ),
-              says: layout(
-                "stack",
-                place === undefined
-                  ? layout(
-                      "links",
-                      link(documentFor(document, id), withIcon("capture", said("screen.question.find-in-copy"))),
-                    )
-                  : layout(
-                      "acts",
-                      act(OPS.adoptNewerCopy, {
-                        key: `${key}-${document}`,
-                        label: "screen.question.adopt",
-                        args: (given) => {
-                          const where = written_.where(given);
-                          return "missing" in where
-                            ? where
-                            : {
-                                question: id,
-                                leg: leg.leg,
-                                where,
-                                document,
-                                place: place as unknown as Takes<"adoptNewerCopy">["place"],
-                                limited: known.said(given),
-                              };
-                        },
-                        refused: known.refused,
-                        ...told(view, OPS.adoptNewerCopy),
-                        then: ({ written: { version } }) =>
-                          remember({ ...after(view, version), done: memory.done + 1 }),
-                      }),
-                    ),
-                noticed.includes(document) && mayDo(view, OPS.keepCited)
-                  ? together(
-                      field({ name: why, label: "screen.question.keep-why", takes: "line" }),
-                      layout(
+  const { kind, document: itsOwn } = { document: null, ...targetOf(leg) };
+  const notices = valueIn(readings.noticed);
+  const isUnread = readings.noticed?.is === "refused" || readings.noticed?.is === "unreached";
+  const noticed = notices?.given.map(({ document }) => document as string) ?? [];
+  return state(asked(readings.newer), ({ given: { historyRead, newer, more }, each }) => {
+    // A notice may be of a copy beyond those compared, or of the document cited itself, read again since.
+    const beyond = (notices?.given ?? []).flatMap(({ document, survives }, at) =>
+      newer.some((one) => one.document === document) ? [] : [{ document, survives, held: valueIn(notices?.each[at]) }],
+    );
+    const copies: readonly { document: string; survives: Survives; held: Told | null }[] = [
+      ...newer.map(({ document, survives }, at) => ({ document, survives, held: valueIn(each[at]) })),
+      ...beyond,
+    ];
+    return [
+      newer.length > 0
+        ? null
+        : layout(
+            "small",
+            historyRead ? said("screen.document.newer-none") : undetermined(said("screen.document.newer-untold")),
+          ),
+      copies.length === 0 ? null : together(written_.fields, known.box),
+      copies.length === 0
+        ? null
+        : layout(
+            "sheet",
+            ...copies.map(({ document, survives, held }) => {
+              const place = standsAt(leg, shown, survives);
+              const why = `keep-${key}-${document}`;
+              return row({
+                key: `${key}-${document}`,
+                words: line(
+                  strong(held?.of === "document" ? documentName(held.held) : said("screen.document.a-document")),
+                  kind === "content" && document === itsOwn ? said("screen.question.own-read-again") : null,
+                ),
+                beneath:
+                  survives === null
+                    ? undetermined(said("screen.question.not-compared"))
+                    : survives.grade === "undetermined"
+                      ? undetermined(said(codeWord("content", survives.why)))
+                      : line(
+                          said(codeWord("content", survives.grade)),
+                          survives.grade === "C"
+                            ? said({
+                                key: "screen.question.likeness",
+                                values: { percent: Math.floor(survives.likeness * 100) },
+                              })
+                            : null,
+                          survives.grade === "B" || survives.grade === "C" ? placeOf(survives.at) : null,
+                        ),
+                says: layout(
+                  "stack",
+                  place === undefined
+                    ? layout(
+                        "links",
+                        link(documentFor(document, id), withIcon("capture", said("screen.question.find-in-copy"))),
+                      )
+                    : layout(
                         "acts",
-                        act(OPS.keepCited, {
+                        act(OPS.adoptNewerCopy, {
                           key: `${key}-${document}`,
-                          args: (given) => ({ question: id, leg: leg.leg, document, reason: typedIn(given, why) }),
-                          ...told(view, OPS.keepCited),
-                          then: () => remember({ doing: null }),
+                          label: "screen.question.adopt",
+                          args: (given) => {
+                            const where = written_.where(given);
+                            return "missing" in where
+                              ? where
+                              : {
+                                  question: id,
+                                  leg: leg.leg,
+                                  where,
+                                  document,
+                                  place: place as unknown as Takes<"adoptNewerCopy">["place"],
+                                  limited: known.said(given),
+                                };
+                          },
+                          refused: known.refused,
+                          ...told(view, OPS.adoptNewerCopy),
+                          then: ({ written: { version } }) =>
+                            remember({ ...after(view, version), done: memory.done + 1 }),
                         }),
                       ),
-                    )
-                  : null,
-              ),
-            });
-          }),
-        ),
-    more ? layout("small", said("screen.document.newer-more")) : null,
-  ]);
+                  noticed.includes(document) && mayDo(view, OPS.keepCited)
+                    ? together(
+                        field({ name: why, label: "screen.question.keep-why", takes: "line" }),
+                        layout(
+                          "acts",
+                          act(OPS.keepCited, {
+                            key: `${key}-${document}`,
+                            args: (given) => ({ question: id, leg: leg.leg, document, reason: typedIn(given, why) }),
+                            ...told(view, OPS.keepCited),
+                            then: () => remember({ doing: null }),
+                          }),
+                        ),
+                      )
+                    : null,
+                ),
+              });
+            }),
+          ),
+      more ? layout("small", said("screen.document.newer-more")) : null,
+      isUnread
+        ? layout("small", said("screen.question.notices-unread"), space, untold(asked<unknown>(readings.noticed)))
+        : null,
+    ];
+  });
 }
 
 /** What a member can look into of a passage, each opened by a press and shown beneath it. */
@@ -528,7 +559,7 @@ const appliedTo = (leg: Leg, { statement }: Bears) =>
   leg.applied.find((one) => one.statement.set === statement.set && one.statement.statement === statement.id);
 
 /** Applying one statement to a leg: how a scrutiny statement weakens it, or that the conclusion a statement blocks isn't
- *  drawn; and taking it off again. A project's own statement is applied by that project to its own reading. */
+ *  drawn; and taking it off again. A project's own statement is never applied to the question that everybody shares. */
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 function applying(view: QuestionView, question: Question, leg: Leg, bears: Bears): View | null {
   const { statement } = bears;
@@ -599,7 +630,7 @@ function applying(view: QuestionView, question: Question, leg: Leg, bears: Bears
 }
 
 /** The statements of declared bias that bear on what a leg rests on, or that this can't be told; nothing where no lens is
- *  in force. */
+ *  in force. Where that couldn't be read at all, it is said once, beneath the evidence. */
 // canon:rjh0x2 — How the lens meets evaluation
 // canon:cr56x4 — Strictest wins where statements conflict and no named override resolves them
 export function bearingOn(view: QuestionView, question: Question, shown: Shown, leg: Leg): View | null {

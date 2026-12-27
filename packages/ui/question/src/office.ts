@@ -40,7 +40,7 @@ import {
   type Version,
 } from "./seen.ts";
 import { legNamed } from "./strength.ts";
-import { entityNamed, type Known, labelsAsk, placeOf, plainName, quoted, toldOf } from "./targets.ts";
+import { entityNamed, type Known, labelsAsk, placeOf, plainName, quotedWhole, toldOf } from "./targets.ts";
 
 type OfficeAnswer = NonNullable<Takes<"conclude">["againstOffice"]>;
 type Asked = Answer<"againstOffice">;
@@ -89,7 +89,7 @@ function wordsShown(title: Phrase, all: Words, known: Known, question: string): 
         "stack",
         words === null
           ? undetermined(said("screen.contradiction.no-words"))
-          : layout("passage", quoted(words as unknown as string)),
+          : layout("passage", quotedWhole(words as unknown as string)),
         layout(
           "small",
           at === null
@@ -126,7 +126,7 @@ function another(view: QuestionView, names: ReturnType<typeof fieldsOf>): View {
     ),
     bodies === null
       ? null
-      : state(asked(readings.bodies), ({ items }) =>
+      : state(asked(readings.bodies), ({ items, next }) => [
           items.length === 0
             ? empty("screen.document.none-found")
             : field({
@@ -144,7 +144,8 @@ function another(view: QuestionView, names: ReturnType<typeof fieldsOf>): View {
                   },
                 },
               }),
-        ),
+          next === null ? null : layout("small", said("screen.places.office-right-more")),
+        ]),
     bodies?.chosen == null ? null : layout("small", said("screen.document.chosen"), space, called(bodies.chosen.name)),
   );
 }

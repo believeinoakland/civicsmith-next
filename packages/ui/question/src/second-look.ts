@@ -115,13 +115,16 @@ const lookingAgain = (view: QuestionView, question: string, causes: Moves["cause
     ...told(view, OPS.recordReevaluation),
   });
 
-/** What the project that concluded is to look at again, on the reading it stands on, and that its conclusion stands. It
- *  closes nothing for the team. */
+/** What the project is to look at again, on the reading it stands on: where it concluded, with the act that says that its
+ *  conclusion stands; else for whoever concludes next, by which it is settled. It closes nothing for the team. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-function forProject(view: QuestionView, question: string, known: Known, { stance, lookAgain }: Stance): View | null {
+function forProject(view: QuestionView, question: string, { stance, lookAgain }: Stance): View | null {
   const { causes, unread, withheld, stamp } = lookAgain;
   const project = view.address.within;
-  if (project === null || stance.conclusion === null || (causes.length + unread.length === 0 && !withheld)) return null;
+  if (project === null || !isMoved(lookAgain)) return null;
+  // What a cause names is called as the team's own causes have it, where those were read.
+  const moved = valueIn(view.readings.moved);
+  const known: Known = moved === null ? () => ({ is: "waiting" }) : knownIn("moved", moved);
   return subsection(
     "screen.question.moved-for-project",
     list(
@@ -137,22 +140,29 @@ function forProject(view: QuestionView, question: string, known: Known, { stance
         : unreadShown(one, known, question),
     ),
     withheld ? layout("small", said("screen.question.moved-withheld")) : null,
-    layout(
-      "acts",
-      act(OPS.lookedAgain, {
-        label: "screen.question.still-stands",
-        args: ({ reason }) => ({
-          project,
-          question,
-          note: { words: reason, drafted: null },
-          seen: stamp,
-          was: stance.act,
-        }),
-        ...told(view, OPS.lookedAgain),
-      }),
-    ),
+    stance.conclusion === null
+      ? layout("small", said("screen.question.moved-settled"))
+      : together(
+          courtOver(view, OPS.lookedAgain),
+          layout(
+            "acts",
+            act(OPS.lookedAgain, {
+              label: "screen.question.still-stands",
+              args: ({ reason }) => ({
+                project,
+                question,
+                note: { words: reason, drafted: null },
+                seen: stamp,
+                was: stance.act,
+              }),
+              ...told(view, OPS.lookedAgain),
+            }),
+          ),
+        ),
   );
 }
+const isMoved = ({ causes, unread, withheld }: Stance["lookAgain"]): boolean =>
+  causes.length + unread.length > 0 || withheld;
 
 /** Every finding that needs a second look, of the project or of the whole team, once a member asks. */
 function elsewhere(view: QuestionView): View {
@@ -221,7 +231,9 @@ export function secondLook(view: QuestionView, question: Question): View | null 
         const known = knownIn("moved", read);
         const { causes, unread, closed } = read.given;
         return [
-          causes.length + unread.length === 0 ? layout("small", said(nothing)) : null,
+          causes.length + unread.length === 0 && (stance === null || !isMoved(stance.lookAgain))
+            ? layout("small", said(nothing))
+            : null,
           causes.length === 0 ? null : courtOver(view, OPS.recordReevaluation),
           causes.length + closed.length === 0
             ? null
@@ -259,9 +271,10 @@ export function secondLook(view: QuestionView, question: Question): View | null 
               ),
           ...unread.map((one) => unreadShown(one, known, id)),
           causes.length < 2 ? null : layout("acts", lookingAgain(view, id, causes)),
-          stance === null ? null : forProject(view, id, known, stance),
         ];
       }),
+      // Concluding settles what is listed here (`conclude`), so it stands whatever came of the team's own.
+      stance === null ? null : forProject(view, id, stance),
       elsewhere(view),
     ),
     { means: "screen.question.second-look-means" },

@@ -251,6 +251,7 @@ function divideStops(view: QuestionView, question: Question): View | null {
 
 /** Dividing it into the questions it really was: their words, whom each is about, and where each thing cited goes. */
 // canon:nk4zry — An inquiry can be divided into two or more
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
 function dividing(view: QuestionView, { given: question, each }: Naming<Question>): View | null {
   if (!mayDo(view, OPS.divideQuestion)) return null;
@@ -315,9 +316,9 @@ function dividing(view: QuestionView, { given: question, each }: Naming<Question
             : field({
                 name: of(`about-${at}`),
                 label: "screen.question.about",
+                help: "screen.question.divide-about-help",
                 takes: { any: subjects.map(({ choice }) => choice) },
                 choices: "plain",
-                held: subjects.map(({ choice }) => choice.value),
               }),
         ),
       ),
@@ -411,7 +412,9 @@ function opening(view: QuestionView, question: Question): View | null {
 
 // ---- setting it aside ----
 
-/** What rests on the question, of what the member sees, and that none of it is changed by setting it aside. */
+/** What rests on the question, of what the member sees, and that none of it is changed by setting it aside. A count or a
+ *  list that was cut says so. */
+// canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 // canon:vcecev — Question
 function touches(view: QuestionView, { given: question }: Naming<Question>): View {
   const { readings, address } = view;
@@ -423,6 +426,8 @@ function touches(view: QuestionView, { given: question }: Naming<Question>): Vie
   const resting = valueIn(readings.resting);
   const live = resting === null ? [] : [...restingHere(resting.given)].filter(([, cites]) => cites);
   const isUnread = [readings.steps, readings.resting].find(({ is }) => is !== "read");
+  const moreSteps = valueIn(readings.steps)?.given.next != null;
+  const isCut = moreSteps || resting?.given.next != null;
   const touched = (key: string, icon: "project" | "todo" | "question" | "case", words: View, says: Phrase): View =>
     row({ key: `touches-${key}`, mark: withIcon(icon, called("")), words, says: layout("small", said(says)) });
   const rows = [
@@ -447,7 +452,10 @@ function touches(view: QuestionView, { given: question }: Naming<Question>): Vie
           touched(
             "steps",
             "todo",
-            said({ key: "screen.question.touches-steps", values: { count: steps.length } }),
+            said({
+              key: moreSteps ? "screen.question.touches-steps-more" : "screen.question.touches-steps",
+              values: { count: steps.length },
+            }),
             "screen.question.touches-steps-says",
           ),
         ]),
@@ -477,9 +485,10 @@ function touches(view: QuestionView, { given: question }: Naming<Question>): Vie
     layout("small", said("screen.question.touches-means")),
     rows.length > 0
       ? layout("sheet", ...rows)
-      : isUnread === undefined
+      : isUnread === undefined && !isCut
         ? layout("small", said("screen.question.touches-nothing"))
         : null,
+    isCut ? layout("small", said("screen.question.more-than-shown")) : null,
     isUnread === undefined ? null : layout("small", untold(isUnread)),
   );
 }

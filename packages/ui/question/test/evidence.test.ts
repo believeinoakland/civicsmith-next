@@ -4,7 +4,7 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { setsOf } from "../src/grouping.ts";
-import { AT, asked, drawn, leg, naming, read, WAITING, worth, yes } from "./given.ts";
+import { AT, asked, drawn, leg, naming, read, UNREAD, WAITING, worth, yes } from "./given.ts";
 
 const DOING = { leg: "1", version: null, document: "INFO-1", address: "a" } as const;
 const place = { kind: "doc-para", ref: "paragraph 4", para: 3 };
@@ -95,12 +95,19 @@ test("a newer copy that holds the passage can be taken, one that doesn't can't, 
       readings: {
         ...read(),
         newer: naming({ historyRead: true, more: false, newer: [{ document: "INFO-9", survives }] }, [WAITING]),
-        noticed: yes(noticed),
+        noticed: naming(
+          noticed,
+          noticed.map(() => WAITING),
+        ),
       },
       memory: { doing: { ...DOING, what: "newer" } },
     });
   const moved = newer({ grade: "B", at: place }, [{ document: "INFO-9", survives: null }]);
   assert.ok(moved.acts.includes("adopt_newer_copy") && moved.acts.includes("keep_cited"));
+  // The document cited may itself have been read again, which is among no newer copies.
+  const own = newer({ grade: "not_found" }, [{ document: "INFO-1", survives: { grade: "B", at: place } }]);
+  assert.ok(own.says("screen.question.own-read-again"));
+  assert.ok(own.acts.includes("adopt_newer_copy") && own.acts.includes("keep_cited"));
   const gone = newer({ grade: "not_found" });
   assert.ok(gone.says(codeWord("content", "not_found")) && gone.says("screen.question.find-in-copy"));
   assert.ok(!gone.acts.includes("adopt_newer_copy") && !gone.acts.includes("keep_cited"));
@@ -114,6 +121,7 @@ test("that it can't be told whether a statement bears on a thing cited is said, 
     drawn({ readings: { ...read(), bearing: yes({ fingerprint: "f", legs: [{ leg: "1", bearing }] }) } });
   assert.ok(bears(null).says("screen.question.bias-untold"));
   assert.ok(!bears([]).says("screen.question.bias-untold"));
+  assert.ok(drawn({ readings: { ...read(), bearing: UNREAD } }).says("screen.question.bias-unread"));
   const statement = { id: "S1", set: "BIAS-1", kind: "scrutiny", effect: null, level: "team", text: "Ask for more." };
   const one = (over: object) =>
     bears([{ subject: "ENT-1", statement: { ...statement, ...over }, through: null, yieldsTo: [] }]);
@@ -201,6 +209,33 @@ test("only a finding whose acceptance is in force is offered to be cited", () =>
     });
   assert.ok(offered("in_force").says("screen.question.imported-finding"));
   assert.ok(offered("suspended").says("screen.question.imported-none"));
+});
+
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+test("words found to be cited say before and after they are picked that they are no print of the document's own", () => {
+  const hit = {
+    key: "k",
+    document: "INFO-1",
+    place,
+    excerpt: { text: "seven days", matches: [] },
+    says: "envelope",
+    hidden: false,
+    machineRead: true,
+  };
+  const lane = { of: "passages", searched: true, looked: "whole", next: null, hits: [hit] };
+  const looked = drawn({
+    readings: { ...read(), found: yes({ documents: [], lanes: [lane] }) },
+    memory: { citing: { words: "days", picked: null } },
+  });
+  assert.ok(looked.says("screen.document.beside-the-text") && looked.says("screen.document.machine-read"));
+  const of = { ...hit, envelope: true, typed: false, wordsWider: false, readInPart: false, released: false };
+  const picked = { is: "passage", document: "INFO-1", place, name: "", words: "seven days", of } as const;
+  const { says } = drawn({
+    readings: read(),
+    memory: { citing: { words: "days", picked: { ...picked, of: { ...of, useLimit: null } } } },
+  });
+  assert.ok(says("screen.document.beside-the-text") && says("screen.document.machine-read"));
 });
 
 // canon:hf5a4g — Every reference points at content, in one target vocabulary

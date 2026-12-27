@@ -27,8 +27,10 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
   const versions = valueIn(view.readings.versions)?.given.items ?? [];
   if (versions.length === 0 && shown.version === null) return null;
   const stands = stanceIn(view)?.stance.stands?.version ?? null;
+  // Where the version asked for couldn't be read, it is that one which stands chosen, so that another can be.
+  const chosenNow = shown.inPlaceOf === null ? shown.version : (view.memory.reading?.version ?? stands);
   const here = versions.filter(
-    ({ name, hidden, state }) => name === shown.version || name === stands || (!hidden && state !== "rejected"),
+    ({ name, hidden, state }) => name === chosenNow || name === stands || (!hidden && state !== "rejected"),
   );
   const words = ({ name, state }: Pick<Listed, "name" | "state">): View =>
     joined(
@@ -47,7 +49,7 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
     },
     choices: "menu",
     atOnce: {
-      stands: valueOf(shown.version),
+      stands: valueOf(chosenNow),
       choose: (chosen) =>
         view.remember({
           reading: { version: here.find(({ name }) => valueOf(name) === chosen)?.name ?? null },

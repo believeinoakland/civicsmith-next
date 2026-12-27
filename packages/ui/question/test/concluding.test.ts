@@ -77,7 +77,7 @@ test("a project concludes for itself, and only outside any project is the questi
   assert.ok(own.includes("conclude_question") && !own.includes("conclude_for_project"));
 });
 
-// canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
+// canon:45sfcp — A hunch is visible as a hunch on every surface from the moment it is made
 test("before a member concludes they are told what in the reading is still held as a hunch", () => {
   const says = (hunches: readonly string[]) =>
     drawn({
@@ -167,10 +167,19 @@ test("an answer that is withheld, gone or was never asked for is said to be so, 
 test("a project takes its own conclusion back, and the question's own is reopened where it is shown", () => {
   const { acts } = projectConcluded(null);
   assert.ok(acts.includes("withdraw_project_conclusion") && !acts.includes("reopen_question"));
-  const conclusion = { ...CONCLUDED, drafted: null, adopted: true, conditions: [] };
+  const conclusion = { ...CONCLUDED, drafted: null, adopted: true, applied: [], conditions: [] };
   const own = drawn({ readings: read({ state: "concluded", conclusion }) });
   assert.equal(own.acts.filter((name) => name === "reopen_question").length, 1);
   assert.ok(!own.acts.includes("withdraw_project_conclusion") && !own.acts.includes("conclude_question"));
+});
+
+// canon:0cca4v — Withdraw a project's conclusion
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("where the reading a project stands on can't be read, that is said, and its conclusion is still shown and taken back", () => {
+  const given = stance({ state: "concluded", stands: { version: VERSION }, conclusion: CONCLUDED });
+  const { says, acts } = ofProject(given, { stance: naming(given, [UNREAD]), versions: versions(listed()) });
+  assert.ok(says("screen.question.stood-on-unread") && says("screen.question.concluded-by"));
+  assert.ok(acts.includes("withdraw_project_conclusion") && says("screen.question.reading-shown"));
 });
 
 // canon:vcecev — Question

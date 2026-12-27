@@ -79,7 +79,7 @@ export const documentName = (held: Pick<Answer<"heldDocument">, "name" | "addres
 export const untold = (reading: Reading<unknown>): View =>
   reading.is === "waiting"
     ? said("screen.shell.loading")
-    : undetermined(said(reading.is === "refused" ? "screen.question.unread-refused" : "screen.question.unread"));
+    : undetermined(said(reading.is === "refused" ? "screen.question.unread-refused" : "screen.money.unread"));
 
 /** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
 export type Turned = readonly string[];

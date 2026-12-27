@@ -29,6 +29,8 @@ import { courtOver, isWorked, mayDo, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byWhom, documentName, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
 import {
+  conclusionSides,
+  DOCUMENTS,
   documentsCited,
   headKnown,
   knownIn,
@@ -36,9 +38,12 @@ import {
   type Question,
   type QuestionView,
   restingHere,
+  sidesOfConclusion,
+  themesAt,
 } from "./seen.ts";
 import { gradesOf, structureStated } from "./strength.ts";
-import { publishedAsk, saidOf, stateOf, targetOf, toldOf } from "./targets.ts";
+import { publishedAsk, saidOf, sinceEdition, stateOf, targetOf, toldOf } from "./targets.ts";
+import { marksBeside } from "./tension.ts";
 
 type Published = Answer<"readPublishedFinding">["published"][number];
 type Theme = Answer<"readTheme">;
@@ -149,7 +154,8 @@ function placing(view: QuestionView, question: Naming<Question>): View | null {
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
 function themes(view: QuestionView, question: Naming<Question>): View | null {
   const { memory, readings, remember } = view;
-  if (documentsCited(question.given).length === 0) return null;
+  const documents = documentsCited(question.given);
+  if (documents.length === 0) return null;
   if (!memory.themes)
     return layout(
       "acts",
@@ -171,13 +177,27 @@ function themes(view: QuestionView, question: Naming<Question>): View | null {
         ][],
       );
       const isUnread = read.some(({ is }) => is === "refused" || is === "unreached");
+      // More documents may be cited than are looked up, and of one more connections held, or more in a theme, than come.
+      const isCut =
+        documents.length > DOCUMENTS ||
+        byDocument.some(
+          (one, at) =>
+            one.is === "read" &&
+            (one.value.given.next !== null ||
+              one.value.given.truncated ||
+              themesAt(one.value.given, documents[at] ?? "").length > DOCUMENTS),
+        ) ||
+        [...all.values()].some(({ truncated }) => truncated);
       return [
         all.size > 0
           ? layout("sheet", ...[...all.values()].map((one) => themeRow(one, view, question)))
-          : isUnread || read.some(({ is }) => is === "waiting")
+          : isUnread || isCut || read.some(({ is }) => is === "waiting")
             ? null
             : empty("screen.question.themes-none"),
         isUnread ? layout("small", strong(said("screen.document.themes-unread"))) : null,
+        isCut
+          ? layout("small", strong(said({ key: "screen.question.themes-cut", values: { count: DOCUMENTS } })))
+          : null,
       ];
     }),
     placing(view, question),
@@ -192,11 +212,15 @@ function themes(view: QuestionView, question: Naming<Question>): View | null {
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 function relying(view: QuestionView, question: Naming<Question>): View {
   const { readings } = view;
-  const { drawings, resting } = readings;
+  const { drawings, resting, conclusionMarks } = readings;
   const id = question.given.question;
-  const published =
-    toldOf(headKnown(view, question), publishedAsk(id).key, "published")?.page.published ??
-    ([] as readonly Published[]);
+  const isPublished = question.given.publishedIn.length > 0;
+  // Which editions have it is asked only where any does.
+  const editions = isPublished ? headKnown(view, question)(publishedAsk(id).key) : null;
+  const told = editions === null ? null : valueIn(editions);
+  const page = told?.of === "published" ? told.page : null;
+  const marks = valueIn(conclusionMarks);
+  const sides = marks === null ? [] : conclusionSides(id, marks.given);
   const projects = (valueIn(drawings)?.given.items ?? []).map(({ project, drawing }, at) => {
     const told = valueIn(valueIn(drawings)?.each[at]);
     const own = drawing?.concluded ?? null;
@@ -214,7 +238,18 @@ function relying(view: QuestionView, question: Naming<Question>): View {
               own === null ? null : together(said("screen.question.concluded-by"), space, byWhom(own.by, own.at)),
             ),
       says:
-        own === null ? null : own.claim === null ? said("screen.question.claim-removed") : written(`“${own.claim}”`),
+        own === null
+          ? null
+          : layout(
+              "stack",
+              own.claim === null ? said("screen.question.claim-removed") : written(`“${own.claim}”`),
+              marksBeside(
+                sides,
+                marks?.each[0],
+                sidesOfConclusion(id, project, drawing?.stands?.version ?? null),
+                `draws-${project}`,
+              ),
+            ),
     });
   });
   const answer = valueIn(resting);
@@ -235,7 +270,7 @@ function relying(view: QuestionView, question: Naming<Question>): View {
             ),
           });
         });
-  const cases = published.map((one) =>
+  const cases = (page?.published ?? []).map((one) =>
     row({
       key: `case-${one.in.case}-${one.in.edition}`,
       mark: withIcon("case", called("")),
@@ -244,15 +279,20 @@ function relying(view: QuestionView, question: Naming<Question>): View {
     }),
   );
   const rows = [...projects, ...questions, ...cases];
-  const isUnread = [drawings, resting].find(({ is }) => is === "refused" || is === "unreached");
-  const isWhole = drawings.is === "read" && resting.is === "read";
+  const asked = [drawings, resting, ...(editions === null ? [] : [editions])];
+  const isUnread = asked.find(({ is }) => is === "refused" || is === "unreached");
+  const isWhole = asked.every(({ is }) => is === "read");
+  const unmarked = marks?.each.find(({ is }) => is === "refused" || is === "unreached");
   return subsection(
     "screen.question.relies",
     layout("small", said("screen.question.relies-means")),
     rows.length > 0 ? layout("sheet", ...rows) : isWhole ? empty("screen.question.relies-none") : null,
     isUnread === undefined ? null : layout("small", said("screen.question.relies-unread"), space, untold(isUnread)),
-    valueIn(drawings)?.given.next != null || answer?.given.next != null
-      ? layout("small", said("screen.question.relies-more"))
+    unmarked === undefined
+      ? null
+      : layout("small", said("screen.question.claim-marks-unread"), space, untold(unmarked)),
+    valueIn(drawings)?.given.next != null || answer?.given.next != null || page?.next != null
+      ? layout("small", said("screen.question.more-than-shown"))
       : null,
   );
 }
@@ -311,6 +351,7 @@ export function frozen(view: QuestionView, question: Naming<Question>): View | n
                   ),
                 ),
                 layout("small", written(`“${claim}”`)),
+                ...sinceEdition(one).map((since) => layout("small", since)),
                 layout(
                   "stack",
                   strength({

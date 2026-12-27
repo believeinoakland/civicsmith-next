@@ -20,6 +20,7 @@ import {
   type Phrase,
   press,
   quiet,
+  type Reading,
   type RefusalCame,
   said,
   section,
@@ -30,11 +31,24 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { courtOver, isWorked, knowingly, mayDo, told, typedIn, whyField } from "./acting.ts";
+import {
+  changedAs,
+  courtOver,
+  isWorked,
+  knowingly,
+  mayDo,
+  ownWordsField,
+  suggestionsUntold,
+  told,
+  typedIn,
+  whyField,
+} from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
 import {
+  claimSides,
   headKnown,
+  isWaiting,
   knownOfVersion,
   type Listed,
   listedIn,
@@ -47,9 +61,11 @@ import {
   type Strength,
   shownOf,
   stanceIn,
+  waitingIn,
 } from "./seen.ts";
 import { legNamed, strengthPlain, structureStated } from "./strength.ts";
 import { type Known, saidOf } from "./targets.ts";
+import { marksBeside } from "./tension.ts";
 
 type Proposed = Answer<"openSuggestedVersions">[number];
 type To = "considering" | "accepted" | "rejected";
@@ -144,13 +160,14 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
   const of = (part: string): string => `${key}-${part}-${memory.done}`;
   const opens = memory.toOpen.includes(id);
   const done = { then: () => remember({ done: memory.done + 1 }) };
-  type Taking = { readonly uptake: "as_proposed" } | { readonly uptake: "edited"; readonly content: typeof proposal };
+  type Taking =
+    { readonly uptake: "as_proposed" } | { readonly uptake: "edited" | "own_words"; readonly content: typeof proposal };
   /** A member who cites something limited knowingly says so in what they take up, which is then theirs. */
-  const taken = (content: typeof proposal, limited: boolean): Taking =>
+  const taken = (content: typeof proposal, limited: boolean, changed: "edited" | "own_words" = "edited"): Taking =>
     !limited && content === proposal
       ? { uptake: "as_proposed" }
       : {
-          uptake: "edited",
+          uptake: changed,
           content: limited ? { ...content, legs: content.legs.map((leg) => ({ ...leg, limited: true })) } : content,
         };
   const take = (place: string, label: Phrase, by: (given: Given) => Taking | Missing): View => {
@@ -195,11 +212,14 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
       "screen.question.accept-in-own-words",
       form(
         ...nameFields(of, proposal),
+        ownWordsField(of("own")),
         layout(
           "acts",
           take(`${key}-own`, "screen.question.accept-changed", (given) => {
             const words = wordsIn(given, of);
-            return "missing" in words ? words : taken({ ...proposal, ...words }, known.said(given));
+            return "missing" in words
+              ? words
+              : taken({ ...proposal, ...words }, known.said(given), changedAs(given, of("own")));
           }),
         ),
       ),
@@ -224,15 +244,70 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
 
 // ---- one, as it is listed ----
 
+/** What a suggested reading cites, one under another, before anybody takes it up; and with it what a member does with
+ *  the suggestion. Neither stands where what it cites couldn't be read: accepting it would cite, in the member's name,
+ *  what they weren't shown. */
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+function suggestedShown(view: QuestionView, question: string, one: Listed, proposal: Proposed | null): View {
+  const { memory, readings: read } = view;
+  const all = valueIn(read.suggestedVersions);
+  const at = all === null ? -1 : waitingIn(memory, all.given.items).findIndex(({ name }) => name === one.name);
+  return state(at < 0 ? asked<never>(notYet(read.suggestedVersions)) : asked(all?.each[at]), (version) => {
+    const { basis } = version.given;
+    const known = knownOfVersion(version, question, memory.every, view.address.within);
+    return [
+      layout("small", said({ key: "screen.question.suggestion-rests", values: { count: basis.legs.length } })),
+      ...shownOf(basis.legs, memory.every).map((leg) => {
+        const { words, from, notes } = saidOf(leg, known, question);
+        return layout(
+          "box",
+          words,
+          layout("small", line(said(codeWord("basis", leg.role)), ...from)),
+          ...notes.map((note) => layout("small", note)),
+          leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
+        );
+      }),
+      basis.withheld ? layout("small", said("screen.question.basis-withheld")) : null,
+      shownOf(basis.legs, memory.every).length < basis.legs.length
+        ? layout(
+            "acts",
+            press({
+              key: `suggested-${one.name}`,
+              label: "screen.question.write-read-all",
+              means: "screen.question.show-rest-means",
+              does: () => view.remember({ every: true }),
+            }),
+          )
+        : proposal === null
+          ? suggestionsUntold(read.offered, valueIn(read.offered) ?? undefined)
+          : takingUp(view, proposal),
+    ];
+  });
+}
+const notYet = (reading: Reading<unknown> | undefined): Reading<never> | undefined =>
+  reading === undefined || reading.is === "read" ? undefined : reading;
+
 /** One reading: its name and what it is, who wrote it, where it stands and who decided so, what it is worth, and which
  *  projects stand on it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:m3mcvj — The assistant is not an author
 function readingShown(view: QuestionView, question: Question, one: Listed, worth: View | null, on: readonly View[]) {
+  const claims = valueIn(view.readings.claimMarks);
+  const marks =
+    claims === null
+      ? null
+      : marksBeside(
+          claimSides(question.question, view.memory, claims.given.items),
+          claims.each[0],
+          [{ claim: { question: question.question, version: one.name } }],
+          `reading-${one.name}`,
+        );
   const { name, description, claim, by, at, moved, suggested, hidden, state: stands, derivedFrom, drafted } = one;
   const own = stanceIn(view)?.stance.stands?.version === name;
-  const waits = suggested !== null && suggested.uptake === null && stands === "suggested";
-  const proposal = waits ? (valueIn(view.readings.offered)?.find(({ id }) => id === suggested.proposal) ?? null) : null;
+  const waits = isWaiting(one);
+  const proposal = waits
+    ? (valueIn(view.readings.offered)?.find(({ id }) => id === suggested?.proposal) ?? null)
+    : null;
   return event({
     key: name,
     ours: own,
@@ -271,14 +346,13 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
             byWhom(moved.by, moved.at),
             moved.reason === null ? null : together(called(": "), written(`“${moved.reason}”`)),
           ),
+      marks,
       ...on,
       worth,
       !isWorked(question)
         ? null
         : waits
-          ? proposal === null
-            ? null
-            : takingUp(view, proposal)
+          ? suggestedShown(view, question.question, one, proposal)
           : suggested !== null && suggested.uptake === null
             ? null
             : decidingOn(view, question.question, one),
@@ -531,6 +605,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
       courtOver(view, OPS.moveVersion, OPS.writeVersion),
       state(read.versions, ({ given: { items }, each }) => {
         const listed = listedIn(memory, items);
+        const unmarked = valueIn(read.claimMarks)?.each.find(({ is }) => is === "refused" || is === "unreached");
         const left = items.filter(({ hidden, state: at }) => hidden || at === "rejected").length;
         const more = listedIn({ ...memory, everyReading: true }, items).length < items.length;
         return together(
@@ -554,6 +629,9 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
                 }),
               ),
           more ? layout("small", said("screen.question.readings-more")) : null,
+          unmarked === undefined
+            ? null
+            : layout("small", said("screen.question.claim-marks-unread"), space, untold(unmarked)),
           left === 0
             ? null
             : layout(

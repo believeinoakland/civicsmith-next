@@ -29,7 +29,18 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { courtOver, isWorked, mayDo, naming, told, typedIn, whyField } from "./acting.ts";
+import {
+  changedAs,
+  courtOver,
+  isWorked,
+  mayDo,
+  naming,
+  ownWordsField,
+  suggestionsUntold,
+  told,
+  typedIn,
+  whyField,
+} from "./acting.ts";
 import { type Matter, matterNamed } from "./matters.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byWhom, documentName, line, member, space, turning, valueIn, valueOf } from "./parts.ts";
@@ -495,7 +506,7 @@ function offeredRow(view: QuestionView, question: Question, known: Known, one: O
           taken:
             words === statement
               ? ({ uptake: "as_proposed" } as const)
-              : ({ uptake: "edited", content: { kind, statement: words, joins, about } } as const),
+              : ({ uptake: changedAs(given, of("own")), content: { kind, statement: words, joins, about } } as const),
           acknowledged: persons.meant(given),
         };
   };
@@ -540,6 +551,7 @@ function offeredRow(view: QuestionView, question: Question, known: Known, one: O
                 paused: persons.paused,
               }),
               persons.box,
+              ownWordsField(of("own")),
               whyField(of("aside")),
               layout(
                 "acts",
@@ -624,6 +636,7 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
             layout("small", said("screen.question.hunches-offered-says")),
             layout("sheet", ...offered.given.map((one) => offeredRow(view, given, knownIn("proposed", offered), one))),
           ),
+      suggestionsUntold(readings.proposed, offered?.given),
     ),
     { means: "screen.question.hunches-means" },
   );

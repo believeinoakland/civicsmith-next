@@ -33,7 +33,7 @@ import { courtOver, isLive, knowingly, mayDo, told, typedIn } from "./acting.ts"
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, documentFor, documentName, isObservation, line, valueIn } from "./parts.ts";
 import type { Picked, Question, QuestionView, Shown } from "./seen.ts";
-import { placeOf, quoted, wordsOf } from "./targets.ts";
+import { besideWords, placeOf, quoted, quotedWhole, type SaidOfWords, saidOfContent, wordsOf } from "./targets.ts";
 
 type Cite = (typeof OPS)["citeLeg"] extends OpRef<infer A, infer _T, infer _C, infer _N> ? Arguments<A> : never;
 type Found = Answer<"search">;
@@ -111,7 +111,14 @@ const saidIn = (given: Given, of: (name: string) => string) => ({
 // ---- looking for it ----
 
 const MOST = 8;
-type Offer = { readonly key: string; readonly picked: Picked; readonly words: View; readonly says: View };
+/** Something found: what is picked by it, its words, what is to be known of them, and where it is from. */
+type Offer = {
+  readonly key: string;
+  readonly picked: Picked;
+  readonly words: View;
+  readonly notes?: SaidOfWords;
+  readonly says: View;
+};
 /** The kinds of the team's records that are cited whole or by a part, each by the lane that finds them and the part of a
  *  record by which it is called. */
 const RECORDS: Readonly<Record<string, { readonly is: "rule" | "duty" | "calculation"; readonly part: string }>> = {
@@ -127,6 +134,18 @@ const KIND: Readonly<Record<"document" | "question" | "rule" | "duty" | "calcula
   calculation: codeWord("basis", "calculation"),
 };
 const text = (value: { readonly charAt: unknown }): string => value as unknown as string;
+
+/** Words of which there is nothing to know beside them. */
+const PLAIN: SaidOfWords = {
+  envelope: false,
+  hidden: false,
+  machineRead: false,
+  typed: false,
+  wordsWider: false,
+  readInPart: false,
+  released: false,
+  useLimit: null,
+};
 
 /** What each lane found that can be cited. This question isn't offered to itself. */
 function offeredIn(found: Found, lane: Found["lanes"][number], question: string, at: string): readonly Offer[] {
@@ -149,6 +168,7 @@ function offeredIn(found: Found, lane: Found["lanes"][number], question: string,
           address: text(piece.address),
         },
         words: excerpt === null ? nameOf(text(piece.document)) : quoted(excerpt.text),
+        notes: saidOfContent(piece),
         says: line(
           said("screen.find.cited-passage"),
           isObservation(text(piece.document)) ? said("screen.find.kind-observation") : nameOf(text(piece.document)),
@@ -156,18 +176,23 @@ function offeredIn(found: Found, lane: Found["lanes"][number], question: string,
         ),
       }));
     case "passages":
-      return lane.hits.map(({ key, document, place, excerpt }) => ({
-        key,
-        picked: {
-          is: "passage",
-          document: text(document),
-          place: place as unknown as Extract<Picked, { is: "passage" }>["place"],
-          name: plainName(text(document)),
-          words: excerpt.text,
-        },
-        words: quoted(excerpt.text),
-        says: line(nameOf(text(document)), placeOf(place)),
-      }));
+      return lane.hits.map(({ key, document, place, excerpt, says, hidden, machineRead }) => {
+        const of: SaidOfWords = { ...PLAIN, envelope: says === "envelope", hidden, machineRead };
+        return {
+          key,
+          picked: {
+            is: "passage",
+            document: text(document),
+            place: place as unknown as Extract<Picked, { is: "passage" }>["place"],
+            name: plainName(text(document)),
+            words: excerpt.text,
+            of,
+          },
+          words: quoted(excerpt.text),
+          notes: of,
+          says: line(nameOf(text(document)), placeOf(place)),
+        };
+      });
     case "documents":
       return lane.hits.map(({ key, document }) => ({
         key,
@@ -223,11 +248,11 @@ function foundOf(view: QuestionView, question: string, found: Found, words: stri
   return together(
     layout(
       "sheet",
-      ...shown.map(({ key, picked, words: says, says: from }) =>
+      ...shown.map(({ key, picked, words: says, notes, says: from }) =>
         row({
           key: `found-${key}`,
           words: says,
-          beneath: from,
+          beneath: [from, ...(notes === undefined ? [] : besideWords(notes))],
           end: press({
             key: `pick-${key}`,
             label: "screen.find.choose-it",
@@ -268,7 +293,9 @@ function ofDocument(view: QuestionView, question: string, document: string, name
             .map(({ piece, read }) => ({
               value: text(piece.address),
               words:
-                read === null ? placeOf(piece.place) : together(wordsOf(read), called(" · "), placeOf(piece.place)),
+                read === null
+                  ? line(placeOf(piece.place), ...besideWords(saidOfContent(piece)))
+                  : line(wordsOf(read), placeOf(piece.place), ...besideWords(saidOfContent(read))),
             })),
           { value: WHOLE, words: said("screen.document.whole") },
         ]),
@@ -423,11 +450,26 @@ export const afterCiting = ({ memory, address }: QuestionView) => ({
   }),
 });
 
+/** What is picked: of a passage all its words, with what is to be known of them, since they are cited as they stand. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
 const nameShown = (view: QuestionView, picked: Picked): View => {
-  if (picked.is === "piece") return state(asked(view.readings.piece), wordsOf);
-  if (picked.is === "passage") return quoted(picked.words);
+  const withNotes = (words: View, of: SaidOfWords): View =>
+    layout("stack", words, ...besideWords(of).map((note) => layout("small", note)));
+  if (picked.is === "piece")
+    return state(asked(view.readings.piece), (read) => withNotes(wordsOf(read, quotedWhole), saidOfContent(read)));
+  if (picked.is === "passage") return withNotes(quotedWhole(picked.words), picked.of);
   return picked.name === "" ? said(KIND[picked.is]) : called(picked.name);
 };
+
+/** The button that opens the line to look by. */
+export const citingFrom = (view: QuestionView, label: Phrase, tone?: "primary"): View =>
+  press({
+    label,
+    means: "screen.question.cite-means",
+    ...(tone !== undefined && { tone }),
+    does: () => view.remember({ citing: { words: "", picked: null } }),
+  });
 
 /** "Cite a passage", which opens the line to look by; and "Add a document" beside it. */
 export function cite(view: QuestionView, question: Question, shown: Shown): View | null {
@@ -436,17 +478,7 @@ export function cite(view: QuestionView, question: Question, shown: Shown): View
   const add = link(screenAddress(AT.add, { subject: id }), withIcon("add", said("screen.question.add-document")));
   if (!mayDo(view, OPS.citeLeg)) return null;
   const { citing: now } = memory;
-  if (now === null)
-    return layout(
-      "acts",
-      press({
-        label: "screen.question.cite",
-        means: "screen.question.cite-means",
-        tone: "primary",
-        does: () => remember({ citing: { words: "", picked: null } }),
-      }),
-      add,
-    );
+  if (now === null) return layout("acts", citingFrom(view, "screen.question.cite", "primary"), add);
   const close = press({
     key: "cite",
     label: "screen.shell.cancel",

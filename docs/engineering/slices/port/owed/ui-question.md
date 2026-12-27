@@ -8,6 +8,13 @@
 - The screen where a project concludes (`fl23-b1.md`, `904-against-an-office.md`): whether it is a finding against an office is asked, for a project and for the question itself, and what was answered is shown.
 - `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of this screen that is met first here.
 
+## Owed by others
+
+- `slice/citing` `openSuggestedVersions` and `slice/steps` `openStepProposals`: asking for those of one question. Until then a question's page reads the first 200 of the whole team's, and says so where there may be more.
+- `slice/import`: a read by an edition's own id, which is all a leg on another team's finding keeps. Until then the cases held are gone through, 200 at most, and one not found among them is said to be unread.
+- `slice/project-stances` `ProjectReading`: what sets each of the project's own grades. Until then the page says that this isn't told, and gives what sets the team's as the team's.
+- `ui/feed`: that its contract lets a package of screens import its ops' types.
+
 ## Owes
 
 - Read in my language, for the team's own writing: no op translates it (`6mxbdz`).
@@ -25,3 +32,4 @@
 ## Must act
 
 - `ui/question` * -> none: the package is new.
+- `ui/shell` `lit` -> none: the item is new, and lights up the row a member asked to be shown (`vcecev`: "a click highlights that leg").

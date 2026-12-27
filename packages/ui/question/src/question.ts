@@ -8,9 +8,11 @@ import {
   heading,
   layout,
   link,
+  row,
   type Screen,
   said,
   screenAddress,
+  section,
   state,
   together,
   type View,
@@ -18,9 +20,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { readings } from "./accounts.ts";
-import { courtOver, isLive } from "./acting.ts";
+import { courtOver, isLive, isWorked, mayDo } from "./acting.ts";
 import { more, returning } from "./changing.ts";
-import { cite } from "./citing.ts";
+import { cite, citingFrom } from "./citing.ts";
 import { concluded, decidedBefore } from "./concluded.ts";
 import { concluding } from "./concluding.ts";
 import { doing } from "./doing.ts";
@@ -45,10 +47,8 @@ import {
   type Reads,
   readingShown,
   type Shown,
-  shownOf,
 } from "./seen.ts";
 import { restsOn, strengthShown, whatIf } from "./strength.ts";
-import { tensionsOn } from "./tension.ts";
 import { leaningOn, waiting } from "./waiting.ts";
 import { putBack } from "./working.ts";
 
@@ -66,24 +66,22 @@ const waysOn = (question: string): View =>
 /** What the reading shown holds, and what it is worth. */
 function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View {
   const question = naming.given;
-  const legs = shownOf(shown.basis.legs, view.memory.every);
-  const { within } = view.address;
+  const over = together(readingChosen(view, shown), readingIs(view, shown));
+  const isBlank = isLive(shown) && isWorked(question) && shown.basis.legs.length === 0 && !shown.basis.withheld;
   return together(
-    strengthShown(view, question, shown),
+    isBlank ? null : strengthShown(view, question, shown),
     waiting(view, naming),
     grouping(view, question, shown),
-    evidence(
-      view,
-      question,
-      shown,
-      together(
-        readingChosen(view, shown),
-        readingIs(view, shown),
-        isLive(shown) && shown.basis.legs.length > 0 ? courtOver(view, OPS.withdrawLeg) : null,
-      ),
-      together(restsOn(view, question, shown), cite(view, question, shown), whatIf(view, question, shown)),
-      citeImported(view, question),
-    ),
+    isBlank
+      ? together(over, bringingIn(view, question, shown), citeImported(view, question))
+      : evidence(
+          view,
+          question,
+          shown,
+          together(over, isLive(shown) && shown.basis.legs.length > 0 ? courtOver(view, OPS.withdrawLeg) : null),
+          together(restsOn(view, question, shown), cite(view, question, shown), whatIf(view, question, shown)),
+          citeImported(view, question),
+        ),
     putBack(view, question),
     hunches(view, naming),
     leaningOn(view, question, shown),
@@ -93,13 +91,39 @@ function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View 
     secondLook(view, question),
     concluded(view, naming),
     concluding(view, naming),
-    decidedBefore(view),
+    decidedBefore(view, naming),
     more(view, naming),
-    within === null
-      ? null
-      : tensionsOn(shown, legs, { conclusion: { question: question.question, project: within } }, "conclusion"),
     doing(view, question),
   );
+}
+
+/** What stands in place of the evidence while nothing is cited: that a source comes first, and the ways to one. */
+function bringingIn(view: QuestionView, question: Question, shown: Shown): View {
+  const ways =
+    view.memory.citing === null
+      ? layout(
+          "sheet",
+          row({
+            key: "bring-new",
+            mark: withIcon("capture", called("")),
+            words: said("screen.question.bring-new"),
+            end: link(
+              screenAddress(AT.add, { subject: question.question }),
+              withIcon("capture", said("screen.question.add-document")),
+              { as: "primary" },
+            ),
+          }),
+          !mayDo(view, OPS.citeLeg)
+            ? null
+            : row({
+                key: "bring-held",
+                mark: withIcon("search", called("")),
+                words: said("screen.question.bring-held"),
+                end: citingFrom(view, "screen.question.bring-find"),
+              }),
+        )
+      : cite(view, question, shown);
+  return section("screen.question.bring", layout("stack", layout("note", said("screen.question.bring-says")), ways));
 }
 
 const drawn = (view: QuestionView, question: Naming<Question>): View => {
@@ -116,6 +140,17 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
           "stack",
           state(stance, () => null),
           layout("small", said("screen.question.as-the-team")),
+        )
+      : null,
+    // Nor does what can't be read of one version take the rest of the page with it.
+    shown.is === "read" && shown.value.inPlaceOf !== null
+      ? layout(
+          "stack",
+          state(shown.value.inPlaceOf, () => null),
+          layout(
+            "small",
+            said(view.memory.reading === null ? "screen.question.stood-on-unread" : "screen.question.chosen-unread"),
+          ),
         )
       : null,
     state(shown, (one) => read(view, question, one)),

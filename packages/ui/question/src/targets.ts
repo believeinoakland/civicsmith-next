@@ -9,6 +9,7 @@ import {
   figure,
   link,
   look,
+  moment,
   origin,
   type Reading,
   said,
@@ -47,7 +48,7 @@ type Content = Answer<"readContent">;
 type Read = Answer<"readText">;
 
 /** The findings of the edition looked for, where a case holds it; `null` where it doesn't. */
-type Edition = { readonly findings: Reading<Answer<"importedFindings">> | null };
+type Held = { readonly findings: Reading<Answer<"importedFindings">> | null };
 
 /** What was read of one thing that legs name. */
 export type Told =
@@ -56,7 +57,7 @@ export type Told =
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
   | { readonly of: "published"; readonly page: Answer<"readPublishedFinding"> }
-  | { readonly of: "imported"; readonly cases: Answer<"importedCases">; readonly editions: readonly Reading<Edition>[] }
+  | { readonly of: "imported"; readonly cases: Answer<"importedCases">; readonly editions: readonly Reading<Held>[] }
   | { readonly of: "rule"; readonly rule: Answer<"readNorm">; readonly words: readonly Reading<Read>[] }
   | { readonly of: "calculation"; readonly calculation: Answer<"readCalculation"> }
   | { readonly of: "duty"; readonly names: Answer<"namesOfObligations"> }
@@ -163,7 +164,7 @@ function wantedOf(target: Target): readonly Wanted[] {
                         ]
                       : [],
                   ),
-                  ({ each: [findings] }): Edition => ({ findings: findings ?? null }),
+                  ({ each: [findings] }): Held => ({ findings: findings ?? null }),
                 ),
               ),
             ),
@@ -237,13 +238,16 @@ export function sideOf(leg: Leg): Side | null {
   return null;
 }
 /** The most sides that one asking takes. */
-const SIDES = 200;
-export const marksKey = (sides: readonly Side[]): string => valueOf("marks", sides.slice(0, SIDES));
+export const MARKED_AT_ONCE = 200;
+export const marksKey = (sides: readonly Side[]): string => valueOf("marks", sides.slice(0, MARKED_AT_ONCE));
 /** What marks stand on each of these sides, answered in their order. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const marksAsk = (sides: readonly Side[]): Wanted => ({
   key: marksKey(sides),
-  ask: taken(look(OPS.marksOn, { sides: sides.slice(0, SIDES) }), (marks) => ({ of: "marks" as const, marks })),
+  ask: taken(look(OPS.marksOn, { sides: sides.slice(0, MARKED_AT_ONCE) }), (marks) => ({
+    of: "marks" as const,
+    marks,
+  })),
 });
 /** What is asked to say what things are, nothing twice, and nothing of what contradicts them. */
 export const wantedOnly = (targets: readonly Target[]): readonly Wanted[] => [
@@ -293,47 +297,99 @@ export const placeOf = ({
 const QUOTED = 400;
 export const quoted = (words: string): View => {
   const plain = words.replace(/\s+/g, " ").trim();
-  if (plain === "") return said("screen.document.no-words");
-  return written(plain.length > QUOTED ? `“${plain.slice(0, QUOTED).trimEnd()}…”` : `“${plain}”`);
+  return plain.length > QUOTED ? written(`“${plain.slice(0, QUOTED).trimEnd()}…”`) : quotedWhole(words);
+};
+/** Words that a member is about to take over, cite or judge by, to their last one. */
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+export const quotedWhole = (words: string): View => {
+  const plain = words.replace(/\s+/g, " ").trim();
+  return plain === "" ? said("screen.document.no-words") : written(`“${plain}”`);
 };
 /** The words of a passage as its source has them, or why there are none to show. */
-export function wordsOf({ text }: Content): View {
+export function wordsOf({ text }: Pick<Content, "text">, show: (words: string) => View = quoted): View {
   if (text.words === null)
     return "membersOnly" in text && text.membersOnly
       ? said("screen.question.words-members-only")
       : undetermined(said(codeWord("content", text.why)));
-  return quoted(text.words);
+  return show(text.words);
 }
 
+/** What there is to know of words before anybody takes them for the document's own, wherever they were found. */
+export type SaidOfWords = Pick<
+  Content,
+  "hidden" | "machineRead" | "typed" | "wordsWider" | "readInPart" | "useLimit"
+> & { readonly envelope: boolean; readonly released: boolean };
+/** What is answered of a passage where it is read by itself, and not where it is found. */
+type Beyond = Pick<Content, "text" | "attestations" | "releases">;
+/** That of a passage marked before. */
+export const saidOfContent = (content: Omit<Content, keyof Beyond> & Partial<Beyond>): SaidOfWords => ({
+  hidden: content.hidden || (stretchesOf(content.text) ?? []).some(({ hidden }) => hidden),
+  machineRead: content.machineRead,
+  typed: content.typed,
+  wordsWider: content.wordsWider,
+  readInPart: content.readInPart,
+  useLimit: content.useLimit,
+  envelope: (stretchesOf(content.text) ?? []).some(({ says }) => says === "envelope"),
+  released: (content.releases ?? []).length > 0,
+});
+const stretchesOf = (text: Content["text"] | undefined) =>
+  text !== undefined && "stretches" in text ? text.stretches : null;
+
 /** What is said of a passage's words beside them: that they stand beside the document's text, are hidden in it or were
- *  read by a machine, that a wider place's were taken, that more stands there than was read, the limit on their use, and
- *  why its document can't be used now. */
+ *  read by a machine, that a wider place's were taken, that more stands there than was read, and the limit on their use. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export const besideWords = (of: SaidOfWords): readonly View[] => [
+  ...(of.envelope ? [said("screen.document.beside-the-text")] : []),
+  ...(of.hidden ? [said("screen.document.hidden")] : []),
+  ...(of.machineRead ? [origin({ by: "machine", facts: said("screen.document.machine-read") })] : []),
+  ...(of.typed ? [said("screen.question.typed")] : []),
+  ...(of.wordsWider ? [said("screen.document.words-wider")] : []),
+  ...(of.readInPart ? [said(codeWord("content", "read_in_part"))] : []),
+  ...(of.released ? [said("screen.find.was-released")] : []),
+  ...(of.useLimit === null
+    ? []
+    : [
+        together(
+          said("screen.document.use-limit"),
+          space,
+          called(of.useLimit.law),
+          called(": "),
+          written(of.useLimit.words),
+        ),
+      ]),
+];
 const beside = (content: Content, leg: Pick<Leg, "readInPart" | "wordsWider">): readonly View[] => {
-  const stretches = "stretches" in content.text ? content.text.stretches : [];
-  return [
-    ...(stretches.some(({ says }) => says === "envelope") ? [said("screen.document.beside-the-text")] : []),
-    ...(content.hidden || stretches.some(({ hidden }) => hidden) ? [said("screen.document.hidden")] : []),
-    ...(content.machineRead ? [origin({ by: "machine", facts: said("screen.document.machine-read") })] : []),
-    ...(content.typed ? [said("screen.question.typed")] : []),
-    ...(leg.wordsWider || content.wordsWider ? [said("screen.document.words-wider")] : []),
-    ...(leg.readInPart || content.readInPart ? [said(codeWord("content", "read_in_part"))] : []),
-    ...(content.releases.length === 0 ? [] : [said("screen.find.was-released")]),
-    ...(content.useLimit === null
-      ? []
-      : [
-          together(
-            said("screen.document.use-limit"),
-            space,
-            called(content.useLimit.law),
-            called(": "),
-            written(content.useLimit.words),
-          ),
-        ]),
-  ];
+  const of = saidOfContent(content);
+  return besideWords({
+    ...of,
+    wordsWider: leg.wordsWider || of.wordsWider,
+    readInPart: leg.readInPart || of.readInPart,
+  });
 };
+
+type Edition = Answer<"readPublishedFinding">["published"][number];
+/** What was taken from a published edition since, and that something later of its case may be missing here, for whoever
+ *  would build on it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export const sinceEdition = ({ removed, laterMissing }: Edition): readonly View[] => [
+  ...(removed === null
+    ? []
+    : [
+        ...removed.by.map(({ at, reason }) =>
+          together(said("screen.question.edition-deleted"), space, moment(at), called(": "), written(`“${reason}”`)),
+        ),
+        together(
+          said("screen.question.edition-deleted-means"),
+          space,
+          removed.next === null
+            ? said("screen.question.edition-instead-none")
+            : said({ key: "screen.question.edition-instead", values: { edition: removed.next } }),
+        ),
+      ]),
+  ...(laterMissing === null ? [] : [said("screen.question.edition-later-missing")]),
+];
 
 /** What a leg rests on, as its row says it: its words; where they are from; what has to be known beside them; a short
  *  name, by which other parts of the screen speak of it; and whose origin it carries where it isn't the team's. */
@@ -451,7 +507,12 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
           notes: [],
           name: said("screen.question.published-finding"),
         }
-      : { words: findingNamed(target.finding, edition.claim), from, notes: [], name: written(edition.claim) };
+      : {
+          words: findingNamed(target.finding, edition.claim),
+          from,
+          notes: sinceEdition(edition),
+          name: written(edition.claim),
+        };
   }
   if (target.kind === "imported_finding" && told.of === "imported") {
     const at = told.editions.findIndex((one) => valueIn(one)?.findings != null);
@@ -460,6 +521,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
     const missed = told.editions.find(({ is }) => is !== "read");
     if (findings === null && missed !== undefined) return unread(leg, missed);
     if (findings !== null && findings.is !== "read") return unread(leg, findings);
+    if (findings === null && told.cases.next !== null) return unread(leg, { is: "unreached" });
     const finding = findings?.value.items.find(({ ref }) => ref.finding === target.finding);
     const team = told.cases.items[at]?.displayName ?? null;
     const acceptance = finding?.acceptance ?? null;

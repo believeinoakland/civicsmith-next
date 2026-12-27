@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
-import { AT, asked, drawn, naming, ofProject, read, stance, UNREAD, worth, yes } from "./given.ts";
+import { AT, asked, drawn, leg, naming, ofProject, read, stance, UNREAD, WAITING, worth, yes } from "./given.ts";
 
 const listed = (over: object = {}) => ({
   name: "The audit alone",
@@ -35,6 +35,9 @@ const PROPOSAL = {
 const versions = (one: object, strength: object = worth()) => ({
   versions: naming({ items: [one], next: null }, [yes(strength)]),
   offered: yes([PROPOSAL]),
+  suggestedVersions: naming({ items: [one], next: null }, [
+    naming({ ...one, basis: { legs: [leg("1")], grounds: [], withheld: false } }),
+  ]),
 });
 
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
@@ -52,6 +55,19 @@ test("a reading is decided on by where it stands, and a suggested one is taken u
   const accepted = of(listed({ state: "accepted" }));
   assert.ok(accepted.says("screen.question.undo-decision") && accepted.says("screen.question.its-strength"));
   assert.ok(of(listed({ state: "rejected" })).says("screen.question.weigh-again"));
+});
+
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a suggested reading is accepted beside what it cites alone, and what couldn't be read of suggestions is said", () => {
+  const given = { ...read(), ...versions(SUGGESTED) };
+  assert.ok(drawn({ readings: given }).says("screen.question.suggestion-rests"));
+  const uncited = { ...given, suggestedVersions: naming({ items: [SUGGESTED], next: null }, [UNREAD]) };
+  assert.ok(!drawn({ readings: uncited }).acts.includes("accept_suggested_version"));
+  for (const name of ["offered", "stepsProposed", "proposed"]) {
+    const { says } = drawn({ readings: { ...given, [name]: UNREAD } });
+    assert.ok(says("screen.question.suggestions-unread"), name);
+  }
 });
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -162,6 +178,29 @@ test("that nothing relies on it is said only where everything was read", () => {
   assert.ok(drawn({ readings }).says("screen.question.relies-none"));
   const unread = drawn({ readings: { ...readings, resting: UNREAD } });
   assert.ok(!unread.says("screen.question.relies-none") && unread.says("screen.question.relies-unread"));
+  const question = naming(asked({ publishedIn: [{ case: "CASE-1", edition: 1 }] }), [
+    WAITING,
+    WAITING,
+    WAITING,
+    UNREAD,
+  ]);
+  const published = drawn({ readings: { ...readings, question } });
+  assert.ok(!published.says("screen.question.relies-none") && published.says("screen.question.relies-unread"));
+});
+
+// canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
+test("what two projects concluded that can't both hold carries the mark where the two stand together", () => {
+  const concluded = { claim: "It is.", by: "dev", at: AT };
+  const all = { items: [{ project: "PROJ-2", drawing: { stands: { version: "Two counts" }, concluded } }], next: null };
+  const marks = yes([
+    { marks: [{ candidate: "CTD-1", mark: "in_tension" }], more: false },
+    { marks: [], more: false },
+  ]);
+  const readings = { ...read(), drawings: naming(all, [WAITING]) };
+  assert.ok(!drawn({ readings }).says("screen.question.how-differ"));
+  assert.ok(
+    drawn({ readings: { ...readings, conclusionMarks: naming(all, [marks]) } }).says("screen.question.how-differ"),
+  );
 });
 
 // canon:5ph26k — A case has no strength of its own
@@ -174,6 +213,8 @@ test("what each case froze stands under that case, beside what it is worth today
     claim: "c",
     opening: { strength },
     standing: { newest: 2, withdrawn: false, stamps: [] },
+    laterMissing: null,
+    removed: null,
   });
   const told = { of: "published", page: { published: [published("One", 1), published("One", 2)], next: null } };
   const question = asked({ publishedIn: [{ case: "CASE-1", edition: 1 }] });
@@ -230,7 +271,10 @@ test("a project that concluded looks again for itself, also where what moved is 
   const withheld = shown({ withheld: true }, conclusion);
   assert.ok(withheld.acts.includes("looked_again") && withheld.says("screen.question.moved-withheld"));
   assert.ok(!shown({}, conclusion).acts.includes("looked_again"));
-  assert.ok(!shown({ withheld: true }, null).acts.includes("looked_again"));
+  // One that hasn't concluded has nothing to stand by, and is shown what concluding would settle.
+  const open = shown({ causes: [{ is: "question_set_aside", at: AT }] }, null);
+  assert.ok(!open.acts.includes("looked_again") && open.says("screen.question.moved-settled"));
+  assert.ok(open.says(codeWord("project-stances", "question_set_aside")) && !open.says("screen.question.moved-none"));
 });
 
 const step = (over: object = {}) => ({

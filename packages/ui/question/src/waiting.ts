@@ -28,7 +28,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { courtOver, isWorked, mayDo, told, typedIn } from "./acting.ts";
+import { courtOver, isWorked, mayDo, suggestionsUntold, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { byWhom, documentFor, documentName, line, member, projectNamed, space, untold, valueIn } from "./parts.ts";
 import { headKnown, type Naming, projectName, type Question, type QuestionView, type Shown } from "./seen.ts";
@@ -239,7 +239,9 @@ function setting(view: QuestionView, question: Question): View | null {
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function suggested(view: QuestionView, question: Question): View | null {
   const all = valueIn(view.readings.suggestions);
-  if (all === null || all.given.length === 0 || !isWorked(question)) return null;
+  if (!isWorked(question)) return null;
+  if (all === null) return suggestionsUntold(view.readings.suggestions, undefined);
+  if (all.given.length === 0) return null;
   const { given, each }: Naming<Answer<"heldSuggestions">> = all;
   const answer = (suggestion: string, taken: boolean): View =>
     act(OPS.answerSuggestion, {

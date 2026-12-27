@@ -2840,7 +2840,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.aside-team": { en: "Set this question aside for the team" },
   "screen.question.aside-team-says": {
-    en: "No project draws on this question. It stays readable, and any member can reopen it.",
+    en: "No project that you can see draws on this question. It stays readable, and any member can reopen it.",
   },
   "screen.question.aside-what": { en: "What do you want to do with it?" },
   "screen.question.aside-what-needed": { en: "Say whether to put it off or to dismiss it first." },
@@ -2851,6 +2851,7 @@ export const SCREEN_WORDS = {
   "screen.question.bar-other-reading": {
     en: "The project's bar is held against the reading that the project stands on, and this is another.",
   },
+  "screen.question.bar-unread": { en: "How it stands to the project's bar can't be told," },
   "screen.question.basis-withheld": {
     en: "It rests on something more, which you may not see. The grades count it all the same.",
     protected: true,
@@ -2873,18 +2874,32 @@ export const SCREEN_WORDS = {
   "screen.question.bias-excluded": { en: "It leaves this out of the answer" },
   "screen.question.bias-off": { en: "Take it off again" },
   "screen.question.bias-project": {
-    en: "This statement is one project's own. That project applies it to its own reading, and not to the question that everybody shares.",
+    en: "This statement is one project's own, so it isn't applied to the question that everybody shares.",
   },
   "screen.question.bias-to": { en: "To which grade" },
   "screen.question.bias-to-help": {
     en: "Only where it lowers a grade. A statement can only weaken, never strengthen.",
   },
   "screen.question.bias-to-needed": { en: "Choose the grade it is lowered to first." },
+  "screen.question.bias-unread": {
+    en: "Whether a statement of declared bias bears on anything cited here could not be read:",
+  },
   "screen.question.bias-untold": { en: "It can't be told whether a statement bears on this." },
   "screen.question.bias-yields": {
     en: "It gives way to a stricter statement about the same thing, so it isn't applied.",
   },
   "screen.question.bound-untold": { en: "because the record can't tell" },
+  "screen.question.bring": { en: "Next: bring in a source" },
+  "screen.question.bring-find": { en: "Find one the team has" },
+  "screen.question.bring-held": {
+    en: "Look through the documents your team has, open one, and mark the part that answers.",
+  },
+  "screen.question.bring-new": {
+    en: "Its web address, a file, or what you saw yourself. Civicsmith keeps the copy, and you mark the part that answers.",
+  },
+  "screen.question.bring-says": {
+    en: "A question is answered from documents: your government's own records, a report, what a member saw. Start with one. You can add more at any time.",
+  },
   "screen.question.by-system": { en: "Civicsmith" },
   "screen.question.calculation-card": {
     en: "A figure worked out from what your team holds. It opens on a page of its own.",
@@ -2917,6 +2932,9 @@ export const SCREEN_WORDS = {
   "screen.question.checked-by": { en: "checked by" },
   "screen.question.checks": { en: "Checks asked for" },
   "screen.question.checks-none": { en: "Nobody has asked for a check of this." },
+  "screen.question.chosen-unread": {
+    en: "The reading you chose could not be read, so the question is shown as it stands now. Under “Reading shown” you can choose another.",
+  },
   "screen.question.cite": { en: "Cite a passage" },
   "screen.question.cite-help": {
     en: "Type words from a document, or the name of a document, a question, a rule, a duty or a calculation.",
@@ -2939,7 +2957,9 @@ export const SCREEN_WORDS = {
   "screen.question.cited-this-once": { en: "no longer rests on this one" },
   "screen.question.cites-this": { en: "rests on this one" },
   "screen.question.claim-changed": { en: "the reading no longer says this" },
+  "screen.question.claim-marks-unread": { en: "Whether what these say contradicts something else could not be read:" },
   "screen.question.claim-removed": { en: "What was concluded was removed for good." },
+  "screen.question.claim-untold": { en: "because this conclusion is older than the readings" },
   "screen.question.claims": { en: "What it says:" },
   "screen.question.claims-nothing": { en: "It doesn't say yet what the answer is." },
   "screen.question.clear": { en: "Clear this hunch" },
@@ -3022,6 +3042,9 @@ export const SCREEN_WORDS = {
   "screen.question.dismissed": { en: "Dismissed by your team" },
   "screen.question.dismissed-here": { en: "Dismissed for this project" },
   "screen.question.divide": { en: "Divide this question" },
+  "screen.question.divide-about-help": {
+    en: "Tick what this new question is about. A passage is connected with it through these.",
+  },
   "screen.question.divide-goes": { en: "Goes to" },
   "screen.question.divide-leg-needed": {
     en: "Say where each thing cited goes first. What cuts against the answer has to go somewhere too.",
@@ -3051,7 +3074,18 @@ export const SCREEN_WORDS = {
     en: "Something somebody has to do, by a law, a contract or a promise. It opens on a page of its own.",
   },
   "screen.question.edition": { en: "edition" },
+  "screen.question.edition-deleted": {
+    en: "A document was deleted from this edition, because it is unlawful to hold, on",
+  },
+  "screen.question.edition-deleted-means": {
+    en: "What the edition concluded was not changed by it, though what is left of it may support that no longer.",
+  },
   "screen.question.edition-from-to": { en: "edition {cited} is cited, and edition {latest} is the newest" },
+  "screen.question.edition-instead": { en: "Rely on edition {edition} instead." },
+  "screen.question.edition-instead-none": { en: "No later edition can be relied on instead." },
+  "screen.question.edition-later-missing": {
+    en: "This team's Civicsmith was put back from a saved copy. Something later of this case may be missing here.",
+  },
   "screen.question.edition-n": { en: "Edition {edition}" },
   "screen.question.edition-newer": { en: "edition {edition} is newer" },
   "screen.question.edition-not-found": { en: "because that finding could not be found in the edition cited" },
@@ -3171,13 +3205,13 @@ export const SCREEN_WORDS = {
     en: "Something it rested on was left out as it was written, because its author may not have been able to see it. It may look stronger for that.",
   },
   "screen.question.letter-stated": { en: "A member stated" },
+  "screen.question.light-capture": { en: "Show what sets the capture grade" },
+  "screen.question.light-connection": { en: "Show what sets the connection grade" },
+  "screen.question.light-means": { en: "Marks it among the things cited below, and brings you to it." },
+  "screen.question.light-testimony": { en: "Show what sets the testimony grade" },
   "screen.question.likeness": { en: "{percent}% alike" },
   "screen.question.limited": { en: "only some projects can see it", protected: true },
   "screen.question.limited-cite": { en: "Not everybody who sees this question may see what you cite", protected: true },
-  "screen.question.limited-cite-yes": {
-    en: "Cite it all the same. Whoever may not see it is told that something is withheld.",
-    protected: true,
-  },
   "screen.question.look-inside": { en: "Look for a narrower part" },
   "screen.question.look-inside-means": {
     en: "Shows the parts of this passage that the record points at. Nothing is changed.",
@@ -3197,15 +3231,19 @@ export const SCREEN_WORDS = {
   "screen.question.more-passages": {
     en: "More passages of this document are marked than are listed here. Look for words of the one you mean, or open the document.",
   },
+  "screen.question.more-than-shown": { en: "There is more than is shown here." },
   "screen.question.move-against": { en: "Move it to the other side: it cuts against the answer" },
   "screen.question.move-supports": { en: "Move it to the other side: it supports the answer" },
-  "screen.question.moved-for-project": { en: "For this project's conclusion" },
+  "screen.question.moved-for-project": { en: "For this project" },
   "screen.question.moved-none": {
     en: "Nothing that could be read here has changed. Whether a newer copy still holds a passage is asked at the passage itself.",
   },
+  "screen.question.moved-settled": {
+    en: "The project hasn't concluded on this reading. Whoever concludes for it settles what is listed here.",
+  },
   "screen.question.moved-untold": { en: "because whether it changed could not be read" },
   "screen.question.moved-withheld": {
-    en: "This conclusion also rests on something you may not see. Whether that changed isn't told here.",
+    en: "What this project stands on also rests on something you may not see. Whether that changed isn't told here.",
     protected: true,
   },
   "screen.question.narrow-question": { en: "Narrow the question, or reword it" },
@@ -3221,6 +3259,7 @@ export const SCREEN_WORDS = {
   "screen.question.none-of-them": { en: "none" },
   "screen.question.not-all-looked": { en: "Not every finding has been looked through yet, so there may be more." },
   "screen.question.not-checked": { en: "nobody has checked it yet" },
+  "screen.question.not-compared": { en: "because the two can't be compared now" },
   "screen.question.not-named": { en: "something with no name in the record" },
   "screen.question.not-said-yet": { en: "Nobody has said yet." },
   "screen.question.not-taken-up": { en: "No member has taken it up yet." },
@@ -3231,6 +3270,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.nothing-cited": { en: "Nothing is cited yet, so there is nothing to grade." },
   "screen.question.nothing-overturns": { en: "Nothing was named that would change it. Accepted by" },
+  "screen.question.notices-unread": { en: "Whether you were told of a newer copy could not be read:" },
   "screen.question.office": { en: "Office" },
   "screen.question.office-cause-help": { en: "Why it came about, on one line." },
   "screen.question.office-cause-needed": { en: "Write the cause, or tick that it is not established: one of the two." },
@@ -3251,6 +3291,8 @@ export const SCREEN_WORDS = {
     en: "What was answered about an office is withheld, since it names something you may not see. That doesn't mean the answer was no.",
     protected: true,
   },
+  "screen.question.on-ground": { en: "on this ground:" },
+  "screen.question.on-the-claim": { en: "on what the reading says" },
   "screen.question.one-set": { en: "Your answer also needs this set of reasons:" },
   "screen.question.one-you-cannot-see": { en: "a question you may not see", protected: true },
   "screen.question.only-in-other": { en: "Cited only in the other" },
@@ -3266,6 +3308,9 @@ export const SCREEN_WORDS = {
   },
   "screen.question.out-of-sight": { en: "hidden from the list" },
   "screen.question.overturns": { en: "What would change it:" },
+  "screen.question.own-read-again": { en: "the document cited itself, read again since" },
+  "screen.question.own-words": { en: "Are these your own words?" },
+  "screen.question.own-words-yes": { en: "Yes, I wrote this in place of what was suggested" },
   "screen.question.part-assistant": { en: "marked by the assistant" },
   "screen.question.part-fewer": { en: "One question less" },
   "screen.question.part-fewer-means": { en: "Takes away the last of the new questions." },
@@ -3282,15 +3327,19 @@ export const SCREEN_WORDS = {
     en: "These were found by looking through the passage. Whether one says what matters is yours to judge.",
   },
   "screen.question.parts-unread": { en: "because the document's text could not be read" },
+  "screen.question.project-applied": {
+    en: "The project applied these statements of its own declared bias to its reading:",
+  },
   "screen.question.project-card": { en: "A project of your team's." },
+  "screen.question.project-grade-untold": { en: "A grade here is the project's own. What sets it isn't told." },
   "screen.question.project-history": { en: "What this project decided on it before" },
-  "screen.question.project-history-more": { en: "There is more than is shown here." },
   "screen.question.project-history-withheld": {
     en: "Something in it is left out, since it names something you may not see.",
     protected: true,
   },
+  "screen.question.project-idle": { en: "These count for nothing, since this reading has no such thing:" },
   "screen.question.project-reads-otherwise": {
-    en: "These are the project's own grades. It reads the findings beneath by its own answers, so they can differ from the letters beside each thing cited below.",
+    en: "These are the project's own grades. It reads the findings beneath by its own answers, and applies its own statements of declared bias, so they can differ from the letters beside each thing cited below. What sets them isn't told. The whole team's grades, where they differ:",
   },
   "screen.question.project-stands": { en: "the project stands on this one" },
   "screen.question.published-finding": { en: "A finding of a published case" },
@@ -3367,7 +3416,6 @@ export const SCREEN_WORDS = {
   "screen.question.relies-means": {
     en: "What you can see that rests on this question. When its answer changes, these are what it touches.",
   },
-  "screen.question.relies-more": { en: "There is more than is shown here." },
   "screen.question.relies-none": { en: "Nothing you can see relies on it." },
   "screen.question.relies-unread": { en: "Some of what relies on it is missing here," },
   "screen.question.remind": { en: "Remind only me" },
@@ -3418,6 +3466,7 @@ export const SCREEN_WORDS = {
   "screen.question.rule-words-not-held": { en: "because your team doesn't hold the words of that part" },
   "screen.question.run": { en: "run" },
   "screen.question.said-before": { en: "It said:" },
+  "screen.question.said-beside": { en: "To be said beside it:" },
   "screen.question.say-how": { en: "Say which it is" },
   "screen.question.says-nothing": { en: "it says nothing" },
   "screen.question.second-look": { en: "Needs a second look" },
@@ -3435,6 +3484,7 @@ export const SCREEN_WORDS = {
   "screen.question.see-second-looks": { en: "See what needs a second look" },
   "screen.question.see-second-looks-means": { en: "Lists the findings that rest on something that has changed." },
   "screen.question.set-aside-by": { en: "was set aside by" },
+  "screen.question.set-n": { en: "Reasons {number}" },
   "screen.question.set-name": { en: "What to call this set of reasons" },
   "screen.question.set-name-help": { en: "Letters and digits, up to 48." },
   "screen.question.set-name-needed": { en: "Name every set of reasons first." },
@@ -3486,6 +3536,7 @@ export const SCREEN_WORDS = {
     en: "How firmly this is connected with the question. You don't have to give one. A D is on your word alone: say in the note how it bears on the question.",
   },
   "screen.question.state-none": { en: "No grade of mine" },
+  "screen.question.statement-off": { en: "It was taken off again." },
   "screen.question.step-again": { en: "Start it again" },
   "screen.question.step-by-day": { en: "wanted by" },
   "screen.question.step-by-machine": { en: "The assistant suggested this step." },
@@ -3532,6 +3583,9 @@ export const SCREEN_WORDS = {
   "screen.question.still-holds-no": { en: "No, my answer falls" },
   "screen.question.still-holds-yes": { en: "Yes, because of others I cite" },
   "screen.question.still-stands": { en: "Say that the conclusion still stands" },
+  "screen.question.stood-on-unread": {
+    en: "The reading this project stands on could not be read, so the question is shown as it stands now.",
+  },
   "screen.question.strength-if-accepted": { en: "would be its strength if it were accepted: a what-if" },
   "screen.question.strength-unread": { en: "Its strength isn't shown," },
   "screen.question.structure-by": { en: "How these belong together was said by" },
@@ -3548,7 +3602,12 @@ export const SCREEN_WORDS = {
   },
   "screen.question.suggested-why": { en: "Why it was suggested:" },
   "screen.question.suggestion-dismiss": { en: "It doesn't bear on this" },
+  "screen.question.suggestion-rests": { en: "It rests on this many things: {count}" },
   "screen.question.suggestion-take": { en: "I'll take it from here" },
+  "screen.question.suggestions-more": {
+    en: "Your team has more open suggestions than can be read at once, so one for this question may be missing here.",
+  },
+  "screen.question.suggestions-unread": { en: "What was suggested here could not be read:" },
   "screen.question.supports": { en: "Supports" },
   "screen.question.supports-means": { en: "What the answer rests on. Each says what it carries and why." },
   "screen.question.supports-none": { en: "Nothing cited supports it yet." },
@@ -3568,6 +3627,9 @@ export const SCREEN_WORDS = {
   "screen.question.the-assistant": { en: "the assistant" },
   "screen.question.theme-place": { en: "Place a passage in a theme" },
   "screen.question.themes": { en: "Themes its passages are in" },
+  "screen.question.themes-cut": {
+    en: "There may be more themes than these: only the first {count} documents cited are looked up, and of each only so many connections.",
+  },
   "screen.question.themes-newest": {
     en: "These are the newest themes. To place it in another, open the document and look for the theme there.",
   },
@@ -3597,6 +3659,7 @@ export const SCREEN_WORDS = {
     en: "The project's decision is recorded. The reading it stands on doesn't change.",
   },
   "screen.question.touches-steps": { en: "Steps toward an answer that are not done yet: {count}" },
+  "screen.question.touches-steps-more": { en: "Steps toward an answer that are not done yet: {count} or more" },
   "screen.question.touches-steps-says": { en: "They stay as they are." },
   "screen.question.two-grades": { en: "Strength is two grades, never one score." },
   "screen.question.typed": { en: "A member typed these words from the document." },
@@ -3605,7 +3668,6 @@ export const SCREEN_WORDS = {
   "screen.question.unrated-connection": {
     en: "Connection is unrated, because nothing that supports the answer carries it.",
   },
-  "screen.question.unread": { en: "because it could not be read just now" },
   "screen.question.unread-refused": { en: "because it could not be read, or you may not see it" },
   "screen.question.wait-answer": { en: "Say what came of it" },
   "screen.question.wait-by": { en: "By which day" },

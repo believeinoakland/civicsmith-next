@@ -23,8 +23,8 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { regrouping } from "./grouping.ts";
-import { asked, byWhom, joined, line, sentences, space, valueIn } from "./parts.ts";
-import { type Question, type QuestionView, type Shown, type Strength, stanceIn } from "./seen.ts";
+import { asked, byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
+import { type Question, type QuestionView, type Shown, type Stance, type Strength, shownOf, stanceIn } from "./seen.ts";
 import { type Leg, saidOf } from "./targets.ts";
 
 export type Axis = keyof Strength["axes"];
@@ -33,6 +33,7 @@ export type LegReading = Strength["axes"][Axis]["legs"][number];
 export const AXES: readonly Axis[] = ["capture", "connection", "testimony"];
 /** How an axis reads: graded with its letter, or one of the two that have none. */
 type AxisRead = Pick<Strength["axes"][Axis], "state" | "letter">;
+type ProjectReading = Stance["reading"];
 
 const legOf = ({ basis }: Pick<Shown, "basis">, key: string): Leg | null =>
   basis.legs.find(({ leg }) => leg === key) ?? null;
@@ -64,7 +65,8 @@ function whyUndetermined(strength: Strength, axis: Axis): View {
     : said(strength.withheld ? "screen.question.because-withheld" : "screen.question.because-beneath");
 }
 
-/** An axis as it stands in a strength: its badge, or that it has none and what that is. */
+/** An axis as it stands in a strength: its badge, or that it has none and what that is. `strength` is what tells why it is
+ *  undetermined, `null` where nothing does. */
 // canon:fp5ec8 — Strength is one answer per axis, over two populations, reported side by side and never composed
 // canon:w0jrwn — Strength is shown on three axes side by side, never merged into one score
 // canon:j5qd9c — Each evidence scale has its own icon, and every grade badge has the same shape
@@ -130,20 +132,54 @@ function heldBy(
   return { by: null, raise: axis === "testimony" ? "screen.question.raise-account" : "screen.question.raise-beneath" };
 }
 
+/** What a strength says of one axis, and the thing cited that sets it, where the member may see that. */
+type Held = { readonly axis: Axis; readonly says: View; readonly leg: string | null };
 /** What sets an axis: the weakest thing it depends on, what holds that where it is, and how it is raised. */
 // canon:4kcqa8 — A mark's explanation opens beside it on hover, focus or tap, never over what it explains
-function weakestOn(shown: Shown, strength: Strength, axis: Axis, question: string): View | null {
+function weakestOn(shown: Shown, strength: Strength, axis: Axis, question: string): Held | null {
   const { state: stands, letter, setBy } = strength.axes[axis];
   if (stands !== "graded" || letter === null) return null;
   const at = said({ key: `screen.question.held-${axis}`, values: { letter } });
-  if (setBy === null) return sentences(at, said("screen.question.held-withheld"));
-  const leg = legOf(shown, setBy);
-  if (leg === null) return sentences(at, said("screen.question.held-withheld"));
+  const leg = setBy === null ? null : legOf(shown, setBy);
+  if (setBy === null || leg === null)
+    return { axis, says: sentences(at, said("screen.question.held-withheld")), leg: null };
   const { by, raise } = heldBy(leg, readingOn(strength, axis, setBy), axis);
-  return sentences(
-    together(at, space, legNamed(shown, setBy, question), called(by === null ? "." : ", "), by, called(by ? "." : "")),
-    said(raise),
-  );
+  return {
+    axis,
+    says: sentences(
+      together(
+        at,
+        space,
+        legNamed(shown, setBy, question),
+        called(by === null ? "." : ", "),
+        by,
+        called(by ? "." : ""),
+      ),
+      said(raise),
+    ),
+    leg: setBy,
+  };
+}
+
+/** The buttons that light up, among what is cited, the thing that sets each of these axes. */
+// canon:vcecev — Question
+function pointing(view: QuestionView, shown: Shown, all: readonly Held[]): View | null {
+  const drawn = shownOf(shown.basis.legs, view.memory.every);
+  const buttons = all.flatMap(({ axis, leg }) => {
+    if (leg === null) return [];
+    const isLit = view.memory.lit === leg;
+    return [
+      press({
+        label: `screen.question.light-${axis}`,
+        means: "screen.question.light-means",
+        tone: "quiet",
+        on: isLit,
+        does: () =>
+          view.remember({ lit: isLit ? null : leg, ...(!drawn.some((one) => one.leg === leg) && { every: true }) }),
+      }),
+    ];
+  });
+  return buttons.length === 0 ? null : layout("acts", ...buttons);
 }
 
 /** That an axis has no grade, and which of the things cited are why. */
@@ -175,7 +211,9 @@ function unratedOn(shown: Shown, strength: Strength, axis: Axis, question: strin
 function againstBar(view: QuestionView, shown: Shown): View {
   if (view.address.within === null) return said("screen.question.bar-of-project");
   const stance = stanceIn(view);
-  if (stance === null || stance.reading.version !== shown.version) return said("screen.question.bar-other-reading");
+  if (stance === null)
+    return together(said("screen.question.bar-unread"), space, untold(asked<unknown>(view.readings.stance)));
+  if (stance.reading.version !== shown.version) return said("screen.question.bar-other-reading");
   const { against, strength: read } = stance.reading;
   if (against.stands === "no_bar") return said(codeWord("basis", "no_bar"));
   const bar = valueIn(view.readings.bar)?.bar?.bar ?? null;
@@ -202,23 +240,54 @@ function againstBar(view: QuestionView, shown: Shown): View {
   );
 }
 
-/** The grades the box shows: as the project the question was opened from reads them, where it reads this version, since it
- *  takes its own stance on what lies beneath and its own lens; else as the team does. */
-function lettersFor(view: QuestionView, shown: Shown, strength: Strength) {
-  const stance = stanceIn(view);
-  const own = stance !== null && stance.reading.version === shown.version ? stance.reading.strength : null;
-  const letters: Readonly<Record<Axis, AxisRead>> = own ?? strength.axes;
-  return {
-    letters,
-    differs: AXES.some(
-      (axis) =>
-        letters[axis].state !== strength.axes[axis].state || letters[axis].letter !== strength.axes[axis].letter,
-    ),
-  };
+/** The reading shown as the project the question was opened from reads it, which takes its own stance on what lies beneath
+ *  and applies its own lens; `null` where it reads another version, or there is none. */
+const ownIn = (view: QuestionView, shown: Shown): ProjectReading | null => {
+  const own = stanceIn(view)?.reading ?? null;
+  return own?.version === shown.version ? own : null;
+};
+/** The axes on which that project reads another grade than the whole team. */
+export const otherwiseOn = (view: QuestionView, shown: Shown, { axes }: Pick<Strength, "axes">): readonly Axis[] => {
+  const own = ownIn(view, shown)?.strength;
+  return own === undefined
+    ? []
+    : AXES.filter((axis) => own[axis].state !== axes[axis].state || own[axis].letter !== axes[axis].letter);
+};
+
+/** What declared bias the project applied to its own reading, and what of that counts for nothing here. */
+// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+function appliedByProject({ applied, idle }: ProjectReading, shown: Shown, question: string): View | null {
+  if (applied.length + idle.length === 0) return null;
+  const one = ({ effect, leg, by, at }: ProjectReading["applied"][number]): View =>
+    layout(
+      "small",
+      called("· "),
+      line(
+        effectShown(effect),
+        leg === null ? said("screen.question.on-the-claim") : legNamed(shown, leg, question),
+        byWhom(by, at),
+      ),
+    );
+  return layout(
+    "stack",
+    applied.length === 0 ? null : layout("small", said("screen.question.project-applied")),
+    ...applied.map(one),
+    idle.length === 0 ? null : layout("small", said("screen.question.project-idle")),
+    ...idle.map(one),
+  );
 }
+/** What a statement of bias did, with the grade it was lowered to. */
+export const effectShown = (effect: Leg["applied"][number]["effect"]): View =>
+  together(
+    said(codeWord("basis", effect.did)),
+    effect.did === "lowered"
+      ? together(called(": "), grade({ scale: effect.axis, letter: effect.to, short: true }))
+      : null,
+  );
 
 /** The strength of the reading shown. */
 // canon:xndp3h — Strength is derived, never stated
+// canon:4kcqa8 — A mark's explanation opens beside it on hover, focus or tap, never over what it explains
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
 export function strengthShown(view: QuestionView, question: Question, shown: Shown): View {
   const id = question.question;
@@ -231,23 +300,44 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
           paragraph(said("screen.question.structure-first")),
           layout("small", said("screen.question.structure-first-why")),
         ];
-      const { letters, differs } = lettersFor(view, shown, read);
-      const weakest = axesOf(letters).map((axis) => weakestOn(shown, read, axis, id));
-      const held = weakest.filter((one) => one !== null);
+      const own = ownIn(view, shown);
+      const letters: Readonly<Record<Axis, AxisRead>> = own?.strength ?? read.axes;
+      // What sets a grade of the project's own is told by no read, so what sets the team's is said as the team's.
+      const otherwise = otherwiseOn(view, shown, read);
+      const alike = AXES.filter((axis) => !otherwise.includes(axis));
+      const held = alike.flatMap((axis) => weakestOn(shown, read, axis, id) ?? []);
+      const teams = otherwise.flatMap((axis) => weakestOn(shown, read, axis, id) ?? []);
+      const why = [
+        ...held.map(({ says }) => paragraph(says)),
+        ...(otherwise.length === 0 ? [] : [paragraph(said("screen.question.project-grade-untold"))]),
+      ];
       return [
         strength({
-          grades: gradesOf(letters, read),
+          grades: axesOf(letters).map((axis) => axisShown(axis, letters[axis], otherwise.includes(axis) ? null : read)),
           phrase: againstBar(view, shown),
-          weakest: held.length === 0 ? said("screen.question.no-weakest") : held.map((one) => paragraph(one)),
+          weakest: why.length === 0 ? said("screen.question.no-weakest") : why,
         }),
         layout("small", said("screen.question.two-grades")),
-        ...held.map((one) => layout("small", one)),
-        ...AXES.map((axis) => unratedOn(shown, read, axis, id)),
-        differs ? layout("small", said("screen.question.project-reads-otherwise")) : null,
+        ...held.map(({ says }) => layout("small", says)),
+        ...alike.map((axis) => unratedOn(shown, read, axis, id)),
+        otherwise.length === 0
+          ? null
+          : layout(
+              "stack",
+              layout("small", said("screen.question.project-reads-otherwise")),
+              ...otherwise.map((axis) => {
+                const by = teams.find((one) => one.axis === axis);
+                return by !== undefined
+                  ? layout("small", by.says)
+                  : (unratedOn(shown, read, axis, id) ?? layout("small", axisShown(axis, read.axes[axis], read)));
+              }),
+            ),
+        pointing(view, shown, [...held, ...teams]),
+        own === null ? null : appliedByProject(own, shown, id),
         read.hunches === 0
           ? null
           : layout("small", said({ key: "screen.question.hunches-left-out", values: { count: read.hunches } })),
-        AXES.some((axis) => read.axes[axis].sourceWithheld)
+        AXES.some((axis) => read.axes[axis].sourceWithheld || isUnsourced(own?.strength[axis]))
           ? layout("small", said("screen.question.source-unnamed"))
           : null,
         read.withheld || shown.basis.withheld ? layout("small", said("screen.question.rests-on-withheld")) : null,
@@ -255,6 +345,9 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
     }),
   );
 }
+
+const isUnsourced = (axis: ProjectReading["strength"][Axis] | undefined): boolean =>
+  axis?.state === "graded" && axis.sourceWithheld;
 
 /** What the answer rests on: what it falls without, what is enough by itself, who said so, and whether any of that comes
  *  from one place. */

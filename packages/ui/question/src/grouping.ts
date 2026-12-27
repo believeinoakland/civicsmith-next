@@ -1,6 +1,7 @@
 // How what supports the question belongs together. The member is asked for each thing whether the answer would still hold
 // were it wrong; the sets of reasons are worked out from the answers, read back, and kept as the member's word.
 
+import { say } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -50,11 +51,13 @@ export function setsOf(answers: readonly Answered[]): readonly (readonly string[
 /** Whether nobody has said yet how what is cited belongs together, by which no reason is asked for saying it. */
 const isUnstated = ({ strength }: Shown): boolean => valueIn(strength)?.structure === "not_stated";
 
-/** A name to begin with for a set of reasons, there to be seen and changed: none of those that are kept (`taken`). */
+/** A name to begin with for a set of reasons, there to be seen and changed: none of those that are kept (`taken`). The
+ *  record keeps it, so it is a text by then, and no word that each member reads in their own language. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 const nameOf = (at: number, taken: readonly string[]): string =>
-  Array.from({ length: at + taken.length + 1 }, (_one, n) => `Reasons ${n + 1}`).filter(
-    (name) => !taken.includes(name),
-  )[at] ?? "";
+  Array.from({ length: at + taken.length + 1 }, (_one, n) =>
+    say({ key: "screen.question.set-n", values: { number: n + 1 } }),
+  ).filter((name) => !taken.includes(name))[at] ?? "";
 
 /** The sets of reasons read back, each with its name and why it is enough by itself, and the act that keeps them. */
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
