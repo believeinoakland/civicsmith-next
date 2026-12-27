@@ -10,10 +10,9 @@ import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kern
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { cannotCarry, materialOf, type RuleEvidence, reachOf } from "@civicsmith/slice-case-evidence";
-import { caseFilePath, checkAnswerWords, readStatedParts, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { checkAnswerWords, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { contentNamed } from "@civicsmith/slice-content";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
-import { ruleFiles } from "@civicsmith/slice-publication";
 import { coveredText } from "@civicsmith/slice-renditions";
 import { type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { StandardDetail } from "@civicsmith/substrate-standards";
@@ -25,6 +24,7 @@ import type { Pins } from "./pins.ts";
 import { asCovered } from "./quoted.ts";
 import { isLimited } from "./seen.ts";
 import { isSession, type State } from "./state.ts";
+import { statedParts } from "./stated.ts";
 import { UnfreeTexts } from "./unfree.ts";
 import { asJson, orElse } from "./values.ts";
 
@@ -440,8 +440,7 @@ export function holdsMore(making: Making, document: CaseDocument, judged: Judgem
   });
   if (covered.length === 0 || !document.determinations.some(({ rules }) => rules?.some((rule) => !("none" in rule))))
     return isMore;
-  const files = new Map(ruleFiles(document).files.map(({ as, text }) => [caseFilePath(as), text]));
-  const parts = readStatedParts(document, (path) => files.get(path) ?? null);
+  const parts = statedParts(document);
   for (const { one, digest } of covered) {
     const text = coveredText(given.renditions, making.ctx, one.material, digest);
     if (!text.ok) continue;

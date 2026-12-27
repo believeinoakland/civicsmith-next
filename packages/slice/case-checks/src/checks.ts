@@ -8,7 +8,13 @@ import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
-import { type EditionRefusal, editionAsSigned, editionsOf, editionsOfFinding } from "@civicsmith/slice-publication";
+import {
+  type EditionRefusal,
+  editionAsSigned,
+  editionsOf,
+  editionsOfFinding,
+  ruleFiles,
+} from "@civicsmith/slice-publication";
 import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
@@ -134,6 +140,13 @@ export const saidGone = ({ given }: State, project: Id<string>, { comments, gran
     comments: comments as readonly CommentId[],
     grants: grants as readonly GrantId[],
   });
+/** Each determination of which a rule goes by a list, or by the profile of its place, that this copy ships no more: a
+ *  release corrected it, and nothing is worked out by another. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const filesOutdated = (document: CaseDocument): readonly Found[] =>
+  [...new Set(ruleFiles(document).outdated.map(({ at }) => at.determination))].map((determination) => ({
+    determination,
+  }));
 type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
 /** The parts each of the next checks goes by: nothing is judged of the case where one of them couldn't be stated, and
  *  stands empty. */
@@ -346,7 +359,10 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     });
   },
   actions_misstated: (judging) => (differs(judging, "actions") || differs(judging, "risk") ? [{}] : []),
-  determination_misstated: (judging) => (differs(judging, "determinations") ? [{}] : []),
+  determination_misstated: (judging) => [
+    ...(differs(judging, "determinations") ? [{}] : []),
+    ...filesOutdated(judging.document),
+  ],
   outcome_misstated: (judging) => (differs(judging, "outcomes") ? [{}] : []),
   // What a reader may be shown of its citations grows with what is published, which makes none of it untrue.
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing

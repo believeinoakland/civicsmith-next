@@ -4,19 +4,22 @@ import assert from "node:assert/strict";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { captureAddress } from "@civicsmith/intake-gathering";
 import { recordShownGenuine } from "@civicsmith/intake-sources";
+import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, type World } from "@civicsmith/world";
+import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import { pinsOf } from "../../src/pins.ts";
-import { composed, drafted, finding, normIn, pause, standard, tarred, wants } from "./support.ts";
+import { composed, drafted, finding, judged, kept, normIn, pause, standard, tarred, wants, worded } from "./support.ts";
 import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const LEASE = "The lease of the berth runs for ten years.";
@@ -85,6 +88,41 @@ export const Cases = casesObject({
       new Set([`${limited} true`, `${leaked} false`]),
     );
     assert.deepEqual(judgedAlone, [open]);
+    // Why it is so its owner is told, and no reason where the slot gives none.
+    const unstated = [{ ...VOTES, why: null }];
+    slots.stating = () => ({ ...NOTHING_DETERMINED, unstated, unbroken: ["ACT-one"] });
+    const { notices } = await judged(w, await composed(w, draft));
+    const told = notices.filter(({ notice }) => notice === "rule_not_stated" || notice === "outcome_left_out");
+    assert.deepEqual(told, [
+      { notice: "outcome_left_out", carried: "ACT-one", why: "breach_not_stated" },
+      { notice: "rule_not_stated", ...VOTES, why: null },
+    ]);
+    slots.stating = null;
+    await pause();
+    await w.pass(SECOND);
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    await w.pass(SECOND);
+    const look = (after: C.MovedMark | null = null) => {
+      const { causes, untold, expunged, mark } = C.whatMoved(checksOf(w), of, after);
+      return { told: [causes, untold, expunged], mark };
+    };
+    const first = look();
+    assert.deepEqual(first.told, [[], false, false]);
+    const gone = async (document: string) => {
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await w.settle();
+    };
+    // What befalls one held back ends no case; that one which was only judged is gone does, and neither was stated.
+    await gone(leaked);
+    const second = look(first.mark);
+    assert.deepEqual(second.told, [[], true, false]);
+    await w.done("ann", limitToProjects, { document: open, projects: [TIPS], reason: "It was given in confidence." });
+    const third = look(second.mark);
+    assert.deepEqual(third.told, [["determination_changed"], true, false]);
+    await gone(open);
+    assert.deepEqual(look(third.mark).told, [["determination_changed"], true, false]);
     // Another project can't take away what an outcome here rests on; of what is held back nothing is said.
     const states = (one: Id<string>) => C.caseStates(checksOf(w), made.pins, [one]);
     assert.deepEqual(papers.map(states), [false, true, false]);

@@ -9,6 +9,7 @@ import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } 
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
+import type { CaseDetermination, CaseOutcome, Cite } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
@@ -24,6 +25,7 @@ import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import type { Making, Quoted } from "./making.ts";
 import { goneSince } from "./moved.ts";
@@ -31,6 +33,7 @@ import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
 import { basesOf, givenBySlots, isObservation, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
+import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
 import { tellsUnfree, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
@@ -129,7 +132,9 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
     isTold ||= reached.has(document);
   });
-  if (isTold || !mayShowCited(state, project, givenBySlots(pins), reached).every(Boolean)) return false;
+  // Nothing of the copy tells of what was held back from its rules, though what counts for a rule names it.
+  const passed = new Set(pins.heldBack.flatMap(({ document }) => (reached.has(document) ? [] : [document])));
+  if (isTold || !mayShowCited(state, project, givenBySlots(pins), { reached, passed }).every(Boolean)) return false;
   const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
 }
@@ -146,9 +151,10 @@ export function cutByForm({ given }: State): Cut {
   const cutter = contactCutter(given.jurisdiction().view);
   return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
 }
-/** The evidence of a copy, with every telephone number and street address left out of what it quotes from a document
- *  that no member looked through yet, and every bare number that may be one: a case waits for that look, and a copy may be
- *  read before it. */
+/** The evidence of a copy, with every telephone number and street address left out of what it gives from a document that no
+ *  member looked through yet, and every bare number that may be one: of its passages, of what was read there for a rule,
+ *  and of the words of a member, or of Civicsmith, that may repeat it. A case waits for that look, and a copy may be read
+ *  before it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function coveredByForm(making: Making, evidence: CopyEvidence): Composed["evidence"] {
@@ -161,35 +167,47 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
   if (unlooked.size === 0) return evidence;
   const cut = cutByForm(making.state);
   const { facts } = evidence;
-  const from = new Map<string, readonly string[]>();
+  const isUnlooked = (text: string): boolean => unlooked.has(text);
+  const names = (value: unknown): boolean => namesAny(value, isUnlooked);
+  const calculated = new Set(
+    facts.calculations?.flatMap((one) => (names(one.inputs) ? [String(one.calculation)] : [])) ?? [],
+  );
+  // The legs that rest on such a document, each by its finding: one they name, or what a calculation was given.
+  const from = new Map<string, ReadonlySet<number>>();
+  for (const { key, legs } of facts.chain ?? []) {
+    const at = legs.flatMap((leg, place) =>
+      names(leg) || namesAny(leg, (text) => calculated.has(text)) ? [place] : [],
+    );
+    from.set(key, new Set(at));
+  }
+  const isOfUnlooked = (key: string): boolean => (from.get(key)?.size ?? 0) > 0;
+  const shows = (by: Cite | { readonly notCarried: true }): boolean => {
+    if ("notCarried" in by) return false;
+    if (by.to === "leg") return from.get(by.finding)?.has(by.leg) === true;
+    if (by.to === "finding") return isOfUnlooked(by.finding);
+    if (by.to === "calculation") return calculated.has(by.calculation);
+    if (by.to === "timeline") return by.lane === "they_did" && names(facts.timeline?.theyDid[by.item]?.source);
+    return by.to === "material" && isUnlooked(by.material);
+  };
   const chain =
-    facts.chain?.map((finding) => {
-      const legs = finding.legs.map((leg, at) => {
-        const passages = "passages" in leg ? leg.passages : [];
-        const heldIn = "standard" in leg ? leg.standard.heldIn : passages.map(({ capture }) => capture);
-        from.set(JSON.stringify([finding.key, at]), heldIn.map(String));
-        return legCut(leg, unlooked, cut);
-      });
-      return { ...finding, legs };
-    }) ?? null;
+    facts.chain?.map((finding) => ({
+      ...finding,
+      claim: isOfUnlooked(finding.key) ? cut(finding.claim) : finding.claim,
+      legs: finding.legs.map((leg) => legCut(leg, unlooked, cut)),
+    })) ?? null;
   const contradictions =
     facts.contradictions?.map((one) => ({
       ...one,
-      sides: one.sides.map((side) => {
-        if (!("says" in side)) return side;
-        const { at } = side;
-        const documents: readonly string[] =
-          at.to === "material"
-            ? [String(at.material)]
-            : at.to === "leg"
-              ? (from.get(JSON.stringify([at.finding, at.leg])) ?? [])
-              : [];
-        return documents.some((document) => unlooked.has(String(document)))
-          ? { ...side, says: cut(String(side.says)) }
-          : side;
-      }),
+      sides: one.sides.map((side) =>
+        "says" in side && shows(side.at as Cite) ? { ...side, says: cut(String(side.says)) } : side,
+      ),
     })) ?? null;
-  return { ...evidence, facts: { ...facts, chain, contradictions } as CopyEvidence["facts"] };
+  const cutting = { isUnlooked, names, shows, cut };
+  const determinations =
+    facts.determinations?.map((one) => determinationCut(cutting, one as unknown as CaseDetermination)) ?? null;
+  const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
+  const all = { ...facts, chain, contradictions, determinations, outcomes };
+  return { ...evidence, facts: all as unknown as CopyEvidence["facts"] };
 }
 type Leg = NonNullable<CopyEvidence["facts"]["chain"]>[number]["legs"][number];
 function legCut(leg: Leg, unlooked: ReadonlySet<string>, cut: Cut): Leg {
@@ -278,9 +296,10 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
   });
 };
 
-/** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. A document among
- *  `stated` is one that the copy asked about states or has behind what it states, with its source as the public may be
- *  shown them: whether that source may be named is no question then. It is `null` where a sentence is asked about, which
+/** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. Of a
+ *  copy asked about (`stated`), a document `reached` is one that it states or has behind what it states, with its source
+ *  as the public may be shown them: whether that source may be named is no question then; and one `passed` was held back
+ *  from its rules, so that it says nothing of it. It is `null` where a sentence is asked about, which
  *  may repeat words of a determination that were removed; a copy states none of them, or is told of it otherwise. */
 // canon:fef1ad — The outside reviewer
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -288,7 +307,7 @@ export function mayShowCited(
   state: State,
   project: Id<string>,
   cites: readonly DraftCite[],
-  stated: ReadonlySet<string> | null = null,
+  stated: { readonly reached: ReadonlySet<string>; readonly passed: ReadonlySet<string> } | null = null,
 ): readonly boolean[] {
   const { given } = state;
   const conflictOf = conflictsOf(state, cites);
@@ -300,8 +319,9 @@ export function mayShowCited(
    *  may not be named, only a member's session can be told whether they withdrew. */
   const isDocumentOpen = (id: string): boolean => {
     const document = id as Id<string>;
+    if (stated?.passed.has(document)) return true;
     if (!isOpenIn(state, project, document)) return false;
-    if (stated?.has(document)) return true;
+    if (stated?.reached.has(document)) return true;
     if (isObservation(document)) return observationsNamed(given.contents, whole, [document])[0]?.withdrawn === null;
     const use = useOf(given.safety, whole, document, null);
     const rests = restsOf(given.sources, whole, document, "public");

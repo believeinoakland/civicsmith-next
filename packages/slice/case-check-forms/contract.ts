@@ -460,7 +460,11 @@ export const CHECKED: EachOnce<{
   readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
   readonly actions_misstated: CheckedLine<[], ["actions_changed"], ["outward_acts"]>;
-  readonly determination_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
+  readonly determination_misstated: CheckedLine<
+    [],
+    ["determination_changed"],
+    ["determinations", "file_use", "removals", "now"]
+  >;
   readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
   readonly determination_overstated: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
   readonly rule_words_differ: CheckedLine<[], ["determination_changed"], ["determinations", "now"], "now", false>;

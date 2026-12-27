@@ -3,9 +3,8 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { CaseDocument, OpenedThinking, TieAttestation } from "@civicsmith/slice-case-document";
 import type { Credit } from "@civicsmith/slice-case-facts";
-import { caseFilePath, checkStated, readStatedParts } from "@civicsmith/slice-case-judging";
+import { checkStated } from "@civicsmith/slice-case-judging";
 import { type ThinkingOpened, thinkingOf } from "@civicsmith/slice-project-stances";
-import { ruleFiles } from "@civicsmith/slice-publication";
 import { entityOf } from "@civicsmith/substrate-entities";
 import {
   type DisclosedTie,
@@ -15,6 +14,7 @@ import {
   tieDisclosuresOf,
 } from "@civicsmith/substrate-organisations";
 import type { Making } from "./making.ts";
+import { statedParts } from "./stated.ts";
 
 const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
   "team" in shownAs
@@ -108,10 +108,8 @@ const LEFT_OUT = { leftOut: "says_of_a_rule" } as const;
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
 // canon:6eecha — A project's thinking stays inside, and a case opens of it what its publisher chooses
 function withoutAccusing(document: CaseDocument, opened: readonly Opened[]): readonly OpenedThinking[] {
-  const files = new Map(ruleFiles(document).files.map(({ as, text }) => [caseFilePath(as), text]));
-  const parts = readStatedParts(document, (path) => files.get(path) ?? null);
   const said = new Map<number, Set<string>>();
-  for (const { check, at } of checkStated(document, parts)) {
+  for (const { check, at } of checkStated(document, statedParts(document))) {
     const [, place, field] = check === "words_accuse" ? (/^thinking\[(\d+)\]\.(\w+)$/.exec(at ?? "") ?? []) : [];
     if (place !== undefined && field !== undefined)
       said.set(Number(place), (said.get(Number(place)) ?? new Set()).add(field));
