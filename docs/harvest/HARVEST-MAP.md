@@ -1903,6 +1903,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1036** [Tests come to a determination by one place](rulings/1036.md). 27 December, a session, under Bob's delegation
 - **1037** [A case file carries the questions and the calendar each stated rule was worked out by](rulings/1037.md). 27 December, a session, under Bob's delegation; `qk0wcfwf2` is open
 - **1038** [An office file's parts are read when they are come to, and words that redaction left in a copy go](rulings/1038.md). 27 December, a session, under Bob's delegation; the like in PDFs, web pages and mailboxes is open (`njx2k57rv`)
+- **1039** [Words that a rule was followed are found as those that it was broken are, and a quotation passes only where its words are given](rulings/1039.md). 27 December, a session, under Bob's delegation; `qfa275cgc` is open
+- **1040** [What went with a document that is expunged is told to whoever could see it as it went](rulings/1040.md). 27 December, a session, under Bob's delegation
+- **1041** [What keeps an archive out of a case says whether it passes by itself](rulings/1041.md). 27 December, a session, under Bob's delegation
+- **1042** [The pages say what went, wherever an answer beneath them tells it](rulings/1042.md). 27 December, a session, under Bob's delegation; a question's strength in a project is still silent (`n676jnt0t`)
+- **1043** [No test above the determinations makes one by itself any more](rulings/1043.md). 27 December, a session, under Bob's delegation; a letter that can't be approved after a purge is open (`n3nhg41ev`)
+- **1044** [A case states no member's yes that an office broke a rule, and discloses a tie to the office whose act it judges](rulings/1044.md). 27 December, a session, under Bob's delegation
+- **1045** [A redacted copy of a web page or a text holds only what was read of it, and what can't be told is refused](rulings/1045.md). 27 December, a session, under Bob's delegation; mailboxes are refused
+- **1046** [A packet for the team's lawyer says no more than a letter does on whether a rule was followed](rulings/1046.md). 27 December, a session, under Bob's delegation; `qg10p41t7`, `qr4zaw5t4` and `qfa275cgc` are open
 
 ### Leaning, not yet firm
 

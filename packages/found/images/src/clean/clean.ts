@@ -4,9 +4,10 @@
 import { discriminate, hasZipMagic } from "@civicsmith/found-formats-container";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { AlreadyClean, Cleaned, CleanFormat, CleanOptions, CleanRefusal } from "../../contract.ts";
-import { latin1 } from "../bytes.ts";
+import { concat, latin1 } from "../bytes.ts";
 import { decoder } from "../platform.ts";
 import { catchingAsync, refused, refusedAt } from "../refusal.ts";
+import { untoldIn } from "./html.ts";
 import { CLEAN_MAX_PART_BYTES, cleanPackage, tooManyEntries } from "./package.ts";
 import { cleanPdf } from "./pdf.ts";
 import { newScan, type Scan } from "./xml.ts";
@@ -89,6 +90,23 @@ function textFormat(d: Uint8Array): "html" | "text" {
   return "html";
 }
 
+// A web page without what it does not show of who wrote it and when, or null where it holds none. Its bytes are kept as
+// they are: in every encoding read here a sign of its markup is one byte, or two in UTF-16.
+function cleanPage(d: Uint8Array): { bytes: Uint8Array; images: { stripped: number; unchanged: number } } | null {
+  const isWide = (d[0] === 0xff && d[1] === 0xfe) || (d[0] === 0xfe && d[1] === 0xff);
+  const [size, start] = isWide ? [2, 2] : [1, 0];
+  const s = isWide ? decodeText(d)! : latin1(d);
+  const kept: Uint8Array[] = [];
+  let at = 0;
+  for (const { from, to } of untoldIn(s)) {
+    kept.push(d.subarray(at, start + size * from));
+    at = start + size * to;
+  }
+  if (at === 0) return null;
+  kept.push(d.subarray(at));
+  return { bytes: concat(kept), images: { stripped: 0, unchanged: 0 } };
+}
+
 /** The contract's `cleanDocument`. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function cleanDocument(
@@ -119,7 +137,7 @@ export function cleanDocument(
         done = await cleanPackage(d, pkg.family, scan);
       } else {
         format = textFormat(d);
-        done = null;
+        done = format === "html" ? cleanPage(d) : null;
       }
       return done === null
         ? { ok: true, clean: true, format }
