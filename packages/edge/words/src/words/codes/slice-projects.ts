@@ -1,8 +1,9 @@
 // The words of `slice/projects`' codes.
 
+import type { ProjectsLaneKind } from "@civicsmith/slice-project-journal";
 import type * as Projects from "@civicsmith/slice-projects";
 import { type AnswerOf, type At, type Codes, vocabulary } from "../../bind.ts";
-import { IN_THE_LANE, type InTheLane } from "./slice-project-journal.ts";
+import { IN_THE_LANE } from "./slice-project-journal.ts";
 
 /** What a refusal tells as a fact of its own: which text, day or part of a need it is about. The contract has no type of
  *  it. */
@@ -51,7 +52,7 @@ type Met = Codes<
 
 /** A reason progress can't be told is read after how it stands. */
 // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
-export const projects = vocabulary<Met | Told | InTheLane>()({
+export const projects = vocabulary<Met | Told | ProjectsLaneKind>()({
   ...IN_THE_LANE,
   resolved: "Its matter was resolved",
   superseded: "Another project took its place",
