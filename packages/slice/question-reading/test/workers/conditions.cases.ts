@@ -218,6 +218,37 @@ export const Cases = casesObject({
         [underived.codes, underived.since, underived.counts],
         [["underived"], null, ["undetermined", "undetermined"]],
       );
+
+      // canon:tnxf4b — The removal of cited material is never silent
+      const letter = await t.read(LEASE.replace("Monday", "Friday"), "https://port.example.org/four");
+      await t.names(letter, acme);
+      await t.settle();
+      await t.done("ann", deriveThrough, { entity: acme, bound: null });
+      const wrote = await t.asked("Who wrote it?", [{ document: letter }]);
+      await t.cited(wrote.id, t.cites({ document, place: null }));
+      await t.limit(letter, [TIPS]);
+      const told = async (who: "ann" | "cy") => {
+        const { legs } = (await t.done(who, readQuestion, { question: wrote.id })).basis;
+        const strength = await t.done(who, strengthOf, { question: wrote.id, version: null, asPublished: false });
+        return [legs[0]?.through.map((one) => one.why), legs[0]?.removed, strength.removed];
+      };
+      assert.deepEqual(
+        [await told("ann"), await told("cy")],
+        [
+          [["established"], [], []],
+          [[], [], []],
+        ],
+      );
+      const note = await t.passageGone(letter);
+      await t.settle();
+      await t.done("ann", deriveThrough, { entity: acme, bound: null });
+      assert.deepEqual(
+        [await told("ann"), await told("cy")],
+        [
+          [["none_held"], [note], [note]],
+          [[], [], []],
+        ],
+      );
     },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target

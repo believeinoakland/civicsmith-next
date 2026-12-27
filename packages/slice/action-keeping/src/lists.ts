@@ -126,8 +126,10 @@ export function actionsHeld(
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 function outlineOf(state: State, ctx: CallContext, to: ActionParts["to"]): C.ActionOutline["to"] {
   switch (to.is) {
-    case "office":
-      return { ...to, heldBy: holderToday(state, ctx, to.office) };
+    case "office": {
+      const { holder, removed } = holderToday(state, ctx, to.office);
+      return { ...to, heldBy: holder, holderRemoved: removed };
+    }
     case "press":
       return { is: to.is, of: to.outlet };
     case "organization":

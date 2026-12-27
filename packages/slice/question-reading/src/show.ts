@@ -13,6 +13,7 @@ import {
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
+import { Gone, oneEach } from "./gone.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
 import type { Raised } from "./now.ts";
 import { State } from "./state.ts";
@@ -77,13 +78,14 @@ export const conditionsTold = (state: State, ctx: CallContext, raised: readonly 
 /** A leg as it is read, for a call that may see it: the question as that call read it, and the leg read whole in a walk
  *  from it. */
 // canon:bxd3z6 — Every ungraded leg is named
-export function legShown(
+async function legShown(
   state: State,
   ctx: CallContext,
   question: HeldQuestion,
   walked: Walked,
   read: LegRead,
-): C.LegShown {
+  gone: Gone,
+): Promise<C.LegShown> {
   const { held, earns, facts } = read;
   const { stated } = held;
   const piece = earns.now.kind === "content" ? earns.now.piece : null;
@@ -109,6 +111,7 @@ export function legShown(
     conditions: conditionsTold(state, ctx, read.conditions),
     readInPart: piece?.readInPart ?? false,
     wordsWider: piece?.wordsWider ?? false,
+    removed: await gone.ofLeg(question, read),
   };
 }
 
@@ -123,21 +126,38 @@ function inheritsShown(walked: Walked, inherits: LegRead["facts"]["inherits"]): 
 /** A basis as the call reads it: the legs it may see, in order; each set of reasons it may see a leg of; and whether
  *  something the basis rests on is withheld. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export function basisShown(
+export async function basisShown(
   state: State,
   ctx: CallContext,
   question: HeldQuestion,
   walked: Walked,
   basis: HeldBasis,
-): C.BasisShown {
+  gone: Gone = new Gone(state, ctx),
+): Promise<C.BasisShown> {
   const seen = legsSeen(state, ctx, basis.legs);
   const legs = walked.root.legs.filter((_, place) => seen[place]);
   const labels = new Set(legs.map((one) => one.held.ground));
+  const shown: C.LegShown[] = [];
+  for (const one of legs) shown.push(await legShown(state, ctx, question, walked, one, gone));
   return {
-    legs: legs.map((one) => legShown(state, ctx, question, walked, one)),
+    legs: shown,
     grounds: basis.grounds.filter((one) => labels.has(one.label)),
     withheld: isWithheld(question, walked.root.legs, seen),
   };
+}
+
+/** What the call is told went of all that a walk read, by the legs it may see, those beneath too. */
+export async function goneIn(
+  state: State,
+  ctx: CallContext,
+  walked: Walked,
+  gone: Gone = new Gone(state, ctx),
+): Promise<C.LegShown["removed"]> {
+  const told: C.LegShown["removed"][number][] = [];
+  for (const [id, { known, legs }] of sightOf(state, ctx, walked))
+    for (const [place, leg] of (walked.findings.get(id)?.legs ?? []).entries())
+      if (known !== null && legs[place]) told.push(...(await gone.ofLeg(known, leg)));
+  return oneEach(told);
 }
 
 /** One leg of a question as the call that wrote it reads it, with what it takes from beneath. */
@@ -149,5 +169,5 @@ export const legRead: typeof C.legRead = async (reading, ctx, question, version,
     throw new TypeError("question-reading: the question holds no such leg there that the call may see");
   const alone = { ...basis, legs: [held] };
   const walked = await walk(new Look(state), { ...FOR_THE_TEAM, question, version, basis: alone, stands: new Map() });
-  return legShown(state, ctx, question, walked, walked.root.legs[0] as LegRead);
+  return legShown(state, ctx, question, walked, walked.root.legs[0] as LegRead, new Gone(state, ctx));
 };

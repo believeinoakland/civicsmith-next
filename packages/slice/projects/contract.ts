@@ -80,6 +80,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { ActReader } from "@civicsmith/kernel-provenance";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -814,7 +815,9 @@ export type ProgressWhy =
 /** How one need stands. For a flow: how many instances matched, meet it, fall short and cannot be told, and the share
  *  it takes. For evidence: the letters now, with testimony beside them; on which axes they fall short; and whether
  *  something the question rests on is withheld from the caller, which the letters count, as `readingOf` of
- *  `slice/project-stances` gives them to all. */
+ *  `slice/project-stances` gives them to all. `amountRemoved` is told of every instance that the need asks the amount of, as
+ *  `InstanceRead` tells it of one, those left out by their amount among them, which no list has. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:m3nb22 — A count is a disclosure
 export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<ProgressState, "cannot_be_computed"> } & (
@@ -826,6 +829,7 @@ export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<Prog
       readonly short: number;
       readonly undetermined: number;
       readonly share: number;
+      readonly amountRemoved: readonly RemovedNote[];
     }
   | {
       readonly needs: "evidence";
@@ -868,7 +872,12 @@ export type NeedUnknown = "need_unknown";
  *  was added up from, or why it cannot be. Where its amounts may not be added together, `apart` has what `summable`
  *  of `substrate/money-sums` answers of those the caller may see: each axis that differs with the values found, the facts
  *  whose periods overlap, and a longer period over which they could be added, which a member asks for by the days of the
- *  need; it is `null` where nothing refuses the sum and it only can't be told. */
+ *  need; it is `null` where nothing refuses the sum and it only can't be told. `amountRemoved` is what the caller is told
+ *  went, with a passage of a letter removed since, of the money facts of whose instance it is, of how settled a source
+ *  says one is, or of which state one figure, and the day (`moneyOf` of `substrate/money`, `Summable` of
+ *  `substrate/money-sums`): the amount, and whether it fits, is then what is left. It is empty for anybody else and where
+ *  the need asks no amount, and no reading kept has it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:wz8wnr — Set the objective's success condition and read progress and gaps
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:7t12ha — A skipped stage is a finding only without an exception document
@@ -891,6 +900,7 @@ export type InstanceRead = {
         > | null;
       }
     | null;
+  readonly amountRemoved: readonly RemovedNote[];
 };
 /** Takes a project, a need of its condition on a flow, a state or `null` for any, a position (or `null`) and a limit,
  *  and answers the instances it reads, those short first. */

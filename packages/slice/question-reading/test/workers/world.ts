@@ -18,7 +18,7 @@ import {
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { registerRestingReader } from "@civicsmith/intake-withholding";
+import { passageToldOf, registerRestingReader, registerSentLetters } from "@civicsmith/intake-withholding";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, keyStanding, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -42,6 +42,7 @@ import {
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,
+  registerWentReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
@@ -82,7 +83,7 @@ import { calculationsOutside } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import type { CaptureRead } from "@civicsmith/substrate-datasets";
-import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { ENTITIES_PACKAGE, registerEntitiesExpunged, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   factsOutside,
   MONEY_PACKAGE,
@@ -426,6 +427,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       },
     ),
   );
+  value(registerEntitiesExpunged(entities, schedulerOf(ENTITIES_PACKAGE), corpus(ENTITIES_PACKAGE)));
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
   const requests: WorkRequest[] = [];
@@ -692,6 +694,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
   value(registerPassageReader(record, passageReader(contents)));
+  value(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
+  /** The documents that are letters the team sent. */
+  const letters = new Set<string>();
+  value(registerSentLetters(withholding, (document) => letters.has(document)));
   const { inbox, sources } = startSourcesFamily({
     holds,
     recordOf: corpus,
@@ -984,6 +990,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     keyOf,
     verdicts,
     dimensions: dimensionsReader(dimensions),
+    withholding,
+    letters,
     held,
     writing,
     inquiries,

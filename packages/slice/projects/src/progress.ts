@@ -108,7 +108,7 @@ function gapsIn(need: NeedHeld & { readonly needs: "flow" }, { read, isWeak, fro
 }
 async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
   const { key, progression, of, through, ofKind, amount, share } = need;
-  const { instances, cut, from } = await instancesRead(state, ctx, need);
+  const { instances, cut, from, amountRemoved } = await instancesRead(state, ctx, need);
   const stands = shareRead(
     instances.map(({ read }) => read.state),
     share,
@@ -124,7 +124,7 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
   // Where more are held than were read, that none is asked for can't be told.
   const isNone = instances.length === 0 && !cut;
   return {
-    progress: { key, needs: "flow", ...stands },
+    progress: { key, needs: "flow", ...stands, amountRemoved },
     gaps: isNone ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
     from: [of, ...from],
   };
