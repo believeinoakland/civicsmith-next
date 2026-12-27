@@ -15,21 +15,22 @@ import {
 import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
+import { eventsRemoved } from "@civicsmith/substrate-time";
 import { claimRests, statedStill } from "./identity.ts";
 import { factStands } from "./people.ts";
 import { json, text } from "./shapes.ts";
-import { lineSeen } from "./sight.ts";
+import { eventSaw, lineSeen } from "./sight.ts";
 import type { PeopleState, Standing } from "./state.ts";
 import { EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 const noted = (person: unknown, field: "facts" | "identity"): NotePlace => ({ of: text(person) as Id<string>, field });
 
-/** Besides the documents, what a claim is seen by is the lines that corroborate it. */
+/** Besides the documents, what a claim is seen by is the lines that corroborate it, and what bounds one that went. */
 const keeps = (state: PeopleState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => state.sees(ctx, id) || lineSeen(state, ctx, id),
+  sees: (ctx, id) => state.sees(ctx, id) || lineSeen(state, ctx, id) || eventSaw(state, ctx, id),
 });
 
 const factRead = (row: Row): ReadThen => ({
@@ -61,26 +62,28 @@ export function keepFactNote(state: PeopleState, tx: Transaction, row: Row): voi
 }
 
 /** The lines that corroborate a claim, given its row: those it takes to see it, and the documents of those that went with
- *  what they were read in, by which such a line is told of once nothing is kept of it. */
+ *  what they were read in, with the events that bound them, by which such a line is told of once nothing is kept of it. */
 export function linesUnder(
   state: PeopleState,
   row: Row,
   stands: Standing,
-): { readonly lines: readonly string[]; readonly documents: readonly string[] } {
+): { readonly lines: readonly string[]; readonly documents: readonly string[]; readonly events: readonly string[] } {
   const lines: string[] = [];
   const documents: string[] = [];
+  const events: string[] = [];
   for (const line of claimRests(row).lines) {
     const by = lineSeenBy(state.organisations, line as Id<string>);
     const isGone =
       by !== null &&
       !by.held &&
-      by.events.length === 0 &&
       by.documents.length > 0 &&
       by.documents.every((one) => !stands(one, text(row.made_at) as Instant));
-    if (isGone) documents.push(...by.documents);
-    else lines.push(line);
+    if (isGone) {
+      documents.push(...by.documents);
+      events.push(...by.events);
+    } else lines.push(line);
   }
-  return { lines, documents };
+  return { lines, documents, events };
 }
 
 /** What a claim that no longer stands was read in, by its row: each document it cites that gave way, or the one by which
@@ -101,11 +104,28 @@ function claimRead(state: PeopleState, row: Row, stands: Standing): readonly Rea
       .sort((one, other) => (goneAt(one) < goneAt(other) ? 1 : -1));
     gone.push(...lost.slice(0, 1));
   }
-  const { lines, documents } = linesUnder(state, row, stands);
+  const { lines, documents, events } = linesUnder(state, row, stands);
   if (gone.length === 0 && documents.length === 0) return [];
   const readIn = [...new Set([...gone, ...documents])] as Id<string>[];
-  const others = [...new Set([...cited, ...lines])].filter((one) => !(readIn as string[]).includes(one));
+  const others = [...new Set([...cited, ...lines, ...events])].filter((one) => !(readIn as string[]).includes(one));
   return [{ readIn, seenBy: others as Id<string>[], at }];
+}
+
+/** What the call is told went of the events that bound the lines corroborating a claim, given its row, though the lines
+ *  themselves stand: it is shown to nobody who isn't shown each of them. Nothing where the call may not see the rest. */
+function boundsGone(state: PeopleState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const rests = claimRests(row);
+  if (rests.lines.length === 0 || !rests.documents.every((one) => state.sees(ctx, one))) return [];
+  const lines = rests.lines.map((line) => lineSeenBy(state.organisations, line as Id<string>));
+  const isSeen = lines.every(
+    (by) =>
+      by?.held === true &&
+      by.documents.every((one) => state.sees(ctx, one)) &&
+      by.events.every((one) => eventSaw(state, ctx, one)),
+  );
+  if (!isSeen) return [];
+  const events = new Set(lines.flatMap((by) => by?.events ?? []));
+  return [...events].flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
 }
 
 /** Whether a claim, by its row, is hidden by a line that corroborated it and was read in the document: it names nothing of
@@ -130,11 +150,15 @@ export function claimsGone(state: PeopleState, ctx: CallContext, records: Iterab
   const stands = state.standing();
   const told = new Map<string, RemovedNote>();
   for (const record of records) {
-    const rests = state
-      .rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${record} OR b = ${record}) AND withdrawn_at IS NULL`)
-      .flatMap((row) => claimRead(state, row, stands));
+    const rows = state.rows(
+      sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${record} OR b = ${record}) AND withdrawn_at IS NULL`,
+    );
+    const rests = rows.flatMap((row) => claimRead(state, row, stands));
     const field = { holds: "several", rests, about: "party" } as const;
-    for (const one of removedNotes(keeps(state), ctx, noted(record, "identity"), field)) {
+    for (const one of [
+      ...removedNotes(keeps(state), ctx, noted(record, "identity"), field),
+      ...rows.flatMap((row) => boundsGone(state, ctx, row)),
+    ]) {
       const held = told.get(one.document);
       if (held === undefined || held.on < one.on) told.set(one.document, one);
     }

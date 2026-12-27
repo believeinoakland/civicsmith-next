@@ -2,6 +2,7 @@
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { NotedField, RemovedNote } from "@civicsmith/kernel-passages";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
@@ -11,6 +12,7 @@ import type {
   EventId,
   EventKind,
   EventOffs,
+  EventsAsked,
   EventsConcerning,
   EventWindow,
   FollowReader,
@@ -48,6 +50,7 @@ import {
 import { movesGone } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
+import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
 
@@ -109,6 +112,14 @@ export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
+
+export const eventsRemoved = (
+  time: Time,
+  ctx: CallContext,
+  asked: EventsAsked,
+  about: NotedField["about"],
+): readonly RemovedNote[] => eventsRemovedOf(TimeState.of(time).serve(), ctx, asked, about);
+
 export const eventMovesGone = (
   time: Time,
   changes: Parameters<typeof movesGone>[1],

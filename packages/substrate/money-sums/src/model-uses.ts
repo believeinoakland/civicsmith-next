@@ -69,12 +69,12 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   contract_checks: {
     purpose:
-      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which something that said how settled a figure is, or which facts state one figure, was: say so.",
+      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so.",
     args: record("The contract.", { contract: text("The contract's entity id."), chosen }),
   },
   flow_checks: {
     purpose:
-      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which something that said how settled a figure is, or which facts state one figure, was: say so.",
+      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so.",
     args: record("The instance.", {
       progression: text("The declared flow's key."),
       entity: text("The entity id of the instance."),
