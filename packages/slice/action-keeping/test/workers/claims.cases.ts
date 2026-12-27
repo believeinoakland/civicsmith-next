@@ -2,9 +2,12 @@
 import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
+import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world";
-import { arrivedAt, limit } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach, succeeded } from "@civicsmith/world-actions/cases";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
@@ -175,6 +178,32 @@ export const Cases = casesObject({
       // To whoever may see it, it is as before.
       assert.deepEqual((await shown(w, action, "bo")).states, [{ ...of, gave: "followed", stands: "moved" }]);
     },
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever is shown a determination that an action rests on is told what went of what it was worked out from": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    const { document: letter } = await bring(w, "To the league: your circular says that the rule stands.");
+    const one = await oneOfEach(w, { project: MINE });
+    const source = { document: letter, extent: paragraph(0) };
+    await w.done("ann", recordKnownThrough, { norm: one.norm, through: "2024-12-31", source, reason: "It says so." });
+    const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
+    const action = await opened(w, one.office, { project: MINE, rests });
+    const went = async (who: "ann" | "dee" = "ann") => {
+      const [first] = (await shown(w, action, who)).rests;
+      return first !== undefined && "determination" in first.on ? first.on.removed : null;
+    };
+    assert.deepEqual(await went(), []);
+    const note = [await passageGone(w, letter)];
+    assert.deepEqual(await went(), note);
+    const { opened: open, tells } = aboveOf(w);
+    open.set(MINE, "team");
+    assert.deepEqual(await went("dee"), note);
+    tells.add(letter);
+    assert.deepEqual(await went("dee"), []);
+  },
   // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
   // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
   "an override carries a claim, is disclosed, and stays when a determination carries it": async (state, env) => {
