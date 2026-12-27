@@ -41,3 +41,5 @@
 - 1016 MERGED
 - question on x2qz0s: reset link for another administrator (decided: stays)
 - 1002 MERGED (tell Arch with the next landing)
+- effects stopped near limit (contracts pushed; Port #26 told); effects2 STARTED (finishes, draft PR). Then one blind reading
+- 1021 diff read, READY, merged.sh runs (nk605np49). checks STARTED (cut 2, case-checks, sm-b6-checks)

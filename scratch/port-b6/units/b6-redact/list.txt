@@ -558,7 +558,7 @@
 /home/user/neobobkrause/civicsmith-copy/bio-plane/test/m/reading-pipeline/fixtures/ncpc-zoom-meeting-dates.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/mmtype1.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/py/pikepdf-12.pdf
-/home/user/sm-b5-pdftime/packages/found/redaction/test/fixtures/report.pdf
+/home/user/sm-b6-redact/packages/found/redaction/test/fixtures/report.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue19182.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue16091.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue2537r.pdf
@@ -758,7 +758,7 @@
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/py/ocrmypdf-42.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/bug1871353.1.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue6931_reduced.pdf
-/home/user/sm-b5-pdftime/packages/fleet/ocr-worker/test/fixtures/three-line-scans.pdf
+/home/user/sm-b6-redact/packages/fleet/ocr-worker/test/fixtures/three-line-scans.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/bitmap-customat-tpgdon.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue2391-2.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/perf_images_smask.pdf
@@ -1209,7 +1209,7 @@
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/poppler-742-0-fuzzed.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue19389.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/SimFang-variant.pdf
-/home/user/sm-b5-pdftime/packages/found/redaction/test/fixtures/type1.pdf
+/home/user/sm-b6-redact/packages/found/redaction/test/fixtures/type1.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/issue9972-2.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/js/r/test/pdfs/pr6531_2.pdf
 /tmp/claude-0/s/724781476358/scratchpad/p19/b6-pdftime/pdfs/py/pypdf-8.pdf
