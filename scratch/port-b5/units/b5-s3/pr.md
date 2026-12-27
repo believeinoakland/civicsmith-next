@@ -25,3 +25,8 @@ It mends the flaws n0ts8gnyx, n4798yckh, nsq4z07h9, nbc3z53wx, n24anftec and n8r
 ## Tests
 
 One case or row in each package. `tools/world/src/letters.ts` is new: it has a passage go from a letter in a test's world. The world of `slice/question-reading` now has entities follow what is expunged, as `app/plane` does.
+Checks: `pnpm check` of the six packages, edge/words and app/plane passed; the first run of all at once ran into storage time-outs of a loaded machine, and each that failed passed alone after.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT

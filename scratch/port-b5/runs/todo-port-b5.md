@@ -16,3 +16,17 @@
 - 982 read (read982.md): M1-M3 + four points decided, the reader mends; then I read the diff and land (close ns3nzkw7x,n22n6v7d2). ci of 935 at 40016e4f8: only the understanding test failed
 - 935 WHOLE at 7a834eba5 (join mend de6bda3d9 + wh + main), type-checks, pushed; ci watched. Blind reading in two halves by read935-brief.md in /home/user/read-935: A -> read935a.md, B -> read935b.md. AFTER: mend; intake/capture contract 101,128 bytes must go under 100,000; description from small-join, h1, h2, b5-wh, b5-join pr.md; conditions a,b,c; mark ready; land; tell Arch
 - half A read: 3 must-mends (read935a.md): mender = the same agent (aa2b557fb5f15857a), to be resumed at the next free place, with the capture contract under 100,000. Half B STARTED -> read935b.md. ci: edge/words row added cfae0c1a9
+- s1 DONE f202be154 (sm-b5-s1; h2's targetRemoved/figuresRemoved still to hand on for calculation figures in determinations; case-checks must call `removed` = s4): after 935: merge main, do that rest, ONE blind reading of s1+s3 (seals!), PR
+- mender A (fresh agent) on sm-23-g -> p19/b5-mend-a. Formatting 60fc1ec10 pushed, ci watched
+- half B read (read935b.md): M1-M3 -> mender B on claude/sm-b5-mb (off 60fc1ec10; p19/b5-mend-b), M4 -> mender A. Then: join mb, ONE last short reading of both mends + the 11 time files nobody read, then description, land
+- 02:55 965+971 on main. s4 worktree READY (60fc1ec10+main), start at next free place; take the flaw on heldToPassages (slice/case-checks) into it. s2 (claude/sm-b4-s2) is Port B #4's until it writes; lands after 935, then mine. nyt66wh6g now free (after 971, 951). ci GREEN on 60fc1ec10
+- merge of main into 60fc1ec10 is the FIRST commit of claude/sm-b5-s4 (9cf1e803d): merge THAT commit into sm-23-g after mender A
+- digest DONE d1d5e371e (sm-b5-digest; wh in): after 935: join, add restateReceipts call (left.md), ONE blind reading, PR; closes nzxggwxxq, nhdgkdkcr. New flaws nkw8ahdeq (registers SourceFile fingerprint), nb9gm35mw (retryAttestations): nobody's, mine unless Arch says
+- 02:58 Port B #4 took nyt66wh6g and n58n2vqn6 (by Arch); offered it nv0f7djw4 too (n22n6v7d2 stays mine: 982)
+- Port B #4 has nv0f7djw4 on claude/sm-b4-pdftime, on top of 982: 982 should land soon; no force/rewrite of sm-b5-pdfjoin
+- s3 DONE 168349e63 (sm-b5-s3; six packages; waits for PortionEarns.removed of s4 in question-reading/src/gone.ts). New flaw nghpmpx7h (substrate/money factsConcerning): give to mender/935 or a slice unit; the registerSentLetters call waits for it too. ui/projects, ui/action owe the notes (Port #25: tell Arch at landing)
+- rows (nv1vmzgtd,n45qf3qcc,nq7gh8sab) STARTED on claude/sm-b5-rows off main
+- 982 mended 2b1454d65, diff read by me, ready; merged.sh runs (ns3nzkw7x,n22n6v7d2)
+- blind reading of s1+s3 STARTED -> read-s1-s3.md. Asked Arch who takes nkw8ahdeq, nb9gm35mw, nghpmpx7h
+- 03:04 Port B #4 winds down. MINE by Arch: nv0f7djw4 (readPdfRange; its own small unit after 982, next free place) and claude/sm-b4-s2 with its reading's findings, when handed over. nkw8ahdeq/nb9gm35mw/nghpmpx7h: no answer yet
+- Arch: nghpmpx7h MINE after 935; Port #25 has nkw8ahdeq, nb9gm35mw
