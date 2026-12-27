@@ -1462,7 +1462,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/norm-answers": {
     starting: ["RegistrationRefused"],
     names: ["NormAnswersConsumer"],
-    between_packages: ["NoNormStatement", "NormAnswersChanged"],
+    between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
   },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
