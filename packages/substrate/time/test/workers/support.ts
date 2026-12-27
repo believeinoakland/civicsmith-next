@@ -37,17 +37,20 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   agedFlags,
   type BundleType,
   bindRecordPackage,
+  cascade,
   cascadesSetOff,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -55,6 +58,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -140,6 +144,10 @@ export function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestC
 export const DAY = 86_400_000;
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Another project, by its number under 100, which nobody here is in. */
+export const otherProject = (number: number): Id<string> =>
+  `PRJ-2026-01${String(number).padStart(2, "0")}` as Id<string>;
+const isProject = (id: string): boolean => id === PROJECT_A || id.startsWith("PRJ-2026-01");
 
 /** A made-up town: its zone, a weekend, a counterparty with hours, two holiday entries, a deadline counted in calendar
  *  days and one in business days, and a body's recurrence. */
@@ -281,7 +289,9 @@ export type World = {
   readonly traverse: Traverse;
   readonly scheduler: Scheduler;
   readonly findings: { readonly store: PackageStore; readonly hold: RecordHold };
-  readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly docs: { readonly store: PackageStore; readonly hold: RecordHold; readonly replaces: MechanicalOperation };
+  /** Whether a call may be told, on a person or an organisation, of what went from a letter. */
+  readonly went: { told: boolean };
   readonly ctx: Contexts;
   /** The documents held out of use, of those holding their captured bytes. */
   readonly outOfUse: Set<string>;
@@ -327,7 +337,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
-  value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(registerProjectReader(record, (project) => (isProject(project) ? { owners: [actor("ada")] } : null)));
   const outOfUse = new Set<string>();
   const passages: World["passages"] = new Map();
   value(
@@ -342,6 +352,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
     );
+  const went = { told: true };
+  value(registerWentReader(record, () => went.told));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -364,6 +376,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replaces = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const findingsStore = value(bindPackage(store, FINDINGS));
   const findingsHold = value(bindRecordPackage(record, stores.meaning, FINDINGS, [FIND_TYPE]));
   const entitiesStore = value(bindPackage(store, ENTITIES_PACKAGE));
@@ -450,7 +463,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler,
     store,
     findings: { store: findingsStore, hold: findingsHold },
-    docs: { store: docsStore, hold: docsHold },
+    docs: { store: docsStore, hold: docsHold, replaces },
+    went,
     ctx,
     outOfUse,
     passages,
@@ -520,9 +534,13 @@ export function documentText(type: string, references: readonly JsonValue[]): st
   );
 }
 
-/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, citing the ids
- *  given; answers its id. */
-export function document(w: World, restricted = false, cites: readonly string[] = []): string {
+/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, or to the projects
+ *  named, citing the ids given; answers its id. */
+export function document(
+  w: World,
+  restricted: boolean | readonly Id<string>[] = false,
+  cites: readonly string[] = [],
+): string {
   let made: string | null = null;
   value(
     transact(
@@ -534,7 +552,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted ? { restrictedTo: restricted === true ? [PROJECT_A] : restricted } : {}),
           },
           writer: { writer: "authored" },
           files: [
@@ -577,6 +595,29 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       }),
     ),
   );
+}
+
+/** Has the file of a document that stays give way to a copy, as the passage of another document, which is expunged on the
+ *  ground given, is taken out of it. No hold stands on the document as that is done, whatever stands after. */
+export async function givesWay(w: World, letter: string, ground: ExpungeGround): Promise<void> {
+  const bundle = letter as Id<string>;
+  const { hold: docs, store, replaces: operation } = w.docs;
+  const follows = document(w) as Id<string>;
+  w.clock.advance(1000);
+  await expungeDocument(w, follows, ground);
+  const file = { held: "large", path: "copy.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const stood = w.holds.delete(letter);
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(docs, tx, w.ctx.admin, { bundle, follows, file, operation, hold }));
+        return cascade(docs, tx, w.ctx.admin, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  if (stood) w.holds.add(letter);
+  w.clock.advance(1000);
 }
 
 /** A finding held in meaning, team-wide or restricted to project A where asked, citing the ids given; answers its

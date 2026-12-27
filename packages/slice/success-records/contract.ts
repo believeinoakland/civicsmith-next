@@ -281,8 +281,8 @@ export type SuccessUnknown = "success_unknown";
 /** A success record as it is read. A sequence says that it is no cause. The matter is `null` where the call may not see
  *  it. Each figure tells what stands behind a calculation's result, or how settled a fact about money is and whether
  *  another state of it is held (`FigureRead`). `stirred` says what moved since the record was made: a question it is
- *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites,
- *  which another in its place clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
+ *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites.
+ *  Another in its place settles of it what its member was told, and the rest goes on under that one. Whether a piece still stands in a newer copy is asked where the piece is read. */
 // canon:fnwdmj — Success record
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
@@ -464,8 +464,9 @@ export const outcomesPublished: (
  *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
  *
  *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination on the case's
- *  findings, and each outcome carried to the case, stands at that moment, so that one which fell is told though nobody
- *  noted it yet. A question by which a success is shown counts as a change whenever anything under it moved. One that
+ *  findings, and each outcome carried to the case, stands and reads at that moment, so that one which fell, or whose act
+ *  came to another day, is told though nobody noted it yet. An expunging is told of the words the case is said to state,
+ *  however what they are of stands by then. A question by which a success is shown counts as a change whenever anything under it moved. One that
  *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here. */

@@ -17,7 +17,6 @@ import {
   keepStood,
   type Pinned,
 } from "./kept.ts";
-import type { FindingNamed } from "./spelling.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, CONSEQUENCE, DETERMINATION, HARMED, JUDGED, NOTED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
@@ -65,6 +64,8 @@ export function onRecord<Found extends Seen<unknown>, Unknown extends string>(
 
 // ---- what an act leaves ----
 
+type RestsPinned = Parameters<typeof keepRests>[3];
+
 /** Keeps an act, by the member whose call it is, and gives it its id. `on` is `null` while its bundle is being made. */
 function keepAct(
   state: State,
@@ -90,23 +91,26 @@ function settle(
   tx: Transaction,
   did: EffectOf,
   one: { readonly determination: string; readonly project: string },
+  tells = EFFECTS[did].tells as C.DeterminationsChanged["did"],
 ): void {
   if (EFFECTS[did].look) runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${one.determination}`);
-  tell(state, tx, one, EFFECTS[did].tells);
+  tell(state, tx, one, tells);
 }
 
 /** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
  *  stand in one place alone. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: C.DeterminationActId): void {
+export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, note: string): void {
   const { record, whole } = eyes.state.given;
   const flag = must(flagOn(record, whole(), bundle), "the flag on a record");
   if (flag === null) return;
   const { version } = must(readBundle(record, whole(), bundle), "a record's bundle");
-  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
+  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, note), "a look at a flagged record");
 }
 
-/** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. */
+/** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. Of
+ *  some acts more is given: `tells`, what the feed says, where that isn't what `EFFECTS` has; and `rests`, what the
+ *  determination rests on from a look on, kept before the feed tells of it. */
 export function actOn(
   state: State,
   tx: Transaction,
@@ -115,9 +119,14 @@ export function actOn(
   on: string,
   told: string,
   texts: Texts,
+  {
+    tells,
+    rests = [],
+  }: { readonly tells?: C.DeterminationsChanged["did"] | undefined; readonly rests?: RestsPinned } = {},
 ): C.DeterminationActId {
   const act = keepAct(state, tx, eyes.ctx, did, eyes.project, on, texts);
-  settle(state, tx, did, { determination: told, project: eyes.project });
+  keepRests(tx, act, on, rests);
+  settle(state, tx, did, { determination: told, project: eyes.project }, tells);
   return act;
 }
 
@@ -134,8 +143,9 @@ export function makeDetermination(
   stated: DeterminationStated,
   made: {
     readonly texts: Texts;
-    readonly rests: readonly (FindingNamed & { readonly pin: C.FindingPin })[];
-    readonly stood: readonly Pinned[];
+    readonly rests: RestsPinned;
+    /** What is pinned with it, by all that it names. */
+    readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
     readonly inPlaceOf: DeterminationKept | null;
   },
 ): C.DeterminationId {
@@ -157,7 +167,7 @@ export function makeDetermination(
       sql`INSERT INTO ${JUDGED} (determination, place, norm, portion, outcome, rows, questions) VALUES (${determination}, ${place}, ${norm}, ${portion}, ${outcome}, ${written(rows)}, ${written(questions)})`,
     );
   keepRests(tx, act, determination, made.rests);
-  keepStood(tx, act, determination, made.stood);
+  keepStood(tx, act, determination, made.stood(new Set(says.names.map(([thing]) => thing))));
   const { ofEarlier } = EFFECTS[did];
   if (inPlaceOf !== null && ofEarlier !== null) {
     runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${inPlaceOf.determination}`);
@@ -176,7 +186,8 @@ export function makeConsequence(
   stated: ConsequenceStated,
   made: {
     readonly texts: Texts;
-    readonly stood: readonly Pinned[];
+    /** What is pinned with it, by all that it names. */
+    readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
     readonly inPlaceOf: C.ConsequenceId | null;
   },
 ): C.ConsequenceId {
@@ -197,7 +208,7 @@ export function makeConsequence(
       tx,
       sql`INSERT INTO ${HARMED} (consequence, entity, document, address) VALUES (${consequence}, ${affected.named.entity}, ${affected.named.in.document}, ${affected.named.in.address})`,
     );
-  keepStood(tx, act, consequence, made.stood);
+  keepStood(tx, act, consequence, made.stood(new Set(says.names.map(([thing]) => thing))));
   settle(state, tx, did, { determination, project: eyes.project });
   return consequence;
 }

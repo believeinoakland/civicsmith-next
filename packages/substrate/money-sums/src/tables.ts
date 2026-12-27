@@ -1,5 +1,6 @@
 // What this package keeps in the meaning scope, under no project: each check's stated parameters, and the detectors with
 // their switches, their gates and what they noticed. Every row is team data a whole-store purge clears.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -21,7 +22,8 @@ const table = (
   );
 
 /** Every statement of a check's parameter, numbered in the order made: its value and citation (as JSON), and the
- *  contract it is stated for (`''` for every contract). The latest for a contract governs, else the latest for all. */
+ *  contract it is stated for (`''` for every contract). The latest for a contract governs, else the latest for all. A
+ *  citation is held as `HeldCites` says, here and in a detector's version. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export const CHECK_PARAMETER = table(
   "check_parameter",
@@ -107,6 +109,9 @@ export const DETECTORS_RUN = table(
   ]),
 );
 
+/** How this package follows the documents that are expunged, and the files that gave way. */
+export const EXPUNGED = declareExpungedTables();
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHECK_PARAMETER,
   DETECTOR_VERSION,
@@ -114,4 +119,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETECTOR_GATE,
   DETECTOR_RESULT,
   DETECTORS_RUN,
+  EXPUNGED.read,
+  EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

@@ -2,10 +2,10 @@
 // as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
-import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -41,6 +41,30 @@ export const event = async (w: World, date: JsonValue) =>
       within: null,
     })
   ).id as string;
+/** An event that a paper states, on the day it gives. */
+export const eventOn = (w: World, document: string, date: string) => {
+  const passage = { document, extent: paragraph(0) };
+  return w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [], within: null },
+    date: { passage, kind: "meeting", value: day(date), method: "read" },
+  } as never);
+};
+/** One whose day a paper gives that bo may not see, and a member who was there another; and what has either govern. */
+export async function secretly(w: World, papers: string, spoken: string) {
+  const { document } = await bring(w, `It was done on ${papers}.`);
+  const its = await eventOn(w, document, papers);
+  const testimony = { basis: "I was there.", date: day(spoken) };
+  const { attestations } = await w.done("ann", attest, { event: its.id, attestation: { testimony } } as never);
+  const [paper] = its.attestations;
+  const said = attestations.find(({ id }) => id !== paper?.id);
+  const govern = (by: "paper" | "said") =>
+    w.done("ann", chooseGoverning, {
+      ...{ event: its.id, attestation: (by === "paper" ? paper : said)?.id ?? "", reason: "The clerk knows." },
+    });
+  await govern("paper");
+  await limit(w, document, [DUES]);
+  return { event: its.id as string, govern };
+}
 /** Places an event at another day, which a member says governs. */
 export async function placed(w: World, its: string, date: JsonValue): Promise<void> {
   const before = await w.done("ann", readEvent, { event: its });
@@ -49,25 +73,54 @@ export async function placed(w: World, its: string, date: JsonValue): Promise<vo
   const added = held.attestations.find(({ id }) => !known.includes(id));
   await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
 }
+/** Says how an event stands now: put off, canceled, or to be held as it was. */
+export const stated = (w: World, its: string, status: "scheduled" | "canceled" | "postponed") =>
+  w.done("ann", setStatus, { event: its, status, attestation: { testimony: { basis: "The clerk.", date: null } } });
 
 const bound = (date: string | null, document: string) =>
   date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
+/** The one edition there is of each standard. */
+const EDITION = "2000";
+/** Has a law, in force from an event on, impose a policy on an office. */
+export async function imposes(w: World, its: { readonly norm: string }, office: string, from: string): Promise<void> {
+  const { document } = await bring(w, "Harbour Act: every port keeps to the league's policy.");
+  const cites = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", declareNorm, {
+    citation: "Harbour Act s. 4",
+    kind: "statute",
+    issuer: { name: "The Legislature" },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: true, event: from }, end: bound("2030-12-31", document) },
+    basis: null,
+    supersedes: null,
+    reason: "It binds the ports.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: null,
+  } as never);
+  const by = { norm: id, path: null };
+  await w.done("ann", recordImposition, { norm: its.norm, body: office, by, cites, reason: "The Act says so." });
+}
 /** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
- *  given; limited to a project where one is named. */
+ *  given; limited to a project where one is named, and with a text in further documents too where they are. A standard is
+ *  one that is paid for, whose text is kept inside the team. */
 export async function norm(
   w: World,
   citation: string,
   [from, to]: readonly [string | null, string | null] = ["2000-01-01", "2030-12-31"],
   office: string | null = null,
   only: typeof DUES | null = null,
+  kind: "policy" | "standard" = "policy",
+  beside: readonly string[] = [],
 ) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
   if (only !== null) await limit(w, document, [only]);
   const { id } = await w.done("ann", declareNorm, {
     citation,
-    kind: "policy",
+    kind,
     issuer: office === null ? { name: "The League of Ports" } : { entity: office },
-    held: { state: "text", text: [{ document, extent: paragraph(0) }] },
+    held: { state: "text", text: [document, ...beside].map((one) => ({ document: one, extent: paragraph(0) })) },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: bound(from, document), end: bound(to, document) },
     basis: null,
@@ -75,20 +128,42 @@ export async function norm(
     reason: "The port measures itself by it.",
     inquiry: null,
     restrictedTo: only === null ? null : [only],
+    detail:
+      kind === "policy"
+        ? null
+        : { designation: citation, edition: EDITION, editionDate: null, access: "paywalled", target: null },
+  } as never);
+  return { norm: id as string, document: document as string, kind };
+}
+/** A policy of the league's that begins at an event, and whose end a paper states. */
+export async function begins(w: World, citation: string, start: string, document: string) {
+  const text = await bring(w, `${citation}: a lease is put to a vote.`);
+  const { id } = await w.done("ann", declareNorm, {
+    ...{ citation, kind: "policy", issuer: { name: "The League of Ports" } },
+    held: { state: "text", text: [{ document: text.document, extent: paragraph(0) }] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: true, event: start }, end: bound("2030-12-31", document) },
+    ...{ basis: null, supersedes: null, reason: "The league revised it.", inquiry: null, restrictedTo: null },
     detail: null,
   } as never);
-  return { norm: id as string, document: document as string };
+  return { norm: id as string, document: text.document as string, kind: "policy" as const };
 }
-/** Has an office adopt a policy, by a resolution of its own, and answers what withdraws that. */
-export async function adopts(w: World, its: { readonly norm: string }, office: string, from = "2020-01-01") {
+/** Has an office adopt a policy or a standard, by a resolution of its own, from a day or an event on, and answers what
+ *  withdraws that. */
+export async function adopts(
+  w: World,
+  its: { readonly norm: string; readonly kind: "policy" | "standard" },
+  office: string,
+  from: { readonly date: string } | { readonly event: string } = { date: "2020-01-01" },
+) {
   const by = await norm(w, "Resolution 7", undefined, office);
   const { id } = await w.done("ann", recordAdoption, {
     norm: its.norm,
     body: null,
     act: { norm: by.norm },
     cites: { document: by.document, extent: paragraph(0) },
-    from: { date: from },
-    detail: null,
+    from,
+    detail: its.kind === "policy" ? null : { edition: EDITION, localAmendments: [], mode: "voluntary" },
     reason: "The board adopted it.",
   });
   return () => w.done("ann", withdrawBinding, { fact: id, reason: "It was read wrong." });

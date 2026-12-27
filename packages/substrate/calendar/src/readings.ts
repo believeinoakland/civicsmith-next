@@ -12,6 +12,7 @@ import {
   RAISED,
   RECURRENCE,
   SCANNED,
+  STAGE_CHANGE,
   TAKEN_OUT,
 } from "./tables.ts";
 
@@ -24,12 +25,14 @@ export const CALENDAR_READINGS: OwnerReadings = Object.freeze({
     [PLACEMENT.name]: SAYS_NOTHING,
     [TAKEN_OUT.name]: SAYS_NOTHING,
     [DISCHARGE.name]: SAYS_NOTHING,
+    [STAGE_CHANGE.name]: SAYS_NOTHING,
     [DECISION.name]: SAYS_NOTHING,
     [FACT_ACT.name]: SAYS_NOTHING,
     [RECURRENCE.name]: SAYS_NOTHING,
     [RAISED.name]: SAYS_NOTHING,
     [SCANNED.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

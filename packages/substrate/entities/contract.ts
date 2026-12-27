@@ -4,15 +4,41 @@
 // rows in the meaning scope, under no project; it is not a dimension, but registers its relationship kinds with
 // `kernel/dimension` so the one exploration walks them. What a document says reaches it pushed down by the slice that
 // reads the document; it reads no slice.
+//
+// Rule: what is kept inside the team. A reference and the text that matched are their document's own words. Where a
+// reference stands in a text kept inside the team, or touches one, an op here gives it, with its resolution, to nobody
+// but a member, signed in or away, and the scheduler's own call: `keptFrom` of `intake/text`, by the slot
+// `registerKeptReader`, says which. One that a later reading no longer gives is kept so wherever anything of its
+// document is, since nothing tells where it would stand now. `resolutionsFor` says what it left out by `membersOnly`
+// (`LeftOut`), naming nothing, and refuses as `not_a_session` where that leaves nothing. `concerns` and
+// `namingDocuments`, which are asked by an entity, answer as if what is kept were not held, and say `membersOnly` to
+// every such caller, whether or not anything was: to say it only where something was would confirm that a kept text
+// names the entity. The read for traversal answers so too; its page has no place to say it, so what `explore` of
+// `substrate/traverse` tells a model does. `entitySeen` counts none that is kept. Every other read through the handle
+// leaves out nothing for this, since grades are worked out by it: whoever answers a call with words it gave, or with
+// whether or how many references there are, asks `keptFrom` first. The passage that an identifier (`basis`) or a
+// declared relation (`cites`) rests on is given wherever it lies, to every call that may see its document: it is what a
+// member states, a place as the member cited it, and no words read there.
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
-import type { BoundLevel, BoundUnchecked, ExtentBounds, Passage } from "@civicsmith/found-passages";
+import type { BoundLevel, BoundUnchecked, Extent, ExtentBounds, Passage } from "@civicsmith/found-passages";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { DespiteHold, RemovedNote } from "@civicsmith/kernel-passages";
 import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
+import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -41,6 +67,7 @@ import {
   RELATION_ID as RELATION_IDImpl,
   RELATION_KINDS as RELATION_KINDSImpl,
   readEntity as readEntityImpl,
+  referencesRemoved as referencesRemovedImpl,
   relationsOf as relationsOfImpl,
   reportWrongResolution as reportWrongResolutionImpl,
   resolutionsFor as resolutionsForImpl,
@@ -51,12 +78,14 @@ import {
   withdrawIdentifier as withdrawIdentifierImpl,
   withdrawRelation as withdrawRelationImpl,
 } from "./src/declare.ts";
+import { entitiesExpungedUnderHold as entitiesExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   entitiesListed as entitiesListedImpl,
   entitiesNamed as entitiesNamedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
   entitySeen as entitySeenImpl,
+  identifierStatedIn as identifierStatedInImpl,
   identifiersHeld as identifiersHeldImpl,
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
@@ -64,10 +93,15 @@ import {
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
+import { registerKeptReader as registerKeptReaderImpl } from "./src/kept.ts";
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
-import { registerEntityRows as registerEntityRowsImpl, startEntities as startEntitiesImpl } from "./src/start.ts";
+import {
+  registerEntitiesExpunged as registerEntitiesExpungedImpl,
+  registerEntityRows as registerEntityRowsImpl,
+  startEntities as startEntitiesImpl,
+} from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
 
@@ -210,6 +244,33 @@ export const registerPassageJudge: (
   inUse: DocumentUse,
 ) => Outcome<true, PassageJudgeRegistered> = registerPassageJudgeImpl;
 
+// ---- a text kept inside the team ----
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it, once at startup. There is one, and
+ *  a second is a defect and throws. Until it is registered every reference counts as kept (rule: what is kept inside the
+ *  team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (entities: Entities, kept: KeptReader) => void = registerKeptReaderImpl;
+
+/** On an answer: `membersOnly` says that references kept from the call are not in it. On `resolutionsFor` it is present
+ *  exactly where some were left out; on `concerns` and `namingDocuments`, to every caller that one could be kept from,
+ *  whether or not any was (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type LeftOut = { readonly membersOnly?: true };
+
+/** On an answer: `removed` is what the call is told went from it, read in a letter that stays, a passage of which was
+ *  removed: which letter, and the day (`removedNotes` of `kernel/passages`). It is always there, empty where nothing
+ *  went or the call isn't told: what went as confidential is told on an entity or a relation only to whoever could see
+ *  the document removed too, so that no page tells that a letter named somebody. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type Removed = { readonly removed: readonly RemovedNote[] };
+
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
 
@@ -244,6 +305,47 @@ export const registerEntityRows: (
   entities: Entities,
   record: RecordHold,
 ) => Outcome<true, KindNotDeclared | RowKindTaken> = registerEntityRowsImpl;
+
+/** Takes the handle and entities' holds on the scheduler and the record, and registers the consumer `entities-expunged`
+ *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, it tells the feed
+ *  (`resolutionsChangedAfter`) of each entity that the document named or gave an identifier of, and removes what was read
+ *  out of it: its references with their resolutions, marks and reports, and each identifier read from it, value and all,
+ *  while one that something else states stands. The entity stays, and each relation that cited the document reads as one
+ *  that cites none. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
+ *  `kernel/record`), for what was read up to then; what is read in the copy is held anew, and stands. From the moment
+ *  the document is expunged, or its file gives way, no read here answers or counts any of it, an identifier's value
+ *  neither, whoever asks, though a hold may keep it here a while. Until this is called, nothing is known to have gone.
+ *  Called once, at startup, before the scheduler starts. */
+// canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:tnxf4b — The removal of cited material is never silent
+export const registerEntitiesExpunged: (
+  entities: Entities,
+  scheduler: SchedulerHold,
+  record: RecordHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerEntitiesExpungedImpl;
+
+/** A position in the feed of what entities expunged under a litigation hold, of a type of its own, so that one of
+ *  another package's feed is never taken for it. Positions only increase, and are no count. */
+export type EntitiesUnderHoldPosition = Branded<number, "EntitiesUnderHoldPosition">;
+
+/** What was read here out of one file that gave way, expunged while a hold stood, or could not be asked (`DespiteHold`
+ *  of `kernel/passages`). `over` is the document, which stays. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type EntitiesExpungedDespiteHold = DespiteHold<EntitiesUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
+ *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators. What went with a document expunged whole goes by the hold on it, and is told of with it. `next` is
+ *  the position to read after, the one given where none is returned. In a copy put back each made before reads
+ *  `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const entitiesExpungedUnderHold: (
+  entities: Entities,
+  after: EntitiesUnderHoldPosition | null,
+  limit: number,
+) => { readonly expunged: readonly EntitiesExpungedDespiteHold[]; readonly next: EntitiesUnderHoldPosition | null } =
+  entitiesExpungedUnderHoldImpl;
 
 // ---- the registry ----
 
@@ -280,7 +382,7 @@ export type SchemeIdentifier = {
 } & Unchecked;
 
 /** An entity as the registry holds it: its id, kind and label, its standing aliases, its standing scheme identifiers,
- *  and when it was registered. */
+ *  when it was registered, and what is told went from its identifiers (`Removed`). */
 // canon:mzcg54 — Subject registry
 // canon:31pfem — The subject registry and the entity registry are one construct
 export type Entity = {
@@ -290,7 +392,7 @@ export type Entity = {
   readonly aliases: readonly string[];
   readonly identifiers: readonly SchemeIdentifier[];
   readonly registered: Instant;
-};
+} & Removed;
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
@@ -357,7 +459,7 @@ export const RELATION_KINDS: readonly RelationKind[] = RELATION_KINDSImpl;
 
 /** A declared relation: its id, its two entities, its kind, its author, when it was declared, its justification, and
  *  the passage it cites, or `null` for none or where the call's sight may not see its document. It carries no grade:
- *  a citation does not make it evidence. */
+ *  a citation does not make it evidence. `removed` is of the passage it cited. */
 // canon:ydnysg — Constitutive relation
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:rzgax3 — The registry holds relations no source identifier could derive
@@ -370,7 +472,8 @@ export type DeclaredRelation = {
   readonly at: Instant;
   readonly justification: string;
   readonly cites: CitedPassage | null;
-} & Unchecked;
+} & Unchecked &
+  Removed;
 
 /** The relation's kind is not one of `RELATION_KINDS`. */
 export type RelationKindUnknown = "relation_kind_unknown";
@@ -423,7 +526,8 @@ export type IdentifierHeld = "identifier_held";
 export type IdentifierAbsent = "identifier_absent";
 
 /** Takes an entity, a space, a value as written, the period it holds over (or `null`) and the passage it was read
- *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. A later
+ *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. One that
+ *  the entity holds already is answered as held; that another document, or a member, states it too is kept. A later
  *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. Rung:
  *  reversible, by `withdrawIdentifier`. */
 export const addIdentifier: Op<
@@ -600,13 +704,26 @@ export const entityByIdentifier: Op<
   "look"
 > = entityByIdentifierImpl;
 
-/** Takes a document, and answers every resolution and unresolved reference held for it. */
+/** Takes a document, and answers every resolution and unresolved reference held for it. Those kept from the call are left
+ *  out, and each one given then says so of the others by `membersOnly`; where that leaves none, it is refused as
+ *  `not_a_session` (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const resolutionsFor: Op<
   { readonly document: string },
-  readonly (Resolution | Unresolved)[],
-  ArgumentsMalformed | DocumentUnknown,
+  readonly ((Resolution | Unresolved) & LeftOut)[],
+  ArgumentsMalformed | DocumentUnknown | NotASession,
   "look"
 > = resolutionsForImpl;
+
+/** Takes a document, and answers what the call is told went from the references read in it, for whatever shows them; to a
+ *  call that any of its words are kept from, nothing. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const referencesRemoved: Op<
+  { readonly document: string },
+  Removed,
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = referencesRemovedImpl;
 
 /** A document as a reverse read answers it: the document, its strongest resolution to the entity, and since when it has
  *  named the entity: the earliest instant at which one of its references was resolved to it, by whatever method. A
@@ -618,21 +735,27 @@ export type ConcernedDocument = {
 };
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
- *  holding a reference resolved to it, each with its strongest resolution, strongest first. */
+ *  holding a reference resolved to it, each with its strongest resolution, strongest first. A document with references
+ *  kept from the call is answered by the others alone, `since` too, and is left out where there is none (rule: what is
+ *  kept inside the team). The first page alone says what went from the whole list (`Removed`), and only to a call that
+ *  nothing is ever kept from. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<ConcernedDocument>,
+  Page<ConcernedDocument> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = concernsImpl;
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that name it: those
- *  holding a reference whose text or name is one of its aliases, resolved or not. */
+ *  holding a reference whose text or name is one of its aliases, resolved or not. One kept from the call doesn't count
+ *  (rule: what is kept inside the team). `removed` is as `concerns` has it. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<DocumentId>,
+  Page<DocumentId> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = namingDocumentsImpl;
@@ -731,15 +854,29 @@ export const identifiersHeld: (
   id: unknown,
 ) => readonly Pick<SchemeIdentifier, "space" | "value">[] | null = identifiersHeldImpl;
 
+/** Takes the handle, an entity, and a space and a value in its normal form, and answers what states that the entity holds
+ *  that identifier: each document it was read from, `null` for a member's word, none where it doesn't stand or the entity
+ *  isn't held. It is for a package that keeps the value, which must let it go once each such document is expunged. It
+ *  applies no sight: what it answers is shown to nobody. */
+// canon:2fvj3r — Expunging
+export const identifierStatedIn: (
+  entities: Entities,
+  id: unknown,
+  identifier: Pick<SchemeIdentifier, "space" | "value">,
+) => readonly (DocumentId | null)[] = identifierStatedInImpl;
+
 /** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
  *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever
- *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. It is
- *  for a row that would tell that somebody looked into the entity, which is withheld where this is `false`: where every
- *  such document is hidden from the call or was purged. One hidden document more changes no answer for an entity that a
- *  document the call may see names too. The registry itself is everybody's, so every other read here still answers the
- *  entity. One held on a member's word alone, which no document ever named, has none to be fenced by and is seen by
- *  every call: the registry keeps no document or project that an entity was registered from. */
+ *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. A
+ *  reference kept from the call doesn't count, so a document that names it by such alone is to that call as a hidden
+ *  one (rule: what is kept inside the team). It is for a row that would tell that somebody looked into the entity,
+ *  which is withheld where this is `false`: where every such document is hidden from the call or was purged. One hidden
+ *  document more changes no answer for an entity that a document the call may see names too. The registry itself is
+ *  everybody's, so every other read here still answers the entity. One held on a member's word alone, which no document
+ *  ever named, has none to be fenced by and is seen by every call: the registry keeps no document or project that an
+ *  entity was registered from. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const entitySeen: (entities: Entities, ctx: CallContext, id: unknown) => boolean = entitySeenImpl;
 
 /** Takes the handle, the call's context and up to 1,000 texts, and answers every entity one of whose standing aliases
@@ -775,9 +912,11 @@ export const entitiesListed: (
   limit: number,
 ) => Outcome<Page<Entity>, ArgumentsMalformed | PositionMalformed> = entitiesListedImpl;
 
-/** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
- *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether
- *  more were held: the ends a connection through the entity is graded by. */
+/** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution to
+ *  it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether more
+ *  were held: the ends a connection through the entity is graded by. What is kept inside the team is among them
+ *  whatever the call: whoever answers the call with any of the words, or with whether or how many there are, asks
+ *  `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
 export const strongestByDocument: (
   entities: Entities,
@@ -791,10 +930,12 @@ export const strongestByDocument: (
 
 /** Takes the handle, the call's context, a document, an entity and a limit (1 to 500), and answers the references read
  *  in that document that resolve to the entity, each once, with its strongest resolution: strongest first, then as
- *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are
- *  held. One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give
- *  now are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
- *  document. */
+ *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are held.
+ *  One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give now
+ *  are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
+ *  document. What is kept inside the team is among them whatever the call: whoever answers the call with any of the
+ *  words, or with whether or how many there are, asks `keptFrom` of `intake/text` (rule: what is kept inside the
+ *  team). */
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 export const mentionsOf: (
   entities: Entities,
@@ -808,7 +949,8 @@ export const mentionsOf: (
 
 /** Takes the handle, the call's context, a document, an entity and a reference as a resolution holds it, and answers
  *  that reference's strongest resolution to the entity as it stands now, or `null` where none is held or the call may
- *  not see the document. */
+ *  not see the document. One kept inside the team is answered whatever the call: whoever answers the call with its
+ *  words, or with whether it is there, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 export const mentionAt: (
   entities: Entities,
   ctx: CallContext,
@@ -818,7 +960,9 @@ export const mentionAt: (
 ) => Resolution | null = mentionAtImpl;
 
 /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for
- *  it, as `resolutionsFor` does; none where the call may not see the document. */
+ *  it, as `resolutionsFor` answers a member; none where the call may not see the document. What is kept inside the team
+ *  is among them whatever the call: whoever answers the call with any of the words, or with whether or how many there
+ *  are, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 export const referencesIn: (
   entities: Entities,
   ctx: CallContext,
@@ -831,8 +975,9 @@ export const referencesIn: (
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
- *  were added, raised or withdrawn after it, each once, oldest change first, with the position to read after. Read by
- *  a package that derives from resolutions on its own schedule, never inside the resolving act. */
+ *  were added, raised or withdrawn after it, or that a document expunged since, or a file that gave way since, named
+ *  or gave an identifier of, each once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
+ *  own schedule, never inside the resolving act. */
 export const resolutionsChangedAfter: (
   entities: Entities,
   after: ResolutionFeedPosition | null,

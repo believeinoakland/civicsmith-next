@@ -2,6 +2,7 @@
 // answered.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
@@ -9,8 +10,10 @@ import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
 import { accountOf } from "./held.ts";
+import { fileOf, Line } from "./line.ts";
 import { byKey, type Key } from "./missing.ts";
-import type { Body, State } from "./state.ts";
+import { isDocument } from "./sealing.ts";
+import { type Body, State } from "./state.ts";
 import { accept, bytesOf, must, refuse } from "./values.ts";
 
 /** The text of a document as it may be given to a call: the one read, or what has landed of a first. */
@@ -26,6 +29,86 @@ export function textFor(
   const body = state.told(id);
   if (body === null) return refuse("text_waiting");
   return body.side === "held" && accountOf(state, body).why !== null ? refuse("text_not_read") : accept(body);
+}
+
+/** Whether a call is given a text that is kept inside the team: a member's own session, a member who is away, and the
+ *  scheduler's own call, which answers nobody. */
+const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
+  away || is === "scheduler" || (is === "interface" && session !== null);
+type Asked = ReturnType<typeof C.keptFrom>;
+type Kept = ReturnType<Asked>;
+const WHOLE = (): boolean => true;
+/** What tells which words of a document, or of a file, are kept inside the team, with what each rests on read once; or
+ *  `null` where no text at all is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function keptBy(state: State): Asked | null {
+  // Until the slot is filled nothing says which texts are kept, so all are.
+  if (state.kept === null) return () => WHOLE;
+  const declared = state.kept();
+  if (declared === null) return null;
+  const read = (one: string) => (isDocument(one) ? declared(one) : null);
+  const line = new Line(state);
+  // What was written of documents that went can't be read, so any document may be one they were tied to.
+  if (line.isLost()) return () => WHOLE;
+  const among = new Map<ReadonlySet<string>, readonly string[]>();
+  /** Those of some documents that have a text kept, looked through once for all that are given the same ones. */
+  const keptAmong = (documents: ReadonlySet<string>): readonly string[] => {
+    const kept = among.get(documents) ?? [...documents].filter((one) => read(one) !== null);
+    among.set(documents, kept);
+    return kept;
+  };
+  return (of, by) => {
+    // A file is no document that anything was declared from: it's judged by those that have it and what it came out of.
+    const [document, isAbove] = typeof of === "string" ? [of, by === "above"] : [fileOf(of.file), true];
+    const same = line.sameAs(document);
+    // No place in one document of a line is told to be the same place in another, unless they have the same bytes.
+    for (const one of line.along(document, isAbove)) if (!same.has(one) && read(one) !== null) return WHOLE;
+    if (keptAmong(line.coveredIn(document, isAbove)).some((one) => !same.has(one))) return WHOLE;
+    const tests = [...same].flatMap((one) => read(one) ?? []);
+    return tests.length === 0 ? null : (place) => tests.some((holds) => holds(place));
+  };
+}
+
+/** What of each document's text is kept from a call, or from anyone who reads what it writes, as `keptFrom` says. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function keptFor(state: State, ctx: CallContext | null, readBy?: "anyone"): Asked {
+  if (readBy === undefined && ctx !== null && isGivenAll(ctx)) return () => null;
+  let asked: ReturnType<typeof keptBy> | undefined;
+  const known = new Map<string, Kept>();
+  return (of, by) => {
+    if (asked === undefined) asked = keptBy(state);
+    if (asked === null) return null;
+    const key = `${by ?? ""} ${typeof of === "string" ? of : fileOf(of.file)}`;
+    const before = known.get(key);
+    if (before !== undefined) return before;
+    const found = asked(of, by);
+    known.set(key, found);
+    return found;
+  };
+}
+export const keptFrom: typeof C.keptFrom = (text, ctx, readBy) => keptFor(State.of(text), ctx, readBy);
+
+/** The items of a list that a call is given, where some may lie in a text kept from it, and whether any was left out. */
+export function given<T>(
+  isKept: (item: T) => boolean,
+  items: Iterable<Listed<T>>,
+): { readonly items: Iterable<Listed<T>>; readonly leftOut: { any: boolean } } {
+  const leftOut = { any: false };
+  const kept = function* (): Generator<Listed<T>> {
+    for (const one of items)
+      if (isKept(one.item)) leftOut.any = true;
+      else yield one;
+  };
+  return { items: kept(), leftOut };
+}
+/** A page, saying that something of it was left out as kept inside the team; or refused where that left nothing. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function orKept<T, P extends C.AcquisitionPage<T>>(
+  page: P,
+  leftOut: { readonly any: boolean },
+): Outcome<P & { readonly membersOnly?: true }, NotASession, OffendingItems> {
+  if (!leftOut.any) return accept(page);
+  return page.items.length === 0 ? refuse("not_a_session") : accept({ ...page, membersOnly: true });
 }
 
 const PASSAGES = must(parsePackageName("@civicsmith/found-passages"), "the name of the package that reads a place");

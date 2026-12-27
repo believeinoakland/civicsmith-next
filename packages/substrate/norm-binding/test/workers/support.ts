@@ -39,7 +39,12 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type PassageReader,
+  registerNewerDocumentsReader,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -49,9 +54,14 @@ import {
 } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -60,18 +70,23 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
+  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -122,6 +137,7 @@ import {
   type Time,
 } from "@civicsmith/substrate-time";
 import {
+  bindingsFollowExpunged,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   type NormBindingStart,
@@ -210,6 +226,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -385,6 +402,9 @@ export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
   readonly bindings: NormBindings;
+  readonly scheduler: Scheduler;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly holds: { stands: boolean };
   readonly layers: Layers;
   readonly time: Time;
   readonly entities: Entities;
@@ -396,6 +416,10 @@ export type World = {
   readonly ctx: Contexts;
   /** What the passage reader answers: of a passage in the document given, or, until that is set, of every one. */
   readonly passages: { holds: boolean | null; of: ((document: string) => boolean | null) | null };
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** The digests of captured files withdrawn from use. */
   readonly withdrawn: Set<string>;
   /** The later captures of a document's address, newest first, by the document; one not named here has none, and
@@ -435,19 +459,26 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const ids = { fill: options.draws ?? randomness.fill };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
-  value(registerHoldCheck(store, async () => false));
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   if (options.projectsUnread !== true)
     value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages: World["passages"] = { holds: true, of: null };
+  const meanwhile: World["meanwhile"] = { run: null };
   if (options.passagesUnread !== true)
     value(
-      registerPassageReader(kernel, ({ document }) =>
-        boundsOf(passages.of === null ? passages.holds : passages.of(document)),
-      ),
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
+        return boundsOf(passages.of === null ? passages.holds : passages.of(document));
+      }),
     );
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   const withdrawn = new Set<string>();
   const recaptures = new Map<string, readonly Id<string>[] | null>();
   value(
@@ -479,12 +510,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value:
         caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
           ? (SIGHTS[caller.actsFor] as Sight)
-          : { projects: [], skeleton: [], administers: false },
+          : { projects: "all" as const, skeleton: [], administers: false },
     })),
   );
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
   const provenance = value(
@@ -556,6 +588,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const bindings = value(startNormBinding(start));
+  value(bindingsFollowExpunged(bindings, value(bindSchedulerPackage(scheduler, NORM_BINDING_PACKAGE))));
   options.before?.(bindings);
   const layers: Layers = {
     law: value(registerLayer(norms, LAW)),
@@ -586,6 +619,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
     norms,
     bindings,
+    scheduler,
+    holds,
     layers,
     time,
     entities,
@@ -596,6 +631,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
+    meanwhile,
+    replaces,
     withdrawn,
     recaptures,
     start,
@@ -654,6 +691,38 @@ function documentText(
       visuals: [],
     } as Parameters<typeof writeDocument>[0],
     "",
+  );
+}
+
+/** Fires the scheduler once, as its alarm would. */
+export const fireOnce = (w: World) => fire(w.scheduler);
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expunged(w: World, bundle: Id<string>, ground: ExpungeGround): Promise<void> {
+  const { hold: docs, store } = w.intake;
+  const base = value(readBundle(docs, w.ctx.ann, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, bundle: Id<string>, follows: Id<string>): Promise<void> {
+  const { hold: record, store } = w.intake;
+  captures += 1;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ann, { bundle, follows, file, operation: w.replaces, hold }));
+        return cascade(record, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
   );
 }
 

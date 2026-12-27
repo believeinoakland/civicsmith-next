@@ -56,6 +56,9 @@ export const Cases = casesObject({
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     assert.deepEqual([binding.table, binding.by, binding.roles.kind], [t.key, "ann", { value: "payment" }]);
     assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }), binding);
+    // A copy put back holds no secret of the first, and the binding is the same one there.
+    s.storage.sql.exec("DELETE FROM meaning__substrate_datasets__stand_in_key");
+    assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }), binding);
     const refused = async (roles: unknown) =>
       refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
@@ -378,6 +381,13 @@ export const Cases = casesObject({
       adoptedBy: "ann",
       at: binding.at,
     });
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const second = capture(w, CSV.replaceAll("\r\n", "\n"));
+    assert.equal(value(await table(w, CSV, COLUMNS, { capture: second })).written.key, t.key);
+    w.fakes.keptIn.set(w.fakes.captures.get(second)?.document ?? "", () => true);
+    const [toMember, toAssistant] = [w.ctx.ann, w.ctx.assistant].map((ctx) => value(resolver(ctx, t.key, binding.key)));
+    assert.deepEqual([toMember?.membersOnly, toAssistant?.membersOnly], [undefined, true]);
+    assert.equal(toAssistant?.passage?.document, document, "though the passage it names is open");
     assert.equal(value(resolver(w.ctx.ann, sha256("other") as never, binding.key)), null);
     assert.equal(value(resolver(w.ctx.ann, t.key, sha256("other") as never)), null);
   },

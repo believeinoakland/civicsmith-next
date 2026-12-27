@@ -10,6 +10,7 @@ import {
   factLabelsOf,
   moneyMoved,
   moneyOf,
+  openMoneyProposals,
   proposeToMoney,
   readFact,
   recordFact,
@@ -181,9 +182,27 @@ export const Cases = casesObject({
         { request: null, proposal: { fact: proposed } },
         w.ctx.assistant,
       );
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      w.keptPlaces.set(doc, () => true);
+      const [open] = (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9 }, w.ctx.assistant))
+        .items;
+      const words = { words: null, passage: null, membersOnly: true };
+      assert.deepEqual(open?.proposal, {
+        fact: { ...proposed, figure: "USD 1000.00", standing: { ...stated, ...words }, membersOnly: true },
+      });
+      w.keptPlaces.delete(doc);
       const taken = { uptake: "as_proposed" };
       const { made } = await wrote(w, acceptMoneyProposal, { proposal, taken, reason: "It is so." });
       assert.deepEqual(await read(made ?? ""), stated);
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const byAssistant = () => Promise.all([given, ids[0], ids[1]].map((id) => read(id ?? "", w.ctx.assistant)));
+      const [asHeld, ofRow] = [await byAssistant(), own[0]];
+      assert.deepEqual(asHeld, [await read(given), stated, ofRow]);
+      w.keptPlaces.set(doc, (place) => place.kind !== "pdf-page" || place.page === 2);
+      const without = { standing: "preliminary", words: null, passage: null, membersOnly: true };
+      assert.deepEqual((await byAssistant()).slice(1), [without, { ...without, standing: "final" }]);
+      assert.deepEqual([await read(ids[0] ?? ""), await read(ids[1] ?? "")], [stated, ofRow]);
     },
 
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
@@ -211,6 +230,12 @@ export const Cases = casesObject({
         await fact(w, docs[1] ?? "", paid({ payee: { stated: true, asWritten: "Harbor Salt" } })),
       ];
       for (const other of far) assert.deepEqual(told(w, [a, other]).unsaid, []);
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const beside = async () => (await looked(w, readFact, { fact: a }, w.ctx.assistant)).mayBeOne.facts;
+      assert.deepEqual(await beside(), sorted(b, c));
+      w.keptPlaces.set(docs[0] ?? "", () => true);
+      assert.deepEqual(await beside(), sorted(b, c, far[1] ?? ""), "no other words tell what a kept fact's are");
+      w.keptPlaces.clear();
       const label = (year: number) => ({ period: null, fiscal: { label: `FY${year}`, body: null } });
       const unlike = await fact(w, docs[1] ?? "", { kind: "transfer", payee: party(acme), period: label(2026) });
       const vendor = await fact(w, docs[2] ?? "", { payee: party(await entity(w, "institution", "Salt Co")) });

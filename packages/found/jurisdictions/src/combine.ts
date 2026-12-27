@@ -10,16 +10,17 @@ import type {
   ProfileId,
   View,
 } from "../contract.ts";
-import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
+import { apart, isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
-import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
+import { bodyLevels, idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { townFacts, townNames } from "./localities.ts";
 import { registerLists } from "./registers.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
 const deadlineOneValue: readonly string[] = [
+  "bodies",
   "units",
   "amount",
   "count",
@@ -32,7 +33,9 @@ const deadlineOneValue: readonly string[] = [
   "extension",
   "amended",
   "tolling",
+  "start_delay",
   "observed",
+  "office_closures",
   "applies_on",
   "due_at",
   "owed_by",
@@ -51,7 +54,6 @@ function normalDeadline(d: Raw) {
 // The sections whose entries hold one value per key, with each entry's key.
 const onePerKey: [string, (e: Raw) => string][] = [
   ["computation", (e: Raw) => e.key],
-  ["fiscal_year", (e: Raw) => e.body],
   ["law_ranks", (e: Raw) => `${e.kind}\u0000${e.level}`],
   ["proceeding_flows", (e: Raw) => e.kind],
   ["lawful_demands", (e: Raw) => e.kind],
@@ -135,6 +137,33 @@ const keep = (given: Raw) => ({
 function agree(given: Raw) {
   const ks = [...new Set(given.map((g: Raw) => canon(g.value)))];
   return ks.length <= 1;
+}
+
+// The fiscal years as one: of each body named, and of whoever isn't (`*`); and of each level that a profile gives an
+// entry of its own, compared with what the others say of that level, by such an entry or by their `*`. The `*` that is
+// kept leaves such a level out, so no level's year stands twice.
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function fiscalYears(profiles: readonly Raw[], conflict: (at: string, values: Raw) => void): Raw[] {
+  const given: Raw[] = profiles.flatMap((p: Raw) =>
+    (p.fiscal_year || []).map((e: Raw) => ({ profile: p.id, value: e, basis: e.basis })),
+  );
+  const kept: Raw[] = [];
+  for (const body of new Set(given.filter((g: Raw) => own(g.value, "body")).map((g: Raw) => g.value.body))) {
+    const its = given.filter((g: Raw) => g.value.body === body);
+    if (agree(its)) kept.push(keep(its));
+    else conflict(`fiscal_year[${body}]`, its);
+  }
+  const every = kept.find((e: Raw) => e.body === "*");
+  for (const level of bodyLevels) {
+    const its = given.filter((g: Raw) => g.value.level === level);
+    if (!its.length) continue;
+    const all = given.filter((g: Raw) => its.includes(g) || (g.value.body === "*" && g.value.bodies.includes(level)));
+    const years = all.map((g: Raw) => (({ body, bodies, level: _, ...year }) => ({ value: year }))(g.value));
+    if (agree(years)) kept.push({ ...keep(its), bases: all.map((g: Raw) => basisOf(g.profile, g.basis, g.value)) });
+    else conflict(`fiscal_year[${level}]`, all);
+    if (every) every.bodies = every.bodies.filter((one: Raw) => one !== level);
+  }
+  return kept;
 }
 
 /** Combines the active profiles in order into one view, reporting each one-value fact the profiles disagree on. */
@@ -423,14 +452,16 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       .map((p: Raw) => ({
         profile: p.id,
         value: p.practice.minutes_due_days.value,
+        bodies: p.practice.minutes_due_days.bodies,
         count: p.practice.minutes_due_days.count ?? null,
         closures: p.practice.minutes_due_days.closures,
         written: p.practice.minutes_due_days,
         basis: p.practice.minutes_due_days.basis,
       }));
-    if (given.length && agree(given.map((g: Raw) => ({ value: [g.value, g.count, g.closures ?? null] }))))
+    if (given.length && agree(given.map((g: Raw) => ({ value: [g.value, g.bodies, g.count, g.closures ?? null] }))))
       view.practice.minutes_due_days = {
         value: given[0].value,
+        bodies: [...given[0].bodies],
         ...(own(given[0].written, "count") ? { count: given[0].count } : {}),
         ...(own(given[0].written, "closures") ? { closures: given[0].closures } : {}),
         basis: given[0].basis,
@@ -527,17 +558,21 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
 
   if (has("records_laws")) {
     const v: Raw[] = [];
-    const byName: Raw = { stages: new Map<Raw, Raw>(), requesters: new Map<Raw, Raw>(), response: new Map<Raw, Raw>() };
+    const byName: Raw = {
+      binds: new Map<Raw, Raw>(),
+      stages: new Map<Raw, Raw>(),
+      requesters: new Map<Raw, Raw>(),
+      response: new Map<Raw, Raw>(),
+    };
+    const isFact = (f: string) => f === "binds" || f === "requesters";
     for (const p of profiles)
       for (const l of p.records_laws || []) {
-        const { stages, requesters, response, ...rest } = l;
+        const { binds, stages, requesters, response, ...rest } = l;
         union(v, [rest], p.id);
         for (const f of Object.keys(byName))
           if (own(l, f)) {
             if (!byName[f].has(l.name)) byName[f].set(l.name, []);
-            byName[f]
-              .get(l.name)
-              .push({ profile: p.id, value: l[f], basis: f === "requesters" ? l[f].basis : l.basis });
+            byName[f].get(l.name).push({ profile: p.id, value: l[f], basis: isFact(f) ? l[f].basis : l.basis });
           }
       }
     for (const [f, m] of Object.entries(byName) as [string, Map<Raw, Raw>][])
@@ -546,7 +581,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
           conflict(`records_laws[${name}].${f}`, given);
           continue;
         }
-        for (const l of v) if (l.name === name) l[f] = f === "requesters" ? keep(given) : copy(given[0].value);
+        for (const l of v) if (l.name === name) l[f] = isFact(f) ? keep(given) : copy(given[0].value);
       }
     view.records_laws = strip(v);
   }
@@ -715,10 +750,21 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         byKind.get(k.kind).push({ profile: p.id, k });
       }
     view.action_kinds = [] as Raw[];
+    const binding = new Map<Raw, Raw[]>(
+      (view.records_laws || []).filter((l: Raw) => own(l, "binds")).map((l: Raw) => [l.name, l.binds.levels]),
+    );
     for (const [kind, given] of byKind) {
       const e: Raw = { kind, label: [...new Set(given.map((g: Raw) => g.k.label))].join("; ") };
       const laws = [...new Set(given.flatMap((g: Raw) => g.k.laws || []))];
-      if (given.some((g: Raw) => own(g.k, "laws"))) e.laws = laws;
+      // Laws that bind no body in common can't all be this kind's, and none is chosen.
+      if (apart(laws.flatMap((l: Raw) => (binding.has(l) ? [binding.get(l)] : []))))
+        conflict(
+          `action_kinds[${kind}].laws`,
+          given
+            .filter((g: Raw) => own(g.k, "laws"))
+            .map((g: Raw) => ({ profile: g.profile, value: copy(g.k.laws), basis: g.k.basis })),
+        );
+      else if (given.some((g: Raw) => own(g.k, "laws"))) e.laws = laws;
       for (const f of ["tier", "venue", "template", "advisory", "evidence", "shape"]) {
         const carriesBasis = f === "venue" || f === "evidence" || f === "template";
         const vals: Raw[] = given
@@ -726,7 +772,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
           .map((g: Raw) => {
             let value = copy(g.k[f]);
             if (f === "venue" && isObj(value)) {
-              const { hours, time_zone, cutoff, receipt, outages, facts, ...rest } = value;
+              const { office, hours, time_zone, cutoff, receipt, outages, facts, ...rest } = value;
               value = rest;
             }
             return { profile: g.profile, value, basis: carriesBasis ? g.k[f].basis : g.k.basis };
@@ -736,10 +782,15 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         else conflict(`action_kinds[${kind}].${f}`, vals);
       }
       if (e.venue) {
-        for (const f of ["hours", "cutoff", "receipt", "time_zone"]) {
+        // Which office it is has no basis but the venue's.
+        for (const f of ["office", "hours", "cutoff", "receipt", "time_zone"]) {
           const vs: Raw[] = given
             .filter((g: Raw) => isObj(g.k.venue) && own(g.k.venue, f))
-            .map((g: Raw) => ({ profile: g.profile, value: g.k.venue[f], basis: g.k.venue[f].basis }));
+            .map((g: Raw) => ({
+              profile: g.profile,
+              value: g.k.venue[f],
+              basis: g.k.venue[f].basis ?? g.k.venue.basis,
+            }));
           if (vs.length && agree(vs)) e.venue[f] = keep(vs);
           else if (vs.length) conflict(`action_kinds[${kind}].venue.${f}`, vs);
         }
@@ -903,6 +954,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       } else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
   }
+  if (has("fiscal_year")) view.fiscal_year = fiscalYears(profiles, conflict);
   if (has("action_kinds")) {
     const kindsIn = (entries: Raw) => new Set((entries || []).map((g: Raw) => g.kind));
     const held = kindsIn(view.procedure_guides);

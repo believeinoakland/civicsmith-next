@@ -5,9 +5,12 @@ import {
   bounds,
   type DueAnswer,
   due,
+  type Jurisdiction,
   type Lead,
+  type LevelGiven,
   localDay,
   type Office,
+  officeLevels,
   setBy,
   type TimeRule,
   type Undetermined,
@@ -23,7 +26,8 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { type CitedPassage, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import { walk } from "@civicsmith/substrate-traverse";
 import type {
@@ -33,6 +37,7 @@ import type {
   LiveDeadline,
   LocalFact,
   LocalFactPath,
+  OfficeRead,
   RuleDue,
   Venue,
 } from "../contract.ts";
@@ -42,6 +47,7 @@ import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
 import {
   factIn,
   factReader,
+  givenBy,
   jurisdictionGoverned,
   localFactOf,
   localToday,
@@ -64,17 +70,36 @@ function ruleOf(state: CalendarState, key: string): Loose | null {
   return isObject(rule) ? rule : null;
 }
 
-/** The counterparty roles the profiles name an office by, matched to an entity's label and aliases. */
-function officeNamed(state: CalendarState, ctx: CallContext, entity: Id<string>): Office | null {
-  const found = entityOf(state.entities, ctx, entity);
-  if (!found.ok) return null;
-  const names = new Set([found.value.label, ...found.value.aliases].map((n) => n.trim().toLowerCase()));
+/** The office to read in an office's place, and the profile's entry that one was made from. */
+const readAs = (state: CalendarState, ctx: CallContext, office: Id<string>): OfficeRead =>
+  state.slots.offices?.(ctx, office as EntityId) ?? { office: office as EntityId, rule: null };
+
+/** The profiles' entry that the office was made from, or `null` where it was made from none that they hold, or from one
+ *  they give in several ways. Its name tells nothing: every city has a clerk and a finance department. That of a body it
+ *  is part of isn't taken for its own: a body may be part of one at another level. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
+function entryOf(state: CalendarState, ctx: CallContext, office: Id<string>): Loose | null {
+  const { rule } = readAs(state, ctx, office);
   const parties = state.jurisdiction().view.counterparties;
-  const list = (Array.isArray(parties) ? parties : []).filter(isObject);
-  const byRole = list.find((c) => typeof c.role === "string" && names.has(c.role.trim().toLowerCase()));
-  if (byRole !== undefined) return String(byRole.role);
-  const byBody = list.filter((c) => typeof c.body === "string" && names.has(c.body.trim().toLowerCase()));
-  return byBody.length === 1 ? String(byBody[0]?.role) : null;
+  const [entry, ...others] = (Array.isArray(parties) ? parties : [])
+    .filter(isObject)
+    .filter((one) => rule?.entry === `counterparties/${one.role}/${one.body}` && givenBy(one, rule.profile));
+  return entry === undefined || others.length > 0 ? null : entry;
+}
+
+/** The one level that every value given says, or `unknown`. */
+function levelOf(said: readonly unknown[]): LevelGiven {
+  const [one, ...others] = [...new Set(said)];
+  return (others.length === 0 && officeLevels.find((level) => level === one)) || "unknown";
+}
+
+/** The level of the offices that a kind's venue takes from, where it is for those of one level. */
+function venueLevel(state: CalendarState, { venue }: Venue): LevelGiven {
+  const kinds = state.jurisdiction().view.action_kinds;
+  const kind = (Array.isArray(kinds) ? kinds : []).find((one) => isObject(one) && one.kind === venue);
+  const bodies = isObject(kind) && isObject(kind.venue) ? kind.venue.bodies : null;
+  return Array.isArray(bodies) ? levelOf(bodies) : "unknown";
 }
 
 /** What the active profiles hold of the venue of the action kind named: the venue, only its kind, or neither. */
@@ -86,10 +111,10 @@ function venueHeld(state: CalendarState, { venue }: Venue): "venue" | "kind" | "
   return isObject(kind.venue) ? "venue" : "kind";
 }
 
-/** The office whose calendar governs, as of the instant the date counted from begins: the office's own, where the
- *  profiles name it; else the nearest the governing lines reach on that date, walked through traverse; `undetermined`
- *  where two named offices are equally near; `null` where none is named, the jurisdiction's own calendar then
- *  governing. */
+/** The entry of the office whose calendar governs, as of the instant the date counted from begins: the office's own,
+ *  where the profiles have one; else that of the nearest the governing lines reach on that date, walked through
+ *  traverse; `undetermined` where two such offices are equally near; `null` where there is none, the jurisdiction's own
+ *  calendar then governing. */
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 export function governingOffice(
@@ -97,31 +122,50 @@ export function governingOffice(
   ctx: CallContext,
   office: EntityId,
   at: Instant,
-): Office | null | { readonly undetermined: readonly Office[] } {
-  const own = officeNamed(state, ctx, office);
-  if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return own;
+): { readonly entry: Loose | null } | { readonly undetermined: readonly Office[] } {
+  const own = entryOf(state, ctx, office);
+  if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return { entry: own };
   const walked = walk(state.traverse, ctx, {
-    from: office as Id<string>,
+    from: readAs(state, ctx, office).office as Id<string>,
     to: null,
     kinds: state.slots.lines,
     at,
     depth: null,
   });
-  if (!walked.ok) return null;
-  const nearest = new Map<number, Map<string, Office>>();
+  if (!walked.ok) return { entry: null };
+  const nearest = new Map<number, Map<string, Loose>>();
   for (const path of walked.value.paths)
     path.hops.forEach((hop, index) => {
-      const named = officeNamed(state, ctx, hop.reaches);
+      const named = entryOf(state, ctx, hop.reaches);
       if (named === null) return;
-      const atDistance = nearest.get(index) ?? new Map<string, Office>();
-      atDistance.set(canonicalJson(named as JsonValue), named);
+      const atDistance = nearest.get(index) ?? new Map<string, Loose>();
+      atDistance.set(canonicalJson([named.role, named.body] as JsonValue), named);
       nearest.set(index, atDistance);
     });
   const [closest] = [...nearest.keys()].sort((a, b) => a - b);
-  if (closest === undefined) return null;
-  const offices = [...(nearest.get(closest)?.values() ?? [])];
-  const [only] = offices;
-  return offices.length === 1 && only !== undefined ? only : { undetermined: offices };
+  if (closest === undefined) return { entry: null };
+  const entries = [...(nearest.get(closest)?.values() ?? [])];
+  const [only] = entries;
+  if (entries.length === 1 && only !== undefined) return { entry: only };
+  const areRolesApart = new Set(entries.map(({ role }) => role)).size === entries.length;
+  return { undetermined: entries.map(({ role, body }) => (areRolesApart ? String(role) : `${role}, ${body}`)) };
+}
+
+/** The jurisdiction with no other body's facts under the role of the office given, since the count finds an office's
+ *  hours, zone and closures by its role alone. A closure names the roles of its own profile. */
+function onlyOf(jurisdiction: Jurisdiction, { role, body, ...entry }: Loose): Jurisdiction {
+  const view = jurisdiction.view as unknown as Loose;
+  const list = (held: unknown): readonly unknown[] => (Array.isArray(held) ? held : []);
+  const giversOf = (held: Loose) => list(held.bases).map((basis) => (isObject(basis) ? basis.profile : null));
+  const givers = new Set(giversOf(entry));
+  const isAnothers = (held: unknown): boolean =>
+    isObject(held) && list(held.offices).includes(role) && !giversOf(held).some((giver) => givers.has(giver));
+  const only = {
+    ...view,
+    counterparties: list(view.counterparties).filter((c) => !isObject(c) || c.role !== role || c.body === body),
+    holidays: list(view.holidays).filter((held) => !isAnothers(held)),
+  };
+  return { ...jurisdiction, view: only as unknown as Jurisdiction["view"] };
 }
 
 /** The first instant a date counted from covers, or the present where it has no earliest. */
@@ -190,6 +234,7 @@ function eventWhen(
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
 // canon:f1g411 — Every due date carries its basis kind from the start
+// canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
 export function dueDateRun(
   state: CalendarState,
   ctx: CallContext,
@@ -208,7 +253,7 @@ export function dueDateRun(
     );
   }
   const factOf = factReader(state, seen);
-  const jurisdiction = jurisdictionGoverned(state);
+  let jurisdiction = jurisdictionGoverned(state);
   if (ask.basis === "rule") {
     const rule = ruleOf(state, ask.rule);
     if (rule === null) return refuse("rule_unknown");
@@ -220,19 +265,24 @@ export function dueDateRun(
       anchor = held.when;
     } else anchor = ask.anchor.at;
     let office: Office | null = null;
+    let level: LevelGiven = "unknown";
     if (ask.office !== null && typeof ask.office === "object") {
       const held = venueHeld(state, ask.office);
       if (held === "none") return refuse("venue_unknown");
       office = { venue: ask.office.venue };
+      level = venueLevel(state, office);
       if (held === "kind") return accept(officeUndetermined([office], anchor));
     } else if (ask.office !== null) {
       if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
       const governing = governingOffice(state, ctx, ask.office, instantOf(state, anchor));
-      if (governing !== null && typeof governing === "object" && "undetermined" in governing)
-        return accept(officeUndetermined(governing.undetermined, anchor));
-      office = governing;
+      if ("undetermined" in governing) return accept(officeUndetermined(governing.undetermined, anchor));
+      if (governing.entry !== null) {
+        office = String(governing.entry.role);
+        jurisdiction = onlyOf(jurisdiction, governing.entry);
+      }
+      level = levelOf([entryOf(state, ctx, ask.office)?.level]);
     }
-    return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, office, factOf }));
+    return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, level, office, factOf }));
   }
   const held = eventWhen(state, ctx, ask.precedes, "dependency");
   if (typeof held === "string") return refuse(held);
@@ -313,7 +363,15 @@ export function dueAskOf(
   return "arguments_malformed";
 }
 
-/** The due date as a look: proposed from what it is asked from, written nowhere. */
+/** What the call is told went from the event that a due date is counted from, or that a lead comes before. */
+// canon:tnxf4b — The removal of cited material is never silent
+function eventGone(state: CalendarState, ctx: CallContext, ask: DueAsk): readonly RemovedNote[] {
+  const event = "precedes" in ask ? ask.precedes : "anchor" in ask && "event" in ask.anchor ? ask.anchor.event : null;
+  const read = event === null ? null : eventOf(state.time, ctx, event);
+  return read?.ok === true ? read.value.removed : [];
+}
+
+/** The due date as a look: proposed from what it is asked from, with what went from its event, written nowhere. */
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export async function proposeDeadlineRun(
   state: CalendarState,
@@ -337,7 +395,8 @@ export async function proposeDeadlineRun(
   const ask = dueAskOf(state, ctx, args.value.ask);
   if (typeof ask === "string") return refuse(ask);
   const answer = dueDateRun(state, ctx, ask);
-  return answer.ok ? accept(JSON.parse(JSON.stringify(answer.value)) as JsonValue) : answer;
+  if (!answer.ok) return answer;
+  return accept(JSON.parse(JSON.stringify({ ...answer.value, removed: eventGone(state, ctx, ask) })) as JsonValue);
 }
 
 // ---- reads over the live deadlines ----

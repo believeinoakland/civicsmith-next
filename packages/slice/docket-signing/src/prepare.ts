@@ -36,9 +36,11 @@ import {
   type EntryFrom,
   type EntryRef,
   type EntryRefusal,
+  entriesLacking,
   foreseeEntry,
   nextDocketEntry,
   type PublishedEntry,
+  putBackAt,
   type RefusalDetail,
   type TeamDiffers,
   WITHDRAWN_RESPONSE,
@@ -48,11 +50,11 @@ import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civic
 import type * as C from "../contract.ts";
 import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
-import { type Answered, answersOwed } from "./owed.ts";
+import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
-import { mayBeListed } from "./unnamed.ts";
+import { CARRIES, type MayBe, NONE, namedByRows, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -163,6 +165,13 @@ export async function gather(
   const weighed = await weigh(state.given.docket, ctx, what);
   if (!weighed.ok) return refuse(weighed.code);
   return accept({ asked, brings: { what, weighed: weighed.value }, answers });
+}
+
+/** Whether an entry of a docket was public and a copy put back lacks it. */
+function isLacking(state: State, of: Id<"CASE">, entry: number): boolean {
+  const { publicDocket } = state.given;
+  if (docketEntryAt(publicDocket, of, entry).ok || putBackAt(publicDocket) === null) return false;
+  return entriesLacking(publicDocket, of).runs.some(({ first, last }) => first <= entry && entry <= last);
 }
 
 // ---- the entry composed ----
@@ -366,6 +375,16 @@ function ofDeletion(state: State, of: Id<"CASE">, { what, ground, reason }: C.De
   return accept({ edition: what.from, body });
 }
 
+/** The edition that the taking back of an entry which isn't held here is on, where this copy lacks it: the newest, since
+ *  nothing here says which that one is on; or why it can't be taken back. */
+function newestOf(state: State, of: Id<"CASE">, entry: number): number | Refusal {
+  if (!isLacking(state, of, entry)) return refuseWith("entry_unknown", [fact("entry", entry)]);
+  const place = namedByRows(state, of).get(entry)?.place ?? CARRIES;
+  if (place !== CARRIES && HELD_TO[place].final) return refuseWith("entry_final", [fact("entry", entry)]);
+  const next = nextDocketEntry(state.given.publicDocket, of);
+  return next.ok ? next.value.newestEdition : refuse(next.code);
+}
+
 /** What an entry that places no filing says, and what of it is shown. */
 function ofTheOwners(
   asked: Exclude<C.EntryAsked, { readonly filing: string }>,
@@ -411,10 +430,11 @@ function ofTheOwners(
     // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
     case "take_back": {
       const { entry } = asked;
-      const found = entryNamed(state, of, entry);
-      if (!found.ok) return found;
+      const found = docketEntryAt(state.given.publicDocket, of, entry);
+      const edition = found.ok ? editionOf(found.value) : newestOf(state, of, entry);
+      if (typeof edition !== "number") return edition;
       const body = { kind: "take_back", shelf: "listed", entry, reason } as const;
-      return plain(accept({ edition: editionOf(found.value), body }));
+      return plain(accept({ edition, body }));
     }
     // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
     case "withdrawal":
@@ -603,15 +623,43 @@ function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { 
   return pointsToOriginal(state, ctx, brings, body.captured);
 }
 
+/** By which entries what an entry lists, or the edition it quotes, may be listed already. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function listedAlready(state: State, ctx: CallContext, { filing, entry }: Composed): Promise<MayBe> {
+  const unsure = await Unsure.seenBy(state, ctx, entry.case);
+  if (unsure === null) return NONE;
+  if (filing !== null) return unsure.listing(ctx, filing.filing);
+  const { body } = entry;
+  if (body.kind !== "new_edition") return NONE;
+  return editionsUnquoted(state, entry.case, unsure).find((one) => one.newer === body.newer) ?? NONE;
+}
+
+/** Whether an entry takes back one that this copy lacks and of which nothing that the call may see says what it is. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Composed): Promise<boolean> {
+  if (asked.place !== "take_back" || !isLacking(state, entry.case, asked.entry)) return false;
+  return (await Unsure.seenBy(state, ctx, entry.case))?.names(asked.entry) !== true;
+}
+
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
-  const mayBeListedAs = filing === null ? [] : (mayBeListed(state, entry.case).get(filing.filing) ?? []);
+  const { mayBeListedAs, notAllNamed } = await listedAlready(state, ctx, composed);
   const contacts = contactsIn(state, entry.body);
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
-  return { ...told, mayBeListedAs, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
+  return {
+    ...told,
+    lacksTarget: await lacksTarget(state, ctx, composed),
+    mayBeListedAs,
+    notAllNamed,
+    persons,
+    truncated,
+    contacts,
+    copy,
+    pointsToOriginal: leadsBack,
+  };
 }
 
 /** The statement an owner signs over an entry. */

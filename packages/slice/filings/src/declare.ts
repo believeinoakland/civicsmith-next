@@ -71,7 +71,8 @@ export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([TEXT_ID, TEMPLATE_ID]),
   dependsOn: Object.freeze(
-    ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "kernel-notice", "intake-capture", "intake-text"]
+    ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "kernel-notice", "kernel-scheduler"]
+      .concat("intake-capture", "intake-text")
       .concat("substrate-analysis", "substrate-entities", "substrate-norms", "substrate-obligations")
       .concat("substrate-organisations", "substrate-time")
       .concat("slice-inquiry", "slice-question-reading", "slice-content", "slice-publication", "slice-public-read")
@@ -219,7 +220,7 @@ const fills = (value: unknown): boolean =>
 /** What a text states (`TextAsked`). */
 const textAsked = fields({
   ...{ words: either(wording, fields({ template: text, version: number })), fills, marks: listOf(sentenceMark) },
-  ...{ language: text, namesBallot: flag, answerBy: orNull(text) },
+  ...{ language: text, namesBallot: flag, answerBy: orNull(text), given: orNull(text) },
 });
 /** How a member is credited: at the first two levels nobody is named. */
 const credit = either(
@@ -274,6 +275,7 @@ export const PARSE = {
       next: passedOn,
     }),
   }),
+  compareCopy: parser<ArgsOf<typeof C.compareCopy>>({ text, version: number, words: text }),
   recordSignatory: parser<ArgsOf<typeof C.recordSignatory>>({
     ...{ text, of: text, fingerprint: text, held: either(fields({ document: text }), fields({ account: wording })) },
   }),
@@ -369,6 +371,8 @@ export const takeBackApproval: typeof C.takeBackApproval = act(
 );
 export const recordTextSent: typeof C.recordTextSent = act("record_text_sent", PARSE.recordTextSent, "reversible");
 export const recordSignatory: typeof C.recordSignatory = act("record_signatory", PARSE.recordSignatory, "reversible");
+/** A copy that somebody shows is a member's to look into, so no model is told of it. */
+export const compareCopy: typeof C.compareCopy = look("compare_copy", PARSE.compareCopy, null);
 /** A member puts it together and sends it, so no model is told of it. */
 export const holdNotice: typeof C.holdNotice = look("hold_notice", PARSE.holdNotice, null);
 

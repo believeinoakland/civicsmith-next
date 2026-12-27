@@ -1749,6 +1749,81 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **882** [Civicsmith is to tell a correction of a paywalled standard from a new edition of it](rulings/882.md). 26 December, Bob
 - **883** [A telephone number of any country is found by a word beside it or by its shape](rulings/883.md). 26 December, a session, under Bob's delegation
 - **884** [Asked for help, a `canon` command prints it and does nothing else](rulings/884.md). 26 December, a session, under Bob's delegation
+- **885** [What was read out of an expunged document may be taken out of a bundle's files too](rulings/885.md). 26 December, a session, under Bob's delegation
+- **886** [How a project's state is worked out and told](rulings/886.md). 26 December, a session, under Bob's delegation
+- **887** [`canon` refuses an option that the command doesn't have](rulings/887.md). 26 December, a session, under Bob's delegation
+- **888** [A case names the findings beneath its own, and says how far they were looked through for contradictions](rulings/888.md). 26 December, a session, under Bob's delegation
+- **889** [The build cache's connections get five seconds before another address is tried](rulings/889.md). 26 December, a session, under Bob's delegation
+- **890** [A case is judged by composing it again, by one table of checks](rulings/890.md). 26 December, a session, under Bob's delegation
+- **891** [A rule that changed is marked beside a judgment that still stands](rulings/891.md). 26 December, Bob
+- **892** [The duties adopted from a law's text stay once the team's copy of it is expunged](rulings/892.md). 26 December, Bob
+- **893** [What a caller is told of a determination on a standard whose text is kept inside the team](rulings/893.md). 26 December, a session, under Bob's delegation
+- **894** [What a copy put back can't tell of a docket is told as not known, by one table](rulings/894.md). 26 December, a session, under Bob's delegation
+- **895** [What is done to a flow's stages is told by a feed](rulings/895.md). 26 December, a session, under Bob's delegation
+- **896** [Digits beside an abbreviation that means a telephone are a number, however round they are](rulings/896.md). 26 December, a session, under Bob's delegation
+- **897** [The public page of a case and its review copy say how far contradictions were looked for, as the signed page does](rulings/897.md). 26 December, a session, under Bob's delegation
+- **898** [A void of a prepared case is written by whoever first tells it](rulings/898.md). 26 December, a session, under Bob's delegation
+- **899** [A document's own words may fill a letter's blank for what was done, and go once that document is removed](rulings/899.md). 26 December, Bob
+- **900** [What norms, judgments and contracts read from an expunged document goes from their bundles, in their history too](rulings/900.md). 26 December, a session, under Bob's delegation
+- **901** [The order of work follows a project's amounts and connections by their feeds](rulings/901.md). 26 December, a session, under Bob's delegation
+- **902** [The duties adopted from a contract's clauses stay too, once the team's copy of it is expunged](rulings/902.md). 26 December, Bob
+- **903** [Whom a moved day is told to is kept with the move](rulings/903.md). 26 December, a session, under Bob's delegation
+- **904** [Whether a conclusion is a finding against an office is asked as it is written](rulings/904.md). 26 December, Bob
+- **905** [A removed document's passage goes from the team's own copy of a letter already sent too](rulings/905.md). 26 December, Bob
+- **906** [The words of a standard kept inside the team are withheld by where they stand, by one rule](rulings/906.md). 26 December, a session, under Bob's delegation
+- **907** [A request for records goes by the law of the body that is asked](rulings/907.md). 26 December, a session, under Bob's delegation
+- **908** [A document that only a void case rests on can be limited at once](rulings/908.md). 26 December, a session, under Bob's delegation
+- **909** [Digits beside any word that can mean a telephone are a number, whatever else the word means](rulings/909.md). 26 December, a session, under Bob's delegation
+- **910** [What a case is given of the team's determinations, and how a held case learns that one reads otherwise](rulings/910.md). 26 December, a session, under Bob's delegation
+- **911** [A place in a paid standard that was named by mistake stays closed to the assistant where the correction was missed](rulings/911.md). 26 December, Bob
+- **912** [The build cache is given up only for failures, not for late answers](rulings/912.md). 26 December, a session, under Bob's delegation
+- **913** [A records request's deadline is counted by the rules of the body asked, and gives two days where its start isn't known](rulings/913.md). 26 December, a session, under Bob's delegation
+- **914** [Every read that quotes a document asks `keptFrom` by where its words stand](rulings/914.md). 26 December, a session, under Bob's delegation
+- **915** [Whether an event's day moved is judged for each reader there can be, not for each set of limits](rulings/915.md). 26 December, a session, under Bob's delegation
+- **916** [Only the entry that directly replaces another, and says that it corrects it, opens a place named by mistake](rulings/916.md). 26 December, a session, under Bob's delegation
+- **917** [A name counts as it is written, and a connection is judged by how it stands now](rulings/917.md). 26 December, a session, under Bob's delegation
+- **918** [How a team's actions are held](rulings/918.md). 26 December, a session, under Bob's delegation
+- **919** [The feed of determinations tells what each rests on, as of each change](rulings/919.md). 26 December, a session, under Bob's delegation
+- **920** [A request waits on the closed days of the office that receives it, and an office's own rule doesn't move the law's date](rulings/920.md). 26 December, a session, under Bob's delegation; (2) is Bob's too
+- **921** [A kept text stays kept in the other copies of an expunged document's file](rulings/921.md). 26 December, a session, under Bob's delegation
+- **922** [A name never tells whose an office is](rulings/922.md). 26 December, a session, under Bob's delegation
+- **923** [What members do with an action](rulings/923.md). 26 December, a session, under Bob's delegation
+- **924** [How litigation holds are kept](rulings/924.md). 26 December, a session, under Bob's delegation
+- **925** [After an expunging no plain digest of the content stays, neither as a mark nor as a key](rulings/925.md). 26 December, Arch #16, under Bob's delegation
+- **926** [How the dates of an action are kept, and what is proposed for it](rulings/926.md). 26 December, a session, under Bob's delegation
+- **927** [Minutes, fiscal years and closed offices go by the body they are of](rulings/927.md). 26 December, a session, under Bob's delegation
+- **928** [Which links a call may see is answered for links taken back too](rulings/928.md). 26 December, a session, under Bob's delegation
+- **929** [A profile says which of its offices a kind of action is brought to](rulings/929.md). 26 December, a session, under Bob's delegation
+- **930** [A letter the team sent isn't kept when it is brought in again after a passage went from it](rulings/930.md). 26 December, Bob
+- **931** [What is told where a passage went from a letter the team sent](rulings/931.md). 26 December, Arch #16, under Bob's delegation
+- **932** [The last six readers of a kept text ask where its words stand](rulings/932.md). 26 December, a session, under Bob's delegation
+- **933** [What the dimensions read out of an expunged document goes with it](rulings/933.md). 26 December, a session, under Bob's delegation
+- **934** [A covered copy goes by the finder's own answer of what a telephone number is](rulings/934.md). 26 December, a session, under Bob's delegation
+- **935** [A word in a column's heading counts as beside the number](rulings/935.md). 26 December, a session, under Bob's delegation
+- **936** [The key by which the marks of removed material are read goes along in both kinds of a team's copy](rulings/936.md). 26 December, Bob
+- **937** [An outsider's reply that holds a whole standard that is sold is listed as received, without its text](rulings/937.md). 26 December, Bob
+- **938** [How a finding against an office says that it cites no rule or duty](rulings/938.md). 26 December, a session, under Bob's delegation
+- **939** [How an escalation stands is read off its acts](rulings/939.md). 26 December, a session, under Bob's delegation
+- **940** [A document that holds a sold standard travels only as the passages relied on, whatever leads the case to it](rulings/940.md). 26 December, a session, under Bob's delegation
+- **941** [A call of any class reads when the state of a duty's occurrence changed](rulings/941.md). 26 December, a session, under Bob's delegation
+- **942** [A look or a register's import gives an assistant no words of a kept text, and confirms no guess of them](rulings/942.md). 26 December, a session, under Bob's delegation
+- **943** [How a conclusion is asked whether it is a finding against an office](rulings/943.md). 26 December, a session, under Bob's delegation
+- **944** [Whom a kept text names, and what is kept of a pair over it, is told to members alone](rulings/944.md). 26 December, a session, under Bob's delegation
+- **945** [What moved under a determination is told change by change, by the sight of each change](rulings/945.md). 26 December, a session, under Bob's delegation
+- **946** [No plain digest of what a prepared case rests on is kept, nor of its text](rulings/946.md). 26 December, a session, under Bob's delegation
+- **947** [A note that comes to be kept leaves the search by the feeds of capture](rulings/947.md). 26 December, a session, under Bob's delegation
+- **948** [A case states a finding against an office from its legs, and gives no words of a kept text by a search](rulings/948.md). 26 December, a session, under Bob's delegation
+- **949** [The screens of a project and of the themes](rulings/949.md). 27 December, a session, under Bob's delegation
+- **950** [A text kept inside the team is kept along the line of copies](rulings/950.md). 27 December, a session, under Bob's delegation
+- **951** [What was taken out of a theme, and a change of owners that waits, are told by the ops beneath the screens](rulings/951.md). 27 December, a session, under Bob's delegation
+- **952** [The lowest parts of the assistant may be tried with a real AI before Civicsmith is complete, with limits and budgets first](rulings/952.md). 27 December, Bob
+- **953** [The screen of a question](rulings/953.md). 27 December, a session, under Bob's delegation
+- **954** [The comparison of like cases is built before the trial installation](rulings/954.md). 27 December, Bob
+- **955** [One fall of a strength has one id, whoever asks and whoever meets it first](rulings/955.md). 27 December, a session, under Bob's delegation
+- **956** [How the comparison of like cases is divided among packages](rulings/956.md). 27 December, a session, under Bob's delegation
+- **957** [A city's policy holds for all its departments, and its uneven use can itself be the finding](rulings/957.md). 27 December, Bob
+- **958** [The fourth value names all that our government is bound by](rulings/958.md). 27 December, Bob
+- **959** [That a body never took on a widely accepted standard may itself be the issue](rulings/959.md). 27 December, Bob
 
 ### Leaning, not yet firm
 

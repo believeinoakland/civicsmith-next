@@ -14,11 +14,12 @@ import { beginUpload, captureAddress, finishUpload, putUploadPart } from "@civic
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex } from "@civicsmith/intake-text";
+import { passageToldOf, registerSentLetters } from "@civicsmith/intake-withholding";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
-import { registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerNewerDocumentsReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, recordRebuild, registerUseReader } from "@civicsmith/kernel-record";
 import { fileKey, type OwnerRebuild, type PackageDeclaration } from "@civicsmith/kernel-store";
@@ -189,6 +190,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       time,
       money,
       cover,
+      randomness,
     }),
   );
   value(Money.registerLineReader(money, Organisations.lineReader(organisations)));
@@ -357,6 +359,10 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   // No text is read here by its passages, so whether one lies inside its document can't be told; it is cited all the same.
   value(registerPassageReader(k.recordKernel, () => ({}) as never));
   value(registerNewerDocumentsReader(k.recordKernel, newerDocuments(reviewing)));
+  value(registerWentReader(k.recordKernel, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
+  /** The documents that are letters the team sent. */
+  const letters = new Set<string>();
+  value(registerSentLetters(withholding, (document) => letters.has(document)));
   const { sealed } = value(
     startCredentials(
       k.holds(CREDENTIALS_PACKAGE).store,
@@ -607,7 +613,21 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     followReadingsRebuild(readings),
     watchesRebuild(watches),
   ];
-  const w = { ...k, watches, entities, capturing, following, operating, acts, plans, questions, pages, rebuilds };
+  const w = {
+    ...k,
+    watches,
+    entities,
+    capturing,
+    withholding,
+    letters,
+    following,
+    operating,
+    acts,
+    plans,
+    questions,
+    pages,
+    rebuilds,
+  };
   return w;
 }
 export type World = ReturnType<typeof world>;

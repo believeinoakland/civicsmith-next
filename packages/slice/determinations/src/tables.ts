@@ -7,13 +7,15 @@
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
-type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+type Migration = Parameters<typeof declareTable>[0]["migrations"][number];
+type Creating = Parameters<Migration["statements"]>[0];
 const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   bundleColumn: string | null,
   exportClass: ExportClass,
   key: readonly string[] = [],
+  since: readonly Migration[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -24,8 +26,8 @@ const table = (
       exportClass,
       derivedFrom: [],
       bundleColumn,
-      // A change to a merged table is a step more, never another first step.
-      migrations: [{ step: 1, statements: create }],
+      // A change to a merged table is a step more (`since`), never another first step.
+      migrations: [{ step: 1, statements: create }, ...since],
     }),
     `the table ${name}`,
   );
@@ -211,6 +213,8 @@ export const COMPARISON_CONTENT = table(
 
 // ---- what is told, and what the consumer keeps ----
 
+/** `unpublished` is whether the determination rested, from the change on, on a held finding not yet published: `NULL` of a
+ *  change told before that was kept. */
 export const CHANGED = table(
   "changed",
   (t) => [
@@ -218,6 +222,8 @@ export const CHANGED = table(
   ],
   "determination",
   "never",
+  [],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN unpublished INTEGER`] }],
 );
 /** An expunging that went on while a hold stood, or could not be asked. */
 export const UNDER_HOLD = table(

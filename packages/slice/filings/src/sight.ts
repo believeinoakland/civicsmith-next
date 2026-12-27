@@ -1,14 +1,16 @@
 // Who sees a text and who may act on it (the contract's head), what a call is shown of what a member wrote, and what
 // every reader of a text may see. A text is seen as its action is, which `slice/action` alone judges.
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, ENTRY_ID, placeOf, sightOf } from "@civicsmith/slice-action";
+import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
-import { gate, openToAll, tellsOfSource } from "@civicsmith/slice-project-stances";
+import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { TEXT_ID } from "./declare.ts";
-import { said, type TextHeld, textHeld } from "./held.ts";
+import { fillsHeld, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -60,11 +62,21 @@ export class Eyes {
     this.withheld = true;
     return true;
   }
-  /** Whether the call may see a thing the record holds; said to be withheld where it may not. */
+  /** Whether the call may see a thing the record holds; said to be withheld where it may not. What an exhibit is a piece
+   *  of, a document or a member's observation, is kept from nobody once it is held no more (`went`). */
   sees(thing: Id<string>): boolean {
-    if (!heldAndVisible(this.state.given.record, this.ctx, thing).ok) this.withheld = true;
-    else return !this.tells(thing);
+    if (heldAndVisible(this.state.given.record, this.ctx, thing).ok) return !this.tells(thing);
+    if (this.went(thing) === null) this.withheld = true;
     return false;
+  }
+  /** How a document or an observation is held no more: `gone` as the call could see it until then and may be told so,
+   *  `untold` where nobody can say any more who could, as after a purge. `null` for one that is held, or that the call
+   *  could not see; and for anything else a text rests on, since what that would have to say can't be told once it is
+   *  gone, so it counts as withheld. */
+  went(thing: Id<string>): "gone" | "untold" | null {
+    if (!parseId(INFORMATION_ID, thing).ok && !parseId(OBSERVATION_ID, thing).ok) return null;
+    const stands = thingsSeen(this.state.given.stances, this.ctx, [thing])[0];
+    return (stands === "gone" || stands === "untold") && !this.tells(thing) ? stands : null;
   }
   /** What an act gave in a slot, as this call is shown it, or `null` where it gave nothing there. */
   written(act: C.FilingsActId, slot: string): C.Written | null {
@@ -73,6 +85,20 @@ export class Eyes {
     const { words, drafted } = held;
     if (words === null) return { act, words, gone: "expunged", drafted };
     return this.tells(act) ? { act, words: null, gone: "source", drafted } : { act, words, gone: null, drafted };
+  }
+  /** The words of a version of a text, which are kept whole from a call that a passage in them would tell of a source. */
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  writtenIn(of: VersionHeld): C.Written {
+    const written = this.written(of.act, "words");
+    if (written === null) throw new TypeError("filings: a version that gave no words");
+    if (written.words === null || !this.tellsPassages(of)) return written;
+    return { ...written, words: null, gone: "source" };
+  }
+  /** Whether a passage that fills a blank of a version would tell the call of a source. */
+  tellsPassages(of: VersionHeld): boolean {
+    return fillsHeld(this.state, of).some(
+      (one) => one.value !== null && passagesIn(one).some((document) => this.tells(document)),
+    );
   }
 }
 

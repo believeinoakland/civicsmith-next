@@ -35,6 +35,7 @@ import {
   portionSeen,
   proposalSeen,
   textReadable,
+  textStanding,
   withdrawalOf,
 } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
@@ -52,7 +53,16 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { type Asker, isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
+import {
+  type Asker,
+  isMember,
+  type KindInfo,
+  type Layer,
+  madeAt,
+  NormsState,
+  placeOf,
+  ROLE_HUB_BOUND,
+} from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -224,13 +234,13 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
     cites: json(row.cites),
     effective: row.effective === null ? null : json(row.effective),
-    detail: relationDetailSeen(state, ctx, id, json(row.detail)),
+    detail: relationDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
     grade: { scale: "connection", letter: "B" },
     proposal: proposalSeen(state, ctx, row),
     by: text(row.by) as C.Relation["by"],
     at: text(row.at) as C.Relation["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -243,7 +253,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
   return (
     state.normRow(ctx, row.from_norm) !== null &&
     state.normRow(ctx, row.to_norm) !== null &&
-    state.sees(ctx, json<CitedPassage>(row.cites).document) &&
+    state.seesPassage(ctx, json(row.cites), madeAt(row)) &&
     (effective?.event === undefined || state.seesEvent(ctx, effective.event))
   );
 }
@@ -253,7 +263,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function placeAfterRelation(state: NormsState, ctx: CallContext, id: string): number | null {
   const [row] = state.rows(sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
-  return row === undefined || !relationSeen(state, ctx, row) ? null : Number(row.write_order);
+  return row === undefined || !relationSeen(state, ctx, row) ? null : placeOf(row);
 }
 
 type RelationDetail = { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems;
@@ -288,7 +298,7 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
 function endJudged(state: NormsState, ctx: CallContext, row: Row): C.RelationEndJudged {
   const detail = normDetail(state, ctx, row);
   const readable = textReadable(state, ctx, kindOf(row), json(row.detail));
-  const seen = readable ? (heldText(row) ?? []).filter((one) => state.sees(ctx, one.document)) : [];
+  const seen = readable ? (heldText(row) ?? []).filter((one) => state.seesPassage(ctx, one, madeAt(row))) : [];
   return { kind: kindOf(row), detail, text: seen.length > 0 ? seen : null };
 }
 
@@ -361,7 +371,7 @@ function relationJudged<K extends string>(
     return refuse("relation_ends_refused", { end: "to" as const, facts: [toldPart("field", "to")] });
   if (fromEnd.norm === toEnd.norm && fromEnd.path === toEnd.path) return refuse("relation_self");
   const cites = relation.cites;
-  const fromText = heldText(from);
+  const fromText = textStanding(state, from);
   if (!state.sees(ctx, cites.document) || fromText === null || !within(cites, fromText))
     return refuse("relation_uncited");
   const effective = relation.effective;
@@ -381,7 +391,7 @@ function relationJudged<K extends string>(
     cites: [cites, ...namedPassages(names)],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([cites, ...namedPassages(names)].map(({ document }) => document));
         const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
@@ -434,7 +444,7 @@ export function setKnown(state: NormsState, set: string): boolean {
 export function relationsAtRows(state: NormsState, ctx: CallContext, norm: string, set: string): readonly Row[] {
   return state
     .rows(
-      sql`SELECT r.* FROM ${RELATION} r WHERE r.set_name = ${set} AND (r.from_norm = ${norm} OR r.to_norm = ${norm}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY r.write_order`,
+      sql`SELECT r.* FROM ${RELATION} r WHERE r.set_name = ${set} AND (r.from_norm = ${norm} OR r.to_norm = ${norm}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY coalesce(r.place, r.write_order)`,
     )
     .filter((row) => relationSeen(state, ctx, row));
 }
@@ -476,7 +486,7 @@ export async function relationsOfRun(
   if (position === null) return refuse("position_malformed");
   const rows = state
     .rows(
-      sql`SELECT * FROM ${RELATION} WHERE set_name = ${set} AND (from_norm = ${norm} OR to_norm = ${norm}) AND write_order > ${position} ORDER BY write_order`,
+      sql`SELECT * FROM ${RELATION} WHERE set_name = ${set} AND (from_norm = ${norm} OR to_norm = ${norm}) AND coalesce(place, write_order) > ${position} ORDER BY coalesce(place, write_order)`,
     )
     .filter(
       (row) =>
@@ -503,7 +513,7 @@ export function overrideFrom(state: NormsState, ctx: CallContext, row: Row): C.O
     author: text(row.author) as C.Override["author"],
     at: text(row.at) as C.Override["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -549,7 +559,7 @@ function overrideJudged(
     return refuse("portion_unknown");
   if (override.by.norm === override.target.norm && override.by.path === override.target.path)
     return refuse("relation_self");
-  const byText = heldText(by);
+  const byText = textStanding(state, by);
   if (!state.sees(ctx, override.cites.document) || byText === null || !within(override.cites, byText))
     return refuse("relation_uncited");
   const until = override.until;
@@ -559,7 +569,7 @@ function overrideJudged(
     cites: [override.cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([override.cites.document]);
         const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,
@@ -645,7 +655,7 @@ export function neighboursOf(
   const node = ask.node;
   const standingAt = (kind: string) =>
     state.rows(
-      sql`SELECT r.* FROM ${RELATION} r WHERE r.kind = ${kind} AND (r.from_norm = ${node} OR r.to_norm = ${node}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY r.write_order`,
+      sql`SELECT r.* FROM ${RELATION} r WHERE r.kind = ${kind} AND (r.from_norm = ${node} OR r.to_norm = ${node}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY coalesce(r.place, r.write_order)`,
     );
   const rows: Row[] = [];
   for (const info of kinds) {
@@ -653,12 +663,12 @@ export function neighboursOf(
     if (seen.length > info.hubBound) return accept({ items: [], next: null, hub: { setSize: seen.length } });
     rows.push(...seen);
   }
-  rows.sort((a, b) => Number(a.write_order) - Number(b.write_order));
+  rows.sort((a, b) => placeOf(a) - placeOf(b));
   const atDay = ask.at === null ? null : String(ask.at).slice(0, 10);
   const items: Relationship[] = [];
   let next: NeighboursCursor | null = null;
   for (const row of rows) {
-    if (Number(row.write_order) <= after) continue;
+    if (placeOf(row) <= after) continue;
     const effective = row.effective === null ? null : json<{ date?: string; event?: string }>(row.effective);
     const from = effective?.date ?? null;
     if (atDay !== null && from !== null && atDay < from) continue;

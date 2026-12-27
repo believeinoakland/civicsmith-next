@@ -130,7 +130,7 @@ The lens's \`fingerprint\` is the digest of the canonical JSON of the statements
 \`{key, inquiry, question, version, claim, againstOffice, falsifier, legs, grounds, independence, appliedToClaim, concludedUnder, dividedFrom}\`.
 
 - \`inquiry\` is the id of its question. No question has two findings.
-- \`againstOffice\` is null, or \`{office, criteria, condition, cause, effect, recommendation}\`; a part is \`{says, legs}\`, \`cause\` may be \`not_established\`, and \`effect\` and \`recommendation\` may be null.
+- \`againstOffice\` is null, or \`{office, criteria, condition, cause, effect, recommendation}\`; a part is \`{says, legs}\`, \`criteria\` may be \`none_cited\`, where the finding cites no rule or duty that the office had to meet, \`cause\` may be \`not_established\`, and \`effect\` and \`recommendation\` may be null.
 - \`falsifier\` is \`{stated}\`, or \`{none: true, acceptedBy, acceptedAt}\`.
 - \`grounds\` is a list of \`{label, assertedBy, at, statement}\`: the sets of reasons each said to be enough by itself.
 - \`independence\` is \`{state, shared}\`.
@@ -345,8 +345,8 @@ These are judged from the case document alone. The sentence checks read English.
 | \`extract_differs\` | a document that travels as a register's extracts is not one, has two of one row or one no leg cites, or leaves the register, a heading or a limit blank, or states one of \`sha256\` and \`bytes\` alone, or neither of a file that is no answer, or both of an answer where the extract shows that something was left out, by an emptied cell, a column in \`leftOut\`, or \`[telephone number left out]\` or \`[street address left out]\` in a cell; or what a leg quotes of it is not the cells of the row it cites |
 | \`standard_text_carried\` | a standard whose text is not free travels whole or as a copy |
 | \`standard_passage_unrelied\` | words of such a standard are quoted that no finding relies on |
-| \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body: in the title, a claim, a sentence, an outcome, or what a determination says of the act, of what was asked or done, or of the cause. Words quoted in a sentence, an outcome or a determination are not judged |
-| \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg |
+| \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body: in the title, a claim, a sentence, an outcome, or what a determination says of the act, of what was asked or done, or of the cause. Words quoted in a sentence, an outcome or a determination are not judged, and nor are those that the \`criteria\` or the \`condition\` of a finding against an office quote of their legs |
+| \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg; or its \`criteria\` are \`none_cited\` while a leg of it states a standard whose \`binding\` has a \`body\` of the office's name and the answer \`binds\` or \`undetermined\`, or an occurrence that is \`owedBy\` it; or a leg of its \`criteria\` states a standard whose \`binding\` has the answer \`benchmark\` |
 | \`calculation_incomplete\` | a calculation does not state what it needs to be made again, or leaves its question or a part of its terms or of its method note blank |
 | \`custody_incomplete\` | a hop of custody is not recorded, or a name or a reason in the evidence is blank, those of a release from a hold among them; or \`archivedCopy\` is an address that no attestation by \`archive\` gives |
 | \`withheld_source_unexplained\` | how a source not named knows, or what shows their document to be genuine, is blank |

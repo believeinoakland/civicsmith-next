@@ -12,6 +12,7 @@ export const REMEDIES = {
     document_not_in_use: "Compare it once the document has been released.",
     content_stale: "Open the document as it now reads, and vouch for the passage there.",
   },
+  change_pursuit: { escalation_over: "So it can't be stopped. Nothing was written." },
   cite_leg: { document_not_in_use: "Cite it once it has been released, or cite another copy." },
   comment_on_case_draft: {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
@@ -45,6 +46,10 @@ export const REMEDIES = {
   },
   choose_credit: { draft_published: "How you are named in it can't be changed. The next edition asks you again." },
   expunge_from_docket_inbox: {
+    text_malformed:
+      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+  },
+  expunge_from_escalation: {
     text_malformed:
       "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
   },
@@ -83,7 +88,7 @@ export const REMEDIES = {
   set_aside_norms_proposal: { proposal_set_aside: "There is nothing more to do." },
   settle_case_numbers: {
     numbers_unsure:
-      "What you give doesn't fit what your team holds: the last one published can't come before one held here, or have a number that another text has here. Look again at the numbers and the fingerprints.",
+      "What you give doesn't fit what your team holds: the last one published can't come before one held here or one that your team is known to have published, or have a number that another text has here. Look again at the numbers and the fingerprints.",
   },
   settle_finding_numbers: {
     numbers_unsure:

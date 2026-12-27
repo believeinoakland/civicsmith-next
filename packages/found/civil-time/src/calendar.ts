@@ -75,10 +75,34 @@ export interface Calendar {
   readonly readable: boolean;
 }
 
+/** The calendar's weekends alone, for a count whose closed days aren't known: no day but one of them is surely closed. */
+export const weekendsOf = (j: Jurisdiction, office: Office | null, factOf: FactOf | null): Calendar => {
+  const none: Year = { days: new Map() };
+  return calendar(j, null, office, factOf, none);
+};
+
+/** A calendar whose days are closed too where the office's own list says so. Where that list doesn't tell of a day, the
+ *  calendar alone is gone by: what the office itself closes may only make a day later. */
+export const closedAlso = (cal: Calendar, own: Calendar): Calendar => ({
+  ...cal,
+  closedOn: (n) => {
+    const closed = cal.closedOn(n);
+    if ("undetermined" in closed || closed.closed) return closed;
+    const its = own.closedOn(n);
+    return "undetermined" in its ? closed : its;
+  },
+});
+
 /** A calendar: `list` names the closure list a rule counts on; null takes the office calendar (entries with no list). */
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
-export function calendar(j: Jurisdiction, list: string | null, office: Office | null, factOf: FactOf | null): Calendar {
+export function calendar(
+  j: Jurisdiction,
+  list: string | null,
+  office: Office | null,
+  factOf: FactOf | null,
+  given?: Year,
+): Calendar {
   const holidays = arr(j.view.holidays).filter(isObj);
   const selected = holidays.filter(
     (h) => (list ? h.list === list : h.list === undefined || h.list === null) && namesOffice(h, office),
@@ -142,7 +166,7 @@ export function calendar(j: Jurisdiction, list: string | null, office: Office | 
     if (!weekend) return missing(j, "weekend", "weekend");
     const wd: Weekday = weekdayOf(n);
     if (weekend.has(wd)) return { closed: true, skip: (day) => ({ day: dayText(day), why: "weekend", weekday: wd }) };
-    const y = year(civil(n).y);
+    const y = given ?? year(civil(n).y);
     if ("undetermined" in y) return y;
     if (y.days.has(n)) {
       const name = y.days.get(n) ?? null;

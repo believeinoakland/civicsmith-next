@@ -1,5 +1,5 @@
 // A prepared case as it is kept, and where it stands: the one place that answers either.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import {
   type CaseComposed,
@@ -17,6 +17,7 @@ import type * as C from "../contract.ts";
 import { pieces, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED, PINNED, PREPARED } from "./tables.ts";
 import { fromJson, json } from "./values.ts";
+import { secretOf, veiled } from "./veil.ts";
 
 /** One finding of a case: its question, its key in the text, the version pinned and its role. */
 export type FindingHeld = C.PreparedShown["findings"][number] & { readonly key: string };
@@ -54,7 +55,9 @@ function heldOf(state: State, row: Row): Held {
   const [project, preparation] = [String(row.project), String(row.preparation)];
   const pinned = pieces(state, PINNED, project, preparation);
   if (pinned === null) throw new TypeError("case-preparation: a prepared case has nothing it was checked over");
-  const { pins, evidencePins, files } = fromJson<Pinned>(pinned);
+  // Where its secret is gone nothing is read by these digests, and they are like no other.
+  const secret = secretOf(state, project, preparation) ?? "";
+  const { pins, evidencePins, files } = fromJson<Pinned>(veiled(secret, "pinned", pinned));
   const ended = state.rows(
     project,
     sql`SELECT became, causes, findings FROM ${ENDED} WHERE project = ${project} AND preparation = ${preparation}`,
@@ -75,7 +78,7 @@ function heldOf(state: State, row: Row): Held {
     as: { case: String(row.case_id) as Id<"CASE">, edition: Number(row.edition) },
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
-    sha256: String(row.sha256) as Sha256Hex,
+    sha256: veiled(secret, "text", String(row.sha256)) as Sha256Hex,
     opens: String(row.opens) as Held["opens"],
     words: String(row.words) as Sha256Hex,
     findings: fromJson(row.findings),
@@ -124,17 +127,14 @@ export const lastOf = (state: State, project: string, as: EditionRef): Held | nu
 export const keptOf = ({ draft, text, as, opens, pins, evidencePins, at }: Held): CaseKept | null =>
   text === null ? null : { draft, text, as, opens, pins, evidencePins, at };
 /** How the draft's words stood, by the stamps of its parts: another once any was written, and the same whichever case
- *  the draft is then for. */
-export const wordsOf = (state: State, { project, parts }: Pick<DraftHeld, "project" | "parts">): Sha256Hex =>
-  state.sealed(
-    project,
-    "words",
-    Object.entries(parts).map(([part, { stamp }]) => [part, stamp]),
-  );
+ *  the draft is then for. A stamp is drawn and says nothing of the words, so no secret goes in: one is drawn anew in a
+ *  copy put back, where the words are as they were. */
+export const wordsOf = ({ parts }: Pick<DraftHeld, "parts">): Sha256Hex =>
+  sha256(canonicalJson(Object.entries(parts).map(([part, { stamp }]) => [part, stamp])));
 /** Whether the draft's words changed since; so they did where the draft can't be read. */
 export function draftMoved(state: State, { draft: { project, draft }, words }: Held): boolean {
   const now = draftHeld(state.given.caseDrafts, project, draft);
-  return now === null || wordsOf(state, now) !== words;
+  return now === null || wordsOf(now) !== words;
 }
 
 // ---- where it stands ----
@@ -219,8 +219,8 @@ export const STANDS: readonly {
 ];
 
 /** Where a prepared case stands at this instant, with what moved as it was asked: `null` where nothing could be asked.
- *  It applies no sight, and names every finding that moved. It is asked before a commit is opened and never within one,
- *  since the published record can't be asked there what it would refuse. */
+ *  It applies no sight, and names every finding that moved. It writes nothing: what is told of a void is told by `toldOf` of
+ *  `voiding.ts`, or by `lastingOf`. */
 export function stateOf(state: State, held: Held): { readonly stands: C.HeldState; readonly moved: CaseMoved | null } {
   const looking = new Looking(state, held);
   for (const { when } of STANDS) {
@@ -229,5 +229,20 @@ export function stateOf(state: State, held: Held): { readonly stands: C.HeldStat
   }
   throw new TypeError("case-preparation: a prepared case stands in no row of the table");
 }
+/** Where a prepared case stands, for who asks within another's transaction, in which nothing can be written here: as
+ *  `stateOf`, but of a void that nobody wrote yet only by what every later look finds too. One found alone by how
+ *  things stand at this instant reads undetermined until a look has written it, so that none told as void reads held
+ *  again. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function lastingOf(state: State, held: Held): C.HeldState {
+  const { stands, moved } = stateOf(state, held);
+  if (stands.is !== "void" || held.ended !== null) return stands;
+  // Asked on from this very look the feeds tell nothing more, and only what stands so at this instant is found again.
+  const still = moved === null ? null : new Looking(state, { ...held, mark: moved.mark }).moved();
+  const why = stands.why.filter((one) => one === "replaced" || (still !== null && !isAmong(still.causes, one)));
+  return why.length === 0 ? { is: "undetermined" } : { ...stands, why };
+}
+const isAmong = (causes: readonly C.VoidCause[], one: C.VoidCause): boolean => causes.includes(one);
 /** Whether a case still has its check: it is held, or that can't be told. Only of such a one is the text given. */
 export const isOpen = ({ is }: C.HeldState): boolean => is === "held" || is === "undetermined";

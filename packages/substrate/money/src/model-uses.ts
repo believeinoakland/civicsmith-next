@@ -46,12 +46,12 @@ export type Lists = {
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
     purpose:
-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment.",
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a letter from which something was removed that stood beside the fact or said how settled it is, and the day: say so.",
     args: oneFact,
   },
   money_of: {
     purpose:
-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total.",
+      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a letter from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them.",
     args: record("Whose facts.", {
       entity: text("The entity's id."),
       period: orNull(period("The period they fall in; null for every one.")),
@@ -66,19 +66,26 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Find the money facts already read from a passage of a document.",
     args: record("The passage.", { passage: passage("The passage."), limit: limit(500) }),
   },
+  money_facts_removed: {
+    purpose:
+      "Read whether any money fact read in a letter went because a passage of it was removed: `removed` names the letter and the day, and is empty where nothing did.",
+    args: record("The document.", { document: text("The document's id.") }),
+  },
   money_fact_labels: {
     purpose:
-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period.",
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them.",
     args: record("The facts.", {
       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
     }),
   },
   fund_type_of: {
-    purpose: "Read a fund's type, who set it and on what basis.",
+    purpose:
+      "Read a fund's type, who set it and on what basis. `removed` names a letter from which that basis was removed, and the day: say so.",
     args: record("The fund.", { fund: text("The fund's entity id.") }),
   },
   read_money_set: {
-    purpose: "Read a set of money facts a member gathered, such as a money trail, as it stood at a moment.",
+    purpose:
+      "Read a set of money facts a member gathered, such as a money trail, as it stood at a moment. `removed` names a letter from which a fact in it was removed, and the day: say so.",
     args: record("The set.", {
       set: text("The set's id."),
       at: orNull(text("The moment, as YYYY-MM-DDTHH:MM:SSZ; null for now.")),
@@ -109,7 +116,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   open_money_proposals: {
     purpose:
-      "List the proposals of money facts and their inclusion in trails that no member has decided yet. None of them is held as fact.",
+      "List the proposals of money facts and their inclusion in trails that no member has decided yet. None of them is held as fact. Where membersOnly is given, the source's own words are left out, since only members may read them.",
     args: openProposalsShape,
   },
   propose_to_money: {

@@ -12,10 +12,12 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
-import { tiesMark } from "@civicsmith/substrate-organisations";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { FORESEEN_VOIDS } from "./checked.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
+import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
@@ -26,6 +28,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
+import { bearsOnText, textsMark } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -187,9 +190,14 @@ const TOLD: Told = {
       looking.moveAt("extract_misstated", "register_changed", one.material);
     }
   },
-  norms: (looking, { pins }, entry) => {
+  // A standard that the case doesn't name bears on it where its text lies in what the case brings. One that took the
+  // place of another is a standard too, and is told of as declared.
+  norms: (looking, { pins }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
-    if (named.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
+    const isNamed = named.some((norm) => pins.norms.includes(norm));
+    const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
+    if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
+    looking.untold ||= isTexts === null;
   },
   bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
@@ -347,6 +355,10 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     case: pins.case as Id<"CASE"> | null,
     findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
   };
+  const words = [
+    ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
+    ...pins.carried.map((carried) => ({ carried })),
+  ];
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -364,7 +376,7 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, asked, was) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };
@@ -419,7 +431,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   }
   if (pins.grounds !== null) {
     const { documents, mark } = pins.grounds;
-    const now = looking.ask(() => groundsMark(state, documents), null);
+    const now = looking.ask(() => groundsMark(state, project, documents), null);
     // That something they turn on changed may have changed nothing: only judging the case again tells.
     looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
     looking.marks.grounds = now;
@@ -429,6 +441,21 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
+  for (const { question, leg, target, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, target), null);
+    if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
+      looking.moveOf("finding_moved", "finding_moved", question);
+  }
+  // An office corrected since, or whose correction was taken back, is another than the case names.
+  for (const { named, read } of pins.offices) {
+    const now = looking.ask(() => officeReadAs(given.organisations, named as EntityId), null);
+    if (now === null || now === read) continue;
+    const against = pins.findings.filter(({ office }) => office === read);
+    if (against.length === 0) looking.move("finding_moved", "finding_moved");
+    for (const { question } of against) looking.moveOf("finding_moved", "finding_moved", question);
+  }
+  const texts = looking.ask(() => textsMark(state, pins), null);
+  if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");
   const ties = looking.ask(() => tiesMark(given.organisations, project), null);
   if (ties !== null && ties !== pins.ties) looking.move("tie_undisclosed", "check_fails");
 

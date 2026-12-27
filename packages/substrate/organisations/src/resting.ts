@@ -17,9 +17,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsConcerning, factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Organisations } from "../contract.ts";
-import { lineRow, seenBy } from "./lines.ts";
+import { lineRow, lineStands, seenBy } from "./lines.ts";
 import { text } from "./shapes.ts";
-import { OrgState } from "./state.ts";
+import { OrgState, type Standing } from "./state.ts";
 import { LINE, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
@@ -32,14 +32,18 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 class Outside {
   readonly document: (bundle: Id<string>) => StandsOutside;
   readonly event: (event: Id<string>) => StandsOutside;
+  readonly #stands: Standing;
 
   constructor(state: OrgState, asked: LimitAsked) {
     this.document = documentOutside(state.record, asked);
     this.event = eventsOutside(state.time, asked);
+    this.#stands = state.standing();
   }
 
-  /** A line: the document its passage lies in, and each event that bounds it. */
+  /** A line: the document its passage lies in, and each event that bounds it; hidden once what it was read from stands no
+   *  more. */
   line(row: Row): readonly StandsOutside[] {
+    if (!lineStands(row, this.#stands)) return ["hidden"];
     const { documents, events } = seenBy(row);
     return [...documents.map(this.document), ...events.map(this.event)];
   }

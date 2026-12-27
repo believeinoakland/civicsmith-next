@@ -124,12 +124,14 @@ function eventsByWindow(
 }
 
 /** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
- *  attestation stating it; and whether it was put off with no new day known. Each is as the call reads the event. */
+ *  attestation stating it; whether it was put off with no new day known; and what the call is told went from it. Each is
+ *  as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
+  readonly removed: Event["removed"];
 };
 
 /** The when an event is placed at: none where it holds none, or time says that it gives none, being put off with no new
@@ -153,6 +155,7 @@ export const eventRests = (event: Event): EventRests => ({
   status: event.status,
   statusBy: event.statusBy,
   putOff: event.putOff,
+  removed: event.removed,
 });
 
 /** A recurrence expanded over the window's days. */
@@ -392,7 +395,8 @@ export function dueOf(
       // The profiles no longer hold the rule: civil time is asked to count a rule with none of its fields, and answers
       // what it cannot count, in its own words.
       const anchor = "at" in ask.anchor ? ask.anchor.at : (trigger.when ?? "");
-      const bare = civilDue({ basis: "rule", rule: { rule: ask.rule }, anchor, jurisdiction: state.jurisdiction() });
+      const jurisdiction = state.jurisdiction();
+      const bare = civilDue({ basis: "rule", rule: { rule: ask.rule }, anchor, jurisdiction, level: "unknown" });
       return { due: bare, reason: "deadline_not_held" };
     }
     return { due: uncounted(basis), reason: "due_not_computed" };
@@ -530,20 +534,6 @@ export function governingMatch(
   return null;
 }
 
-/** A transition row as answered. */
-export function transitionOf(row: Record<string, unknown>): Transition {
-  return {
-    obligation: text(row.obligation) as ObligationId,
-    occurrence: text(row.occurrence) as OccurrenceKey,
-    state: text(row.state) as OccurrenceState,
-    asOf: text(row.as_of) as Instant,
-    at: text(row.recorded_at) as Instant,
-    cause: text(row.cause) as Transition["cause"],
-    derivation: json<Derivation>(row.derivation),
-    by: text(row.author) as Transition["by"],
-  };
-}
-
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function transitionsFor(
@@ -557,8 +547,7 @@ export function transitionsFor(
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order`,
     )
-    .filter(seen)
-    .map(transitionOf);
+    .flatMap((row) => seen(row) ?? []);
 }
 
 /** The measured evidence registered sources answer for an occurrence, with the names of those read and those that
@@ -676,6 +665,7 @@ export function deriveOccurrence(
     occurrence: {
       key,
       trigger,
+      triggerRemoved: resting?.removed ?? [],
       due: due as unknown as DueRead,
       state: state_.state,
       reason: state_.state === "undetermined" ? state_.reason : null,

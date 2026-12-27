@@ -68,6 +68,8 @@ export const civilTime = vocabulary<Met>()({
   anchor_spans_days: "What it is counted from may lie on several days.",
   close_of_business_no_opening: "The office is closed that day, so it is due on the day.",
   close_of_business_no_hours: "The office's hours are not known, so it is due on the day.",
+  close_of_business_withheld:
+    "The places your team works in disagree on when this office closes, so it is due on the day.",
   close_of_business_at: "It is due when the office closes, at {time}.",
   month_day_missing: "That month has no day {day}, so both readings are kept.",
   tolled_days_added: "Days on which the time stood still were added: {count}",
@@ -75,6 +77,16 @@ export const civilTime = vocabulary<Met>()({
   extension_start_open: "The rule does not say from which day the extra days are counted, so both readings are kept.",
   rule_amended_open:
     "The rule changed while the time was running, and it is not settled which text governs. Both readings are kept.",
+  receipt_rule_open:
+    "Some offices may count what comes to them on {from} as received later, on {to}. It isn't known whether this one does. Both readings are kept.",
+  receipt_rule_own:
+    "The office counts what comes to it on {from} as received later, on {to}. That is its own rule, and the law doesn't say so. Both readings are kept.",
+  business_days_open:
+    "The law counts business days and doesn't say whose, so holidays that may count as business days leave it open: from {from} to {to}.",
+  office_closures_open:
+    "A last day on which the office is closed moves to its next open day, and this office's closed days aren't known. It may be due from {from} to {to}, or later if the office is closed for longer.",
+  start_may_be_later:
+    "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",
   calendar_corrected: "It was counted by the calendar for {year} as your team corrected it.",
   correction_governs: "It was counted by your team's correction of the calendar for {year}.",
@@ -142,7 +154,11 @@ export const civilTime = vocabulary<Met>()({
   rule_applies_on: "because the rule does not say on which weekdays it applies",
   rule_extension_days: "because the rule does not say how many days it is extended by",
   rule_extension_count: "because the rule does not say how the extra days are counted",
+  rule_start_delay: "because it isn't clear how much later the rule lets the time start",
   rule_amended: "because the rule's later text does not say from when it holds",
+  receipt_withheld: "because the places your team works in disagree on when this office counts something as received",
+  practice_unstated: "because it isn't known what this office usually does",
+  practice_withheld: "because the places your team works in disagree on what this office usually does",
   rule_receipt: "because it isn't known from when this office counts something as received",
   rule_computation: "because the days are counted there in a way Civicsmith can't work out",
   unmeasured: "because nobody has measured how long this usually takes",

@@ -1,10 +1,12 @@
 // The world the cases run in: inquiry and every package it depends on, the log of looks and capture among them, bound
 // callers known by name; and
 // contradiction started over them, last.
+
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -28,7 +30,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type JsonValue, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
@@ -83,7 +85,7 @@ import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
-import type { TableSourcesReader } from "@civicsmith/substrate-datasets";
+import type { TableKey, TableSourcesReader } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   type BindingResolver,
@@ -311,6 +313,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       string,
       readonly { readonly document: Id<string>; readonly extent: JsonValue; readonly at: Instant }[]
     >(),
+    /** The documents whose whole text is kept inside the team. */
+    kept: new Set<string>(),
+    /** Those of which a part is, each with the test of where. */
+    keptIn: new Map<string, (place: Extent) => boolean>(),
+    /** Whether the text of every ordinance is kept inside the team. */
+    lawKept: false,
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -695,6 +703,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : (here.keptIn.get(document) ?? null)),
     clock,
     randomness,
   });
@@ -762,10 +771,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerMoneyHypothesisTest(money, never));
   /** What a table is from, as `substrate/datasets` tells it: every declaration that the call sees; or, where no call
    *  asks, every one. */
-  const tables: TableSourcesReader = (ctx, table) =>
-    (here.tables.get(table) ?? [])
+  const standInOf = (table: string) => sha256(`stand-in ${table}`) as TableKey;
+  const tables: TableSourcesReader = (ctx, named) => {
+    const table = [...here.tables.keys()].find((key) => key === named || (ctx === null && standInOf(key) === named));
+    return (table === undefined ? [] : (here.tables.get(table) ?? []))
       .filter(({ document }) => ctx === null || sees(ctx, document))
-      .map(({ at: declared, ...passage }) => ({ passage: passage as never, at: declared }));
+      .map(({ at: declared, ...passage }) => ({
+        ...{ passage: passage as never, at: declared },
+        standIn: standInOf(table ?? named),
+      }));
+  };
   const tableBindings: BindingResolver = (ctx, table, binding) => {
     const [first] = tables(ctx, table);
     if (first === undefined) return { ok: true, value: null };
@@ -817,6 +832,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       money,
       jurisdiction,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -834,7 +850,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     jurisdiction,
     clock,
   });
-  const laws = value(registerLayer(norms, LAW));
+  const keptLaw = kind("ordinance", { imposes: true, textKeptInTeam: () => here.lawKept });
+  const kinds = LAW.kinds.map((one) => (one.kind === keptLaw.kind ? keptLaw : one));
+  const laws = value(registerLayer(norms, { ...LAW, kinds }));
   value(registerLayer(norms, JUDGMENTS));
   const policies = value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sight));
   value(openNorms(norms));

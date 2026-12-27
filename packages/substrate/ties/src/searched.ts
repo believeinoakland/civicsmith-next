@@ -19,11 +19,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { TiesField, TiesPart, TiesRecordType } from "../contract.ts";
-import { connectionOf, KINDS, seen, testimony } from "./connections.ts";
+import { connectionOf, KINDS, seenBy, testimony } from "./connections.ts";
+import { toldTo } from "./kept.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
 import { boundIn, uncheckedParts } from "./shapes.ts";
-import { type TiesState, text } from "./state.ts";
+import { placedAt, type TiesState, text } from "./state.ts";
 import { CONNECTION, PLACEMENT, THEME } from "./tables.ts";
 
 /** Ties' record types in its own order, which a position numbers. */
@@ -192,15 +193,18 @@ class Look {
     };
   }
 
-  /** The standing connections the call may see: both ends and every passage each cites. */
+  /** The standing connections the call may see, both ends and every passage each cites, as it is told them. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   // canon:nyrrff — A connection's one letter is the weaker end's, shown first, with each end's grade beside it; the grade's first part stays who asserts
   *#connections(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR from_id IN (SELECT value FROM json_each(${entities})) OR to_id IN (SELECT value FROM json_each(${entities})) OR through IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') IN (SELECT value FROM json_each(${documents})))) ORDER BY id LIMIT ${BATCH}`;
+    const told = toldTo(this.#state, this.#ctx);
+    const isSeen = seenBy(this.#state, this.#ctx, this.#seen);
     for (const row of this.#rows(after, statement)) {
-      const connection = connectionOf(this.#state, this.#ctx, row);
-      if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
+      const connection = isSeen(row) ? told(connectionOf(this.#state, this.#ctx, row)) : null;
+      if (connection === null) continue;
       const { from, to, through, assertedBy, grade, ends, basis, judgment } = connection;
       const labelled = [...new Set([from, to, ...(through === null ? [] : [through])] as string[])].flatMap((id) => {
         const label = this.#label(id);
@@ -265,10 +269,14 @@ class Look {
     documents: string | null,
   ): Iterable<FindRecord> {
     const member = type === "theme_placement";
+    // One placed at the same target in a file that gave way has the same key: the later comes first, so that a batch
+    // that ends between the two passes over the one that no longer stands.
     const statement = (from: string) =>
-      sql`SELECT * FROM (SELECT *, iif(standing = 'member', theme || ':' || target_key, proposal) AS key FROM ${PLACEMENT} WHERE standing = ${member ? "member" : "hunch"} AND ended IS NULL AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents})))) WHERE key > ${from} ORDER BY key LIMIT ${BATCH}`;
+      sql`SELECT * FROM (SELECT *, iif(standing = 'member', theme || ':' || target_key, proposal) AS key FROM ${PLACEMENT} WHERE standing = ${member ? "member" : "hunch"} AND ended IS NULL AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents})))) WHERE key > ${from} ORDER BY key, seq DESC LIMIT ${BATCH}`;
+    const stands = this.#state.standing();
     for (const row of this.#rows(after, statement)) {
       if (!this.#state.sees(this.#ctx, text(row.document), this.#seen)) continue;
+      if (!stands(text(row.document), placedAt(row))) continue;
       const by = text(member ? row.placed_by : row.proposed_by) as Actor;
       const note = member ? row.note : row.proposal_note;
       const notes = note === null || note === undefined ? [] : [text(note)];
@@ -294,17 +302,20 @@ class Look {
    *  nobody recorded: the record, its type, the passage and who recorded it. */
   *citations(document: string): Iterable<RecordedAt> {
     if (!this.#state.sees(this.#ctx, document, this.#seen)) return;
+    const isSeen = seenBy(this.#state, this.#ctx, this.#seen);
+    const stands = this.#state.standing();
     for (const row of this.#state.rows(
       sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND kind <> 'mentioned_together' AND EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') = ${document}) ORDER BY seq`,
     )) {
+      if (!isSeen(row)) continue;
       const connection = connectionOf(this.#state, this.#ctx, row);
-      if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
       for (const passage of connection.cites)
         if (passage.document === document) yield recorded("connection", connection.id, passage, text(row.recorded_by));
     }
     for (const row of this.#state.rows(
       sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`,
     )) {
+      if (!stands(document, placedAt(row))) continue;
       const passage = JSON.parse(text(row.target)) as CitedPassage;
       if (row.standing === "member")
         yield recorded("theme_placement", `${text(row.theme)}:${text(row.target_key)}`, passage, text(row.placed_by));

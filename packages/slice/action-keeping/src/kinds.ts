@@ -32,20 +32,28 @@ const STAGES: Readonly<Record<string, C.SentStage | C.ReceivedStage | null>> = O
   court_filing: null,
 });
 
-const listOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
+export const listOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
   Array.isArray(value) ? value.filter(isObject) : [];
 const orNone = <T>(list: readonly T[]): readonly T[] | null => (list.length === 0 ? null : [...new Set(list)]);
+
+export type Row = Readonly<Record<string, unknown>>;
+/** The entry of a kind in the profiles, and those of the records laws it names. */
+export const givenOf = (view: Row, kind: string): Row | undefined =>
+  listOf(view.action_kinds).find((one) => one.kind === kind);
+export function lawsOf(view: Row, given: Row | undefined): readonly Row[] {
+  const named = Array.isArray(given?.laws) ? given.laws : [];
+  return listOf(view.records_laws).filter((law) => named.includes(law.name));
+}
 
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 export function kindNow(state: State, kind: string): ReturnType<typeof C.kindNow> {
   const { view } = state.given.profiles();
-  const given = listOf(view.action_kinds).find((one) => one.kind === kind);
-  const own = isOwn(kind) ? kind : null;
+  const given = givenOf(view, kind);
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  const own = given?.shape === "records_request" ? given.shape : isOwn(kind) ? kind : null;
   if (given === undefined && own === null) return null;
-  const laws = Array.isArray(given?.laws) ? given.laws : [];
-  const stages = listOf(view.records_laws)
-    .filter((law) => laws.includes(law.name))
+  const stages = lawsOf(view, given)
     .flatMap((law) => listOf(law.stages))
     .flatMap(({ stage }) =>
       typeof stage !== "string" ? [] : Object.hasOwn(STAGES, stage) ? (STAGES[stage] ?? []) : stage,

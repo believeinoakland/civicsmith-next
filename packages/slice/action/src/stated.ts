@@ -10,7 +10,7 @@ import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { addresseeOf } from "./addressees.ts";
 import { asWould, claimRefused, groundOf, isCarried, keptBasis, restsOf } from "./basis.ts";
-import { kindShown } from "./kinds.ts";
+import { kindOffered } from "./kinds.ts";
 import { ACTION_PARSE } from "./parsing.ts";
 import { actionSeen, actRefused, projectRefused, type State, UNDER_WAY } from "./state.ts";
 import { accept, atField, MAX, type Refusal, refuse, TEXT_MAX, wordingOf, wordingOrNull } from "./values.ts";
@@ -19,7 +19,7 @@ type Refused = readonly WouldRefuse<C.StatedRefused>[];
 type JudgedOutright = C.ActionUnknown | PositionCode | C.TextMalformed;
 type Judged = {
   readonly refusedFor: Refused;
-  readonly kind: C.KindShown | null;
+  readonly kind: C.KindOffered | null;
   readonly rests: readonly C.BasisShown[];
   readonly determinations: readonly DeterminationHeld[];
   readonly override: ActionOpening["says"]["override"];
@@ -122,7 +122,10 @@ export function judged(
   const stands = refusedFor.length === 0 && kind !== null && to !== null;
   return accept({
     ...{ refusedFor, rests: shown, determinations, override },
-    kind: kind === null ? null : kindShown(kind),
+    kind: kindOffered(state, ctx, states.kind, {
+      office: to?.is === "office" ? to.office : null,
+      follows: follows?.action ?? null,
+    }),
     opening: !stands
       ? null
       : {

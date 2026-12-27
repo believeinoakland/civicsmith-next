@@ -38,7 +38,6 @@
 - `slice/filings`: a page of the library goes on after the place where the last one ended, which its position holds sealed, so it goes on though the template there was purged or its profile gave it up.
 - `slice/filings`: putting in use a version that is in use, or taking out one that is out, answers how it stands and keeps no act.
 - `slice/filings`: a briefing for which a purpose of texts is stated, or a template written for a profile that isn't held or for a list of none, is `arguments_malformed`.
-- `slice/filings`: `act` is the member's to fill. The only words the record has of an act are a document's, or a member's own account, and a document removed for good would leave them in each letter; nothing here is told of such a removal, since the document lies in another scope. It goes by the reason of item 766 (c), which kept unpublished claims out of a blank. The points of an account show the passages, each with its cite. *Tradeoff:* the member types or pastes what was done in every letter.
 - `slice/filings`: `norms` names the norms found broken, and where none was, all the act was judged by, so that one complied with is never named in a sentence that says "does not conform". A blank of which one part can't be given has none, and says why, since a shorter list would read as whole.
 - `slice/filings`: `norms` and `findings` of a determination that doesn't stand are `undetermined`.
 - `slice/filings`: a day is filled in figures, as `2027-01-15`, since the record fills a blank before the language of the text is told. *Tradeoff:* a letter reads a little stiff; the member may write the day in.
@@ -92,10 +91,8 @@
 
 ## Must act
 
-- `slice/filings` `FilingsStart` -> none: `app/plane`, which alone starts it, gives both handles in this merge.
 - `slice/filings` `PointedOut` -> none: `edge/words` binds its codes, which are the same; whoever shows a proposal's reason reads `machine` beside it.
 - `slice/filings` `briefingOf` -> none: it is a promise now, since a claim of another team's has to be waited for. Nothing calls it yet; `slice/counsel-packets`, a contract alone, awaits it at each look as it is written.
 - `slice/filings` `FaultShown` -> none: it has `document_unread`, which `edge/words` words in this merge; `slice/project-journal` keeps any code as it is given.
-- `slice/filings` `BlankName`, `BlankFilled` -> none: the same names and codes; what changed is that `act` is the member's to fill.
 - `slice/filings` * -> none: what else is bound stands as its contract had it, and `slice/plans` and `slice/counsel-packets`, contracts alone, take its handle and types.
 - `slice/filings` `UnsentCode` -> none: `edge/words` has its sentences, and no value comes with either code.

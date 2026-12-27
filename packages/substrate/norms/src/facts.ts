@@ -2,7 +2,7 @@
 // forces per provision and known-through records.
 // Each is the member's act, in one transaction; nothing is edited, a wrong fact is withdrawn with a reason.
 import { checkPortion, type Portion, type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
-import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
@@ -22,6 +22,8 @@ import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, names
 import {
   factIndex,
   heldText,
+  inText,
+  isKept,
   kindOf,
   portionPassage,
   portionPassages,
@@ -29,13 +31,15 @@ import {
   portionSeen,
   proposalSeen,
   textKnown,
+  textStanding,
   withdrawalOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
+import type { Sees } from "./seen-once.ts";
 import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
-import { isMember, type Layer, type NormsState } from "./state.ts";
+import { isMember, type Layer, madeAt, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -126,7 +130,7 @@ function portionJudged(
   if (![at, ...requires].every((one) => state.sees(ctx, one.document))) return refuse("passage_unknown");
   if (!restrictionCovers(state, ctx, [at, ...requires], normRestriction(state, ctx, args.value.norm)))
     return refuse("restriction_refused");
-  const held = heldText(row);
+  const held = textStanding(state, row);
   if (held === null) return refuse("text_not_held");
   const portion: Portion<DocumentId> = {
     path: path.path,
@@ -147,9 +151,8 @@ function portionJudged(
     cites: [at, ...requires],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        if (state.rowsIn(tx, sql`SELECT id FROM ${PORTION} WHERE norm = ${norm} AND path = ${path.path}`).length > 0)
-          return refuse("portion_held");
-        const instant = state.now();
+        if (portionRow(state, norm, path.path, tx) !== null) return refuse("portion_held");
+        const instant = state.readAt([at, ...requires].map(({ document }) => document));
         const id = newFact(state, tx, "portion", [norm], instant);
         appendRow(tx, PORTION, {
           id,
@@ -184,12 +187,12 @@ export function forceFrom(state: NormsState, ctx: CallContext, row: Row): C.Prov
     path: text(row.path) as PortionPath,
     force: text(row.force) as C.Force,
     cites: json(row.cites),
-    detail: forceDetailSeen(state, ctx, id, json(row.detail)),
+    detail: forceDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
     proposal: proposalSeen(state, ctx, row),
     by: text(row.by) as C.ProvisionForce["by"],
     at: text(row.at) as C.ProvisionForce["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -243,7 +246,7 @@ function forceJudged<K extends string>(
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   if (!restrictionCovers(state, ctx, [cites], normRestriction(state, ctx, args.value.norm)))
     return refuse("restriction_refused");
-  const held = heldText(row);
+  const held = textStanding(state, row);
   if (held === null) return refuse("text_not_held");
   const norm = text(row.id);
   const provision = portionRow(state, norm, path.path);
@@ -276,10 +279,10 @@ function forceJudged<K extends string>(
       state.transact<C.ProvisionForce, C.ForceHeld | K>(ctx, (tx) => {
         const standing = state.rowsIn(
           tx,
-          sql`SELECT f.id FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
+          sql`SELECT f.* FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
         );
-        if (standing.length > 0) return refuse("force_held");
-        const at = state.now();
+        if (standing.some((one) => isKept(state, [json(one.cites)], one))) return refuse("force_held");
+        const at = state.readAt([cites, ...named].map(({ document }) => document));
         const id = newFact(state, tx, "force", [norm], at);
         appendRow(tx, FORCE, {
           id,
@@ -326,7 +329,7 @@ export function knownFrom(state: NormsState, ctx: CallContext, row: Row): C.Know
     by: text(row.by) as C.KnownThrough["by"],
     at: text(row.at) as C.KnownThrough["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -382,7 +385,7 @@ function knownThroughJudged(
     cites: [source],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([source.document]);
         const id = newFact(state, tx, "known_through", [norm], at);
         const as = retrieved === null ? "stated" : "retrieved";
         appendRow(tx, KNOWN, { id, norm, through, source: canonical(source), as_kind: as, by: ctx.caller, at, reason });
@@ -398,7 +401,8 @@ function knownThroughJudged(
 /** What a fact beside a norm is. */
 export type FactKind = "portion" | "force" | "relation" | "override" | "known_through";
 
-const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof append>[1]>> = {
+/** The table that holds each kind of fact. */
+export const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof append>[1]>> = {
   portion: PORTION,
   force: FORCE,
   relation: RELATION,
@@ -413,13 +417,15 @@ type Named = {
   readonly events: readonly string[];
 };
 
+/** The event that a bound of a fact names, or none. */
+const eventIn = (value: unknown): readonly string[] => {
+  const read = value === null ? null : json<{ event?: string }>(value);
+  return typeof read?.event === "string" ? [read.event] : [];
+};
+
 /** The norms, the passages and the events a fact's row names. */
-function namedBy(kind: FactKind, row: Row): Named {
+export function namedBy(kind: FactKind, row: Row): Named {
   const p = (value: unknown) => json<CitedPassage>(value);
-  const event = (value: unknown): string[] => {
-    const read = value === null ? null : json<{ event?: string }>(value);
-    return typeof read?.event === "string" ? [read.event] : [];
-  };
   switch (kind) {
     case "portion":
       return { norms: [text(row.norm)], passages: portionPassages(row), events: [] };
@@ -429,17 +435,22 @@ function namedBy(kind: FactKind, row: Row): Named {
       return {
         norms: [text(row.from_norm), text(row.to_norm)],
         passages: [p(row.cites)],
-        events: event(row.effective),
+        events: eventIn(row.effective),
       };
     case "override":
-      return { norms: [text(row.by_norm), text(row.target_norm)], passages: [p(row.cites)], events: event(row.until) };
+      return {
+        norms: [text(row.by_norm), text(row.target_norm)],
+        passages: [p(row.cites)],
+        events: eventIn(row.until),
+      };
     case "known_through":
       return { norms: [text(row.norm)], passages: [p(row.source)], events: [] };
   }
 }
 
 /** Every standing fact's norm, with what its row names, by all of which it is seen, and what its detail names, each
- *  part of which is withheld alone. Internal: it applies no sight. */
+ *  part of which is withheld alone; none that was read in a file that gave way, and no such passage of a detail.
+ *  Internal: it applies no sight. */
 export function* standingFacts(
   state: NormsState,
 ): Iterable<{ readonly norm: string; readonly row: Named; readonly detail: Omit<Named, "norms"> }> {
@@ -448,23 +459,30 @@ export function* standingFacts(
       sql`SELECT f.norm AS about, r.* FROM ${table} r JOIN ${FACT} f ON f.id = r.id WHERE r.id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
     )) {
       const inDetail = namesOf(state, text(row.id));
+      const named = namedBy(kind, row);
+      const went = (one: CitedPassage) => state.wentBefore(one.document as Id<string>, madeAt(row));
+      if (named.passages.some(went)) continue;
       yield {
         norm: text(row.about),
-        row: namedBy(kind, row),
-        detail: { passages: namedPassages(inDetail), events: namedEvents(inDetail) },
+        row: named,
+        detail: { passages: namedPassages(inDetail).filter((one) => !went(one)), events: namedEvents(inDetail) },
       };
     }
 }
 
-/** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
- *  passages lies in, a restriction included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`); `null` otherwise. */
+/** The fact's row and kind, where the core holds it and the call may see every norm it names, each of its passages,
+ *  a restriction of its document included, and every event it names; a portion or a force, only where the norm's
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; `null`
+ *  otherwise. `sees` tells how a passage and an event are seen:
+ *  as they stand, or as once (`seenOnce`), when what was read in a file that gave way could be. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function factSeen(
   state: NormsState,
   ctx: CallContext,
   id: string,
+  sees: Sees = { passage: (one, at) => state.seesPassage(ctx, one, at), event: (one) => state.seesEvent(ctx, one) },
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const index = factIndex(state, id);
   if (index === null) return null;
@@ -472,11 +490,13 @@ export function factSeen(
   if (row === undefined) return null;
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
-  if (!named.passages.every((one) => state.sees(ctx, one.document))) return null;
-  if (!named.events.every((one) => state.seesEvent(ctx, one))) return null;
-  if (index.kind === "portion" || index.kind === "force") {
+  if (!named.passages.every((one) => sees.passage(one, madeAt(row)))) return null;
+  if (!named.events.every(sees.event)) return null;
+  if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);
-    if (norm === null || !textKnown(state, ctx, norm)) return null;
+    if (norm === null) return null;
+    const isOfText = index.kind !== "known_through" || inText(state, norm, row);
+    if (isOfText && !textKnown(state, ctx, norm)) return null;
   }
   return { kind: index.kind, row };
 }

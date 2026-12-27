@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
@@ -45,20 +46,27 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -69,15 +77,18 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
@@ -110,6 +121,7 @@ import {
   type MoneyFactId,
   recordFact,
   registerBindingResolver,
+  registerKeptReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -343,6 +355,8 @@ export type Fakes = {
   readonly notCitable: Set<string>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly kept: Map<string, (place: Extent) => boolean>;
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined
    *  it. */
   readonly positions: Map<string, Position>;
@@ -366,10 +380,18 @@ export type World = {
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** Purges one document. */
+  readonly purged: (document: string) => Promise<void>;
   /** Puts another profile in the place of Port Ellery's, as one that has changed. */
   readonly reprofile: (profile: Profile) => void;
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, as the record next answers whether a document holds a passage, or a capture was next read. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly litigation: { stands: boolean };
 };
 
 export type Options = {
@@ -393,7 +415,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const litigation: World["litigation"] = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -402,9 +425,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const untoldPassages = new Set<string>();
   const notInUse = new Set<string>();
   const notCitable = new Set<string>();
+  const meanwhile: World["meanwhile"] = { run: null };
+  const waited = async () => {
+    const { run } = meanwhile;
+    meanwhile.run = null;
+    await run?.();
+  };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(kernel, (passage) => {
+      registerPassageReader(kernel, async (passage) => {
+        await waited();
         const extent = JSON.stringify(passage.extent);
         if (notCitable.has(passage.document)) return { citable: false, why: "not_citable_yet" };
         if (missingPassages.has(extent))
@@ -414,6 +444,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         return { ok: true, within: "inside" };
       }),
     );
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   if (options.useReader !== false)
     value(
       registerUseReader(kernel, (document) =>
@@ -442,6 +474,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType, accountType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -543,6 +576,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -575,6 +609,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     missingPassages,
     untoldPassages,
     notInUse,
+    kept: new Map(),
     notCitable,
     positions: new Map(),
     discoverable: new Set(),
@@ -615,8 +650,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     const size = held.size ?? held.bytes.byteLength;
     if (maxBytes > 0 && size > maxBytes) return { ok: false, code: "capture_over", size };
     const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
+    await waited();
     return { ok: true, value: { bytes, document, grade: held.grade } };
   };
+  /** The assistant is given nothing at the places that `fakes.kept` has; every other caller is given all. */
+  const keptFrom: AnalysisStart["keptFrom"] = (ctx) => (document) =>
+    ctx.class === "assistant" ? (fakes.kept.get(document) ?? null) : null;
   const shared = {
     time,
     obligations,
@@ -630,10 +669,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const datasets = value(
     startDatasets({
       ...shared,
+      keptFrom,
       store: value(bindPackage(store, DATASETS_PACKAGE)),
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
       scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+      money,
+      randomness,
     }),
   );
   const start: AnalysisStart = {
@@ -649,6 +691,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     bindings,
     policies,
+    keptFrom,
     sheets: options.sheets ?? null,
   };
   const analysis = value(startAnalysis(start));
@@ -660,6 +703,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
   value(registerBindingResolver(money, bindingResolver(datasets)));
+  value(registerKeptReader(money, (ctx) => (document) => keptFrom(ctx)(document)));
   value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
   value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
@@ -707,11 +751,19 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     reader,
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
+    purged: async (document) => {
+      value(
+        await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document as Id<string> }),
+      );
+    },
     reprofile: (profile: Profile) => {
       current = jurisdiction(profile);
     },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
+    litigation,
   };
 }
 
@@ -826,6 +878,49 @@ function bundled(
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(record, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(record, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy of the bytes given in the place of a document's file, as follows the expunging of another document, and
+ *  tells it: of its captures only the copy is held then, whose address is answered. */
+export async function givesWay(
+  w: World,
+  document: string,
+  follows: string,
+  bytes: Uint8Array | string,
+): Promise<string> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  const held = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(held), bytes: held.byteLength } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(record, tx, w.ctx.ada, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  for (const [address, one] of w.fakes.captures) if (one.document === document) w.fakes.captures.delete(address);
+  w.fakes.captures.set(file.sha256, { bytes: held, document, grade: B });
+  return file.sha256;
 }
 
 /** A passage of one page of the document, counted from zero. */

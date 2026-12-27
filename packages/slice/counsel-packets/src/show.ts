@@ -134,7 +134,7 @@ async function holdsOf(
     exhibits,
     standard,
     withheld: isExhibitWithheld,
-  } = exhibitsFor(given.filings, ctx, action?.kind ?? null, pieces);
+  } = exhibitsFor(given.filings, ctx, action?.action ?? null, pieces);
   // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
   const { discloses, withheld } = disclosuresFor(given.filings, ctx, action?.action ?? null, disclosing);
 

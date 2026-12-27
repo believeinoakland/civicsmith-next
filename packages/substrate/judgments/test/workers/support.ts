@@ -38,28 +38,38 @@ import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-pa
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -122,6 +132,7 @@ import {
   JUDGMENTS_PACKAGE,
   type Judgments,
   type JudgmentsStart,
+  judgmentsFollowExpunged,
   registerProceeding,
   startJudgments,
 } from "../../contract.ts";
@@ -185,6 +196,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -243,7 +255,15 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
   readonly passages: { holds: boolean | null; inUse: boolean };
+  /** The documents that a litigation hold covers; while there is one, a hold stands in the store. */
+  readonly holds: Set<string>;
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   readonly start: JudgmentsStart;
+  /** Fires the scheduler once, as its alarm would. */
+  readonly fireOnce: () => ReturnType<typeof fire>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -270,13 +290,22 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds: World["holds"] = new Set();
+  value(registerHoldCheck(store, async (over) => (over.form === "whole" ? holds.size > 0 : holds.has(over.bundle))));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages: World["passages"] = { holds: true, inUse: true };
-  value(registerPassageReader(kernel, () => boundsOf(passages.holds)));
+  const meanwhile: World["meanwhile"] = { run: null };
+  value(
+    registerPassageReader(kernel, async () => {
+      const { run } = meanwhile;
+      meanwhile.run = null;
+      await run?.();
+      return boundsOf(passages.holds);
+    }),
+  );
   value(
     registerUseReader(kernel, () =>
       passages.inUse ? { use: "released" } : { use: "held", code: "threat_found" as ForeignCode },
@@ -298,12 +327,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value:
         caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
           ? (SIGHTS[caller.actsFor] as Sight)
-          : { projects: [], skeleton: [], administers: false },
+          : { projects: caller.class === "scheduler" ? "all" : [], skeleton: [], administers: false },
     })),
   );
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -379,6 +409,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -408,8 +439,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   let judgments: Judgments | null = null;
-  if (options.instead === undefined) judgments = value(startJudgments(start));
-  else options.instead(start);
+  if (options.instead === undefined) {
+    judgments = value(startJudgments(start));
+    const record = value(bindRecordPackage(kernel, stores.meaning, JUDGMENTS_PACKAGE, []));
+    value(judgmentsFollowExpunged(judgments, record, value(bindSchedulerPackage(scheduler, JUDGMENTS_PACKAGE))));
+  } else options.instead(start);
   value(registerLayer(norms, OTHERS));
   value(openNorms(norms));
   await startScheduler(scheduler);
@@ -440,6 +474,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     bindings,
     passages,
+    holds,
+    meanwhile,
+    replaces,
     judgments: judgments as Judgments,
     organisations,
     time,
@@ -448,6 +485,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     start,
+    fireOnce: () => fire(scheduler),
     setJurisdiction(j) {
       current = j;
     },
@@ -543,6 +581,40 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a captured document and expunges its history, as unlawful to hold unless another ground is given, as Ann. */
+export async function expunged(
+  w: World,
+  bundle: Id<string>,
+  ground: ExpungeGround = { ground: "unlawful_to_hold" },
+): Promise<void> {
+  const { hold: record, store } = w.intake;
+  const base = value(readBundle(record, w.ctx.ann, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(record, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, bundle: Id<string>, follows: Id<string>): Promise<void> {
+  const { hold: record, store } = w.intake;
+  captures += 1;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        const operation = w.replaces;
+        value(replaceOriginal(record, tx, w.ctx.ann, { bundle, follows, file, operation, hold }));
+        return cascade(record, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */

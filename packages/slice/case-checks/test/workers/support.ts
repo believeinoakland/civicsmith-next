@@ -203,15 +203,27 @@ export const calculated = async (w: World, given: object): Promise<Id<"CALC">> =
     } as never)
   ).id;
 
-const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
+export const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
 /** A norm whose text is a document the team captured. */
 export async function normOf(w: World, given: object, text = CODE) {
   const { document } = await capture(w, "https://port.example.gov/code", text);
+  return { document, norm: await normIn(w, document, given) };
+}
+/** What a standard that is sold is declared as, or one that may be had otherwise. */
+export const standard = (access: string | null = "paywalled") => ({
+  ...{ kind: "standard", citation: "PC 7-2020", issuer: { name: "Pier Institute" } },
+  detail: { designation: "PC 7", edition: "2020", editionDate: null, access, target: null },
+});
+/** A norm declared from the first paragraphs of a document held. */
+export async function normIn(w: World, document: string, given: object, paragraphs = 3): Promise<Id<"STD">> {
   const { id } = await w.done("ann", declareNorm, {
     citation: "Port Ellery Municipal Code 1.01",
     kind: "ordinance",
     issuer: { name: "City of Port Ellery" },
-    held: { state: "text", text: [0, 1, 2].map((para) => ({ document, extent: paragraph(para) })) },
+    held: {
+      state: "text",
+      text: Array.from({ length: paragraphs }, (_, para) => ({ document, extent: paragraph(para) })),
+    },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: { stated: false }, end: { stated: false } },
     basis: null,
@@ -222,7 +234,7 @@ export async function normOf(w: World, given: object, text = CODE) {
     detail: null,
     ...given,
   } as never);
-  return { document, norm: id };
+  return id;
 }
 
 // ---- a register ----

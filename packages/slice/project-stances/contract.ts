@@ -81,6 +81,8 @@ import type {
   FalsifierMalformed,
   FalsifierUnaccounted,
   FrozenStrength,
+  OfficeAnswer,
+  OfficeKept,
 } from "@civicsmith/slice-basis";
 import type { Bias, LensFingerprint, LensStamp, StatementRef, WorkProductSource } from "@civicsmith/slice-bias";
 import type {
@@ -89,6 +91,7 @@ import type {
   ConcludedElsewhere,
   EffectMalformed,
   HunchUncleared,
+  OfficeAnswerRefused,
   StatementNotInForce,
   VersionLegless,
   VersionNotAccepted,
@@ -107,7 +110,7 @@ import type {
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { LegUncitable, LegUnknown, QuestionReading } from "@civicsmith/slice-question-reading";
+import type { LegUncitable, LegUnknown, QuestionReading, StrengthShown } from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
 import {
   applyInProject as applyInProjectImpl,
@@ -694,12 +697,15 @@ export type FalsifierKept = Falsifier | { readonly stated: null; readonly gone: 
  *  project's stance.
  *  - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds
  *    it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated,
- *    with who accepted that and when; and a comment, which is no evidence.
+ *    with who accepted that and when; what its author answered when asked whether it is a finding against an office,
+ *    words that are gone being said so and never read as a no, and all of it `withheld` where a leg it names is kept
+ *    from the caller; and a comment, which is no evidence.
  *  - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note.
  *  - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:9b0gb8 — Every work product cites the manifest in force when it was made
 export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & (
   | {
@@ -709,6 +715,7 @@ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonl
       readonly claim: string | null;
       readonly falsifier: FalsifierKept;
       readonly falsifierDrafted: DraftMark | null;
+      readonly againstOffice: OfficeKept<Written> | "withheld";
       readonly comment: Written | null;
       readonly lens: LensStamp;
     }
@@ -810,7 +817,7 @@ export type StanceAside = "stance_aside";
 /** Takes a project and a question the member may see, and has the project draw on it, or draw again on one it left. One
  *  it draws on already is answered as it stands. It copies nothing, asks nobody's leave and is told to no other project
  *  but as `drawingsOf` of `slice/question-reading` has it. A question asked within a project is drawn on by this act
- *  too, which the screen makes with the asking. Rung: reversible. */
+ *  alone: asking it doesn't, so a screen offers this beside the question once it is asked. Rung: reversible. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:gs4p67 — A project does not own a line of inquiry
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
@@ -869,8 +876,9 @@ export const standOn: Op<
   "authored"
 > = standOnImpl;
 /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be
- *  absent, with the mark of a machine's draft of that, a comment or `null`, whether something limited that the version
- *  cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they
+ *  absent, with the mark of a machine's draft of that, whether it is a finding against an office, or `null` where that
+ *  isn't asked (`againstOffice` of `slice/citing`, which shows what it is asked over), a comment or `null`, whether
+ *  something limited that the version cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they
  *  were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that
  *  version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by
  *  the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on
@@ -887,6 +895,7 @@ export const standOn: Op<
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 // canon:2k0v3e — A check that needs another scope's state reads it before the commit and records what it relied on
 export const conclude: Op<
@@ -896,6 +905,7 @@ export const conclude: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly falsifierDrafted: DraftMark | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly comment: Wording | null;
     readonly limited: boolean;
     readonly seen: string | null;
@@ -919,6 +929,7 @@ export const conclude: Op<
   | QuestionOver
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | OfficeAnswerRefused
   | TextMalformed,
   "authored"
 > = concludeImpl;
@@ -1026,7 +1037,10 @@ export const stances: Op<
 > = stancesImpl;
 /** Takes a project and a question it draws on or drew on, a position (or `null`) and a limit, and answers the stance,
  *  the question as the project reads it, what is to be looked at again, and its record, newest first: every
- *  act on it. */
+ *  act on it. `axes` says of `reading.strength`, axis by axis, what `strengthOf` of `slice/question-reading` says of the
+ *  team's: the leg that sets it, and what each leg carries, with the project's lens and its stances beneath. A leg kept
+ *  from the caller is left out, and `reading.withheld` says so. It is `null` where the version can't be read. */
+// canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
@@ -1035,6 +1049,7 @@ export const readStance: Op<
   {
     readonly stance: StanceListed;
     readonly reading: ProjectReading;
+    readonly axes: StrengthShown["axes"] | null;
     readonly lookAgain: LookAgain;
     readonly record: ProjectsPage<StanceEntry>;
   },

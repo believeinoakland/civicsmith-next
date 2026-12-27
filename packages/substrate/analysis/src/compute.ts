@@ -36,6 +36,7 @@ import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-n
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
+  Calculation,
   CalculationKind,
   FiguresChosen,
   GradeFacts,
@@ -75,6 +76,7 @@ import {
   stepNamed,
   textRefused,
 } from "./refusals.ts";
+import { oneEach } from "./removed.ts";
 import { type EvaluationRead, identifierReader, type Kept, noting, settingsOf } from "./settings.ts";
 import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -577,6 +579,23 @@ function targetReading(
   return read({ binds: "undetermined", comparison, why });
 }
 
+/** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
+ *  body it was read for, as each is answered now: a result and a reading are kept as they were made, alike for every
+ *  reader. Nothing where no norm is the threshold. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function targetRemoved(
+  state: AnalysisState,
+  ctx: CallContext,
+  { target, threshold, period }: Pick<Calculation, "target" | "threshold" | "period">,
+): Pick<Calculation, "targetRemoved"> {
+  const date = threshold !== null && "norm" in threshold ? lastDay(period) : null;
+  if (threshold === null || !("norm" in threshold) || date === null) return {};
+  const force = inForce(state.norms, ctx, { ...threshold, date });
+  const bound = target === null ? null : binds(state.bindings, ctx, { norm: target.norm, body: target.body, date });
+  const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
+  return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
+}
+
 // ---- the passages ----
 
 /** The passages a computation cites that the record could not place, or its refusal of the first cited figure or
@@ -743,7 +762,9 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     fingerprint: (bound.get(input.name) as Bound).fingerprint,
   }));
   const kept = [...tables].flatMap(([name, table]) => (bound.get(name)?.changes === true ? [{ name, table }] : []));
-  const hashes: Record<string, string> = Object.fromEntries(inputs.map((input) => [input.name, input.fingerprint]));
+  const hashes: Record<string, string> = Object.fromEntries(
+    asked.inputs.map(({ name }) => [name, (bound.get(name) as Bound).fingerprint]),
+  );
   if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
   // What is left out whole is no part of the result, and weakens nothing.
   const graded = counting.map((input) => {

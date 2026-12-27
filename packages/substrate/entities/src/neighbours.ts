@@ -10,11 +10,12 @@ import type {
   RelationshipId,
   RelationshipKindName,
 } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { DocumentId, RelationKind, ResolutionMethod } from "../contract.ts";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type { DocumentId, EntityId, RelationKind, ResolutionMethod } from "../contract.ts";
 import { PACKAGE_NAME, RELATION_KINDS } from "./declare.ts";
+import { type IsKept, type KeptOf, keptIn, resolutionsApart } from "./kept.ts";
 import { refuse } from "./outcome.ts";
 import { gradeOf } from "./resolve.ts";
 import { citedIfSeen } from "./shapes.ts";
@@ -63,12 +64,14 @@ function declared(
   kind: RelationKind,
   name: RelationshipKindName,
 ) {
+  const stands = state.standing();
   return state
     .rows(
-      sql`SELECT id, from_entity, to_entity, cites FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL ORDER BY id`,
+      sql`SELECT id, from_entity, to_entity, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL ORDER BY id`,
     )
     .map((row): Relationship => {
-      const cited = citedIfSeen(row.cites, (document) => state.sees(ctx, document));
+      const at = text(row.made_at) as Instant;
+      const cited = citedIfSeen(row.cites, (document) => stands(document, at) && state.sees(ctx, document));
       return {
         id: text(row.id) as RelationshipId,
         from: text(row.from_entity) as Id<string>,
@@ -83,43 +86,75 @@ function declared(
     });
 }
 
-/** How many documents and entities the node is joined to by resolution, for documents the call may see: read as one
- *  count per document, so the rows themselves are read only for a node within the hub bound. */
+/** The strongest resolution that the call is given of each entity that a document names of which something is kept from
+ *  it or may no longer stand, of those with the node at one end. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function strongestGiven(
+  state: EntitiesState,
+  isKept: IsKept | null,
+  node: string,
+  document: DocumentId,
+): readonly Row[] {
+  const { given } = resolutionsApart(state, isKept, document, document === node ? null : (node as EntityId));
+  const first = new Map<string, Row>();
+  for (const row of given) if (!first.has(text(row.entity))) first.set(text(row.entity), row);
+  return [...first.values()];
+}
+
+/** How many documents and entities the node is joined to by resolution, for documents the call may see and by no
+ *  reference kept from it: read as one count per document, so the rows themselves are read only for a node within the
+ *  hub bound, and of a document of which something is kept or may no longer stand. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
-function resolvesCount(state: EntitiesState, ctx: CallContext, node: string): number {
+function resolvesCount(state: EntitiesState, ctx: CallContext, keptOf: KeptOf, node: string): number {
   return state
     .rows(
       sql`SELECT document, count(DISTINCT entity) AS n FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node} GROUP BY document`,
     )
-    .reduce((sum, row) => sum + (state.sees(ctx, text(row.document) as DocumentId) ? Number(row.n) : 0), 0);
+    .reduce((sum, row) => {
+      const document = text(row.document) as DocumentId;
+      if (!state.sees(ctx, document)) return sum;
+      const isKept = keptOf(document);
+      const isWhole = isKept === null && state.since(document) === null;
+      return sum + (isWhole ? Number(row.n) : strongestGiven(state, isKept, node, document).length);
+    }, 0);
 }
 
 /** The resolutions with the node at one end, one hop per document and entity at the strongest grade held, from the
- *  document to the entity, for documents the call may see; graded and citing the document. */
+ *  document to the entity, for documents the call may see and by no reference kept from it; graded and citing the
+ *  document. */
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
-function resolves(state: EntitiesState, ctx: CallContext, node: string, name: RelationshipKindName) {
+function resolves(state: EntitiesState, ctx: CallContext, keptOf: KeptOf, node: string, name: RelationshipKindName) {
   const rows = state.rows(
-    sql`SELECT * FROM (SELECT document, entity, method, author, row_number() OVER (PARTITION BY document, entity ORDER BY rank DESC, made_at, ref_key) AS pick FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node}) WHERE pick = 1 ORDER BY document, entity`,
+    sql`SELECT * FROM (SELECT document, entity, method, author, row_number() OVER (PARTITION BY document, entity ORDER BY rank DESC, made_at, ref_key) AS pick FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node}) WHERE pick = 1`,
   );
-  return rows
-    .filter((row) => state.sees(ctx, text(row.document) as DocumentId))
-    .map((row): Relationship => {
-      const grade: Grade = gradeOf(
-        text(row.method) as ResolutionMethod,
-        row.author === null ? null : (text(row.author) as Actor),
-      );
-      return {
-        id: `${text(row.document)}>${text(row.entity)}` as RelationshipId,
-        from: text(row.document) as Id<string>,
-        to: text(row.entity) as Id<string>,
-        kind: name,
-        owner: PACKAGE_NAME,
-        valid: TIMELESS,
-        timeless: true,
-        grounds: { basis: { cites: [text(row.document) as Id<string>] }, grade },
-        undeterminedAt: false,
-      };
-    });
+  const inPart = new Map<DocumentId, IsKept | null>();
+  const wholly = rows.filter((row) => {
+    const document = text(row.document) as DocumentId;
+    if (!state.sees(ctx, document)) return false;
+    const isKept = keptOf(document);
+    const isWhole = isKept === null && state.since(document) === null;
+    if (!isWhole) inPart.set(document, isKept);
+    return isWhole;
+  });
+  const partly = [...inPart].flatMap(([document, isKept]) => strongestGiven(state, isKept, node, document));
+  return [...wholly, ...partly].map((row): Relationship => {
+    const grade: Grade = gradeOf(
+      text(row.method) as ResolutionMethod,
+      row.author === null ? null : (text(row.author) as Actor),
+    );
+    return {
+      id: `${text(row.document)}>${text(row.entity)}` as RelationshipId,
+      from: text(row.document) as Id<string>,
+      to: text(row.entity) as Id<string>,
+      kind: name,
+      owner: PACKAGE_NAME,
+      valid: TIMELESS,
+      timeless: true,
+      grounds: { basis: { cites: [text(row.document) as Id<string>] }, grade },
+      undeterminedAt: false,
+    };
+  });
 }
 
 /** One page of the node's relationships of the kinds asked, by kind in the order registered and then by id; or, when
@@ -136,11 +171,12 @@ export function neighboursOf(
   const after = afterCursor(ask.after);
   if (after === undefined) return refuse("position_malformed" as ForeignCode);
   const wanted = (name: RelationshipKindName) => ask.kinds === null || ask.kinds.includes(name);
+  const keptOf = keptIn(state, ctx);
   const sizes: number[] = [];
   RELATION_KINDS.forEach((kind) => {
     if (wanted(kinds.declared[kind])) sizes.push(declaredCount(state, ask.node, kind));
   });
-  if (wanted(kinds.resolvesTo)) sizes.push(resolvesCount(state, ctx, ask.node));
+  if (wanted(kinds.resolvesTo)) sizes.push(resolvesCount(state, ctx, keptOf, ask.node));
   if (sizes.some((size) => size > HUB_BOUND))
     return { ok: true, value: { items: [], next: null, hub: { setSize: sizes.reduce((n, size) => n + size, 0) } } };
   const sets: Item[][] = [];
@@ -151,7 +187,7 @@ export function neighboursOf(
   });
   if (wanted(kinds.resolvesTo))
     sets.push(
-      resolves(state, ctx, ask.node, kinds.resolvesTo).map((relationship) => ({
+      resolves(state, ctx, keptOf, ask.node, kinds.resolvesTo).map((relationship) => ({
         order: RELATION_KINDS.length,
         relationship,
       })),

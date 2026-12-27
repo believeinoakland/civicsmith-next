@@ -13,12 +13,13 @@ import { attestTies } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type Checked, checked, editionOf, ownerOn, replacedBy } from "./checking.ts";
 import { PREPARATION_ID } from "./declare.ts";
-import { writeVoid } from "./ending.ts";
 import { type Ended, type FindingHeld, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
 import { shownAgain } from "./shown.ts";
 import { nextAct, putPieces, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, DRAWN_CASE, DRAWN_PREPARATION, PINNED, PREPARED, WITHHELD } from "./tables.ts";
 import { accept, json, must, refuse } from "./values.ts";
+import { drawSecret, veiled } from "./veil.ts";
+import { writeVoid } from "./voiding.ts";
 
 export type PrepareArgs = DraftNamed &
   Pick<C.PreparedShown, "opens"> & { readonly over: string; readonly noUndeclaredTie: boolean };
@@ -121,7 +122,7 @@ function record(
   const now = judgeCaseNow(given.checking, ctx, composed, before.moved.mark);
   if (now.faults.length > 0 || now.moved.causes.length > 0 || now.moved.untold) return refuse("check_moved");
   const replaced = replacing(state, project, as);
-  const words = wordsOf(state, door.value);
+  const words = wordsOf(door.value);
   const versions = new Map(document.chain.map((one) => [one.key, one]));
   const findings = document.findings.flatMap(({ key, role }): FindingHeld[] => {
     const one = versions.get(key);
@@ -144,12 +145,15 @@ function record(
       return code === "draft_moved" || code === "draft_stands_elsewhere" ? refuse("check_moved") : refuse(code);
     }
     if (replaced !== null) writeVoid(state, tx, replaced.held, replaced.ended, ctx.caller, replaced.moved);
+    const secret = drawSecret(state, tx, project, preparation);
+    const digest = veiled(secret, "text", sha256(text));
+    const pinned = json({ pins, evidencePins, files } satisfies Pinned);
     runIn(
       tx,
-      sql`INSERT INTO ${PREPARED} (project, preparation, act, draft, stands, case_id, edition, by_actor, at, sha256, opens, words, findings, notes, named_at) VALUES (${project}, ${preparation}, ${nextAct(state, tx, project)}, ${draft}, ${json(stands)}, ${as.case}, ${as.edition}, ${ctx.caller}, ${asked.at}, ${sha256(text)}, ${asked.opens}, ${words}, ${json(findings)}, ${json(notes)}, ${named.value.at})`,
+      sql`INSERT INTO ${PREPARED} (project, preparation, act, draft, stands, case_id, edition, by_actor, at, sha256, opens, words, findings, notes, named_at) VALUES (${project}, ${preparation}, ${nextAct(state, tx, project)}, ${draft}, ${json(stands)}, ${as.case}, ${as.edition}, ${ctx.caller}, ${asked.at}, ${digest}, ${asked.opens}, ${words}, ${json(findings)}, ${json(notes)}, ${named.value.at})`,
     );
-    putPieces(tx, PINNED, project, preparation, json({ pins, evidencePins, files } satisfies Pinned));
-    putPieces(tx, WITHHELD, project, preparation, json(withheld));
+    putPieces(tx, PINNED, project, preparation, veiled(secret, "pinned", pinned));
+    putPieces(tx, WITHHELD, project, preparation, veiled(secret, "withheld", json(withheld)));
     putPieces(tx, CASE_TEXT, project, preparation, text);
     runIn(
       tx,

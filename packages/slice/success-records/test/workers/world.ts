@@ -12,6 +12,8 @@ import {
 } from "@civicsmith/slice-determinations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { capturingOf, reviewingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionActsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -57,9 +59,12 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       contradictions: contradictionActsOf(w),
       publication: publicationOf(w),
       reevaluating: reevaluatingOf(w),
+      reading: questionReadingOf(w),
       stances: stancesOf(w),
       importing: importingOf(w),
       contents: contentsOf(w),
+      reviewing: reviewingOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),
@@ -67,6 +72,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       organisations: organisationsOf(w),
       analysis: analysisOf(w),
       money: moneyOf(w),
+      capturing: capturingOf(w),
       held: {
         findings: (ctx, project, question) => prepared.held.findings(ctx, project, question),
         stands: (project, preparation) => prepared.held.stands(project, preparation),

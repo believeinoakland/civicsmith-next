@@ -196,7 +196,7 @@ export const ACTS = {
   invite_through_website: ["Join through the website", "A link is made for you, which lets you join once."],
   invite_to_project: ["Invite to this project", "The member can join by their own act."],
   join_project: ["Join this project", "You take part from now on, and its members see you."],
-  leave_as_owner: ["Step down as owner", "You stay in the project as a member."],
+  leave_as_owner: ["Stand down as owner", "You leave the project too. An owner can invite you again."],
   propose_administrator: ["Propose an administrator", "Every administrator has to agree."],
   reactivate_member: [
     "Make active again",
@@ -331,7 +331,10 @@ export const ACTS = {
   ],
   clear_ai_account_stop: ["Let this account go on", "It may cost your hosting account money again."],
   confirm_ai_key_entered: ["The key is entered", "The account can be used once the key is found."],
-  connect_ai_account: ["Connect this account", "The assistant can use it from now on, and its owner pays."],
+  connect_ai_account: [
+    "Connect this account",
+    "It stays off until you switch it on. From then on, its owner pays for what it does.",
+  ],
   end_ai_account_loan: ["End this loan", "The project can't use your account any more."],
   finish_ai_sign_in: ["Finish", "The account is connected."],
   keep_from_ai: ["Keep this away from AI", "No assistant reads this material from now on, whoever pays."],
@@ -361,7 +364,7 @@ export const ACTS = {
     "The assistant may look into things nobody asked for, up to the limits set.",
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
-  start_ai_test: ["Test this AI", "The account pays for the test, up to the limit you set."],
+  start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
   stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [
@@ -666,6 +669,31 @@ export const ACTS = {
     "Say that it still stands",
     "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
   ],
+  open_escalation: [
+    "Escalate this breach",
+    "Your team begins to press the office over it, stage by stage. Only a member moves it on, and nothing is sent.",
+  ],
+  decline_to_escalate: [
+    "Say why we don't escalate this now",
+    "Your reason stays readable beside the determination. Anybody may still escalate it later.",
+  ],
+  attach_action: [
+    "Attach this action",
+    "It counts for this escalation from now on, and stays attached. What was sent under it and what comes back may lead to the next stage.",
+  ],
+  evaluate_response: [
+    "Judge this response",
+    "It covers the replies you name and no other. It stays in the record, and a later judgment can follow it.",
+  ],
+  answer_stage: [
+    "Answer the stage proposed",
+    "It moves on, or stays where it is with your reason beside the proposal.",
+  ],
+  change_pursuit: [
+    "Suspend, resume, stop or reopen this",
+    "It says whether your team goes on pressing the office. It keeps its stage, and the dates of its actions run on.",
+  ],
+  take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
     "It sets the act beside each rule, and never says which outcome that is.",
@@ -1328,7 +1356,7 @@ export const WARNED_ACTS = {
   ],
   release_litigation_hold: [
     "Release the hold",
-    "Unless another hold covers it, what this one kept can be removed again, and earlier versions of a case's draft that were kept for it alone are destroyed at once. A new hold can be placed, and doesn't bring them back.",
+    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back.",
   ],
   expunge_from_holds: [
     "Remove these words for good",
@@ -1592,6 +1620,14 @@ export const WARNED_ACTS = {
   expunge_from_determinations: [
     "Remove these words for good",
     "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
+  ],
+  end_escalation: [
+    "End this escalation",
+    "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
+  ],
+  expunge_from_escalation: [
+    "Remove these words for good",
+    "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
   ],
   expunge_from_success_records: [
     "Remove these words for good",

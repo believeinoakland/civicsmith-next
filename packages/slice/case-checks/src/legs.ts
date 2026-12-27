@@ -15,12 +15,13 @@ import type { Making } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
-/** Where a leg stands: its finding's question, and its place there, from 0. */
-export type At = { readonly question: Id<"INQ">; readonly leg: number };
+/** Where a leg stands: its finding's question, and its place there, from 0; and the office that finding is against,
+ *  `null` for none. */
+export type At = { readonly question: Id<"INQ">; readonly leg: number; readonly office: string | null };
 type Rests = LegRests | null;
 
 /** The edition of ours that has a finding, at the edition named; `null` where none is held. */
-function editionWith(making: Making, target: Of<"published_case">) {
+export function editionWith(making: Making, target: Of<"published_case">) {
   for (let after: Parameters<typeof editionsOfFinding>[3] = null; ; ) {
     const page = editionsOfFinding(making.state.given.publication, target.finding, null, after, 200);
     const found = page.items.find(({ at }) => at.case === target.case && at.edition === target.edition);
@@ -81,14 +82,11 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const standard = await standardStated(making, target, at);
     return standard === null ? null : { target, standard };
   },
-  occurrence: async (making, target) => {
-    const occurrence = await occurrenceStated(making, target);
+  occurrence: async (making, target, at) => {
+    const occurrence = await occurrenceStated(making, target, at);
     return occurrence === null ? null : { target, occurrence };
   },
-  derived_connection: async (making, target) => {
-    const connection = await connectionStated(making, target);
-    return connection === null ? null : { target, connection };
-  },
+  derived_connection: connectionStated,
 };
 export const legRests = (making: Making, target: LegTarget, at: At): Rests | Promise<Rests> =>
   LEG[target.kind](making, target as never, at);

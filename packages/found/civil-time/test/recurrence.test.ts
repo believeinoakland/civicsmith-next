@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { combine, get, type ProfileId } from "@civicsmith/found-jurisdictions";
+import type { LevelGiven } from "../contract.ts";
 import { day, edtf, expandRecurrence, first, fiscalPeriod, HFX, LA, minute, port } from "./support.ts";
 
 const ex = (rrule: string, dtstart: string, zone: string, from: string, to: string) => {
@@ -290,6 +291,41 @@ test("the fiscal period holding a date follows the body's fiscal year with its s
   assert.deepEqual([form.code, form.why], ["fact_invalid", { code: "fiscal_year_form", fills: { body: "Odd Body" } }]);
 });
 
+// The state's year begins on 1 July (Gov. Code § 13290), a county's too (§ 29001(e)), Oakland's (Charter § 800), and the
+// federal one on 1 October (31 U.S.C. § 1102); a city or a district may have another than July's (Gov. Code § 970(a), (c)).
+const JULY = ["FY2026-27", "2026-07-01", "2027-06-30"];
+const OCTOBER = ["FY2026", "2025-10-01", "2026-09-30"];
+const levels: [string, LevelGiven | undefined, string[] | null][] = [
+  ["Oakland City Council", undefined, JULY],
+  ["Alameda County", undefined, JULY],
+  ["California State Controller's Office", undefined, JULY],
+  ["United States Congress", undefined, OCTOBER],
+  ["Some Agency", "federal", OCTOBER],
+  ["City of Oakland", undefined, JULY],
+  ["Some Agency", "city", null],
+  ["Some Agency", "district", null],
+  ["Some Agency", "unknown", null],
+  ["Some Agency", undefined, null],
+  ["*", undefined, JULY],
+];
+for (const [body, level, expected] of levels) {
+  // canon:8x80j0 — Fiscal period
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  test(`August 2026 is in ${expected?.[0] ?? "no fiscal year that is known"} of ${body}, whose level is ${level ?? "not given"}`, () => {
+    const query = { date: edtf("2026-08", LA), jurisdiction: first(), ...(level ? { level } : {}) };
+    const found = fiscalPeriod({ ...query, body });
+    if (expected === null) assert.deepEqual(found.why, { code: "fiscal_year_absent", fills: { body } });
+    else {
+      assert.deepEqual([found.label, found.start, found.end], expected);
+      assert.equal(
+        fiscalPeriod({ ...query, body: found.trace.body }).label,
+        found.label,
+        "asked again, it is the same",
+      );
+    }
+  });
+}
+
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 test("a body on whose fiscal year the profiles disagree is undetermined, and never given every body's; one that no profile names is", () => {
   const HD = "Port Ellery Harbour District";
@@ -306,4 +342,13 @@ test("a body on whose fiscal year the profiles disagree is undetermined, and nev
     start: "2024-04-01",
     end: "2025-03-31",
   });
+  // Of two places, one gives the federal year by its level and the other by the one of whoever is not named; and neither
+  // gives a district's but the second.
+  const both: any = combine(["oakland-alameda", "test-port-ellery"] as any);
+  const of = (level: LevelGiven, k = both) =>
+    fiscalPeriod({ date: "2026-05-05", body: "Some Agency", level, jurisdiction: k });
+  assert.deepEqual(of("federal").why.fills.at, "fiscal_year[*], fiscal_year[federal]");
+  const [every] = both.conflicts.filter((c: any) => c.at === "fiscal_year[*]");
+  const none = { ...both, conflicts: [{ ...every, values: [every.values[0]] }] };
+  assert.equal(of("district", none).code, "fact_absent", "no profile speaks of a district's year");
 });

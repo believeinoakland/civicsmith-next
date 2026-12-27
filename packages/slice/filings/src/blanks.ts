@@ -3,10 +3,11 @@
 // would read as all there is.
 import { type DateTime, localDay, validAt } from "@civicsmith/found-civil-time";
 import { templateBlanks } from "@civicsmith/found-jurisdictions";
-import { type Id, instantAt } from "@civicsmith/kernel-grammar";
-import { type ActionHeld, type ActionId, type Written as ActionWords, kindNow } from "@civicsmith/slice-action";
+import { canonicalJson, type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
+import { readBefore } from "@civicsmith/kernel-passages";
+import { type ActionHeld, type ActionId, type Written as ActionWords } from "@civicsmith/slice-action";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
@@ -14,7 +15,11 @@ import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
 import { dateGiven, EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { whoseWords } from "./as-sent.ts";
+import { bareWords } from "./cutting.ts";
+import { FILINGS_MAX } from "./declare.ts";
 import type { BlankGiven, BlanksGiven, ClaimsRead } from "./given.ts";
+import { stillHeld, thingsOf } from "./held.ts";
 import { Library } from "./library.ts";
 import { kindIn } from "./profile.ts";
 import {
@@ -30,13 +35,14 @@ import {
 import { Eyes, openToReaders } from "./sight.ts";
 import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
-import { accept, must, refuse } from "./values.ts";
-import type { BlankKept } from "./write.ts";
+import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
+import { venueOf, venueToldBy } from "./venue.ts";
+import type { BlankKept, PassageKept } from "./write.ts";
 
-type Why = Extract<C.BlankFilled, { readonly value: null }>["why"];
+type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
 const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
-type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through">;
+type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through" | "passages">;
 const isWhy = (part: Part): part is Why => typeof part === "string";
 const from = (value: string, ...things: readonly Id<string>[]): Part => ({
   value,
@@ -49,19 +55,33 @@ const through = (part: Part, documents: readonly Id<string>[]): Part =>
   isWhy(part) ? part : { ...part, through: [...new Set([...part.through, ...documents])] };
 
 /** One value of several parts, each once. */
-function joined(parts: readonly Part[]): Part {
+function joined(parts: readonly Part[], by = "; "): Part {
   const whys = parts.filter(isWhy);
   if (parts.length === 0) return "not_recorded";
   if (whys.length > 0) return WHYS.find((why) => whys.includes(why)) ?? "undetermined";
   const given = parts.flatMap((part) => (isWhy(part) ? [] : [part]));
-  const things = given.flatMap((one) => (typeof one.from === "string" ? [] : one.from));
+  const things = given.flatMap(thingsOf);
+  // The same words given twice stand once, as words of each document that has them.
+  const each = [...new Set(given.map((one) => one.value))].flatMap((value) => {
+    const same = given.filter((one) => one.value === value).flatMap((one) => (one.passages ? [one.passages] : []));
+    if (same.length < 2) return same.flat();
+    return [{ of: [...new Set(same.flat().flatMap((one) => one.of))], bare: bareWords(value) }];
+  });
   return {
-    value: [...new Set(given.map((one) => one.value))].join("; "),
+    value: [...new Set(given.map((one) => one.value))].join(by),
+    ...(each.length === 0 ? {} : { passages: each }),
     from: [...new Set(things)],
     acts: [...new Set(given.flatMap((one) => one.acts))],
     through: [...new Set(given.flatMap((one) => one.through))],
   };
 }
+
+/** A passage that the record gives for a blank, the document it is read from, and whose words they are. */
+export type PassageGiven = {
+  readonly document: Id<string>;
+  readonly words: string;
+  readonly passages: readonly PassageKept[];
+};
 
 /** What fills the blanks of one action: as it is, judged by what the call sees and, where a text is to keep the value,
  *  by what each of its readers does. */
@@ -82,8 +102,9 @@ class Filling {
 
   /** Why a thing fills nothing, or `null` where it may. */
   private kept(thing: Id<string>): Why | null {
-    if (!this.eyes.sees(thing)) return "withheld";
-    return this.open(thing) ? null : "not_for_all";
+    if (this.eyes.sees(thing)) return this.open(thing) ? null : "not_for_all";
+    const went = this.eyes.went(thing);
+    return went === null ? "withheld" : went === "gone" ? "expunged" : "undetermined";
   }
   private open(thing: Id<string>): boolean {
     return !this.forAll || openToReaders(this.state, this.action.project, thing);
@@ -159,7 +180,7 @@ class Filling {
   }
 
   /** What every determination the action rests on gives, one by one. */
-  private judged(read: (held: DeterminationHeld) => Part): Part {
+  private judged(read: (held: DeterminationHeld) => Part, by?: string): Part {
     return joined(
       determinationsUnder(this.action).map((id) => {
         const why = this.kept(id);
@@ -167,7 +188,53 @@ class Filling {
         const held = determinationWhole(this.state, id);
         return held === null ? "undetermined" : read(held);
       }),
+      by,
     );
+  }
+  /** What was done, by the passages that show it, one after another, each as its document has it. */
+  // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  act(): Part {
+    return this.judged(
+      ({ act, at }) =>
+        joined(
+          act.shownBy.map((piece) => this.passage(piece, at)),
+          " ",
+        ),
+      " ",
+    );
+  }
+  /** The passages that fill what was done, each with its document; none where it isn't filled. */
+  passages(): readonly PassageGiven[] {
+    if (isWhy(this.act())) return [];
+    const shown = determinationsUnder(this.action).flatMap((id) => {
+      const held = determinationWhole(this.state, id);
+      return held === null ? [] : held.act.shownBy.map((piece) => ({ piece, at: held.at }));
+    });
+    return shown.flatMap(({ piece, at }) => {
+      const part = this.passage(piece, at);
+      return isWhy(part) ? [] : [{ document: piece.document, words: part.value, passages: part.passages ?? [] }];
+    });
+  }
+  /** A passage of a document in the document's own words. What a machine read there is never given as the publisher's,
+   *  and a member's own account is theirs to say. */
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  private passage(piece: PieceNamed, at: Instant): Part {
+    const { contents, record, whole } = this.state.given;
+    const why = this.kept(piece.document);
+    if (why !== null) return why;
+    // What was cited stood in a file that gave way since, as a letter's that a passage was taken out of.
+    if (readBefore(record, piece.document, at)) return "expunged";
+    if (materialHeld(contents, piece.document)?.is === "observation") return "yours_to_fill";
+    const text = contentNamed(contents, whole(), [piece])[0]?.text;
+    if (text === undefined || text.words === null || !text.whole) return "undetermined";
+    if (text.stretches.some((one) => one.says !== "document" || one.machineRead || one.hidden)) return "yours_to_fill";
+    const carried = wordsOf(text.words, "fills", { most: FILINGS_MAX.words, in: "bytes" });
+    if (!carried.ok) return "undetermined";
+    const words = carried.value.trim();
+    const passages = whoseWords(this.state, piece.document, words);
+    if (typeof passages === "string") return passages;
+    if (!passages.every(({ of }) => of.every((one) => stillHeld(this.state, one)))) return "expunged";
+    return { value: words, from: [piece.document], acts: [], through: [], passages };
   }
   actDay(): Part {
     const { time, whole } = this.state.given;
@@ -247,13 +314,21 @@ class Filling {
     );
   }
 
+  /** The venue of whom the action speaks to, by its name; `undetermined` where the profile can't know it or it can't be
+   *  told to be the one, which is never printed as if it were. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
   venue(): Part {
-    const venue = kindNow(this.state.given.actions, this.action.kind)?.venue ?? null;
-    return venue === null ? "not_recorded" : { value: venue, from: "profile", acts: [], through: [] };
+    const whys = venueToldBy(this.state, this.action).flatMap((one) => this.kept(one) ?? []);
+    if (whys.length > 0) return joined(whys);
+    const venue = venueOf(this.state, this.state.given.whole(), this.action) ?? null;
+    if (venue === null) return "not_recorded";
+    return "name" in venue ? { value: venue.name, from: "profile", acts: [], through: [] } : "undetermined";
   }
   /** How the venue takes filings, in the profile's words. Its own word for the manner is a code, which no letter
    *  prints. */
   venueHow(): Part {
+    const venue = this.venue();
+    if (isWhy(venue)) return venue;
     const facts = kindIn(this.state.given.profiles().view, this.action.kind)?.venue?.facts ?? [];
     const value = facts.map((one) => one.value).join("; ");
     return value === "" ? "not_recorded" : { value, from: "profile", acts: [], through: [] };
@@ -285,12 +360,8 @@ function today(state: State): DateTime | null {
   return typeof day === "string" ? { value: day, precision: "day", zone } : null;
 }
 
-/** The blanks that a member fills, whatever the record holds. The act has no words but those of a document or of a
- *  member's own account, and neither fills one: removed for good where they stand, they would still stand here. The points
- *  of an account show them. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+/** The blanks that a member fills, whatever the record holds. */
 const YOURS: ReadonlySet<C.BlankName> = new Set([
-  "act",
   ...(["records", "period", "form", "cost_limit", "reference", "account", "remedy", "interest"] as const),
   ...(["signer", "contact"] as const),
 ]);
@@ -298,6 +369,7 @@ const READ: Partial<Record<C.BlankName, (one: Filling) => Part>> = {
   addressee_role: (one) => one.role(),
   addressee_body: (one) => one.body(),
   addressee_described: (one) => one.described(),
+  act: (one) => one.act(),
   act_day: (one) => one.actDay(),
   norms: (one) => one.norms(),
   findings: (one) => one.findings(),
@@ -333,6 +405,23 @@ export const blanksGiven: BlanksGiven = (eyes, claims) => {
   const filling = action === null ? null : new Filling(eyes, actionWhole(state, action.action), claims, true);
   return filledBy(state, filling, "not_recorded");
 };
+
+/** The passages of documents that the record gives a text now, for `act`: no other blank is filled from one. */
+export function passagesGiven(eyes: Eyes): readonly PassageGiven[] {
+  if (eyes.action === null) return [];
+  const before = eyes.withheld;
+  const given = new Filling(eyes, actionWhole(eyes.state, eyes.action.action), new Map(), true).passages();
+  // Whoever shows the blank tells what is withheld of it.
+  eyes.withheld = before;
+  return given;
+}
+/** How those read to a call, given back with what a member states in their place, so that none is written back whose
+ *  document went meanwhile. */
+// canon:343836 — A write over a stale base is never silently applied
+export const givenSeen = (eyes: Eyes): C.GivenSeen =>
+  sha256(
+    `${eyes.state.secret()}\n${canonicalJson(asJson(["given", eyes.action?.action ?? null, passagesGiven(eyes)]))}`,
+  ) as string as C.GivenSeen;
 
 /** Whom the action of the eyes speaks to and where it goes, as far as the call may see: what any sentence may name. */
 export function addressed(eyes: Eyes): readonly string[] {

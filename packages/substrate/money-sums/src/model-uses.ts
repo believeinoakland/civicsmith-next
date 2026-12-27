@@ -59,27 +59,33 @@ const chosen = orNull(
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   money_summable: {
     purpose:
-      "Find whether some money facts may be added together: which of them count, which are left out, what has to be settled first, and if not, why. It answers no total.",
+      "Find whether some money facts may be added together: which of them count, which are left out, what has to be settled first, and if not, why. It answers no total. `removed` names a letter from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so, and that the answer is what is left.",
     args: record("The facts.", { facts: list("Their ids.", fact, { most: 500 }), chosen }),
   },
   money_reconcile: {
     purpose:
-      "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two.",
+      "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two. Where membersOnly is given, a payer or a payee can't be told of one of them, since only members may read who it is: whether that side differs is undetermined, and the other side is compared. `removed` names a letter from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so, and that the answer is what is left.",
     args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
   },
   contract_checks: {
-    purpose: "Check the amounts held for a contract against one another, such as payments over the sum committed.",
+    purpose:
+      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which something that said how settled a figure is, or which facts state one figure, was: say so.",
     args: record("The contract.", { contract: text("The contract's entity id."), chosen }),
   },
   flow_checks: {
-    purpose: "Check the amounts held for one instance of a declared flow against one another.",
+    purpose:
+      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day; `removed` one from which something that said how settled a figure is, or which facts state one figure, was: say so.",
     args: record("The instance.", {
       progression: text("The declared flow's key."),
       entity: text("The entity id of the instance."),
       chosen,
     }),
   },
-  detectors: { purpose: "Read the detectors that look for unusual money facts.", args: record("Nothing.", {}) },
+  detectors: {
+    purpose:
+      "Read the detectors that look for unusual money facts. `removed` on a parameter names a letter from which its value was removed, and the day: say so.",
+    args: record("Nothing.", {}),
+  },
   detector_results: {
     purpose: "List what the detectors switched on for a project noticed. Each is a prompt to look, not a finding.",
     args: record("The project.", { project: text("The project's id."), after, limit: limit(500) }),

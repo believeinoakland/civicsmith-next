@@ -2,10 +2,13 @@
 // act gives way to which, and a side's standing as its source has it.
 import assert from "node:assert/strict";
 import { stateReading } from "@civicsmith/intake-interpretation";
+import { dimensionsReader, neighbours } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { withdrawLeg } from "@civicsmith/slice-citing";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DIFFERS, PARA, TIPS, value, type World, world } from "./support.ts";
+import { type CallerName, DIFFERS, DUES, PARA, TIPS, value, type World, world } from "./support.ts";
 
 const refusal = (outcome: { readonly ok: boolean }) => {
   const { code, facts = [] } = outcome as {
@@ -60,7 +63,7 @@ export const Cases = casesObject({
         { a: other.side, b: one.side, through: null },
         { a: one.side, b: one.side, through: null },
       ];
-      const standing = async () => value(C.pairsStanding(w.acting, await w.as("bo"), null, pairs));
+      const standing = async () => value(C.pairsStanding(w.acting, await w.as("bo"), null))(pairs);
       const none = await w.judged(one.side, other.side, "precision");
       const [before, same] = await standing();
       assert.deepEqual(same, null);
@@ -74,7 +77,7 @@ export const Cases = casesObject({
       const flagged = await w.flag(one.side, other.side);
       assert.equal((await standing())[0]?.candidate, flagged);
       const about = { document: "INF-2026-none" };
-      assert.equal(refusal(C.pairsStanding(w.acting, await w.as("bo"), about, pairs))[0], "about_unknown");
+      assert.equal(refusal(C.pairsStanding(w.acting, await w.as("bo"), about))[0], "about_unknown");
     },
 
   // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
@@ -269,7 +272,7 @@ export const Cases = casesObject({
     const [side] = await C.sidesShown(w.acting, ctx, [long as never]);
     assert.deepEqual([side?.words?.length, side?.readInPart], [100_000, true]);
     await w.judged(long, other, "unrelated");
-    const [pair] = value(C.pairsStanding(w.acting, ctx, null, [{ a: long, b: other, through: null }]));
+    const [pair] = value(C.pairsStanding(w.acting, ctx, null))([{ a: long, b: other, through: null }]);
     assert.equal(pair?.noConflict?.readInPart, true);
   },
 
@@ -288,5 +291,225 @@ export const Cases = casesObject({
     const read = "A fee is owned for the pier";
     state.storage.sql.exec("UPDATE corpus__intake_text__unit SET text = ? WHERE text = ?", read, words);
     assert.equal(await quoted(), null);
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the words of a rule and of a passage kept inside the team are given to a member alone": async (state, env) => {
+    const w = await world(state, env);
+    const [kept, words] = [await w.read("A fee is owed for the pier.\n"), "A fee is owed for the pier."];
+    const sides = [await w.law(kept), await w.passage(kept)] as never[];
+    w.here.kept.add(kept);
+    const told = async (who: "ann" | "away" | "run") =>
+      (await C.sidesShown(w.acting, await w.as(who), sides)).map((side) => [
+        side?.words,
+        side?.wordsAbsent,
+        side?.readInPart,
+      ]);
+    const given = [words, null, false];
+    assert.deepEqual(await told("ann"), [given, given]);
+    assert.deepEqual(await told("away"), [given, given]);
+    // More stands there than the assistant is given, so nothing is concluded from its silence.
+    const withheld = [null, "held", true];
+    assert.deepEqual(await told("run"), [withheld, withheld]);
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m3nb22 — A count is a disclosure
+  "over a document that holds a text kept inside the team the assistant is told by nothing whether a pair was ever judged":
+    async (state, env) => {
+      const w = await world(state, env);
+      const office = await w.entity("office", "HARBOR-7");
+      const [open, kept, third] = [
+        await w.read("The harbor office paid.\n\nIn May.\n"),
+        await w.read("The harbor office owes.\n\nSince May.\n"),
+        await w.read("The harbor office pays in June.\n"),
+      ];
+      // Something open joins them, by an entity and by a question.
+      for (const document of [open, kept, third]) await w.names(document, "harbor office", "HARBOR-7");
+      const asking = await w.open("Did it pay?");
+      await w.cite(asking, { document: open, place: null });
+      await w.cite(asking, { document: kept, place: null }, { role: "cuts_against" });
+      const [a, b, c] = [await w.passage(open, 0), await w.passage(kept, 0), await w.passage(third, 0)];
+      // Two claims have no document, but may be judged by the passage that both rest on.
+      const [paid, owed] = [
+        await w.claims("What did it pay?", "It paid all.", { on: kept }),
+        await w.claims("What does it owe?", "It owes all.", { on: kept }),
+      ];
+      // Two more rest on one that is limited too, which the assistant in bo's run may not see.
+      const limited = await w.read("The harbor office lets a pier.\n");
+      await w.limit(limited, [DUES]);
+      const [lets, holds] = [
+        await w.claims("What does it let?", "It lets a pier.", { on: limited, limited: true }),
+        await w.claims("What does it hold?", "It holds no pier.", { on: limited, limited: true }),
+      ];
+      // And the words of a rule are kept, against an open passage that a finding rests on.
+      const lawText = await w.read("No office may owe.\n");
+      const rule = (await w.law(lawText)) as unknown as C.Side;
+      const finding = await w.claims("Was it paid in time?", "It was paid in time.", { on: open });
+      await w.settle();
+      const passage = b.passage as never;
+      const reader = dimensionsReader(w.dimensions);
+      /** What every read here gives a caller, asked of the things and by a candidate, a question and a recommendation. */
+      const told = async (who: CallerName, by: { candidate: string; question: string; recommendation: string }) => {
+        const ctx = await w.as(who);
+        const lists = [];
+        for (const about of [
+          null,
+          { document: open },
+          { document: kept },
+          { passage: b.passage },
+          { entity: office },
+          { question: asking },
+          { question: paid.question },
+        ])
+          for (const order of ["newest", "stated_date"] as const)
+            lists.push(await w.listed({ about: about as never, order }, who));
+        const through = [null, { entity: office }, { question: asking }] as never[];
+        const pairs = through.map((one) => ({ a, b, through: one }));
+        const claims = [null, { passage }].map((one) => ({ a: paid.side, b: owed.side, through: one }));
+        const others = [
+          { a, b: rule, through: null },
+          { a: lets.side, b: holds.side, through: null },
+        ];
+        const sides = [a, b, paid.side, owed.side, rule, lets.side, holds.side];
+        const met = [open, kept, paid.question, owed.question].map((node) => {
+          const ask = { node: node as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+          return value(neighbours(reader, ctx, C.CONTRADICTION_PACKAGE.name, ask));
+        });
+        const asked = { request: null, limit: 10 } as const;
+        const { candidate, question, recommendation } = by;
+        return {
+          lists,
+          pairs: value(C.pairsStanding(w.acting, ctx, null))([...pairs, ...claims, ...others]),
+          marks: await w.done(who, C.marksOn, { sides }),
+          tensions: C.tensionsOn(w.contradictions, ctx, sides as never),
+          contested: [open, kept].map((one) => C.contestedReader(w.contradictions)(ctx, one)),
+          met,
+          disclosed: await Promise.all(
+            [paid, finding].map(async ({ question: of }) =>
+              value(
+                await C.conflictsToDisclose(
+                  w.contradictions,
+                  ctx,
+                  { project: TIPS, question: of, version: "first" },
+                  null,
+                ),
+              ),
+            ),
+          ),
+          open: [null, recommendation].map((after) =>
+            C.recommendationsOpen(w.acting, ctx, { ...asked, after: after as never }),
+          ),
+          all: C.candidatesToTell(w.acting, ctx, null, 50),
+          read: [
+            await w.refused(who, C.readCandidate, { candidate }),
+            await w.refused(who, C.candidateHistory, { candidate, after: null, limit: 9 }),
+          ],
+          acted: [{ candidate }, { question }, { recommendation }].map((of) => C.candidateToActOn(w.acting, ctx, of)),
+        };
+      };
+      const keep = () => {
+        w.here.keptIn.set(kept, (place) => place.kind !== "doc-para" || place.para === 1);
+        for (const one of [limited, lawText]) w.here.kept.add(one);
+        w.here.lawKept = true;
+      };
+      keep();
+      const none = { candidate: "CTD-2026-none", question: asking, recommendation: "proposal-none" };
+      const never = await told("run", none);
+      const neverToHelper = await told("helper", none);
+
+      w.here.keptIn.delete(kept);
+      w.here.kept.clear();
+      w.here.lawKept = false;
+      const joined = { key: "same_entity", through: { entity: office as never }, roles: null } as const;
+      const candidate = await w.judged(a, b, "world", { joined });
+      const recommendation = await w.recommend(candidate, "time_or_occasion", "It owes since May.", "run");
+      await w.judged(c, b, "unrelated", { joined });
+      const duty = await w.judged(paid.side, owed.side, "record", {
+        joined: { key: "same_passage", through: { passage }, roles: null },
+      });
+      value(await w.act(candidate, { did: "dismissed", as: "same_fact", words: null }));
+      value(await w.act(candidate, REOPENED));
+      const ofRule = await w.judged(a, rule, "world");
+      const onRule = await w.recommend(ofRule, "scope", "The rule is of later.", "run");
+      await w.conclude(await w.takeUp(ofRule), { kind: "irreconcilable" });
+      const ofLimited = await w.judged(lets.side, holds.side, "record");
+      await w.settle();
+      const toldOpen = await told("run", { candidate: ofRule, question: asking, recommendation: onRule });
+      assert.deepEqual(
+        toldOpen.disclosed[1]?.items.map((one) => one.candidate),
+        [ofRule],
+      );
+      keep();
+      assert.deepEqual(await told("run", { candidate: ofRule, question: asking, recommendation: onRule }), never);
+      const byLimited = { candidate: ofLimited, question: asking, recommendation: onRule };
+      assert.deepEqual(await told("helper", byLimited), neverToHelper);
+      assert.deepEqual(await told("run", { candidate, question: asking, recommendation }), never);
+      // Nor once a member took one up, whose question names its two sides by itself.
+      const question = await w.takeUp(candidate);
+      await w.settle();
+      assert.deepEqual(await told("run", { candidate, question, recommendation }), never);
+      const { lists, pairs, marks, contested } = never;
+      assert.ok(lists.every(({ items, none: why }) => items.length === 0 && why === "none_judged"));
+      assert.deepEqual(
+        lists.map((one) => "membersOnly" in one),
+        [null, open, kept, b, office, asking, paid].flatMap((one) => [
+          one === kept || one === b,
+          one === kept || one === b,
+        ]),
+      );
+      const isMarked = (one: object | null) => one !== null && "membersOnly" in one;
+      const unmarked = [false, false, false, false, false];
+      assert.deepEqual(marks.map(isMarked), [false, true, ...unmarked]);
+      // The assistant in bo's run is told of no pair over what he may not see, and by nothing why.
+      const [ofKeptRule, ofSharedLeg] = pairs.slice(-2);
+      assert.deepEqual(
+        [pairs.slice(0, -2).every(isMarked), ofKeptRule, isMarked(ofSharedLeg ?? null)],
+        [true, null, true],
+      );
+      assert.deepEqual(
+        [neverToHelper.pairs.at(-1), neverToHelper.marks.slice(-2).map(isMarked)],
+        [null, [false, false]],
+      );
+      const reason = "The two cannot both be so.";
+      assert.deepEqual(refusal(await w.raise(lets.side, holds.side, { reason }, "helper"))[0], "side_unknown");
+      // Nor is a pair with such a rule one that a member may hand to it.
+      const handed = C.pairsStanding(w.acting, await w.as("ann"), null, true);
+      assert.deepEqual(value(handed)([{ a, b: rule, through: null }]), [null]);
+      assert.deepEqual(contested, [false, null]);
+      const forAnyone = { candidate: candidate as C.CandidateId, forAnyone: true } as const;
+      assert.equal(C.candidateToActOn(w.acting, await w.as("ann"), forAnyone), null);
+
+      // What is judged there is answered alike, and none is made beside one that stands.
+      const again = async (one: typeof a, other: typeof b) => {
+        const quoted = { a: "harbor office", b: "harbor office" };
+        const judged = { label: "world", quoted, proposal: `proposal-${"7".repeat(32)}` as WorkProposalId } as const;
+        return value(await w.raise(one, other, { judged }, "run"));
+      };
+      const answered = { candidate: null, proposal: null, already: null, membersOnly: true };
+      const whole = async () => (await w.listed({})).items.length;
+      const before = await whole();
+      assert.deepEqual([await again(a, b), await whole()], [answered, before]);
+      const fourth = await w.passage(await w.read("The harbor office owed.\n"), 0);
+      assert.deepEqual([await again(fourth, b), await whole()], [answered, before + 1]);
+      const [all] = (await told("ann", { candidate, question, recommendation })).lists;
+      assert.ok([candidate, duty].every((id) => all?.items.some((one) => one.candidate === id)));
+      assert.deepEqual([all?.noConflict.unrelated, all !== undefined && "membersOnly" in all], [1, false]);
+    },
+
+  // canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "an amount read from a text kept inside the team is told by its digits, and is still approximate": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const office = await w.entity("office", "HARBOR-7");
+    const paid = await w.read("The harbor office paid about $40,000.\n");
+    const amount = { amount: await w.paid(paid, "about $40,000", office, office) } as never;
+    w.here.kept.add(paid);
+    const words = async (who: "ann" | "run") => (await C.sidesShown(w.acting, await w.as(who), [amount]))[0]?.words;
+    assert.deepEqual([await words("ann"), await words("run")], ["about $40,000", "~USD 40000"]);
   },
 });

@@ -22,6 +22,13 @@ import type {
 import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
+import type {
   Actor,
   Clock,
   ExportClass,
@@ -32,6 +39,7 @@ import type {
   MeaningScope,
   OwnerLocked,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
@@ -43,6 +51,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Removed,
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
@@ -82,6 +91,7 @@ import {
   PERSON_FACT_TYPE as PERSON_FACT_TYPEImpl,
   personAt as personAtImpl,
   personFactsOf as personFactsOfImpl,
+  personFactsRemoved as personFactsRemovedImpl,
   recordPersonFact as recordPersonFactImpl,
   removedOfPerson as removedOfPersonImpl,
   samePersonCandidates as samePersonCandidatesImpl,
@@ -89,6 +99,7 @@ import {
   withdrawIdentityClaim as withdrawIdentityClaimImpl,
   withdrawPersonFact as withdrawPersonFactImpl,
 } from "./src/declare.ts";
+import { registerPeopleExpunged as registerPeopleExpungedImpl } from "./src/expunged.ts";
 import { PEOPLE_FIND_FIELDS as PEOPLE_FIND_FIELDSImpl } from "./src/find.ts";
 import {
   claimKinds as claimKindsImpl,
@@ -98,6 +109,7 @@ import {
 import { personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { peopleLocked as peopleLockedImpl } from "./src/locked.ts";
 import { PEOPLE_READINGS as PEOPLE_READINGSImpl } from "./src/readings.ts";
+import { peopleRebuild as peopleRebuildImpl } from "./src/rebuild.ts";
 import { peopleOutside as peopleOutsideImpl, peopleResting as peopleRestingImpl } from "./src/resting.ts";
 import { startPeople as startPeopleImpl } from "./src/start.ts";
 import { peopleExpungedUnderHold as peopleExpungedUnderHoldImpl } from "./src/under-hold.ts";
@@ -134,6 +146,10 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = PEOPLE_PACKAGEIm
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const PEOPLE_READINGS: OwnerReadings = PEOPLE_READINGSImpl;
+
+/** What is done once a team's copy is put back: it finds which person facts `removedOfPerson` tells nobody of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const peopleRebuild: (people: People) => OwnerRebuild = peopleRebuildImpl;
 
 /** This package's handle: given by the composition root to the packages that depend on it, and through which the
  *  slots below are filled. */
@@ -177,6 +193,22 @@ export const startPeople: (
   LinkKeyMalformed | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startPeopleImpl;
+
+/** Takes the handle and this package's hold on the scheduler, and registers the consumer `people-expunged`
+ *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, each person fact
+ *  read from it goes as by `expungeOfPerson`, any hold in place counting, and is told of by `removedOfPerson`; and each
+ *  identity claim that cites it, or rests on an identifier that it alone stated of either record, loses its basis, note
+ *  and dates. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
+ *  `kernel/record`), for what was read of it up to then, without a word of it in `removedOfPerson`; what is read in the
+ *  copy is held anew, and a claim whose identifier the copy states again stands. From the moment the document is
+ *  expunged, or its file gives way, no read here answers or counts any of it, though a hold may keep it a while.
+ *  `peopleExpungedUnderHold` tells of each that went on under a hold. Called once, at startup, before the scheduler starts. */
+// canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const registerPeopleExpunged: (
+  people: People,
+  scheduler: SchedulerHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerPeopleExpungedImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave this package's kinds: one per identity claim's
  *  kind. */
@@ -320,12 +352,17 @@ export const withdrawIdentityClaim: Op<
 
 /** A person's identity cluster: the records its standing "same as" claims link to it, transitively within a
  *  component, each with the claims that link it; or undetermined where a "not the same as" claim sits inside the
- *  component. Derived, never stored as a merge. */
+ *  component. Derived, never stored as a merge. `removed` tells of the claims on the records it reaches
+ *  (`Removed` of `substrate/entities`). */
 // canon:gjfcpz — Identity cluster
 // canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
 export type IdentityCluster =
-  | { readonly person: EntityId; readonly records: readonly EntityId[]; readonly claims: readonly IdentityClaim[] }
-  | { readonly person: EntityId; readonly undetermined: true; readonly claims: readonly IdentityClaim[] };
+  | ({
+      readonly person: EntityId;
+      readonly records: readonly EntityId[];
+      readonly claims: readonly IdentityClaim[];
+    } & Removed)
+  | ({ readonly person: EntityId; readonly undetermined: true; readonly claims: readonly IdentityClaim[] } & Removed);
 
 /** Takes a person, and answers their identity cluster. */
 // canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
@@ -412,7 +449,8 @@ export const withdrawPersonFact: Op<
   "authored"
 > = withdrawPersonFactImpl;
 
-/** Takes a person, and answers their person facts, as the call's sight allows. */
+/** Takes a person, and answers their person facts, as the call's sight allows. Whether one went is told by
+ *  `personFactsRemoved`. */
 export const personFactsOf: Op<
   { readonly person: string },
   readonly PersonFact[],
@@ -420,22 +458,31 @@ export const personFactsOf: Op<
   "look"
 > = personFactsOfImpl;
 
+/** Takes a person, and answers what the call is told went from their person facts (`Removed` of `substrate/entities`), for
+ *  whatever shows them. That a contact was among them is not said. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const personFactsRemoved: Op<{ readonly person: string }, Removed, ArgumentsMalformed | EntityRefused, "look"> =
+  personFactsRemovedImpl;
+
 /** Obligations' binding reader is not registered yet, so what binds a person is undetermined. */
 export type ObligationsUnread = "obligations_unread";
 
 /** A person as of a date: the posts and memberships that hold then (`substrate/organisations`' lines, never a
  *  member's declared tie), read up to the fan-out bound and saying so where cut, the person facts valid then, and the
  *  obligations binding them then, or undetermined with why where obligations cannot be read. What each owner holds,
- *  copied nowhere; the person's page is gathered from these and the other owners' reads. */
+ *  copied nowhere; the person's page is gathered from these and the other owners' reads. Of what went, whatever its
+ *  dates, `removed` tells of the facts, and `linesRemoved` of the lines at the person. */
 // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
 // canon:f85s4t — Every fact about a person lives with its one owner
-export type PersonAt = Truncated & {
-  readonly person: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly lines: readonly Line[];
-  readonly facts: readonly PersonFact[];
-  readonly bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
-};
+export type PersonAt = Truncated &
+  Removed & {
+    readonly person: EntityId;
+    readonly at: AsJson<DateTime>;
+    readonly lines: readonly Line[];
+    readonly facts: readonly PersonFact[];
+    readonly linesRemoved: Removed["removed"];
+    readonly bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
+  };
 
 /** Takes a person and a date, and answers the person as of the date. */
 // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
@@ -552,7 +599,8 @@ export const expungeOfPerson: Op<
  *  see it if it still stood, as `substrate/organisations`' `linesRemovedOf` says of a line, whose answer stands
  *  beside this one on a person's page. The claim's other record is told nothing: told of at both, one removal would
  *  say that the two were linked. Of a source link nothing is told, to anyone: it would say that somebody was a
- *  source. */
+ *  source; and nothing here of what went with a file that gave way, the document staying, nor of what was read in a
+ *  document that a copy put back brought expunged, its limits unknown. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
@@ -576,7 +624,8 @@ export type PeopleExpungedDespiteHold = Omit<ExpungedDespiteHold, "position"> & 
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns this
  *  package's expungings under a litigation hold, as `substrate/organisations`' `linesExpungedUnderHold` returns its
- *  own; of a source link no more than of any other. A copy put back holds no answer of the hold's, so in it each of
+ *  own, once each file too that gave way and of which something was read here; of a source link no more than of any
+ *  other. A copy put back holds no answer of the hold's, so in it each of
  *  those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const peopleExpungedUnderHold: (

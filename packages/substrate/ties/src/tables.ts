@@ -1,7 +1,10 @@
 // Ties' tables in the meaning scope, under no project. A withdrawal is written beside what it withdraws, never in its
 // place. A connection joins two ends and so names no one bundle: a single document's purge leaves its rows, which no
 // read answers once the record no longer holds that document; a whole-store purge clears them. A placement names the
-// document its target lies in, so that document's purge takes it.
+// document its target lies in, so that document's purge takes it. What any row holds of a document's words, or where they
+// stood, is taken out once that is expunged, or stays while its file gives way (`src/expunged.ts`), and a column that
+// comes to hold any joins there.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -22,7 +25,8 @@ const table = (
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
  *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and the
  *  bound one of them went unchecked at, or `null`; whether it is machine work graded as inferred; a derived one's
- *  method and as-of date; the declared relation a step source backs; the key the act that writes it again finds it by;
+ *  method and as-of date; the declared relation a step source backs; the key the act that writes it again finds it by,
+ *  `null` for a derived one that was set aside as its pair was derived anew, whose id then says so (`<id>~<seq>`);
  *  whose call wrote it; when it was made; its withdrawal; and, for an inferred membership a later reading no longer
  *  gave, when that was marked. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
@@ -158,7 +162,7 @@ export const DERIVATION = table(
  *  it, of what class and for which run (`null` for none); the documents it considered (as JSON), strongest first; the
  *  pairs and the bound; whether the bound or a document not in use cut it; the strongest connection found with its two
  *  ends (as JSON, `null` where it found none); and when. It names documents and no text of theirs, so a document's
- *  purge leaves it. */
+ *  purge leaves it; once a document at an end of the strongest is expunged, the row stands without that. */
 // canon:arfq6z — What each level's looks record
 export const DERIVATION_MADE = table(
   "derivation_made",
@@ -210,6 +214,11 @@ export const LAST_POSITION = table(
   "exempt",
 );
 
+/** How far the record's feed was read, each document something is held of that was expunged, each file that gave way
+ *  something is held of, and the marks of what went from a document that stays. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONNECTION,
   CHOICE,
@@ -223,4 +232,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   AWAITING_USE,
   FEED,
   LAST_POSITION,
+  EXPUNGED.read,
+  GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

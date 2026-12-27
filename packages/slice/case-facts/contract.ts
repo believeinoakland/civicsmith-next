@@ -327,12 +327,13 @@ export type CaseFalsifier =
 export type OfficePart = { readonly says: string; readonly legs: readonly number[] };
 
 /** The published form of a finding against an office: the office; what it was to do and what it did, each as its side
- *  states it; why, or that the cause is not established; what came of it, or `null` where that is not stated; and what
- *  the team recommends, which is an action and never a policy, or `null` for nothing. */
+ *  states it, or for the first that the finding cites no rule or duty the office had to meet; why, or that the cause is
+ *  not established; what came of it, or `null` where that is not stated; and what the team recommends, which is an action
+ *  and never a policy, or `null` for nothing. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type AgainstOffice = {
   readonly office: string;
-  readonly criteria: OfficePart;
+  readonly criteria: OfficePart | "none_cited";
   readonly condition: OfficePart;
   readonly cause: OfficePart | "not_established";
   readonly effect: OfficePart | null;
@@ -382,7 +383,7 @@ export type ChainFinding = {
 export const isFindingKey: (key: string) => boolean = isFindingKeyImpl;
 
 /** Takes a finding's form against an office, `null` for one against none, and returns every text it states, in order: the
- *  office, what each part says, and the recommendation. */
+ *  office, what each part says, and the recommendation. A part that only a code stands for has none. */
 export const officeTexts: (against: AgainstOffice | null) => readonly string[] = officeTextsImpl;
 
 // ---- the evidence ----
@@ -519,7 +520,8 @@ export type RegisterExtract = {
 /** What a document may tell of a person that a case doesn't publish: the house number and street of their home, with the
  *  unit; or their telephone number. A town, a postal code and a neighborhood are not such, nor is the address or the
  *  number of an office or an organization, or the address of a place that is nobody's home. No member leaves either
- *  visible in what a case carries. */
+ *  visible in what a case carries; but a number written just as a figure is, with nothing beside it that says what it
+ *  is, is not found by itself, and may stand there unless a member covered it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type HomeDetail = "home_address" | "phone_number";

@@ -363,19 +363,19 @@ export function suggestedFor(state: SumsState, ctx: CallContext, taken: readonly
   return by(taken) ?? (needing.length < taken.length ? by(needing) : null);
 }
 
-/** Whether facts taken together may be summed. */
+/** Whether facts taken together may be summed, with what the call is told went of what tells which of them count. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function summableOf(state: SumsState, ctx: CallContext, taken: Taken): Summable {
-  const { chosen, leftOut, counted, waitsOn, periodUndetermined, differs, overlapping } = taken;
+export function summableOf(state: SumsState, ctx: CallContext, taken: Taken, removed: Summable["removed"]): Summable {
+  const told = { chosen: taken.chosen, leftOut: taken.leftOut, removed };
+  const { counted, waitsOn, periodUndetermined, differs, overlapping } = taken;
   if (differs.length > 0 || overlapping.length > 0 || (counted.length === 0 && waitsOn.length === 0))
-    return { chosen, leftOut, summable: false, differs, overlapping, suggested: suggestedFor(state, ctx, [taken]) };
+    return { ...told, summable: false, differs, overlapping, suggested: suggestedFor(state, ctx, [taken]) };
   if (periodUndetermined.length > 0 || waitsOn.length > 0)
-    return { chosen, leftOut, summable: "undetermined", periodUndetermined, waitsOn };
+    return { ...told, summable: "undetermined", periodUndetermined, waitsOn };
   return {
-    chosen,
-    leftOut,
+    ...told,
     summable: true,
     counted: counted.map(({ fact }) => fact.id),
     // By any state of the figure, since the one that counts may leave its sides open.

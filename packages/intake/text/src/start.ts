@@ -15,11 +15,15 @@ import { accept, refuse } from "./values.ts";
 export const startText: typeof C.startText = (start) => {
   const state = new State(start);
   const text = state as object as C.TextKeeping;
-  const registered = registerDocumentForgetter(start.withholding, D.PACKAGE_NAME, (tx, document, ground, by, hold) => {
-    // A refusal is thrown, so that nothing of the document is removed.
-    const forgot = forgetText(text, tx, document, ground, by, hold);
-    if (!forgot.ok) throw new Error(`text: a document was not forgotten (${forgot.code})`);
-  });
+  const registered = registerDocumentForgetter(
+    start.withholding,
+    D.PACKAGE_NAME,
+    (tx, document, ground, by, hold, goes) => {
+      // A refusal is thrown, so that nothing of the document is removed.
+      const forgot = forgetText(text, tx, document, ground, by, hold, goes);
+      if (!forgot.ok) throw new Error(`text: a document was not forgotten (${forgot.code})`);
+    },
+  );
   if (!registered.ok)
     return refuse("registration_refused", { package: "intake/withholding", packageCode: registered.code });
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
@@ -67,9 +71,16 @@ export const registerReadingListener: typeof C.registerReadingListener = (text, 
   return accept(true);
 };
 
-export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds) => {
+export const registerKeptTexts: typeof C.registerKeptTexts = (text, kept) => {
+  const state = State.of(text);
+  if (state.kept !== null) throw new TypeError("text: what tells of texts kept inside the team is registered already");
+  state.kept = kept;
+};
+
+export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds, read) => {
   const state = State.of(text);
   if (state.registers !== null) return refuse("register_files_registered");
   state.registers = holds;
+  state.read = read ?? null;
   return accept(true);
 };

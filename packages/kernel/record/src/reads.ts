@@ -22,9 +22,9 @@ import type {
   StateName,
   VersionCut,
   VersionKey,
+  VersionReplaced,
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
-import { cutsOf, expungedOf } from "./expunge.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
@@ -43,6 +43,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
+import { cutsOf, expungedOf, replacedOf } from "./tombstones.ts";
 import { liveOf, readReach, readReaches, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
@@ -118,6 +119,7 @@ export function bundleHistory(
     readonly releases: readonly ReleaseEntry[];
     readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
+    readonly replaced: readonly VersionReplaced[];
     readonly cut: readonly VersionCut[];
     readonly next: number;
   },
@@ -168,6 +170,7 @@ export function bundleHistory(
   const documentFile = lastLive?.files.find((file) => file.path === "bundle.md");
   const documentText = documentFile === undefined ? null : textOf(reach, bundle, documentFile.sha256);
   const fields = documentText === null ? null : readDocument(documentText).fields;
+  const replaced = replacedOf(reach, bundle);
   return accept({
     revisions,
     states: statesIn(fields).reverse(),
@@ -175,7 +178,10 @@ export function bundleHistory(
     deletion,
     releases: releasesOf(reach, bundle, ctx.sight),
     restrictions: restrictionsOf(reach, bundle, ctx.sight),
-    expunged: expungedOf(reach, bundle),
+    // By whose act another bundle went, and on what ground, is told by neither.
+    // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+    expunged: expungedOf(reach, bundle).filter(({ version }) => !replaced.some((one) => one.version === version)),
+    replaced,
     cut: cutsOf(reach, bundle),
     next: from + page.length,
   });

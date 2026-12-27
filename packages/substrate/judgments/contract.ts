@@ -6,14 +6,17 @@
 // It owns the proceeding's facet: the forum, number, kind and neutral description of an entity of kind `proceeding`,
 // whose parties are organisations' lines. Its reads answer whether a decision still stands on a date, and whether a
 // court citation is verified. An agency's rules of general application are law or standards, an Attorney General's
-// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its one
-// table, the facet, is team-wide, in the meaning scope; everything else it writes is the core's.
+// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its
+// facet is the whole team's, in the meaning scope, but for what was read where its caption lies; everything else it writes is the core's.
 
 import type { CourtCitation } from "@civicsmith/found-court-citations";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { despiteHold, RemovedNote } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -83,6 +86,10 @@ import {
   stillStanding as stillStandingImpl,
   TREATMENTS as TREATMENTSImpl,
 } from "./src/declare.ts";
+import {
+  judgmentsExpungedUnderHold as judgmentsExpungedUnderHoldImpl,
+  judgmentsFollowExpunged as judgmentsFollowExpungedImpl,
+} from "./src/expunged.ts";
 import { proceedingOf as proceedingOfImpl, proceedingsResting as proceedingsRestingImpl } from "./src/proceedings.ts";
 import { JUDGMENTS_READINGS as JUDGMENTS_READINGSImpl } from "./src/readings.ts";
 import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
@@ -91,8 +98,8 @@ import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What judgments declares to the store and to ops: its name, the meaning scope, its one table (the proceeding's
- *  facet), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
+/** What judgments declares to the store and to ops: its name, the meaning scope, its tables (the proceeding's
+ *  facet, and those that follow a document expunged), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
  *  dependencies. */
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = JUDGMENTS_PACKAGEImpl;
 
@@ -122,7 +129,7 @@ export type JudgmentsStart = {
   readonly clock: Clock;
 };
 
-/** The registration with the core was refused; the detail carries the core's code. */
+/** The registration with the core, or with `kernel/scheduler`, was refused; the detail carries its code. */
 export type RegistrationRefused = "registration_refused";
 
 /** The kinds judgments registers, in this order: court, agency. Each reads undetermined for a body nothing puts it in
@@ -152,6 +159,28 @@ export const startJudgments: (
   { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
 > = startJudgmentsImpl;
 
+/** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes out of every version of a
+ *  facet, once the document of its caption is expunged, the caption's passage with the number and the description read
+ *  there; and out of each made before that document's file gave way, where the document stays. Until it is called,
+ *  no facet can be read. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const judgmentsFollowExpunged: (
+  judgments: Judgments,
+  record: RecordHold,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = judgmentsFollowExpungedImpl;
+
+/** A position in what `judgmentsExpungedUnderHold` tells. */
+export type JudgmentsUnderHold = Branded<number, "JudgmentsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const judgmentsExpungedUnderHold: (
+  judgments: Judgments,
+  after: JudgmentsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<JudgmentsUnderHold>> = judgmentsExpungedUnderHoldImpl;
+
 // ---- a judgment's own detail ----
 
 /** What a judgment is: a decision, an order (a consent decree among them) or a ruling. A report, an audit, an opinion
@@ -172,7 +201,8 @@ export type MadeIn = { readonly proceeding: EntityId } | { readonly statedBy: Ci
 
 /** One reporter citation a judgment is known by: the volume, the reporter and the edition (the series the volume is
  *  in) as `found/court-citations` reads them, so a citation to one series never matches another's, and the page; and
- *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. */
+ *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. One that such
+ *  a passage states goes whole once that text's document is expunged. */
 // canon:dnz3wt — A court citation is "verified" only when a held capture the viewer may see states it
 export type ReporterCitation = {
   readonly volume: number;
@@ -240,8 +270,18 @@ export const judgmentDetail: (
  *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
  *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
  *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
- *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. A
- *  caption may also be added as the entity's alias. */
+ *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
+ *  number and the description count as read where the caption lies. To a caller who may not see that document all three
+ *  are answered as if there were none: the caption `null`, the number and the description empty and left out of the
+ *  label, with nothing said of it. So they are to everybody once that document is expunged, or from when the file they
+ *  were read in gave way while it stays, until a member corrects the facet. A number or a description recorded with no
+ *  caption is everybody's; and one that the facet already gave, in the same words, before it was recorded with this
+ *  caption stays, throughout, for whoever may see where it was read then. Where a file gave way, `removed` tells
+ *  whoever may see that document that something read there went, and the day, and nobody else (`removedNotes` of
+ *  `kernel/passages`); it is empty otherwise. A caption may also be added as the entity's alias. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
@@ -254,6 +294,7 @@ export type ProceedingFacet = {
   readonly description: string;
   readonly caption: CitedPassage | null;
   readonly placeUndetermined: PlaceUndetermined;
+  readonly removed: readonly RemovedNote[];
   readonly label: string;
   readonly by: Actor;
   readonly at: Instant;
@@ -306,7 +347,8 @@ export const registerProceeding: Op<
 > = registerProceedingImpl;
 
 /** Takes a proceeding with a facet, the same fields and a reason, and records the corrected facet, as the caller's
- *  act; every earlier facet is kept with who recorded it, when and why it changed. */
+ *  act; every earlier facet is kept with who recorded it, when and why it changed. What the caller isn't given of the
+ *  facet is replaced like the rest, by what they state. */
 export const correctProceeding: Op<
   {
     readonly proceeding: string;
@@ -552,7 +594,11 @@ export type TreatmentRead = { readonly treatment: Relation; readonly effective: 
 /** "Does this decision still stand on this date?": the decision and the portion asked (`null` for the whole), the
  *  date, the answer with its reason, every treatment read, and, for the whole, the portions a modification effective
  *  on or before the date changed, which do not stand. A treatment withdrawn, or whose later judgment or passage the
- *  viewer may not read, is not read, so two viewers may be answered differently. */
+ *  viewer may not read, is not read, so two viewers may be answered differently. `removed` is that of the decision
+ *  (`Norm` of `substrate/norms`): something read of it, a treatment a later judgment gave it among this, was in a letter
+ *  a passage of which was removed since, and the day. The answer is then what is left, and nobody who is told may take
+ *  it for the whole. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
 export type StandingAnswer = {
@@ -562,6 +608,7 @@ export type StandingAnswer = {
   readonly answer: StandingReason;
   readonly treatments: readonly TreatmentRead[];
   readonly changed: readonly PortionPath[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes the handle, the call's context, a judgment, a portion's path (or `null`) and a calendar date, and answers
@@ -679,7 +726,8 @@ export const judgmentsIn: Op<
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
  *  some projects, by no edge of the record: each proceeding whose caption, as its facet now stands, is in one of them. A
- *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it. A judgment is a
+ *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it, or the number and the description
+ *  read there. A judgment is a
  *  norm, whose own reader tells of it and of all recorded of it. It applies no sight. The composition root gives the
  *  reader to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

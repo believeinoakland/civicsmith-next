@@ -4,21 +4,33 @@
 import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
-import type * as C from "../contract.ts";
-import { approvalsHeld, type FillHeld, fillSlot, fillsHeld, said, signaturesHeld, versionsHeld } from "./held.ts";
+import {
+  approvalsHeld,
+  type FileRest,
+  type FillHeld,
+  fillSlot,
+  fillsKept,
+  passagesIn,
+  said,
+  signaturesHeld,
+  staysSlot,
+  thingsOf,
+  versionsHeld,
+} from "./held.ts";
 import { runIn, type State } from "./state.ts";
 import { DRAWN } from "./tables.ts";
 import { jsonOf } from "./values.ts";
 
 /** By what a slot is found: an act of `slice/action`; an edition of another team's case, whose publisher it names
- *  (`edition`) or of which it holds what a finding claims (`claim`); or a thing of the record. */
-export type DrawnFrom = "act" | "edition" | "claim" | "thing";
+ *  (`edition`) or of which it holds what a finding claims (`claim`); a document of which it holds a passage; or a thing
+ *  of the record. */
+export type DrawnFrom = "act" | "edition" | "claim" | "passage" | "thing";
 type Drawn = readonly [act: string, slot: string, form: DrawnFrom, named: string];
 
 /** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake and
  *  one of an override hold a member's words, by the acts that wrote them; one of another team's finding, whose it is.
  *  The stake a project declares stands in no file, but in a slot of its own. */
-function printedIn({ lines, exhibits }: C.OutgoingFile): readonly (readonly [DrawnFrom, string])[] {
+function printedIn({ lines, exhibits }: FileRest): readonly (readonly [DrawnFrom, string])[] {
   return [
     ...lines.flatMap((line): readonly (readonly [DrawnFrom, string])[] => {
       if (line.line === "stake") return [["act", line.says.act]];
@@ -34,25 +46,34 @@ function printedIn({ lines, exhibits }: C.OutgoingFile): readonly (readonly [Dra
 }
 
 /** What a blank holds words of, so that it goes with them, and a file that has it filled too. */
-const wordsIn = ({ acts, from }: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
-  ...acts.map((act) => ["act", act] as const),
-  ...(typeof from === "string" ? [] : from)
+const wordsIn = (one: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
+  ...one.acts.map((act) => ["act", act] as const),
+  ...thingsOf(one)
     .filter((thing) => parseId(IMPORTED_EDITION_ID, thing).ok)
     .map((edition) => ["claim", edition] as const),
+  ...passagesIn(one).map((document) => ["passage", document] as const),
 ];
 function drawnFrom(state: State, text: string): readonly Drawn[] {
   const versions = versionsHeld(state, text).map((version) => ({
     version,
-    fills: fillsHeld(state, version).filter((one) => one.value !== null),
+    fills: fillsKept(state, version).filter((one) => one.value !== null),
   }));
   const fills = versions.flatMap(({ version, fills }) =>
     fills.flatMap((one) =>
       [
         ...wordsIn(one),
-        ...[...(typeof one.from === "string" ? [] : one.from), ...one.through].map(
-          (thing) => ["thing", thing] as const,
-        ),
+        ...[...thingsOf(one), ...passagesIn(one), ...one.through].map((thing) => ["thing", thing] as const),
       ].map(([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named]),
+    ),
+  );
+  // What stays of a blank that was emptied for another's sake goes with its own document.
+  const stays = versions.flatMap(({ version }) =>
+    fillsKept(state, version).flatMap(({ blank, passages }) =>
+      passages.flatMap(({ place, of }): readonly Drawn[] => {
+        const slot = staysSlot(blank, place);
+        const isHeld = (said(state, version.act, slot)?.words ?? null) !== null;
+        return isHeld ? of.map((document) => [version.act, slot, "passage", document]) : [];
+      }),
     ),
   );
   // A file holds the words of its version whole, so what filled a blank of that stands in the file too.
@@ -60,14 +81,14 @@ function drawnFrom(state: State, text: string): readonly Drawn[] {
   const files = approvalsHeld(state, text).flatMap(({ approval, version }) => {
     const file = said(state, approval, "file")?.words ?? null;
     if (file === null) return [];
-    return [...(words.get(version) ?? []), ...printedIn(jsonOf<C.OutgoingFile>(file))].map(
+    return [...(words.get(version) ?? []), ...printedIn(jsonOf<FileRest>(file))].map(
       ([form, named]): Drawn => [approval, "file", form, named],
     );
   });
   const signatures = signaturesHeld(state, text).flatMap(({ act, document }): readonly Drawn[] =>
     document === null ? [] : [[act, "document", "thing", document]],
   );
-  return [...fills, ...files, ...signatures];
+  return [...fills, ...stays, ...files, ...signatures];
 }
 
 export function derive(state: State, tx: Transaction, text: string): void {

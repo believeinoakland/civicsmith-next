@@ -9,6 +9,7 @@ import { overOf } from "./chosen.ts";
 import { parseSuggest } from "./declare.ts";
 import { coarsestOf, resolutionOf } from "./figures.ts";
 import { type Bound, bindInput, type InputGiven, inputsOf } from "./inputs.ts";
+import { isRowsKept } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { inputNamed } from "./refusals.ts";
 import type { AnalysisState } from "./state.ts";
@@ -75,11 +76,19 @@ export async function suggestRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Promise<Outcome<ResolutionSuggested, "arguments_malformed" | "input_unknown" | "passage_unknown", OffendingItems>> {
+): Promise<
+  Outcome<
+    ResolutionSuggested,
+    "arguments_malformed" | "input_unknown" | "passage_unknown" | "not_a_session",
+    OffendingItems
+  >
+> {
   const args = parseSuggest(given);
   if (!args.ok) return args;
   const inputs = inputsOf(args.value.inputs);
   if (inputs === null || inputs.length === 0) return refuse("arguments_malformed");
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (inputs.some(({ ref }) => isRowsKept(state, ctx, ref))) return refuse("not_a_session");
   const resolutions: { readonly input: string; readonly over: PeriodOver }[] = [];
   const ways = new Set<Combining | null>();
   for (const input of inputs) {

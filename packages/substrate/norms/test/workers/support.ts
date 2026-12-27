@@ -49,10 +49,14 @@ import {
 } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -61,24 +65,29 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   type Transaction,
   transact,
@@ -93,6 +102,7 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  attest,
   type Event,
   type EventId,
   holdEvent,
@@ -121,6 +131,7 @@ import {
   type Norms,
   type NormsStart,
   namedDetail,
+  normsFollowExpunged,
   openNorms,
   portionsOf,
   registerLayer,
@@ -263,10 +274,10 @@ const echoes = (detail: JsonValue) =>
   detail !== null && typeof detail === "object" && (detail as { readonly echo?: unknown }).echo === true;
 
 /** A test layer's detail with the parts that name passages and events: a passage at `lone`, each of a list at `list`,
- *  and an event's id at `when`. */
+ *  that at `by` of each of a list at `cited`, and an event's id at `when`. */
 export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
-  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue; readonly when?: JsonValue };
+  const given = detail as { readonly [key in "lone" | "list" | "when" | "cited"]?: JsonValue };
   const names: DetailPart[] = [];
   if (typeof given.when === "string") names.push({ at: ["when"], rests: [], events: [given.when as EventId] });
   if (given.lone !== undefined && given.lone !== null)
@@ -274,6 +285,10 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (Array.isArray(given.list))
     given.list.forEach((one, n) => {
       names.push({ at: ["list", n], rests: [one as unknown as CitedPassage] });
+    });
+  if (Array.isArray(given.cited))
+    (given.cited as unknown as { readonly by: CitedPassage | null }[]).forEach(({ by }, n) => {
+      if (by !== null) names.push({ at: ["cited", n, "by"], rests: [by] });
     });
   return names.length === 0 ? detail : namedDetail(detail, names);
 }
@@ -328,8 +343,10 @@ export const STANDARDS: LayerRegistration = {
   kinds: [
     kind("standard", {
       unbound: "benchmark",
-      textKeptInTeam: (detail) =>
-        detail !== null && typeof detail === "object" && (detail as { access?: unknown }).access === "reading_room",
+      textKeptInTeam: (detail) => {
+        const { access } = (detail ?? {}) as { readonly access?: unknown };
+        return access === null ? null : access === "reading_room";
+      },
     }),
   ],
   roles: [{ role: "incorporates", from: null, to: ["standard"] }],
@@ -395,7 +412,7 @@ export type World = {
   readonly provenance: Provenance;
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
-  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold; readonly replaces: MechanicalOperation };
   readonly inquiry: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   /** What the passage reader answers: of a passage in the document given, or, until that is set, of every one. */
@@ -406,6 +423,12 @@ export type World = {
    *  `null` where the address's history cannot be read. */
   readonly recaptures: Map<string, readonly Id<string>[] | null>;
   readonly start: NormsStart;
+  /** Whether a litigation hold stands in the team, over everything. */
+  readonly holds: { stands: boolean };
+  /** Purges one bundle. */
+  readonly purged: (bundle: string) => Promise<unknown>;
+  /** Fires the scheduler once, as its alarm would. */
+  readonly fireOnce: () => ReturnType<typeof fire>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -440,7 +463,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const ids = { fill: options.draws ?? randomness.fill };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
-  value(registerHoldCheck(store, async () => false));
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -490,6 +514,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
   const provenance = value(
@@ -549,6 +574,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const norms = value(startNorms(start));
+  value(normsFollowExpunged(norms, value(bindSchedulerPackage(scheduler, NORMS_PACKAGE))));
   options.before?.(norms, start);
   let layers = {} as Layers;
   if (options.unopened !== true) {
@@ -589,13 +615,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     caller,
     reader,
-    intake: { store: intakeStore, hold: intakeHold },
+    intake: { store: intakeStore, hold: intakeHold, replaces },
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
     withdrawn,
     recaptures,
     start,
+    holds,
+    purged: async (bundle) =>
+      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: bundle as Id<string> })),
+    fireOnce: () => fire(scheduler),
     setJurisdiction(j) {
       current = j;
     },
@@ -665,6 +695,45 @@ export function removed(w: World, document: string): void {
       deleteBundle(w.intake.hold, tx, w.ctx.ann, { bundle, base, reason: "It was filed in error." }),
     ),
   );
+}
+
+/** Deletes a captured document and expunges its history on the ground given, as Ann, a hold standing or not. */
+export async function expunged(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { stands } = w.holds;
+  w.holds.stands = false;
+  removed(w, document);
+  await askHold(w.intake.store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intake.store, attribution(), (tx) =>
+        expungeHistory(w.intake.hold, tx, w.ctx.ann, { bundle, versions: "every", ground, hold }),
+      ),
+    ),
+  );
+  w.holds.stands = stands;
+}
+
+/** Expunges a document on the ground given and puts a copy in the place of a letter's file, as follows that, a second
+ *  after whatever was done before and one before what is done next. */
+export async function givesWay(w: World, letter: string, ground: ExpungeGround): Promise<void> {
+  const bundle = letter as Id<string>;
+  const follows = captured(w);
+  w.clock.advance(1000);
+  await expunged(w, follows, ground);
+  const { stands } = w.holds;
+  w.holds.stands = false;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(w.intake.store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intake.store, attribution(), (tx) => {
+        const operation = w.intake.replaces;
+        value(replaceOriginal(w.intake.hold, tx, w.ctx.ann, { bundle, follows, file, operation, hold }));
+        return cascade(w.intake.hold, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  w.holds.stands = stands;
+  w.clock.advance(1000);
 }
 
 /** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
@@ -774,15 +843,8 @@ export function inquiry(w: World): Id<string> {
   return made.bundle;
 }
 
-/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
- *  for an inquiry of Ann's that cites the document. */
-export async function attestedEvent(
-  w: World,
-  document: string,
-  date = "2026-03-01",
-  kind = "enactment",
-  concerns: readonly string[] = [],
-): Promise<Event> {
+/** The id of a dated fact that Ann draws from a document. */
+async function dated(w: World, document: string, date: string): Promise<string> {
   let request: string | undefined;
   value(
     transact(w.inquiry.store, attribution(), (t) => {
@@ -808,15 +870,34 @@ export async function attestedEvent(
   ).written;
   const fact = facts[0];
   if (fact === undefined) assert.fail("a dated fact was drawn");
+  return fact.id;
+}
+
+/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
+ *  for an inquiry of Ann's that cites the document. */
+export async function attestedEvent(
+  w: World,
+  document: string,
+  date = "2026-03-01",
+  kind = "enactment",
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  const fact = await dated(w, document, date);
   const held = await call(w.caller, w.ctx.ann, holdEvent, {
     kind,
     status: "scheduled",
-    attestation: { datedFact: fact.id, passage: null },
+    attestation: { datedFact: fact, passage: null },
     where: null,
     concerns,
     within: null,
   } as never);
   return value(held).written;
+}
+
+/** Has a document attest an event that another stated. */
+export async function attestedToo(w: World, event: string, document: string, date = "2026-03-01"): Promise<void> {
+  const attestation = { datedFact: await dated(w, document, date), passage: null };
+  value(await call(w.caller, w.ctx.ann, attest, { event, attestation } as never));
 }
 
 /** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not

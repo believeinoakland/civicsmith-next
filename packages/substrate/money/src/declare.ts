@@ -63,6 +63,7 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
@@ -332,6 +333,9 @@ export const moneyOf: typeof C.moneyOf = lookOp("money_of", parseMoneyOf);
 
 export const parseFactsFromPassage = parser<Args<typeof C.factsFromPassage>>({ passage: "any", limit: "number" });
 export const factsFromPassage: typeof C.factsFromPassage = lookOp("money_facts_from_passage", parseFactsFromPassage);
+
+export const parseFactsRemoved = parser<Args<typeof C.factsRemoved>>({ document: "text" });
+export const factsRemoved: typeof C.factsRemoved = lookOp("money_facts_removed", parseFactsRemoved);
 
 export const parseFactLabelsOf = parser<Args<typeof C.factLabelsOf>>({ ids: "texts" });
 export const factLabelsOf: typeof C.factLabelsOf = lookOp("money_fact_labels", parseFactLabelsOf);

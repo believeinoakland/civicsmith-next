@@ -4,6 +4,7 @@
 // but the acts.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { ReadThen } from "@civicsmith/kernel-passages";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
@@ -11,12 +12,25 @@ import type { FigureState, MayBeOne, Money, MoneyFactId, SameSaid, StatesAnswere
 import { inTransaction, isMember } from "./acts.ts";
 import { Alike, type Axis } from "./alike.ts";
 import { parseSayWhetherSame } from "./declare.ts";
-import { boundOf, concernsSeen, factRow, factSeen, figureOf, seenRow, withdrawnOf } from "./facts.ts";
+import {
+  boundOf,
+  concernsSeen,
+  factRow,
+  factSight,
+  figureOf,
+  isUnquoted,
+  type SourceSight,
+  seenRow,
+  sourceSight,
+  withdrawnOf,
+} from "./facts.ts";
+import { isGivenAll, unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
+import { type Read, statesRemoved } from "./removed.ts";
 import { idText, memberReason, text, textOrNull } from "./shapes.ts";
-import { standingOf } from "./standing.ts";
-import { MoneyState, runIn } from "./state.ts";
+import { standingOf, standingRemoved } from "./standing.ts";
+import { MoneyState, runIn, type Standing } from "./state.ts";
 import { FACT, SAME_FACT, SAME_SAID, WITHDRAWAL } from "./tables.ts";
 import { axis, textTold } from "./told.ts";
 
@@ -34,6 +48,10 @@ const CROWD = 100;
 type Act = SameSaid & { readonly seq: number };
 
 const inList = (ids: readonly string[]): string => canonicalJson(ids as unknown as JsonValue);
+
+/** By what facts have one source, as `sourceSight` tells it. */
+const sourceKey = (row: Row): string =>
+  [row.sight_document, row.sight_table, row.sight_binding, row.table_document].join("|");
 
 /** Every two of a list, each pair once. */
 function* pairs<T>(of: readonly T[]): Iterable<readonly [T, T]> {
@@ -67,6 +85,12 @@ class Joined {
   }
 }
 
+/** By what whether two facts may be one payment is told to a call: a side held only in words that are kept from it is as
+ *  one left open, or the facts that it is told may be one with a kept fact would tell what stands there. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const alikeTold = (state: MoneyState, ctx: CallContext, whole: Alike): Alike =>
+  isGivenAll(ctx) ? whole : new Alike(state, (row) => isUnquoted(state, ctx, row));
+
 /** The figures that the facts asked state, as the call sees them. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
@@ -74,11 +98,18 @@ export class Figures {
   readonly #state: MoneyState;
   readonly #ctx: CallContext;
   readonly #alike: Alike;
-  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not. */
+  /** By what it is told which may be one. */
+  readonly #told: Alike;
+  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not, and of those gone
+   *  for everybody with what they were read from. */
   readonly #facts = new Map<string, Row>();
   readonly #hidden = new Set<string>();
+  readonly #gone = new Map<string, Read | null>();
+  /** By each fact read, what an act on it named that is gone for everybody, and what it took to see that act. */
+  readonly #lost = new Map<string, ReadThen[]>();
   readonly #withdrawn = new Set<string>();
-  readonly #sight = new Map<string, boolean>();
+  readonly #sight = new Map<string, SourceSight>();
+  readonly #stands: Standing;
   /** The acts that name a fact read, by its id: those whose facts the call may all see, and whether there are others. */
   readonly #acts = new Map<string, Act[]>();
   readonly #actHidden = new Set<string>();
@@ -89,10 +120,12 @@ export class Figures {
   readonly #gathered = new Set<string>();
   #order: ReturnType<typeof statedOrder> | null = null;
 
-  constructor(state: MoneyState, ctx: CallContext, asked: readonly string[], alike: Alike = new Alike(state)) {
+  constructor(state: MoneyState, ctx: CallContext, asked: readonly string[], told?: Alike) {
     this.#state = state;
     this.#ctx = ctx;
-    this.#alike = alike;
+    this.#alike = new Alike(state);
+    this.#stands = state.standing();
+    this.#told = told ?? alikeTold(state, ctx, this.#alike);
     this.#judge(this.#gather(asked));
   }
 
@@ -100,16 +133,24 @@ export class Figures {
 
   /** Reads the facts not read yet of those named, each with its period afresh, the ones the call may not see apart. */
   #load(ids: readonly string[]): void {
-    const missing = [...new Set(ids)].filter((id) => !this.#facts.has(id) && !this.#hidden.has(id));
+    const missing = [...new Set(ids)].filter(
+      (id) => !this.#facts.has(id) && !this.#hidden.has(id) && !this.#gone.has(id),
+    );
     for (let at = 0; at < missing.length; at += IDS) {
       const listed = inList(missing.slice(at, at + IDS));
       for (const row of this.#state.rows(
         sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed}))`,
       )) {
-        const [id, sight] = [text(row.id), `${row.sight_document}|${row.sight_table}|${row.sight_binding}`];
-        const seen = this.#sight.get(sight) ?? factSeen(this.#state, this.#ctx, row);
-        this.#sight.set(sight, seen);
-        if (seen) this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
+        const [id, sight] = [text(row.id), sourceKey(row)];
+        const source = this.#sight.get(sight) ?? sourceSight(this.#state, this.#ctx, row);
+        this.#sight.set(sight, source);
+        const is = factSight(this.#state, this.#ctx, row, this.#stands, source);
+        if (is === "seen") this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
+        else if (is === "gone")
+          this.#gone.set(
+            id,
+            source.document === null ? null : { document: source.document, at: text(row.made_at) as Instant },
+          );
         else this.#hidden.add(id);
       }
       for (const row of this.#state.rows(
@@ -145,7 +186,8 @@ export class Figures {
 
   /** Reads the facts asked, and from each the acts on it, the facts that they name and the fact it adjusts, until nothing
    *  new is named; and answers the acts that the call may see, the latest first. An act that names a fact out of the
-   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. */
+   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. One that names a fact gone
+   *  with what it was read from is none for anybody, which each other fact that it named tells (`removed`). */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #gather(asked: readonly string[]): readonly Act[] {
     const read = new Set<number>();
@@ -161,7 +203,8 @@ export class Figures {
       for (const act of found) {
         read.add(act.seq);
         if (!act.facts.every((fact) => this.#facts.has(fact))) {
-          for (const fact of act.facts) this.#actHidden.add(fact);
+          if (act.facts.some((fact) => this.#hidden.has(fact))) for (const fact of act.facts) this.#actHidden.add(fact);
+          else this.#lose(act);
           continue;
         }
         acts.push(act);
@@ -180,6 +223,28 @@ export class Figures {
     return acts.sort((a, b) => b.seq - a.seq);
   }
 
+  /** Keeps, for each fact of an act that stays, what the act named that is gone; one withdrawn before is missed by
+   *  nobody. Whoever saw the act saw the document of every fact in it. */
+  #lose({ facts }: Act): void {
+    const gone = facts.flatMap((fact) => (this.#withdrawn.has(fact) ? [] : (this.#gone.get(fact) ?? [])));
+    const documents = new Set([
+      ...facts.flatMap((fact) => this.#gone.get(fact)?.document ?? []),
+      ...facts.flatMap((fact) => {
+        const row = this.#facts.get(fact);
+        return (row === undefined ? null : this.#sight.get(sourceKey(row))?.document) ?? [];
+      }),
+    ]);
+    const rests = gone.map(
+      ({ document, at }): ReadThen => ({
+        readIn: [document as Id<string>],
+        seenBy: [...documents].filter((one) => one !== document) as Id<string>[],
+        at,
+      }),
+    );
+    for (const fact of facts)
+      if (this.#facts.has(fact)) this.#lost.set(fact, [...(this.#lost.get(fact) ?? []), ...rests]);
+  }
+
   // ---- which are one ----
 
   #row(id: string): Row {
@@ -188,9 +253,9 @@ export class Figures {
     return row;
   }
 
-  #apart(a: string, b: string, first: boolean): readonly Axis[] {
+  #apart(a: string, b: string, first: boolean, by = this.#alike): readonly Axis[] {
     const [one, other] = [this.#row(a), this.#row(b)];
-    return this.#alike.apart(one, other, () => this.areOne(text(one.adjusts), text(other.adjusts)), first);
+    return by.apart(one, other, () => this.areOne(text(one.adjusts), text(other.adjusts)), first);
   }
 
   /** How many facts stand under a fact, each adjusting the next. Alike facts adjust alike ones, so they stand at one
@@ -270,11 +335,15 @@ export class Figures {
   }
 
   /** The first two states of the two facts' figures that aren't alike, with all that they differ in, or `null`. */
-  unlike(a: string, b: string): { readonly facts: readonly [string, string]; readonly axes: readonly Axis[] } | null {
+  unlike(
+    a: string,
+    b: string,
+    by = this.#alike,
+  ): { readonly facts: readonly [string, string]; readonly axes: readonly Axis[] } | null {
     for (const one of this.states(a))
       for (const other of this.states(b))
-        if (this.#apart(one, other, true).length > 0)
-          return { facts: [one, other], axes: this.#apart(one, other, false) };
+        if (this.#apart(one, other, true, by).length > 0)
+          return { facts: [one, other], axes: this.#apart(one, other, false, by) };
     return null;
   }
 
@@ -319,13 +388,13 @@ export class Figures {
   // canon:8ghvb1 — Undetermined is a first-class answer
   mayBeOne(a: string, b: string): boolean {
     if (this.#withdrawn.has(a) || this.#withdrawn.has(b) || this.areOne(a, b)) return false;
-    if (this.#apart(a, b, true).length > 0 || this.areTwo(a, b)) return false;
+    if (this.#apart(a, b, true, this.#told).length > 0 || this.areTwo(a, b)) return false;
     const [one, other] = [this.#row(a), this.#row(b)];
     // Said to be one, and left open by what was said later.
     const leftOpen = (this.#acts.get(a) ?? []).some((act) => act.same && (act.facts as readonly string[]).includes(b));
-    if (!leftOpen && (!this.#fromTwo(one, other) || this.#alike.wordsApart(one, other) || this.#concernsApart(a, b)))
+    if (!leftOpen && (!this.#fromTwo(one, other) || this.#told.wordsApart(one, other) || this.#concernsApart(a, b)))
       return false;
-    return this.unlike(a, b) === null;
+    return this.unlike(a, b, this.#told) === null;
   }
 
   /** Whether a fact was read, and the call may see it. */
@@ -366,7 +435,7 @@ export class Figures {
   }
 
   /** The states of a fact's figure, the later first and those out of order last. */
-  ordered(id: string): readonly Omit<FigureState, "figure" | "standing">[] {
+  ordered(id: string): readonly Pick<FigureState, "fact" | "place" | "laterThan">[] {
     const states = [...this.states(id)].sort();
     const later = this.#later(states);
     const under = (one: string) => later.get(one) ?? [];
@@ -393,16 +462,25 @@ export class Figures {
     return {
       states: this.ordered(id).map((state) => {
         const row = this.#row(state.fact);
+        const isKept = isUnquoted(this.#state, this.#ctx, row);
         return {
           fact: state.fact,
-          figure: figureOf(row) as FigureState["figure"],
+          figure: (isKept ? unprinted(figureOf(row)) : figureOf(row)) as FigureState["figure"],
           standing: standingOf(this.#state, this.#ctx, row),
+          standingRemoved: standingRemoved(this.#state, this.#ctx, row),
           place: state.place,
           laterThan: state.laterThan,
+          ...(isKept ? { membersOnly: true as const } : {}),
         };
       }),
       others: [...others].filter((one) => !this.#withdrawn.has(one)).sort() as MoneyFactId[],
       said: [...acts.values()].sort((a, b) => a.seq - b.seq).map(({ seq: _seq, ...said }) => said),
+      removed: statesRemoved(
+        this.#state,
+        this.#ctx,
+        this.#row(id),
+        own.flatMap((one) => this.#lost.get(one) ?? []),
+      ),
     };
   }
 
@@ -427,7 +505,7 @@ export class Figures {
     if (numbered.size < 2) return;
     const things = new Things();
     for (const [at, row] of rows.entries())
-      things.add(at, [...this.#alike.keysOf(row), [row.adjusts === null ? "" : this.#joined.root(text(row.adjusts))]]);
+      things.add(at, [...this.#told.keysOf(row), [row.adjusts === null ? "" : this.#joined.root(text(row.adjusts))]]);
     if (rows.some((_, at) => things.fewest(at) > CROWD))
       for (const [at, id] of ids.entries()) things.add(at, this.#concerned(id));
     for (const [at, one] of ids.entries())
@@ -551,12 +629,12 @@ const listedOf = (ids: readonly string[]): MayBeOne => ({
 export function mayBeOneOfAll(state: MoneyState, ctx: CallContext, row: Row): MayBeOne {
   const id = text(row.id);
   if (withdrawnOf(state, id) !== null) return listedOf([]);
-  const alike = new Alike(state);
+  const alike = alikeTold(state, ctx, new Alike(state));
   const found: string[] = [];
   let after = "";
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM ${FACT} WHERE id > ${after} AND id <> ${id} AND kind = ${text(row.kind)} AND phase = ${text(row.phase)} AND stage IS ${textOrNull(row.stage)} AND currency = ${text(row.currency)} AND (adjusts IS NULL) = ${row.adjusts === null ? 1 : 0} AND coalesce(payer_entity = ${textOrNull(row.payer_entity)}, 1) AND coalesce(payee_entity = ${textOrNull(row.payee_entity)}, 1) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${ROWS}`,
+      sql`SELECT * FROM ${FACT} WHERE id > ${after} AND id <> ${id} AND figure <> 'null' AND kind = ${text(row.kind)} AND phase = ${text(row.phase)} AND stage IS ${textOrNull(row.stage)} AND currency = ${text(row.currency)} AND (adjusts IS NULL) = ${row.adjusts === null ? 1 : 0} AND coalesce(payer_entity = ${textOrNull(row.payer_entity)}, 1) AND coalesce(payee_entity = ${textOrNull(row.payee_entity)}, 1) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${ROWS}`,
     );
     const near = rows
       .map((one) => rowNow(state, ctx, one))
@@ -579,7 +657,7 @@ export function mayBeOneAmong(
   some: readonly Row[],
   list: readonly Row[],
 ): (id: string) => MayBeOne {
-  const alike = new Alike(state);
+  const alike = alikeTold(state, ctx, new Alike(state));
   const like = new Map<string, Row[]>();
   for (const row of list) {
     const key = bucketOf(row);
@@ -616,8 +694,9 @@ export function figuresSaid(state: MoneyState, ctx: CallContext, facts: readonly
 
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
-export function statesOf(money: Money, ctx: CallContext, facts: readonly Id<string>[]): StatesAnswered {
-  const figures = new Figures(MoneyState.of(money).serve(), ctx, facts);
+export function statesOf(money: Money, ctx: CallContext, facts: readonly Id<string>[], words?: "all"): StatesAnswered {
+  const state = MoneyState.of(money).serve();
+  const figures = new Figures(state, ctx, facts, words === "all" ? new Alike(state) : undefined);
   return {
     held: facts.map((id) => (figures.holds(id) ? figures.held(id) : null)),
     unsaid: figures.unsaid(facts),

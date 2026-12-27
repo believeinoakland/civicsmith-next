@@ -1,5 +1,5 @@
 // Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made; and
-// its entries registered as a row kind with `kernel/record`.
+// its entries registered as a row kind with `kernel/record`, and the consumer of its own with `kernel/scheduler`.
 import { type DimensionHold, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -11,6 +11,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { type KindNotDeclared, type RecordHold, type RowKindTaken, registerRowKind } from "@civicsmith/kernel-record";
+import { registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { DocumentSight, Entities, JurisdictionReader, KindsUnregistered } from "../contract.ts";
 import {
@@ -33,6 +34,7 @@ import {
   parseLabels,
   RELATION_KINDS,
   readEntity,
+  referencesRemoved,
   relationsOf,
   reportWrongResolution,
   resolutionsFor,
@@ -43,6 +45,7 @@ import {
   withdrawIdentifier,
   withdrawRelation,
 } from "./declare.ts";
+import { entitiesExpunged } from "./expunged.ts";
 import { addIdentifierRun, entityByIdentifierRun, withdrawIdentifierRun } from "./identifiers.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -57,7 +60,9 @@ import {
   withdrawAliasRun,
 } from "./registry.ts";
 import { declareRelationRun, reachOf, standingRelations, withdrawRelationRun } from "./relations.ts";
+import { referencesRemoved as removedOfLetter } from "./removed.ts";
 import { markStaleRun, reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
+import { documentId } from "./shapes.ts";
 import { EntitiesState, type KindNames } from "./state.ts";
 
 /** The most ids one `labelsOf` call takes. */
@@ -146,6 +151,19 @@ export function startEntities(
       null,
       null,
     ),
+    provideOp(
+      ops,
+      referencesRemoved,
+      looked(parseDocument, (ctx, args) => {
+        const document = documentId(args.document);
+        if (document === null) return refuse("arguments_malformed");
+        return state.sees(ctx, document)
+          ? accept({ removed: removedOfLetter(state, ctx, document) })
+          : refuse("document_unknown");
+      }),
+      null,
+      null,
+    ),
     provideOp(ops, concerns, (ctx, args) => concernsRun(state, ctx, args), null, null),
     provideOp(ops, namingDocuments, (ctx, args) => namingDocumentsRun(state, ctx, args), null, null),
     provideOp(ops, subjectsNamed, (ctx, args) => subjectsNamedRun(state, ctx, args), null, null),
@@ -200,4 +218,14 @@ export const registerEntityRows = (
 ): Outcome<true, KindNotDeclared | RowKindTaken> => {
   const state = EntitiesState.of(entities);
   return registerRowKind(record, ENTITY_ID, (id) => heldEntity(state, id) !== null);
+};
+
+export const registerEntitiesExpunged = (
+  entities: Entities,
+  scheduler: SchedulerHold,
+  record: RecordHold,
+): ReturnType<typeof registerConsumer> => {
+  const state = EntitiesState.of(entities);
+  state.record = record;
+  return registerConsumer(scheduler, entitiesExpunged(state, record));
 };

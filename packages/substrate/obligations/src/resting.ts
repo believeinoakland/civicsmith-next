@@ -2,7 +2,7 @@
 // would then stand. An obligation is seen only with everything each of its versions names, so it goes with the first of
 // these to go; what it names besides is left behind. Where a money fact's table names no document, what turns on it
 // can't be told, and is `null`.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
@@ -17,11 +17,11 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
-import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { seenBy } from "./held.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import type { Obligations, ObligationVersion, OccurrenceTrigger } from "../contract.ts";
+import { areGone, fallen, type Gone, proposedFrom, seenBy, textsGone } from "./held.ts";
+import { json, text } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
-import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
+import { MATCH, OBLIGATION, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -32,6 +32,8 @@ const isTold = (stands: StandsOutside | null): stands is StandsOutside => stands
 class Outside {
   readonly #state: ObligationsState;
   readonly #whole: () => CallContext;
+  readonly #documents: readonly string[];
+  readonly #within: readonly Id<string>[];
   readonly #document: (bundle: Id<string>) => StandsOutside;
   readonly #event: (event: Id<string>) => StandsOutside;
   readonly #fact: (fact: Id<string>) => StandsOutside | null;
@@ -39,26 +41,57 @@ class Outside {
   constructor(state: ObligationsState, whole: () => CallContext, asked: LimitAsked) {
     this.#state = state;
     this.#whole = whole;
+    this.#documents = asked.documents;
+    this.#within = asked.within;
     this.#document = documentOutside(state.record, asked);
     this.#event = eventsOutside(state.time, asked);
     this.#fact = factsOutside(state.money, whole, asked);
   }
 
   /** How each thing stands that an obligation is seen by, in any of its versions. A clause that even a sight of the whole
-   *  record doesn't find is seen by nobody. */
+   *  record doesn't find is seen by nobody, and so is a passage that stands no more: one in a document asked of went with
+   *  it, as the packages above ask once it is deleted or its file gave way. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seenBy(obligation: string): readonly (StandsOutside | null)[] {
-    return this.#state
-      .rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${obligation}`)
-      .flatMap((row) => this.#named(json<ObligationFields>(row.fields)));
+    const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
+    const texts: Gone = row === undefined ? () => new Map() : textsGone(this.#state, row);
+    return this.#versions(obligation).flatMap((one) => this.#named(one, texts));
   }
 
-  #named(fields: ObligationFields): readonly (StandsOutside | null)[] {
-    const { held, facts } = seenBy(this.#state, this.#whole, fields);
+  #versions(obligation: string): readonly Pick<ObligationVersion, "fields" | "at">[] {
+    return this.#state
+      .rows(sql`SELECT fields, made_at FROM ${VERSION} WHERE obligation = ${obligation}`)
+      .map((row) => ({ fields: json(row.fields), at: text(row.made_at) as Instant }));
+  }
+
+  /** How what went with a text that an obligation was adopted from stands: as that text, where it is held still; else seen
+   *  outside unless that was limited; `null` for what didn't go so. */
+  #text(gone: ReturnType<Gone>, id: string): StandsOutside | null {
+    const text = gone.get(id);
+    if (text === undefined) return null;
+    if (text.limitedTo === null) return this.#document(text.document);
+    const isOutside = (projects: readonly Id<string>[]) => projects.some((one) => !this.#within.includes(one));
+    return text.limitedTo.every(isOutside) ? "apart" : "hidden";
+  }
+
+  #named(version: Pick<ObligationVersion, "fields" | "at">, texts: Gone): readonly (StandsOutside | null)[] {
+    const { fields, at } = version;
+    const gone = texts(at);
+    if (areGone(fields)) return ["hidden"];
+    const { held, facts } = seenBy(this.#state, this.#whole, fields, gone);
+    const went = fallen(this.#state, version, gone);
     return [
-      ...held.map((id) => (id === null ? "hidden" : this.#document(id))),
-      ...facts.map((fact) => this.#fact(fact)),
+      ...went.map((document) => (this.#documents.includes(document) ? "goes" : "hidden")),
+      ...held.map((id) => (id === null ? "hidden" : (this.#text(gone, id) ?? this.#document(id)))),
+      ...facts.map((fact) => this.#text(gone, fact) ?? this.#fact(fact)),
     ];
+  }
+
+  /** Whether nobody is shown the obligation, since a passage it cites stands no more. */
+  isFallen(obligation: string): boolean {
+    const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
+    const texts: Gone = row === undefined ? () => new Map() : textsGone(this.#state, row);
+    return this.#versions(obligation).some((one) => fallen(this.#state, one, texts(one.at)).length > 0);
   }
 
   /** The events and payments a member matched an obligation's occurrences to, or linked to a power, in any act: every
@@ -76,10 +109,9 @@ class Outside {
 
   /** The document that the proposal an obligation was adopted from was read from: why it was proposed goes with it
    *  (`whySeen` in `held.ts`). */
-  proposedFrom(proposal: string | null): readonly StandsOutside[] {
-    return this.#state
-      .rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${proposal}`)
-      .map((row) => this.#document(json<ObligationsProposal>(row.proposal).from.document as Id<string>));
+  proposedFrom(row: Row): readonly StandsOutside[] {
+    const from = proposedFrom(this.#state, row);
+    return from === null ? [] : [this.#document(from.document as Id<string>)];
   }
 
   /** Whether an event that goes set off an occurrence recorded of the obligation. */
@@ -120,12 +152,12 @@ export function dutiesResting(obligations: Obligations, whole: () => CallContext
     for (const row of state.rows(sql`SELECT id, withdrawn_at, proposal FROM ${OBLIGATION}`) as readonly Row[]) {
       const id = text(row.id) as Id<string>;
       const seenBy = outside.seenBy(id);
-      if (seenBy.includes("hidden")) continue;
+      if (seenBy.includes("hidden") || outside.isFallen(id)) continue;
       const standing = row.withdrawn_at === null;
       const goes = seenBy.includes("goes");
       if (standing) {
         // The acts on one that goes, and why it was proposed, go with it.
-        const beside = goes ? [] : [...outside.acts(id), ...outside.proposedFrom(textOrNull(row.proposal))];
+        const beside = goes ? [] : [...outside.acts(id), ...outside.proposedFrom(row)];
         if (seenBy.includes(null) || beside.includes(null)) return null;
         if (goes) kept.push({ id, on: seenBy.filter(isTold) });
         else if (beside.includes("goes")) kept.push({ id, on: LEFT_BEHIND });

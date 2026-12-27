@@ -43,20 +43,27 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -67,9 +74,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -351,6 +360,12 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
   readonly policies: LayerHold;
 };
@@ -384,20 +399,27 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const litigation = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const notInUse = new Set<string>();
   const holds = new Map<string, boolean | null>();
+  const meanwhile: World["meanwhile"] = { run: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(kernel, ({ document }) => {
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
         const held = holds.get(document);
         return boundsOf(held === undefined ? true : held);
       }),
     );
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   if (options.useReader !== false)
     value(
       registerUseReader(kernel, (document) =>
@@ -426,6 +448,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -533,6 +556,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -663,6 +687,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
+    litigation,
     policies,
   };
 }
@@ -788,6 +815,40 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expunged(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  const base = value(readBundle(docs, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  captures += 1;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(docs, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(docs, tx, w.ctx.ada, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */

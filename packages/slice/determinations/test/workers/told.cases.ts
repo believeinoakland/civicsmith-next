@@ -1,11 +1,35 @@
 // What is told once a determination came to stand otherwise by no member's act: the note the consumer keeps, the feed
 // for the packages above and the To-do; and the same once a copy is put back.
 import assert from "node:assert/strict";
+import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { restrictBundles } from "@civicsmith/kernel-record";
+import {
+  type Actor,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { readCandidate } from "@civicsmith/slice-contradiction";
+import { reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
+import { flagImported } from "@civicsmith/slice-import";
+import { rewordQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
+import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, TIPS, type Who, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { at, DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { browserOf, pagesOf } from "@civicsmith/world/intake-fetch";
 import { passage } from "@civicsmith/world/slice-content";
+import { conflict } from "@civicsmith/world/slice-contradiction";
+import { cited, concluded, draws } from "@civicsmith/world/slice-inquiry";
 import {
   DETERMINATIONS_PACKAGE,
   type DeterminationsPosition,
@@ -23,7 +47,9 @@ import {
   begun,
   day,
   determined,
+  entity,
   event,
+  imposes,
   looked,
   norm,
   partOf,
@@ -31,7 +57,9 @@ import {
   recorded,
   says,
   seenBy,
+  stated,
 } from "./support.ts";
+import { theirs } from "./theirs.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const MINUTE = 60 * 1000;
@@ -44,6 +72,35 @@ function listening(w: World) {
     after = next;
     return changes.filter(({ determination }) => of === undefined || determination === of).map(({ did }) => did);
   };
+}
+/** Keeps a change as it was kept before one told what the determination rests on. */
+function changedBefore(state: DurableObjectState): void {
+  const randomness = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
+  const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), { now: () => 0 }, randomness));
+  const tables = DETERMINATIONS_PACKAGE.tables.map((table) =>
+    value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })),
+  );
+  const changed = tables.find(({ name }) => String(name) === "changed");
+  assert.ok(changed !== undefined);
+  const producedBy = { component: DETERMINATIONS_PACKAGE.name, version: "0.1.0" };
+  const before = value(bindPackage(store, { ...DETERMINATIONS_PACKAGE, tables }));
+  value(
+    transact(before, { producedBy, actor: "system" as Actor }, (tx) =>
+      run(
+        tx,
+        sql`INSERT INTO ${changed} (position, determination, project, did, at) VALUES (1, 'DET-before', ${TIPS}, 'made', '2026-01-01T00:00:00.000Z')`,
+      ),
+    ),
+  );
+}
+/** Limits a copy captured from its address to a project by the record alone, as one taken in with a member's own sign-in
+ *  is. */
+async function hidden(w: World, document: string): Promise<void> {
+  const { store, record } = w.holds(CAPTURE_PACKAGE);
+  const ctx = await w.as("ann");
+  const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
+  const asked = { bundles: [document as Id<string>], restrictedTo: [DUES], projects: [DUES, TIPS] };
+  value(transact(store, by, (tx) => restrictBundles(record(), tx, ctx, { ...asked, reason: "It was signed in." })));
 }
 const items = async (w: World, who: Who = "ann") =>
   (await w.items(who, DETERMINATIONS_PACKAGE)).map(({ subject, summary, addressed }) => [
@@ -149,6 +206,8 @@ export const Cases = casesObject({
     heard();
     assert.deepEqual(on(), [undefined], "the held case may ask this in turn");
     assert.equal(outcomeStands(determinationsOf(w), part.consequence)?.stands, null);
+    const [waits] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
+    assert.equal(waits?.mark, null);
 
     now = { is: "undetermined", why: "facts_unread" } as unknown as HeldState;
     await w.pass(DAY);
@@ -158,13 +217,257 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual([heard(), await items(w)], [["settled"], []]);
 
+    // Its case is published once another has its place: both are told of.
+    const by = { ...breach, findings: [held] };
+    const { determination: other } = await w.done("ann", supersede, { determination: id, by, reason: says("Anew.") });
+    await w.settle();
+    heard();
     now = { is: "published", as: edition } as unknown as HeldState;
     moved.push({ preparation: "PREP-1" as never, at: at(w.clock.now()) });
     await w.settle();
-    assert.deepEqual([heard(), on()], [["republished"], ["live"]]);
+    assert.deepEqual([heard(), on()], [["republished", "republished"], ["live"]]);
+    for (const each of [id, other]) assert.equal(listening(w)(each).at(-1), "republished");
     assert.equal(outcomeStands(determinationsOf(w), part.consequence)?.stands, false);
     await w.pass(DAY);
     assert.deepEqual(heard(), []);
+  },
+
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "each change tells whether it rests from then on on a finding not yet published, and one from before that it isn't known":
+    async (state, env) => {
+      changedBefore(state);
+      const w = world(state, env);
+      const { found, edition, breach, of } = await begun(w);
+      const checkedAt = at(w.clock.now());
+      const out = new Set<string>();
+      const one = { as: edition, finding: found.question, version: "1", role: "finding", checkedAt };
+      const held = ["PREP-1", "PREP-2"].map((preparation) => ({ ...one, preparation }) as unknown as HeldFinding);
+      preparedOf(w).held = {
+        findings: () => ({ held, untold: false }),
+        stands: (_project, preparation) =>
+          (out.has(preparation) ? { is: "published", as: edition } : { is: "held" }) as unknown as HeldState,
+        movedAfter: (_project, after) => ({ moved: [], next: after }),
+      };
+      const [first, second] = (["PREP-1", "PREP-2"] as const).map((preparation) => [
+        { from: "held", preparation, finding: found.question } as const,
+      ]);
+      assert.ok(first !== undefined && second !== undefined);
+      let after: DeterminationsPosition | null = null;
+      const told = () => {
+        const { changes, next } = determinationsChangedAfter(determinationsOf(w), after, 500);
+        after = next;
+        return changes.map(({ determination, did, restsOnUnpublished }) => [determination, did, restsOnUnpublished]);
+      };
+      assert.deepEqual(told(), [["DET-before", "made", null]]);
+
+      const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, findings: first });
+      assert.equal((await looked(w, id, of.findings)).ok, true);
+      assert.equal((await looked(w, id, first)).ok, true);
+      assert.deepEqual(told(), [
+        [id, "made", true],
+        [id, "settled", false],
+        [id, "settled", true],
+      ]);
+
+      // Published and looked at before the consumer came by: that it was out in between is told first.
+      out.add("PREP-1");
+      assert.equal((await looked(w, id, second)).ok, true);
+      assert.deepEqual(told(), [
+        [id, "republished", false],
+        [id, "settled", true],
+      ]);
+
+      // One that another took the place of is told as its case comes out too.
+      const by = { ...breach, findings: of.findings };
+      const { determination: newest } = await w.done("ann", supersede, {
+        determination: id,
+        by,
+        reason: says("Anew."),
+      });
+      assert.deepEqual(told(), [
+        [id, "superseded", true],
+        [newest, "made", false],
+      ]);
+      out.add("PREP-2");
+      await w.pass(DAY);
+      assert.deepEqual(told(), [[id, "republished", false]]);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "one that stands is marked anew by whatever it reads that changes, though put back, and by nothing else": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, its, found, edition, of } = await begun(w);
+    const other = await norm(w, "LP 202");
+    const harbor = await theirs(w);
+    const norms = [
+      { ...its, outcome: "compliant" as const },
+      { ...other, outcome: "unclear" as const },
+    ];
+    const id = await determined(w, { ...of, findings: [...of.findings, harbor.finding], norms });
+    let last: string | null = null;
+    /** How it stands, and whether its mark is another than at the last asking. */
+    const now = () => {
+      const [one] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
+      const isAnew = one?.mark !== last;
+      last = one?.mark ?? null;
+      return [one?.standing?.is, isAnew];
+    };
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+    );
+
+    // What it doesn't read: another record of the same day, a newer edition, a cure by it, and other things' own moves.
+    const testimony = { basis: "The minutes say so.", date: day("2024-06-03") };
+    await w.done("ann", attest, { event: of.event, attestation: { testimony } });
+    await found.publish({ of: edition.case });
+    await (await adopts(w, await norm(w, "LP 303"), office))();
+    await w.pass(DAY);
+    assert.deepEqual(now(), ["live", false]);
+
+    await placed(w, of.event, day("2024-06-04"));
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+    );
+
+    const [chair, clerk] = [await entity(w, "person", "Ada Quill"), await entity(w, "person", "Ben Marsh")];
+    const [stated] = (await w.done("ann", readEvent, { event: of.event })).attestations;
+    const took = { event: of.event, entity: chair, role: "decider", attestation: stated?.id ?? "", vote: null };
+    let { id: participant } = await w.done("ann", addParticipant, took);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+    );
+    for (const to of [clerk, chair])
+      ({ id: participant } = (
+        await w.done("ann", correctParticipant, { participant, entity: to, reason: "The roll says so." })
+      ).participant);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "it was somebody else's act for a while",
+    );
+
+    const question = (await seenBy(w, id)).norms.flatMap(({ questions }) => questions)[0] ?? "";
+    const { words: asked } = await w.done("ann", readQuestion, { question });
+    for (const words of ["Was a quorum counted?", asked]) {
+      const { seen } = await w.done("ann", readQuestion, { question });
+      const rewording = { question, seen, words, reason: "It is plainer.", acknowledged: [], drafted: null };
+      await w.done("ann", rewordQuestion, rewording);
+    }
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "it left another question open for a while",
+    );
+
+    await (await adopts(w, other, office))();
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "the norm bound the office for a while",
+    );
+
+    const elsewhere = await entity(w, "office", "Port Quay Board");
+    await (await adopts(w, other, elsewhere))();
+    assert.deepEqual(now(), ["live", false], "that it bound another office for a while is nothing to this one");
+    await w.done("ann", correctOffice, { office, to: elsewhere });
+    await w.done("ann", confirmOffices, { offices: [office] });
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "it was read as another office's act for a while",
+    );
+    for (const stake of [{ says: "One of us rents there", since: at(w.clock.now()) }, "stake_none"] as const)
+      await harbor.pageSays(stake);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "the other team declared a stake for a while",
+    );
+    await harbor.pageLists(false);
+    now();
+    await harbor.pageLists(true);
+    assert.deepEqual(now(), ["live", true], "the other team took what its finding rests on");
+    await harbor.pageLists(false);
+    await harbor.pageLists(true);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "and gave it back for a while",
+    );
+    // What is kept of all this by the consumer changes nothing.
+    await w.pass(DAY);
+    assert.deepEqual(now(), ["live", false]);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "one is marked anew where the event by which its norm came to bind was moved or put off, though put back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, found, of } = await begun(w);
+    const its = await norm(w, "LP 404");
+    const start = await event(w, day("2024-01-10"));
+    await adopts(w, its, office, { event: start });
+    const passed = await event(w, day("2024-01-10"));
+    await imposes(w, its, office, passed);
+    const elsewhere = await adopts(w, its, await entity(w, "office", "Port Quay Board"));
+    const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+    const now = () => {
+      const [one] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
+      assert.deepEqual([one?.determination, one?.standing?.is], [id, "live"]);
+      return one?.mark;
+    };
+    const first = now();
+    await elsewhere();
+    assert.equal(now(), first, "that another office adopted it no more is nothing to this one");
+    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, start, day(later));
+    const second = now();
+    assert.notEqual(second, first, "it began to bind only after the act for a while");
+    for (const status of ["postponed", "scheduled"] as const) await stated(w, start, status);
+    const third = now();
+    assert.notEqual(third, second, "from when it binds was not known for a while");
+    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
+    const fourth = now();
+    assert.notEqual(fourth, third, "the law that imposes it was not in force for a while");
+    const same = await event(w, day("2024-01-10"));
+    await w.done("ann", mergeEvents, { keep: same, absorb: start, reason: "They are one meeting." });
+    assert.equal(now(), fourth, "what moved is told by the id the event had");
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -200,7 +503,152 @@ export const Cases = casesObject({
     await capture(w, ADDRESS, "The page is gone.\n\nIt is kept nowhere.");
     await w.pass(DAY);
     assert.deepEqual([await stirred(), (await seenBy(w, later)).stirred], [["piece_moved"], ["piece_moved"]]);
+    // A copy that bo doesn't see tells him nothing, and neither his look nor another in its place settles it for ann.
+    for (const one of [id, later]) assert.equal((await looked(w, one)).ok, true);
+    const { document: hers } = await capture(w, ADDRESS, "The clerk's own copy.\n\nNothing was signed.");
+    await hidden(w, hers);
+    await w.pass(DAY);
+    const both = async (one: string) => [(await seenBy(w, one)).stirred, (await seenBy(w, one, "bo")).stirred];
+    assert.deepEqual(await both(id), [["piece_moved"], []]);
+    assert.equal((await looked(w, id, null, "bo")).ok, true);
+    const anew = { determination: later, by: shown, reason: says("Anew.") };
+    const { determination: his } = await w.done("bo", supersede, anew);
+    for (const one of [id, his as string]) assert.deepEqual(await both(one), [["piece_moved"], []]);
+    // Nor once he is told of an open one that came after it.
+    await capture(w, ADDRESS, "The page moved.\n\nNothing is here.");
+    await w.pass(DAY);
+    for (const one of [id, his as string]) {
+      assert.deepEqual(await both(one), [["piece_moved"], ["piece_moved"]]);
+      assert.equal((await looked(w, one, null, "bo")).ok, true);
+      assert.deepEqual(await both(one), [["piece_moved"], []]);
+      assert.equal((await looked(w, one)).ok, true);
+      assert.deepEqual(await both(one), [[], []]);
+    }
   },
+
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+  "a piece is judged by the copy that is the newest now, whichever came or was compared last": async (state, env) => {
+    const w = world(state, env);
+    const { breach } = await begun(w);
+    const ADDRESS = "https://port.example/minutes";
+    const [HOLDS, GONE] = ["The lease was signed on 3 June 2024.", "Nothing was signed."];
+    const served = async (words: string) => {
+      const { document } = await capture(w, ADDRESS, words);
+      await w.pass(DAY);
+      return document;
+    };
+    const { document } = await capture(w, ADDRESS, `${HOLDS}\n\nThe first.`);
+    const early = new Date(w.clock.now() + MINUTE).toUTCString();
+    const shownBy = [await passage(w, document, 0)];
+    const shown = { ...breach, act: { ...breach.act, shownBy } };
+    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const stirred = async () => (await seenBy(w, id)).stirred;
+    // The archive's copies were taken the minute after the first, and come late.
+    const browser = browserOf(w) as { send: (asked: { readonly address: string }) => Promise<object> };
+    const { send } = browser;
+    browser.send = async (asked) => {
+      const answer = (await send(asked)) as { readonly headers?: readonly object[] };
+      if (!asked.address.startsWith("https://web.archive.org/") || answer.headers === undefined) return answer;
+      const link = { name: "link", value: `<${ADDRESS}>; rel="original"` };
+      return { ...answer, headers: [...answer.headers, { name: "memento-datetime", value: early }, link] };
+    };
+    let copies = 0;
+    const archived = async (words: string) => {
+      copies += 1;
+      const at = `https://web.archive.org/web/2026122209310${copies}`;
+      pagesOf(w).set(`${at}id_/${ADDRESS}`, { type: "text/plain", body: new TextEncoder().encode(words) });
+      await capture(w, `${at}/${ADDRESS}`, words);
+      await w.pass(DAY);
+    };
+
+    await w.pass(DAY);
+    const without = `${GONE}\n\nThe second.`;
+    await served(without);
+    assert.deepEqual(await stirred(), ["piece_moved"]);
+    await archived(`${HOLDS}\n\nThe archive's first.`);
+    assert.deepEqual(await stirred(), ["piece_moved"], "the newest is still without it");
+    const third = await served(`${HOLDS}\n\nThe third.`);
+    assert.deepEqual(await stirred(), []);
+    await archived(`${GONE}\n\nThe archive's second.`);
+    assert.deepEqual(await stirred(), [], "the newest still holds it");
+    assert.equal((await looked(w, id)).ok, true);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: third, ground, reason: "It names a child." });
+    await w.settle();
+    assert.deepEqual(await stirred(), ["piece_moved"], "the one that held it is gone");
+    await served(`${HOLDS}\n\nThe fourth.`);
+    assert.deepEqual(await stirred(), []);
+    await served(without);
+    assert.deepEqual(await stirred(), ["piece_moved"], "the source went back");
+    assert.equal((await looked(w, id)).ok, true);
+    assert.deepEqual(await stirred(), []);
+  },
+
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
+  "a flag on another team's edition stirs what rests on a finding of ours that cites it, until one who is told looks":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, found } = await begun(w);
+      const { at: edition, finding } = await theirs(w);
+      assert.ok(finding.from === "accepted");
+      const { from: _, ...ref } = finding;
+      const target = { kind: "imported_finding", ...ref };
+      await cited(w, found.question, { target } as never);
+      const flags = async (issue: string) => {
+        await w.done("ann", flagImported, { at: edition, finding: null, issue });
+        await w.settle();
+        await w.pass(MINUTE);
+      };
+      await flags("It misreads the minutes.");
+      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
+      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
+      await flags("It names another lease.");
+      assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
+      assert.equal((await looked(w, id, null, "bo")).ok, true);
+      assert.deepEqual(await both(), [[], []]);
+    },
+
+  // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
+  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+  "a side found wrong stirs what rests on it each time, for who sees one side too, and not where it stood already":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, found } = await begun(w);
+      const paper = async (words: string) => (await bring(w, words)).document;
+      const wrong = await concluded(w, "When was the vote?", "It was in May", await paper("The vote was in May."));
+      const given = { project: MINE };
+      const other = await concluded(w, "When did it meet?", "It was in June", await paper("It met in June."), given);
+      await cited(w, found.question, { target: { kind: "inquiry", inquiry: wrong.question } } as never);
+      await draws(w, TIPS, wrong.question);
+      const side = ({ question }: { readonly question: string }) => ({ claim: { question, version: "first" } });
+      const candidate = await conflict(w, side(wrong) as never, side(other) as never);
+      const { a } = await w.done("ann", readCandidate, { candidate });
+      const says = { candidate, wrong: JSON.stringify(a.side).includes(wrong.question) ? "a" : "b" } as const;
+      const findsWrong = async () => {
+        await w.done("ann", sayOneIsWrong, { ...says, reason: "The minutes say June." });
+        await w.settle();
+        await w.pass(MINUTE);
+      };
+      await findsWrong();
+      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
+      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
+      for (const _ of ["again", "and again"]) {
+        await w.done("ann", reopenCandidate, { candidate, reason: "It isn't so sure." });
+        await w.settle();
+        await w.pass(MINUTE);
+        assert.deepEqual(await both(), [[], []]);
+        await findsWrong();
+        assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
+        assert.equal((await looked(w, id, null, "bo")).ok, true);
+        assert.deepEqual(await both(), [["finding_reopened"], []]);
+        assert.equal((await looked(w, id)).ok, true);
+        assert.deepEqual(await both(), [[], []]);
+      }
+    },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   "a breach is told that its cure stands no more once the curing determination falls": async (state, env) => {
@@ -216,11 +664,8 @@ export const Cases = casesObject({
     const heard = listening(w);
     await w.settle();
     assert.deepEqual(heard(broken), ["made", "cured"]);
-    assert.deepEqual(outcomeStands(determinationsOf(w), cure.cure), {
-      of: [broken, curing],
-      statement: null,
-      stands: true,
-    });
+    const { mark, ...stands } = outcomeStands(determinationsOf(w), cure.cure) ?? assert.fail("there is such a cure");
+    assert.deepEqual([stands, mark === null], [{ of: [broken, curing], statement: null, stands: true }, false]);
     // The breach falls with whom the norm binds; that the act kept it doesn't, and the cure stands.
     await withdraw();
     await w.settle();

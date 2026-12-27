@@ -3,7 +3,7 @@
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Page } from "@civicsmith/substrate-entities";
+import type { Page, Removed } from "@civicsmith/substrate-entities";
 import type { Line, LineId, LineKind, SourceRowRefusal } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
@@ -24,6 +24,7 @@ import {
   entityAt,
   holdLine,
   holdWithdrawal,
+  isOfNow,
   isTie,
   judgeLine,
   type LineCode,
@@ -32,14 +33,15 @@ import {
   lineView,
   readBasis,
   refusalOf,
-  sourceDigest,
+  removedFrom,
   withdrawalOf,
 } from "./lines.ts";
+import { linesGone } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_GIVEN, LINE_REMOVED } from "./tables.ts";
+import { LINE, LINE_GIVEN } from "./tables.ts";
 import { type HeldValidity, validityGiven } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -68,6 +70,7 @@ export async function recordLineRun(
   if ("code" in judged) return refusalOf(judged);
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
+  if (!isOfNow(cited)) return recordLineRun(state, ctx, given);
   return inTransaction(state, ctx, (tx) => {
     const used = basisInUse(state, ctx, judged.basis);
     if (!used.ok) return used;
@@ -75,6 +78,7 @@ export async function recordLineRun(
       line: holdLine(
         state,
         tx,
+        ctx,
         { ...judged, from: { entity: judged.from }, attribution: null, machine: false },
         ctx.caller,
       ),
@@ -236,7 +240,7 @@ export async function importSourceLinesRun(
     // nothing more from it; that one was removed is told as the reads tell it.
     // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
     // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-    const removed = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE source = ${sourceDigest(keyOf(row))}`);
+    const removed = removedFrom(state, keyOf(row));
     if (removed.length > 0) {
       const isSeen = removed.every((one) =>
         seenByRemoved(state, one).events.every((event) => seesEvent(state, ctx, event)),
@@ -272,7 +276,8 @@ export async function importSourceLinesRun(
     const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
     const standing = held !== undefined && withdrawal === null ? held : null;
     const written = inTransaction(state, ctx, (tx) => {
-      const id = standing === null ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, standing, line, by);
+      const id =
+        standing === null ? holdLine(state, tx, ctx, line, by) : correctLine(state, tx, ctx, standing, line, by);
       keepGiven(tx, mark, id, 1);
       return accept(id);
     });
@@ -305,7 +310,10 @@ export async function linesOfRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Line>, "arguments_malformed" | "entity_refused" | "vocabulary_unknown" | "position_malformed"> {
+): Answer<
+  Page<Line> & Removed,
+  "arguments_malformed" | "entity_refused" | "vocabulary_unknown" | "position_malformed"
+> {
   const args = parseLinesOf(given);
   if (!args.ok) return args;
   const limit = pageLimit(args.value.limit);
@@ -331,7 +339,11 @@ export async function linesOfRun(
   }
   const read = linesAt(state, ctx, entity.id, kinds as LineKind[], direction, args.value.withdrawn, limit, after);
   const last = read.lines[read.lines.length - 1];
-  return accept({ items: read.lines.map(bare), next: read.more && last !== undefined ? last.id : null });
+  return accept({
+    items: read.lines.map(bare),
+    next: read.more && last !== undefined ? last.id : null,
+    removed: args.value.after === null ? linesGone(state, ctx, entity.id) : [],
+  });
 }
 
 /** Whether a row is a standing line, not a declared tie, held and seen by the call. */

@@ -32,6 +32,12 @@ export const told =
       case "publisher_read":
         for (const id of change.reached) moved(tx, id);
         return;
+      case "publisher_said":
+        for (const id of change.reached) {
+          tell(state, tx, ofEdition(reached(state, id)), "publisher_said", null);
+          moved(tx, id);
+        }
+        return;
       default:
         return happened(state, tx, change, reached(state, change.edition));
     }
@@ -58,7 +64,7 @@ function publisherMoved(
 function happened(
   state: ImportState,
   tx: Transaction,
-  change: Exclude<ImportsHeldChange, Of<"publisher_moved" | "publisher_read">>,
+  change: Exclude<ImportsHeldChange, Of<"publisher_moved" | "publisher_read" | "publisher_said">>,
   edition: Edition,
 ): void {
   const of = ofEdition(edition);

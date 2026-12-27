@@ -32,6 +32,7 @@ import {
   registerPaidReader,
   registerWake,
   setDocumentEdge,
+  tiesOf,
   useJudged,
   waitingFiles,
 } from "../../contract.ts";
@@ -413,6 +414,15 @@ export const Cases = casesObject({
     assert.deepEqual(tellOf(secret), { ownersOf: [TIPS] });
     w.here.members.delete("bo");
     assert.deepEqual([tellOf(secret), tellOf(open)], [{ ownersOf: [TIPS] }, "administrators"]);
+    // The archive that has the file in it holds its bytes, and is no copy of it.
+    const again = await w.captured("ann", "kept close", given());
+    assert.deepEqual(
+      new Set(tiesOf(w.capturing, [secret.document])),
+      new Set([
+        { document: secret.document, source: again.document, way: "same_bytes" },
+        { document: secret.document, source: held.document, way: "part" },
+      ]),
+    );
   },
 
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake

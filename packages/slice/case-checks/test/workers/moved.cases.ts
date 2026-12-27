@@ -32,9 +32,11 @@ import {
   judged,
   kept,
   LICENSES_AT,
+  normIn,
   normOf,
   rowFrom,
   sheet,
+  standard,
   wants,
   worded,
   written,
@@ -193,6 +195,76 @@ export const Cases = casesObject({
     const all = moved(w, on.of).causes;
     for (const step of steps) assert.ok(all.includes(step), step);
   },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a prepared case that carries a document whole is void once a standard that is sold is declared from it, and not by one declared elsewhere":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, document, made } = await prepared(w);
+      const { document: other } = await capture(w, "https://institute.example/pc-9", "Pier Code 9.");
+      await normIn(w, other, standard(), 1);
+      await w.pass(SECOND);
+      const before = moved(w, of);
+      assert.deepEqual([before.causes, before.untold], [[], false]);
+      await normIn(w, document, { ...standard(), citation: "PC 7-2021" }, 2);
+      await w.pass(SECOND);
+      assert.deepEqual(moved(w, of, before.mark).causes, ["standard_changed"]);
+      const stated = made.document?.materials.find((one) => one.document === document)?.sha256;
+      assert.deepEqual(
+        (await judged(w, of)).faults.flatMap(({ check, material }) =>
+          check === "standard_misstated" ? [material] : [],
+        ),
+        [stated],
+      );
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "what was served at the address of a standard that is sold is held to its passages and called no standard, once what held that is expunged too":
+    async (state, env) => {
+      const w = world(state, env);
+      const at = "https://institute.example/pc-7";
+      const { document } = await capture(w, at, MINUTES);
+      await w.pass(SECOND);
+      const { document: code } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nFinal.");
+      await normIn(w, code, standard());
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const travels = async () => {
+        await w.pass(SECOND);
+        const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+        const made = await composed(w, draft, { as }, "ann", worded(question));
+        const [one] = made.document?.materials ?? assert.fail(wants(made).join(", "));
+        assert.ok(one?.travels.as === "passages_only", one?.travels.as);
+        assert.deepEqual([one.travels.citedAs, one.travels.access, one.text], [one.sha256, "undetermined", null]);
+        return kept(made);
+      };
+      const of = await travels();
+      await w.pass(SECOND);
+      await w.done("ann", expungeDocument, { document: code, ground: { ground: "confidential" }, reason });
+      await w.settle();
+      assert.deepEqual(moved(w, of).causes, [], "it is held to them as it was");
+      await travels();
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a prepared case is void once a standard that is sold comes in again from the address of a document it carries whole":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, made } = await prepared(w);
+      const { document: code, bytes } = await capture(w, "https://institute.example/pc-9", "Pier Code 9.");
+      await normIn(w, code, standard(), 1);
+      await w.pass(SECOND);
+      const before = moved(w, of);
+      assert.deepEqual([before.causes, before.untold], [[], false]);
+      await capture(w, "https://port.example.gov/minutes", new TextDecoder().decode(bytes));
+      await w.pass(SECOND);
+      assert.deepEqual(moved(w, of, before.mark).causes, ["standard_changed"]);
+      const { faults } = C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
+      assert.ok(faults.some(({ check }) => check === "standard_misstated"));
+      assert.equal(made.document?.materials.length, 3);
+    },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason

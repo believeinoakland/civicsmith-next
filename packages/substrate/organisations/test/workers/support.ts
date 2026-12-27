@@ -45,18 +45,25 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -67,9 +74,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   type HoldCheck,
   openStore,
   type PackageDeclaration,
@@ -298,6 +307,13 @@ export type World = {
   readonly covers: Map<string, string>;
   /** Called each time the project reader is asked what a project concerns, where set. */
   readonly hooks: { concerns: (() => void) | null };
+  /** Puts another file in the place of a document's own, by the act that expunged the document named, as the removal of a
+   *  passage from a letter does. */
+  readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
+  /** What happens once while an act waits for a passage to be judged. */
+  readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -340,6 +356,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
@@ -353,11 +374,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
     }),
   );
+  const meanwhile: World["meanwhile"] = { then: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(record, async ({ document }) => {
+        const { then } = meanwhile;
+        meanwhile.then = null;
+        await then?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -381,6 +406,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replacing = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
   const current = jurisdiction(options.zone === false ? zoneless : HARBOR);
@@ -451,6 +477,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     money,
     jurisdiction: () => current,
     cover: (member) => covers.get(member) ?? null,
+    randomness,
     clock,
   };
   const organisations = value(startOrganisations(start));
@@ -539,6 +566,23 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     hooks,
     heldFor,
     inside,
+    meanwhile,
+    grounds,
+    givesWay: (document, follows) => {
+      const bundle = document as Id<string>;
+      const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
+      return askHold(docsStore, { form: "bundle", bundle }, (hold) => {
+        const file = { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+        const asked = { bundle, follows: follows as Id<string>, file, operation: replacing, hold };
+        value(
+          transact(docsStore, by, (tx) => {
+            value(replaceOriginal(docsHold, tx, ctx.admin, asked));
+            return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
+          }),
+        );
+        grounds.set(originalsOf(docsHold, bundle).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
+      });
+    },
     positions,
   };
 }
@@ -762,6 +806,23 @@ export async function payment(
 
 /** Fires the scheduler once, as its alarm would. */
 export const fireOnce = (w: World) => fire(w.scheduler);
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const base = value(readBundle(docs, w.ctx.admin, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.admin, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  w.grounds.set(document, ground.ground);
+}
 
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;

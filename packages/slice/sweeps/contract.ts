@@ -13,6 +13,7 @@ import type { ArchiveSaveChoice, Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering, HeldLater, PageAs } from "@civicsmith/intake-gathering";
 import type { Reviewing } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -145,8 +146,9 @@ export const sweepsRebuild: (sweeping: Sweeps) => OwnerRebuild = sweepsRebuildIm
  *  `slice/operations`, which asks an address and says what came of it; its store handle; its holds on ops, the record
  *  (with no bundle type), the scheduler, work (with `STANDING_WORK`) and the catalog of items (with `SWEEPS_ITEMS`);
  *  the handles of fetch, capture, gathering, review (what waits for a release), withholding (by which it forgets a
- *  document expunged), file safety, provenance and the log of looks; the readers of the contribute capability, of a
- *  caller's position in a project and of a project's owners; and the clock. */
+ *  document expunged), text (what of a document is kept inside the team), file safety, provenance and the log of looks;
+ *  the readers of the contribute capability, of a caller's position in a project and of a project's owners; and the
+ *  clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type SweepsStart = {
   readonly acts: StandingActs;
@@ -162,6 +164,7 @@ export type SweepsStart = {
   readonly gathering: Gathering;
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
+  readonly text: TextKeeping;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
@@ -198,7 +201,8 @@ export type SweepsConsumer =
 
 /** Takes what is given; registers with `slice/standing-acts` the kind `sweep` and the words of a proposal; with fetch
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
- *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer; registers its
+ *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
+ *  words of one whose file alone goes; registers its
  *  consumers (`SweepsConsumer`) and the producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle,
  *  or refuses. Called once by the composition root, at startup, after `startOperations` of `slice/operations`. Nothing
  *  here fetches, writes or stops anything in a call made for a member who is away.
@@ -446,11 +450,14 @@ export type LinkSkipped =
   | AddressClosed;
 
 /** One link a run passed over: its address, the listing page that carried it, and why; and for `later_held` the document
- *  held, as it stood when the run came to the link, `null` once the call may not see that document or it was removed.
- *  For every other reason `held` is `null`. */
+ *  held, as it stood when the run came to the link, `null` once the call may not see that document, it was removed, or a
+ *  passage was taken out of it and its file gave way.
+ *  For every other reason `held` is `null`. The words by which that document says how settled its data is are `null`
+ *  where any of its text is kept from the call (`keptFrom` of `intake/text`), since nothing tells where they stand. */
 // canon:1g9bz7 — What a sweep's run does
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 // canon:m3nb22 — A count is a disclosure
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type LinkPassed = {
   readonly address: string;
   readonly from: string;

@@ -10,6 +10,7 @@ import { fieldsOf, matterKey, periodOf, seenHeld } from "./held.ts";
 import { triggersBy } from "./how-far.ts";
 import { dayOf, deriveAll, type EventsRead, instantOf, triggersOf, windowStart } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
+import { occurrencesRemoved } from "./removed.ts";
 import { idText, isObject, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION } from "./tables.ts";
@@ -19,12 +20,14 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 /** The most matters one `arisingIn` takes. */
 const MATTERS_MAX = 200;
 
-/** Takes an obligation, the instant it is read as of and the window's days, and answers its occurrences. */
+/** Takes an obligation, the instant it is read as of and the window's days, and answers its occurrences; its events read
+ *  as `events` says. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 export async function occurrencesRun(
   state: ObligationsState,
   ctx: CallContext,
   asked: unknown,
+  events: EventsRead = "paged",
 ): Answer<Occurrences, "arguments_malformed" | "date_malformed" | "obligation_unknown"> {
   const args = parseOccurrences(asked);
   if (!args.ok) return args;
@@ -39,10 +42,10 @@ export async function occurrencesRun(
   if (args.value.to !== null && from > args.value.to) return refuse("date_malformed");
   const { to, given } =
     args.value.to === null
-      ? await triggersBy(state, ctx, held, from, asOf, "paged")
+      ? await triggersBy(state, ctx, held, from, asOf, events)
       : {
           to: args.value.to,
-          given: await triggersOf(state, ctx, text(held.row.id), fields, { from, to: args.value.to }),
+          given: await triggersOf(state, ctx, text(held.row.id), fields, { from, to: args.value.to }, events),
         };
   if (from > to) return refuse("date_malformed");
   const derived = deriveAll(state, ctx, held, given, asOf, periodOf(state, ctx, fields));
@@ -56,6 +59,7 @@ export async function occurrencesRun(
     occurrences: derived.occurrences.filter((one) => !undated(one)),
     undated: derived.occurrences.filter(undated),
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
+    removed: occurrencesRemoved(state, ctx, held),
   });
 }
 
@@ -182,7 +186,13 @@ async function readArising(
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
-        occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
+        occurrences: derived.occurrences.map((o) => ({
+          key: o.key,
+          trigger: o.trigger,
+          triggerRemoved: o.triggerRemoved,
+          due: o.due,
+          state: o.state,
+        })),
         unread: derived.unread,
       });
     }

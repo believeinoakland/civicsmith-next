@@ -13,6 +13,7 @@ import {
   actionsNaming,
   actionsResting,
   actionTimeline,
+  entryOf,
   linkedTo,
   noneExistsReader,
   ownActsReader,
@@ -23,7 +24,7 @@ import {
   responseOf,
   responsesAfter,
 } from "../../contract.ts";
-import { day, heldOf, opened, recorded, shown, words, world, wrote } from "./world.ts";
+import { day, heldOf, opened, recorded, removedFrom, shown, words, world, wrote } from "./world.ts";
 
 const NONE_EXISTS = {
   outcome: "none_stated",
@@ -104,11 +105,26 @@ export const Cases = casesObject({
     const ctx = await w.as("dee");
     const from = () => [asked, came].map(({ document }) => ownSendingCheck(held)(ctx, document as never));
     assert.deepEqual(from(), ["team_sending", null]);
+    // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+    // A passage went from the letter: its entry still names it, and says so; a reply's says nothing of its document's.
+    const gone = { came: "a digest" as never, removedOn: ["2026-05-21", "2026-06-02"] };
+    for (const { document } of [asked, came]) removedFrom(w).set(document, gone);
+    const ann = await w.as("ann");
+    const told = [sent, reply].map((one) => value(entryOf(held, ann, one)));
+    assert.deepEqual(
+      told.map((one) => [one.held, one.passageRemoved]),
+      [
+        [{ document: asked.document }, gone],
+        [{ document: came.document }, null],
+      ],
+    );
     const rests = (within: readonly (typeof TIPS)[]) =>
       actionsResting(held)([came.document], within, [TIPS, DUES, MINE]);
     assert.deepEqual([rests([TIPS]), rests([DUES])], [[], [action]]);
 
     value(await wrote(w, action, { write: "take_back", entry: sent, why: words("It never went.") }));
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    assert.deepEqual(value(entryOf(held, ann, sent)).passageRemoved, { ...gone, came: null });
     assert.deepEqual(
       [ownActsReader(held)(things), from()],
       [
@@ -149,10 +165,10 @@ export const Cases = casesObject({
       await wrote(w, action, {
         write: "receipt",
         entry: sent,
-        receipt: { ...receipt, held: { account: words("He signed.") } },
+        receipt: { ...receipt, held: { document: document as never } },
       }),
     );
-    assert.deepEqual(await read(), [{ ref: sent, when: day("2026-05-04"), label: null }]);
+    assert.deepEqual(await read(), [{ ref: sent, when: day("2026-05-04"), label: null, documents: [document] }]);
     assert.deepEqual(await read({ from: "2026-05-05" }), []);
     assert.equal((await read({ from: "2026-05-05", ref: id(sent) as never })).length, 1);
     assert.deepEqual(value(requestsSent(heldOf(w))(await w.as("cy"), ask)), []);
@@ -165,6 +181,34 @@ export const Cases = casesObject({
       (await read()).map(({ ref }) => ref),
       [sent, again],
     );
+  },
+  // canon:yref5t — A body's duty to respond is triggered by the team's own request
+  "a duty to decide an appeal is started by the appeal, and one that names no rule by a request of any kind": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Harbour Master");
+    const { document } = await bring(w, "The office answers each request.");
+    const cites = { document, extent: paragraph(0) };
+    const started = async (due: unknown) => {
+      const fields = {
+        ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null },
+        source: { kind: "recommendation", cites, by: null },
+        performance: { act: "answer", moneyFacts: [], reaches: [] },
+        ...{ due, trigger: { kind: "source", source: "requests_sent" } },
+        ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+        ...{ reviews: null, focus: null },
+      };
+      const { obligation } = await w.done("ann", declareObligation, { fields, clause: "each request" });
+      const ask = { obligation, from: "2026-05-01", to: "2026-05-31", ref: null };
+      return value(requestsSent(heldOf(w))(await w.as("bo"), ask)).map(({ ref }) => ref);
+    };
+    const action = await opened(w, office, { kind: "federal_records_request" as never });
+    const request = await recorded(w, action, "sent", "2026-05-01");
+    const appeal = await recorded(w, action, "sent", "2026-05-20", { stage: "reconsideration" });
+    assert.deepEqual(await started({ basis: "rule", rule: "foia_appeal_response", office: null }), [appeal]);
+    assert.deepEqual(await started({ basis: "commitment", date: day("2026-05-30"), cites }), [request]);
   },
   // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
   // canon:z0917b — Pursuit record

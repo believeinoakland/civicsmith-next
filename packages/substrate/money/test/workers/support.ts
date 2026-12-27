@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -17,6 +18,7 @@ import {
   type Heading,
   type Id,
   type IdKind,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -40,30 +42,45 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type ExpungedDocument,
+  type PassageReader,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
   createScheduler,
   SCHEDULER_PACKAGE,
+  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -98,6 +115,7 @@ import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/subs
 import {
   type AdoptedBinding,
   type BindingKey,
+  expungeTableFacts,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   type Money,
@@ -106,7 +124,9 @@ import {
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
+  registerKeptReader,
   registerLineReader,
+  registerMoneyExpunged,
   startMoney,
   type TableKey,
 } from "../../contract.ts";
@@ -204,6 +224,13 @@ const DOCS: PackageDeclaration<"corpus"> = {
   idKinds: [DOC],
   dependsOn: [],
 };
+const TABLES: PackageDeclaration<"meaning"> = {
+  name: pkg("slice-tables"),
+  scope: "meaning",
+  tables: [],
+  idKinds: [],
+  dependsOn: [],
+};
 const INQUIRIES: PackageDeclaration<"corpus"> = {
   name: pkg("slice-inquiry"),
   scope: "corpus",
@@ -247,9 +274,14 @@ export type World = {
   readonly instance: InstanceRoot;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiries: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** The store of a package in meaning that holds tables. */
+  readonly tables: PackageStore;
+  readonly scheduler: Scheduler;
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
@@ -259,15 +291,24 @@ export type World = {
     string,
     { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
       AdoptedBinding,
-      "passage" | "standing" | "dated"
+      "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
+  /** The documents, or `whole`, that a litigation hold stands over. */
+  readonly holds: Set<string>;
+  /** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+  readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
+  /** What happens once while an act waits for a passage to be judged. */
+  readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
   readonly inside: Map<string, boolean | null>;
-  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
-  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. Another
+   *  profile may be active beside it. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object, beside?: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -299,10 +340,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const storeName = value(parseStoreName("harbor-team"));
   const store = value(openStore(state.storage, storeName, clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => holds.has(over.form === "bundle" ? over.bundle : over.form)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
@@ -310,6 +357,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   const heldFor = new Map<string, string>();
   const inside = new Map<string, boolean | null>();
+  const meanwhile: World["meanwhile"] = { then: null };
   value(
     registerUseReader(record, (document) => {
       const code = heldFor.get(document);
@@ -318,9 +366,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(record, async ({ document }) => {
+        const { then } = meanwhile;
+        meanwhile.then = null;
+        await then?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -344,7 +395,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replacing = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const inquiriesStore = value(bindPackage(store, INQUIRIES));
+  const tables = value(bindPackage(store, TABLES));
   const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
@@ -409,7 +462,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const money = value(startMoney(start));
+  value(registerMoneyExpunged(money, value(bindSchedulerPackage(scheduler, MONEY_PACKAGE))));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(money, () => (given) => keptPlaces.get(given) ?? null));
   const lines = new Set<string>();
   const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
@@ -473,15 +529,36 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     instance,
     docs: { store: docsStore, hold: docsHold },
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
+    tables,
+    scheduler,
     ctx,
     hypotheses,
+    keptPlaces,
     lines,
     lineSight,
     bindings,
     heldFor,
     inside,
-    reprofile: (edit) => {
-      current = jurisdiction(edit(HARBOR));
+    holds,
+    meanwhile,
+    grounds,
+    givesWay: (document, follows) => {
+      const bundle = document as Id<string>;
+      const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
+      return askHold(docsStore, { form: "bundle", bundle }, (hold) => {
+        const file = { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+        const asked = { bundle, follows: follows as Id<string>, file, operation: replacing, hold };
+        value(
+          transact(docsStore, by, (tx) => {
+            value(replaceOriginal(docsHold, tx, ctx.admin, asked));
+            return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
+          }),
+        );
+        grounds.set(originalsOf(docsHold, bundle).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
+      });
+    },
+    reprofile: (edit, beside) => {
+      current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
   };
 }
@@ -596,6 +673,61 @@ export async function supplier(w: World, entity: string, number: string): Promis
   const valid = { valid: { from: "2000-01-01", to: "2099-12-31", precision: "day" } };
   value(await act(w, addIdentifier, { entity, space: "vendor", value: number, valid, basis: null }));
 }
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const target = document as Id<string>;
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const base = value(readBundle(docs, w.ctx.admin, target)).version;
+  await askHold(store, { form: "bundle", bundle: target }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.admin, { bundle: target, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.admin, { bundle: target, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  w.grounds.set(document, ground.ground);
+}
+
+/** Lets go of the facts written through a binding of a table, as the package that holds the table does once its document
+ *  is marked, and once it is removed; or, with a file, once the one that
+ *  the document had until then gave way on that ground. */
+export async function forgetTable(
+  w: World,
+  table: string,
+  binding: string,
+  document: string,
+  file?: { readonly until: Instant; readonly ground: ExpungeGround },
+): Promise<void> {
+  const by = { producedBy: { component: TABLES.name, version: "1.0.0" }, actor: w.ctx.scheduler.caller };
+  const of = { table: table as TableKey, binding: binding as BindingKey };
+  await askHold(w.tables, { form: "bundle", bundle: document as Id<string> }, (hold) => {
+    const went = file === undefined ? { went: "document" } : { went: "file", until: file.until };
+    const gone = {
+      ...went,
+      document: document as Id<string>,
+      ground: file?.ground ?? { ground: "confidential" },
+      by: w.ctx.admin.caller,
+      hold,
+    };
+    for (const expunged of [null, gone as ExpungedDocument])
+      value(
+        transact(w.tables, by, (tx) => {
+          expungeTableFacts(w.money, tx, of, expunged);
+          return { ok: true as const, value: true };
+        }),
+      );
+  });
+}
+
+/** Money's own tables, held through a second handle on the case's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore => {
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+  return value(bindPackage(store, MONEY_PACKAGE));
+};
 
 /** A captured document held in the corpus, restricted to project A where asked; answers its id. */
 export const document = (w: World, restricted: boolean | Id<string> = false): string =>

@@ -1,5 +1,5 @@
 // Starting organisations: its lines registered as a row kind with `kernel/record`, its kinds and their read with
-// `kernel/dimension`, its consumer with `kernel/scheduler`, every op provided, and its handle made.
+// `kernel/dimension`, its consumers with `kernel/scheduler`, every op provided, and its handle made.
 import { type RelationshipKindName, registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -16,12 +16,13 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Capacity, LineKind, Organisations, OrganisationsStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
+import { organisationsExpunged } from "./expunged.ts";
 import { organisationsFind } from "./find.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
 import { confirmOfficesRun, correctOfficeRun, officesAsHeldRun } from "./office-acts.ts";
-import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
+import { sectorRemovedRun, sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   acceptOrganisationsProposalRun,
@@ -97,8 +98,10 @@ export function startOrganisations(
     ),
     holds: pick<Capacity>(D.CAPACITIES, "line_holds_"),
   };
-  const made = registerConsumer(state.scheduler, tieMatchesConsumer(state));
-  if (!made.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: made.code });
+  for (const consumer of [tieMatchesConsumer(state), organisationsExpunged(state)]) {
+    const made = registerConsumer(state.scheduler, consumer);
+    if (!made.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: made.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,
@@ -109,6 +112,7 @@ export function startOrganisations(
     provide(D.importSourceLines, importSourceLinesRun),
     provide(D.setSector, setSectorRun),
     provide(D.sectorsOf, sectorsOfRun),
+    provide(D.sectorRemoved, sectorRemovedRun),
     provide(D.seedOffices, seedOfficesRun),
     provide(D.officesAsHeld, officesAsHeldRun),
     provide(D.confirmOffices, confirmOfficesRun),

@@ -2,6 +2,7 @@
 // outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { declareMechanicalOperation, type MechanicalOperation } from "@civicsmith/kernel-record";
 import {
   parseActor,
   type Row,
@@ -22,8 +23,20 @@ const ITSELF = must(parseActor("determinations"), "the package's own name as an 
 
 export class State {
   readonly given: C.DeterminationsStart;
+  #renewing: MechanicalOperation | null = null;
   constructor(given: C.DeterminationsStart) {
     this.given = given;
+  }
+  /** The operation by which a record's document is written anew with no member's act. */
+  get renewing(): MechanicalOperation {
+    if (this.#renewing === null) throw new TypeError("determinations: its operation was not declared");
+    return this.#renewing;
+  }
+  /** Declares it with the record, once, as this package is started. */
+  declareRenewing(): ReturnType<typeof declareMechanicalOperation> {
+    const declared = declareMechanicalOperation(this.given.record, "renew_document", ["body", "references"]);
+    if (declared.ok) this.#renewing = declared.value;
+    return declared;
   }
   static of(handle: C.Determinations | State): State {
     if (!(handle instanceof State)) throw new TypeError("determinations: not a handle of startDeterminations");

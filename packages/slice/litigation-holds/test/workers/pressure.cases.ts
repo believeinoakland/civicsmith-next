@@ -213,8 +213,12 @@ export const Cases = casesObject({
       await mark(w, entry, "discrediting", "bo");
       const [remarked] = (await list(w, "ann", { action: ours })).items;
       assert.deepEqual(
-        [remarked?.kind, remarked?.note.words, remarked?.hold, remarked?.before.map((one) => one?.kind)],
-        ["discrediting", "It is discrediting.", null, ["legal"]],
+        [remarked?.kind, remarked?.note.words, remarked?.hold, remarked?.withheld],
+        ["discrediting", "It is discrediting.", null, false],
+      );
+      assert.deepEqual(
+        remarked?.before.map((one) => [one?.kind, one?.note.words]),
+        [["legal", "They threaten to sue."]],
       );
     },
 

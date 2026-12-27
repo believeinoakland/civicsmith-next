@@ -1,0 +1,71 @@
+// What calendar tells of what it read in a letter whose file gave way since: that a definition's basis went, or a
+// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. What
+// norms and time tell of what a stage or a due date rests on is handed on where that is read, and kept nowhere.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { DefinitionBasis } from "../contract.ts";
+import { json, text } from "./shapes.ts";
+import type { CalendarState } from "./state.ts";
+import { EXPUNGED, RECURRENCE } from "./tables.ts";
+
+/** One note for each letter, by its id, with the last day. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
+const keeps = ({ store, record }: CalendarState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+const readIn = (document: unknown, row: Row): ReadThen => ({
+  readIn: [text(document) as Id<string>],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** A basis is noted on its own version, since the next one's is a later reading. */
+const basisNoted = ({ progression, version }: Row): NotePlace => ({
+  of: `progression:${text(progression)}:${text(version)}` as Id<string>,
+  field: "basis",
+});
+/** What a version's basis was read in: a document, or, of any other basis and of one taken out, nothing. */
+function basisRead(row: Row): readonly ReadThen[] {
+  const basis = json<DefinitionBasis>(row.basis);
+  return "statement" in basis && "document" in basis.cites ? [readIn(basis.cites.document, row)] : [];
+}
+
+/** What the call is told went from the basis of a definition's version, given its row as it is held. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const basisRemoved = (state: CalendarState, ctx: CallContext, row: Row): readonly RemovedNote[] =>
+  removedNotes(keeps(state), ctx, basisNoted(row), { holds: "one", rests: basisRead(row), about: "other" });
+/** Marks that the basis of a definition's version goes, given its row as it was held. */
+export const keepBasisNote = (state: CalendarState, tx: Transaction, row: Row): void =>
+  keepRemovedNote(tx, keeps(state), basisNoted(row), basisRead(row));
+
+const recurrencesNoted = (body: unknown): NotePlace => ({ of: text(body) as Id<string>, field: "recurrences" });
+
+/** What the call is told went from a body's standing recurrences. The note stands on an organisation, so of what went as
+ *  confidential only whoever could see the document removed is told. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const recurrencesRemoved = (state: CalendarState, ctx: CallContext, body: EntityId): readonly RemovedNote[] => {
+  const observed = state.rows(
+    sql`SELECT document, made_at FROM ${RECURRENCE} WHERE body = ${body} AND document IS NOT NULL AND withdrawn_at IS NULL`,
+  );
+  const rests = observed.map((row) => readIn(row.document, row));
+  return removedNotes(keeps(state), ctx, recurrencesNoted(body), { holds: "several", rests, about: "party" });
+};
+/** Marks that a recurrence goes, given its row; one withdrawn was missed by nobody. */
+export function keepRecurrenceNote(state: CalendarState, tx: Transaction, row: Row): void {
+  if (row.withdrawn_at === null)
+    keepRemovedNote(tx, keeps(state), recurrencesNoted(row.body), [readIn(row.document, row)]);
+}

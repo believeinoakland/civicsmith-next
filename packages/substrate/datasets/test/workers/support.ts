@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
@@ -46,16 +47,23 @@ import { registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -66,9 +74,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -317,6 +327,8 @@ export type Fakes = {
   readonly positions: Map<string, Position>;
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
+  /** What of a document is kept inside the team, and so from the assistant. */
+  readonly keptIn: Map<string, (place: Extent) => boolean>;
 };
 
 /** Everything a case starts from. */
@@ -336,6 +348,12 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, as the record next answers whether a document holds a passage, or a capture was next read. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly litigation: { stands: boolean };
 };
 
 export type Options = {
@@ -354,13 +372,25 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const litigation: World["litigation"] = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const notInUse = new Set<string>();
-  value(registerPassageReader(kernel, () => ({ ok: true, within: "inside" })));
+  const meanwhile: World["meanwhile"] = { run: null };
+  const waited = async () => {
+    const { run } = meanwhile;
+    meanwhile.run = null;
+    await run?.();
+  };
+  value(
+    registerPassageReader(kernel, async () => {
+      await waited();
+      return { ok: true, within: "inside" };
+    }),
+  );
   if (options.useReader !== false)
     value(
       registerUseReader(kernel, (document) =>
@@ -389,6 +419,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -490,6 +521,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -521,6 +553,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     notInUse,
     positions: new Map(),
     discoverable: new Set(),
+    keptIn: new Map(),
   };
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
@@ -558,6 +591,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     const size = held.size ?? held.bytes.byteLength;
     if (maxBytes > 0 && size > maxBytes) return { ok: false, code: "capture_over", size };
     const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
+    await waited();
     return { ok: true, value: { bytes, document, grade: held.grade } };
   };
   const start: DatasetsStart = {
@@ -565,12 +599,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
     scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+    money,
     time,
     obligations,
     jurisdiction: () => current,
     position,
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
+    keptFrom: (ctx) => (document) => (ctx.class === "assistant" ? (fakes.keptIn.get(document) ?? null) : null),
+    randomness,
     clock,
   };
   const datasets = value(startDatasets(start));
@@ -623,6 +660,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
+    litigation,
   };
 }
 
@@ -723,6 +763,49 @@ export function captured(w: World, restricted = false, author = "tester", cites:
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(record, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(record, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy of the text given in the place of a document's file, as follows the expunging of another document, and
+ *  tells it: of its captures only the copy is held then, whose address is answered. */
+export async function givesWay(
+  w: World,
+  document: string,
+  follows: string,
+  given: Uint8Array | string,
+): Promise<string> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(bytes), bytes: bytes.byteLength } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(record, tx, w.ctx.ada, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  for (const [address, one] of w.fakes.captures) if (one.document === document) w.fakes.captures.delete(address);
+  w.fakes.captures.set(file.sha256, { bytes, document, grade: B });
+  return file.sha256;
 }
 
 /** A passage of one page of the document, counted from zero. */
@@ -885,13 +968,15 @@ export async function attested(w: World, event: string, on: string, restricted =
   return { attestation: made.id, fact: fact?.id, document };
 }
 
-/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
- *  events of the kinds given, each a use of the power a member linked; answers the office and the events. */
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A, or
+ *  from another source), and events of the kinds given, each a use of the power a member linked; answers the office and
+ *  the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
   restricted = false,
   trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
+  source: unknown = null,
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
@@ -917,7 +1002,7 @@ export async function heldUses(
       obligee: null,
       actingFor: null,
       performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
-      source: { kind: "norm", norm: n.id, path: null },
+      source: source ?? { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
       trigger: trigger(clerk),
       due: { basis: "rule", rule: RULE, office: null },

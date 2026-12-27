@@ -3,7 +3,7 @@
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
   AliasAbsent,
   AliasHeld,
@@ -20,8 +20,9 @@ import type {
 } from "../contract.ts";
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { toldOf } from "./removed.ts";
 import { ALIASES_MAX, citedIfSeen, fold, memberReason, memberText, NAME_MAX, plainForm } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
+import { type EntitiesState, runIn, text, textOrNull, uncheckedOf } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -54,8 +55,8 @@ export function holdNamed(tx: Transaction, entities: readonly EntityId[]): void 
 const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonValue;
 
 /** The entities of the ids given, as the registry holds them, in the order given; an id it does not hold is left out.
- *  Each carries its standing aliases and its standing identifiers, each in the order given, and when it was
- *  registered. */
+ *  Each carries its standing aliases and its standing identifiers, each in the order given, when it was registered, and
+ *  what the call is told went from its identifiers. */
 export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly string[]): readonly Entity[] {
   if (ids.length === 0) return [];
   const list = canonicalJson([...new Set(ids)]);
@@ -71,9 +72,23 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
     aliases.set(text(row.entity), held);
   }
   const identifiers = new Map<string, SchemeIdentifier[]>();
-  for (const row of state.rows(
-    sql`SELECT entity, space, normal, valid, basis, unchecked FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
-  )) {
+  const given = state.rows(
+    sql`SELECT * FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
+  );
+  const once = new Set<string>();
+  /** The rows of each entity's identifiers that a document states, whether or not they still stand. */
+  const read = new Map<string, Row[]>();
+  for (const row of given) {
+    if (row.document === null) continue;
+    const held = read.get(text(row.entity)) ?? [];
+    held.push({ document: text(row.document), at: text(row.made_at) });
+    read.set(text(row.entity), held);
+  }
+  for (const row of stated(state, given)) {
+    // Each is answered by the first that states it.
+    const key = canonicalJson([row.entity, row.space, row.normal, row.form].map(text));
+    if (once.has(key)) continue;
+    once.add(key);
     const held = identifiers.get(text(row.entity)) ?? [];
     held.push(identifierOf(row, (document) => state.sees(ctx, document)));
     identifiers.set(text(row.entity), held);
@@ -88,6 +103,7 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
         aliases: aliases.get(id) ?? [],
         identifiers: identifiers.get(id) ?? [],
         registered: text(row.made_at) as Instant,
+        removed: toldOf(state, ctx, id, "identifiers", read.get(id) ?? []),
       };
       return [id, entity] as const;
     }),
@@ -96,6 +112,12 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
     const entity = byId.get(id);
     return entity === undefined ? [] : [entity];
   });
+}
+
+/** Of rows of identifiers, those whose value a member's word or what is read of a document now states (`standing` of
+ *  `EntitiesState`): what another stated may be kept here a while by a hold, and is answered to nobody. */
+export function stated(state: EntitiesState, rows: readonly Row[], stands = state.standing()): readonly Row[] {
+  return rows.filter((row) => stands(textOrNull(row.document), text(row.made_at) as Instant));
 }
 
 /** One identifier row as the contract's `SchemeIdentifier`, its basis left out where the call may not see its

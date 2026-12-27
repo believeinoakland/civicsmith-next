@@ -77,6 +77,7 @@ export const Cases = casesObject({
         norms,
         did,
       });
+      const implementing = { on: ends.to, set: "referential", kind: roleKinds(w.norms).implements };
       const told = normsChangedAfter(w.norms, null, 500);
       assert.deepEqual(
         told.changes.map(({ position: _, at: __, ...what }) => what),
@@ -86,14 +87,14 @@ export const Cases = casesObject({
           fact(provision.id, "portion", [law.id]),
           fact(own?.id, "portion", [policy.id]),
           fact(force.id, "force", [law.id]),
-          fact(relation.id, "relation", [policy.id, law.id]),
-          fact(override.id, "override", [policy.id, law.id]),
+          { ...fact(relation.id, "relation", [policy.id, law.id]), ...implementing },
+          { ...fact(override.id, "override", [policy.id, law.id]), on: { norm: law.id, path: "1" } },
           fact(known.id, "known_through", [law.id]),
-          fact(relation.id, "relation", [policy.id, law.id], "withdrawn"),
+          { ...fact(relation.id, "relation", [policy.id, law.id], "withdrawn"), ...implementing },
           { norm: policy.id, did: "released" },
           { norm: next.id, did: "declared" },
           { norm: law.id, did: "superseded" },
-        ],
+        ].map((what) => ({ ...what, expunged: [] })),
         "an act refused is not told",
       );
       const at = told.changes.map((one) => one.at);

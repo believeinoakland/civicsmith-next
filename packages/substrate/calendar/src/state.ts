@@ -5,7 +5,8 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { passageStands } from "@civicsmith/kernel-passages";
+import { heldAndVisible, originalsOf, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -16,15 +17,16 @@ import {
   type Statement,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { CalendarStart, InForceResolver, LiveDeadlineSource } from "../contract.ts";
+import type { CalendarStart, InForceResolver, LiveDeadlineSource, OfficeReader } from "../contract.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
   inForce: InForceResolver | null;
   lines: readonly RelationshipKindName[] | null;
+  offices: OfficeReader | null;
   readonly deadlines: Map<string, LiveDeadlineSource>;
 };
 
@@ -42,7 +44,7 @@ export class CalendarState {
   placed: RelationshipKindName | null = null;
   /** Whether calendar has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { inForce: null, lines: null, deadlines: new Map() };
+  readonly slots: Slots = { inForce: null, lines: null, offices: null, deadlines: new Map() };
 
   constructor(given: CalendarStart) {
     this.store = given.store;
@@ -85,9 +87,29 @@ export class CalendarState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** Whether a passage kept at that instant was read in the file its document has now, whoever may see it. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  stands(passage: CitedPassage, at: Instant): boolean {
+    return passageStands(this.record, passage as Parameters<typeof passageStands>[1], at);
+  }
+
+  /** The live version of a document, or `null` where the call may not see it. Compared, and never kept. */
+  versionOf(ctx: CallContext, document: Id<string>): VersionKey | null {
+    const found = readBundle(this.record, ctx, document);
+    return found.ok ? found.value.version : null;
+  }
+
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(...documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsOf(this.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    return instantAt(Math.max(this.#clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The present as milliseconds since the epoch. */

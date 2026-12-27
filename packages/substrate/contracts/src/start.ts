@@ -11,13 +11,18 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { type RecordHold, registerCheck, registerFileReferences, registerFocusReader } from "@civicsmith/kernel-record";
+import {
+  declareMechanicalOperation,
+  type RecordHold,
+  registerCheck,
+  registerFileReferences,
+  registerFocusReader,
+} from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
-import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
 import type {
-  Clause,
   ClauseRef,
-  ClauseUnknown,
   ContractMoneyReader,
   Contracts,
   MoneyReaderClosed,
@@ -88,6 +93,11 @@ export function startContracts(
     const registered = registerCheck(record, check);
     if (!registered.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: registered.code });
   }
+  // The one field it may change is the one that every write refreshes: it takes words out of files, and no more.
+  // canon:ja743p — A mechanical write changes only its operation's declared fields
+  const operation = declareMechanicalOperation(record, "take_expunged", ["last_updated"]);
+  if (!operation.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: operation.code });
+  state.operation = operation.value;
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const files = registerFileReferences(record, CONTRACT_TYPE, contractFileReferences(state));
   if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
@@ -141,11 +151,7 @@ export function subcontractKind(contracts: Contracts): RelationshipKindName {
 }
 
 /** The clause held at the reference, with its contract. */
-export function clauseAt(
-  contracts: Contracts,
-  ctx: CallContext,
-  ref: ClauseRef,
-): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
+export function clauseAt(contracts: Contracts, ctx: CallContext, ref: ClauseRef): ReturnType<typeof C.clauseAt> {
   return clauseAtRun(ContractsState.of(contracts), ctx, ref);
 }
 

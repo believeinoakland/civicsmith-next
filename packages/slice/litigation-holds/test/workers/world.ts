@@ -80,6 +80,7 @@ const kept = starter("slice-action-keeping", (w) => {
       owners: authority.owners,
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
+      passagesRemoved: () => null,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
@@ -281,21 +282,25 @@ const started = starter("slice-litigation-holds", (w) => {
   const texts = new Map<string, ActionId>();
   value(registerBundleAction(holds, "slice-filings", (bundle) => texts.get(bundle) ?? null));
   const gone: RemovedUnderHold[] = [];
+  const feed = { fails: false };
   value(
     registerRemovedUnderHold(holds, "elsewhere", (after, limit) => {
+      if (feed.fails) throw new Error("the feed could not be read");
       const from = after === null ? 0 : Number(after);
       const removed = gone.slice(from, from + limit);
       return { removed, next: removed.length === 0 ? after : String(from + removed.length) };
     }),
   );
   value(registerRemovedUnderHold(holds, "slice-litigation-holds", holdsExpungedUnderHold(holds)));
-  return { holds, texts, gone };
+  return { holds, texts, gone, feed };
 });
 export const holdsOf = (w: World) => started(w).holds;
 /** The bundles that stand in for the texts of `slice/filings`, each with the action it is for. */
 export const textsOf = (w: World) => started(w).texts;
 /** What stands in for another package's feed: what it removed under a hold, in order. */
 export const goneOf = (w: World) => started(w).gone;
+/** Whether that feed, which is read before this package's own, can't be read. */
+export const feedOf = (w: World) => started(w).feed;
 /** Has the store asked of one thing what this package answers of it. */
 export const askedOf = async (w: World, thing: Id<string>) => {
   w.here.hold = await holdCheck(holdsOf(w))({ form: "bundle", bundle: thing });

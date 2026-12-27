@@ -99,6 +99,8 @@ export type ScreenMap = {
   readonly leading: (place: Place) => HeldScreen | null;
   readonly landmark: (mark: Landmark) => HeldScreen | null;
   readonly opening: (kind: string) => HeldScreen | null;
+  /** The screen opened with what the program that keeps keys sent the browser back with. */
+  readonly taking: HeldScreen | null;
 };
 
 function once<K>(held: Map<K, HeldScreen>, key: K, screen: HeldScreen, what: string): void {
@@ -112,12 +114,14 @@ export function mapOf(given: readonly AnyScreen[]): ScreenMap {
   const places = new Map<Place, HeldScreen>();
   const landmarks = new Map<Landmark, HeldScreen>();
   const kinds = new Map<string, HeldScreen>();
+  const taking = new Map<"brought", HeldScreen>();
   for (const screen of screens) {
     once(ids, screen.id, screen, "the id");
     const other = screens.find((one) => one !== screen && clash(one.at, screen.at));
     if (other !== undefined) throw new Error(`two screens have the address ${screenAddress(screen.at)}`);
     if (screen.opensPlace === true && screen.place !== undefined) once(places, screen.place, screen, "the place");
     if (screen.landmark !== undefined) once(landmarks, screen.landmark, screen, "the landmark");
+    if (screen.takesBrought === true) once(taking, "brought", screen, "what is");
     for (const kind of screen.opens ?? []) once(kinds, kind, screen, "the kind");
   }
   // Of two that match, the one with more words of its own is meant: `question/new` before `question/:subject`.
@@ -137,6 +141,7 @@ export function mapOf(given: readonly AnyScreen[]): ScreenMap {
     leading: (place) => places.get(place) ?? null,
     landmark: (mark) => landmarks.get(mark) ?? null,
     opening: (kind) => kinds.get(kind) ?? null,
+    taking: taking.get("brought") ?? null,
   };
 }
 

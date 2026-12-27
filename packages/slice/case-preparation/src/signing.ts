@@ -1,16 +1,18 @@
 // What the package that signs a prepared case is given of it: the case whole, what it withholds, every check run again,
 // the last look, and each file its text states. All but what it withholds is for whoever prepared it, in their session.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { bytesOf } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { type Held, isOpen, keptOf, stateOf } from "./held.ts";
+import { type Held, isOpen, keptOf } from "./held.ts";
 import { againstOf, judgedNow, settled, weigh } from "./settling.ts";
 import { reached, shownOf } from "./shown.ts";
 import { pieces, State } from "./state.ts";
 import { WITHHELD } from "./tables.ts";
 import { accept, fromJson, refuse, text } from "./values.ts";
+import { secretOf, veiled } from "./veil.ts";
+import { toldOf } from "./voiding.ts";
 
 const UNTOLD: C.HeldState = { is: "undetermined" };
 
@@ -42,11 +44,11 @@ export const preparedFor: typeof C.preparedFor = (preparing, ctx, project, prepa
   const door = doorOf(state, ctx, { project, preparation }, "preparer");
   if (!door.ok) return door;
   const { state: stands, unseen, ...shown } = shownOf(state, ctx, door.value);
-  const { text: words } = door.value;
+  const { text: words, sha256 } = door.value;
   // One who may no longer see all of it is not whom the text attests for, whatever the feeds have told by now.
   if (stands.is !== "held" || unseen || words === null) return refuse("not_held");
   const read = readCaseDocument(words);
-  return read.ok ? accept({ ...shown, project, text: words, document: read.value }) : refuse("not_held");
+  return read.ok ? accept({ ...shown, sha256, project, text: words, document: read.value }) : refuse("not_held");
 };
 
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -56,8 +58,11 @@ export const preparedWithheld: typeof C.preparedWithheld = (preparing, ctx, proj
   const door = doorOf(state, ctx, { project, preparation }, "owner");
   if (!door.ok) return door;
   const { state: stands, unseen } = shownOf(state, ctx, door.value);
-  const kept = pieces(state, WITHHELD, door.value.draft.project, door.value.preparation);
-  return accept({ stands, unseen, withheld: kept === null ? null : fromJson(kept) });
+  const { draft, preparation: of } = door.value;
+  const kept = pieces(state, WITHHELD, draft.project, of);
+  const secret = secretOf(state, draft.project, of);
+  const withheld = kept === null || secret === null ? null : fromJson<Sha256Hex[]>(veiled(secret, "withheld", kept));
+  return accept({ stands, unseen, withheld });
 };
 
 // canon:36t8tj — The checks before signing
@@ -67,7 +72,7 @@ export const recheck: typeof C.recheck = async (preparing, ctx, prepared) => {
   const door = () => doorOf(state, ctx, prepared, "preparer");
   const first = door();
   if (!first.ok) return first;
-  const { stands: stood } = stateOf(state, first.value);
+  const { stands: stood } = toldOf(state, first.value);
   if (!isOpen(stood)) return refuse("not_held", { state: stood });
   const weighed = await weigh(state, ctx, first.value, door);
   if (!weighed.ok) return weighed;
@@ -88,7 +93,7 @@ export const lastLook: typeof C.lastLook = (preparing, ctx, prepared) => {
   const door = doorOf(state, ctx, prepared, "preparer");
   if (!door.ok) return door;
   const held = door.value;
-  const { stands } = stateOf(state, held);
+  const { stands } = toldOf(state, held);
   const kept = keptOf(held);
   if (!isOpen(stands) || kept === null) return refuse("not_held", { state: stands });
   const { faults, moved } = judgedNow(state, ctx, kept, held.mark);
@@ -107,7 +112,7 @@ export const readOwedFile: typeof C.readOwedFile = async (preparing, ctx, prepar
   const standing = () => {
     const door = doorOf(state, ctx, prepared, "preparer");
     if (!door.ok) return door;
-    return stateOf(state, door.value).stands.is === "held" ? door : refuse("not_held");
+    return toldOf(state, door.value).stands.is === "held" ? door : refuse("not_held");
   };
   const door = standing();
   if (!door.ok) return door;

@@ -160,7 +160,8 @@ export function headsOf(state: State, project: Id<string>, of: OfCase): Heads {
   return {
     feeds,
     outward_acts: slotMoved(() => state.outwardActs?.movedAfter(project, of, null) ?? null)?.next ?? null,
-    determinations: slotMoved(() => state.determinations?.movedAfter(project, of, null) ?? null)?.next ?? null,
+    determinations:
+      slotMoved(() => state.determinations?.movedAfter(project, { ...of, words: [] }, null) ?? null)?.next ?? null,
     acknowledged: lastAct(state, project, of.draft),
   };
 }

@@ -15,6 +15,8 @@ import { sign } from "@civicsmith/world-published/publishers";
 import { expungeFromReevaluations } from "../../contract.ts";
 import { causeId } from "../../src/causes.ts";
 import { thingOfConflict } from "../../src/conflicts.ts";
+import { State } from "../../src/state.ts";
+import { unseenMove } from "../../src/unseen.ts";
 import { must } from "../../src/values.ts";
 import { bytesOf, type CallerName, value } from "./callers.ts";
 import {
@@ -74,6 +76,9 @@ export const Cases = casesObject({
       const unseen = one((await told(w, question, "bo")).causes, "conflict_found_unseen");
       assert.deepEqual([unseen.edition, unseen.project, unseen.since], [{ case: of, edition }, TIPS, null]);
       assert.ok(!JSON.stringify(unseen).includes(candidate));
+      // Nor is its id made of when it began, which could then be found by trying.
+      const thing = thingOfConflict(candidate, { case: of, edition });
+      assert.notEqual(unseen.cause, causeId(question, "conflict_found_unseen", thing, seen.since ?? ""));
       // Neither the assistant in bo's run, nor who takes part in no project that rests on it, is told that there is one.
       for (const who of ["helper", "cy"] as const) assert.deepEqual(await beside(w, question, who), [], who);
       const queue = async () => (await items(w, "bo")).filter(({ kind }) => kind === "published_moved");
@@ -170,7 +175,10 @@ export const Cases = casesObject({
     );
     const [table] = holding(state, its.cause).filter((name) => name.endsWith("__closed"));
     for (const code of ["conflict_found", "conflict_found_unseen"] as const) {
-      const cause = causeId(question, code, thingOfConflict(its.candidate, its.edition), publishedAt);
+      const thing = thingOfConflict(its.candidate, its.edition);
+      const told = { thing, since: publishedAt };
+      const move = code === "conflict_found" ? publishedAt : unseenMove(State.of(w.reevaluating), question, told);
+      const cause = causeId(question, code, thing, move);
       const set = `UPDATE "${table}" SET cause = ? WHERE question = ? AND code = ? RETURNING cause`;
       assert.equal([...state.storage.sql.exec(set, cause, question, code)].length, 1);
     }

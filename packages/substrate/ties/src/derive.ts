@@ -12,7 +12,7 @@ import {
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerRun, DUE_GRACE_MILLISECONDS } from "@civicsmith/kernel-scheduler";
-import { type Actor, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Actor, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type ConcernedDocument,
@@ -37,8 +37,9 @@ import type {
   NotAMember,
 } from "../contract.ts";
 import { mayCite, notInUse } from "./citing.ts";
-import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
+import { connectionOf, restingNow, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
+import { referencesKept, strongestGiven } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
@@ -145,20 +146,23 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   );
   const derivation: Derivation = { method: methodOf(rule.version, entity), asOf: state.today() };
   const memo = new Map<string, boolean>();
+  const rests = restingNow(state);
   const written = transact(state.store, state.attribution(ctx), (tx) => {
-    const at = state.now();
+    const at = state.readAt(...documents.map((concerned) => concerned.document));
     const waiting = new Set<string>();
     let made = 0;
     let best: { readonly connection: RelationshipId; readonly pair: Pair } | null = null;
     const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
+    // One of a file that gave way is seen by nobody, and goes as all that was read there does (`src/expunged.ts`).
     for (const row of runIn(
       tx,
-      sql`SELECT id, from_id, to_id, pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`,
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`,
     ))
       if (
         !wanted.has(text(row.pair_key)) &&
         state.sees(ctx, text(row.from_id), memo) &&
-        state.sees(ctx, text(row.to_id), memo)
+        state.sees(ctx, text(row.to_id), memo) &&
+        rests(row)
       )
         runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE id = ${text(row.id)}`);
     for (const pair of pairs) {
@@ -166,9 +170,9 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       if (outOfUse.has(pair.first.document) || outOfUse.has(pair.second.document)) {
         const held = runIn(
           tx,
-          sql`SELECT id FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
+          sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
         );
-        if (held.length === 0)
+        if (!held.some(rests))
           for (const { document } of [pair.first, pair.second]) if (outOfUse.has(document)) waiting.add(document);
         continue;
       }
@@ -176,7 +180,17 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       const id = derivedRelationshipId(kind, pair.first.document, pair.second.document, derivation);
       if (best === null || gradeRank(pair.ends.weaker) > gradeRank(best.pair.ends.weaker))
         best = { connection: id, pair };
-      runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
+      // One of a file that gave way may wait here for a hold: it leaves its id and its pair to the one made now.
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
+      ))
+        runIn(
+          tx,
+          rests(row)
+            ? sql`DELETE FROM ${CONNECTION} WHERE seq = ${Number(row.seq)}`
+            : sql`UPDATE ${CONNECTION} SET id = id || '~' || seq, pair_key = NULL WHERE seq = ${Number(row.seq)}`,
+        );
       writeConnection(state, tx, {
         id,
         kind: "mentioned_together",
@@ -252,7 +266,9 @@ function awaitUse(
 }
 
 /** The derivations made after the position, oldest first, at most the limit, with the position to read after: the one
- *  given where none was made since. A limit that is no whole number from 1 to `DERIVATIONS_READ_MAX` is a defect. */
+ *  given where none was made since. One whose strongest connection has a document at an end that is deleted since, or
+ *  whose file gave way, names none, while a hold keeps it here too. A limit that is no whole number from 1 to
+ *  `DERIVATIONS_READ_MAX` is a defect. */
 // canon:arfq6z — What each level's looks record
 export function derivationsMadeAfter(
   state: TiesState,
@@ -264,6 +280,12 @@ export function derivationsMadeAfter(
   const rows = state.rows(
     sql`SELECT * FROM ${DERIVATION_MADE} WHERE position > ${after === null ? 0 : Number(after)} ORDER BY position LIMIT ${limit}`,
   );
+  const stands = state.standing();
+  const strongestOf = (row: Row): DerivationMade["strongest"] => {
+    const found = jsonOrNull<NonNullable<DerivationMade["strongest"]>>(row.strongest);
+    const at = text(row.made_at) as Instant;
+    return found !== null && stands(found.from, at) && stands(found.to, at) ? found : null;
+  };
   const derivations = rows.map(
     (row): DerivationMade => ({
       position: Number(row.position) as DerivationPosition,
@@ -277,31 +299,56 @@ export function derivationsMadeAfter(
       bound: Number(row.bound),
       overBound: Number(row.over_bound) === 1,
       notInUse: Number(row.not_in_use) === 1,
-      strongest: jsonOrNull<DerivationMade["strongest"]>(row.strongest),
+      strongest: strongestOf(row),
     }),
   );
   return { derivations, next: derivations.at(-1)?.position ?? after };
 }
 
+/** The documents that the call is given a mention of an entity in, strongest first: all of them, or, where there are more
+ *  than the most asked, some that are more; `null` where they can't be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function documentsGiven(
+  state: TiesState,
+  ctx: CallContext,
+  entity: EntityId,
+  most: number,
+): readonly DocumentId[] | null {
+  const keptIn = referencesKept(state, ctx);
+  for (let limit = most + 1; ; limit *= 2) {
+    const held = strongestByDocument(state.entities, ctx, entity, limit);
+    if (!held.ok) return null;
+    const documents = held.value.documents.flatMap(({ document }) => {
+      const isKept = keptIn(document);
+      return isKept === null || strongestGiven(state, ctx, document, entity, null, isKept) !== null ? [document] : [];
+    });
+    if (documents.length > most || !held.value.more) return documents;
+  }
+}
+
 /** Whether the connections through the entity, as the call's sight reaches them, are cut or incomplete: the documents
  *  the call sees resolving to it are more than the last derivation's bound keeps, or a pair of those kept is not held.
  *  Judged under each call's own sight, so a derivation made under a narrower or a wider one neither hides a cut from
- *  this call nor tells it of a document it may not see. */
+ *  this call nor tells it of a document it may not see; nor do the documents count that name the entity only in a text
+ *  kept from it, or a cut would tell that such texts do. One of these may have taken a place within the bound, as a
+ *  hidden one may, and the pair it kept out is then missed like any other. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function derivationCut(state: TiesState, ctx: CallContext, entity: EntityId): boolean {
   const [row] = state.rows(sql`SELECT bound FROM ${DERIVATION} WHERE entity = ${entity}`);
   if (row === undefined) return false;
-  const kept = strongestByDocument(state.entities, ctx, entity, documentsWithin(Number(row.bound)));
-  if (!kept.ok) return true;
-  if (kept.value.more) return true;
+  const most = documentsWithin(Number(row.bound));
+  const resolving = documentsGiven(state, ctx, entity, most);
+  if (resolving === null || resolving.length > most) return true;
   const held = new Set(
     state
-      .rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .rows(sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .filter(restingNow(state))
       .map((pair) => text(pair.pair_key)),
   );
-  const documents = kept.value.documents.map((concerned) => concerned.document).sort();
+  const documents = resolving.toSorted();
   for (let i = 0; i < documents.length; i += 1)
     for (let j = i + 1; j < documents.length; j += 1) {
       const a = documents[i];
@@ -399,7 +446,9 @@ function deriveFromFeed(state: TiesState, ctx: CallContext): boolean {
 }
 
 /** A checker's re-derivation: the pair named, derived again over the resolutions held now, under the derivation it
- *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it. */
+ *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it or is
+ *  not told that it does. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export function rederivePair(
   state: TiesState,
@@ -415,8 +464,11 @@ export function rederivePair(
   const a = strongest.value.documents.find((held) => held.document === from);
   const b = strongest.value.documents.find((held) => held.document === to);
   if (a === undefined || b === undefined) return null;
-  const fromGrade = a.strongest.grade;
-  const toGrade = b.strongest.grade;
+  const keptIn = referencesKept(state, ctx);
+  const [fromGrade, toGrade] = [a, b].map(
+    ({ document, strongest: one }) => strongestGiven(state, ctx, document, entity, one, keptIn(document))?.grade,
+  );
+  if (fromGrade === undefined || toGrade === undefined) return null;
   return {
     id: derivedRelationshipId(state.names().mentioned_together, a.document, b.document, derivation),
     ends: { from: fromGrade, to: toGrade, weaker: weakerGrade(fromGrade, toGrade) },
@@ -449,18 +501,19 @@ export async function chooseRun(
     const { ok: _, code, ...why } = judged;
     return code === "passage_unknown" ? refuse("mention_unknown") : refuse(code, why);
   }
+  if (!judged.value.isOfNow()) return chooseRun(state, ctx, args);
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
   if (row === undefined) return refuse("connection_unknown");
   const pairKey = text(row.pair_key);
   return transact(state.store, state.attribution(ctx), (tx) => {
-    const at: Instant = state.now();
+    const at = state.readAt(document);
     runIn(
       tx,
       sql`UPDATE ${CHOICE} SET superseded_at = ${at} WHERE pair_key = ${pairKey} AND side = ${args.end} AND superseded_at IS NULL`,
     );
     runIn(
       tx,
-      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value.bounds[0] ?? null)}, ${ctx.caller}, ${at})`,
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");

@@ -21,12 +21,12 @@ import {
 import { act, captured, declaration, detail, entity, pkg, refusedWith, value, world } from "./support.ts";
 
 export const Cases = casesObject({
-  "judgments declares the meaning scope, its one table, no id kind, and its dependencies": async () => {
+  "judgments declares the meaning scope, its tables, no id kind, and its dependencies": async () => {
     assert.equal(JUDGMENTS_PACKAGE.name, "@civicsmith/substrate-judgments");
     assert.equal(JUDGMENTS_PACKAGE.scope, "meaning");
     assert.deepEqual(
       JUDGMENTS_PACKAGE.tables.map((one) => one.name),
-      ["proceeding_facet"],
+      ["proceeding_facet", "deletions_read", "gone_document", "gave_way", "removed_note"],
     );
     assert.equal(JUDGMENTS_PACKAGE.idKinds.length, 0);
     for (const name of ["substrate-norms", "substrate-organisations", "substrate-time", "substrate-entities"])

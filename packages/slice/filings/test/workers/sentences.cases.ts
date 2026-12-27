@@ -1,6 +1,7 @@
 // The sentences of a text: what a member may say of one, what each cites and what of that is withheld, how it stands to
 // the record, why it is pointed out, how that is resolved, and what is proposed.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { expungeFromAction } from "@civicsmith/slice-action-dates";
 import { entryOf } from "@civicsmith/slice-action-keeping";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
@@ -201,6 +202,10 @@ export const Cases = casesObject({
       const ground = { ground: "unlawful_to_hold" } as const;
       await w.done("ann", expungeFromAction, { what, ground, reason: "It names a child." });
       assert.deepEqual((await read()).slice(0, 2), [[], ["sentence_fact_not_cited"]]);
+      // A document that was expunged bears out nothing, and is withheld from nobody who could see it.
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await w.settle();
+      assert.deepEqual((await read())[0], ["sentence_fact_not_cited"]);
     },
 
   // canon:343836 — A write over a stale base is never silently applied
@@ -365,7 +370,8 @@ export const Cases = casesObject({
 
     // Sent it is closed, and opens again as the entry of the sending is taken back.
     const entry = await letter(w, action, "2026-05-03");
-    await writing(w, "ann", (its, tx, ctx) => keepSending(its, tx, ctx, { text, version: 4, entry }));
+    const document = (await bring(w, "It was sent.")).document as never;
+    await writing(w, "ann", (its, tx, ctx) => keepSending(its, tx, ctx, { text, version: 4, entry, document }));
     assert.deepEqual(await open(w), []);
     const refused = (who: Who, args: ReturnType<typeof proposing>) => w.refused(who, proposeForFilings, args as never);
     assert.equal(await refused("ann", proposing(text, 1, first)), "text_sent");

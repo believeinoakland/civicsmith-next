@@ -122,8 +122,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
-      "KeyGiveCode",
-      "KeyReturned",
       "Keyholder",
       "OtherProvider",
       "OwnAiNameMalformed",
@@ -135,7 +133,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Registration",
       "RegistrationNeed",
       "SettingName",
-      "StoreCode",
       "StoreNotInstalled",
       "TestCallCode",
       "TestCalls",
@@ -261,7 +258,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/civil-time": {
-    between_packages: ["Band", "FiscalTrace", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
+    between_packages: ["Band", "FiscalTrace", "LevelGiven", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
   },
   "found/court-citations": {
     between_packages: ["CitationsUndetermined", "DataSource"],
@@ -678,6 +675,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ReadingListenerRegistered", "RegisterFilesRegistered", "RegistrationRefused", "TextIndexRegistered"],
     between_packages: [
       "BodyBegun",
+      "FilesRead",
       "LandingOver",
       "PageStands",
       "PassageOver",
@@ -688,12 +686,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
+    between_packages: ["DocumentForgetter", "NotASentLetter", "NotExpunged", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
       "PublishedReaderRegistered",
       "RestingReaderRegistered",
       "RestingReaderUnexpected",
+      "SentLettersRegistered",
     ],
   },
   "kernel/authority": {
@@ -854,8 +854,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/passages": {
-    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
-    between_packages: ["DespiteHold"],
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside", "WentReaderRegistered"],
+    between_packages: ["DespiteHold", "DocumentWent", "FileWent", "NotedField"],
+    shape: ["RemovedNote"],
   },
   "kernel/provenance": {
     starting: [
@@ -895,6 +896,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "StandingIntent",
     ],
   },
+  "kernel/record": { between_packages: ["OriginalReplaced"] },
   "kernel/record-declared": {
     starting: [
       "CheckTaken",
@@ -934,7 +936,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ChecksFailed",
       "CorrectionUnauthored",
       "CreationNotLowest",
-      "DateMoved",
       "DeclaredCheck",
       "DocumentMissing",
       "DocumentUnreadable",
@@ -944,7 +945,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "EveryStamp",
       "FileOversize",
       "FocusUnknown",
-      "GatedDeletion",
       "IdHeld",
       "IdUnallocated",
       "InlineFile",
@@ -952,16 +952,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MechanicalWriter",
       "NotAccretive",
       "OperationMalformed",
-      "ParticipantCorrected",
       "PathMalformed",
       "ReplayUnsighted",
-      "SourceStatus",
       "StampChanged",
       "StateMalformed",
-      "SubstantiveAnnotation",
       "TeamUnreadable",
       "TeamUnstated",
-      "UpstreamRetraction",
       "UseHeld",
       "UseReleased",
       "WarningSeverity",
@@ -1193,7 +1189,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-evidence": {
     starting: ["RegistrationRefused"],
-    between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
+    between_packages: [
+      "ConnectionBehind",
+      "ConnectionUnderived",
+      "ConnectionUnread",
+      "ConnectionUnseen",
+      "EvidenceLapsed",
+      "EvidenceMoved",
+      "FileBehind",
+      "MaterialReached",
+    ],
   },
   "slice/case-preparation": {
     starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
@@ -1214,7 +1219,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_programs: ["ManifestMalformed"],
   },
   "slice/citing": {
-    starting: ["OpenerBound", "RegistrationRefused"],
+    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1316,6 +1321,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "AuthorityRegistered",
       "EntityReaderRegistered",
+      "KeptReaderRegistered",
       "ChannelMisplaced",
       "FrontierSourceRegistered",
       "RepairReaderRegistered",
@@ -1539,7 +1545,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {
@@ -1582,7 +1588,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "KindNotTheLayers",
       "KindsClosed",
       "NormChanged",
+      "OverrideHeld",
       "RegistrationMalformed",
+      "TextIn",
     ],
   },
   "substrate/obligations": {
@@ -1592,6 +1600,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
+    names: ["CandidateNamed"],
     shape: ["BoundAsked", "proceedingLinks"],
   },
   "substrate/patterns": {
@@ -1615,6 +1624,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/time": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    // What a package may tell a call of; the member is told of the move, or of nothing.
+    between_packages: ["ChangesSeen"],
     names: ["TimeField", "TimePart", "TimeRecordType"],
   },
   "tool/case-checker": {

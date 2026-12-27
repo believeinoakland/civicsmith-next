@@ -4,7 +4,10 @@
 import assert from "node:assert/strict";
 import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { arrivalsOf, captureHold, fileDocument, readyFile } from "@civicsmith/intake-capture";
+import { fileHold, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -16,8 +19,9 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { admitRegisterPart, beginUpload, finishUpload, putUploadPart, uploadReady } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import { approveRedaction, expungeDocument, redactDocument } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import {
@@ -93,6 +97,7 @@ import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   type ReadingChanged,
   type ReadingId,
+  registerKeptTexts,
   registerReadingListener,
   registerTextIndex,
   startText,
@@ -164,6 +169,8 @@ export type World = Awaited<ReturnType<typeof world>>;
 export type Options = {
   /** Whether no index and no listener is registered. */
   readonly bare?: true;
+  /** The projects that every member here has joined. */
+  readonly projects?: readonly Id<"PROJ">[];
 };
 /** What the index holds of one document, as it was told. */
 type Indexed = { current: ReadingId | null; readonly units: Map<number, { reading: ReadingId; unit: UnitIndexed }> };
@@ -203,7 +210,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ops,
       (caller): Outcome<Sight, string> => ({
         ok: true,
-        value: { projects: caller.actsFor === null ? "all" : [], skeleton: [], administers: false },
+        value: {
+          projects: caller.actsFor === null ? "all" : (options.projects ?? []),
+          skeleton: [],
+          administers: false,
+        },
       }),
     ),
   );
@@ -309,9 +320,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     linksTo,
     contribute,
     activeMember,
-    joined: () => false,
+    joined: (project) => options.projects?.some((one) => one === project) ?? false,
     owners: () => null,
-    everyProject: () => [],
+    everyProject: () => options.projects ?? [],
     systemOf: () => null,
     systemKnown: () => true,
     demandKnown: () => true,
@@ -408,8 +419,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const here = {
     /** Has the listener throw, as one that can't mark what rests on a reading. */
     listenerThrows: false,
+    /** The documents that hold a text kept inside the team, each with the test of where. */
+    kept: new Map<string, (place: Extent) => boolean>(),
   };
   if (!options.bare) {
+    registerKeptTexts(text, () => (document) => here.kept.get(document) ?? null);
     value(
       registerTextIndex(text, {
         take: (_, document, reading, units) => {
@@ -452,6 +466,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ),
   );
   await startScheduler(scheduler);
+  /** Runs the work in one transaction of the package that reads; what it refuses, or throws, is undone. */
+  const inTx = <T, C extends string>(work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
+    transact(
+      readerStore,
+      { producedBy: { component: READER.name, version: "1.0.0" }, actor: actor("scheduler") },
+      work,
+    );
 
   /** The context of a call by a caller; a member's own comes through the door. */
   async function as(who: CallerName): Promise<CallContext> {
@@ -483,9 +504,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     for (let i = 0; i < 12 && alarm !== null && alarm <= clock.now(); i += 1)
       assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
   }
-  /** A file brought in and scanned, so in use. */
-  async function brought(words: string, who: CallerName = "ann"): Promise<Id<string>> {
-    const bytes = new TextEncoder().encode(words);
+  /** A file sent whole and not filed yet. */
+  async function uploaded(
+    given: string | Uint8Array,
+    who: CallerName = "ann",
+    limitedTo: readonly Id<string>[] | null = null,
+  ): Promise<string> {
+    const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
     const { upload } = await done(who, beginUpload, {
       sha256: sha256(bytes),
       bytes: bytes.length,
@@ -496,12 +521,136 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       letter: "B",
       weighing: { classification: "fact", criticality: "supporting" },
       purpose: { question: null, project: null },
-      limitedTo: null,
+      limitedTo,
     });
     await done(who, putUploadPart, { upload, index: 0, bytes });
-    const { document } = await done(who, finishUpload, { upload });
+    return upload;
+  }
+  /** A file brought in and scanned, so in use. */
+  async function brought(
+    given: string | Uint8Array,
+    who: CallerName = "ann",
+    limitedTo: readonly Id<string>[] | null = null,
+  ): Promise<Id<string>> {
+    const { document } = await done(who, finishUpload, { upload: await uploaded(given, who, limitedTo) });
     await settle();
     return document;
+  }
+  /** The redacted copy of a document that a member made with a tool of their own, approved. */
+  async function redacted(document: Id<string>, given: string | Uint8Array): Promise<Id<string>> {
+    const removals = [{ place: { at: "page", page: 0 }, class: "other", reason: "It names others." }] as const;
+    const copy = { made: "by_member", upload: await uploaded(given) } as const;
+    const { redaction } = await done("ann", redactDocument, { document, removals, copy });
+    await settle();
+    const { approved } = await done("ann", approveRedaction, { redaction, copyTo: "team", reason: "I looked at it." });
+    await settle();
+    return approved?.document ?? assert.fail("the copy is no document");
+  }
+  /** The part kept of a register's file that is a document. */
+  async function partOfRegister(document: Id<string>, words: string): Promise<Id<string>> {
+    const part = {
+      route: "register_part",
+      locator: { locator: "address", address: "https://city.example.org/gifts.csv" },
+      fetch: null,
+      servedBy: null,
+      fromDocument: document,
+      file: sha256("the register's file"),
+      fileOf: "file",
+      inside: null,
+      fileAt: now(),
+      dropped: [],
+    } as const;
+    const file = new Blob([words]).stream();
+    const filed = value(
+      await admitRegisterPart(family.gathering, await as("scheduler"), part, file, "gifts.csv", actor("ann")),
+    );
+    await settle();
+    return filed.document;
+  }
+  /** A file filed as it was observed to come, with the letter that is computed. */
+  async function filed(words: string, observed: Parameters<typeof fileDocument>[4]["observed"]): Promise<Id<string>> {
+    const ctx = await as("ann");
+    const hold = captureHold(capturing);
+    const kept = value(await uploadReady(family.gathering, ctx, await uploaded(words)));
+    const ready = value(await readyFile(hold, kept, null));
+    const outcome = inTx((tx) =>
+      fileDocument(hold, tx, ctx, ready, {
+        name: null,
+        mediaType: null,
+        note: null,
+        observed,
+        transport: null,
+        evidence: "document",
+        letter: null,
+        weighing: null,
+        purpose: { question: null, project: null },
+        asked: null,
+        member: null,
+        limitedTo: observed.route === "with_page" ? "as_source" : null,
+        heldOpenly: "refuse",
+        archiveSave: "declined",
+        place: null,
+        copy: null,
+      }),
+    );
+    await settle();
+    return value(outcome).document;
+  }
+  const HOST = "city.example.org";
+  /** A page fetched from its address. */
+  const fetched = (words: string): Promise<Id<string>> => {
+    const address = `https://${HOST}/${sha256(words)}`;
+    return filed(words, {
+      route: "direct",
+      locator: { locator: "address", address },
+      fetch: { retrievedFrom: address, onBehalfOf: actor("ann"), directedBy: { directed: "none" }, signedInAs: null },
+      servedBy: HOST,
+      hostAlone: true,
+      otherOrigins: [],
+    });
+  };
+  /** A part of a page made a document of its own. */
+  const partOfPage = (page: Id<string>, of: string, words: string): Promise<Id<string>> => {
+    const address = `https://${HOST}/${sha256(words)}`;
+    const [came] = arrivalsOf(capturing, page);
+    return filed(words, {
+      route: "with_page",
+      page: sha256(of),
+      pageDocument: page,
+      pageArrival: { by: actor("ann"), at: came?.at ?? now() },
+      locator: { locator: "address", address },
+      retrievedFrom: address,
+      servedBy: HOST,
+      servedAt: now(),
+      archivedAt: null,
+    });
+  };
+  /** Has a page name a file as its part, as gathering does for one that no filing brought; it may be no document. */
+  const namedAsPart = async (page: Id<string>, words: string): Promise<true> => {
+    value(await keptFiles(fileHold(keeping)).keep(new Blob([words]).stream(), sha256(words)));
+    const named = { as: "part", document: page, name: null, mediaType: null, fetched: true } as const;
+    return value(
+      inTx((tx) => {
+        nameFile(fileHold(keeping), tx, sha256(words), named);
+        return { ok: true, value: true };
+      }),
+    );
+  };
+  /** Expunges a document through the door, which alone asks for the member's password. */
+  async function expunged(document: Id<string>): Promise<void> {
+    const removal = { document, ground: { ground: "court_order", order: "24-117" }, reason: "the court ordered it" };
+    value(
+      await serve(ops, {
+        op: expungeDocument.description.name,
+        args: removal,
+        dryRun: undefined,
+        target: undefined,
+        credential: "ann",
+        browser: "Mozilla/5.0 (ann)",
+        password: "a member's own",
+        source: "192.0.2.1",
+      }),
+    );
   }
   /** Lets time pass, running what falls due on the way. */
   async function pass(milliseconds: number): Promise<void> {
@@ -532,6 +681,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     now,
     text,
     landing,
+    capturing,
+    withholding,
     /** Runs the work with what the litigation hold's check answers of a document. */
     holding: <T>(document: Id<string>, work: (hold: HoldAnswer) => T): Promise<T> =>
       askHold(own.store, { form: "bundle", bundle: document }, work),
@@ -544,6 +695,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     done,
     settle,
     brought,
+    redacted,
+    partOfRegister,
+    fetched,
+    partOfPage,
+    namedAsPart,
+    expunged,
     alter,
     mend,
     pass,
@@ -559,12 +716,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       };
     },
     indexed: (document: Id<string>) => [...indexOf(document).units.values()].map(({ unit }) => unit),
-    /** Runs the work in one transaction of the package that reads; what it refuses, or throws, is undone. */
-    inTx: <T, C extends string>(work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
-      transact(
-        readerStore,
-        { producedBy: { component: READER.name, version: "1.0.0" }, actor: actor("scheduler") },
-        work,
-      ),
+    inTx,
   };
 }

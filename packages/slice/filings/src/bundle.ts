@@ -2,7 +2,9 @@
 // its latest version cites that every reader of it may see, so that whatever moves that flags the text. All of it
 // follows from the rows, so it is written from them alone, and a version is made only where something in it changed. It
 // holds a copy of words, since a search reads the bundle and nothing else (`TeamText`); so whoever expunges such words
-// writes the bundle anew and has the versions before it removed.
+// writes the bundle anew and has the versions before it removed. A passage of a document that fills a blank is left out,
+// and found in its document: it goes once that is expunged, when no member acts here, and only a member's own act writes
+// a version of a bundle that a member wrote.
 import {
   canonicalJson,
   type FrontMatterFields,
@@ -29,7 +31,7 @@ import type { ExpungeGround, HoldAnswer, Transaction } from "@civicsmith/kernel-
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { TeamText } from "@civicsmith/slice-find";
 import { type Kept, SCHEMA_VERSION, TYPES } from "./declare.ts";
-import { marksHeld, said, templateHeld, templateVersionsHeld, textHeld, versionsHeld, wordsFilled } from "./held.ts";
+import { marksHeld, said, templateHeld, templateVersionsHeld, textHeld, versionsHeld, wordsSearched } from "./held.ts";
 import { openToReaders } from "./sight.ts";
 import type { State } from "./state.ts";
 import { accept, asJson, isObject, must, refuse } from "./values.ts";
@@ -92,7 +94,7 @@ function edgesOf(state: State, text: string, project: Id<string> | null): readon
 function contentOf(state: State, kept: Kept, id: string): Content {
   if (kept === "text") {
     const latest = versionsHeld(state, id).at(-1);
-    const words = latest === undefined ? null : wordsFilled(state, latest);
+    const words = latest === undefined ? null : wordsSearched(state, latest);
     const drafted = latest === undefined ? null : said(state, latest.act, "words")?.drafted;
     return {
       ...{ state: TYPES.text.lowest, sections: { words: saying(words, drafted) } },

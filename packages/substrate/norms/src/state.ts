@@ -1,18 +1,19 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
-// `kernel/dimension` gave the relationship kinds, and what stands beside norms. It holds nothing read from storage, so
-// nothing outlives a request; registration closes at `openNorms`, the slot at the first call served.
+// `kernel/dimension` gave the relationship kinds, what stands beside norms, and what tells of documents' texts. It holds
+// nothing read from storage, so nothing outlives a request; registration closes at `openNorms`, the slots at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHeld, heldAndVisible } from "@civicsmith/kernel-record";
+import { passageStands, readBefore } from "@civicsmith/kernel-passages";
+import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { AsJson } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
-import { NORM } from "./tables.ts";
+import { EXPUNGED, NORM } from "./tables.ts";
 
 /** One layer as it registered. */
 export type Layer = {
@@ -53,6 +54,9 @@ export class NormsState {
   readonly kindInfo = new Map<RelationshipKindName, KindInfo>();
   opened = false;
   beside: C.BesideNorms | null = null;
+  texts: C.TextsRead | null = null;
+  /** The operation by which a norm's bundle is written without what an expunged document said, once registered. */
+  operation: MechanicalOperation | null = null;
   #served = false;
 
   constructor(given: C.NormsStart) {
@@ -64,7 +68,7 @@ export class NormsState {
     return value;
   }
 
-  /** Marks that a call has been served, which closes the slot, and answers the state. */
+  /** Marks that a call has been served, which closes the slots, and answers the state. */
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   serve(): this {
     this.#served = true;
@@ -79,8 +83,26 @@ export class NormsState {
     return this.given.record;
   }
 
+  /** The tables by which norms follow what was expunged, and what gave way. */
+  get expunged() {
+    return EXPUNGED;
+  }
+
+  taking(): MechanicalOperation {
+    if (this.operation === null) throw new TypeError("norms: the core was not started");
+    return this.operation;
+  }
+
   now(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsOf(this.given.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    return instantAt(Math.max(this.given.clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */
@@ -119,6 +141,27 @@ export class NormsState {
     return held.ok && held.value.held === "bundle";
   }
 
+  /** Whether the call may see a passage kept by a row made at that instant: it sees the document, and the passage was
+   *  read in the file that the document has now. Every read that rests on a passage asks this, and none the passage's
+   *  place first, since one that was emptied has none. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  seesPassage(ctx: Asker, one: CitedPassage, at: Instant): boolean {
+    return this.sees(ctx, one.document) && this.stands(one, at);
+  }
+
+  /** Whether a passage kept by a row made at that instant was read in the file its document has now, whoever may see it;
+   *  one emptied wasn't. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  stands(one: CitedPassage, at: Instant): boolean {
+    return passageStands(this.given.record, one as unknown as Parameters<typeof passageStands>[1], at);
+  }
+
+  /** Whether a file of the document gave way since that instant. */
+  wentBefore(document: Id<string>, at: Instant): boolean {
+    return readBefore(this.given.record, document, at);
+  }
+
   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. With
    *  no sight none is hidden, and one that nothing states any more has no when (`whenOf`). */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -150,14 +193,30 @@ export class NormsState {
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   placeAfter(ctx: CallContext, id: unknown): number | null {
     const row = this.normRow(ctx, id);
-    return row === null ? null : Number(row.write_order);
+    return row === null ? null : placeOf(row);
   }
 
   /** The norms after a place in the order they were declared, at most so many, whether or not the call sees them. */
   declaredAfter(place: number, limit: number): readonly Row[] {
-    return this.rows(sql`SELECT * FROM ${NORM} WHERE write_order > ${place} ORDER BY write_order LIMIT ${limit}`);
+    // Each half is read in the order of an index of its own; a norm added again is a rare one.
+    const [written, again] = [
+      sql`SELECT * FROM ${NORM} WHERE write_order > ${place} AND place IS NULL ORDER BY write_order LIMIT ${limit}`,
+      sql`SELECT * FROM ${NORM} WHERE place > ${place} ORDER BY place LIMIT ${limit}`,
+    ].map((statement) => this.rows(statement)) as [readonly Row[], readonly Row[]];
+    if (again.length === 0) return written;
+    return [...written, ...again].sort((a, b) => placeOf(a) - placeOf(b)).slice(0, limit);
   }
 }
+
+/** The place in which a norm, a force or a relation was written, one added again since included (`src/expunged.ts`). */
+export const placeOf = (row: Row): number => Number(row.place ?? row.write_order);
+
+/** Before any file could give way: when a portion was held whose instant wasn't kept. */
+const UNDATED = instantAt(0, "millisecond");
+
+/** When a norm was declared, or a fact beside one recorded, by which a passage that its row keeps is told from one read
+ *  in a file that the document has now. */
+export const madeAt = (row: Row): Instant => (row.declared_at ?? row.at ?? UNDATED) as Instant;
 
 /** Whether the caller is a member acting in their own session: the only caller that declares, adopts, confirms or
  *  records. */

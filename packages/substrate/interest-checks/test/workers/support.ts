@@ -31,18 +31,25 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -53,6 +60,7 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
@@ -216,7 +224,7 @@ export type World = {
   readonly time: Time;
   readonly caller: PackageOps;
   readonly scheduler: Scheduler;
-  readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly docs: { readonly store: PackageStore; readonly hold: RecordHold; readonly replaces: MechanicalOperation };
   readonly ctx: Contexts;
   /** Ids time's hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
@@ -248,6 +256,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   value(registerUseReader(record, () => ({ use: "released" })));
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(record, (who) => who.caller === actor("ann")));
   value(registerPassageReader(record, () => ({ ok: true, within: "inside" })));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -271,6 +281,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replaces = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const current = jurisdiction(HARBOR);
   const entities = value(
@@ -340,6 +351,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -392,7 +404,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     time,
     caller,
     scheduler,
-    docs: { store: docsStore, hold: docsHold },
+    docs: { store: docsStore, hold: docsHold, replaces },
     ctx,
     hypotheses,
     contributors,
@@ -497,6 +509,35 @@ export function document(w: World, restricted: boolean | Id<string> = false, cit
   );
   if (made === null) throw new Error("no bundle was made");
   return made;
+}
+
+/** Puts a copy in the place of a letter's file, as follows the expunging of another document: a second after whatever was
+ *  done before, and one before what is done next. */
+export async function givesWay(w: World, letter: string): Promise<void> {
+  const { hold: record, replaces: operation, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: actor("ada") };
+  const [bundle, follows] = [letter, document(w)] as [Id<string>, Id<string>];
+  const asked = { bundle: follows, base: value(readBundle(record, w.ctx.admin, follows)).version };
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  w.clock.advance(1000);
+  await askHold(store, { form: "bundle", bundle: follows }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.admin, { ...asked, reason: "It may not be held." }));
+        const ground = { ground: "unlawful_to_hold" } as const;
+        return expungeHistory(record, tx, w.ctx.admin, { bundle: follows, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.admin, { bundle, follows, file, operation, hold }));
+        return cascade(record, tx, w.ctx.admin, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  w.clock.advance(1000);
 }
 
 /** Holds a document's own date as time holds it (a dated fact of kind `issued`), drawn for a member's request, a

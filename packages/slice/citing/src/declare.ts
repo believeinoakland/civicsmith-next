@@ -280,9 +280,10 @@ export const PARSE = {
     version: orNull(text),
     project: orNull(text),
   }),
-  // What is said of a falsifier is judged by the act, which has a code for each thing wrong with it.
+  againstOffice: parser<ArgsOf<typeof C.againstOffice>>({ question: text, version: text }),
+  // What is said of a falsifier, and of an office, is judged by the act, which has a code for each thing wrong with it.
   concludeQuestion: parser<ArgsOf<typeof C.concludeQuestion>>(
-    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark },
+    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark, againstOffice: json },
     { acknowledged: listOf(text), limited: flag },
   ),
   divideQuestion: parser<ArgsOf<typeof C.divideQuestion>>(
@@ -417,7 +418,7 @@ export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
 const LEG = said("The leg's key, as a read of the question gave it.");
 export const narrowerParts: typeof C.narrowerParts = look("narrower_parts", PARSE.narrowerParts, {
   purpose:
-    "Lists the parts of a cited passage that the record points at, by a mention of what the question is about or by a mark, so that a member can narrow the leg to one.",
+    "Lists the parts of a cited passage that the record points at, by a mention of what the question is about or by a mark, so that a member can narrow the leg to one. Where `membersOnly` is given, words are left out, and mentions, being of a text that only members may read.",
   args: shapes.record("Which leg.", {
     question: QUESTION,
     version: versionNamed("The account the leg is in"),
@@ -439,6 +440,7 @@ export const statementsBearing: typeof C.statementsBearing = look("statements_be
   }),
 });
 
+export const againstOffice: typeof C.againstOffice = look("against_office", PARSE.againstOffice, null);
 export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,

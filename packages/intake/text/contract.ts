@@ -60,7 +60,7 @@ import type {
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
-import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
+import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -89,6 +89,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { CaptureSubject, SubjectAsked } from "@civicsmith/slice-looks";
 import type { TextReader } from "@civicsmith/substrate-ties";
+import { keptFrom as keptFromImpl } from "./src/asking.ts";
 import { besideOf as besideOfImpl } from "./src/beside.ts";
 import { citedFacts as citedFactsImpl } from "./src/cited.ts";
 import * as clear from "./src/clearing.ts";
@@ -108,6 +109,7 @@ import {
 import * as end from "./src/ending.ts";
 import * as follow from "./src/follows.ts";
 import * as land from "./src/landing.ts";
+import { tiesKept as tiesKeptImpl } from "./src/line.ts";
 import * as passage from "./src/passages.ts";
 import * as picture from "./src/pictures.ts";
 import * as reads from "./src/reading.ts";
@@ -660,12 +662,14 @@ export type PlaceFinding = {
 
 /** Takes a document, where to begin (the start, after a position, or at a place in it) and a limit, and answers its
  *  units in the document's order, with whether more of it is still to be read and the releases of its file's holds. An
- *  answer ends early rather than carry more text than one answer holds, and holds one unit at least. Admitted to a
- *  member's session and to the assistant. */
+ *  answer ends early rather than carry more text than one answer holds, and holds one unit at least. A unit that is
+ *  kept from the call (`keptFrom`) is left out, and `membersOnly` says so; where that leaves none, it is refused as
+ *  `not_a_session`. Admitted to a member's session and to the assistant. */
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:w68hrt — Document text is visible to members only, and the public checking surface never reads it
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const readText: Op<
   {
     readonly document: string;
@@ -675,15 +679,17 @@ export const readText: Op<
   AcquisitionPage<UnitShown> & {
     readonly stillReading: boolean;
     readonly releases: readonly AsData<HoldRelease>[];
+    readonly membersOnly?: true;
   },
-  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PositionMalformed,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PositionMalformed | NotASession,
   "look"
 > = readTextImpl;
 
 /** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` units, each named by its document and
  *  number, and returns each in the order asked, or `null` for one whose document the call may not see, is out of use,
- *  or has been read again since; more than that is a defect and throws. It is for a search, which holds addresses and
- *  no text. */
+ *  or has been read again since, or that is kept from the call (`keptFrom`); more than that is a defect and throws. It
+ *  is for a search, which holds addresses and no text. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 export const unitsNamed: (
   text: TextKeeping,
@@ -694,7 +700,9 @@ export const unitsNamed: (
 /** Takes a document, a page or a picture beside its text, by its place, and a position (or `null`) with a limit, and
  *  answers the lines an OCR engine read there, each with the engine's confidence or "none" and the rectangle it came
  *  from, of the page's image or of the picture's own; none where no engine read. The lines of a page are never those of
- *  a picture beside its text. Admitted to a member's session and to the assistant. */
+ *  a picture beside its text. Those of a page or a picture that is kept from the call (`keptFrom`) are refused as
+ *  `not_a_session`. Admitted to a member's session and to the assistant. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
 // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
 // canon:vvz646 — Text below the OCR floor is never indexed
@@ -706,7 +714,14 @@ export const linesOf: Op<
     readonly limit: number;
   },
   AcquisitionPage<AsData<OcrLine>>,
-  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PictureAbsent | PositionMalformed,
+  | ArgumentsMalformed
+  | DocumentUnknown
+  | DocumentNotInUse
+  | NoText
+  | PlaceRefused
+  | PictureAbsent
+  | PositionMalformed
+  | NotASession,
   "look"
 > = linesOfImpl;
 
@@ -769,7 +784,10 @@ export type BesideItem =
  *  page of the document was never opened, or was lost, and of those kinds that its reader says may be missing for what
  *  `unreadOf` lists of its parts, which is every kind for a part that nobody opened; and the things, in the document's
  *  order. Where `unreadOf` says that hidden or deleted words could not be told, none listed here does not say that
- *  there are none. Admitted to a member's session and to the assistant. */
+ *  there are none. A name, a link or words beside the text at a place that is kept from the call (`keptFrom`), or at
+ *  none that is known in a document with such a place, are left out, and `membersOnly` says so; where that leaves
+ *  nothing, it is refused as `not_a_session`. Admitted to a member's session and to the assistant. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8k2bkb — The forms content takes
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 // canon:2j973e — A container's extents have three states, and are never zero
@@ -783,14 +801,16 @@ export const besideText: Op<
   AcquisitionPage<BesideItem> & {
     readonly properties: AsData<DocumentProperties> | null;
     readonly lookedFor: boolean;
+    readonly membersOnly?: true;
   },
-  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed | NotASession,
   "look"
 > = besideTextImpl;
 
 /** Takes the handle, the call's context, a document and which kind of thing to list, and returns all of them at once,
- *  as `besideText` lists them, with whether they were looked for in all of it; or refuses as it does. It answers the
- *  scheduler's own call too, which reaches no such op, for `intake/interpretation`. */
+ *  as `besideText` lists them to a member, with whether they were looked for in all of it; or refuses as it does. It
+ *  answers the scheduler's own call too, which reaches no such op, for `intake/interpretation`. What is kept from the
+ *  call is among them: whoever answers the call by it asks `keptFrom`. */
 export const besideOf: (
   text: TextKeeping,
   ctx: CallContext,
@@ -885,7 +905,9 @@ export type PassageText = {
  *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
  *  words, the cap and `machineRead` of no place but its own; of a place that shows it, it may change `read` alone. Where
  *  no text stands there `parts` is empty, and `read` tells a place that holds none from one that was not read: whoever
- *  shows or keeps the passage says which. */
+ *  shows or keeps the passage says which. A place that is kept from the call (`keptFrom`), or whose text
+ *  here is of a wider place that is, is refused as `not_a_session`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
@@ -898,7 +920,7 @@ export const passageText: (
   place: Extent,
 ) => Outcome<
   PassageText,
-  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver | NotASession,
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passage.passageText;
 
@@ -910,7 +932,8 @@ export type PassagePart = PassageText["parts"][number] & { readonly hidden: bool
  *  as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose
  *  words were not read has none, and is not refused, but `not_read`, as any other place where nothing was read is. They
  *  are walked at once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that
- *  keeps the words of a passage with it, and compares them with another document's. */
+ *  keeps the words of a passage with it, and compares them with another document's, so it gives those too that are kept
+ *  from the call: whoever answers the call with any asks `keptFrom` first. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 export const passageParts: (
@@ -930,6 +953,85 @@ export const passageParts: (
  *  included. So reading a picture may settle what was `null`, and unsettles nothing by itself. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const textReader: (text: TextKeeping) => TextReader = passage.textReader;
+
+// ---- a text kept inside the team ----
+
+/** Reads which texts are kept inside the team, as they stand at the asking, and returns what tells of a document: `null`
+ *  where no such text was declared from it, and else a test of a place in it, `true` for one that lies in one or touches
+ *  it. It returns `null` in its place where no text at all is kept so. */
+export type KeptTexts = () => ((document: string) => ((place: Extent) => boolean) | null) | null;
+
+/** Takes the handle and the reader of the texts that are kept inside the team (`keptTexts` of `substrate/norms`, which
+ *  stands above), and registers it. There is one, and a second is a defect and throws. Until it is registered every
+ *  text counts as kept. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = start.registerKeptTexts;
+
+/** Takes the handle and the call's context, and returns what tells which words of a document are kept from that call,
+ *  since they lie in a text kept inside the team: `null` for a document none of whose are, else a test of a place in
+ *  it. Nothing is kept from a member's own session, from a member who is away, or from the scheduler's own call, which
+ *  answers nobody: what it keeps is kept, in its turn, from whoever may not read it. It applies no sight, and is good
+ *  for that call alone. What was declared from another document of the same bytes is kept in this one too, though the
+ *  call may not see that other: it isn't told which of them it was declared from, nor that there is another.
+ *
+ *  A document is judged with those it was made from and those made from it, up and down the line however long that is
+ *  (`tiesOf` of `intake/capture`). No place in one of these is told to be the same place in another, so where a text was
+ *  declared from one, the others are kept whole.
+ *  - A redacted copy goes by its original, it by the copy, and so do two copies by each other.
+ *  - A page's part, an archive's file and the kept part of a register's file go by what they came out of, and that by
+ *    them. Two that came out of one don't go by each other, each having its own text; but a file of an archive's
+ *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
+ *    same file covered. So it is of a page. Two pages or archives with one file in common don't go by each other.
+ *  - The kept part of a register's file goes too by each document that has that file, and that by it, wherever its rows
+ *    were read from (`FilesRead`).
+ *  With `above` a document is judged by itself and what it came out of alone. A `file` may be asked of by its digest,
+ *  whether or not a document is held with it: it is judged so, by those that have it and what it came out of.
+ *
+ *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put
+ *  back. What the one that went was tied to is kept until no document of its line is held and no text declared from
+ *  one, or a day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file and those it
+ *  named. It is kept of every document expunged, since a text may be declared from it or from its line later. It
+ *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents
+ *  were copies of which or came out of which, those removed as confidential and those that never had to do with a
+ *  standard among them, and test whether a file at hand was one or stood in one. No answer, search, screen, log or
+ *  refusal tells anybody of it, or whether a digest matches, an administrator included; but whoever brings in such a
+ *  file again finds its text kept, and so may tell. Without the key all is kept.
+ *
+ *  What can't be known: that another file has the same text, which came from no document held, as a second download
+ *  with a watermark of its own. It is read like any other until the text is declared from it too.
+ *
+ *  What is kept in a document of the same bytes stays so once that other is expunged: in each copy of its file held
+ *  then, and in one captured later, whatever was held in between. What of it is kept is still for what tells of
+ *  kept texts (`KeptTexts`) to say, of the expunged document's id. Once an entry holds that id alone and no place in
+ *  the document, each copy is kept whole, a place that a correction had opened too, until that says that nothing of
+ *  the expunged document is kept. A document that is the same file, come again, stands in the line of the one expunged: what is
+ *  declared from it is kept in what came of that one, and the other way. A purge of one document tells nothing here, so
+ *  what was known by that one alone is known no more.
+ *
+ *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are
+ *  of: what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the
+ *  page.
+ *
+ *  Whoever writes what others read later without asking here, as the document that a search reads, asks with `anyone`,
+ *  or without a call: then what is kept from any caller is kept. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const keptFrom: (
+  text: TextKeeping,
+  ctx: CallContext | null,
+  readBy?: "anyone",
+) => (of: string | { readonly file: Sha256Hex }, by?: "above") => ((place: Extent) => boolean) | null = keptFromImpl;
+
+/** Takes the handle, and returns when what is kept of expunged documents' lines (`keptFrom`) is next to be looked
+ *  through, a day after the last time, and what does so, in an open transaction of the caller's, which it joins: it
+ *  takes away what is of a line of which no document is held and no text is declared from one. It is `null` where
+ *  nothing is kept so. As a document is expunged its own line is looked at; this is for a norm that is withdrawn or
+ *  corrected later and for a purge, of which nothing is told here. `intake/acquisition` has it done. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const tiesKept: (
+  text: TextKeeping,
+) => { readonly next: Instant; readonly look: (tx: Transaction) => void } | null = tiesKeptImpl;
 
 // ---- the slots that follow a reading ----
 
@@ -1018,6 +1120,17 @@ export const unitsHeld: (
  *  later: it goes by the document's arrivals (`register_part` of `Arrived.came`, `intake/capture`) as well as by its
  *  own rows. */
 export type RegisterFiles = (document: Id<string>) => boolean;
+/** What the same package knows of the files its rows were read from. `of`: the documents a file was read from (`source`)
+ *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each.
+ *  It applies no sight, and no call is told of it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type FilesRead = {
+  readonly of: (
+    documents: readonly string[],
+    files: readonly Sha256Hex[],
+  ) => readonly { readonly file: Sha256Hex; readonly document: string; readonly as: "source" | "kept" }[];
+  readonly files: () => readonly Sha256Hex[];
+};
 
 /** Register files are already registered. */
 export type RegisterFilesRegistered = "register_files_registered";
@@ -1025,11 +1138,12 @@ export type RegisterFilesRegistered = "register_files_registered";
 /** Takes the handle and the reader the package that brings public registers in offers, and registers it; there is one.
  *  A document it holds is never read into the text of the record, and its state says so (`register_rows`). It is asked
  *  at each call, so one that was read before it became such a file gives no text from then on. Until it is registered a
- *  kept file is read as any delimited file is. */
+ *  kept file is read as any delimited file is. Without `read` it goes by what its arrival names alone (`keptFrom`). */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export const registerRegisterFiles: (
   text: TextKeeping,
   holds: RegisterFiles,
+  read?: FilesRead,
 ) => Outcome<true, RegisterFilesRegistered> = start.registerRegisterFiles;
 
 /** That a document's current reading is another than it was: the one before, `null` for a first, and the one now, each
@@ -1093,9 +1207,13 @@ export const readingsAfter: (
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
- *  present. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is thrown, so
- *  that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the same
- *  transaction. */
+ *  present. Written down first is what only the document told of the line it stood in, sealed: what it was made
+ *  from and who has its bytes, by ids and ways, and its file and those it named by their marks, so that `keptFrom`
+ *  answers as before. The same goes where the document stays and its `file` gives way to a copy (`goes`, a document that
+ *  goes unless it is given); it is then one of its line that is held.
+ *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
+ *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
+ *  same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetText: (
@@ -1105,6 +1223,7 @@ export const forgetText: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes?: "document" | "file",
 ) => Outcome<true, GroundIncomplete> = clear.forgetText;
 
 /** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's

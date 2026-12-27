@@ -2,7 +2,7 @@
 // rests on, and, made in a hidden project, only by whoever sees that project; so a record of those documents alone goes
 // with them, and one of theirs and of something besides is lost to whoever sees the rest.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import {
   type KeptOnDocuments,
   type LimitAsked,
@@ -13,13 +13,13 @@ import {
   type StandsOutside,
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { Column, CountedOutside, CountedRef, Datasets } from "../contract.ts";
-import { declarationsOf, usesOf } from "./datasets.ts";
+import type { Column, CountedOutside, CountedRef, Datasets, SeenThrough } from "../contract.ts";
+import { declarationsNamed, declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
-import type { Rests } from "./stated.ts";
+import { type Rests, restStands } from "./stated.ts";
 import { DATA_TABLE, DRAW, FROZEN_SET, INGEST, VISIT } from "./tables.ts";
 
 /** How one thing stands, `null` where that can't be told. */
@@ -76,18 +76,24 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
+  /** How what was read of an id at an instant stands: seen by nobody once it stands no more. */
+  readonly #read =
+    (at: Instant) =>
+    (id: string): Told =>
+      restStands(this.#state, id, at) ? this.id(id) : "hidden";
+
   /** What values told rest on, each seen by any one of its statements. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  #stated(rests: Rests): readonly Told[] {
-    return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(this.id)))));
+  #stated(rests: Rests, how: (id: string) => Told): readonly Told[] {
+    return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(how)))));
   }
 
   /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on and what
    *  states what its rows tell of them. */
   #seenBy(row: Row): readonly Told[] {
+    const how = this.#read(text(row.made_at) as Instant);
     const uses = row.document === null ? usesOf(this.#state, row) : null;
-    const on =
-      uses === null ? [this.id(text(row.document))] : [...uses.events.map(this.id), ...this.#stated(uses.rests)];
+    const on = uses === null ? [how(text(row.document))] : [...uses.events.map(how), ...this.#stated(uses.rests, how)];
     return [...on, ...this.#madeIn(row.focus)];
   }
 
@@ -200,7 +206,9 @@ export const datasetsResting =
       if (on.includes(null)) isUntold = true;
       kept.push({ id: text(id) as Id<string>, on: on.filter((one) => one !== null) });
     };
-    for (const row of state.rows(sql`SELECT seq, key, document, columns, focus FROM ${DATA_TABLE} ORDER BY seq`))
+    for (const row of state.rows(
+      sql`SELECT seq, key, document, columns, focus, made_at FROM ${DATA_TABLE} ORDER BY seq`,
+    ))
       keep(row.key, outside.declaration(row));
     for (const row of state.rows(sql`SELECT key, focus FROM ${FROZEN_SET} ORDER BY seq`))
       keep(row.key, outside.freezing(row));
@@ -209,3 +217,32 @@ export const datasetsResting =
       keep(row.key, outside.ingest(row));
     return isUntold ? null : restingOutside(state.record, asked, kept);
   };
+
+/** What a table, a set or a draw is seen by, as it is held: every declaration and freezing, whether or not its document
+ *  is held still. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+// canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+export function countedThrough(datasets: Datasets, key: string): readonly (readonly SeenThrough[])[] {
+  const state = DatasetsState.of(datasets).serve();
+  const way = (focus: unknown, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
+    project: focus === null ? null : (text(focus) as Id<string>),
+    ids: ids as readonly Id<string>[],
+    stated: stated as SeenThrough["stated"],
+  });
+  const whole = (of: string): readonly SeenThrough[] => [
+    ...declarationsNamed(state, of).map((row) => {
+      if (row.document !== null) return way(row.focus, [row.document]);
+      const { events, rests } = usesOf(state, row);
+      return way(row.focus, events, rests);
+    }),
+    ...state
+      .rows(sql`SELECT focus FROM ${FROZEN_SET} WHERE key = ${of} ORDER BY seq`)
+      .map(({ focus }) => way(focus, heldList<string>(state, listOf.ids(of)))),
+  ];
+  const [draw] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${key}`);
+  if (draw === undefined) return [whole(key)];
+  const visits = state
+    .rows(sql`SELECT testimony, exhibits FROM ${VISIT} WHERE draw = ${key}`)
+    .flatMap((row) => [text(row.testimony), ...json<readonly string[]>(row.exhibits)]);
+  return [whole(text(draw.frame)), [way(draw.focus, visits)]];
+}

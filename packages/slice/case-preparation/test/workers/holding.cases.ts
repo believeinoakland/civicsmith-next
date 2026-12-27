@@ -3,17 +3,20 @@
 import assert from "node:assert/strict";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { chooseCredit } from "@civicsmith/slice-case-evidence";
-import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
+import { recordLine } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { conflict } from "@civicsmith/world/slice-contradiction";
+import { capture } from "@civicsmith/world/intake-capture";
 import * as C from "../../contract.ts";
 import {
   check,
+  draftReady,
+  dutyIn,
+  entityOf,
   filesOf,
   finding,
   type Id,
-  irreconcilable,
+  MINUTES,
   pause,
   prepare,
   publish,
@@ -93,6 +96,28 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.endHold, act), "not_held");
     },
 
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a case told as void stays so though what no feed tells of was put back before anyone but a reader had looked":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft } = await ready(w);
+      const { preparation } = await prepare(w, draft);
+      const { owners } = w.here.projects.get(TIPS) ?? assert.fail("it has no such project");
+      const within = () => C.heldStateOf(preparationOf(w), TIPS as Id<string>, preparation);
+      await w.pass(SECOND);
+      owners.add("bo");
+      owners.delete("ann");
+      // Whoever may write nothing isn't told what can still be undone unseen.
+      assert.deepEqual(within(), { is: "undetermined" });
+      const voided = { is: "void", why: ["preparer_changed"], findings: [] };
+      assert.deepEqual((await readBack(w, preparation, "bo")).state, voided);
+      owners.add("ann");
+      assert.deepEqual([(await readBack(w, preparation)).state, within()], [voided, voided]);
+      assert.equal(keeps(w), true);
+      await w.pass(DAY);
+      assert.equal(keeps(w), false);
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a case whose ground can't be read, or moved nobody knows how, is never held until its preparer settles it": async (
@@ -100,8 +125,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const { document, question, draft } = await ready(w);
-    const { preparation } = await prepare(w, draft);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, document, undefined, [await dutyIn(w, document)]);
+    const { preparation } = await prepare(w, await draftReady(w, question, document));
     const stands = async () => (await readBack(w, preparation)).state;
     const named = { project: TIPS, preparation };
     slotsOf(w).moved.outward = Number.NaN;
@@ -110,15 +136,12 @@ export const Cases = casesObject({
     slotsOf(w).moved.outward = 0;
     assert.deepEqual(await stands(), { is: "held" });
 
-    // A conflict with another finding of the team's, already resolved as it is looked at: whether it is one that a case
-    // states, only a session can tell.
-    const other = await finding(w, document, "It was put to a vote");
-    const claim = (one: string) => ({ claim: { question: one, version: "first" } });
-    const candidate = await conflict(w, claim(question), claim(other));
-    const shownBy = [{ passage: { document, place: null } }];
-    await w.done("ann", sayHowTheyDiffer, {
-      ...{ candidate, words: "They are of two meetings.", said: { a: null, b: null } },
-      respects: [{ respect: "time_or_occasion", accepted: null, shownBy }],
+    // Whose legs share an origin turns on every line between bodies where one rests on a duty that fell due: whether
+    // another line bears on it, only judging the case whole tells.
+    const [board, city] = [await entityOf(w, "body", "Harbor Board"), await entityOf(w, "institution", "Port City")];
+    await w.done("ann", recordLine, {
+      ...{ kind: "part_of", from: board, to: city, role: null, capacity: null, title: null, valid: { valid: {} } },
+      basis: { testimony: { author: "ann", statement: "I know." } },
     } as never);
     await w.pass(SECOND);
     assert.deepEqual(await stands(), { is: "undetermined" });
@@ -131,10 +154,11 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual(await stands(), { is: "held" });
 
-    // One that the team holds irreconcilable reads as resolved too, and is one that the case would have to state.
-    await irreconcilable(w, document, question);
+    // What can't be told to have moved is found by judging the case whole.
+    slotsOf(w).moved.outward = Number.NaN;
+    slotsOf(w).outward = { acts: [], risk: "file_with_caution" };
     assert.deepEqual(await stands(), { is: "undetermined" });
-    const voided = { is: "void", why: ["conflict_moved"], findings: [question] };
+    const voided = { is: "void", why: ["actions_changed"], findings: [] };
     assert.deepEqual((await w.done("ann", C.settlePrepared, named)).state, voided);
     assert.equal(keeps(w), false);
   },

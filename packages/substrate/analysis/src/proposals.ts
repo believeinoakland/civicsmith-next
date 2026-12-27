@@ -5,7 +5,7 @@ import { contactCutter } from "@civicsmith/found-jurisdictions";
 import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -28,21 +28,24 @@ import {
 } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { ContactInText } from "@civicsmith/substrate-money";
-import type { AnalysisProposal, CalculationId } from "../contract.ts";
+import type { AnalysisProposal, CalculationId, InputRef } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
+import { keepNames } from "./behind.ts";
 import { judgeCalculation } from "./calculations.ts";
-import { heldOutOfUse, readCapture } from "./citations.ts";
+import { asFilesStand, heldOutOfUse, readCapture } from "./citations.ts";
 import { askedOf } from "./compute.ts";
 import { contactRefused } from "./contacts.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
+import { behindOf } from "./documents.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
+import { isTableThen } from "./noted.ts";
 import { accept, refuse } from "./outcome.ts";
 import { textRefused } from "./refusals.ts";
 import { isObject, keysAre, memberReason, shaKey, text, textOrNull } from "./shapes.ts";
 import { namesHeld } from "./sheet-names.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
-import { PROPOSAL } from "./tables.ts";
+import { BEHIND, PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
 import { judgeLintNote, sheetOfWorkbook } from "./workbooks.ts";
 
@@ -180,6 +183,63 @@ async function asHeld(state: AnalysisState, ctx: CallContext, proposal: Analysis
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
+/** What stands behind what is proposed, or taken up in its place, to be kept with it: the document of its capture and of
+ *  what says how settled its data is, and what stands behind each input, table or workbook it names. */
+export async function behindProposal(
+  state: AnalysisState,
+  ctx: CallContext,
+  proposal: AnalysisProposal,
+): Promise<readonly string[]> {
+  if (!("structure" in proposal)) return behindOf(state, ctx, namedIn(proposal));
+  const { capture, said } = proposal.structure;
+  const read = await readCapture(state, ctx, capture, 0, "table_over");
+  const standing = said?.standing;
+  return [
+    ...(read.ok ? [read.value.document] : []),
+    ...(standing && "passage" in standing ? [standing.passage.document] : []),
+  ];
+}
+
+/** What a proposal names of what is held, but for a capture. */
+function namedIn(proposal: Exclude<AnalysisProposal, { structure: unknown }>): {
+  readonly refs: readonly InputRef[];
+  readonly ids: readonly string[];
+} {
+  if ("lint" in proposal) return { refs: [], ids: [proposal.lint.calculation] };
+  if ("recipe" in proposal) return { refs: (inputsOf(proposal.recipe.inputs) ?? []).map(({ ref }) => ref), ids: [] };
+  const { table, columns } = proposal.types;
+  const through = columns.flatMap(({ resolves }) => (resolves && "crosswalk" in resolves ? [resolves.crosswalk] : []));
+  return { refs: [table, ...through].map((key) => ({ table: key })), ids: [] };
+}
+
+/** Whether each table that what is proposed names is the one it was proposed of (`holder` is what it is noted under). */
+const areTablesThen = (state: AnalysisState, holder: string, proposal: AnalysisProposal): boolean =>
+  "structure" in proposal ||
+  namedIn(proposal).refs.every((ref) => !("table" in ref) || isTableThen(state, holder, ref.table));
+
+/** Whether a proposal was read in no file that gave way since, and in no document deleted: of a table's structure, by
+ *  the documents of its capture and of what says how settled its data is, as they are noted with it. Any other names
+ *  what is asked of itself. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const isReadStill = (state: AnalysisState, { id, capture, made_at: at }: Row): boolean =>
+  capture === null ||
+  state
+    .rows(sql`SELECT ref FROM ${BEHIND} WHERE holder = ${text(id)} AND ref <> ''`)
+    .every(({ ref }) => state.standsIn(text(ref), text(at) as Instant));
+
+/** Whether the call sees all that what is proposed names. A structure is read from one capture, whose document alone it is
+ *  asked of. */
+export function isNamedSeen(
+  state: AnalysisState,
+  ctx: CallContext,
+  holder: string,
+  proposal: AnalysisProposal,
+): boolean {
+  if ("structure" in proposal || !areTablesThen(state, holder, proposal)) return false;
+  const { refs, ids } = namedIn(proposal);
+  return refs.every((ref) => refSeen(state, ctx, ref)) && ids.every((id) => calculationRow(state, ctx, id) !== null);
+}
+
 /** Why the capture a proposed structure is read from, or the document that says how settled its data is, may not be
  *  cited: unknown to the call, or not released for use; `null` where each may, or the proposal names none. The capture's
  *  bytes are not asked for. */
@@ -202,7 +262,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 /** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who
  *  may not, the proposal is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
+async function seen(state: AnalysisState, ctx: CallContext, row: Row, proposal: AnalysisProposal): Promise<boolean> {
+  if (!isReadStill(state, row) || !areTablesThen(state, text(row.id), proposal)) return false;
   const read = judged(state, ctx, proposal, true);
   if (typeof read === "string" && UNSEEN.includes(read)) return false;
   // Asked of one held before a rule that refuses it now, too.
@@ -244,17 +305,27 @@ export async function proposeRun(
   const proposal = judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
   if ("ok" in proposal) return proposal;
-  const refused = await captureRefused(state, ctx, proposal);
-  if (refused !== null) return refused;
+  const read = await asFilesStand(
+    state,
+    async () => {
+      const refused = await captureRefused(state, ctx, proposal);
+      if (refused !== null) return refused;
+      const content = await asHeld(state, ctx, proposal);
+      return accept({ content, behind: await behindProposal(state, ctx, content) });
+    },
+    (one) => (one.ok ? one.value.behind : []),
+  );
+  if (!read.ok) return read;
+  const { content, behind } = read.value;
   const id = newProposalId(state.work);
   const capture = "structure" in proposal ? proposal.structure.capture : null;
-  const content = await asHeld(state, ctx, proposal);
   state.write(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.nowOf(behind)})`,
     );
     hold(tx, heldAs.proposal(id), content);
+    keepNames(tx, id, behind);
   });
   return accept({ proposal: id });
 }
@@ -279,9 +350,10 @@ export async function openAnalysisProposalsRun(
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(
-      sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after} AND (member IS NULL OR member = ${ctx.caller})`,
+      sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after} AND (member IS NULL OR member = ${ctx.caller})`,
     );
-    if (row === undefined || !(await seen(state, ctx, contentOf(state, after)))) return refuse("position_malformed");
+    if (row === undefined || !(await seen(state, ctx, row, contentOf(state, after))))
+      return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -290,7 +362,7 @@ export async function openAnalysisProposalsRun(
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
     const proposal = contentOf(state, text(row.id));
-    if (!(await seen(state, ctx, proposal))) continue;
+    if (!(await seen(state, ctx, row, proposal))) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -308,24 +380,24 @@ export async function openAnalysisProposalsRun(
 const contentOf = (state: AnalysisState, id: string): AnalysisProposal =>
   heldOf<AnalysisProposal>(state, heldAs.proposal(id));
 
-/** Whether a proposal is still for the caller to decide, by all that is told without what it proposes: held and
- *  undecided, sent by no other member, and their own suggestions on. */
+/** A proposal that is still for the caller to decide, by all that is told without asking what it names of a capture:
+ *  held and undecided, read in no file that gave way since, sent by no other member, and their own suggestions on; else
+ *  `null`. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-function isOpen(state: AnalysisState, ctx: CallContext, id: string): boolean {
-  const [row] = state.rows(
-    sql`SELECT member FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL`,
-  );
-  if (row === undefined || !suggestionsOn(state, ctx.caller)) return false;
-  return row.member === null || text(row.member) === ctx.caller;
+function openRow(state: AnalysisState, ctx: CallContext, id: string): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL`);
+  if (row === undefined || !suggestionsOn(state, ctx.caller) || !isReadStill(state, row)) return null;
+  return row.member === null || text(row.member) === ctx.caller ? row : null;
 }
 
 /** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not
  *  see, sent by no other member, and their own suggestions on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function decidable(state: AnalysisState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
-  if (!isOpen(state, ctx, id)) return null;
+  const row = openRow(state, ctx, id);
+  if (row === null) return null;
   const proposal = contentOf(state, id);
-  return (await seen(state, ctx, proposal)) ? proposal : null;
+  return (await seen(state, ctx, row, proposal)) ? proposal : null;
 }
 
 /** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open and is never taken
@@ -378,11 +450,12 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if ("ok" in content) return content;
   const held = await asHeld(state, ctx, content);
   const kept = "content" in uptake.value ? { ...uptake.value, content: held } : uptake.value;
-  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason };
+  const behind = "content" in uptake.value ? await behindProposal(state, ctx, held) : null;
+  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason, behind };
   if ("types" in content || "structure" in content) {
     const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {
       makes: "types" in content ? { types: content.types } : { table: declaration(content.structure) },
-      open: () => (isOpen(state, ctx, id) ? null : "proposal_unknown"),
+      open: () => (openRow(state, ctx, id) === null ? "proposal_unknown" : null),
       mark: (tx, made) => takeUp(state, joinTransaction(tx, state.store), ctx, taking, made),
     });
     return !declared.ok && declared.code === "table_unknown" ? refuse("input_unknown") : declared;
@@ -422,8 +495,9 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
       return null;
     };
   }
-  // Refused where the proposal was decided, or the member's suggestions switched off, while this one was judged.
-  if (!isOpen(state, ctx, id)) return refuse("proposal_unknown");
+  // Refused where the proposal was decided, its file gave way or the member's suggestions were switched off, while this
+  // one was judged.
+  if (openRow(state, ctx, id) === null) return refuse("proposal_unknown");
   return state.transact(ctx, (tx) => {
     const made = act(tx);
     const taken = takeUp(state, tx, ctx, taking, made);

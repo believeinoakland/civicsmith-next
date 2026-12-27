@@ -1,6 +1,8 @@
 // How a document came, for whoever asks: each arrival as the packages above are told it, what was observed of its
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
+import { filesNamed, partsNamed } from "@civicsmith/intake-captured-files";
+import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
@@ -15,9 +17,10 @@ import {
   notesOf,
 } from "./arrivals.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
+import { captureCame } from "./giving-way.ts";
 import { arrivalsSeen, isReceiptSeen } from "./grade.ts";
-import { documentRow, Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
-import { ABOVE, ARRIVAL, GONE } from "./tables.ts";
+import { Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
+import { ABOVE, ARRIVAL, DOCUMENT, GONE } from "./tables.ts";
 import { accept, pageOf, refuse } from "./values.ts";
 
 // ---- each arrival ----
@@ -31,6 +34,7 @@ const arrivedOf = (state: State, one: ArrivalRow): C.Arrived => ({
   from: one.from,
   fromCopy: one.came === "unpacked" ? cutFromCopy(state, one) : null,
   signedIn: one.signedIn,
+  address: one.came === "register_part" ? null : one.address,
 });
 export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
   const state = State.of(capturing);
@@ -55,6 +59,34 @@ export const madeFrom: typeof C.madeFrom = (capturing, document) =>
     .map((row) => ({ document: String(row.document), as: String(row.came) })) as unknown as ReturnType<
     typeof C.madeFrom
   >;
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const tiesOf: typeof C.tiesOf = (capturing, documents) => {
+  const state = State.of(capturing);
+  const asked = canonicalJson(documents);
+  const ties = state.rows(
+    sql`SELECT d.document, o.document AS source, 'same_bytes' AS way FROM ${DOCUMENT} d JOIN ${DOCUMENT} o ON o.capture = d.capture AND o.document <> d.document WHERE d.document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, from_document, came FROM ${ARRIVAL} WHERE from_document IS NOT NULL AND from_document <> document AND document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, from_document, came FROM ${ARRIVAL} WHERE from_document IS NOT NULL AND from_document <> document AND from_document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND above IN (SELECT value FROM json_each(${asked}))`,
+  );
+  const parts = partsNamed(state.given.fileHold, documents).map((one) => ({ ...one, way: "part" }));
+  return [...ties, ...parts] as unknown as ReturnType<typeof C.tiesOf>;
+};
+
+export const digestsOf: typeof C.digestsOf = (capturing, documents) =>
+  new Map(
+    State.of(capturing)
+      .rows(
+        documents === null
+          ? sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL`
+          : sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${canonicalJson(documents)}))`,
+      )
+      .map((row) => [String(row.document), String(row.capture) as Sha256Hex]),
+  );
+export const filesIn: typeof C.filesIn = (capturing, document) =>
+  filesNamed(State.of(capturing).given.fileHold, document);
 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const arrivalNamed: typeof C.arrivalNamed = (capturing, arrival) => {
@@ -142,7 +174,7 @@ export const addressServings: typeof C.addressServings = (hold, of) => {
       : [
           {
             document: one.document,
-            capture: String(documentRow(state, one.document)?.capture) as C.AddressServed["capture"],
+            capture: captureCame(state, one.document) as C.AddressServed["capture"],
             address: one.address,
             cut: one.cut,
             at: servedAt(one),

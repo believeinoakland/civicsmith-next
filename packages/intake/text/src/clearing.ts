@@ -3,6 +3,7 @@
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountOf, BATCH, producersOf, wordsRead } from "./held.ts";
+import { leaveLine } from "./line.ts";
 import { completeOf } from "./missing.ts";
 import { type Body, LandingHold, State, Writing } from "./state.ts";
 import { BODY, ENDED, LANDING, OF_BODY, PAGE, PAGE_PAST, PICTURE_TRY, READING, TABLES, UNIT } from "./tables.ts";
@@ -96,9 +97,10 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold) => {
+export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold, goes = "document") => {
   const state = State.of(text);
   const w = new Writing(state, tx, document);
+  leaveLine(w, goes);
   const bodies = state.bodiesOf(document);
   const units = bodies.flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
   for (const table of TABLES) {

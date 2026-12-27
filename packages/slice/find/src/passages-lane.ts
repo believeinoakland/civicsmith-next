@@ -1,7 +1,7 @@
 // The lane of passages: the units of documents' text, found by their words, their kind of part, whose text they are
 // and whether the file hides them.
 import { conditionStands, keysHeld, wordsMatch } from "@civicsmith/found-query";
-import type { UnitNumber, UnitShown } from "@civicsmith/intake-text";
+import { type UnitNumber, type UnitShown, unitsNamed } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type { Call } from "./call.ts";
@@ -92,6 +92,22 @@ function columnsAsked(ways: readonly Way[]): readonly Fragment[] {
   });
 }
 
+/** The units of a few that aren't kept from the call, by their places, which only `intake/text` has. They are told apart
+ *  before any is counted, so that where a page ends says nothing of the others. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:m3nb22 — A count is a disclosure
+function notKept(call: Call, units: readonly UnitHeld[]): readonly UnitHeld[] {
+  const asked = units.filter(({ document }) => call.keptIn(document) !== null);
+  if (asked.length === 0) return units;
+  const named = unitsNamed(
+    call.state.given.text,
+    call.ctx,
+    asked.map(({ document, unit }) => ({ document, unit })),
+  );
+  const kept = new Set(asked.filter((_, n) => named[n] === null));
+  return units.filter((unit) => !kept.has(unit));
+}
+
 type Read = (after: JsonValue, limit: number) => readonly UnitHeld[];
 
 /** Reads units of the readings that are current, through the call's sight: those the words are in, the last indexed
@@ -169,9 +185,10 @@ export const lookInPassages: LookIn<UnitHeld> = (call, look) => {
       parts,
       seen.map(({ document }) => document),
     );
+    const given = new Set(notKept(call, seen));
     for (const unit of units) {
       last = placeOf(unit);
-      if (!call.facts.isUsable(unit.document)) continue;
+      if (!given.has(unit)) continue;
       const row = call.facts.rows.of(unit.document);
       if (row === null || !ask.scope.admitsDocument(row)) continue;
       through += 1;

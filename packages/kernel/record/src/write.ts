@@ -64,6 +64,7 @@ import type {
   HeldFile,
   IdHeld,
   IdUnallocated,
+  LargeFile,
   NotAccretive,
   PathMalformed,
   ProjectsUnreadable,
@@ -89,6 +90,7 @@ import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, OWN_WRITE, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
+import { onlyRemoves } from "./removal.ts";
 import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
@@ -96,6 +98,7 @@ import {
   DOCUMENT,
   deleted,
   edgesIn,
+  namesBundle,
   query,
   type Reach,
   restrictionOf,
@@ -107,6 +110,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
+import { followedIn } from "./tombstones.ts";
 import { utf8Length } from "./words.ts";
 
 /** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
@@ -255,6 +259,7 @@ export function ownContext(
   creating: boolean,
   captureMoved: boolean,
   ctx: CallContext,
+  lessened: ReadonlySet<string> = NONE,
 ): OwnContext {
   const sight = ctx.sight;
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
@@ -264,6 +269,7 @@ export function ownContext(
     legacyReadable,
     creating,
     captureMoved,
+    lessened,
     // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
     // canon:aj9ta0 — Every edge's target resolves
     // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -400,6 +406,21 @@ function checkFiles(
 
 /** The files of a new version: those of the version it starts from, each given file written over its path. */
 // canon:qntnsa — Written files are complete documents, never diffs
+const NONE: ReadonlySet<string> = new Set();
+
+/** The paths of the files, but the document, whose text is the one they had with something taken out. */
+function lessenedIn(
+  files: readonly HeldFile[],
+  now: (path: string) => string | null,
+  before: (path: string) => string | null,
+): ReadonlySet<string> {
+  const isLess = (path: string): boolean => {
+    const [text, held] = [now(path), before(path)];
+    return text !== null && held !== null && onlyRemoves(text, held);
+  };
+  return new Set(files.map(({ path }) => path).filter((path) => path !== DOCUMENT && isLess(path)));
+}
+
 function mergeFiles(base: readonly HeldFile[], given: readonly HeldFile[]): readonly HeldFile[] {
   const byPath = new Map<string, HeldFile>();
   for (const file of base) byPath.set(file.path, file);
@@ -1001,13 +1022,23 @@ function prepare(
     (restrictedTo ?? restrictionOf(reach, id)) !== null,
   );
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  const revising = "follows" in target ? target : null;
+  const follows = revising?.follows;
+  const following =
+    follows !== undefined &&
+    followedIn(readReaches(hold), follows, revising?.until) !== null &&
+    namesBundle(reach, id, baseFiles, follows);
+  const lessened = following
+    ? lessenedIn(newFiles, textReader(reach, id, newFiles, texts), textReader(reach, id, baseFiles, new Map()))
+    : NONE;
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
     if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);
     if (changed.length > 0) return refuse("not_accretive", { paths: changed });
   }
   if (!creating && !judging) {
-    const undeclared = undeclaredChanges(subject, captureMoved);
+    const undeclared = undeclaredChanges(subject, { captureMoved, lessened });
     if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
   }
 
@@ -1029,6 +1060,7 @@ function prepare(
     creating,
     captureMoved,
     ctx,
+    lessened,
   );
   const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged
@@ -1298,7 +1330,8 @@ export function classifyDivergence(
 /** A write made by the record itself on a live bundle (a state change, a re-evaluation or a withdrawal of edges), ready
  *  to land with what the gate found; or refused with an error the gate found, or because the document would be too
  *  large. The fields it writes are made from the held ones and the write's one instant. It is authored and the checks
- *  read the record in the caller's sight, unless told otherwise. */
+ *  read the record in the caller's sight, unless told otherwise. `original` puts another file in the place of the
+ *  captured one, whose path is `gone`, which no operation declares that it may. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
   hold: Hold,
@@ -1310,6 +1343,7 @@ export function prepareOwnWrite(
   note: string | null,
   writer: Writer = AUTHORED,
   sight: Sight | null = ctx.sight,
+  original: { readonly gone: string; readonly file: LargeFile } | null = null,
 ): Outcome<
   { readonly landing: Landing; readonly findings: readonly Finding[] },
   ChecksFailed,
@@ -1338,7 +1372,8 @@ export function prepareOwnWrite(
     const oversize = findingOf(OWN_WRITE, { code: "document_oversize", severity: "error", path: DOCUMENT });
     return refuse("checks_failed", { findings: [oversize] });
   }
-  const files = mergeFiles(live.version.files, [documentFile]);
+  const staying = live.version.files.filter((file) => file.path !== original?.gone);
+  const files = mergeFiles(staying, original === null ? [documentFile] : [documentFile, original.file]);
   const texts = new Map([[DOCUMENT, text]]);
   const stamp: SchemaStamp = { type: type.name, version: live.row.stamp };
   const subject = subjectOf(
@@ -1354,7 +1389,8 @@ export function prepareOwnWrite(
     live.view,
     live.view.restrictedTo !== null,
   );
-  const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
+  const replaced = original === null ? NONE : new Set([original.gone, original.file.path]);
+  const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx, replaced);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, sight), own);
   if (anyError(findings)) return refuse("checks_failed", { findings });
   return accept({
@@ -1365,7 +1401,7 @@ export function prepareOwnWrite(
       stamp: live.row.stamp,
       team: live.row.team,
       files,
-      capture: live.version.capture,
+      capture: original === null ? live.version.capture : original.file.path,
       texts,
       subject,
       kind,

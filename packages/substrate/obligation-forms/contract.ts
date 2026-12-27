@@ -22,7 +22,7 @@ import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-
 import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { InForceAnswer, NormId } from "@civicsmith/substrate-norms";
-import type { EventId, EventKind } from "@civicsmith/substrate-time";
+import type { Event, EventId, EventKind } from "@civicsmith/substrate-time";
 import {
   amountNamed as amountNamedImpl,
   namedIn as namedInImpl,
@@ -340,7 +340,8 @@ export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESIm
 /** A recorded change of an occurrence's state: the obligation and occurrence, the state, the instant it was derived as
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
  *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
- *  Never rewritten by a later capture, correction or rule change. */
+ *  Never rewritten by a later capture, correction or rule change. Its derivation never says that something went (a
+ *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
@@ -375,8 +376,11 @@ export type Derivation = {
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
- *  transitions, in the order recorded. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
+ *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
+ *  trigger. No recorded change has it. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
@@ -384,6 +388,7 @@ export type Derivation = {
 export type Occurrence = {
   readonly key: OccurrenceKey;
   readonly trigger: OccurrenceTrigger;
+  readonly triggerRemoved: Event["removed"];
   readonly due: DueRead;
   readonly state: OccurrenceState;
   readonly reason: UndeterminedReason | null;

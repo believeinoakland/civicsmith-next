@@ -1,6 +1,6 @@
 // Resolution: the recognizer that resolves a reading's references to entities and states how, a member's testimony at
 // D, a report that a resolution is wrong, and resolutions read back with the latest report on each.
-import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Grade, GradeRank } from "@civicsmith/kernel-dimension";
 import { canonicalJson, compareInstants, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -22,6 +22,7 @@ import type {
   Entities,
   EntityId,
   EntityUnknown,
+  LeftOut,
   Reference,
   ReferencesOver,
   Resolution,
@@ -34,7 +35,8 @@ import type {
 } from "../contract.ts";
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.ts";
-import { heldSpaces, identifierHolders } from "./identifiers.ts";
+import { heldSpaces, identifierHolders, type RecognizerContext } from "./identifiers.ts";
+import { keptIn, standingOf } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity, holdNamed } from "./registry.ts";
 import { documentId, fold, memberReason, reference, referenceKey } from "./shapes.ts";
@@ -76,9 +78,6 @@ export function gradeOf(method: ResolutionMethod, author: Actor | null): Grade {
 /** What the recognizer found for one reference: its method, and each entity it found with the text that matched. */
 type Recognition = { readonly method: ResolutionMethod; readonly hits: ReadonlyMap<EntityId, string> };
 
-/** What the recognizer reads once per call: the jurisdiction and the spaces an identifier is held in. */
-type RecognizerContext = { readonly jurisdiction: Jurisdiction; readonly spaces: readonly string[] };
-
 function byAlias(tx: Transaction, folded: string): readonly EntityId[] {
   if (folded.length === 0) return [];
   return runIn(
@@ -106,10 +105,15 @@ function byAliasExactly(tx: Transaction, written: string): readonly EntityId[] {
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:phsvyt — Alias
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
-export function recognizeReference(context: RecognizerContext, tx: Transaction, ref: Reference): Recognition | null {
+export function recognizeReference(
+  state: EntitiesState,
+  context: RecognizerContext,
+  tx: Transaction,
+  ref: Reference,
+): Recognition | null {
   const source = new Map<EntityId, string>();
   for (const value of [...new Set([ref.text, ref.key].filter((v): v is string => v !== null))]) {
-    for (const entity of identifierHolders(context.jurisdiction, tx, context.spaces, value)) {
+    for (const entity of identifierHolders(state, context, tx, value)) {
       if (!source.has(entity)) source.set(entity, value);
     }
   }
@@ -126,15 +130,22 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
   return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
+/** The key by which a reference read in the document's present file is held. */
+export const keyIn = (state: EntitiesState, document: DocumentId, ref: Reference): string =>
+  referenceKey(ref, state.since(document));
+
 /** Keeps the reference as read in the document, once, no longer stale where it was, with the bound its passage went
- *  unchecked at when first cited. */
+ *  unchecked at when first cited, and when it was read. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function keepReference(
+  state: EntitiesState,
   tx: Transaction,
   document: DocumentId,
   ref: Reference,
   unchecked: UncheckedBound | null,
+  since: Instant | null,
 ): string {
-  const key = referenceKey(ref);
+  const key = referenceKey(ref, since);
   runIn(tx, sql`DELETE FROM ${STALE} WHERE document = ${document} AND ref_key = ${key}`);
   const held = runIn(tx, sql`SELECT 1 AS held FROM ${REFERENCE} WHERE document = ${document} AND ref_key = ${key}`);
   if (held.length > 0) return key;
@@ -147,6 +158,7 @@ function keepReference(
       key_fold: ref.key === null ? null : fold(ref.key),
       name_fold: ref.name === null ? null : fold(ref.name),
       unchecked: heldBound(unchecked),
+      read_at: state.readAt(document),
     }),
     "a reference's row",
   );
@@ -156,7 +168,7 @@ function keepReference(
 /** Adds an entity to the feed of changed resolutions, at a position the clock gives, or one past the last given,
  *  a purge since or not, where the clock has not moved past it, so that none counts the changes before it. */
 // canon:dcw5xt — An id carries no count and is never issued again
-function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
+export function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
   const [last] = runIn(
     tx,
     sql`SELECT max(coalesce((SELECT position FROM ${LAST_POSITION}), 0), coalesce((SELECT max(position) FROM ${CHANGE}), 0)) AS position`,
@@ -301,15 +313,20 @@ export function resolutionsOfRows(
   });
 }
 
-/** Every resolution and unresolved reference held for the document, in the order its references were first pushed;
- *  a reference's resolutions strongest first, then by entity. */
+/** Every resolution and unresolved reference held for the document, of those that stand, in the order its references
+ *  were first pushed; a reference's resolutions strongest first, then by entity. */
 function heldFor(
+  state: EntitiesState,
   read: (statement: Statement) => readonly Row[],
   document: DocumentId,
   only: ReadonlySet<string> | null,
 ): readonly (Resolution | Unresolved)[] {
-  const references = read(
-    sql`SELECT ref_key, body, unchecked FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
+  const references = standingOf(
+    state,
+    document,
+    read(
+      sql`SELECT ref_key, body, unchecked, read_at FROM ${REFERENCE} WHERE document = ${document} ORDER BY write_order`,
+    ),
   );
   const rows = read(
     sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} ORDER BY r.rank DESC, r.entity, r.made_at, r.testifier`,
@@ -358,23 +375,25 @@ export async function resolveRun(
     references.map((ref) => ref.passage),
   );
   if (!judged.ok) return judged;
+  if (!judged.value.isOfNow()) return resolveRun(state, ctx, given);
   const jurisdiction = state.jurisdiction();
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-    const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(state, tx) };
+    const context: RecognizerContext = { jurisdiction, spaces: heldSpaces(tx), stands: state.standing() };
     const keys: string[] = [];
+    const since = state.since(document);
     for (const [index, ref] of references.entries()) {
-      const refKey = keepReference(tx, document, ref, judged.value[index] ?? null);
+      const refKey = keepReference(state, tx, document, ref, judged.value.bounds[index] ?? null, since);
       keys.push(refKey);
-      const found = recognizeReference(context, tx, ref);
+      const found = recognizeReference(state, context, tx, ref);
       if (found === null) continue;
       for (const [entity, matched] of found.hits) {
         hold(state, tx, { document, refKey, entity, method: found.method, author: null, matched, basis: null });
       }
     }
-    const held = heldFor((statement) => runIn(tx, statement), document, new Set(keys));
+    const held = heldFor(state, (statement) => runIn(tx, statement), document, new Set(keys));
     const byKey = new Map<string, (Resolution | Unresolved)[]>();
     for (const item of held) {
-      const key = referenceKey(item.reference);
+      const key = referenceKey(item.reference, since);
       byKey.set(key, [...(byKey.get(key) ?? []), item]);
     }
     return accept([...new Set(keys)].flatMap((key) => byKey.get(key) ?? []));
@@ -398,12 +417,13 @@ export async function testifyRun(
   if (!state.sees(ctx, document)) return refuse("document_unknown");
   const judged = await judgeCited(state, ctx, [ref.passage]);
   if (!judged.ok) return judged;
+  if (!judged.value.isOfNow()) return testifyRun(state, ctx, given);
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const entity = heldEntity(state, args.value.entity, tx);
     if (entity === null) return refuse("entity_unknown");
     const basis = memberReason(args.value.basis);
     if (basis === null) return refuse("text_malformed");
-    const refKey = keepReference(tx, document, ref, judged.value[0] ?? null);
+    const refKey = keepReference(state, tx, document, ref, judged.value.bounds[0] ?? null, state.since(document));
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
     const read = (statement: Statement) => runIn(tx, statement);
     const rows = read(
@@ -433,7 +453,8 @@ export async function markStaleRun(
   if (references.some((ref) => ref === null)) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("document_unknown");
   if (references.length > REFERENCES_MAX) return refuse("references_over");
-  const keys = canonicalJson(references.map((ref) => referenceKey(ref as Reference)));
+  const since = state.since(document);
+  const keys = canonicalJson(references.map((ref) => referenceKey(ref as Reference, since)));
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const marked = runIn(
       tx,
@@ -459,7 +480,7 @@ export async function reportRun(
   if (!state.sees(ctx, document)) return refuse("document_unknown");
   const entity = entityIdOf(args.value.entity);
   if (entity === null) return refuse("resolution_unknown");
-  const refKey = referenceKey(ref);
+  const refKey = keyIn(state, document, ref);
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const held = runIn(
       tx,
@@ -488,16 +509,21 @@ export async function reportRun(
   });
 }
 
-/** Every resolution and unresolved reference held for a document the call may see. */
+/** Every resolution and unresolved reference held for a document the call may see, without those kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function resolutionsForRun(
   state: EntitiesState,
   ctx: CallContext,
   raw: string,
-): Answer<readonly (Resolution | Unresolved)[], ArgumentsMalformed | DocumentUnknown> {
+): Answer<readonly ((Resolution | Unresolved) & LeftOut)[], ArgumentsMalformed | DocumentUnknown | NotASession> {
   const document = documentId(raw);
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("document_unknown");
-  return accept(heldFor((statement) => state.rows(statement), document, null));
+  const held = heldFor(state, (statement) => state.rows(statement), document, null);
+  const isKept = keptIn(state, ctx)(document);
+  const given = isKept === null ? held : held.filter((one) => !isKept(one));
+  if (given.length === held.length) return accept(held);
+  return given.length === 0 ? refuse("not_a_session") : accept(given.map((one) => ({ ...one, membersOnly: true })));
 }
 
 export function referencesIn(
@@ -506,5 +532,5 @@ export function referencesIn(
   document: DocumentId,
 ): readonly (Resolution | Unresolved)[] {
   const state = EntitiesState.of(entities);
-  return state.sees(ctx, document) ? heldFor((statement) => state.rows(statement), document, null) : [];
+  return state.sees(ctx, document) ? heldFor(state, (statement) => state.rows(statement), document, null) : [];
 }

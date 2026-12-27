@@ -4,6 +4,7 @@ import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ProposalSetAside, SettingAside, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
+import { documentsIn } from "./behind.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type ObligationsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -23,7 +24,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
   );
   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
 }

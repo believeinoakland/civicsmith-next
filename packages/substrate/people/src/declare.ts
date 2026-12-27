@@ -59,6 +59,7 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
@@ -231,6 +232,8 @@ export const parseWithdrawFact = parser<Args<typeof C.withdrawPersonFact>>({ fac
 export const withdrawPersonFact: typeof C.withdrawPersonFact = authoredOp("withdraw_person_fact", parseWithdrawFact);
 
 export const personFactsOf: typeof C.personFactsOf = lookOp("person_facts_of", parsePersonArgs);
+
+export const personFactsRemoved: typeof C.personFactsRemoved = lookOp("person_facts_removed", parsePersonArgs);
 
 export const parsePersonAt = parser<Args<typeof C.personAt>>({ person: "text", at: "any" });
 export const personAt: typeof C.personAt = lookOp("person_at", parsePersonAt);

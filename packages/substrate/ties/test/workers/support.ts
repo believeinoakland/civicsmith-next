@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { type Jurisdiction } from "@civicsmith/found-id-spaces";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -38,21 +39,35 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, readPassage, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type PassageReader,
+  readPassage,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   onProject,
+  originalsOf,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
+  readBundle,
+  registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   type AlarmHost,
@@ -64,9 +79,11 @@ import {
 } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageStore,
   parseActor,
@@ -86,6 +103,7 @@ import {
   type Entities,
   type EntityId,
   type Reference,
+  registerEntitiesExpunged,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -93,6 +111,7 @@ import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/subs
 import {
   type OriginReader,
   registerHypothesisTest,
+  registerKeptReader,
   registerTextReader,
   startTies,
   THEME_PLACEMENT_WORK,
@@ -265,6 +284,8 @@ export type World = {
   readonly origins: Map<string, string>;
   /** The ids the hypothesis test answers true for. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** The documents held out of use, of those holding their captured bytes. */
   readonly outOfUse: Set<string>;
   /** How the passage reader answers for a document whose passages it does not find inside. */
@@ -272,13 +293,21 @@ export type World = {
   /** The captured texts the text reader has read, by document, and the documents it was asked of. */
   readonly texts: Map<string, string>;
   readonly read: string[];
-  readonly captures: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly captures: {
+    readonly store: PackageStore;
+    readonly hold: RecordHold;
+    readonly replaces: MechanicalOperation;
+  };
   /** A project package's handle and its hold, opened on project A. */
   readonly working: { readonly store: PackageStore; readonly hold: RecordHold };
   /** The record's tables in the meaning scope, where a case may bind another record kernel. */
   readonly meaning: Parameters<typeof bindRecordPackage>[1];
   /** What ties was started with. */
   readonly start: TiesStart;
+  /** What a litigation hold stands over: a document, or `whole` for the store. */
+  readonly holds: Set<string>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
 };
@@ -309,15 +338,22 @@ export async function world(
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => holds.has(over.form === "whole" ? "whole" : over.bundle)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A ? { owners: [actor("ann")] } : project === PROJECT_B ? { owners: [actor("bo")] } : null,
     ),
   );
+  value(registerEveryProjectReader(record, () => [PROJECT_A, PROJECT_B] as never));
   const outOfUse = new Set<string>();
   const passages: World["passages"] = new Map();
   value(
@@ -332,9 +368,11 @@ export async function world(
         return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
     );
+  const hold = value(bindRecordPackage(record, stores.corpus, CAPTURES, [CAPTURE_TYPE]));
   const captures = {
     store: value(bindPackage(store, CAPTURES)),
-    hold: value(bindRecordPackage(record, stores.corpus, CAPTURES, [CAPTURE_TYPE])),
+    hold,
+    replaces: value(declareMechanicalOperation(hold, "replace_file", ["last_updated"])),
   };
   const working = {
     store: projectStore(value(bindPackage(store, WORKINGS)), PROJECT_A),
@@ -399,6 +437,13 @@ export async function world(
       60_000,
     ),
   );
+  value(
+    registerEntitiesExpunged(
+      entities,
+      value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)),
+      value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, [])),
+    ),
+  );
   const workKernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
   const requests: WorkRequest[] = [];
   value(
@@ -432,6 +477,8 @@ export async function world(
   };
   const ties = value(startTies(start));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(ties, () => (given) => keptPlaces.get(given) ?? null));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(ties, (given) => hypotheses.has(given)));
   const texts = new Map<string, string>();
   const read: string[] = [];
@@ -476,7 +523,9 @@ export async function world(
     requests,
     origins,
     hypotheses,
+    keptPlaces,
     outOfUse,
+    grounds,
     passages,
     texts,
     read,
@@ -484,6 +533,7 @@ export async function world(
     working,
     meaning: stores.meaning,
     start,
+    holds,
     async purgeWhole() {
       value(await purge(store, storeName, { form: "whole" }));
     },
@@ -552,6 +602,7 @@ export function promoteCapture(
           { held: "inline", path: "bundle.md", text, sha256: null },
           ...(original ? [{ held: "large", path: "capture.bin", sha256: sha256(body), bytes: 1000 } as const] : []),
         ],
+        ...(original ? { capture: "capture.bin" } : {}),
         resolves: [],
       });
       return answer.ok ? { ok: true as const, value: null } : { ok: false as const, code: answer.code };
@@ -621,6 +672,41 @@ export function capture(
     note: "linked in the source",
   }));
   return (value(promoteCapture(w, links, options.hidden === true, options.text, options.original)) as Promoted).bundle;
+}
+
+/** Deletes a captured document and expunges its history on the ground given, as the act that expunges one does. */
+export async function expungeCapture(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: captures, store } = w.captures;
+  const by = { producedBy: { component: pkg("slice-capture"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(captures, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(captures, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(captures, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  w.grounds.set(document, ground.ground);
+}
+
+/** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: captures, store, replaces: operation } = w.captures;
+  const by = { producedBy: { component: pkg("slice-capture"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const file = { held: "large", path: "copy.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        const asked = { bundle, follows: follows as Id<string>, file, operation, hold };
+        value(replaceOriginal(captures, tx, w.ctx.ada, asked));
+        return cascade(captures, tx, w.ctx.ada, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  w.grounds.set(originalsOf(captures, bundle).gone.at(-1)?.at ?? "", w.grounds.get(follows) ?? "confidential");
 }
 
 /** Registers an entity and answers its id. */

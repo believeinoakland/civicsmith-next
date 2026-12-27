@@ -167,6 +167,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "benchmark",
       restsOn: [{ kindDefault: "benchmark" }],
+      removed: [],
     });
     const made = await wrote(w, incorporate, {
       law: { norm: law.id, path: null },
@@ -178,6 +179,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "binds",
       restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id, restsOn: [{ issued: true }] } }],
+      removed: [],
     });
   },
 

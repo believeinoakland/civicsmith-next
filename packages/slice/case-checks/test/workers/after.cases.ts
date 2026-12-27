@@ -1,9 +1,18 @@
 // What follows a case: the acknowledgments and outcomes of one that was published, a reason removed for good, what a
 // copy put back keeps, what a review copy may still show and its sentences cite, and what a published case owes.
 import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { sql, transact } from "@civicsmith/kernel-store";
+import {
+  bindPackage,
+  declareTable as declareStored,
+  openStore,
+  parseStoreName,
+  projectStore,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { bytesOf, readyEvidence } from "@civicsmith/slice-case-evidence";
 import { expungeFromQuestion } from "@civicsmith/slice-citing";
@@ -13,8 +22,9 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
-import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { DAY, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { arrivedAt, bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { keyOf } from "@civicsmith/world/keys";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
@@ -22,8 +32,9 @@ import { publicationOf, publishedFamilyOf } from "@civicsmith/world/slice-public
 import { held, publishCase } from "@civicsmith/world-published/publishers";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
-import { runIn, type State } from "../../src/state.ts";
-import { TABLES } from "../../src/tables.ts";
+import { standingOf } from "../../src/standing.ts";
+import { runIn, State } from "../../src/state.ts";
+import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, TABLES } from "../../src/tables.ts";
 import { calculated, column, composed, drafted, finding, judged, kept, pause, wants, worded } from "./support.ts";
 import { checksOf, evidenceOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
@@ -154,7 +165,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const composer = composerOf(checksOf(w) as unknown as State);
-    const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607.`;
+    const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607. 612 345 678 or 5550142, in 2025.`;
     const { document } = await capture(w, "https://port.example.gov/minutes", text);
     const [question, other] = [
       await finding(w, [{ document, place: paragraph(2) }]),
@@ -169,7 +180,9 @@ export const Cases = casesObject({
     const drawn = value(await composer.compose(await w.as("ann"), whole));
     const quoted = JSON.stringify(drawn.evidence.facts.chain);
     assert.match(quoted, /street address left out/);
-    assert.doesNotMatch(quoted, /Elm Street/);
+    // A number that only a table's heading would tell for a telephone's is left out too.
+    assert.doesNotMatch(quoted, /Elm Street|612 345|345 678|5550142/);
+    assert.match(quoted, /in 2025/);
     assert.equal(composer.stands(drawn.rests), true);
 
     const cites = [
@@ -193,6 +206,65 @@ export const Cases = casesObject({
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
   },
+
+  // canon:fef1ad — The outside reviewer
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "a sentence on a determination or an outcome is shown outside while what that rests on may go outside, and is covered else":
+    async (state, env) => {
+      const w = world(state, env);
+      const composer = composerOf(checksOf(w) as unknown as State);
+      const slots = slotsOf(w);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const causes = [{ says: "The clerk was away.", shownBy: [] }, "not_established"];
+      const determinations = causes.map((cause, n) => ({
+        ...{ determination: ["DTM-one", "DTM-two"][n], cause, rests: [], norms: [] },
+        ...{ act: { what: "A vote", office: "Port Board", when: null, actedBy: [] } },
+        ...{ by: { level: "name", name: "Ann" }, at: "2026-01-01T00:00:00Z" },
+      }));
+      slots.determined = { ...NOTHING_DETERMINED, determinations: determinations as never, carried: ["ACT-one"] };
+      const drawn = value(await composer.compose(await w.as("ann"), (await composed(w, draft)).asked.draft));
+      const cites = [
+        { to: "determination", determination: "DTM-one" },
+        { to: "outcome", carried: "ACT-one" },
+      ] as unknown as readonly DraftCite[];
+      const shown = () => [composer.mayShow(project, cites), composer.stands(drawn.rests)];
+      const calculation = "CALC-2026-aaaaaaaaaaaaaaaa" as Id<"CALC">;
+      const inquiry = { kind: "inquiry", inquiry: question as Id<"INQ"> } as const;
+      slots.restsOn = [{ document: document as Id<string> }, inquiry];
+      assert.deepEqual(shown(), [[true, true], true]);
+      // Which words the copy states is told to whoever knows of their removal.
+      assert.deepEqual(slots.words, [{ determination: "DTM-one" }, { carried: "ACT-one" }]);
+      // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+      slots.restsOn = [{ document: document as Id<string> }, { removed: true }];
+      assert.deepEqual(shown(), [[false, false], true], "a sentence may repeat what the copy doesn't state");
+      slots.restsOn = [inquiry, { kind: "calculation", calculation }];
+      assert.deepEqual(shown(), [[false, false], false], "one thing that can't be told is enough");
+      slots.restsOn = null;
+      assert.deepEqual(shown(), [[false, false], false]);
+
+      const { document: letter } = await bring(w, "The clerk's letter.");
+      const arrived = arrivedAt(w, letter);
+      await w.done("ann", recordGiver, {
+        document: letter,
+        arrived,
+        giver: "no_one",
+        reason: "It lay on the counter.",
+      });
+      slots.restsOn = [{ document: letter as Id<string> }];
+      assert.deepEqual(shown(), [[true, true], true]);
+      await limit(w, letter, [DUES]);
+      assert.deepEqual(shown(), [[false, false], false]);
+
+      // The case states a document whose source may not be named, and withholds the source; a sentence isn't shown.
+      const { document: given } = await bring(w, "The lease was approved.\n\nNobody voted.");
+      await givenBySomeone(w, given);
+      const its = await drafted(w, [await finding(w, [given])], [given]);
+      slots.restsOn = [{ document: given as Id<string> }];
+      const again = value(await composer.compose(await w.as("ann"), (await composed(w, its)).asked.draft));
+      assert.deepEqual([composer.mayShow(project, cites), composer.stands(again.rests)], [[false, false], true]);
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a copy stands no more, and shows no finding by another account of it, once the claim it states was removed for good":
@@ -290,5 +362,32 @@ export const Cases = casesObject({
         worked.map((one) => one.draft),
         [draft],
       );
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "an acknowledgment kept before its word had a table of its own is held, without that word, and is asked for again":
+    async (state) => {
+      const steady = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
+      const opened = () => value(openStore(state.storage, value(parseStoreName("team")), { now: () => 0 }, steady));
+      const { migrations } = ACKNOWLEDGED;
+      const first = value(declareStored({ ...ACKNOWLEDGED, migrations: migrations.slice(0, 1) } as never));
+      const tables = [first, ...TABLES.filter((one) => one !== ACKNOWLEDGED && one !== ACKNOWLEDGED_SALT)];
+      const before = value(bindPackage(opened(), { ...C.CASE_CHECKS_PACKAGE, tables }));
+      const by = { producedBy: { component: C.CASE_CHECKS_PACKAGE.name, version: "1" }, actor: "ann" as never };
+      transact(projectStore(before, project), by, (tx) => {
+        runIn(
+          tx,
+          sql`INSERT INTO ${first} (project, act, draft, kind, thing, finding, salt, stood, by_actor, at, gone) VALUES (${TIPS}, 1, 'd', 'own_matter', '', '', 's', 'x', 'ann', '2026-12-26T00:00:00.000Z', 0)`,
+        );
+        return { ok: true, value: true } as const;
+      });
+      const store = value(bindPackage(opened(), C.CASE_CHECKS_PACKAGE));
+      const now = new State({ store } as never);
+      const of = { kind: "own_matter", thing: "", finding: "" } as const;
+      assert.equal(
+        now.rows(project, sql`SELECT * FROM ${ACKNOWLEDGED}`).some((row) => "salt" in row),
+        false,
+      );
+      assert.deepEqual(standingOf(now, project, "d", of, { stood: "x" as never }), { is: "moved" });
     },
 });

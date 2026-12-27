@@ -332,12 +332,13 @@ export type SidesOne = "sides_one";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
 
-/** A side as a member meets it: the side; its words exactly as held, `null` with why where they cannot be given, and
+/** A side as a member meets it: the side; its words exactly as held, an amount whose print is not given by its digits,
+ *  after `~` where its source calls it approximate; `null` with why where they cannot be given, and
  *  whether more stands there than was read or is given, or may (`readInPart`), so that no such side is said to be
  *  empty or to agree; what the document it is in is called, and which it is, `null` for what is in none; the date the
  *  document states of itself, with what that date is of; the kind of document; how settled its source says that it is
  *  (`standing`), with the source's own words and their passage, `null` where that is the table's row an amount is
- *  from; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
+ *  from, and both `null` where a document's words are kept inside the team and the call is no member's; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
  *  the project is named only here, to a call that may read its thinking.
  *
  *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
@@ -360,7 +361,7 @@ export type SideShown = {
   readonly standing:
     | {
         readonly value: Exclude<FigureStanding, "undetermined">;
-        readonly words: string;
+        readonly words: string | null;
         readonly passage: { readonly document: Id<string>; readonly extent: JsonValue } | null;
       }
     | Unstated
@@ -424,7 +425,8 @@ export type JudgedNoConflict = {
 
 /** What pairs or candidates are asked for: those with a side that is, or is of, a question, a document, a norm or a
  *  money fact; those with a side that is one passage; those joined through, or concerning, one entity; or those of
- *  what a project draws on. */
+ *  what a project draws on. To a caller that is no member a document concerns no entity by a text kept inside the team. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AboutAsked =
   | { readonly question: string }
   | { readonly document: string }
@@ -678,7 +680,15 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
  *  opens it: any act of a member that `candidateHistory` keeps, an expunging of its words, a recommendation set aside
  *  and its being taken up among them; or `askToResolve`. Reading it opens nothing, nor does a member's judgment or word
- *  that finds it there and writes nothing, a respect recommended, or asking for one. */
+ *  that finds it there and writes nothing, a respect recommended, or asking for one.
+ *
+ *  Of a pair a side's document of which holds a text kept inside the team (`keptFrom` of `intake/text`), whatever is
+ *  kept is for members alone: the candidate or judgment of no conflict, all on it, and what it came to. So it is of two
+ *  claims that rest on one passage of such a document. To a caller that is no member none of it is there, in any answer,
+ *  count, order or refusal, here or in `slice/contradiction-acts`, whether something open joins the two or not. Where
+ *  what is asked about is in such a document, `membersOnly` says so, whether or not anything is kept of it; of any
+ *  other nothing says that something may be left out. A pair kept so only by a document or a passage that the call may
+ *  not see is answered as one with a side it may not see. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
@@ -686,6 +696,8 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 // canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type CandidateShown = {
   readonly candidate: CandidateId;
   readonly joined: JoinedBy | null;
@@ -712,8 +724,8 @@ export type CandidateShown = {
   readonly firstActOpens: boolean;
 };
 
-/** No candidate has the id, or the call may not see both its sides, or it is a hidden project's still, or it was judged
- *  to be no conflict; all answer alike. */
+/** No candidate has the id, or the call may not see both its sides, or it is a hidden project's still or for members
+ *  alone, or it was judged to be no conflict; all answer alike. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type CandidateUnknown = "candidate_unknown";
@@ -726,16 +738,17 @@ export const readCandidate: Op<
   "look"
 > = readCandidateImpl;
 
-/** Why no candidate is answered: none was ever judged there, which `pairsToCompare` of `slice/contradiction-acts` says
- *  more of; or some were, and each was found to be no conflict or was left out by the weights and states asked for. */
+/** Why no candidate is answered: none was ever judged there that the call may be told of, which `pairsToCompare` of
+ *  `slice/contradiction-acts` says more of; or some were, and each was found to be no conflict or was left out by the weights and states asked for. */
 // canon:6yqdpr — "No candidates" is never printed bare
 export type NoneShown = "none_judged" | "none_asked_for";
 
 /** Takes what the candidates must be of (`null` for the whole record), weights and states or `null` for any, the
  *  order, a position (or `null`) and a limit, and answers the candidates that meet all of it, the newest first, or,
  *  to follow what was said over time, by the earlier of the two dates their documents state, those with none last;
- *  with how many there were judged to be one fact, at two precisions or in two states, and to be unrelated; and, where
- *  the first page is empty, why. */
+ *  with how many there were judged to be one fact, at two precisions or in two states, and to be unrelated; where the
+ *  first page is empty, why; and `membersOnly`, as `CandidateShown` says, of a document, a passage or an amount asked
+ *  about. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 // canon:6yqdpr — "No candidates" is never printed bare
@@ -754,6 +767,7 @@ export const candidates: Op<
   ContradictionPage<CandidateShown> & {
     readonly noConflict: { readonly precision: number; readonly unrelated: number };
     readonly none: NoneShown | null;
+    readonly membersOnly?: true;
   },
   ArgumentsMalformed | AboutUnknown | PositionMalformed,
   "look"
@@ -833,8 +847,9 @@ export type SideMark = { readonly candidate: CandidateId } & (
 export const MARKED_MAX: 200 = MARKED_MAXImpl;
 /** More sides were given than `MARKED_MAX`. */
 export type SidesOver = "sides_over";
-/** The marks of one side: at most 20, those a duty makes first; and whether there are more. */
-export type SideMarks = { readonly marks: readonly SideMark[]; readonly more: boolean };
+/** The marks of one side: at most 20, those a duty makes first; whether there are more; and `membersOnly`, as
+ *  `CandidateShown` says, of a side in such a document, which has none for a caller that is no member. */
+export type SideMarks = { readonly marks: readonly SideMark[]; readonly more: boolean; readonly membersOnly?: true };
 
 /** Takes sides, and answers the marks of each, in the order given; none for one that has no mark, never was a side or
  *  may not be seen, which are not told apart. A passage has the marks of the passages it lies in and of those in it. */
@@ -866,30 +881,47 @@ export const sidesShown: (
 ) => Promise<readonly (SideShown | null)[]> = sidesShownImpl;
 
 /** Two sides as they stand now, in the order given; whether a candidate, which keeps any two in one order, has them the
- *  other way round; and the conflict over them and the judgment that they are none, each `null` where the call sees
- *  none. */
+ *  other way round; the conflict over them and the judgment that they are none, each `null` where the call sees none;
+ *  and `membersOnly` where neither would be told, as `CandidateShown` says, whether or not there is one. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type PairStanding = {
   readonly a: Side;
   readonly b: Side;
   readonly turned: boolean;
   readonly candidate: CandidateId | null;
   readonly noConflict: JudgedNoConflict | null;
+  readonly membersOnly?: true;
 };
-/** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and at most `MARKED_MAX`
- *  pairs, each with what it was joined through, or `null`; and returns how each stands, or `null` for one that is no
- *  pair for the call, without saying why: a side is not held or not the call's to see, or what joined them is not; the
- *  two are one thing (`SidesOne`); or they are of something else than was asked about. */
+/** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and, in `forAnyone`,
+ *  whether they must be pairs for a caller that is no member too; and returns what answers, within this one call, since
+ *  it remembers what it read, how at most `MARKED_MAX` pairs stand, each given with what it was joined through, or
+ *  `null`. Each is `null` that is no pair for the call, without saying why: a side is not held or not the call's to
+ *  see, or what joined them is not; the entity that joined two passages is named by one of their documents only in a
+ *  text kept from the call, or by a naming that is disputed or stale; the two are one thing (`SidesOne`); or they are of
+ *  something else than was asked about. So is one, to a caller that is no member or `forAnyone`, a side of which is a
+ *  rule whose words are kept inside the team, or that is for members alone by what the call may not see. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export const pairsStanding: (
   acting: CandidatesHold,
   ctx: CallContext,
   about: AboutAsked | null,
-  pairs: readonly { readonly a: SideAsked; readonly b: SideAsked; readonly through: JoinedBy["through"] | null }[],
-) => Outcome<readonly (PairStanding | null)[], AboutUnknown> = pairsStandingImpl;
+  forAnyone?: boolean,
+) => Outcome<
+  (
+    pairs: readonly { readonly a: SideAsked; readonly b: SideAsked; readonly through: JoinedBy["through"] | null }[],
+  ) => readonly (PairStanding | null)[],
+  AboutUnknown
+> = pairsStandingImpl;
 
 /** The words quoted are not in that side, word for word. A fact names each `side`. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
 export type QuoteAbsent = "quote_absent";
+/** What a judgment or a word over two sides came to: the candidate, the proposal it came as, and whether it was there
+ *  already; or that this isn't told, the same whether it was or was not. */
+export type CandidateRaised =
+  | { readonly candidate: CandidateId; readonly proposal: WorkProposalId | null; readonly already: boolean }
+  | { readonly candidate: null; readonly proposal: null; readonly already: null; readonly membersOnly: true };
 /** Takes the hold, the open transaction, the act's context, two sides in either order, what joined them (`null` where a
  *  member put them side by side), the judgment, with the words of each side it goes by and the proposal it came as, or
  *  `null` for a member's own word that the two conflict, and the reason; and writes the candidate, each quotation as
@@ -898,8 +930,11 @@ export type QuoteAbsent = "quote_absent";
  *  Where the call sees a conflict over the two already, nothing is written and that one is answered, with its proposal;
  *  so is a judgment that they are none, but to a member who says that they are one, whose candidate stands beside it.
  *  One that is a hidden project's still, which the call may not see, is told of to nobody, and gives way to one that
- *  everybody may see. `record` is for two things the team itself asserts, and `world` for any others. */
+ *  everybody may see. Of a pair that is for members alone (`CandidateShown`) the answer to a caller that is none is
+ *  `membersOnly` and nothing else, one there already found all the same. `record` is for two things the team itself
+ *  asserts, and `world` for any others. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const raiseCandidate: (
   acting: CandidatesHold,
   tx: Transaction,
@@ -915,11 +950,8 @@ export const raiseCandidate: (
     } | null;
     readonly reason: string;
   },
-) => Outcome<
-  { readonly candidate: CandidateId; readonly proposal: WorkProposalId | null; readonly already: boolean },
-  SideUnknown | SidesOne | QuoteAbsent | TextMalformed,
-  OffendingItems
-> = raiseCandidateImpl;
+) => Outcome<CandidateRaised, SideUnknown | SidesOne | QuoteAbsent | TextMalformed, OffendingItems> =
+  raiseCandidateImpl;
 
 /** One time that a member said how two sides differ, where they stood or as a question's conclusion: each respect, with
  *  the recommendation it was taken from; the respects recommended then that the call may see; whether it is shown now;
@@ -960,11 +992,15 @@ export type CandidateToActOn = {
 };
 /** Takes the hold, the call's context and a candidate, by its id, by any question it was taken up as, which `takenUp`
  *  then is, or by a recommendation open on it; and returns it as it stands, after the writes before in an open
- *  transaction, or `null` where the call doesn't see it whole, with what it was named by. */
+ *  transaction, or `null` where the call doesn't see it whole, with what it was named by; or, with `forAnyone`, where
+ *  it isn't there for a caller that is no member. */
 export const candidateToActOn: (
   acting: CandidatesHold,
   ctx: CallContext,
-  of: { readonly candidate: string } | { readonly question: string } | { readonly recommendation: string },
+  of:
+    | { readonly candidate: string; readonly forAnyone?: true }
+    | { readonly question: string }
+    | { readonly recommendation: string },
 ) => CandidateToActOn | null = candidateToActOnImpl;
 /** Takes the hold, the call's context, a position (or `null`) and a limit, and returns the conflicts the call sees
  *  whole, newest first, for the items and the counts made of them. */
@@ -1327,8 +1363,9 @@ export const contradictionsExpungedUnderHold: (
 export type SideRestedOn = Side | { readonly rule: { readonly norm: NormId; readonly portion: null } };
 /** Takes the handle, the call's context and at most `MARKED_MAX` things that legs name, and returns what `marksOn`
  *  answers of each, and what lies in it beside: of a passage, the marks of the amounts read from it too; of a whole norm,
- *  those of every portion of it that is a side. It is for a package that shows or weighs what a leg rests on; more than
- *  that is a defect and throws. */
+ *  those of every portion of it that is a side. The scheduler's own context, which sees the whole record, is given every
+ *  mark of a side, and never `more`. It is for a package that shows or weighs what a leg rests on; more than that many
+ *  things is a defect and throws. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const tensionsOn: (
   contradictions: Contradictions,
@@ -1373,7 +1410,8 @@ export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: bool
  *
  *  A conflict is in the answer though the member may not see its other side, in whatever hidden project that is, a
  *  member's own private matter among them, of which the answer tells nothing. One that only a run over a hidden project
- *  has judged is not. A side found wrong is in no conflict any more and is not here: `tensionsOn` says it, for whoever
+ *  has judged is not, nor, to a caller that is no member, one that is for members alone (`CandidateShown`). A side
+ *  found wrong is in no conflict any more and is not here: `tensionsOn` says it, for whoever
  *  publishes to be shown beside this. It blocks nothing: a case is refused only for one it does not disclose.
  *
  *  It may be asked in the system's own context too, by what tells nobody of a conflict they may not see: each whose two
@@ -1463,9 +1501,11 @@ export const conflictsGone: (contradictions: Contradictions, named: readonly Sid
  *  (`registerContested`): whether a passage of it, or an amount read from one, is a side of a conflict that a member
  *  raised or took up and that nobody has resolved or dismissed. A lead that only a machine has seen makes no
  *  document contested. One the call may not see both sides of is not counted, unless the call is told of it as an
- *  unseen one; `null` where what is held cannot be read. */
+ *  unseen one; `null` where what is held cannot be read, and, to a caller that is no member, of every document that
+ *  holds a text kept inside the team. */
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const contestedReader: (contradictions: Contradictions) => ContestedReader = contestedReaderImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to

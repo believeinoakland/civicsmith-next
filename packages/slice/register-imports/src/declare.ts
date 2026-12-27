@@ -74,6 +74,7 @@ export const REGISTER_IMPORTS_PACKAGE: PackageDeclaration<CorpusScope> = Object.
       "intake-gathering",
       "intake-interpretation",
       "intake-review",
+      "intake-text",
       "intake-withholding",
       "kernel-authority",
       "kernel-credentials",
@@ -344,7 +345,8 @@ const said = shapes.text;
 const PLACE = shapes.orNull(said("The position the page before answered as `next`, or null for the first page."));
 const pageOf = (what: string) => shapes.whole(`How many ${what} to answer at most.`, { least: 1, most: 200 });
 export const imports: typeof C.imports = look("register_imports", PARSE.imports, {
-  purpose: "Lists the imports of public registers: what each asks for, whether it is watched, and its last reading.",
+  purpose:
+    "Lists the imports of public registers: what each asks for, whether it is watched, and its last reading. Where membersOnly is given of a reading, what its file says of itself and the names of its columns are left out, since only members may read them: they are not missing from the file.",
   args: shapes.record("Which imports.", {
     register: shapes.orNull(said("A register's id, or null for any.")),
     project: shapes.orNull(said("A project's id, or null for any.")),
@@ -354,7 +356,8 @@ export const imports: typeof C.imports = look("register_imports", PARSE.imports,
   }),
 });
 export const importReadings: typeof C.importReadings = look("register_import_readings", PARSE.importReadings, {
-  purpose: "Lists the readings of one import of a public register, newest first.",
+  purpose:
+    "Lists the readings of one import of a public register, newest first. Where membersOnly is given, what the file says of itself and the names of its columns are left out, since only members may read them: they are not missing from the file.",
   args: shapes.record("Which readings.", {
     import: said("The import's id."),
     after: PLACE,

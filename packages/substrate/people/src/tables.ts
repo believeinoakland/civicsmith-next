@@ -1,7 +1,10 @@
 // People's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears, but for
 // what says that a source link was expunged. A claim and a person fact are never changed in place but by their
 // withdrawal, kept with them; the tables an expunging reaches declare the key it names, so its tombstone holds no
-// content.
+// content. Once a document is expunged, the person facts read from it go, and a claim that rests on it says nothing more
+// (`src/expunged.ts`), where a column that comes to hold a document's words joins. Neither belongs to a bundle, so a purge
+// of the document leaves them, seen by nobody.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -22,7 +25,9 @@ const table = (
 
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
- *  and its withdrawal. */
+ *  its withdrawal, and, for one that rests on an identifier, what stated that of each record that held it (as JSON, by
+ *  the record's id: each document it was read from, `null` for a member's word), and when that was last worked out anew
+ *  (`stated_at`), `null` while it is as when the claim was made. */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -30,12 +35,16 @@ export const IDENTITY_CLAIM = table(
   "exported",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, lines TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
-    sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
-    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, lines TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
+      sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
+      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_in TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_at TEXT`],
+  ),
 );
 
 /** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
@@ -164,10 +173,27 @@ const removedDocuments = (name: string, exportClass: ExportClass) =>
 export const PERSON_REMOVED = removedTable("person_removed", "administrators_only");
 export const PERSON_REMOVED_DOCUMENT = removedDocuments("person_removed_document", "administrators_only");
 
+/** Each document of a person fact's that a team's copy put back brought expunged, without anything that tells who could
+ *  see it: it may have been limited and then purged, which a copy doesn't say. It never leaves, since each copy finds its
+ *  own (`src/rebuild.ts`). */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const BROUGHT = table(
+  "brought",
+  "never",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY)`]),
+);
+
 /** What is kept of each contact removed: apart, since no row about a contact ever leaves, its tombstone included. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const CONTACT_REMOVED = removedTable("contact_removed", "never");
 export const CONTACT_REMOVED_DOCUMENT = removedDocuments("contact_removed_document", "never");
+
+/** How far the record's feed was read, each document something is held of that was expunged, and each file likewise that
+ *  gave way while its document stays. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   IDENTITY_CLAIM,
@@ -180,4 +206,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,
   CONTACT_REMOVED_DOCUMENT,
+  BROUGHT,
+  EXPUNGED.read,
+  GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

@@ -703,8 +703,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       value(
         await askHold(readings.store, { form: "bundle", bundle: document }, (hold) =>
           acting(ctx, (tx) => {
-            forgetGathered(gathering, tx, document, ground, ctx.caller, hold);
-            forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold);
+            forgetGathered(gathering, tx, document, ground, ctx.caller, hold, "document");
+            forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold, "document");
             forgetCaptured(captureHold(capturing), tx, ctx, document, ground, "It names a child.", hold);
             return { ok: true, value: true } as const;
           }),

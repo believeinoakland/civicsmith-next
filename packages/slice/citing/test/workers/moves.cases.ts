@@ -32,6 +32,7 @@ const pairs = (w: World) => w.rows(PAIRED).map(({ leg, document, state }) => [le
 export const Cases = casesObject({
   // canon:fjkdhm — The machine may propose candidate passages for narrowing, and never narrows
   // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   "a leg is narrowed to a part the record points at, and keeps all but its letters": async (state, env) => {
     const w = await world(state, env);
     const document = await w.document(LETTER);
@@ -55,6 +56,22 @@ export const Cases = casesObject({
         ["marked_by_assistant", quote, false, false],
       ],
     );
+
+    // Of a text kept inside the team a member is given the words, and the assistant none.
+    w.keptIn.set(document, (one) => one.kind !== "doc-para" || one.para !== 0);
+    const withheld = await parts(whole);
+    assert.deepEqual(
+      [withheld.parts.map((one) => [one.because, one.words]), withheld.membersOnly],
+      [
+        [
+          ["marked_by_member", null],
+          ["marked_by_assistant", quote],
+        ],
+        true,
+      ],
+    );
+    assert.deepEqual(await w.done("bo", narrowerParts, { question, version: null, leg: whole }), found);
+    w.keptIn.clear();
 
     const { seen } = await w.read(question);
     const grounds = [{ label: "The letter", legs: [whole], statement: null, drafted: null }];

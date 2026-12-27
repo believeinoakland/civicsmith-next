@@ -184,6 +184,13 @@ function notFree({ doc, legs }: Reading): ReadonlySet<Material["sha256"]> {
   return new Set([...held, ...said]);
 }
 
+/** Whether a document that goes along as its passages says of its text what no leg on a standard held in it does. Where
+ *  each standard named there is free, the text it is held to its passages for is one that no leg names. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+function disagrees(named: ReadonlySet<StandardAccess> | undefined, access: StandardAccess): boolean {
+  return named?.has(access) === false && [...named].some((one) => one !== "free");
+}
+
 /** Whether what is rested on is measured against a standard that does not bind, one that does, or something the document
  *  cannot say that of. */
 type Measured = { readonly loose: boolean; readonly binding: boolean; readonly beyond: boolean };
@@ -364,6 +371,38 @@ const VIOLATION = new RegExp(
   "iu",
 );
 const saysViolation = (text: string): boolean => VIOLATION.test(plain(text).replace(/n't\b/gi, " not"));
+
+/** What a finding's form against an office says in the case's own words. What was to be done and what was done are filled
+ *  from legs, so the passages and the standard that each quotes there are left out of it, and so is what stands between
+ *  quotation marks, as a document's title does. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+function officeSaid({ againstOffice: against, legs }: ChainFinding): readonly string[] {
+  if (against === null) return [];
+  const { criteria, condition } = against;
+  const sides = [criteria, condition].flatMap((side) =>
+    side === "none_cited"
+      ? []
+      : [ownWords(side.legs.flatMap((at) => quotedAt(legs[at])).reduce(withoutQuoted, side.says))],
+  );
+  return [...officeTexts({ ...against, criteria: "none_cited", condition: { says: "", legs: [] } }), ...sides];
+}
+/** What a leg quotes as a side states it: each passage by itself, and a standard after its citation. */
+const quotedAt = (leg: CaseLeg | undefined): readonly string[] => {
+  if (leg === undefined) return [];
+  if ("passages" in leg) return leg.passages.map(({ quoted }) => quoted);
+  if (!("standard" in leg)) return [];
+  const { citedAs, text } = leg.standard;
+  return [text === null ? citedAs : `${citedAs}: ${text}`];
+};
+/** A side without one quotation, where that stands whole between blank lines: the same words within another finding's
+ *  claim are that claim's. */
+function withoutQuoted(says: string, quoted: string): string {
+  if (blank(quoted)) return says;
+  const [all, one] = [`\n\n${says}\n\n`, `\n\n${quoted}\n\n`];
+  const at = all.indexOf(one);
+  return at < 0 ? says : `${all.slice(0, at)}\n\n${all.slice(at + one.length)}`;
+}
 
 // ---- calculations ----
 
@@ -718,6 +757,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       if ("standard" in leg)
         for (const material of leg.standard.heldIn)
           held.set(material, (held.get(material) ?? new Set()).add(leg.standard.access));
+    // What a duty rests on may be another standard in the same document, whose access no leg states.
+    const besides = new Set<Material["sha256"]>(
+      legs.flatMap(({ leg }) =>
+        "occurrence" in leg ? leg.occurrence.heldIn : "connection" in leg ? leg.connection.heldIn : [],
+      ),
+    );
     const words = (leg: CaseLeg): readonly (string | null)[] | null =>
       "passages" in leg ? leg.passages.map(({ quoted }) => quoted) : "standard" in leg ? [leg.standard.text] : null;
     return [
@@ -738,7 +783,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.materials
         .filter(({ is, sha256: one, travels }) =>
           travels.as === "passages_only"
-            ? is === "observation" || held.get(one)?.has(travels.access) === false
+            ? is === "observation" || (!besides.has(one) && disagrees(held.get(one), travels.access))
             : travels.as === "covered_copy"
               ? is === "observation"
               : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),
@@ -906,7 +951,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     return [
       ...(saysViolation(doc.title) && unfit(norms.relied) ? [{}] : []),
       ...doc.chain
-        .filter((one) => [one.claim, ...officeTexts(one.againstOffice)].some(saysViolation) && unfit(norms.of(one)))
+        .filter((one) => [one.claim, ...officeSaid(one)].some(saysViolation) && unfit(norms.of(one)))
         .map(({ key }) => ({ finding: key })),
       ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
         const isCalled = judged.some(
@@ -934,10 +979,29 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     doc.chain
       .filter(({ againstOffice: against, legs }) => {
         if (against === null) return false;
-        const { criteria, condition, cause, effect, recommendation } = against;
-        const taken = [criteria, condition, cause, effect].filter((one) => one !== null && one !== "not_established");
+        const { office, criteria, condition, cause, effect, recommendation } = against;
+        const taken = [criteria, condition, cause, effect].filter((one) => one !== null && typeof one !== "string");
+        // The page says in fixed words that none is cited, which what a leg states can show to be false. A rule of which
+        // it is undetermined whether it binds the office is cited too: only a benchmark is none the office had to meet.
+        // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+        // canon:nh6ewp — The published form of an obligation-against-act finding
+        const isCited = legs.some((leg) =>
+          "standard" in leg
+            ? leg.standard.binding.answer !== "benchmark" && leg.standard.binding.body === office
+            : "occurrence" in leg && leg.occurrence.owedBy === office,
+        );
+        // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed.
+        // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+        const isUnowed =
+          criteria !== "none_cited" &&
+          criteria.legs.some((at) => {
+            const leg = legs[at];
+            return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
+          });
         return (
-          [against.office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
+          [office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
+          isUnowed ||
+          (criteria === "none_cited" && isCited) ||
           taken.some((one) => blank(one.says) || one.legs.length === 0 || one.legs.some((leg) => leg >= legs.length))
         );
       })

@@ -2,6 +2,7 @@
 // two for the packages above: one obligation, and what it is seen by.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
 import { MODALITIES } from "@civicsmith/substrate-obligation-forms";
@@ -9,6 +10,7 @@ import type { Modality, Obligation, ObligationFields, ObligationName } from "../
 import { oneOf, PLACES, parseNames, parseObligationsOf, parseRead } from "./declare.ts";
 import { fieldsOf, obligationRead, seenBy, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
+import { listRemoved } from "./removed.ts";
 import { idText, isCalendarDateText, LIST_MAX, pageLimit, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
@@ -38,7 +40,7 @@ export async function obligationsOfRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Page<Obligation>,
+  Page<Obligation> & { readonly removed: readonly RemovedNote[] },
   "arguments_malformed" | "vocabulary_unknown" | "date_malformed" | "entity_unknown" | "position_malformed"
 > {
   const args = parseObligationsOf(given);
@@ -56,10 +58,10 @@ export async function obligationsOfRun(
   const at = entity.value.id;
   const rows =
     a.as === "obligor"
-      ? state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE obligor = ${at} ORDER BY id`)
+      ? state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE obligor = ${at} ORDER BY id`)
       : a.as === "obligee"
-        ? state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE obligee = ${at} ORDER BY id`)
-        : state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE enforcer = ${at} ORDER BY id`);
+        ? state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE obligee = ${at} ORDER BY id`)
+        : state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE enforcer = ${at} ORDER BY id`);
   const items: Obligation[] = [];
   let more = false;
   for (const row of rows) {
@@ -75,7 +77,8 @@ export async function obligationsOfRun(
     items.push(obligationRead(state, ctx, held, a.at));
   }
   const last = items.at(-1);
-  return accept({ items, next: more && last !== undefined ? last.id : null });
+  const removed = listRemoved(state, ctx, a.as, at, rows);
+  return accept({ items, next: more && last !== undefined ? last.id : null, removed });
 }
 
 /** Takes ids of any kind, and answers for each in turn what a short name of the obligation is made of, or `null` where
@@ -131,9 +134,17 @@ export function obligationRestsRead(
   if (idText(id) === null) return refuse("arguments_malformed");
   const held = seenHeld(state, ctx, id);
   if (held === null) return refuse("obligation_unknown");
-  const on = held.versions.flatMap(({ fields }) => {
-    const seen = seenBy(state, () => ctx, fields);
-    return [...seen.held, ...seen.facts];
+  const on = held.versions.flatMap(({ fields, at }) => {
+    const gone = held.gone(at);
+    const seen = seenBy(state, () => ctx, fields, gone);
+    // What went with a text it was adopted from hides the obligation only from who doesn't see that text, where it is
+    // held still, or from whom it was limited to be kept from.
+    return [...seen.held, ...seen.facts].flatMap((one) => {
+      const text = one === null ? undefined : gone.get(one);
+      if (text === undefined) return [one];
+      if (text.limitedTo === null) return [text.document];
+      return text.limitedTo.length === 0 ? [] : [one];
+    });
   });
   return accept({
     // Whoever sees the obligation finds its clause, so none here is `null`.

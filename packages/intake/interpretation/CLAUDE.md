@@ -69,6 +69,7 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `found.ts`, `names.ts`: what was found, as it is kept, and the words that names are found by. Both are cut into rows, or one row a document and word, so that a long list lands in one transaction.
 - `landing.ts`: `landKind`, `followPicture`, `voidKind`. `looking.ts`: the looks, and the frontier of the meaning level. `told.ts`: `kindsTold`.
 - `ops.ts`: every op declared, with its parser and what the assistant is told of it. `positions.ts`: the opaque positions of every paged read.
+- `kept.ts`: what of a document's words is kept from a call, by `keptFrom` of `intake/text` and by the places of the words that would be given. Every read here that gives a call words of a document asks it, or `keptFrom` itself where a thing has its own place.
 - `saying.ts`: `contentOf`, `contentRead`, `documentsNaming`.
 - `comparing.ts`, `meaning.ts`, `differing.ts`: `compareCaptures`. `assessChange` of `found/recognisers` judges every layer: `comparing.ts` gives it the bytes (of a file that is no web page, its digest in their place) and tells its answer, `meaning.ts` gives it the one kind whose judgment is of the two readings made anew here, and `differing.ts` says whether two texts read alike.
 - `parts.ts`, `asking.ts`: what is kept of a part, how it is shown and in what order; and the acts by which one comes to be interpreted. `interpretFor` is what every one of them goes through. An opening is written as the system's own act, so that nothing says whose it was.

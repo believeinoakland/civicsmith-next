@@ -16,7 +16,7 @@ type Found = Awaited<ReturnType<typeof foundPublished>>;
 export const caseOf = (w: World, { edition, question, document }: Found, version = edition) => {
   const publication = publicationOf(w);
   const slot = determinationsForCases(successesOf(w));
-  const of = { case: edition.case, findings: [question as QuestionId] };
+  const of = { case: edition.case, findings: [question as QuestionId], words: [] };
   const { document: signed } = value(editionAsSigned(publication, version));
   const { key, sha256 } = value(findingAt(publication, version, question as QuestionId));
   const [paper] = signed.materials;

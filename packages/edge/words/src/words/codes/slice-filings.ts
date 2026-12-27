@@ -2,7 +2,7 @@
 
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
 import type * as Filings from "@civicsmith/slice-filings";
-import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
+import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** What the contract has no code of: which part of what was given a refusal is about, told as a fact; and the label of a
  *  template that isn't Civicsmith's own and began as one of its starter templates, and of a text begun from such a one,
@@ -35,6 +35,7 @@ type Met = Codes<
   | At<Filings.TextPurpose, "for">
   | At<Filings.TextPurpose, "audience">
   | At<Filings.BlankFilled, "why">
+  | Filings.PassageRemoved["why"]
   | At<Filings.AccountPoint, "point">
   | At<Filings.Exhibit, "borneOut">
   | At<Filings.Exhibit, "atVenue">
@@ -47,6 +48,7 @@ type Met = Codes<
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
+  | At<AnswerOf<typeof Filings.compareCopy>, "same">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -79,6 +81,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   withheld: "It is withheld.",
   not_for_all: "Not everyone who can read this letter may see it.",
   expunged: "Words were removed for good.",
+  passage_removed: "A passage was removed here.",
   yours_to_fill: "This is yours to fill in.",
   act: "What was done",
   norm: "The rule",

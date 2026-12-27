@@ -106,7 +106,7 @@ export function candidateToActOn(
   of: Parameters<typeof C.candidateToActOn>[2],
 ): C.CandidateToActOn | null {
   const state = ContradictionState.holding(acting);
-  const eyes = new Eyes(state, ctx);
+  const eyes = new Eyes(state, ctx, "candidate" in of && of.forAnyone === true);
   if ("candidate" in of) {
     const one = candidateSeen(eyes, of.candidate);
     return one === null ? null : toActOn(eyes, one);

@@ -28,7 +28,8 @@ import type {
 } from "../contract.ts";
 import { standingLine } from "./line-acts.ts";
 import { linesAt } from "./lines.ts";
-import { actsMarkOf, lastOf } from "./office-acts.ts";
+import { partiesGone } from "./notes.ts";
+import { lastOf, readFor } from "./office-acts.ts";
 import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
@@ -91,8 +92,11 @@ export function lineReader(organisations: Organisations): LineReader {
 /** A code of organisations' contract, or of time's that it passes on, as the foreign code a slot answers. */
 const foreign = (code: SignatoriesUnread | "entity_unknown"): ForeignCode => code as string as ForeignCode;
 
+const RECORDED = { recorded: true, removed: [] } as const;
+
 /** Whether any party of a contract is recorded, as the call's sight allows: true where a standing "contracts with"
- *  line to or from the contract is held, or a signing event concerning it names a signatory; false where neither is;
+ *  line to or from the contract is held, or a signing event concerning it names a signatory; false where neither is,
+ *  with what the call is told went of these;
  *  time's refusal of the contract's id where it refuses the read, and `signatories_unread` where its read, of time's
  *  largest limit, was cut before any was found. Its other refusals are of arguments this reader forms, so a defect. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -100,15 +104,16 @@ export function partyReader(organisations: Organisations): PartyReader {
   const state = OrgState.of(organisations);
   return (ctx, contract) => {
     const lines = linesAt(state.serve(), ctx, contract, ["contracts_with"], "both", false, 1);
-    if (lines.lines.length > 0) return accept(true);
+    if (lines.lines.length > 0) return accept(RECORDED);
     const signings = eventsConcerning(state.time, ctx, contract, ["signing"], EVENTS_CONCERNING_MAX);
     if (!signings.ok && signings.code === "entity_unknown") return refuse(foreign(signings.code));
     const read = must(signings, "the read of a contract's signing events");
     const signed = read.events.some((event) =>
       event.participants.some((part) => part.role === "signatory" && part.entity !== contract),
     );
-    if (signed) return accept(true);
-    return read.truncated ? refuse(foreign("signatories_unread")) : accept(false);
+    if (signed) return accept(RECORDED);
+    if (read.truncated) return refuse(foreign("signatories_unread"));
+    return accept({ recorded: false, removed: partiesGone(state, ctx, contract, read.events) });
   };
 }
 
@@ -146,8 +151,8 @@ export function seededOffice(organisations: Organisations, ctx: CallContext, off
 export const officeReadAs = (organisations: Organisations, office: EntityId): EntityId =>
   lastOf(OrgState.of(organisations).serve(), office);
 
-export const officeActsMark = (organisations: Organisations, office: EntityId): string =>
-  actsMarkOf(OrgState.of(organisations).serve(), office);
+export const officesReadFor = (organisations: Organisations, office: EntityId): readonly EntityId[] =>
+  readFor(OrgState.of(organisations).serve(), office);
 
 export function holderOf(
   organisations: Organisations,

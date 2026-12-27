@@ -28,7 +28,7 @@ import {
   type SettingAside,
   type WorkKind,
 } from "@civicsmith/kernel-work";
-import type { CitationRefused, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { CitationRefused, Page, PositionMalformed, Removed } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   BoundMalformed,
@@ -57,6 +57,7 @@ import type {
   RuleVersionStale,
   SharedJudged,
   SystemRule,
+  TakenOut,
   TextMalformed,
   TextsUnreadable,
   TextUnread,
@@ -467,7 +468,8 @@ export const readTheme: Op<
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
-  },
+    readonly takenOut: { readonly placements: readonly TakenOut[]; readonly truncated: boolean };
+  } & Removed,
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = lookOp("read_theme", parseReadTheme);
@@ -475,7 +477,7 @@ export const readTheme: Op<
 // The scheduler's class is admitted as well: a package that reads the same for everybody reads by its context.
 export const connectionsOf: Op<
   ConnectionsOfArgs,
-  Page<Connection> & { readonly truncated: boolean },
+  Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = lookOp("connections_of", parseConnectionsOf, ["interface", "assistant", "scheduler"]);

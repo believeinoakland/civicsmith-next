@@ -106,6 +106,96 @@ export const blanksIn = (words: string): readonly string[] => [
 export const filled = (words: string, values: ReadonlyMap<string, string | null>): string =>
   words.replace(BLANK, (blank, name: string) => values.get(name) ?? blank);
 
+/** The same in their order, with a place where a blank that was filled has no value any more. */
+export function partsFilled(
+  words: string,
+  values: ReadonlyMap<string, string | null>,
+): readonly (string | { readonly blank: string })[] {
+  const parts: (string | { readonly blank: string })[] = [];
+  let from = 0;
+  let before = "";
+  for (const found of words.matchAll(BLANK)) {
+    const [blank, name = ""] = found;
+    const value = values.get(name);
+    before += words.slice(from, found.index);
+    from = found.index + blank.length;
+    if (value !== null) before += value ?? blank;
+    else {
+      if (before !== "") parts.push(before);
+      parts.push({ blank: name });
+      before = "";
+    }
+  }
+  const last = before + words.slice(from);
+  return last === "" ? parts : [...parts, last];
+}
+
+// ---- telling words in a copy of them ----
+
+/** Letters, digits and marks alone, by which words are told wherever the lines and pages of a copy end. */
+export const bareOf = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+/** By what words are told in a copy once some of them are removed here: the digest of all of them, bare, and how many
+ *  characters those are; and, where that digest is kept under a secret of the team's copy, by which (`key`). */
+export type Print = { readonly digest: string; readonly length: number; readonly key?: string };
+/** A print that this copy alone can read, by one of its secrets. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const keyedPrint = ({ digest, length }: Print, key: string, secret: string): Print => ({
+  ...{ digest: underSecret(digest, secret), length, key },
+});
+/** A fingerprint as it is kept once the words it is of went unsent: by the name of the secret it is under. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const keyedFingerprint = (fingerprint: string, key: string, secret: string): string =>
+  `${key}.${underSecret(fingerprint, secret)}`;
+const underSecret = (digest: string, secret: string): string => sha256(`${secret}\n${digest}`);
+export const printOf = (words: string): Print => {
+  const all = bareOf(words);
+  return { digest: sha256(all), length: all.length };
+};
+/** The most characters digested to tell words in one copy. */
+const DIGESTED = 8_000_000;
+/** Whether a copy holds the words of a print, one after another; `null` where that can't be told: the secret of the print
+ *  isn't here (`secret`, `null`), or too many places would have to be tried. `left` is what is left of them here, by which
+ *  the places where they may begin are found. `false` never says that the copy is of other words. */
+export function holdsPrinted(
+  copy: string,
+  { digest, length, key }: Print,
+  left: ReturnType<typeof partsFilled>,
+  secret: string | null,
+): boolean | null {
+  if (key !== undefined && secret === null) return null;
+  const within = bareOf(copy);
+  const [first, last] = [left[0], left.at(-1)].map((one) => (typeof one === "string" ? bareOf(one) : "")) as [
+    string,
+    string,
+  ];
+  let digested = 0;
+  for (let at = within.indexOf(first); at !== -1 && at + length <= within.length; at = within.indexOf(first, at + 1)) {
+    if (!within.startsWith(last, at + length - last.length)) continue;
+    digested += length;
+    if (length === 0) return false;
+    if (digested > DIGESTED) return null;
+    const found = sha256(within.slice(at, at + length));
+    if ((key === undefined || secret === null ? found : underSecret(found, secret)) === digest) return true;
+  }
+  return false;
+}
+
+/** A word; of a script that puts no space between words, a letter. */
+const WORD =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]|[\p{L}\p{M}\p{N}]+/gu;
+const RUN = 3;
+/** Whether words hold three words of a passage in a row, or all of a shorter one, in any case. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function holdsPassage(words: string, passage: string): boolean {
+  const inOrder = (of: string) => of.normalize("NFKC").toLowerCase().match(WORD) ?? [];
+  const [mine, theirs] = [` ${inOrder(words).join(" ")} `, inOrder(passage)];
+  const run = Math.min(RUN, theirs.length);
+  if (run === 0) return false;
+  return theirs.some(
+    (_, at) => at + run <= theirs.length && mine.includes(` ${theirs.slice(at, at + run).join(" ")} `),
+  );
+}
+
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };

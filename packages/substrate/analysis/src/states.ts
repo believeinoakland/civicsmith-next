@@ -14,7 +14,7 @@ import { comparePeriods } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { countedOf, type Table, type TableKey, tableWhole } from "@civicsmith/substrate-datasets";
-import type { DocumentId } from "@civicsmith/substrate-entities";
+import type { AsJson, DocumentId } from "@civicsmith/substrate-entities";
 import {
   type FactSource,
   type FigureState,
@@ -81,7 +81,7 @@ export const periodOfFact = ({ period }: MoneyFact): FigurePeriod | null =>
   period.period ?? (period.fiscal === null ? null : { written: period.fiscal.label });
 
 /** The document a money fact was read from, or `null` where its table names none. */
-function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): string | null {
+export function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): string | null {
   if ("passage" in source) return source.passage.document;
   if ("tableRow" in source) return documentOf(state, ctx, source.tableRow.table);
   const from = factOf(state.money, ctx, source.fact);
@@ -89,7 +89,8 @@ function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): s
 }
 
 /** Judges the money facts of one input by what was chosen; with `null`, for a calculation made before that was asked,
- *  each one that stands counts. `null` where the call may not see one of them. */
+ *  each one that stands counts. `null` where the call may not see one of them. Whether a calculation made still stands
+ *  is asked by `all` of the facts' words, those kept from the call too, or it would have moved for that call alone. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
 export function moneyCounted(
@@ -98,12 +99,14 @@ export function moneyCounted(
   input: string,
   ids: readonly MoneyFactId[],
   chosen: FiguresChosen | null,
+  words?: "all",
 ): MoneyCounted | null {
   const known = new Map<string, MoneyFact | null>();
   const read = (id: MoneyFactId): MoneyFact | null => {
     const held = known.get(id);
     if (held !== undefined) return held;
-    const fact = factOf(state.money, ctx, id);
+    // By its words too, or what is worked out here, as a fingerprint, would be another for a call they are kept from.
+    const fact = factOf(state.money, ctx, id, "all");
     known.set(id, fact.ok ? fact.value : null);
     return fact.ok ? fact.value : null;
   };
@@ -117,7 +120,8 @@ export function moneyCounted(
     return {
       input,
       fact: id,
-      figure: fact.figure as unknown as Figure,
+      // What a refusal tells of it.
+      figure: (fact.membersOnly ? unprinted(fact.figure) : fact.figure) as unknown as Figure,
       period: periodOfFact(fact),
       standing: standingOf(fact),
       source: sourceOf(state, ctx, fact.source),
@@ -145,7 +149,7 @@ export function moneyCounted(
     return [...all];
   };
   let turnsOn = withAdjusted(ids);
-  let answered = statesOf(state.money, ctx, turnsOn);
+  let answered = statesOf(state.money, ctx, turnsOn, words);
   for (;;) {
     const more = withAdjusted([
       ...turnsOn,
@@ -153,7 +157,7 @@ export function moneyCounted(
     ]);
     if (more.length === turnsOn.length) break;
     turnsOn = more;
-    answered = statesOf(state.money, ctx, turnsOn);
+    answered = statesOf(state.money, ctx, turnsOn, words);
   }
   /** By a fact, the states of its figure, one list for each figure; of one withdrawn, those that are left. */
   const figureOf = new Map<MoneyFactId, readonly FigureState[]>();
@@ -252,7 +256,7 @@ export function moneyCounted(
       if (adjusts !== null) inPlay.add(figureOf.get(adjusts) ?? []);
     }
   const among = new Set([...asked, ...[...inPlay].flat().map(({ fact }) => fact)]);
-  const unsaid = answered.unsaid.length === 0 ? [] : statesOf(state.money, ctx, [...among]).unsaid;
+  const unsaid = answered.unsaid.length === 0 ? [] : statesOf(state.money, ctx, [...among], words).unsaid;
   const out = [...leftOut].filter(([id]) => figures.has(figureOf.get(id) ?? []));
   const apart = [...settled.keys()].filter((states) => !figures.has(states)).flat();
   const besides = [
@@ -445,12 +449,21 @@ export function acrossInputs(
 /** The most figures one refusal names. */
 const NAMED_MAX = 100;
 
-/** A figure as its source wrote it, or its digits with its unit. */
-function figureText(figure: Figure): string {
+/** A figure without the text it was read from. */
+export function unprinted(figure: AsJson<Figure>): AsJson<Figure> {
+  const { asRead: _, ...held } = figure;
+  return held as AsJson<Figure>;
+}
+
+/** A figure as its source wrote it, or its digits with its unit; of a money fact, which is always held as printed, only
+ *  where the print is kept from the call, and then after `~` where its source calls it approximate. */
+function figureText(figure: Figure, isOfFact: boolean): string {
   if (figure.asRead !== undefined) return figure.asRead;
   const digits =
     "low" in figure ? `${figure.low} to ${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
-  return [digits, figure.currency ?? figure.unit].filter((one) => one !== undefined).join(" ");
+  const isApproximate = "low" in figure ? figure.approximate === true : figure.precision === "approximate";
+  const mark = isOfFact && isApproximate ? "~" : "";
+  return [`${mark}${digits}`, figure.currency ?? figure.unit].filter((one) => one !== undefined).join(" ");
 }
 
 export const periodText = (period: FigurePeriod | null): string | null => {
@@ -470,7 +483,7 @@ export function waitsTold(waits: readonly Wait[]): readonly RefusalFact[] {
     for (const { input, fact, figure, period, standing, source } of figures.slice(0, room)) {
       told.push(inputNamed(input));
       if (fact !== null) told.push({ name: "money_fact", value: fact });
-      if (figure !== null) told.push({ name: "figure", value: figureText(figure) });
+      if (figure !== null) told.push({ name: "figure", value: figureText(figure, fact !== null) });
       told.push(
         { name: "period", value: periodText(period) },
         { name: "standing", code: standing, owner: CODES_OF.calc },

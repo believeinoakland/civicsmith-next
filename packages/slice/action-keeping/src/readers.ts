@@ -12,11 +12,11 @@ import { Eyes } from "./eyes.ts";
 import { asHappened } from "./fold.ts";
 import { type HeldAction, type HeldEntry, heldAction, lettersOf, spanOf } from "./held.ts";
 import { actionsNaming, mayGoOut } from "./judged.ts";
-import { kindNow } from "./kinds.ts";
+import { kindNow, listOf } from "./kinds.ts";
 import { readAs } from "./letters.ts";
 import { State, sightInto } from "./state.ts";
 import { ENTRY, NAMED, STANDING } from "./tables.ts";
-import { accept, isObject } from "./values.ts";
+import { accept } from "./values.ts";
 
 /** The actions that name one of these things in one of these ways, each with its project. */
 const naming = (state: State, things: readonly string[], how: readonly Naming[]): readonly Row[] =>
@@ -39,6 +39,9 @@ const asksOf = (held: HeldAction): readonly HeldEntry[] =>
   standing(held)
     .filter(({ says }) => says.is === "sent")
     .filter(({ says }, at) => at === 0 || says.stage === "request");
+/** What of an action asked for an answer to be looked at again. */
+const appealsOf = (held: HeldAction): readonly HeldEntry[] =>
+  standing(held).filter(({ says }) => says.is === "sent" && says.stage === "reconsideration");
 /** The moment something may first have happened, as far as its date tells; else when it was recorded. */
 function happenedAt(one: HeldEntry): Instant {
   const from = one.letter.earliest ?? one.letter.latest;
@@ -158,16 +161,22 @@ function concernedBy(eyes: Eyes): readonly Id<string>[] {
   return [...new Set([...(addressee === null ? [] : [addressee as Id<string>]), ...rests, ...seeks])];
 }
 
-/** The kinds of action whose sending starts a duty that is due by a rule of the profile's, which may state it for each of
- *  several: a records request where none is stated. */
+/** What starts a duty that is due by a rule of the profile's, or by none: whether an action's kind is one of those the
+ *  rule is stated for, any records request where none is stated; and which of its letters, the appeals where the rule is
+ *  on the decision of one, which a law cites as it cites that stage. */
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
-function kindsOfRule(state: State, rule: string | null): ReadonlySet<string> {
+function startedBy(state: State, rule: string | null) {
   const { view } = state.given.profiles();
-  const rules = Array.isArray(view.deadlines) ? view.deadlines.filter(isObject) : [];
-  const kinds = rules.flatMap((one) =>
-    rule !== null && one.rule === rule && typeof one.applies_to === "string" ? [one.applies_to] : [],
-  );
-  return new Set(kinds.length === 0 ? ["records_request"] : kinds);
+  const rules = rule === null ? [] : listOf(view.deadlines).filter((one) => one.rule === rule);
+  const kinds = new Set(rules.map((one) => one.applies_to));
+  const isOnAppeal = listOf(view.records_laws)
+    .flatMap((law) => listOf(law.stages))
+    .some(({ stage, citation }) => stage === "appeal_decision" && rules.some((one) => one.citation === citation));
+  return {
+    isOf: ({ kind }: HeldAction): boolean =>
+      kinds.size === 0 ? kindNow(state, kind)?.own === "records_request" : kinds.has(kind),
+    letters: isOnAppeal ? appealsOf : asksOf,
+  };
 }
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
@@ -178,18 +187,21 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
     const duty = obligationOf(state.given.obligations, ctx, obligation, today);
     if (!duty.ok) return accept([]);
     const { obligor, due } = duty.value.fields;
-    const kinds = kindsOfRule(state, due.basis === "rule" && "rule" in due ? due.rule : null);
+    const { isOf, letters } = startedBy(state, due.basis === "rule" && "rule" in due ? due.rule : null);
     const actions = seenBy(state, ctx, naming(state, readAs(state, [obligor]), ["to"])).filter(({ held }) =>
-      kinds.has(held.kind),
+      isOf(held),
     );
     return accept(
       actions.flatMap(({ held }) =>
-        asksOf(held).flatMap((one) => {
+        letters(held).flatMap((one) => {
           if (ref !== null && ref !== one.entry) return [];
           const at = one.receipt?.value.at ?? null;
           // With no receipt recorded its day is not known, and it is told so whatever days are asked for.
           if (ref === null && at !== null && !fallsWithin(at, from, to)) return [];
-          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null }];
+          // The day is the receipt's, as the document that holds it says.
+          const by = one.receipt?.value.held ?? null;
+          const readFrom = by !== null && "document" in by && by.document !== null ? { documents: [by.document] } : {};
+          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null, ...readFrom }];
         }),
       ),
     );

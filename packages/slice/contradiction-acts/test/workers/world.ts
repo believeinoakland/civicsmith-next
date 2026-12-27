@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -291,6 +292,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const above = holdOf(ABOVE);
   /** What is true now, which a case may change. */
   const here = {
+    /** The documents whose whole text is kept inside the team. */
+    kept: new Set<string>(),
+    /** Those of which a part is, each with the test of where. */
+    keptIn: new Map<string, (place: Extent) => boolean>(),
     idle: new Set<string>(),
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
@@ -696,6 +701,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : (here.keptIn.get(document) ?? null)),
     clock,
     randomness,
   });
@@ -808,6 +814,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       money,
       jurisdiction,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

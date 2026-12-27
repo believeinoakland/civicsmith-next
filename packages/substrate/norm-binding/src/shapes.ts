@@ -107,3 +107,11 @@ export const text = (value: unknown): string => String(value);
 /** Text from a row, or `null`. */
 export const textOrNull = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
+
+/** The documents of the passages that a value names, wherever in it they stand. */
+export function documentsIn(value: unknown): readonly string[] {
+  if (Array.isArray(value)) return value.flatMap(documentsIn);
+  if (!isObject(value)) return [];
+  const own = typeof value.document === "string" ? [value.document] : [];
+  return [...own, ...Object.values(value).flatMap(documentsIn)];
+}

@@ -5,7 +5,7 @@ import { type Jurisdiction, type Recognized, recognize, type Space, spaces } fro
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, type JsonValue, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Row, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
   CitationRefused,
@@ -24,9 +24,9 @@ import type {
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdentifier } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { heldEntity, holdNamed, identifierOf } from "./registry.ts";
+import { heldEntity, holdNamed, identifierOf, stated } from "./registry.ts";
 import { asJson, isObject, memberReason, passageOrNone } from "./shapes.ts";
-import { type EntitiesState, heldBound, runIn, text } from "./state.ts";
+import { type EntitiesState, heldBound, runIn, type Standing, text, textOrNull } from "./state.ts";
 import { IDENTIFIER } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -82,7 +82,8 @@ const periodOfRow = (row: Row): Validity | null =>
   row.valid === null ? null : (JSON.parse(text(row.valid)) as Validity);
 
 /** Gives an entity a scheme identifier, recognized in the space's forms and held in its normal form, as the caller's
- *  act. The entity's own standing identifier given again is answered as held, and nothing is written. */
+ *  act. The entity's own standing identifier given again is answered as held; where another document, or a member's
+ *  word alone, states it now, that is kept too, so that the identifier outlasts the first. */
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
 export async function addIdentifierRun(
   state: EntitiesState,
@@ -107,7 +108,8 @@ export async function addIdentifierRun(
   if (basis !== null && !state.sees(ctx, basis.document as DocumentId)) return refuse("document_unknown");
   const judged = await judgeCited(state, ctx, [basis]);
   if (!judged.ok) return judged;
-  const unchecked = heldBound(judged.value[0]);
+  if (!judged.value.isOfNow()) return addIdentifierRun(state, ctx, given);
+  const unchecked = heldBound(judged.value.bounds[0]);
   type Code = EntityUnknown | SpaceUnknown | IdentifierUnrecognized | IdentifierHeld;
   type Added = { readonly entity: EntityId; readonly identifier: SchemeIdentifier };
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx): Outcome<Added, Code> => {
@@ -117,40 +119,76 @@ export async function addIdentifierRun(
     if (space === null) return refuse("space_unknown");
     const recognized = recognize(jurisdiction, space.space, args.value.value);
     if (recognized === null) return refuse("identifier_unrecognized");
-    const holders = standingHolders((statement) => runIn(tx, statement), recognized);
+    const holders = standingHolders(state, tx, recognized);
     const own = holders.find((row) => text(row.entity) === entity);
-    if (own !== undefined)
-      return accept({ entity, identifier: identifierOf(own, (document) => state.sees(ctx, document)) });
+    const document = basis?.document ?? null;
+    const held = own === undefined ? null : identifierOf(own, (one) => state.sees(ctx, one));
+    if (held !== null && statedIn(state, entity, { space: held.space, value: held.value }).includes(document))
+      return accept({ entity, identifier: held });
+    // One given again from another document is a row of its own, which may come to tell the period alone.
     const zone = zoneOf(jurisdiction);
-    const taken = holders.find((row) => meets(periodOfRow(row), period, zone));
+    const taken = standingRows(state, tx, recognized).find(
+      (row) => text(row.entity) !== entity && meets(periodOfRow(row), period, zone),
+    );
     if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
     const valid = period === null ? null : canonicalJson(period as unknown as JsonValue);
     const cited = basis === null ? null : canonicalJson(basis as unknown as JsonValue);
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, document, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${document}, ${unchecked}, ${ctx.caller}, ${state.readAt(document)})`,
     );
     if (basis !== null) holdNamed(tx, [entity]);
     return accept({
       entity,
-      identifier: identifierOf(
-        { space: recognized.space, normal: recognized.normal, valid, basis: cited, unchecked },
-        () => true,
-      ),
+      identifier:
+        held ??
+        identifierOf(
+          { space: recognized.space, normal: recognized.normal, valid, basis: cited, unchecked },
+          () => true,
+        ),
     });
   });
 }
 
-/** Every standing identifier of the space, form and normal form recognized, in the order given, read as `read`
- *  reads. */
-function standingHolders(read: (statement: Statement) => readonly Row[], recognized: Recognized): readonly Row[] {
-  return read(
-    sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL ORDER BY seq`,
-  );
+/** Every standing identifier of the space, form and normal form recognized, one for each document that states it, in the
+ *  order given; read through the transaction where one is open. */
+function standingRows(
+  state: EntitiesState,
+  tx: Transaction | null,
+  recognized: Recognized,
+  stands?: Standing,
+): readonly Row[] {
+  const statement = sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL ORDER BY seq`;
+  return stated(state, tx === null ? state.rows(statement) : runIn(tx, statement), stands);
 }
 
+/** The same, each entity's by the first that states it. */
+function standingHolders(
+  state: EntitiesState,
+  tx: Transaction | null,
+  recognized: Recognized,
+  stands?: Standing,
+): readonly Row[] {
+  const first = new Map<string, Row>();
+  for (const row of standingRows(state, tx, recognized, stands))
+    if (!first.has(text(row.entity))) first.set(text(row.entity), row);
+  return [...first.values()];
+}
+
+/** What states the identifier of an entity: each document it was read from, `null` for a member's word. */
+export const statedIn = (
+  state: EntitiesState,
+  entity: EntityId,
+  { space, value }: Pick<SchemeIdentifier, "space" | "value">,
+): readonly (DocumentId | null)[] => {
+  const rows = state.rows(
+    sql`SELECT document, made_at FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space} AND normal = ${value} AND withdrawn_at IS NULL ORDER BY seq`,
+  );
+  return [...new Set(stated(state, rows).map(({ document }) => textOrNull(document) as DocumentId | null))];
+};
+
 /** Withdraws a standing identifier of the entity, named by its value as written or in any form the space recognizes,
- *  keeping it with who withdrew it, when and why; it matches nothing new. */
+ *  whatever states it, keeping it with who withdrew it, when and why; it matches nothing new. */
 export async function withdrawIdentifierRun(
   state: EntitiesState,
   ctx: CallContext,
@@ -170,16 +208,20 @@ export async function withdrawIdentifierRun(
     const recognized = recognize(jurisdiction, space.space, args.value.value);
     const written = args.value.value.trim();
     const normal = recognized === null ? written : recognized.normal;
-    const [held] = runIn(
+    const rows = runIn(
       tx,
-      sql`SELECT seq FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq LIMIT 1`,
+      sql`SELECT seq, normal, form, document, made_at FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq`,
     );
+    // One read in a file that gave way, which a hold may keep, isn't withdrawn: that it went is told as once it is removed.
+    const standing = stated(state, rows);
+    const [held] = standing;
     if (held === undefined) return refuse("identifier_absent");
     const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
+    const its = standing.filter(({ normal, form }) => normal === held.normal && form === held.form);
     runIn(
       tx,
-      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE seq = ${Number(held.seq)}`,
+      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE seq IN (SELECT value FROM json_each(${canonicalJson(its.map(({ seq }) => Number(seq)))}))`,
     );
     return accept({ entity });
   });
@@ -222,7 +264,7 @@ export async function entityByIdentifierRun(
   const space = suppliedSpace(jurisdiction, args.value.space);
   if (space === null) return refuse("space_unknown");
   const recognized = recognize(jurisdiction, space.space as IdSpace, args.value.value);
-  const holders = recognized === null ? [] : standingHolders((statement) => state.rows(statement), recognized);
+  const holders = recognized === null ? [] : standingHolders(state, null, recognized);
   const judged = holders.map((row) => ({
     entity: text(row.entity) as EntityId,
     holds: holdsAt(periodOfRow(row), moment, jurisdiction),
@@ -235,8 +277,17 @@ export async function entityByIdentifierRun(
   return accept({ found: "none" });
 }
 
-/** The spaces a standing identifier is held in, so the recognizer tries only those. */
-export function heldSpaces(state: EntitiesState, tx: Transaction): readonly string[] {
+/** What the recognizer reads once per call: the jurisdiction, the spaces an identifier is held in, and what of a document
+ *  still stands. */
+export type RecognizerContext = {
+  readonly jurisdiction: Jurisdiction;
+  readonly spaces: readonly string[];
+  readonly stands: Standing;
+};
+
+/** The spaces an identifier is held in, so the recognizer tries only those: which of the identifiers stands is judged as
+ *  one is found. */
+export function heldSpaces(tx: Transaction): readonly string[] {
   return runIn(tx, sql`SELECT DISTINCT space FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL ORDER BY space`).map((row) =>
     text(row.space),
   );
@@ -247,9 +298,9 @@ export function heldSpaces(state: EntitiesState, tx: Transaction): readonly stri
  *  since a reference carries no date to say which of them it names. */
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 export function identifierHolders(
-  jurisdiction: Jurisdiction,
+  state: EntitiesState,
+  { jurisdiction, spaces: inSpaces, stands }: RecognizerContext,
   tx: Transaction,
-  inSpaces: readonly string[],
   value: string,
 ): readonly EntityId[] {
   const out = new Set<EntityId>();
@@ -258,11 +309,9 @@ export function identifierHolders(
     if (space === null) continue;
     const recognized = recognize(jurisdiction, space.space, value);
     if (recognized === null) continue;
-    const holders = new Set(
-      standingHolders((statement) => runIn(tx, statement), recognized).map((row) => text(row.entity) as EntityId),
-    );
+    const holders = standingHolders(state, tx, recognized, stands).map((row) => text(row.entity) as EntityId);
     const [only] = holders;
-    if (holders.size === 1 && only !== undefined) out.add(only);
+    if (holders.length === 1 && only !== undefined) out.add(only);
   }
   return [...out].sort();
 }

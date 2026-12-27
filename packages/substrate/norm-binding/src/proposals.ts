@@ -68,7 +68,7 @@ import {
 import { type BindingState, fullySees, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
-import { decidedBy, decidedNow, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
+import { decidedBy, decidedNow, type ProposalClosed, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -299,7 +299,7 @@ function proposalJudged(
       return state.transact(ctx, (tx) => {
         runIn(
           tx,
-          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
+          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
         );
         holdUndetermined(tx, id, undetermined);
         return accept({ proposal: id });
@@ -342,8 +342,8 @@ export async function acceptNormsProposalRun(
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
-  const inNorms = (makes: NormTaking<ProposalDecided>["makes"]) =>
-    takeUpInNorms<ProposalDecided>(state.hold, ctx, {
+  const inNorms = (makes: NormTaking<ProposalClosed>["makes"]) =>
+    takeUpInNorms<ProposalClosed>(state.hold, ctx, {
       proposal: taking.id,
       makes,
       open: () => decidedNow(state, taking),
@@ -362,6 +362,7 @@ export async function acceptNormsProposalRun(
         period: d.period ?? { start: { stated: false }, end: { stated: false } },
         basis: d.basis ?? null,
         supersedes: d.supersedes ?? null,
+        corrects: d.corrects ?? null,
         reason,
         inquiry: d.inquiry ?? null,
         restrictedTo: d.restrictedTo ?? null,

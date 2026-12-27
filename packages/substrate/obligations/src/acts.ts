@@ -3,6 +3,7 @@
 // is held at one site, in obligations' own transaction, and marks the transitions' consumer due.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -15,13 +16,23 @@ import type {
   RuleProposal,
   Withdrawal,
 } from "../contract.ts";
+import { type Behind, behindOf, contractTexts } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
-import { addressGiven, type FieldCode, hypothesisFence, judgeFields, type Reasoned, ruleHeld } from "./fields.ts";
+import {
+  addressGiven,
+  type FieldCode,
+  type FieldsJudged,
+  hypothesisFence,
+  judgeFields,
+  judgeStanding,
+  type Reasoned,
+  ruleHeld,
+} from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { canonical, idText, isObject, isWords, memberReason, memberText, text } from "./shapes.ts";
+import { canonical, idText, isObject, isWords, json, memberReason, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { OBLIGATION, RUN, VERSION } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -65,9 +76,11 @@ export function markDue(tx: Transaction): void {
   );
 }
 
-/** An obligation's fields judged for a write, with the passages newly or still cited that the record could not place. */
-export type Judged = {
-  readonly fields: ObligationFields;
+/** An obligation's fields judged for a write, with the passages newly or still cited that the record could not place, and
+ *  the documents of the text of the contract whose clause it is adopted from. The act that judged them begins again where
+ *  `gaveWay` says so as it writes. */
+export type Judged = FieldsJudged & {
+  readonly texts: readonly string[];
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
 
@@ -93,13 +106,13 @@ export async function judgeForWrite(
   if (fence !== null) return fence;
   const judged = await judgeFields(state, ctx, value, before?.fields ?? null);
   if (!judged.ok) return judged;
-  const address = addressGiven(judged.value, from);
+  const address = addressGiven(judged.value.fields, from);
   if (address !== null) return address;
-  const focus = judged.value.focus;
+  const { fields, gaveWay, removed } = judged.value;
+  const { focus } = fields;
   // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.
   if (focus !== null && focus !== (before?.fields.focus ?? null) && !state.joined(ctx, focus))
     return refuse("focus_refused");
-  const fields = judged.value;
   const cited = namedIn(fields).passages;
   const already = new Set(before === null ? [] : namedIn(before.fields).passages.map(passageKey));
   const matter = matterDocument(fields);
@@ -112,23 +125,37 @@ export async function judgeForWrite(
   if (!asked.ok) return asked;
   const standing = new Set(cited.map(passageKey));
   const kept = (before?.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
-  return accept({ fields, passagesUndetermined: [...kept, ...asked.value] });
+  const texts = await contractTexts(state, ctx, fields);
+  return accept({ fields, gaveWay, removed, texts, passagesUndetermined: [...kept, ...asked.value] });
 }
 
-/** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given. */
+/** The documents of the passages that a version cites, or that were cited with it, and those behind it. */
+const readFor = (
+  { fields, passagesUndetermined }: Pick<Judged, "fields" | "passagesUndetermined">,
+  behind: readonly Behind[],
+): readonly string[] =>
+  [...namedIn(fields).passages, ...passagesUndetermined.map(({ passage }) => passage), ...behind].map(
+    ({ document }) => document,
+  );
+
+/** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given; or refuses,
+ *  where something it rests on went since it was judged. */
 export function holdObligation(
   state: ObligationsState,
   tx: Transaction,
   ctx: CallContext,
-  { fields, passagesUndetermined }: Judged,
+  { fields, texts, passagesUndetermined }: Judged,
   clause: string,
   from: FromProposal | null,
-): ObligationId {
+): Outcome<ObligationId, FieldCode> {
+  const gone = judgeStanding(state, ctx, fields);
+  if (gone !== null) return refuse(gone);
   const id = must(allocateId(tx, OBLIGATION_ID, state.year(), null), "an obligation's id") as ObligationId;
-  const at = state.now();
+  const behind = behindOf(state, ctx, { fields, texts }, 1);
+  const at = state.nowOf(readFor({ fields, passagesUndetermined }, behind));
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behind)})`,
   );
   must(
     append(tx, VERSION, {
@@ -143,7 +170,7 @@ export function holdObligation(
     "an obligation's first version",
   );
   markDue(tx);
-  return id;
+  return accept(id);
 }
 
 /** Takes an obligation's fields and the clause the member names, and holds it as the member's declaration and adoption
@@ -155,7 +182,10 @@ export async function declareRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId; readonly version: 1 }, FieldCode | CitationCode | "not_a_member"> {
+): Answer<
+  { readonly obligation: ObligationId; readonly version: 1; readonly removed: readonly RemovedNote[] },
+  FieldCode | CitationCode | "not_a_member"
+> {
   const args = parseDeclare(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -163,8 +193,10 @@ export async function declareRun(
   if (clause === null) return refuse("text_malformed", textTold("clause_named", args.value.clause));
   const judged = await judgeForWrite(state, ctx, args.value.fields, [clause]);
   if (!judged.ok) return judged;
-  const held = inTransaction(state, ctx, (tx) => accept(holdObligation(state, tx, ctx, judged.value, clause, null)));
-  return held.ok ? accept({ obligation: held.value, version: 1 as const }) : held;
+  if (judged.value.gaveWay()) return declareRun(state, ctx, given);
+  const held = inTransaction(state, ctx, (tx) => holdObligation(state, tx, ctx, judged.value, clause, null));
+  if (!held.ok) return held;
+  return accept({ obligation: held.value, version: 1 as const, removed: judged.value.removed });
 }
 
 /** Takes an obligation, the fields that change and a reason, and holds its next version, every earlier kept. A focus
@@ -177,7 +209,7 @@ export async function reviseRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly obligation: ObligationId; readonly version: number },
+  { readonly obligation: ObligationId; readonly version: number; readonly removed: readonly RemovedNote[] },
   FieldCode | CitationCode | "not_a_member" | "obligation_unknown" | "obligation_withdrawn"
 > {
   const args = parseRevise(given);
@@ -197,14 +229,19 @@ export async function reviseRun(
   const version = held.versions.at(-1) as ObligationVersion;
   const judged = await judgeForWrite(state, ctx, { ...read, ...changes }, [reason], { ...version, fields: read });
   if (!judged.ok) return judged;
-  // Another act may have changed the obligation while the passages were asked for: it is then judged as it stands now.
+  // Another act may have changed the obligation while the passages were asked for, or a file they were judged in given
+  // way: it is then judged as it stands now.
   const now = obligationRow(state, held.row.id);
-  if (now?.version !== held.row.version || now?.withdrawn_at !== null) return reviseRun(state, ctx, given);
+  const isAsJudged = now?.version === held.row.version && now?.withdrawn_at === null && !judged.value.gaveWay();
+  if (!isAsJudged) return reviseRun(state, ctx, given);
+  const gone = judgeStanding(state, ctx, judged.value.fields);
+  if (gone !== null) return refuse(gone);
   const { passagesUndetermined } = judged.value;
   const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
-  const at = state.now();
+  const behind = behindOf(state, ctx, { fields, texts: judged.value.texts }, next);
+  const at = state.nowOf(readFor({ fields, passagesUndetermined }, behind));
   const written = inTransaction(state, ctx, (tx) => {
     tell(state, tx, { obligation: id, occurrence: null, did: "revised", at });
     must(
@@ -221,12 +258,12 @@ export async function reviseRun(
     );
     runIn(
       tx,
-      sql`UPDATE ${OBLIGATION} SET version = ${next}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo} WHERE id = ${id}`,
+      sql`UPDATE ${OBLIGATION} SET version = ${next}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo}, behind = ${canonical([...json<readonly Behind[]>(now.behind ?? "[]"), ...behind])} WHERE id = ${id}`,
     );
     markDue(tx);
     return accept(true);
   });
-  return written.ok ? accept({ obligation: id, version: next }) : written;
+  return written.ok ? accept({ obligation: id, version: next, removed: judged.value.removed }) : written;
 }
 
 /** Takes an obligation and a reason, and withdraws it: it stays, shown withdrawn with who, when and why. */

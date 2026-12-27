@@ -35,7 +35,8 @@ export function calculationForCaseRun(
   const parsed = parseId(CALCULATION_ID, id);
   const row = parsed.ok ? calculationRow(state, ctx, parsed.value) : null;
   if (row === null) return refuse("calculation_unknown");
-  const held = calculationOf(state, ctx, row);
+  // What the call alone is told went is no part of what a case carries.
+  const { targetRemoved: _, figuresRemoved: __, ...held } = calculationOf(state, ctx, row);
   const calculation = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
   if (row.workbook !== null)
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });
@@ -49,7 +50,7 @@ export function calculationForCaseRun(
     const { name } = input;
     const kept = fields[name];
     if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
-    const one = bindInput(state, ctx, input, chosenHeld(row));
+    const one = bindInput(state, ctx, input, chosenHeld(row), "all");
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);
   });

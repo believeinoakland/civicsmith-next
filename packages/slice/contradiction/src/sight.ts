@@ -1,7 +1,9 @@
 // What a call may see of the sides, and whether each is held. One is made for each call, and one more after each write:
 // it remembers what it asked of other packages, since a list names the same few things again and again.
+import type { Figure } from "@civicsmith/found-calc";
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { passageParts, passageText } from "@civicsmith/intake-text";
+import { keptFrom, passageParts, passageText } from "@civicsmith/intake-text";
+import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -10,6 +12,7 @@ import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing"
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
 import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
+import { referencesIn } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";
@@ -24,7 +27,7 @@ import {
   ruleSide,
   sideKey,
 } from "./sides.ts";
-import { type ContradictionState, seesProject } from "./state.ts";
+import { type ContradictionState, isSession, isSystem, seesProject } from "./state.ts";
 import { wordsKey } from "./values.ts";
 
 type Passage = { readonly document: Id<string>; readonly extent: JsonValue };
@@ -38,6 +41,16 @@ export type SideWords = { readonly inPart: boolean } & (
   | { readonly words: null; readonly absent: WordsAbsent }
 );
 
+/** A figure by its digits, for a call that isn't given the text it was read from: after `~` where its source calls it
+ *  approximate, as `substrate/money` writes one. */
+// canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
+function digitsOf(figure: Figure): string {
+  const isRange = "low" in figure;
+  const isApproximate = isRange ? figure.approximate === true : figure.precision === "approximate";
+  const digits = isRange ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  return `${isApproximate ? "~" : ""}${figure.currency === undefined ? "" : `${figure.currency} `}${digits}`;
+}
+
 /** How far an amount is followed to the passage it was read from. */
 const SOURCES_MOST = 32;
 
@@ -45,11 +58,15 @@ export class Eyes {
   readonly state: ContradictionState;
   readonly ctx: CallContext;
   readonly #kept = new Map<string, unknown>();
+  readonly #forAnyone: boolean;
   #whole: Eyes | null = null;
+  #truth: Eyes | null = null;
 
-  constructor(state: ContradictionState, ctx: CallContext) {
+  /** With `forAnyone`, a text is kept that would be from any caller, though this one is given it. */
+  constructor(state: ContradictionState, ctx: CallContext, forAnyone = false) {
     this.state = state;
     this.ctx = ctx;
+    this.#forAnyone = forAnyone;
   }
   /** Eyes that see the whole record. What is read with them is told to nobody who may not see it. */
   static whole(state: ContradictionState): Eyes {
@@ -146,6 +163,44 @@ export class Eyes {
       }
     });
   }
+  #keptOf: ReturnType<typeof keptFrom> | null = null;
+  /** What tells which places of a document hold a text kept from the call, `null` where none does. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  keptIn(document: string): ReturnType<ReturnType<typeof keptFrom>> {
+    return this.#once("kept in", document, () => {
+      this.#keptOf ??= keptFrom(this.state.given.text, this.ctx, this.#forAnyone ? "anyone" : undefined);
+      return this.#keptOf(document);
+    });
+  }
+  /** Whether nothing is kept from the call, told without asking of any document: of a member's own session and of the
+   *  system's call. Where it is `false`, `keptIn` tells. */
+  get #isToldAll(): boolean {
+    return !this.#forAnyone && (isSession(this.ctx) || isSystem(this.ctx));
+  }
+  /** The entities a document names by a resolution that is established and that nobody disputes, but for those named in
+   *  a text kept from the call. */
+  // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  concerned(document: string): readonly Id<string>[] {
+    return this.#once("concerned", document, () => {
+      const isKept = this.keptIn(document);
+      const isGiven = (extent: JsonValue): boolean => {
+        if (isKept === null) return true;
+        const place = readExtent(extent);
+        return place.ok && !isKept(place.extent);
+      };
+      const found = referencesIn(this.state.given.entities, this.ctx, document as Id<string>).flatMap((one) =>
+        "entity" in one &&
+        one.stale === undefined &&
+        one.disputed === null &&
+        isEstablished(one.grade) &&
+        isGiven(one.reference.passage.extent)
+          ? [one.entity as string as Id<string>]
+          : [],
+      );
+      return [...new Set(found)].sort();
+    });
+  }
   piece(document: string, address: string): Content | null {
     return this.#once("piece", `${document} ${address}`, () => {
       const [found = null] = contentNamed(this.state.given.contents, this.ctx, [{ document, address } as never]);
@@ -214,6 +269,12 @@ export class Eyes {
   tableOf(side: Side): string | null {
     return "amount" in side ? (this.#readFrom(side.amount)?.table ?? null) : null;
   }
+  /** What that table is kept by here, since its key is a digest of its cells and may not stay once it is expunged. */
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  tableKeptBy(side: Side): string | null {
+    const table = this.tableOf(side);
+    return table === null ? null : (this.state.given.tables(null, table as never)[0]?.standIn ?? table);
+  }
   /** Every place that a side in a table's row was read from, by the declarations of the table the call sees; none for
    *  any other side. */
   #tablePlaces(side: Side): readonly Passage[] {
@@ -227,6 +288,50 @@ export class Eyes {
   documentsOf(side: Side): readonly Id<string>[] {
     const [one, others] = [this.documentOf(side), this.#tablePlaces(side).map(({ document }) => document)];
     return [...new Set(one === null ? others : [one, ...others])];
+  }
+
+  /** Whether a document that a side is in holds a text kept from the call, as the call may be told: it sees both. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  isInKept(side: Side): boolean {
+    if (this.#isToldAll || !this.sees(side)) return false;
+    return this.documentsOf(side).some((one) => this.thing(one) && this.keptIn(one) !== null);
+  }
+  /** Whether a side is a rule whose own words are kept from the call. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  isKeptRule(side: Side): boolean {
+    if (this.#isToldAll || !("rule" in side)) return false;
+    const at = this.placeOf(side);
+    return at !== null && this.keptIn(at.document)?.(at.extent) === true;
+  }
+  /** Whether two claims both rest on a passage, that the call sees, of a document that does, by the bases of the versions
+   *  they are of; none of any other two sides. They may be judged on that passage's words beside their own. */
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  #shareKept(a: Side, b: Side): boolean {
+    if (!("claim" in a) || !("claim" in b)) return false;
+    const [one = [], other = []] = [a, b].map(({ claim }) => {
+      const legs = this.bases(claim.question).find(({ version }) => version === claim.version)?.legs ?? [];
+      return legs.flatMap(({ target, hunch, seen }) => (target.kind === "content" && !hunch && seen ? [target] : []));
+    });
+    return one.some(
+      ({ document, address }) =>
+        this.keptIn(document) !== null && other.some((each) => each.document === document && each.address === address),
+    );
+  }
+  #areInKept(a: Side, b: Side): boolean {
+    return this.isInKept(a) || this.isInKept(b) || this.#shareKept(a, b);
+  }
+  /** By what, if anything, whatever is kept of two sides is for members alone: a document that either is in holds a text
+   *  kept from the call, or, of two claims, the document of a passage both rest on. `seen` where the call sees such a
+   *  one, so that it may be told; `unseen` where one is only as the whole record has it, of which the call is told
+   *  nothing; `null` where none is. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  keptOver(a: Side, b: Side): "seen" | "unseen" | null {
+    if (this.#isToldAll) return null;
+    if (this.#areInKept(a, b)) return "seen";
+    this.#truth ??= new Eyes(this.state, this.state.given.whole(), true);
+    return this.#truth.#areInKept(a, b) ? "unseen" : null;
   }
 
   /** Whether the call may see a side, held or not. A conclusion is its project's thinking. */
@@ -299,16 +404,14 @@ export class Eyes {
         if (piece === null || !this.inUse(document)) return given(null, "held");
         const { text, readInPart } = piece;
         // Of a piece longer than one answer holds, more stands there than is given.
-        if (text.words === null) return given(null, text.why, readInPart);
+        if (text.words === null) return given(null, text.why, readInPart || "membersOnly" in text);
         return given(text.words, undefined, readInPart || !text.whole);
       }
       if ("amount" in side) {
         const fact = this.fact(side.amount);
         if (fact === null) return given(null, "held");
-        const { figure } = fact;
-        const plainly =
-          "value" in figure ? `${figure.sign === "-" ? "-" : ""}${figure.value}` : `${figure.low}-${figure.high}`;
-        return given(figure.asRead ?? [figure.currency, plainly].filter((one) => one !== undefined).join(" "));
+        const figure = fact.figure as Figure;
+        return given(figure.asRead ?? digitsOf(figure));
       }
       const place = this.placeOf(side);
       if (place === null || !this.inUse(place.document)) return given(null, "held");
@@ -338,6 +441,10 @@ export class Eyes {
       case "document_unknown":
       case "document_not_in_use":
         return absent("held");
+      // It is in a text kept inside the team: more stands there than this call is given.
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      case "not_a_session":
+        return absent("held", true);
       case "place_outside":
         return absent("no_text");
       case "place_not_text":

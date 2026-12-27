@@ -8,14 +8,14 @@
 // | Thing | Reads | When | Moved on by |
 // |---|---|---|---|
 // | A prepared case (`stateOf` of `held.ts`, by its `STANDS`) | `published` | an edition with this text's digest is published | nothing |
-// | | `void` | a void is written, or a cause is found, or the draft is named for the edition by another preparation | nothing; a cause found later is added; published where its edition was |
+// | | `void` | a void is written, or a cause is found, or the draft is named for the edition by another preparation; what is told of it is written first (`toldOf` of `voiding.ts`), or told of only by what lasts (`lastingOf`) | nothing; a cause found later is added; published where its edition was |
 // | | `undetermined` | something can't be read, or moved with a bearing nobody worked out yet | the next read; `settlePrepared`, `recheck`: held or void; `endHold`: void |
 // | | `held` | otherwise | any of the three above |
 // | Preparing (`preparing.ts`) | nothing drawn | no attempt got so far | the case composed, judged and as it was shown: its ids are drawn |
 // | | ids drawn | `drawn_preparation` has the owner's | the owner's word on their ties, under that id |
 // | | attested | the same, and the word stands in `substrate/organisations` | the one commit that records the case; or a stop, after which the same owner's next attempt goes on from the ids |
 // | | recorded | `prepared` has it, and `drawn_preparation` no more | nothing: preparing again draws another |
-// | A text (`ending.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
+// | A text (`voiding.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
 // | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released |
 // | | cleared | no row | nothing: it is for good |
 // | The outcomes of a published edition (`outcomes_owed`) | owed | the mark stands, written in the commit that closed the case | `tellOutcomes` answers that none is left: the mark goes |

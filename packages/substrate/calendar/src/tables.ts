@@ -24,7 +24,7 @@ const table = (
 
 /** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
  *  basis (as JSON), who wrote it and when. A version whose basis cited a document since expunged stands with a basis that
- *  is withheld. */
+ *  is withheld, as does one whose basis was read in a file that its document has no more, whose note (`src/removed.ts`) says so. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 export const DEFINITION = table(
   "definition",
@@ -80,6 +80,22 @@ export const DISCHARGE = table(
   null,
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, document TEXT NOT NULL, unchecked TEXT, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** What was done to the stages of instances and to the flows they follow, for the packages above: a row for each placing,
+ *  each taking out and each discharge, with its entity and its stage, and for each version of a flow declared (`null`
+ *  for both), by its position in the feed (`feed.ts`), and when. It says neither what was placed nor by whom, so nothing
+ *  of it goes when a document is expunged. It travels in an export with what it tells of. */
+export const STAGE_CHANGE = table(
+  "stage_change",
+  "exported",
+  "append-only",
+  ["position"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, progression TEXT NOT NULL, entity TEXT, stage TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
   ]),
 );
 
@@ -142,7 +158,8 @@ export const RECURRENCE = table(
  *  event was given another when before that was held). Once a document is expunged that gave a day the stage was counted
  *  from, the row stands without it: `derivation` is JSON's `null`, `counted` its own id, and `day` empty, unless another
  *  event left in it can still tell the stage by that day. A row is added for each event whose due day has passed, so
- *  that a day left tells of none that went (`apart`).
+ *  that a day left tells of none that went (`apart`). Each event's day is there with when a scan read it, by which a
+ *  day read in a file that its document has no more is told from one read in the copy (`Anchor.read`).
  *  A row's id is drawn at random and says nothing of its place among them; one raised before this table had ids has none
  *  until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -206,7 +223,7 @@ export const SCANNED = table(
   created((t) => [sql`CREATE TABLE ${t} (day TEXT PRIMARY KEY)`]),
 );
 
-/** How calendar follows the documents that are expunged. */
+/** How calendar follows the documents that are expunged, and those whose file gives way. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -214,6 +231,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLACEMENT,
   TAKEN_OUT,
   DISCHARGE,
+  STAGE_CHANGE,
   DECISION,
   FACT_ACT,
   RECURRENCE,
@@ -222,4 +240,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SCANNED,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

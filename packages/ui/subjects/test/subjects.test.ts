@@ -871,6 +871,7 @@ const FLOW = {
   ],
   version: 2,
   basis: { notStated: true },
+  removed: [],
   by: "ana",
   at: "2026-09-30T10:00:00.000Z",
 };
@@ -1041,7 +1042,13 @@ const FACTS = { facts: yes({ ...page(), read: { sources: 1, refused: [] } }) };
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
 test("a due date says its rule, what was counted and why the day moved, and where two days are possible gives both", () => {
   const worked = (due: object, ...notes: readonly string[]) => {
-    const trace = { ...TRACE, notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })) };
+    const receipt = { rule: "next_business_day", citation: null, from: "2026-10-02", to: "2026-10-05" };
+    const moved = notes.includes("receipt_rule_open") ? { receipt } : {};
+    const trace = {
+      ...TRACE,
+      ...moved,
+      notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })),
+    };
     return drawn(dueDate, { readings: { ...FACTS, worked: yes({ due, trace, basisKind: "rule", lawSet: true }) } });
   };
   const { keys, text } = worked(day("2026-10-13"));
@@ -1054,6 +1061,15 @@ test("a due date says its rule, what was counted and why the day moved, and wher
   assert.ok(open.text.includes("2026-10-13") && open.text.includes("2026-10-26"));
   const span = worked(two, "anchor_spans_days").keys;
   assert.ok(span.includes("screen.due-date.uncertain-span") && !span.includes("screen.due-date.uncertain"));
+  const received = worked(two, "receipt_rule_open").keys;
+  assert.ok(
+    received.includes("screen.due-date.uncertain-receipt") && received.includes("screen.due-date.received-later"),
+  );
+  assert.ok(!received.includes("civil-time.next_business_day"));
+  assert.ok(worked(two, "rule_amended_open", "receipt_rule_open").keys.includes("screen.due-date.uncertain-other"));
+  // An office that may be closed on the last day leaves the days between open, beside a rule read two ways too.
+  const closed = worked(two, "rule_amended_open", "office_closures_open").keys;
+  assert.ok(closed.includes("screen.due-date.uncertain-other"));
 });
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets
@@ -1183,6 +1199,7 @@ const FACET = {
   description: "the lease rent case",
   caption: null,
   placeUndetermined: [],
+  removed: [],
 };
 const OAKLAND = { profile: "oakland", basis: "2026-12-23 https://law.example/1" };
 const PORT = { profile: "port", basis: "NOT_YET_REREAD" };
@@ -1684,11 +1701,16 @@ test("what was committed against what was paid is noticed at the level looked at
       checks: checked([
         { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
         { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
+        {
+          ...{ check: "change_orders_against_award", undetermined: "no_threshold_stated", shareSourceGone: true },
+          ...{ waitsOn: [], suggested: null },
+        },
       ]),
     },
   });
-  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"])
-    assert.ok(keys.includes(key), key);
+  const told = ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"];
+  for (const key of [...told, "screen.money.share-source-gone"]) assert.ok(keys.includes(key), key);
+  assert.ok(!keys.includes("money-sums.no_threshold_stated"));
 });
 
 const BEGUN_TRAIL = {
@@ -2016,6 +2038,7 @@ const norm = (more: object = {}) => ({
   copy: { declared: "vendor_model", saysOfItself: [], currentThrough: null },
   period: { start: { stated: false }, end: { stated: false } },
   supersedes: null,
+  corrects: null,
   supersededBy: null,
   reason: "the city says it follows it",
   notPublic: null,
@@ -2254,11 +2277,13 @@ test("a proposed adoption or discretion asks for what its op needs and the propo
 });
 
 // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-test("a rule is entered as what it is: only a code is called a standard, and access that isn't known is held as not known", () => {
-  const enter = (kind: string) =>
+// canon:mfmh17 — Declaring a norm, and entering one cited or not found
+test("a rule is entered as what it is: only a code is called a standard, access that isn't known is held as not known, and what it is to an entry whose text is kept is asked", () => {
+  const entry = (kind: string, replaced: object | null = null) =>
     drawn(standard, {
       memory: {
         kind,
+        law: { ...standard.memory.law, supersedes: { words: "", chosen: replaced } },
         held: "cited",
         source: {
           ...standard.memory.source,
@@ -2269,15 +2294,24 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
         },
       },
       readings: { list: named(page()), proposals: yes({ given: page(), more: {} }), projects: yes([]) },
-    }).act(OPS.declareNorm);
+    });
+  const enter = (kind: string) => entry(kind).act(OPS.declareNorm);
   assert.equal(enter("policy")?.label, "screen.standard.declare");
   assert.equal(enter("standard")?.label, "screen.standard.declare-standard");
-  const sent = enter("standard")?.args({
+  const given = (which: string | null = null) => ({
     typed: (name: string) =>
       name.split("-")[1] === "request" || name.includes("start") || name.includes("end") ? "" : "D6433",
-    chosen: (name: string) => (name.includes("access") ? "unknown" : name.includes("copy") ? "undetermined" : null),
+    chosen: (name: string) =>
+      name.includes("which")
+        ? which
+        : name.includes("access")
+          ? "unknown"
+          : name.includes("copy")
+            ? "undetermined"
+            : null,
     reason: "why",
-  }) as { detail: object; held: object; reason: string };
+  });
+  const sent = enter("standard")?.args(given()) as { detail: object; held: object; reason: string };
   assert.deepEqual(sent.detail, {
     designation: "D6433",
     edition: "D6433",
@@ -2286,6 +2320,21 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
     target: null,
   });
   assert.deepEqual([sent.held, sent.reason], [{ state: "cited", citedBy: PASSAGE }, "why"]);
+  const over = (keepsText: boolean) =>
+    entry("standard", { id: "STD-2", citation: "ASTM D6433", kind: "standard", keepsText });
+  const says = (asked: ReturnType<typeof over>, which: string | null) => {
+    const args = asked.act(OPS.declareNorm)?.args(given(which)) as Record<string, unknown>;
+    return "missing" in args ? args.missing : [args.supersedes, args.corrects];
+  };
+  const [kept, open] = [over(true), over(false)];
+  assert.deepEqual(
+    [kept, open].map(({ keys }) => keys.includes("screen.standard.which")),
+    [true, false],
+  );
+  assert.equal(says(kept, null), "screen.standard.which-needed");
+  assert.deepEqual(says(kept, "correction"), ["STD-2", true]);
+  assert.deepEqual(says(kept, "later"), ["STD-2", false]);
+  assert.deepEqual(says(open, null), ["STD-2", null]);
 });
 
 // ---- Calculation ----

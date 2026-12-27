@@ -163,6 +163,7 @@ export function contractMoney(
     chosen,
     committed: side(state, reading, ofCommitted, chosen, "no_committed_held", ofPaid, cut),
     paid: side(state, reading, ofPaid, chosen, "no_paid_held", ofCommitted),
+    removed: reading.removed,
   });
 }
 
@@ -309,6 +310,7 @@ export function debtService(state: SumsState, ctx: CallContext, contract: Entity
   };
   return accept({
     chosen,
+    removed: reading.removed,
     rows: [...byDate.values()]
       .sort((a, b) => (a.due.value < b.due.value ? -1 : a.due.value > b.due.value ? 1 : 0))
       .map((row) => ({

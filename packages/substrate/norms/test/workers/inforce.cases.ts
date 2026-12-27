@@ -11,6 +11,7 @@ import {
   inForceResolver,
   type Norm,
   normHeld,
+  overridesAt,
   recordKnownThrough,
   roleKinds,
   versionInForce,
@@ -479,7 +480,7 @@ export const Cases = casesObject({
       assert.equal(at(w, target, "2027-01-01", "2").answer, "overridden");
       const order = (over: Record<string, unknown>) =>
         norm(w, { kind: "policy", citation: "HSO 4/21", ...over }, policyDoc);
-      await order({ period: period(policyDoc, "2010-01-01", "2020-12-31") });
+      const earlier = await order({ period: period(policyDoc, "2010-01-01", "2020-12-31") });
       assert.equal(at(w, target, "2027-01-01", "2").answer, "overridden", "an earlier version is no later revision");
       await norm(
         w,
@@ -488,8 +489,13 @@ export const Cases = casesObject({
       );
       assert.equal(at(w, target, "2027-01-01", "2").answer, "in_force");
       assert.equal(at(w, target, "2025-01-01", "2").answer, "overridden");
-      await order({ period: period(policyDoc, "2024-01-01", null) });
+      const last = await order({ period: period(policyDoc, "2024-01-01", null) });
       assert.equal(at(w, target, "2025-01-01", "2").answer, "in_force", "a version need not say that it supersedes");
+      const on = { norm: target.id, path: "2" as never, date: "2025-01-01" };
+      const [one] = value(overridesAt(w.norms, w.ctx.ann, on));
+      assert.deepEqual([one?.override.by, one?.own], [{ norm: policy.id, path: "1" }, "in_force"]);
+      const ends = new Map(one?.ends.map(({ by, ended }) => [by, ended]));
+      assert.deepEqual([ends.size, ends.get(earlier.id), ends.get(last.id)], [3, "no", "yes"]);
       assert.equal(at(w, target, "2023-12-31", "2").answer, "overridden");
     },
 
@@ -801,11 +807,12 @@ export const Cases = casesObject({
       const n = await norm(w, { period: period(doc, "2020-01-01", "2024-12-31") }, doc);
       const read = inForceResolver(w.norms);
       const day = (value: string) => ({ value, precision: "day" as const, zone: "America/Halifax" });
-      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id });
-      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id, removed: [] });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null, removed: [] });
       assert.deepEqual(value(read(w.ctx.ann, n.id, { value: "2024", precision: "edtf", zone: "UTC" })), {
         inForce: "undetermined",
         version: null,
+        removed: [],
       });
       assert.equal(value(read(w.ctx.ann, "STD-2026-9999" as Id<string>, day("2022-01-01"))), null);
     },

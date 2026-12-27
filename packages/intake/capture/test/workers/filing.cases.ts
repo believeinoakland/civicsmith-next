@@ -81,6 +81,7 @@ export const Cases = casesObject({
         home: "held",
         documents: [one.document],
         unresolved: 0,
+        emptied: [],
       });
       assert.equal(receiptsOf(w.provenance, ctx, one.capture).length, 1);
       assert.match(one.arrival, /^ARRV-2026-[a-z0-9]{16}$/);
@@ -131,7 +132,9 @@ export const Cases = casesObject({
     const { above, ...rest } = w.held();
     const { above: _, ...was } = before;
     assert.deepEqual([rest, w.follows.told.length], [was, told]);
-    assert.deepEqual(above, [JSON.stringify({ document: open.document, above: box.document, untold: 1 })]);
+    assert.deepEqual(above, [
+      JSON.stringify({ document: open.document, above: box.document, untold: 1, came: "unpacked" }),
+    ]);
 
     // Whoever reads an open archive reads the files in it.
     const zip = await w.captured("ann", "an open archive", given());

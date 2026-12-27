@@ -27,7 +27,7 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, json, text } from "./shapes.ts";
-import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
+import { type Asker, madeAt, NO_SIGHT, NormsState, placeOf } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -47,10 +47,15 @@ function ofNorm<T>(
 export const normOf = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, row) => normFrom(state, ctx, row));
 
-/** The documents of the passages given that the call may see, each once and in the order of the passages. */
+/** The documents of a norm's passages that the call may see, each once and in the order of the passages. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-const documentsOf = (state: NormsState, ctx: Asker, text: readonly CitedPassage[]): readonly DocumentId[] => [
-  ...new Set(text.map((one) => one.document).filter((one) => state.sees(ctx, one))),
+const documentsOf = (
+  state: NormsState,
+  ctx: Asker,
+  norm: Row,
+  passages: readonly CitedPassage[],
+): readonly DocumentId[] => [
+  ...new Set(passages.filter((one) => state.seesPassage(ctx, one, madeAt(norm))).map((one) => one.document)),
 ];
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -63,9 +68,8 @@ export const normDocuments = (
   ofNorm(norms, ctx, norm, (state, row) => {
     const held = json<C.Held>(row.held);
     if (held.state === "not_found") return [];
-    if (held.state === "cited")
-      return held.citedBy !== null && state.sees(ctx, held.citedBy.document) ? [held.citedBy.document] : [];
-    return textKnown(state, ctx, row) ? [...documentsOf(state, ctx, held.text)].sort() : [];
+    if (held.state === "cited") return documentsOf(state, ctx, row, held.citedBy === null ? [] : [held.citedBy]);
+    return textKnown(state, ctx, row) ? [...documentsOf(state, ctx, row, held.text)].sort() : [];
   });
 
 export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHeld | null {
@@ -76,7 +80,7 @@ export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHel
   return {
     kind: kindOf(row),
     declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
-    documents: documentsOf(state, NO_SIGHT, heldText(row) ?? []),
+    documents: documentsOf(state, NO_SIGHT, row, heldText(row) ?? []),
     supersededBy: successorOf(state, NO_SIGHT, text(row.id)),
     ended: endedBy(state, row, date),
   };
@@ -113,7 +117,7 @@ export const forcesOf = (
 ): Outcome<readonly C.ProvisionForce[], C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, held) =>
     state
-      .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${norm} ORDER BY write_order`)
+      .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${norm} ORDER BY coalesce(place, write_order)`)
       .filter((one) => forceSeen(state, ctx, held, one))
       .map((one) => forceFrom(state, ctx, one)),
   );
@@ -170,7 +174,7 @@ function pageOf(
     }
     const last = batch.at(-1);
     if (kept.length > limit || last === undefined) break;
-    cursor = Number(last.write_order);
+    cursor = placeOf(last);
   }
   const page = kept.slice(0, limit);
   const items = page.map((row) => normFrom(state, ctx, row));
@@ -266,7 +270,8 @@ export async function namesOfNormsRun(
   );
 }
 
-/** Whether the norm is a measure for the caller: its text held, and every passage of it one the caller may read. */
+/** Whether the norm is a measure for the caller: its text held, and every passage of it one the caller may read. One that
+ *  sees every document of the text is told that it isn't held once part of it was read in a file that gave way. */
 // canon:3by4rc — Measure
 // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
 export const isMeasure = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Measure, C.NormUnknown> =>
@@ -275,5 +280,7 @@ export const isMeasure = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Out
     if (held === null) return { measure: false, why: "text_not_held" };
     const readable =
       textReadable(state, ctx, text(row.kind), json(row.detail)) && held.every((one) => state.sees(ctx, one.document));
-    return readable ? { measure: true } : { measure: false, why: "text_unread" };
+    if (!readable) return { measure: false, why: "text_unread" };
+    const isWhole = held.every((one) => state.stands(one, madeAt(row)));
+    return isWhole ? { measure: true } : { measure: false, why: "text_not_held" };
   });

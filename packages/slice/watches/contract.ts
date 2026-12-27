@@ -37,6 +37,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -83,6 +84,7 @@ import {
   watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
 import { notesExpungedUnderHold as notesExpungedUnderHoldImpl } from "./src/flags.ts";
+import { linksSeen as linksSeenImpl } from "./src/links.ts";
 import { marksReader as marksReaderImpl } from "./src/marks.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
@@ -207,10 +209,16 @@ export type MeetingUntold =
  *
  *  It is a fact about the document, seen by whoever sees the document, and not about any watch of it: it says of nobody
  *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
- *  that others can read. */
+ *  that others can read. The next meeting is worked out at each reading, while the looks move once a day.
+ *
+ *  `removed` says that something read in a letter, from which meetings of the body were expected, was removed since, and
+ *  the day, so that a meeting may be missing here. It is what `expectedMeetings` of `substrate/calendar` answers in the
+ *  caller's own sight, handed on as it is, and empty for whoever it tells nothing: for them the rest reads as though
+ *  that had never been held. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:9z0z3r — Recurrence
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export type MeetingsNamed = {
   readonly document: InformationId;
   readonly body: Id<string>;
@@ -224,6 +232,7 @@ export type MeetingsNamed = {
         readonly due: Instant;
       }
     | { readonly why: MeetingUntold };
+  readonly removed: readonly RemovedNote[];
 };
 
 /** No rule of that key is in the active profiles, it does not count back from a meeting or a hearing, or it cites no
@@ -682,6 +691,17 @@ export const dutyTold: (
   member: Actor,
   duty: Id<string>,
 ) => { readonly until: string; readonly since: Instant } | null = dutyToldImpl;
+
+/** Takes the handle, the call's context and links, and answers those of them that the call may see, taken back or not,
+ *  in the order given: at once, in a call of any class. A link is seen here by whoever `planWatches` would show it to
+ *  while it stood, so for a link that stands the two say the same. One left out may be one that the call may not see,
+ *  one never made, or one whose watch or plan is gone from the record; the answer never says which. A watch that has
+ *  ended leaves its link as it was, for as long as the watch's owner shows it; once the watch is expunged or deleted,
+ *  so that its owner holds it no longer, the link is answered to nobody. It is for a package that kept links by their
+ *  ids and tells of them later. */
+// canon:m3nb22 — A count is a disclosure
+export const linksSeen: (watches: Watches, ctx: CallContext, links: readonly WatchLinkId[]) => readonly WatchLinkId[] =
+  linksSeenImpl;
 
 /** What this package tells of one thing a search or a browse lists: whether the caller watches it, and its open flag
  *  for a second look, with who raised it, when and their note, `null` for none. Of a note expunged `note` is `null` and

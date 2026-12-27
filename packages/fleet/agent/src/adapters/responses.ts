@@ -22,7 +22,7 @@ import {
   metered,
   modelOf,
   mostWritten,
-  pngAddress,
+  pictureAddress,
   resultOf,
   sentOf,
   takesOf,
@@ -57,7 +57,7 @@ function said(messages: readonly Message[]): readonly JsonValue[] {
   const content = messages.flatMap((message): JsonValue[] => {
     if (message.kind === "words") return [{ type: "input_text", text: message.text }];
     if (message.kind === "picture")
-      return [{ type: "input_image", detail: "high", image_url: pngAddress(message.png) }];
+      return [{ type: "input_image", detail: "high", image_url: pictureAddress(message) }];
     return [];
   });
   const results = messages.flatMap((message): JsonValue[] =>

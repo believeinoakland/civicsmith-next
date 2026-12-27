@@ -26,6 +26,7 @@ export type Lists = {
   readonly lineKinds: readonly string[];
   readonly structureKinds: readonly string[];
   readonly capacities: readonly string[];
+  readonly matchFields: readonly string[];
 };
 
 /** What each op tells a model, by the op's name, given organisations' closed lists. */
@@ -35,7 +36,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The line.", { line: text("The line's id.") }),
   },
   lines_of_entity: {
-    purpose: "List the lines of an entity: its posts, parts, funders, relations and the like.",
+    purpose:
+      "List the lines of an entity: its posts, parts, funders, relations and the like. `removed` names a letter from which a line read there was removed, and the day, here and in the reads below: say so.",
     args: record("Whose lines.", {
       entity,
       kinds: orNull(list("The kinds; null for all.", word("A kind.", lists.lineKinds))),
@@ -77,7 +79,13 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The proceeding.", { proceeding: text("The proceeding's entity id.") }),
   },
   sectors_of: {
-    purpose: "Read which sector an organization belongs to, and on what basis.",
+    purpose:
+      "Read which sector an organization belongs to, and on what basis. Read `sector_removed` too: what an answer rested on may have gone, and an older one stands in its place.",
+    args: record("The organization.", { entity }),
+  },
+  sector_removed: {
+    purpose:
+      "Read whether what an organization's sector rested on went because a passage of a letter was removed: `removed` names the letter and the day, and is empty where nothing did.",
     args: record("The organization.", { entity }),
   },
   offices_as_held: {
@@ -136,7 +144,14 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
         record("Two records that may be one person.", {
           match: record("The match.", {
             a: text("The person's entity id."),
-            candidate: json("The candidate, exactly as `same_person_candidates` answered it."),
+            candidate: record("The candidate, as `same_person_candidates` answered it.", {
+              person: text("The other person's entity id."),
+              fields: list(
+                "The names of the fields that speak for the match, without their values.",
+                word("A field.", lists.matchFields),
+              ),
+              earns: json("The grade it would earn, exactly as answered."),
+            }),
           }),
         }),
       ]),

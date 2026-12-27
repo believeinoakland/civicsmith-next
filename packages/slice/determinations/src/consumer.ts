@@ -10,14 +10,19 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { importChangesAfter } from "@civicsmith/slice-import";
 import { movesAfter } from "@civicsmith/slice-publication";
+import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
 import { tellCures } from "./cures.ts";
-import { tell } from "./feed.ts";
-import { pinPublished } from "./findings.ts";
+import { wholeEyes } from "./eyes.ts";
+import { takeEditions, tell } from "./feed.ts";
+import { clearSpent } from "./flags.ts";
 import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
-import { FEEDS, type Feed, gather, hasMore, lastKept } from "./moves.ts";
-import { noteFallen, standingOf } from "./standing.ts";
+import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
+import { arrivalsKept, documentsClosed } from "./named.ts";
+import { mayBeKept } from "./norms.ts";
+import { harmReadUnder, noteFallen, standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
 import { DETERMINATION, KEPT, NOTED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
@@ -33,17 +38,21 @@ const EVERY = 24 * 60 * 60 * 1000;
 // ---- what tells that something moved ----
 
 /** The feeds of `moves.ts` by which a determination can fall. What moves under a finding of ours only stirs. */
-const BEARING: readonly Feed[] = FEEDS.filter((feed) => feed !== "questions");
+const BEARING: readonly Feed[] = WAKING.filter((feed) => feed !== "questions");
 
 /** A place in one of them, as its owner gives it. */
 type Place = string | number;
 type Page = { readonly bears: boolean; readonly next: Place | null };
-/** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published. */
+/** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published, or by
+ *  which a note comes to be kept from what a search reads. */
 type Hearing = { readonly name: string; readonly read: (after: Place | null, limit: number) => Page };
-const STANDS_STILL: ReadonlySet<string> = new Set(["published", "linked", "case_file", "flagged", "flag_cleared"]);
+const STANDS_STILL: ReadonlySet<string> = new Set([
+  ...["published", "linked", "case_file"],
+  ...["flagged", "flag_cleared", "publisher_said"],
+]);
 const bears = ({ happened }: { readonly happened: string }): boolean => !STANDS_STILL.has(happened);
 function hearings(state: State): readonly Hearing[] {
-  const { publication, importing, held } = state.given;
+  const { publication, importing, held, norms } = state.given;
   const projects = state.rows(
     sql`SELECT DISTINCT d.project FROM ${RESTS} r JOIN ${DETERMINATION} d ON d.determination = r.determination WHERE r.arm = 'held' ORDER BY d.project`,
   );
@@ -62,6 +71,16 @@ function hearings(state: State): readonly Hearing[] {
         return { bears: items.some(bears), next };
       },
     },
+    {
+      name: "declared",
+      read: (after, limit) => {
+        const { changes, next } = normsChangedAfter(norms, after as never, limit);
+        const bearing = changes.some((one) => "norm" in one && one.did !== "released" && mayBeKept(state, one.norm));
+        return { bears: bearing, next };
+      },
+    },
+    { name: "arrived", read: (after, limit) => arrivalsKept(state, after, limit) },
+    { name: "changed", read: (after, limit) => documentsClosed(state, after, limit) },
     ...projects.map(({ project }) => ({
       name: `held ${project}`,
       read: (after: Place | null, limit: number) => {
@@ -128,29 +147,6 @@ function begin(state: State): Round | null {
 
 // ---- one determination ----
 
-/** Has each held finding whose case was published rest from then on on the edition, at every look, and tells it of a
- *  determination that rests on it now. */
-// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-function takeEditions(state: State, tx: Transaction, kept: DeterminationKept): void {
-  const look = latestLook(state, kept.determination).act;
-  let isTold = supersededBy(state, kept.determination) !== null;
-  for (const row of state.rows(
-    sql`SELECT act, place, pin FROM ${RESTS} WHERE determination = ${kept.determination} AND arm = 'held' ORDER BY act, place`,
-  )) {
-    const [act, place] = [String(row.act), Number(row.place)];
-    const now = pinPublished(state, String(row.pin) as C.FindingPin);
-    if (now === null) continue;
-    const { arm, work, finding } = now.named;
-    runIn(
-      tx,
-      sql`UPDATE ${RESTS} SET arm = ${arm}, work = ${work}, finding = ${finding}, pin = ${now.pin} WHERE act = ${act} AND place = ${place}`,
-    );
-    if (isTold || act !== look) continue;
-    tell(state, tx, kept, "republished");
-    isTold = true;
-  }
-}
-
 type Noted = "none" | "noted";
 /** The note of a fall, by how the determination stands: a fall is told once, with the note that a To-do is read from;
  *  a further cause is added and told to nobody; and one that reads live again by itself is told as settled. */
@@ -193,6 +189,11 @@ function lookAt(state: State, tx: Transaction, determination: string, found: rea
   keepCompared(state, tx, kept, found);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);
+  const whole = wholeEyes(state, kept.project);
+  for (const bundle of [kept.determination, ...harmReadUnder(state, kept).map(({ consequence }) => consequence)])
+    clearSpent(whole, tx, bundle);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  renewBundle(state, tx, null, determination);
   if (supersededBy(state, determination) === null) tellCures(state, tx, kept.line);
 }
 
@@ -253,7 +254,7 @@ function wanted(state: State, now: Instant): Instant | null {
   const isWaiting =
     roundNow(state) !== null ||
     isOwed(state) ||
-    FEEDS.some((feed) => hasMore(state, feed)) ||
+    WAKING.some((feed) => hasMore(state, feed)) ||
     hearings(state).some((one) => toHear(state, one));
   return isWaiting ? now : nextWhole(state, now);
 }

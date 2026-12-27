@@ -298,6 +298,21 @@ test("Practice: minutes_due_days with count calendar or business, or unstated; t
     }).ok,
     "count is optional",
   );
+  for (const [bad, code, at] of [
+    [undefined, "value_invalid", ""],
+    [[], "value_invalid", ""],
+    [["realm"], "level_unknown", "[0]"],
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.practice.minutes_due_days.bodies = bad;
+        }),
+        code,
+        `practice.minutes_due_days.bodies${at}`,
+      ),
+      "whose practice it is is always said",
+    );
   for (const bad of ["working", "", 1] as any[])
     assert.ok(
       hasError(
@@ -310,6 +325,7 @@ test("Practice: minutes_due_days with count calendar or business, or unstated; t
     );
   assert.deepEqual(get(FIRST).practice.minutes_due_days, {
     value: 10,
+    bodies: ["city"],
     count: "business",
     closures: "city",
     basis: "NOT_YET_REREAD",
@@ -1030,7 +1046,9 @@ test("Closure lists: a holiday entry's list and citation; a year once per list a
       "judicial 2026",
       "city 2026",
       "federal 2026",
+      "federal_observed 2026",
       "federal 2027",
+      "federal_observed 2027",
       "city 2027",
       "judicial 2027",
       "judicial 2018",
@@ -1129,6 +1147,17 @@ test("A venue's channel facts: cutoff {time, citation, status, basis}, outages [
         `${V}.receipt.rule`,
       ),
     );
+  for (const fact of ["cutoff", "receipt"])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          delete venue(p)[fact].set_by;
+        }),
+        "channel_invalid",
+        `${V}.${fact}.set_by`,
+      ),
+      "whether the law sets it or the body is always said",
+    );
   assert.ok(
     hasError(
       breakT((p: any) => {
@@ -1137,6 +1166,27 @@ test("A venue's channel facts: cutoff {time, citation, status, basis}, outages [
       "channel_invalid",
       `${V}.receipt.citation`,
     ),
+  );
+  for (const bad of ["nowhere", undefined] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          venue(p).receipt.closures = bad;
+        }),
+        "closures_unknown",
+        `${V}.receipt.closures`,
+      ),
+      "on whose closed days a request waits is always said",
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete venue(p).receipt;
+      }),
+      "channel_invalid",
+      `${V}.receipt`,
+    ),
+    "a cutoff says nothing of the next open day without a receipt rule",
   );
   assert.ok(
     breakT((p: any) => {
@@ -1776,6 +1826,8 @@ test("A deadline whose law changes names the day, what then reads otherwise, and
     [{ from: undefined }, ".from", "value_invalid"],
     [{ amount: 0 }, ".amount", "value_invalid"],
     [{ count: "working" }, ".count", "count_unknown"],
+    [{ business_days: "judicial" }, ".business_days", "value_invalid"],
+    [{ business_days: "unstated", count: "calendar" }, ".business_days", "value_invalid"],
     [{ extension: { ...good.extension, days: 0 } }, ".extension.days", "value_invalid"],
     [{ citation: "" }, ".citation", "value_invalid"],
     [{ basis: undefined }, ".basis", "basis_missing"],
@@ -1784,7 +1836,7 @@ test("A deadline whose law changes names the day, what then reads otherwise, and
     assert.deepEqual(faults({ ...good, ...over }), [[path, code]], path);
 });
 
-test("The first profile's sourced rule set: each rule with its primary source, researched, not yet re-read since shipped", () => {
+test("The first profile's sourced rule set: each rule with its primary source, researched, not yet re-read since shipped but for the federal one", () => {
   const f: any = get(FIRST);
   const rows = Object.fromEntries(f.deadlines.map((d: any) => [d.rule, d]));
   const want: any = {
@@ -1797,7 +1849,15 @@ test("The first profile's sourced rule set: each rule with its primary source, r
     claim_presentation_injury: ["claim", "months", 6, undefined, "forward", "act", /911\.2\(a\)/],
     claim_presentation_other: ["claim", "years", 1, undefined, "forward", "act", /911\.2\(a\)/],
     claim_suit_after_rejection: ["claim", "months", 6, undefined, "forward", "served", /945\.6\(a\)\(1\)/],
-    foia_response: ["records_request", "days", 20, "business", "forward", "received", /552\(a\)\(6\)\(A\)\(i\)/],
+    foia_response: [
+      "federal_records_request",
+      "days",
+      20,
+      "business",
+      "forward",
+      "received",
+      /552\(a\)\(6\)\(A\)\(i\)/,
+    ],
   };
 
   const factRules = FACTS.filter((x: any) => x.at === "deadlines").map((x: any) => x.rule);
@@ -1811,7 +1871,8 @@ test("The first profile's sourced rule set: each rule with its primary source, r
     );
     assert.match(d.citation, cite, rule);
 
-    assert.deepEqual([d.status, d.basis], ["researched", "NOT_YET_REREAD"], rule);
+    const read = rule === "foia_response" ? "2026-12-26 https://uscode.house.gov/us/usc/t5/s552" : "NOT_YET_REREAD";
+    assert.deepEqual([d.status, d.basis], ["researched", read], rule);
   }
 
   const cpra = rows.records_response;
@@ -2423,5 +2484,5 @@ test("The judicial lists of 2018 and 2020 (courts' published lists): Columbus Da
   }
 
   const fed = new Set(f.holidays.find((h: any) => h.list === "federal").days.map((d: any) => d.date));
-  assert.ok(fed.has("2026-07-03") && fed.has("2026-10-12") && fed.has("2026-11-11"));
+  assert.ok(fed.has("2026-10-12") && fed.has("2026-11-11"));
 });

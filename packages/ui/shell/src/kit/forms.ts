@@ -5,6 +5,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type {
   ActOptions,
   FieldOptions,
+  HandedOver,
   OpRef,
   PressOptions,
   RowsOptions,
@@ -120,3 +121,35 @@ export const searchBox = (options: Omit<FieldOptions, "takes" | "help">, go: Vie
   formed("mk-search", "search", [field({ ...options, takes: "line" }), go]);
 
 export const toKeep = (given: ToKeep): View => made({ is: "keep", given });
+
+/** The one form the browser sends by itself: no listener is on it or on its field, so what is typed there is read by no
+ *  program of the page. */
+export const handOver = ({ to, label, help, sends }: HandedOver): View => {
+  const id = `handed-${to.ticket}`;
+  return made(
+    element(
+      "form",
+      { class: "mk-stack", method: "post", action: to.action, autocomplete: "off" },
+      [
+        element("input", { type: "hidden", name: to.ticketField, value: to.ticket }),
+        element("div", { class: "cs-field" }, [
+          element("label", { for: id }, [sayIt(label)]),
+          ...(help === undefined ? [] : [element("span", { class: "help", id: `${id}-help` }, [sayIt(help)])]),
+          element("input", {
+            id,
+            class: "cs-input",
+            type: "password",
+            name: to.givenField,
+            required: true,
+            autocomplete: "off",
+            "aria-describedby": help === undefined ? null : `${id}-help`,
+          }),
+        ]),
+        element("div", { class: "mk-acts" }, [
+          element("button", { type: "submit", class: "cs-btn", "data-tone": "primary" }, [sayIt(sends)]),
+        ]),
+      ],
+      { key: id },
+    ),
+  );
+};

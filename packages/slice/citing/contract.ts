@@ -83,6 +83,9 @@ import type {
   FalsifierUnaccounted,
   LegRole,
   LegTarget,
+  OfficeAnswer,
+  OfficeAnswerMalformed,
+  OfficeAnswerMissing,
   VersionDifference,
   VersionNameRefused,
 } from "@civicsmith/slice-basis";
@@ -146,12 +149,13 @@ import type {
   TargetLimited,
   TargetRefused,
 } from "@civicsmith/slice-question-reading";
-import type { Entities } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities, EntityId } from "@civicsmith/substrate-entities";
 import { acceptOwnVersion as acceptOwnVersionImpl } from "./src/accounts.ts";
 import {
   acceptSuggestedForTeam as acceptSuggestedForTeamImpl,
   acceptSuggestedVersion as acceptSuggestedVersionImpl,
   adoptNewerCopy as adoptNewerCopyImpl,
+  againstOffice as againstOfficeImpl,
   applyStatement as applyStatementImpl,
   askForVersions as askForVersionsImpl,
   CITING_PACKAGE as CITING_PACKAGEImpl,
@@ -184,6 +188,11 @@ import {
 } from "./src/declare.ts";
 import { questionsExpungedUnderHold as questionsExpungedUnderHoldImpl } from "./src/expunging.ts";
 import { CITING_ITEMS as CITING_ITEMSImpl } from "./src/items.ts";
+import {
+  judgeOfficeAnswer as judgeOfficeAnswerImpl,
+  officeAsked as officeAskedImpl,
+  registerOfficeFinder as registerOfficeFinderImpl,
+} from "./src/offices.ts";
 import {
   bindQuestionOpener as bindQuestionOpenerImpl,
   concludeFor as concludeForImpl,
@@ -933,13 +942,22 @@ export type NarrowerPart = {
 };
 /** Takes a question, a leg and the version it is in, or `null`, and answers the parts strictly inside its passage that
  *  the record points at, at most 50, whether there are more, and whether the document's text was read, without which
- *  none can be found. */
+ *  none can be found. Where the passage lies in a text kept inside the team, or touches one, whose words go to no caller
+ *  but a member, signed in or away (`keptFrom` of `intake/text`), `membersOnly` says so to any other: a part marked in
+ *  that text has its place and no words, and a mention there is left out; where that leaves no part it is refused as
+ *  `not_a_session`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fjkdhm — The machine may propose candidate passages for narrowing, and never narrows
 // canon:ywz4qr — Specificity is worked for, not merely allowed
 export const narrowerParts: Op<
   { readonly question: string; readonly version: string | null; readonly leg: string },
-  { readonly parts: readonly NarrowerPart[]; readonly truncated: boolean; readonly textRead: boolean },
-  ArgumentsMalformed | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage,
+  {
+    readonly parts: readonly NarrowerPart[];
+    readonly truncated: boolean;
+    readonly textRead: boolean;
+    readonly membersOnly?: true;
+  },
+  ArgumentsMalformed | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage | NotASession,
   "look"
 > = narrowerPartsImpl;
 
@@ -1094,6 +1112,137 @@ export const statementsBearing: Op<
 /** The lens cannot be read now. */
 export type LensUntold = "lens_untold";
 
+// ---- whether a conclusion is a finding against an office ----
+
+// It is asked of a member who concludes, a question by `concludeQuestion` here or for a project by `conclude` of
+// `slice/project-stances`, wherever a leg of the version bears on what an office had to do or did. The first line that
+// fits any leg answers for the version.
+//
+//   a leg, of either role                                    it is asked
+//   on a law, policy or standard, or on an occurrence        yes
+//   on a passage from which the record holds a rule's own    yes
+//     words, a duty or an act of an office
+//     (`OfficeFinder.bearsThere`)
+//   on a question with a conclusion of its own               as the legs that it stands on answer, by this table
+//   on a passage or a question of which it can't be told; on it can't be told: an answer is asked for all the same,
+//     a calculation, a connection, or a published or           and what stands in the way is told as `whole` alone
+//     imported finding, whose grounds aren't read here; one
+//     withheld from the caller
+//   on any other passage                                     no
+
+/** Words that a leg brings to it, as their source prints them, with the passage they stand in: no passage where they stand
+ *  in a table's row or are a member's own; no words where they can't be read, were read by a machine, are kept from the
+ *  call, or are too long to stand beside others, so that the passage itself is opened. */
+export type OfficeWords =
+  | { readonly passage: CitedPassage; readonly words: string | null }
+  | { readonly passage: null; readonly words: string };
+/** What the record holds of one leg that bears on an office, for a question what it holds of the legs beneath: the offices
+ *  it finds, none twice, among them public bodies, which owe duties as offices do, and bodies of which nobody has said
+ *  whether they are public, by which not all is told; what says what one had to do; what says what one did; what bears
+ *  on whether the rule applied, such as an amount and its limit; and whether all of it could be told. It says nothing
+ *  of what the call may not see. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+export type OfficeFound = {
+  readonly offices: readonly EntityId[];
+  readonly rule: readonly OfficeWords[];
+  readonly act: readonly OfficeWords[];
+  readonly bears: readonly OfficeWords[];
+  readonly whole: boolean;
+};
+/** What reads the dimensions for it, which this package doesn't depend on. `isOffice` answers whether an
+ *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
+ *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
+ *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
+ *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once, whether what a leg rests on is a
+ *  rule that binds the office named on the day of the call, or of which that is undetermined, or that the record puts in
+ *  force for it on another day, since the day of the act isn't told; or an occurrence of a duty that it owes, itself or
+ *  by who acts for it: never a benchmark, nor a passage. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
+export type OfficeFinder = {
+  readonly isOffice: (ctx: CallContext, entity: EntityId) => boolean;
+  readonly bearsThere: (ctx: CallContext, target: Extract<LegTarget, { readonly kind: "content" }>) => boolean | null;
+  readonly found: (ctx: CallContext, target: LegTarget) => Promise<OfficeFound>;
+  readonly mayBind: (ctx: CallContext, target: LegTarget, office: EntityId) => boolean;
+};
+/** A finder of offices is already registered. */
+export type OfficeFinderRegistered = "office_finder_registered";
+/** Takes the handle and the finder that the composition root makes, and registers it; there is one. Until it is, of a
+ *  leg on a passage nobody can tell whether it is asked, and nothing is found. */
+export const registerOfficeFinder: (citing: Citing, finder: OfficeFinder) => Outcome<true, OfficeFinderRegistered> =
+  registerOfficeFinderImpl;
+
+/** What a member is shown as they are asked: whether it is asked, `null` where that can't be told and an answer is
+ *  asked for all the same; the offices found, none twice and in no order of likelihood; each leg that bears on it, in
+ *  the version's order, with what was found of it (`OfficeFound`); and whether all of it could be told, `false` where a
+ *  leg of the version is withheld from the caller. Civicsmith never says which answer is right. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+export type AgainstOffice = {
+  readonly asked: boolean | null;
+  readonly offices: readonly EntityId[];
+  readonly legs: readonly ({ readonly leg: LegKey } & Omit<OfficeFound, "whole">)[];
+  readonly whole: boolean;
+};
+/** Takes a question and a version of it that is about to be concluded on, for the question itself or for a project, and
+ *  answers what the member is asked of an office. It writes nothing. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+export const againstOffice: Op<
+  { readonly question: string; readonly version: string },
+  AgainstOffice,
+  ArgumentsMalformed | QuestionUnknown | VersionUnknown,
+  "look"
+> = againstOfficeImpl;
+
+/** What is named as the office is neither an office nor a body that may be a public one (`OfficeFinder.isOffice`); until
+ *  there is a finder, an office alone is one. */
+export type NotAnOffice = "not_an_office";
+/** A yes names no leg for what the office had to do, though a leg of the version that the caller sees, which a fact tells,
+ *  is on a rule that binds that office or may, or on a duty it owes (`OfficeFinder.mayBind`): a finding published so would
+ *  say that none is cited. The member names it, or concludes on a version without it. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export type OfficeDutyUnnamed = "office_duty_unnamed";
+/** A yes names, for what the office had to do, a leg, which a fact tells, on a policy or a standard that is a benchmark
+ *  for that office (`OfficeFinder.mayBind`): it had to meet none. The member takes it out of what the office had to do,
+ *  or first records that the office adopted it or that a law imposes it. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+export type OfficeDutyBenchmark = "office_duty_benchmark";
+/** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
+ *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
+ *  version's that the caller sees; the office is none; a rule or duty that is cited isn't named;
+ *  or one named is a benchmark. A member may answer where nothing is asked, and may name an office that wasn't found. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+export type OfficeAnswerRefused =
+  OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed | OfficeDutyBenchmark;
+/** Takes the handle, the call's context, a question, a version of it and what the member answered, `null` for nothing,
+ *  and returns the answer as it is to be kept, with what each leg it names rests on; or refuses. It waits for nothing.
+ *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+export const judgeOfficeAnswer: (
+  citing: Citing,
+  ctx: CallContext,
+  question: Id<string>,
+  version: string,
+  given: unknown,
+) => Outcome<
+  { readonly answer: OfficeAnswer | null; readonly restsOn: readonly LegTarget[] },
+  QuestionUnknown | VersionUnknown | OfficeAnswerRefused,
+  OffendingItems
+> = judgeOfficeAnswerImpl;
+/** Takes the handle, the call's context, a question and a version of it, and returns whether it is asked, as
+ *  `AgainstOffice.asked` tells it: for a package that states a conclusion made before anybody was asked (`not_asked` of
+ *  `slice/basis`). It waits for nothing. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+export const officeAsked: (
+  citing: Citing,
+  ctx: CallContext,
+  question: Id<string>,
+  version: string,
+) => Outcome<boolean | null, QuestionUnknown | VersionUnknown> = officeAskedImpl;
+
 // ---- concluding outside any project ----
 
 /** The version is neither accepted nor the member's own. */
@@ -1108,8 +1257,9 @@ export type ClaimMissing = "claim_missing";
 export type ConcludedElsewhere = "concluded_elsewhere";
 
 /** Takes a question, how the member saw it, the version concluded on, what would overturn it, stated or said to be
- *  absent, the mark of a machine's draft of that, the persons they mean to name, and whether something limited is
- *  cited knowingly, neither said where it is left out; and concludes the question outside any project, adopting that
+ *  absent, the mark of a machine's draft of that, whether it is a finding against an office, in the member's own words,
+ *  or `null` where that isn't asked (`againstOffice`), the persons they mean to name, and whether something limited is
+ *  cited knowingly, neither of these two said where it is left out; and concludes the question outside any project, adopting that
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
  *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
@@ -1124,6 +1274,7 @@ export type ConcludedElsewhere = "concluded_elsewhere";
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
 // canon:zfq540 — Claim and conclusion are never distinguished by how much evidence there is
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 export const concludeQuestion: Op<
@@ -1133,6 +1284,7 @@ export const concludeQuestion: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
   },
@@ -1152,6 +1304,7 @@ export const concludeQuestion: Op<
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | OfficeAnswerRefused
   | TextMalformed,
   "authored"
 > = concludeQuestionImpl;
@@ -1474,7 +1627,8 @@ export const openFor: (
 > = openForImpl;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
  *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
- *  the conclusion lands with it, answering the conclusion and how the question now stands. */
+ *  the conclusion lands with it, answering the conclusion and how the question now stands. What the member answered of an
+ *  office is as due here as there: the package asks them (`againstOffice`). */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export const concludeFor: (
@@ -1487,6 +1641,7 @@ export const concludeFor: (
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
   },
@@ -1507,6 +1662,7 @@ export const concludeFor: (
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | OfficeAnswerRefused
   | QuestionOver
   | TextMalformed
   | NotASession

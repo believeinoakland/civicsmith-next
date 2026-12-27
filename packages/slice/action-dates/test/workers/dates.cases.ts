@@ -10,10 +10,12 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
+  beforeStarting,
   type ClockShown,
   type ClockStands,
   clocks,
   clocksProposed,
+  deadlinesFile,
   remindMe,
   settleClock,
   stateClock,
@@ -23,11 +25,13 @@ import {
   clock,
   day,
   ended,
+  officesMade,
   opened,
   receivedOn,
   sent,
   shown,
   stated,
+  states,
   takenBack,
   words,
   world,
@@ -175,30 +179,88 @@ export const Cases = casesObject({
   // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
   "a rule counts from the letter it is about, and from no other": async (state, env) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
-    // Requests go under the federal law here too, which alone has an appeal with a time of its own.
-    const place = w.jurisdiction() as { view: { readonly action_kinds?: unknown } };
-    const kinds = (
-      place.view.action_kinds as readonly { readonly kind: string; readonly laws?: readonly string[] }[]
-    ).map((one) => (one.kind === "records_request" ? { ...one, laws: ["Freedom of Information Act"] } : one));
-    place.view = { ...place.view, action_kinds: kinds };
     const office = await entity(w, "office", "Harbour Master", "ann");
     const counted = async (action: string) =>
       (await w.done("ann", clocksProposed, { action })).dates.flatMap(({ states, due }) => {
         const { rule, anchor } = states.basis as { rule: string; anchor: { at: unknown } | null };
         return "due" in due ? [[rule, anchor?.at]] : [];
       });
-    const action = await opened(w, office);
+    // The federal law alone has an appeal with a time of its own.
+    const action = await opened(w, office, { kind: "federal_records_request" });
     const [first, second] = [day("2026-11-02"), day("2026-12-01")];
     await sent(w, action, first.value, { stage: "request", receipt: receivedOn(first.value) });
-    const answers = ["records_response", "immediate_disclosure", "foia_response"].map((rule) => [rule, first]);
-    assert.deepEqual(await counted(action), answers);
+    assert.deepEqual(await counted(action), [["foia_response", first]]);
     const asksAgain = { stage: "reconsideration", receipt: receivedOn(second.value) } as const;
     await sent(w, action, second.value, asksAgain);
-    assert.deepEqual(await counted(action), [...answers, ["foia_appeal_response", second]]);
+    assert.deepEqual(await counted(action), [
+      ["foia_response", first],
+      ["foia_appeal_response", second],
+    ]);
     // What counts from an act of the body's is on no letter, whenever that was received.
-    const demand = await opened(w, office, { kind: "brown_act_demand" });
+    const demand = await opened(w, (await officesMade(w))("City Council/Oakland City Council"), {
+      kind: "brown_act_demand",
+    });
     await sent(w, demand, second.value, { receipt: receivedOn(second.value) });
     assert.deepEqual(await counted(demand), [["brown_act_cure", second]]);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
+  "a date taken up for one letter leaves the other's proposed, and the file says why its day is uncertain": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const laws = [{ level: "federal", citation: words("5 U.S.C. § 552"), norm: null }] as const;
+    const action = await opened(w, office, { kind: "federal_records_request", laws });
+    const law = String((await shown(w, action)).laws[0]?.law);
+    // Neither says when it was received.
+    for (const on of ["2026-11-02", "2026-12-01"]) await sent(w, action, on, { stage: "request" });
+    const wanting = async () =>
+      (await w.done("ann", clocksProposed, { action })).dates.filter(
+        ({ states: { basis } }) => "rule" in basis && basis.rule === "foia_response",
+      );
+    const taken = async (at: ReturnType<typeof day>) => {
+      const [one] = await wanting();
+      const { basis, owedBy } = one?.states ?? assert.fail();
+      const names = { ...basis, anchor: { at } };
+      await stated(w, action, { basis: names, owedBy, law, proposed: one?.proposed ?? null });
+      return (await wanting()).length;
+    };
+    const [first, second] = await wanting();
+    assert.ok(first?.entry && second?.entry && first.entry !== second.entry);
+    assert.deepEqual([await taken(day("2026-12-07")), await taken(day("2026-12-08"))], [1, 0]);
+    const { file } = await w.done("ann", deadlinesFile, { actions: [action] });
+    assert.match(
+      file.replaceAll("\r\n ", ""),
+      /because its time may start up to 10 calendar days after the receipt\\, where/,
+    );
+  },
+
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a rule's date is proposed for the bodies it is for, and none is told where the office's level isn't known": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const at = day("2026-11-02");
+    const made = await officesMade(w);
+    const proposed = async (office: string) => {
+      const asked = states(office);
+      const { dates } = await w.done("ann", beforeStarting, { states: asked, countedFrom: { starts: "received", at } });
+      return dates.map(({ due, states: { basis } }) => [
+        (basis as { rule: string }).rule,
+        "ifTheirs" in due ? [due.code, "due" in due.ifTheirs] : "due" in due,
+      ]);
+    };
+    const [state_, city] = ["records_response", "immediate_disclosure"];
+    assert.deepEqual(await proposed(made("State Controller/California State Controller's Office")), [[state_, true]]);
+    assert.deepEqual(await proposed(await entity(w, "office", "Harbour Master", "ann")), [
+      [state_, true],
+      [city, ["office_level_unknown", true]],
+    ]);
   },
 
   // canon:xenz0n — One date gives one reminder

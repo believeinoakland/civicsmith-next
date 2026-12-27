@@ -16,6 +16,17 @@
 // Rule: what a refusal tells. Where a code below says that a fact is told, the refusal carries it by that name
 // (`RefusalFact` of `kernel/ops`), and what a package beneath told of its own refusal is passed on with it. No fact is
 // told of a thing hidden from the caller.
+//
+// Rule: what is kept inside the team. A member may declare a standard whose text is kept inside the team from a
+// document that is a register's file, or that keeps its rows. Its rows are then given to nobody but a member, signed in
+// or away, and the scheduler's own call: `keptFrom` of `intake/text` says which, by a row's place in the document that
+// keeps it; and all rows that were read from a file, where it was declared from any document that has that file, from what
+// that one came out of, or from a redacted copy of either (`filesRead`). Another kept file with rows of it, and a file
+// beside it in an archive or a page, keep none of its rows. So it stays once such a document is expunged, before the file
+// was read or after, on the terms that `keptFrom` says. An answer
+// that leaves something out says so by `membersOnly`, and one that this leaves empty is refused as `not_a_session`. What
+// the assistant is refused until the assisted part has come (`AssistedWaits`) it is refused first.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { When } from "@civicsmith/found-civil-time";
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
@@ -27,6 +38,7 @@ import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing } from "@civicsmith/intake-review";
+import type { FilesRead, TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -94,6 +106,7 @@ import type {
 import type { PositionMalformed, ReasonMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import { ROWS_ANSWER_MAX as ROWS_ANSWER_MAXImpl, STRETCH_ROWS_MAX as STRETCH_ROWS_MAXImpl } from "./src/bounds.ts";
+import { filesRead as filesReadImpl } from "./src/carriers.ts";
 import {
   arrivingRow as arrivingRowImpl,
   filterFor as filterForImpl,
@@ -160,7 +173,7 @@ export type Registers = Branded<object, "Registers">;
 
 /** What is given at startup, among it: this package's own space of derived files, where the indexes of its rows are
  *  held; its holds on ops, the record and the scheduler; the handles of the list of registers, gathering (rows are kept
- *  by it), review (the documents held) and withholding (a document gives way to its copy, or is expunged); the active
+ *  by it), review (the documents held), text (what of a document is kept inside the team) and withholding (a document gives way to its copy, or is expunged); the active
  *  profiles' view; the team's time zone, `null` for none, when days are read in UTC; and whether a kind of lawful
  *  demand is one the profiles list. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -175,6 +188,7 @@ export type RegistersStart = {
   readonly gathering: Gathering;
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
+  readonly text: TextKeeping;
   readonly safety: FileSafety;
   readonly contents: Contents;
   readonly entities: Entities;
@@ -398,7 +412,9 @@ export type WhyLesser =
  *  within an archive, `null` for none; how many bytes, and their SHA-256, taken over every byte as it passed, whatever
  *  was kept; and whether that is of the whole file, of the one file within its archive, or of the source's answer to a
  *  query. Whoever obtains the same file can check a row against it. The address of an answer for one number holds that
- *  number, as its rows do. */
+ *  number, as its rows do. `membersOnly` says that the words by which it is dated, or its standing said, and where these
+ *  stand, are `null` since they are kept from the call (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 export type SourceFile = {
@@ -415,6 +431,7 @@ export type SourceFile = {
   readonly bytes: number;
   readonly sha256: Sha256Hex;
   readonly of: "file" | "file_in_archive" | "answer";
+  readonly membersOnly?: true;
 };
 
 /** A file named: its id, its own date, and from where it came, with when its source gave it. */
@@ -508,7 +525,9 @@ export type Cell = {
  *  came in later, which is kept no second time; where it stands among the row's versions; when it was read; its cells;
  *  and why it is held from use, `null` where it is not, its cells being then left empty. A row that came to read again
  *  as it once did has a version for each time; two of them may have one document and one place, where an earlier file
- *  came in between. */
+ *  came in between. `membersOnly` says that its cells are left empty since they lie in a text kept from the call (rule:
+ *  what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -523,6 +542,7 @@ export type RowVersion = {
   readonly at: Instant;
   readonly cells: readonly Cell[];
   readonly heldFrom: ForeignCode | null;
+  readonly membersOnly?: true;
 };
 
 /** A person or organization of the team's registry that holds a number standing in the row: the column and the entity.
@@ -660,8 +680,10 @@ export type Searched = {
  *
  *  A row is found by its latest version, of whichever period it is, and says which. It reads what is held and asks no
  *  source anything. What is searched for here is written nowhere: not in a log, a count or a refusal. No row comes into
- *  any other search of the record's by itself. Admitted to a member's session, and to the assistant once the assisted
- *  part has come. */
+ *  any other search of the record's by itself. A row kept from the call is not looked at, and `membersOnly` says that a
+ *  file searched holds some (rule: what is kept inside the team). Admitted to a member's session, and to the assistant
+ *  once the assisted part has come. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
@@ -678,8 +700,9 @@ export const searchRegisters: Op<
     readonly searched: readonly Searched[];
     readonly cannot: readonly RegisterId[];
     readonly undetermined: boolean;
+    readonly membersOnly?: true;
   },
-  ArgumentsMalformed | RegisterUnknown | FilterMalformed | PositionMalformed | AssistedWaits,
+  ArgumentsMalformed | RegisterUnknown | FilterMalformed | PositionMalformed | AssistedWaits | NotASession,
   "look"
 > = searchRegistersImpl;
 
@@ -703,11 +726,14 @@ export type RowUnknown = "row_unknown";
 export type RowRemovedAlready = "row_removed";
 
 /** Takes a row, a position (or `null`) and a limit, and answers the row and its versions, the last in order first, then
- *  the earlier, then those out of order, by when they were read. Admitted as `searchRegisters` is. */
+ *  the earlier, then those out of order, by when they were read. One whose cells are kept from the call has none, and
+ *  where each is so the row is refused as `not_a_session` (rule: what is kept inside the team). Admitted as
+ *  `searchRegisters` is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const readRow: Op<
   { readonly row: string; readonly after: string | null; readonly limit: number },
   RegistersPage<RowVersion> & { readonly row: RegisterRow },
-  ArgumentsMalformed | RowUnknown | RowRemovedAlready | PositionMalformed | AssistedWaits,
+  ArgumentsMalformed | RowUnknown | RowRemovedAlready | PositionMalformed | AssistedWaits | NotASession,
   "look"
 > = readRowImpl;
 
@@ -737,8 +763,10 @@ export type RowBetween = {
  *  Only a row of which both speak is answered, and it is `added` only where the first was read whole. What a file said
  *  of a row is told as `RowStanding` has it speak: that a hidden project's reading found the row as it had stood only
  *  to a call that sees that reading. So `others` is always the same: a row may stand in one of the two of which the
- *  other says nothing, or nothing that may be told here. It never says what a difference means, and gives no count.
- *  Admitted as `searchRegisters` is. */
+ *  other says nothing, or nothing that may be told here. It never says what a difference means, and gives no count. A row
+ *  is left out where either version is kept from the call, and `membersOnly` says of the part that some of its rows are
+ *  (rule: what is kept inside the team). Admitted as `searchRegisters` is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:m3nb22 — A count is a disclosure
@@ -755,8 +783,9 @@ export const rowsBetween: Op<
     readonly second: SourceFile;
     readonly stands: "earlier" | "later" | "undetermined";
     readonly others: "not_told";
+    readonly membersOnly?: true;
   },
-  ArgumentsMalformed | SourceFileUnknown | NotSameData | PositionMalformed | AssistedWaits,
+  ArgumentsMalformed | SourceFileUnknown | NotSameData | PositionMalformed | AssistedWaits | NotASession,
   "look"
 > = rowsBetweenImpl;
 
@@ -1494,6 +1523,11 @@ export const keptFileOf: (
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export const rowPlaces: (registers: Registers) => RowPlaces = rowPlacesImpl;
+
+/** Takes the handle, and returns what `intake/text` asks, by its `registerRegisterFiles`, of the files that rows were
+ *  read from: which documents each was read from, and which keep rows of it, a copy in a kept file's place among them. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const filesRead: (registers: Registers) => FilesRead = filesReadImpl;
 
 /** Takes the handle, the call's context and at most `REGISTERS_PAGE_MAX` rows, and returns each in the order asked, or
  *  `null` for one not held, removed or held from use, as many from the first as `ROWS_ANSWER_MAX` holds and one at

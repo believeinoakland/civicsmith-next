@@ -13,7 +13,7 @@ import {
   recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AccountingPeriod, FactSource, MoneyFact, Party } from "../contract.ts";
@@ -27,7 +27,17 @@ import {
   PHASES,
   STAGES,
 } from "./declare.ts";
-import { concernsSeen, factSeen, figureOf, partiesGrade, passageUnder, readingGrade, withdrawnOf } from "./facts.ts";
+import {
+  concernsSeen,
+  factSeen,
+  figureOf,
+  isUnquoted,
+  partiesGrade,
+  passageUnder,
+  readingGrade,
+  withdrawnOf,
+} from "./facts.ts";
+import { markOf, unprinted, unwritten } from "./kept.ts";
 import { rowNow, validityOf } from "./period.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
@@ -101,16 +111,23 @@ const written = (party: Party): readonly (string | null)[] =>
   party.stated ? [party.asWritten, party.identifier?.value ?? null] : [];
 const partIn = <T>(value: T | null): T | undefined => value ?? undefined;
 
-/** A fact as a search looks at it. Its period is read afresh, so one placed since it was recorded is judged by where it
- *  now lies. */
+/** A fact as a search looks at it: the words it was read from, where they are kept from the call, are neither searched
+ *  nor shown, since a word that finds the fact is told to stand there. Its period is read afresh, so one placed since it
+ *  was recorded is judged by where it now lies. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   const row = rowNow(state, ctx, held);
   const id = text(row.id);
-  const [payer, payee] = [json<Party>(row.payer), json<Party>(row.payee)];
-  const figure = figureOf(row);
-  const buys = row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
+  const isKept = isUnquoted(state, ctx, row);
+  const [payer, payee] = [row.payer, row.payee].map((held) =>
+    isKept ? unwritten(json<Party>(held)) : json<Party>(held),
+  ) as [Party, Party];
+  const figure = isKept ? unprinted(figureOf(row)) : figureOf(row);
+  // Beside the figure as printed its digits need say no more; without it they say whether they are approximate.
+  const mark = isKept ? markOf(figure) : "";
+  const buys = isKept || row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
   const concerning = (prefix: string) => keysHeld(...concerned().filter((one) => one.startsWith(prefix)));
@@ -172,7 +189,9 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
         record: id as Id<string>,
         type: MONEY_FACT_TYPE,
         shown: findParts({
-          ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: signed(figure) }),
+          ...("low" in figure
+            ? { amount_low: `${mark}${figure.low}`, amount_high: `${mark}${figure.high}` }
+            : { amount: `${mark}${signed(figure)}` }),
           as_printed: figure.asRead,
           currency: text(row.currency),
           kind: text(row.kind),
@@ -190,6 +209,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           buys: buys?.what,
           method: text(row.method),
           recorded: text(row.made_at),
+          members_only: isKept ? true : undefined,
         }),
         concerns: concerns(),
         cites: cites(),
@@ -210,13 +230,15 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 function facts(state: MoneyState, ctx: CallContext): FindSource {
   return function* (after) {
+    const stands = state.standing();
     let { at, id } = after ?? { at: "", id: "" };
     for (;;) {
       const rows = state.rows(
         sql`SELECT * FROM ${FACT} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,
       );
       for (const row of rows)
-        if (withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row)) yield candidate(state, ctx, row);
+        if (withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
+          yield candidate(state, ctx, row);
       const last = rows.at(-1);
       if (last === undefined || rows.length < ROWS) return;
       [at, id] = [text(last.made_at), text(last.id)];
@@ -227,7 +249,9 @@ function facts(state: MoneyState, ctx: CallContext): FindSource {
 /** The standing facts whose own source is a passage of a document the call may see, with who recorded each. */
 function* recordedIn(state: MoneyState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document)) return;
+  const stands = state.standing();
   for (const row of state.rows(sql`SELECT * FROM ${FACT} WHERE source_document = ${document} ORDER BY made_at, id`)) {
+    if (!stands(document, text(row.made_at) as Instant)) continue;
     const source = json<FactSource>(row.source);
     if (!("passage" in source) || withdrawnOf(state, text(row.id)) !== null) continue;
     yield {
