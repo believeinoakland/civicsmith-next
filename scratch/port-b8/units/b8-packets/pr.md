@@ -31,7 +31,8 @@ The rest, each with its tradeoff: `docs/engineering/slices/port/owed/six-counsel
 
 ## Notices
 
-- Closes: nmhcyeg4s, nbakn40zf, nstenfg1y; and nqcwmf3bj, nk9r5xhn5, nwkmgky9w, for which nothing here had to change.
+- Closes: nmhcyeg4s, nbakn40zf, nstenfg1y, nj3cp0cxk (a packet carries no statement yet, which `g4s4a6` allows); and nqcwmf3bj, nk9r5xhn5, nwkmgky9w, for which nothing here had to change.
+- Stay open, for later units: nzeddt6dh (`moved`, after 3b-3 and 8a) and n78cx7s93 (Civicsmith's statement, after 9b).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

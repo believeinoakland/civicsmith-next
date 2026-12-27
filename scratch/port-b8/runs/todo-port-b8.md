@@ -13,3 +13,5 @@
 - plans-join DONE (p19/b8-join/join.md): packets 974be1ffe, plans 15528df69, replies 2037d0dab, over main d75919f00. plans-build STARTED: job A on sm-b8-plans, then C1 on sm-b8-replies
 - strength-read DONE e4e95a361: 1079 READY, land6.sh runs (n676jnt0t,nnnbq0p3c)
 - item 1046 on main (1080): packets and plans workers told; 'overridden' goes from slice/plans
+- 1081 opened by a worker; unsubscribed
+- packets A DONE 1081 (2596927ca): closes nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w; stay open nzeddt6dh (B, after 3b-3+8a), n78cx7s93 (C, after 9b). ui/action must pass on a theory's proposal, take removed and words_accuse. packets-read STARTED -> p19/b8-packets/read.md
