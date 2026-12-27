@@ -6,10 +6,12 @@
 // which office is read in another's place, are `substrate/organisations`' alone to say.
 //
 // Where a comment tells how a line, a tie, an office or a read behaves, "here" and "organisations" are
-// `substrate/organisations`, whose behavior it is; "the head's rule" is that of its contract; and a name that this
-// contract doesn't declare is an item of its, but where the comment names another package, and for
-// `samePersonCandidates`, which is `substrate/people`'s. It passes on every item here but `CandidateNamed`, which isn't
-// exported; other packages take them from there.
+// `substrate/organisations`, whose behavior it is: whoever changes it there changes the comment in the same pull request.
+// "The head's rule" is that of its contract. A name that this contract doesn't declare is an item of its, but where the
+// comment names another package, and for `samePersonCandidates`, which is `substrate/people`'s.
+//
+// `substrate/organisations` passes on every item of this contract but `CandidateNamed`, which isn't exported; other
+// packages take them from there.
 
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type { EndGrades, Grade, SearchLevel } from "@civicsmith/kernel-dimension";
