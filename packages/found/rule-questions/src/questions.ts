@@ -1,0 +1,103 @@
+// How each question of a list reads, from all that was laid before it.
+import type {
+  AnswerGiven,
+  Day,
+  NotReadCode,
+  QuestionRead,
+  ReadBy,
+  RuleList,
+  RuleQuestion,
+  Shown,
+} from "../contract.ts";
+import { readDeed, spread } from "./deeds.ts";
+import { readOne } from "./passages.ts";
+import type { Reader } from "./reader.ts";
+import { byText, inOrder, merged } from "./told.ts";
+import { readValue, type Tally, type World } from "./values.ts";
+
+/** Whether ways differ in what they answer: a yes and a no, or two days. */
+export const unlike = (all: readonly Shown[]): boolean =>
+  new Set(all.map((s) => (s.reads === "day_only" ? s.day : s.reads))).size > 1;
+
+/** Why ways that differ do: by the evidence, or only by which day or limit they are held against. */
+function bothWays(q: RuleQuestion, shown: readonly Shown[], by: ReadBy): NotReadCode {
+  const against = new Map<string, Shown[]>();
+  for (const s of shown) {
+    const key = JSON.stringify(s.against);
+    against.set(key, [...(against.get(key) ?? []), s]);
+  }
+  const always = against.get("null") ?? [];
+  const alike = [...against.values()].every((all) => !unlike([...all, ...always]));
+  return alike && against.size > 1 ? spread("test" in q.takes ? q.takes.test : null, by) : "shown_both_ways";
+}
+
+/** Reads one question. */
+function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World): QuestionRead {
+  const t: Tally = { ways: [], why: new Set(), gave: new Map(), outranked: new Set(), missing: [] };
+  const answer = given ?? { question: q.question, laid: [], looks: [], keeper: [], unread: [], removed: false };
+  const { takes } = q;
+  const beside = [...answer.looks.map((l) => l.looked), ...answer.keeper.map((k) => k.laid)];
+  if (takes.kind === "judgment" || takes.kind === "open") {
+    for (const id of [...beside, ...answer.laid.map((l) => l.laid)]) t.gave.set(id, "not_that_document");
+    t.why.add(takes.kind === "judgment" ? "judgment" : "left_open");
+    return told(q, t);
+  }
+  const reads = answer.laid.map((l) => readOne(q, l, w.reader));
+  if (takes.kind === "done" || takes.kind === "vote") readDeed(q, answer, reads, w, t);
+  else {
+    readValue(q, reads, w, t);
+    for (const id of beside) {
+      t.gave.set(id, "not_that_document");
+      t.why.add("not_that_document");
+    }
+  }
+  if (t.ways.length === 0 && t.why.size === 0) {
+    for (const c of t.gave.values()) t.why.add(c);
+    if (t.why.size === 0) t.why.add("nothing_laid");
+  }
+  if (unlike(t.ways) && !t.why.has("last_untold")) t.why.add(bothWays(q, t.ways, w.by));
+  if (answer.unread.length > 0) t.why.add("held_unread");
+  if (answer.removed) t.why.add("evidence_removed");
+  return told(q, t);
+}
+
+function told(q: RuleQuestion, t: Tally): QuestionRead {
+  const why = inOrder(t.why);
+  const shown = merged(t.ways);
+  return {
+    question: q.question,
+    reads: why.length > 0 ? "not_known" : (shown[0]?.reads ?? "not_known"),
+    shown,
+    why,
+    missing: why.length > 0 ? t.missing : [],
+    gave: [...t.gave].map(([by, code]) => ({ by, why: code })).sort((a, b) => byText(a.by, b.by)),
+    outranked: [...t.outranked].filter((x) => !t.gave.has(x)).sort(byText),
+  };
+}
+
+/** Reads every question of a list, in its order. */
+export function readAll(
+  list: RuleList,
+  answers: ReadonlyMap<string, AnswerGiven>,
+  by: ReadBy,
+  reader: Reader,
+): readonly QuestionRead[] {
+  const days = new Map<string, readonly Day[] | null>();
+  /** The days read for a question that another counts from: known where nothing but two of them is in the way. */
+  const daysOf = (key: string): readonly Day[] | null => {
+    const known = days.get(key);
+    if (known !== undefined) return known;
+    days.set(key, null);
+    const q = list.questions.find((x) => x.question === key);
+    if (!q) return null;
+    // A day is one to count from whether or not it stands as its own question asks.
+    const bare = q.takes.kind === "day" ? { ...q, takes: { ...q.takes, test: null } } : q;
+    const read = readQuestion(bare, answers.get(key), { by, reader, daysOf });
+    const each = read.shown.flatMap((s) => s.day ?? []);
+    const told = read.why.every((c) => c === "shown_both_ways") && each.length === read.shown.length && each.length > 0;
+    const out = told ? [...new Set(each)].sort() : null;
+    days.set(key, out);
+    return out;
+  };
+  return list.questions.map((q) => readQuestion(q, answers.get(q.question), { by, reader, daysOf }));
+}
