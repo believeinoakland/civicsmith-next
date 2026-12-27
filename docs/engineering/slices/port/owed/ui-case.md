@@ -21,6 +21,7 @@ Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Do
 - `owed/ui-home.md`, "Items whose act has no screen yet": the rows of `ui/case` stand in `ELSEWHERE` of `packages/ui/home/src/acts.ts`, but `choose_credit`, which leads by the name of what is asked.
 - `slice/case-signing`'s `askedToSign` (its notice `nczn60sdx`): the ceremony says whether an owner is asked already, by whom and since when.
 - `slice/docket`'s `lookWith` and `lookTold`: a filing that waits for a look at a standard that is sold names the files to open together, and a member says what is in them.
+- `owed/wizard-scripts.md`, "Every package of screens": the five ids stand in `packages/app/plane/src/screens.ts`.
 
 ## Owes
 
@@ -76,6 +77,5 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 ## Must act
 
 - `edge/words` codeWord -> none: `case-checker` has three vocabularies more, of what differs and of signatures.
-
 - `edge/words` codeWord -> none: one sentence of `case-document` is another now.
 - `edge/words` acts, codeWord -> none: what `grant_review` says of when a link ends, and `draft_moved` of `review-copies`, are corrected.
