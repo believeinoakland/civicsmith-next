@@ -15,6 +15,8 @@ Each finishes, or stops at a whole state with `left.md` and its branch pushed. *
 | The last silences of the substrate: ncxgxxaj9, neg6msza3, and table.md, a walk over every answer | claude/sm-b5-two; units/b5-two | Mend what the table shows, one blind reading, land. This ends the rounds of finding them one at a time |
 | nedtcxjvg: what was read in an expunged document is told as removed | claude/sm-b5-gone (U1); units/b5-gone: design.md (decided), u1.md | U2 and U3 side by side once the slices and sm-b5-two are on main, then U4; one pull request, nothing before all four; one blind reading. It mends n07cr9b1j. It is live on landing |
 
+**The slices, handed over at a431a0184** (its worker has ended; units/b5-slices/left.md and pr.md): all is joined and checked but main's newest and 1006's four "Must act". One point more is owed, not built: action, action-dates, action-keeping and escalation tell whoever is shown a breach what went of its norm and its day; the call of `registerSentLetters` waits for it too. Contracts near the limit: analysis 99,986 bytes, case-checks 99,922, contradiction 99,920.
+
 ## What waits for nothing: begin at once
 
 1. **Votes, one unit:** ng18f7qjq (item 985, Bob: an administrator whose removal is voted on votes too; all administrators see who began it, the reason and who voted: kernel/members, kernel/authority, ui/feed, ui/home, ui/settings, edge/words), nec51mt2e (the queue names no second voter) and ngfq61qks ("Stand down as owner" is a vote after which they stay a member). Item 974 and pull request 994 are the pattern; units/b5-votes and runs/read994.md. Seven packages: divide it if in doubt. Arch put it after the fifteen slices; it shares no package with them, so it may be written beside them and land after.

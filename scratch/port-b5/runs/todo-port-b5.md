@@ -85,3 +85,4 @@
 - 04:57 Arch #18 relays a ruling of Bob's (chat, 27 Dec): a member never claims that anybody broke a rule; only Civicsmith states it, facts and evidence, no narratives. Open: qggbd35tc on n6hchy. BEGIN NOTHING NEW in which a member picks an outcome for a norm or words a breach. (nb711pwe9/n30sb1md6, nq2tprmth, n5d9tr7mw, n0tw934wq: check against it before starting)
 - lastnotes: PR 1006, merged.sh runs (closes nb5m4bbkk,n0rwsrgd4; nghpmpx7h stays till projects asks factsWent -> slices). sm-b5-two (ncxgxxaj9, neg6msza3 + a table of EVERY such answer in the substrate) STARTED; registerSentLetters waits for it too
 - 05:05 Bob: 60%, close down. Nothing new. 997 READY, merged.sh runs. Workers told to finish or leave left.md + push
+- slices worker ENDED a431a0184, left.md; handed over
