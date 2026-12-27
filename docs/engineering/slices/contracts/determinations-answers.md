@@ -652,7 +652,7 @@ Take these as they stand. A package that needs another name asks here first.
 
 **From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `termStands`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
 
-**The published form,** which `slice/case-facts` holds and all below take from there:
+**The published form** as it was first drawn. It now stands in the contract of `slice/case-facts`, and [`case-form-answers.md`](case-form-answers.md) governs it and the rows of the four packages of units 4a and 4b, with what it has otherwise (its §2), what unit 3b's `Statement` must give, and unit 6 in two pieces (its §6):
 
 ```ts
 /** What a case states of one rule and one act, with all that a stranger needs to work it out again: the rule as cited; the

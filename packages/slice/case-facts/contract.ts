@@ -438,13 +438,15 @@ export type RuleNamed = {
 };
 
 /** One question of the list as a reader needs it with no list at hand: its key, what it asks, the words of the law it
- *  comes from, and what the list calls each kind of document that answers it. All are the list's own. */
+ *  comes from, what the list calls each kind of document that answers it, and, of one that the list leaves `open`, the
+ *  ways in which it can be read or what can't be asked, none for any other. All are the list's own. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export type QuestionAsked = {
   readonly question: string;
   readonly asks: string;
   readonly quotes: readonly string[];
   readonly kinds: readonly { readonly document: string; readonly calls: string }[];
+  readonly ways: readonly string[];
 };
 
 /** What was laid before one question, as `AnswerGiven`, each document by the fingerprint its `Material` states. It has no
@@ -468,7 +470,8 @@ export type LeftOutTold = {
 /** By what days are counted and words are read: the shipped profile of the list's place, which travels whole under the
  *  digest of its canonical JSON; the days for which the team holds a correction of its calendar; the office's level; the
  *  first and the last day the act may have been on, `null` where no document gives it, and the passages that do; and for
- *  each document that gives its own day (`DocumentLaid.dated`), the words by which it does. */
+ *  each document that gives its own day (`DocumentLaid.dated`), the words by which it does. A document with a day and no
+ *  words here gives none itself: the day is that on which its copy was taken. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
   readonly place: { readonly profile: string; readonly sha256: Sha256Hex };
