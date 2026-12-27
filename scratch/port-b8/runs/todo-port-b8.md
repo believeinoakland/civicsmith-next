@@ -37,3 +37,8 @@
 - boxes-read DONE e3f1389f3 (1085; +n2tx4f6wq; mends +153): second reader of the mends STARTED -> read2.md; then ready, after6.sh 1087 1085 nh1ktdvhv,n2tx4f6wq
 - like-2-read DONE fd34b39ee; arch-all.md FINAL, sent to Arch. Paper work done
 - Arch 12:23: arch-all.md is folded (B9 with unit 13). NEXT: the assistant (claude/six-assistant -> ours claude/sm-b8-assistant), then ui/ai; p18/runs/b8-assistant-common.md. Begin 12:33 UTC unless Arch says Port #28 has it open. Take main in, read unread heads, settle on paper, then code. Tell Arch what waits for the rebuild, and when thntxt can be folded. 1085, nqj22ch0p first. At 50% start Port B #9
+- second reader DONE eae68d7ce: three more leaks in twinsOf mended. NOT landing yet: boxes-construct STARTED (pictures judged by construction, not case by case) -> p19/b8-boxes/construct.md; then after6.sh 1087 1085 nh1ktdvhv,n2tx4f6wq
+- 1089 = force, draft; unsubscribed
+- force DONE 1089 but too wide: unknown force must NOT stop 'overdue' (question on ssvp3f raised). force-mend STARTED: changes that + blind reading -> read.md; then a second reader
+- Arch 12:31: like cases + held-to FOLDED (1090, items 1057, 1058). Keys mkze59 office-acts, s94rp3 like-cases, 9fvt29 policy-use, 9qrh54 use-counts. Rules B1 0qkhff, B2 xp48ts, B3 gswtca, B4 af60xm, B5 5bxtm2, B6 75fk2q, B7 xw0xb7, B8 g8fs3a, B10 bze10j, B11 8g2s0y (asked of Bob: mark open). B9 with unit 13. TO DO (small): cite the canon's titles in the contracts on sm-b8-like; tell Arch which package implements which rule when the units begin
+- 12:34 assistant STARTED: assistant-join (main -> plans -> replies -> assistant; join.md), assistant-paper (paper.md); like-cites (canon titles on sm-b8-like). Five workers with boxes-construct and force-mend
