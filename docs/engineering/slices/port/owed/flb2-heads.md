@@ -13,7 +13,7 @@ Takes the flaw notices `ny9y1cxte` and `nqh5zx0ct`, and the first reports of `nq
 ## Owed by others
 
 - `slice/case-checks` `startCaseChecks`: a review copy quotes a table's cell without its heading, until a member has looked through the document (`n9v8469zv`, its second report).
-- `found/register-files` `rowCutter`, `substrate/datasets` `declareTable` and `substrate/analysis` `addWorkbook`: a cell of a kept row is searched without the other cells of its row, "Home phone" beside "612 345 678", in a workbook a figure alone, "5550142" (the second reports of `n45qf3qcc` and `nq7gh8sab`, and `nv1vmzgtd`). One rule for the three; a value that another beside it names in JSON or XML, which a member is told of here, goes by it too.
+- `found/register-files` `rowCutter`, `substrate/datasets` `declareTable` and `substrate/analysis` `addWorkbook`: a number that only a cell of its row names. Met by [`b5-rows.md`](b5-rows.md).
 - The screen of a document's covered copy, which nothing on `main` draws yet (`njmnczmqp`, on `slice/renditions` `PrintedDetails`): it shows `unheaded` of `HomeDetailsShown` beside `unread`, by the words of `heading_unread`.
 
 ## Must act
