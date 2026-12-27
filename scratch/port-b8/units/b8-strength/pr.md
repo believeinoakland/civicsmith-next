@@ -18,7 +18,7 @@ On Project, "Questions" now says beside each strength that something it was read
 
 One new case in `slice/project-stances` reads a question, and one that rests on it, by all three reads: a member who may see the letter is told, one who may not is told nothing, whom a published case let in is told until the letter, the leg or the question beneath is kept from them, and the scheduler's reading has no note. One test each in `ui/projects` and `ui/question` shows it on the page.
 
-The owed page is `docs/engineering/slices/port/owed/b8-strength.md`; no other package must act.
+The owed page is `docs/engineering/slices/port/owed/b8-strength.md`; no other package must act on these contracts. The same omission in a rerun, `Paired` of `slice/import-lens`, is raised there as `nnnbq0p3c`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

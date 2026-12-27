@@ -1,0 +1,5 @@
+In the contract of `slice/import-lens`: `Paired.own`, the strength of a project's own question set beside another team's finding in a rerun, comes with nothing of what the caller is told went (`RemovedNote` of `kernel/passages`). Where a passage of a sent letter was removed, or a document expunged, the letters are of what is left, and neither `Paired` nor `OwnReading`, by which `ProjectsReader.reading` gives it, says so.
+
+What a member sees: a rerun shows the project's strength beside the published one, and which is the stronger on each axis, and says nothing where the project's rests on what went, though Project and the question's own page do. It is wanted by `tnxf4b` (the removal of cited material is never silent).
+
+Found with `n676jnt0t` (pull request 1079), by which `ProjectReading.removed` of `slice/project-stances` has it. So `importReader` there, which gives the claim and the strength alone, can hand it on as soon as `OwnReading` has a place for it; `readRerun` then answers it with each `Paired`, in the call's own sight and in nothing kept; and the screen that shows a rerun says it by `removedSaid` of `ui/shell`.

@@ -4,3 +4,9 @@
 - Arch: after n676jnt0t, nh1ktdvhv: slice/counsel-packets, plans, plan-replies are ours (p18/runs/b8-plans-common.md). nh1ktdvhv holds a second flaw (stray quote in a tag), given to the boxes worker
 - plans-join (main into the three branches, stacked), packets-paper, plans-paper STARTED -> p19/b8-packets|plans|replies: join.md, paper.md
 - packets-paper DONE (p19/b8-packets/paper.md): units A (now), B (after 3b-3, 8a), C (after 9b). Question qg10p41t7 on 84v8v9 raised; flaw on slice/determinations raised; folds asked of Arch; packets-build A STARTED on sm-b8-packets
+- 11:02 Arch: counsel-packets A may land BEFORE 3b-3 and 8a, if: built, read blind, green; no open flaw of its own; what follows after 3b-3/8a (B) and 9b (C) stands as notices on it naming the units; a ready main-chain PR goes first. Folds a, b = item 1046, being made. c waits for qg10p41t7
+- plans-paper DONE (p19/b8-plans/paper.md, contract.diff; p19/b8-replies/paper.md): job A (plans) + C1 (plan-replies) buildable once plans-join is done; job B (plans, one worker) after 3b-3, 3b-4, 8a, 8b, then C2 and landing. Neither compiles over main without `effects: BreachEffects` in its start. Asked of Arch: 8b's EscalationListed.pursues; fold e49y3a
+- 11:06 Port B #7 STOPPED: 1070, 1072 on main, njx2k57rv closed. At the next handover update take out "What Port B #7 still ends". found/redaction is free: boxes worker told
+- Arch: fold e49y3a in item 1046; Port #28 has `pursues` for 8b
+- 1079 opened by a worker; unsubscribed
+- strength DONE 1079 (n676jnt0t); raised nnnbq0p3c (slice/import-lens Paired); strength-read STARTED: blind reading + mends that notice in 1079 -> p19/b8-strength/read.md
