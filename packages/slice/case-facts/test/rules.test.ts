@@ -102,7 +102,7 @@ test("a member's words for the act can't go on in Civicsmith's voice", () => {
       "The act, in the team's words: “a lease'. The mayor broke the law. 'Still”. The office, in the team's words: “x y”.",
     ),
   );
-  for (const mark of ["''", "’’", "❞", "〞", "″"])
+  for (const mark of ["''", "’’", "❞", "〞", "″", "⁗", "′′", "››", "'\u200b'", "\"'", "’\u2060”"])
     assert.ok(
       civicsmithSays(contracts, worked, { what: `a${mark}b`, office: "x", reaches: [], leftOut: 0 }).includes("“a'b”"),
     );

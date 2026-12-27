@@ -13,15 +13,15 @@ import {
   writeCaseDocument,
 } from "../contract.ts";
 import { byRules, CONTRACT, named, none, told } from "./rules-support.ts";
-import { caseOf, determination, unnamed, withFacts } from "./support.ts";
+import { caseOf, determination, harmAddressed, unnamed, withFacts } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
 const opening = (key: keyof typeof words): string => words[key].split("{")[0] as string;
 const holding = (...determinations: readonly CaseDetermination[]): CaseDocument => caseOf({ determinations });
 /** The page's section on determinations. */
-function section(document: CaseDocument): string {
+function section(document: CaseDocument, of: "determinations" | "outcomes" = "determinations"): string {
   const page = writeCaseDocument(document);
-  const from = page.indexOf(`## ${words["section.determinations"]}`);
+  const from = page.indexOf(`## ${words[`section.${of}`]}`);
   return page.slice(from, page.indexOf("\n## ", from));
 }
 const refused = (change: (one: Record<string, unknown>) => void, over = byRules([told()])): readonly unknown[] => {
@@ -62,6 +62,8 @@ test("a determination by rules is read back as it was written, in each form, bes
     told({ is: "asked_nothing", because: ["not_covered", { excepted: "urgent" }] }),
     told({ is: "no_measure", judgments: [{ question: "hour", days: 212 }] }),
     none("no_list", { rows }),
+    none("other_body", { rows }),
+    none("other_citation", { rows }),
     none("not_stated", { words: null }),
     { ...none("no_list"), none: "overridden", overriddenBy: ["Charter, section 9"] } as ReturnType<typeof told>,
   ];
@@ -78,6 +80,8 @@ test("a determination by rules is read back as it was written, in each form, bes
     "What came of it: The fund lost it",
     "took the place of this one that day (Charter, section 9)",
     words["rule.words_not_given"],
+    words["rule.none.other_body"],
+    words["rule.none.other_citation"],
   ])
     assert.ok(page.includes(said), said);
 });
@@ -230,6 +234,31 @@ test("no words of a member or a document begin a line of their own, where they w
   const act = { what: forged, office: forged, when: null, actedBy: [forged] };
   const of = holding(byRules([told({}, { words: forged, leftOut })], { act, cause: said, effect: said }));
   assert.ok(!writeCaseDocument(of).includes("\n| ") && !/^ +\| /m.test(section(of)));
+  // Every other text of a rule's part: what names it, the list's words, a document's title and the label of a place.
+  const sheet = { kind: "sheet-cell", ref: forged, sheet: forged, cell: "B2" } as const;
+  const placed = { passage: { document: CONTRACT, extent: sheet }, words: forged, text: "own" } as const;
+  assert.ok("questions" in one);
+  const questions = one.questions.map((asked) => ({
+    ...asked,
+    asks: forged,
+    quotes: [forged],
+    kinds: asked.kinds.map((kind) => ({ ...kind, calls: forged })),
+    ways: asked.ways.map(() => forged),
+  }));
+  const names = { title: forged, citedAs: forged, portion: forged, binding: { ...named.binding, body: forged } };
+  const rules = [
+    told({}, { ...names, questions, by: { ...one.by, actShownBy: [placed] } }),
+    { ...none("no_list", names), none: "overridden", overriddenBy: [forged] } as ReturnType<typeof told>,
+  ];
+  const titled = caseOf({
+    determinations: [byRules(rules, { by: { level: "name", name: forged } })],
+    materials: [...caseOf().materials, { ...unnamed(CONTRACT), title: forged }],
+    outcomes: [harmAddressed()],
+  });
+  for (const part of ["determinations", "outcomes"] as const) {
+    assert.ok(section(titled, part).includes("so it is"), part);
+    assert.ok(!/^ *\| /m.test(section(titled, part)), part);
+  }
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
