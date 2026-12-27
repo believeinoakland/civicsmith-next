@@ -34,7 +34,7 @@ import type {
   WriteCountRegistered,
 } from "../contract.ts";
 import type { DeclaredOp } from "./declare.ts";
-import { Call } from "./kept.ts";
+import { Call, Keeping } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** What the door read from the request itself, beside the credential: where it came from, the browser it names and
@@ -77,6 +77,7 @@ export class Kernel {
   // with the context, and nothing else holds it.
   // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
   readonly #calls = new WeakMap<object, Call>();
+  readonly #keeping = new Keeping();
   // The assistant's contexts handed to a handler once its gate has passed the call, so what the handler calls is not
   // judged as calls of their own.
   readonly #judged = new WeakSet<object>();
@@ -177,7 +178,7 @@ export class Kernel {
       away,
     });
     this.#contexts.add(ctx);
-    if (callerClass !== "scheduler") this.#calls.set(ctx, new Call());
+    if (callerClass !== "scheduler") this.#calls.set(ctx, new Call(this.#keeping));
     return accept(ctx as unknown as CallContext);
   }
 }

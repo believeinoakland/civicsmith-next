@@ -828,15 +828,17 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
  *  the same call. With `null`, and under the scheduler's class, whose one context many runs share, the work is done each
  *  time. Work that throws keeps nothing.
  *
- *  The key names all that the answer turns on beside the record: what was asked, and whether it is what is so or what
- *  this call may see, which are two answers. So the work reads the record and the context alone; what turns on the time
- *  of day, on chance or on anything else that changes without a write is not worked out here, which nothing here can
- *  see.
+ *  The key names all that the answer turns on beside the record: what was asked, and in whose sight. What is so, what
+ *  this call may see and what another member would see are different answers, and under one key the first would be given
+ *  for the second, which nothing here can tell. So the work reads the record and what its key names; what turns on the
+ *  time of day, on chance or on anything else that changes without a write is not worked out here, which nothing here can
+ *  see either.
  *
  *  The answer is plain data: a text, a number, a bigint, a flag, `null` or `undefined`, or a list or a record of such,
  *  however deep. It is frozen, whether or not it is kept. Anything else in it (a promise, a function, a `Map`, bytes, a
- *  handle), and work that writes, is a defect and throws. For one call at most about 8 MiB is kept: past that all of it
- *  is let go and keeping begins anew, and an answer larger than that alone is not kept. */
+ *  handle, a value worked out as it is read), and work that writes, is a defect and throws. For all calls together at
+ *  most about 8 MiB is kept: past that all of it is let go and keeping begins anew, and an answer larger than that alone
+ *  is not kept. */
 // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const onceInCall: <T>(pkg: PackageOps, within: CallContext | null, key: string, work: () => T) => T =
