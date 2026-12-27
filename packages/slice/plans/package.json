@@ -123,6 +123,7 @@
     "@civicsmith/world-analysis": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-contradiction": "workspace:*",
+    "@civicsmith/world-determinations": "workspace:*",
     "@civicsmith/world-drafts": "workspace:*",
     "@civicsmith/world-following": "workspace:*",
     "@civicsmith/world-imported": "workspace:*",
