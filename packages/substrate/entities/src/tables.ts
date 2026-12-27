@@ -229,11 +229,12 @@ export const LAST_POSITION = table(
   "exempt",
 );
 
-/** Of each identifier read in a letter's file that gave way, a mark of its number, by which whoever asks who holds that
- *  number is told that something which said so went: a digest under a secret (`NUMBER_KEY`), since the number was read of
- *  the letter, with the letter and when it was read there. It names no entity, is left as the identifier goes, and goes
- *  once the letter itself is expunged. It leaves for administrators alone, in the team's own copy, since beside the
- *  secret it tells whoever has a number whether the team had held it. */
+/** Of each identifier read in a letter's file that gave way, or in a document that is gone, a mark of its number, by
+ *  which whoever asks who holds that number is told that something which said so went: a digest under a secret
+ *  (`NUMBER_KEY`), since the number was read of the document, with the document and when it was read there. It names no
+ *  entity, is left as the identifier goes, and stays once a letter itself is expunged, of which it then tells. It leaves
+ *  for administrators alone, in the team's own copy, since beside the secret it tells whoever has a number whether the
+ *  team had held it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test

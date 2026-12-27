@@ -1,7 +1,7 @@
-// What people tells of what it read in a letter whose file gave way since: that a person fact went, or an identity claim,
-// on each of its two records, and the day. `kernel/passages` judges who is told and says it, as on a party; here is where
-// each is noted. A contact went as any other fact: nothing says that it was one. (`removed.ts` tells of what somebody
-// expunged.)
+// What people tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that a
+// person fact went, or an identity claim, on each of its two records, and the day. `kernel/passages` judges who is told
+// and says it, as on a party; here is where each is noted. A contact went as any other fact: nothing says that it was
+// one. (`removed.ts` tells of what somebody expunged.)
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -11,15 +11,16 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { eventsRemoved } from "@civicsmith/substrate-time";
 import { claimRests, statedStill } from "./identity.ts";
 import { factStands } from "./people.ts";
 import { json, text } from "./shapes.ts";
-import { eventSaw, lineSeen } from "./sight.ts";
+import { eventSaw, lineSaw } from "./sight.ts";
 import type { PeopleState, Standing } from "./state.ts";
 import { EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
@@ -30,7 +31,8 @@ const keeps = (state: PeopleState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => state.sees(ctx, id) || lineSeen(state, ctx, id) || eventSaw(state, ctx, id),
+  sees: (ctx, id) =>
+    state.sees(ctx, id) || lineSaw(state, ctx, lineSeenBy(state.organisations, id)) || eventSaw(state, ctx, id),
 });
 
 const factRead = (row: Row): ReadThen => ({
@@ -62,7 +64,8 @@ export function keepFactNote(state: PeopleState, tx: Transaction, row: Row): voi
 }
 
 /** The lines that corroborate a claim, given its row: those it takes to see it, and the documents of those that went with
- *  what they were read in, with the events that bound them, by which such a line is told of once nothing is kept of it. */
+ *  what they were read in, with the events that bound them, by which such a line is told of once nothing is kept of it. One
+ *  that a member had expunged before takes nothing: the claim stands by what is kept of it. */
 export function linesUnder(
   state: PeopleState,
   row: Row,
@@ -76,6 +79,7 @@ export function linesUnder(
     const isGone =
       by !== null &&
       !by.held &&
+      by.purged &&
       by.documents.length > 0 &&
       by.documents.every((one) => !stands(one, text(row.made_at) as Instant));
     if (isGone) {
@@ -86,14 +90,14 @@ export function linesUnder(
   return { lines, documents, events };
 }
 
-/** What a claim that no longer stands was read in, by its row: each document it cites that gave way, or the one by which
+/** What a claim that no longer stands was read in, by its row: each document it cites that went or whose file gave way, or the one by which
  *  its identifier was last stated of a record, and what a line was read in that corroborated it and went; and what else it
  *  takes to see it. Nothing for one that stands. */
 function claimRead(state: PeopleState, row: Row, stands: Standing): readonly ReadThen[] {
   const cited = claimRests(row).documents;
   // An identifier was read when it was last found stated, and the rest as the claim was made.
   const at = text(row.stated_at ?? row.made_at) as Instant;
-  const goneAt = (document: string) => originalsGone(state.record, document as Id<string>).at(-1)?.at ?? "";
+  const goneAt = (document: string) => wentAt(state.record, document as Id<string>).at(-1) ?? "";
   const gone = cited.filter((one) => !stands(one, at));
   if (gone.length === 0 && row.stated_in !== null) {
     const kept = json<ReturnType<typeof statedStill>>(row.stated_in);
@@ -117,13 +121,7 @@ function boundsGone(state: PeopleState, ctx: CallContext, row: Row): readonly Re
   const rests = claimRests(row);
   if (rests.lines.length === 0 || !rests.documents.every((one) => state.sees(ctx, one))) return [];
   const lines = rests.lines.map((line) => lineSeenBy(state.organisations, line as Id<string>));
-  const isSeen = lines.every(
-    (by) =>
-      by?.held === true &&
-      by.documents.every((one) => state.sees(ctx, one)) &&
-      by.events.every((one) => eventSaw(state, ctx, one)),
-  );
-  if (!isSeen) return [];
+  if (!lines.every((by) => lineSaw(state, ctx, by))) return [];
   const events = new Set(lines.flatMap((by) => by?.events ?? []));
   return [...events].flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
 }

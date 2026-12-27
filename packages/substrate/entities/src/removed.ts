@@ -1,7 +1,8 @@
-// What entities tells of what it read in a letter whose file gave way since: that an identifier of an entity went, a
-// document that concerned it, what a declared relation cites, or a reference of the letter's own, and the day.
-// `kernel/passages` judges who is told and says it; here is where each is noted. An entity may be a person or an
-// organisation whatever its kind says, and a relation joins two of them, so what stands on either is of a party.
+// What entities tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that
+// an identifier of an entity went, a document that concerned it, what a declared relation cites, or a reference of the
+// letter's own, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. An entity
+// may be a person or an organisation whatever its kind says, and a relation joins two of them, so what stands on either
+// is of a party.
 import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -13,8 +14,9 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId, RelationKind } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
@@ -55,7 +57,7 @@ export function toldOf(
   return removedNotes({ store, record, tables: EXPUNGED }, ctx, noted(of, field), what);
 }
 
-/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+/** The letters of which a file ever gave way and the documents that are gone, as JSON, by which only what rests on them is read; `null` for none. */
 export function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
   const gaveWay = record === null ? null : bundlesGaveWay(record, ctx);
   return gaveWay === null || gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
@@ -88,18 +90,23 @@ export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity:
 }
 
 /** Of references that named an entity by an alias, given each with its document, when it was read, and when the alias was
- *  given and withdrawn: those whose file gave way while the alias stood, so that what is told is the same whether the
+ *  given and withdrawn: those whose file or document went while the alias stood, so that what is told is the same whether the
  *  row is kept a while or gone, and whatever comes of the alias after. */
 function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
   const { record } = state;
   if (record === null) return [];
-  const files = new Map<string, readonly number[]>();
+  const files = new Map<string, { readonly each: readonly number[]; readonly whole: number | undefined }>();
   return rows.filter(({ document, at, given, withdrawn }) => {
     const id = text(document);
-    const ends = files.get(id) ?? originalsGone(record, id as Id<string>).map((one) => Date.parse(one.at));
+    const each = wentAt(record, id as Id<string>).map((one) => Date.parse(one));
+    const ends = files.get(id) ?? {
+      each,
+      whole: expungedAt(record, id as Id<string>) === null ? undefined : each.at(-1),
+    };
     files.set(id, ends);
     const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
-    const until = ends.find((one) => read <= one);
+    // What no file took of a document that is gone went with it, though its time be a moment ahead.
+    const until = ends.each.find((one) => read <= one) ?? ends.whole;
     if (until === undefined || Date.parse(text(given)) > until) return false;
     return withdrawn === null || Date.parse(text(withdrawn)) > until;
   });
@@ -132,10 +139,11 @@ export function keepNamingNotes(
     keepNote(state, tx, text(row.entity), "naming", [row]);
 }
 
-/** What the call is told went from the references read in a letter: nothing where any of its words are kept from it. */
+/** What the call is told went from the references read in a letter: nothing where any of its words are kept from it, or
+ *  where the letter is gone itself, and its page with it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function referencesRemoved(state: EntitiesState, ctx: CallContext, document: DocumentId) {
-  if (gaveWayIn(state, ctx) === null || keptIn(state, ctx)(document) !== null) return [];
+  if (gaveWayIn(state, ctx) === null || !state.sees(ctx, document) || keptIn(state, ctx)(document) !== null) return [];
   const rows = state.rows(sql`SELECT DISTINCT document, read_at AS at FROM ${REFERENCE} WHERE document = ${document}`);
   return toldOf(state, ctx, document, "references", rows);
 }

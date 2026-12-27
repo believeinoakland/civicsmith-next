@@ -10,6 +10,7 @@ import * as kernelStore from "@civicsmith/kernel-store";
 import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store";
 import { addIdentifier, type Page, type Removed } from "@civicsmith/substrate-entities";
 import { expunge, type RemovedForGood } from "@civicsmith/substrate-organisations";
+import { eventAttestedOnce } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
@@ -31,7 +32,6 @@ import {
 import {
   act,
   days,
-  deleted,
   document,
   entity,
   expungeDocument,
@@ -204,8 +204,19 @@ export const Cases = casesObject({
       assert.deepEqual(before, [claims, []]);
       for (const one of [...lines, beside]) await wrote(w, expunge, { item: { line: one }, ground: UNLAWFUL });
       assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo)], before);
-      deleted(w, hidden);
-      assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo)], before);
+      // Expunged, it takes nothing more: the claim stands by what is kept of the line.
+      await expungeDocument(w, hidden, UNLAWFUL);
+      const told = async (ctx: World["ctx"]["ann"]) =>
+        (await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat }, ctx)).removed;
+      assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo), await told(w.ctx.ann)], [...before, []]);
+      // The event that bounded the other goes with what stated it, and so does that claim, told to who could see it.
+      const [[stated = ""] = []] = eventAttestedOnce(w.time, event.id);
+      await expungeDocument(w, stated, UNLAWFUL);
+      assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo)], [claims.slice(0, 1), []]);
+      const removed = [{ went: "document", document: stated, on: "2026-12-21" }];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [removed, []]);
+      await fire(w.scheduler);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [removed, []]);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -283,8 +294,14 @@ export const Cases = casesObject({
       refusedWith(await act(w, removedOfPerson, { ...asked, person: kim }), "position_malformed");
       refusedWith(await act(w, removedOfPerson, { ...asked, limit: 501 }), "arguments_malformed");
       refusedWith(await act(w, removedOfPerson, { ...asked, person: office }), "entity_refused");
-      deleted(w, hidden);
+      await expungeDocument(w, hidden, UNLAWFUL);
       assert.deepEqual([said(await told(w.ctx.ann)).length, said(await told(w.ctx.bo)).length], [4, 2]);
+      // A call from which the material of a project is kept is told of nothing seen by a document of that project.
+      const both = document(w, "both");
+      await expunged(w, { fact: await fact(w, pat, "name", "Patricia Ray", both) });
+      await expungeDocument(w, both, UNLAWFUL);
+      const [bo, apart] = [said(await told(w.ctx.bo)), said(await told(w.ctx.apart))];
+      assert.deepEqual([bo.length, apart], [3, [contactGone, claimGone]]);
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -323,7 +340,11 @@ export const Cases = casesObject({
         await looked<unknown, Removed, string>(w, identityOf, { person: pat }, ctx),
         await looked<unknown, Removed, string>(w, identityOf, { person: kim }, ctx),
       ];
-      return told.map(({ removed }) => removed.map((one) => (one.document === letter ? one.on : "another")).join());
+      return told.map(({ removed }) =>
+        removed
+          .map((one) => (one.document !== letter ? "another" : one.went === "document" ? `gone ${one.on}` : one.on))
+          .join(),
+      );
     };
     const every = (day: string) => [day, day, day, day];
     const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
@@ -396,9 +417,12 @@ export const Cases = casesObject({
     assert.deepEqual(standing("Bea Vane"), ["Bea Vane"]);
     await expungeDocument(w, letter, UNLAWFUL);
     assert.deepEqual(await shown(), HIDDEN);
+    const ends = async () => [await notes(w.ctx.ann), await notes(w.ctx.bo)];
+    const end = await ends();
+    assert.deepEqual(end, [every("gone 2026-12-23"), every("gone 2026-12-23")]);
     await fire(w.scheduler);
     assert.deepEqual(standing("Bea Vane", "Cy Vane"), []);
-    assert.deepEqual(await notes(w.ctx.ann), every(""));
+    assert.deepEqual(await ends(), end);
     assert.deepEqual(await told(), [["unlawful_to_hold"], []], "of the fact that was read in the file as it stood");
   },
 
@@ -506,7 +530,7 @@ export const Cases = casesObject({
         assert.equal((await seen())[0], 0);
         await fire(w.scheduler);
         assert.deepEqual(heldIn(s, "One number."), []);
-        assert.deepEqual(await seen(), [0, went === "file" ? 1 : 0]);
+        assert.deepEqual(await seen(), [0, 1]);
         await s.storage.deleteAll();
       }
     },
