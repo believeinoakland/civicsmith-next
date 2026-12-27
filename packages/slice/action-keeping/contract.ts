@@ -358,12 +358,13 @@ export type Addressee =
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type ActionKind = Branded<string, "ActionKind">;
 
-/** A kind a member can start: its key; what the active profiles call it (`label`), as the first that gives the kind has
- *  it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as the
- *  profile has it, `undetermined` where it is silent or the profiles disagree; whether it seeks evidence, as the
- *  product's two requests do, and any kind a profile gives as a records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
- *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
- *  nothing. What of it is for one office is `kindForOffice`'s to say. */
+/** A kind a member can start: its key; what the active profiles call it (`label`), as the first that gives the kind
+ *  has it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as
+ *  the profile has it, `undetermined` where it is silent or the profiles disagree; whether it seeks evidence, as the
+ *  product's two requests do, and any kind a profile gives as a records request; whether the profile says that it
+ *  thanks; the name of its venue, whosever body that is for, or `null` where none is named; and whether a guide is
+ *  held for it. It is a fact about the place, and recommends nothing. What of it is for one office is
+ *  `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
@@ -607,10 +608,10 @@ export type PromiseShown = {
 export type WhoseMove = "ours" | "theirs" | "nobody";
 
 /** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
- *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is; how it was resolved, or `null`; its risk; whether it is
- *  confidential; whether something it rests on, that the call may see, is undetermined, superseded or no longer
- *  finds a breach the action claims, of anything else `withheld` alone being said; whether any part is withheld; and
- *  who started it, and when. */
+ *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is;
+ *  how it was resolved, or `null`; its risk; whether it is confidential; whether something it rests on, that the call
+ *  may see, is undetermined, superseded or no longer finds a breach the action claims, of anything else `withheld`
+ *  alone being said; whether any part is withheld; and who started it, and when. */
 // canon:mydh7q — Action
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:9egx2d — The Action dashboard
