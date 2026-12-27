@@ -1897,6 +1897,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1030** [Whoever presses a breach is told what went of it, and whoever prepares a case, what went of an event](rulings/1030.md). 27 December, a session, under Bob's delegation
 - **1031** [A case states a rule's outcome in Civicsmith's own sentences with all it was worked out from, and of a missing outcome only that there is none](rulings/1031.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` and `qk0wcfwf2` are open
 - **1032** [Three of the templates' six entries leave `slice/filings`; the three it still carries out stay](rulings/1032.md). 27 December, a session, under Bob's delegation
+- **1033** [A small hostile PDF is cleaned or refused, and no longer ends the process](rulings/1033.md). 27 December, a session, under Bob's delegation
+- **1034** [A stranger works out again from the case file alone whether a rule was followed](rulings/1034.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` is open
+- **1035** [A passage tells how legible the page was of each part that a machine read](rulings/1035.md). 27 December, a session, under Bob's delegation
+- **1036** [Tests come to a determination by one place](rulings/1036.md). 27 December, a session, under Bob's delegation
+- **1037** [A case file carries the questions and the calendar each stated rule was worked out by](rulings/1037.md). 27 December, a session, under Bob's delegation; `qk0wcfwf2` is open
+- **1038** [An office file's parts are read when they are come to, and words that redaction left in a copy go](rulings/1038.md). 27 December, a session, under Bob's delegation; the like in PDFs, web pages and mailboxes is open (`njx2k57rv`)
 
 ### Leaning, not yet firm
 
