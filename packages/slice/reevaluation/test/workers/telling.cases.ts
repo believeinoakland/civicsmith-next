@@ -41,7 +41,7 @@ export const Cases = casesObject({
     for (const beneath of [one, two]) await rest(w, beneath, onDocument(document), { letter: "D" });
     const finding = await asked(w, "Did the Board keep its own rules?");
     for (const beneath of [one, two]) await rest(w, finding, onQuestion(beneath));
-    await concluded(w, finding, "The Board broke its own rules");
+    await concluded(w, finding, "The Board let the pier with no vote");
     // Nothing was looked at yet, and the list says so.
     assert.equal((await listed(w, "ann")).asOf, null);
     await w.settle();

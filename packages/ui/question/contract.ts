@@ -11,9 +11,11 @@ import { question as questionImpl } from "./src/question.ts";
  *  project sees it: the bar the project declared, the reading it stands on, and what it concluded. It shows what supports
  *  the question and what cuts against it, what each thing cited carries and why, its strength on each axis side by side,
  *  what is owed on each citation, its readings, the hunches it leans on, what relies on it and what was done to it; and it
- *  is where members work on its evidence, its readings and its conclusion. A strength is two grades with testimony beside
+ *  is where members work on its evidence, its readings and its conclusion, which says what happened and what shows it.
+ *  Nobody is asked here whether it is against an office or whether a rule was broken. A strength is two grades with testimony beside
  *  them, and never one score; what a member tries out is labeled as exploration and is kept nowhere; what a machine made
  *  says so; and what one project does here moves no other. It opens the kind `question`, whose id is the question's
  *  (`readQuestion` of `slice/question-reading`). */
 // canon:vcecev — Question
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export const question: AnyScreen = defineScreen(questionImpl);

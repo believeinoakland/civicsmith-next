@@ -27,6 +27,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -135,7 +136,7 @@ export function portEllery(over: Record<string, unknown> = {}): Jurisdiction {
 export const OVERSIGHT = "PROJ-2026-0001" as Id<string>;
 export const BUDGET = "PROJ-2026-0002" as Id<string>;
 
-type Name = "ann" | "bo" | "ada" | "eve" | "ivy" | "cy" | "sessionless" | "assistant" | "scheduler";
+type Name = "ann" | "bo" | "ada" | "eve" | "ivy" | "cy" | "sessionless" | "assistant" | "inRun" | "scheduler";
 
 const member = (name: string): ResolvedCaller => ({
   caller: actor(name),
@@ -152,6 +153,14 @@ const CALLERS: Readonly<Record<Name, ResolvedCaller>> = {
   cy: member("cy"),
   sessionless: { ...member("ann"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: OVERSIGHT } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 const NOTHING: Sight = { projects: [], skeleton: [], administers: false };

@@ -161,7 +161,7 @@ export const PARSE = {
     version: text,
     falsifier: S.falsifier,
     drafted: S.drafted,
-    againstOffice: S.json,
+    againstOffice: S.leftOut(S.json),
     acknowledged: S.leftOut(list(text)),
     limited: S.leftOut(flag),
     turnedOut: S.turnedOut,
