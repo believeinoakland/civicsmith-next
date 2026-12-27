@@ -4,3 +4,9 @@
 > civicsmith@ check /home/user/sm-b5-pdftime
 > node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/found/runtime-limits packages/found/redaction packages/edge/words
 
+Passed: 188 tasks in 2.8 minutes
+  76 had passed before (0 from the shared cache, 76 from this machine's)
+  112 ran, 0 failed
+  slowest: @civicsmith/found-formats-pdf#test 140 s, @civicsmith/found-redaction#test 49 s, @civicsmith/substrate-patterns#typecheck 31 s, @civicsmith/world-analysis#typecheck 14 s, @civicsmith/intake-sources#typecheck 14 s, @civicsmith/slice-standing-acts#typecheck 14 s, @civicsmith/intake-file-safety#typecheck 14 s, @civicsmith/slice-network#typecheck 13 s
+  95 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798348566114.log

@@ -87,3 +87,4 @@
 - 05:05 Bob: 60%, close down. Nothing new. 997 READY, merged.sh runs. Workers told to finish or leave left.md + push
 - slices worker ENDED a431a0184, left.md; handed over
 - 997, 1006 MERGED. gone U1 DONE 6edd5ba1f, handed over
+- 1002 mended 043a16728, handed over (new flaw nqs54v8c4)
