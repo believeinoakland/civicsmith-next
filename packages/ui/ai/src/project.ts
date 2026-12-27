@@ -54,11 +54,10 @@ type Reads = {
   readonly used: Used;
   readonly changes: Changes;
 };
-type Memory = {
+type Memory = Saved & {
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly turned: Turned;
-  readonly saved: Saved;
 };
 type ForProject = ScreenView<Reads, Memory>;
 type ItsAi = Reads["ai"];
@@ -233,7 +232,7 @@ export const forProject: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.project-ai.title",
   place: "projects",
-  memory: { removed: null, looked: LOOKED, turned: [], saved: {} },
+  memory: { removed: null, looked: LOOKED, turned: [] },
   asks: ({ subject }, memory, _me, _beside, now) => {
     const project = subject ?? "";
     const of: PageOf = { kind: "project", project };

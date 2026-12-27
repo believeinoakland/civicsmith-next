@@ -43,12 +43,11 @@ type Reads = {
   readonly used: Used;
   readonly changes: Changes;
 };
-type Memory = {
+type Memory = Saved & {
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly key: KeyMemory;
   readonly turned: Turned;
-  readonly saved: Saved;
 };
 type Providers = ScreenView<Reads, Memory>;
 type TeamsAi = Reads["ai"];
@@ -238,7 +237,7 @@ export const providers: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ai-providers.title",
   place: "settings",
-  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [], saved: {} },
+  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [] },
   asks: (_address, memory, me, _beside, now) =>
     ({
       ai: look(OPS.ownersAi, { of: TEAM }),

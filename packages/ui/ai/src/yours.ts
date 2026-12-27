@@ -89,13 +89,12 @@ type Reads = {
   /** The reader's own use, on every account. */
   readonly usedByMe: Answer<"aiUse">;
 };
-type Memory = {
+type Memory = Saved & {
   /** The project whose work is shown, `null` for work in none. */
   readonly project: string | null;
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly lookedByMe: Looked;
-  readonly saved: Saved;
 };
 type Yours = ScreenView<Reads, Memory>;
 
@@ -611,7 +610,7 @@ export const yours: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.your-ai.title",
   place: "settings",
-  memory: { project: null, removed: null, looked: LOOKED, lookedByMe: LOOKED, saved: {} },
+  memory: { project: null, removed: null, looked: LOOKED, lookedByMe: LOOKED },
   asks: (_address, { project, looked, lookedByMe }, _me, _beside, now) => {
     const mine: Ask<MyAi> = look(OPS.myAi, { project });
     return {

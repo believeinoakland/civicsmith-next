@@ -13,6 +13,7 @@ import { back } from "../src/back.ts";
 import { connect } from "../src/connect.ts";
 import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
+import { fieldsOf } from "../src/parts.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
 import { results } from "../src/results.ts";
@@ -167,6 +168,20 @@ test("what waits has its own act or way, and what is of an account that isn't th
   });
   assert.ok(!waiting(ending("north-1")).says("screen.ai-providers.waits-elsewhere"));
   assert.ok(waiting(ending("south-1")).says("screen.ai-providers.waits-elsewhere"));
+});
+
+// canon:a77h97 — AI providers
+test("two forms saved at the same moment both begin anew", () => {
+  let memory = {};
+  const remember = (some: object): void => {
+    memory = { ...memory, ...some };
+  };
+  // Both acts were pressed on one drawing, so each is answered with the memory of then.
+  const pressed = fieldsOf({ memory, remember });
+  pressed.saved("one");
+  pressed.saved("other");
+  const now = fieldsOf({ memory, remember });
+  for (const form of ["one", "other"]) assert.notEqual(now.mark(form), pressed.mark(form), form);
 });
 
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key

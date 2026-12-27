@@ -435,8 +435,9 @@ export const callsBetween = ({ low, high }: Span): View =>
 
 // ---- fields that begin with what is recorded ----
 
-/** How often each form of a page was saved, by its name. */
-export type Saved = Readonly<Record<string, number>>;
+/** How often each form of a page was saved, each by a name of its own in the page's memory: two acts may be under way at
+ *  once, and what one remembers as it is answered would else take away what the other did. */
+export type Saved = { readonly [form: `saved-${string}`]: number };
 /** Names the fields of a form by what is recorded and by how often its reader saved it there. */
 export type Fields = {
   /** What to add to a field's name, so that it begins anew once what it begins with was changed, by anybody, or its
@@ -446,17 +447,17 @@ export type Fields = {
   readonly saved: (form: string) => void;
 };
 export const fieldsOf = ({
-  memory: { saved },
+  memory,
   remember,
 }: {
-  readonly memory: { readonly saved: Saved };
-  readonly remember: (some: { readonly saved: Saved }) => void;
+  readonly memory: Saved;
+  readonly remember: (some: Saved) => void;
 }): Fields => {
-  const times = (form: string): number => saved[form] ?? 0;
+  const times = (form: string): number => memory[`saved-${form}`] ?? 0;
   return {
     // A field's name is part of an element's id, in which no space may stand.
     mark: (form, held = null) => `${times(form)}-${JSON.stringify(held).replaceAll(" ", "\\u0020")}`,
-    saved: (form) => remember({ saved: { ...saved, [form]: times(form) + 1 } }),
+    saved: (form) => remember({ [`saved-${form}`]: times(form) + 1 }),
   };
 };
 
