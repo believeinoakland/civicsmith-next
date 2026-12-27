@@ -407,8 +407,8 @@ export const startFilings: (
 > = startFilingsImpl;
 /** Takes the handle, and returns what filings does over its own tables once a team's copy is put back: its feed goes on
  *  past the last position given, and what a blank or an exhibit was read from is indexed again. All else is as it was.
- *  What was proposed is gone, but for the reason a resolved mark keeps, of one that is no one project's; and each page is read once more before an act,
- *  since `TextSeen` begins anew. */
+ *  What was proposed is gone, but for the reason a resolved mark keeps, of one that is no one project's; and each page
+ *  is read once more before an act, since `TextSeen` begins anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const filingsRebuild: (filings: Filings) => OwnerRebuild = filingsRebuildImpl;
 
