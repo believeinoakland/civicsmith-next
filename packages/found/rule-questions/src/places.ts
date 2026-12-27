@@ -1,10 +1,11 @@
 // Where in a whole text what a question asks stands, by whole sentences, and where the days of one do.
+import type { Figure } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Day, RuleList } from "../contract.ts";
 import { mayTell, ownOf, type Stretch, telling, tellsCount } from "./known.ts";
 import { deedWords } from "./passages.ts";
 import { hits } from "./phrases.ts";
-import { readerOf } from "./reader.ts";
+import { figureKey, readerOf } from "./reader.ts";
 
 const only = ({ start, end }: Stretch): Stretch => ({ start, end });
 
@@ -54,6 +55,25 @@ export function wholeSentences(
     end: Math.max(of.end, ...within.map((s) => s.end)),
   };
 }
+
+/** Money written in a way that no amount is read from: a sign of a currency before a number, or a number, in digits or
+ *  words, before the name of one; but for words that the figure follows in brackets ("forty dollars ($40)"). */
+const COUNTED = String.raw`(?:\p{N}|(?<!\p{L})(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion))`;
+const MONEY = new RegExp(
+  String.raw`\p{Sc}\s*\p{N}[\p{N}.,]*|${COUNTED}[\s-]+(?:u\.?s\.?\s+|canadian\s+)?(?:dollars|euros|pounds\s+sterling)(?!\p{L})(?!\s*\(\s*(?:[A-Z]{2,3})?\s*\p{Sc})`,
+  "giu",
+);
+export function sumsIn(text: string, place: Jurisdiction): readonly (Stretch & { readonly figure: Figure | null })[] {
+  const read = readerOf(place).amounts(text);
+  const unread = [...text.matchAll(MONEY)]
+    .map((m) => ({ start: m.index, end: m.index + m[0].length }))
+    .filter((m) => !read.some((r) => r.start < m.end && m.start < r.end));
+  return [
+    ...read.map(({ start, end, value }) => ({ start, end, figure: value })),
+    ...unread.map((one) => ({ ...one, figure: null })),
+  ].sort((a, b) => a.start - b.start);
+}
+export const sameSum = (one: Figure, other: Figure): boolean => figureKey(one) === figureKey(other);
 
 export const daysIn = (text: string, place: Jurisdiction): readonly (Stretch & { readonly day: Day | null })[] =>
   readerOf(place)
