@@ -396,7 +396,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, beside: Vie
       "stack",
       one.list === null ? null : small(called(one.list.title)),
       facts([["screen.matter.outcome-is", outcomeOf(judged, one)]]),
-      hasMoved(view, one) ? small(changed("screen.matter.changed-while-open")) : null,
+      hasMoved(view, judged, one) ? small(changed("screen.matter.changed-while-open")) : null,
       judged.standing.is === "undetermined" && none !== "withheld"
         ? fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence)
         : evidence,
