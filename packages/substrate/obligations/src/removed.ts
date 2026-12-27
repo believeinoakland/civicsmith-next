@@ -23,18 +23,12 @@ import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } 
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
 import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
+import { matchedRemoved, oneEach } from "./matched.ts";
 import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
-
-/** Each letter once, by its id, with the last day told of it. */
-export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
-  const last = new Map<string, RemovedNote>();
-  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
-  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
-}
 
 /** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
 function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | null {
@@ -174,7 +168,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
  *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
- *  matched to them, without which one is met no more. */
+ *  matched to them, or paid them with, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
   const letters = gaveWayIn(state, ctx);
@@ -188,8 +182,8 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
           eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
         );
   const meeting = state
-    .rows(sql`SELECT DISTINCT event FROM ${MATCH} WHERE obligation = ${text(row.id)} AND event IS NOT NULL`)
-    .flatMap(({ event }) => eventsRemoved(state.time, ctx, { event: text(event) as Id<string> }, "other"));
+    .rows(sql`SELECT DISTINCT event, payment FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
+    .flatMap((match) => matchedRemoved(state, ctx, match));
   const texts = textsOf(row);
   const rests = state
     .rows(

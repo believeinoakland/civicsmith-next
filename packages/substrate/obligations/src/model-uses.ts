@@ -65,7 +65,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   occurrences_of: {
     purpose:
-      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and `triggerRemoved` of one that an event set running, name a letter from which a day of one or something of the event was removed, and when: say so.",
+      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a letter from which a day, or something of the event that set it running or of what met it, was removed, and when: say so.",
     args: record("The obligation and the window.", {
       obligation,
       asOf: text("The instant it is read as of, as YYYY-MM-DDTHH:MM:SSZ."),
@@ -85,7 +85,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   obligations_arising_in: {
     purpose:
-      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a letter from which something of the event that a day is counted from was removed, and when: say so.",
+      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a letter from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so.",
     args: record("The matters and the instant.", {
       matters: list(
         "The matters.",
@@ -99,7 +99,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   set_against_obligation: {
-    purpose: "Read the money facts an obligation reaches beside each term it cites.",
+    purpose:
+      "Read the money facts an obligation reaches beside each term it cites. `removed` names a letter from which a fact of those it reaches was removed, and the day: say so.",
     args: record("The obligation and the period.", {
       obligation,
       period: orNull(period("The accounting period; null for every one.")),

@@ -245,7 +245,7 @@ export type Datasets = Branded<object, "Datasets">;
  *  of money, whose facts written from a table go with its document, and of time and obligations, which hold the uses of
  *  powers; the jurisdiction reader; the reader of a caller's position
  *  in a project, which alone says who has joined one; the fence, which says whether what was made in a project may be
- *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`); and the clock.
+ *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`, `ValidOn`); and the clock.
  *  What names a project as its focus is answered, listed, counted and used only for a caller to whom the fence holds that project open; to any other it is absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export type DatasetsStart = {
@@ -615,7 +615,9 @@ export type TableLeftOut = {
  *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
  *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that `standing` is
  *  what is left: till somebody says something later. It is empty for anybody else, for a caller that any of the
- *  letter's words are kept from, and wherever nothing went. */
+ *  letter's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers that a table
+ *  declared with the same vintage key went so, one that may have superseded this or stood beside it, for whichever
+ *  period it was: which is no more known. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
@@ -633,6 +635,7 @@ export type Table = {
   readonly vintage: Vintage | null;
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
+  readonly editionsRemoved: readonly RemovedNote[];
   readonly standing: TableStanding;
   readonly standingRemoved: readonly RemovedNote[];
   readonly resolution: TableResolution;
@@ -797,11 +800,24 @@ export const tablesRemoved: Op<
 > = tablesRemovedImpl;
 
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
- *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. */
+ *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. `removed` tells whoever may see a
+ *  letter that a version was read in it before a passage of it was removed, and the day (`removedNotes` of
+ *  `kernel/passages`), so that an older one may answer, or none: whatever date is asked, since the dates it was valid on
+ *  went with it, and whatever is declared from the letter's copy since. It is empty for a caller that any of the
+ *  letter's words are kept from, and wherever nothing went.
+ *
+ *  That version is found again by a mark: a digest of its vintage's key under a secret of the team's copy, left in place
+ *  of the key till the letter itself is expunged. Mark and secret go along in both kinds of a team's copy, for
+ *  administrators alone, who could so try whether the team once held a version under a key they guess; nothing else
+ *  gives either, and no answer says whether one matches but by the note, to whoever may see the letter. */
 // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
-export type ValidOn =
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type ValidOn = (
   | { readonly table: TableKey }
-  | { readonly undetermined: "none_settles" | "several_settle" | "vintage_open"; readonly tables: readonly TableKey[] };
+  | { readonly undetermined: "none_settles" | "several_settle" | "vintage_open"; readonly tables: readonly TableKey[] }
+) & { readonly removed: readonly RemovedNote[] };
 
 /** Takes a vintage's key and a date, and answers the table valid on that date, among the versions the call may see. */
 // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default

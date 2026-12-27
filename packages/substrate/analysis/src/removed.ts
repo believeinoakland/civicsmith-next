@@ -77,7 +77,10 @@ export function figuresRemoved(
     one === null ? [] : [...one.removed, ...one.states.flatMap(({ standingRemoved }) => standingRemoved)],
   );
   const ofOthers = inputs.flatMap(({ ref }): readonly RemovedNote[] => {
-    if ("table" in ref) return tableTold(state, ctx, ref.table)?.standingRemoved ?? [];
+    if ("table" in ref) {
+      const table = tableTold(state, ctx, ref.table);
+      return table === null ? [] : [...table.standingRemoved, ...table.editionsRemoved];
+    }
     if (!("calculation" in ref) || calculationRow(state, ctx, ref.calculation) === null) return [];
     return figuresRemoved(state, ctx, inputsHeld(state, ref.calculation)).figuresRemoved ?? [];
   });
