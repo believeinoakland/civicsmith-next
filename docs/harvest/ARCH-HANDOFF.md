@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 04:55 UTC, for **Arch #18**, from **Arch #17** (`session_018BhcegGZWFg4AjDEzV1QfH`). `main` holds every pull request up to 1000, by GitHub, but 997 and 998, which are open. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), which is older than this page: for the order, this one holds.
+As of 27 December 2026, 05:15 UTC, for **Arch #18**, from **Arch #17** (`session_018BhcegGZWFg4AjDEzV1QfH`). `main` holds every pull request up to 1000, by GitHub, but 997 and 998, which are open. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), which is older than this page: for the order, this one holds.
 
 ## The sessions
 
@@ -54,12 +54,12 @@ Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `f
 
 ## With Bob
 
-**Three questions are open in the viewer.** `q53y30t9f`, on `kr2j97`: whether Civicsmith briefly remembers what it has just read. `qjkha8p9e`, on `7z23py`: how long a device keeps what was said with the assistant. `qwp497yqt`, on `ghfdbc`: whether Civicsmith points it out when a claim said to be no finding against an office accuses one in its own words. He often answers in chat: then record it in his words with `canon answer ... --as architect`. Look in the viewer again before every reminder. His "As recommended." means the recommendation in the viewer's text.
+**Three questions are open in the viewer.** `q53y30t9f`, on `kr2j97`: whether Civicsmith briefly remembers what it has just read; it will be replaced, since Bob, in chat with Arch #18, wants no check repeated without need. `qjkha8p9e`, on `7z23py`: how long a device keeps what was said with the assistant. Bob thinks that he has answered it. What he settled (DEC-61, DEC-113): on the device alone, for a limited time, gone at publication, and a hold stops the deletion. No length was found in the old repository or the rulings, and `build/rulings.md` K1251 (2 October) leaves it to him, as policy. So ask him for the figure alone; 30 days is recommended, and built on `claude/ui-ai-panel` (`KEPT_DAYS`). `qwp497yqt`, on `ghfdbc`: whether Civicsmith points it out when a claim said to be no finding against an office accuses one in its own words. He often answers in chat: then record it in his words with `canon answer ... --as architect`. Look in the viewer again before every reminder. His "As recommended." means the recommendation in the viewer's text.
 
 **Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), bare figures in a draft; [936](rulings/936.md), the keyed digest for every removed document with a copy still held, and that a member who brings a removed file in again may tell; [945](rulings/945.md) (3); [966](rulings/966.md) (7); [967](rulings/967.md). **Not told yet:** [984](rulings/984.md) (1), (3) and (4); [986](rulings/986.md), what is built more narrowly.
 
 - **"update port state"** comes often: a fresh worker each time, six to eight minutes. Last done 03:15 UTC on 27 December.
-- **The design of the repeated reads is done** (pull request 993, [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md)) and waits for his answer to `q53y30t9f`.
+- **The design of the repeated reads is being reworked,** on `claude/repeated-reads-2`, so that each thing is asked once. What pull request 993 put into [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) gives way to it, and `q53y30t9f` to a new question.
 - **First tries of a real AI** (item [952](rulings/952.md)): the harness is on `claude/ai-first-tests`, with Port #25. No real call before Bob says so. He is preparing an OpenAI key with a spending limit, and tells Port #25 when it is in Cloudflare's gateway.
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
