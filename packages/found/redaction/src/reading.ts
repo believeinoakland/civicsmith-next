@@ -34,10 +34,12 @@ export interface Reading {
   readonly pieces: readonly Piece[];
   /** Every image the container holds, or `null` where the reader did not establish them. */
   readonly images: readonly Picture[] | null;
+  /** Whether a file stands in it that its text does not say. */
+  readonly holdsFiles: boolean;
 }
 
 /** What stands beside a document's text, of what this package uses. */
-export interface Beside extends Pick<Reading, "images"> {
+export interface Beside extends Pick<Reading, "images" | "holdsFiles"> {
   /** The texts of the envelope's items that were asked for, each by its place. */
   readonly envelope: ReadonlyMap<CanonicalExtent, string>;
 }
@@ -53,6 +55,9 @@ export async function pause(yieldNow: (() => unknown) | undefined): Promise<void
 
 /** What an element weighs in memory beside its text, in bytes about, and each more of its runs, and an image. */
 const [PIECE_WEIGHT, RUN_WEIGHT, IMAGE_WEIGHT] = [320, 170, 200];
+
+/** What stands in a document that is a file of its own, or may be one. */
+const HOLDING: ReadonlySet<string> = new Set(["embedded-file", "object", "macros", "unread"]);
 
 /** Reads `bytes` to its end as `format`, and tells `each` of its elements in their order, none of them held here past
  *  that; or refuses as a file that could not be read. Answers what stands beside its text, with the envelope's items at
@@ -106,6 +111,7 @@ export async function readPieces(
   const images: Picture[] = [];
   const envelope = new Map<CanonicalExtent, string>();
   let established = true;
+  let holdsFiles = false;
   let beside: StructureCursor | null = null;
   do {
     const read = await opened.structurePiece(beside);
@@ -114,6 +120,7 @@ export async function readPieces(
       room.take(IMAGE_WEIGHT);
       images.push({ ref, part });
     }
+    holdsFiles ||= read.lists.active.some(({ kind }) => HOLDING.has(kind));
     if (places.size > 0)
       for (const { place, text } of read.lists.envelope) {
         const at = place && canonicalExtent(place);
@@ -122,7 +129,7 @@ export async function readPieces(
     if (read.end?.unestablished.includes("images")) established = false;
     beside = read.next;
   } while (beside !== null);
-  return { images: established ? images : null, envelope };
+  return { images: established ? images : null, envelope, holdsFiles };
 }
 
 /** What an element weighs in memory, in bytes about. */
@@ -139,11 +146,11 @@ export async function readWhole(
   room: Room = new Room(HELD_MOST),
 ): Promise<Reading> {
   const pieces: Piece[] = [];
-  const { images } = await readPieces(bytes, format, charset, yieldNow, room, (piece) => {
+  const { images, holdsFiles } = await readPieces(bytes, format, charset, yieldNow, room, (piece) => {
     room.take(pieceWeight(piece));
     pieces.push(piece);
   });
-  return { pieces, images };
+  return { pieces, images, holdsFiles };
 }
 
 const refusalOf = (r: { readonly code: string; readonly detail?: string | null }) =>
@@ -164,12 +171,8 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** The stretches of text `extent` names: each run it covers; for a table's cell, its paragraphs; for a slide, all that
- *  hangs on it. */
-export const stretchesOf = (reading: Pick<Reading, "pieces">, extent: Extent): Stretch[] =>
-  reading.pieces.flatMap((p, piece) => stretchesIn(p, piece, extent));
-
-/** Those of them in one element, the `piece`th. */
+/** The stretches of the text of one element, the `piece`th, that `extent` names: each run it covers; for a table's cell,
+ *  its paragraphs; for a slide, all that hangs on it. */
 export function stretchesIn(p: Piece, piece: number, extent: Extent): Stretch[] {
   const slide = extent.kind === "slide-shape" && extent.shape === undefined && extent.run === undefined;
   if (

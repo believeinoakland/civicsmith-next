@@ -8314,6 +8314,9 @@ importers:
       '@civicsmith/world-actions':
         specifier: workspace:*
         version: link:../../../tools/world-actions
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../../../tools/world-stances
@@ -8887,6 +8890,9 @@ importers:
       '@civicsmith/world-actions':
         specifier: workspace:*
         version: link:../../../tools/world-actions
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts
@@ -18181,12 +18187,6 @@ importers:
       '@civicsmith/slice-success-records':
         specifier: workspace:*
         version: link:../../packages/slice/success-records
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../packages/substrate/norm-binding
-      '@civicsmith/substrate-norms':
-        specifier: workspace:*
-        version: link:../../packages/substrate/norms
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../packages/substrate/time
