@@ -15440,9 +15440,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
-      '@civicsmith/ui-feed':
-        specifier: workspace:*
-        version: link:../feed
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
