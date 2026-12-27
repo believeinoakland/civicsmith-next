@@ -117,6 +117,10 @@ test("a name broken by an escape, an address's codes or a tag refuses the copy",
     ["<a>Ana Lopez</a>\n\n<b>Ana <![CDATA[Lopez]]></b>", "application/xml", "still_hidden/null"],
     ["<a>Ana Lopez</a>\n\n<b>Ana &lt;b&gt;Lopez</b>", "application/xml", "still_hidden/null"],
     ['<!DOCTYPE a [<!ENTITY l "Lopez">]><a>Ana Lopez</a>\n\n<b>Ana &l;</b>', "application/xml", "still_hidden/null"],
+    ['<a>Ana Lopez</a>\n\n<b>Ana<!-- x > y --> <i t="a>b"/>Lopez</b>', "application/xml", "still_hidden/null"],
+    ["Ana Lopez\n\nWritten: Ana=20Lopez", "text/plain", "still_hidden/null"],
+    ["Ana Lopez\n\n?by=Ana%u0020Lopez", "text/plain", "still_hidden/null"],
+    [`Ana Lopez\n\n/files/${b64("Ana Lopez")}/last`, "text/plain", "still_hidden/null"],
     ['"Ana Lopez"\n\n"Ana <b>L</b>opez"', "application/json", "still_hidden/null"],
     ['"Ana Lopez"\n\n"Ana\\\\u0020L&oacute;pez"', "application/json", "still_hidden/null"],
     [`"Ana Lopez"\n\n"data:text/plain;base64,${b64("Ana Lopez")}"`, "application/json", "still_hidden/null"],
@@ -169,6 +173,18 @@ test("a web page's copy holds only what the page shows, whatever way the rest is
     ["<style>p::after{content:'\\4d aria Gonzalez'}</style>", "<style></style>", "hidden_words"],
     [`<div data-maria-gonzalez="1" class="a">x</div>`, '<div  class="a">x</div>', "program_data"],
     ['<img alt=Maria Gonzalez width="4">', '<img alt=Maria  width="4">', "program_data"],
+    ["<img alt=Maria&#32;Gonzalez class='a b'>", "<img  class='a b'>", "hidden_words"],
+    [`<i id="u_${b64(plain)}">x</i>`, '<i id="">x</i>', "hidden_words"],
+    ['<a href="data:x,words">x</a>', "<a >x</a>", "attached_files"],
+    [`<img src="/p?s=${"aB3".repeat(90)}">`, "<img >", "attached_files"],
+    ['<i a=b="c>d words">x</i>', "<i >x</i>", "program_data"],
+    ['<meta charset="utf-8" name="author" content="A">', '<meta charset="utf-8"  >', "program_data"],
+    [`<script>a = "</scripts> b"</script>`, "<script></script>", "active_content"],
+    [
+      "<template><p>a</p><template>b</template><p>c</p></template>",
+      "<template></template><p>c</p></template>",
+      "program_data",
+    ],
     [`<div>x</div title="${plain}">`, "<div>x</div>", ""],
     ["<maria-gonzalez>x</maria-gonzalez>", "<x-x>x</x-x>", "hidden_words"],
     ['<input type="hidden" name="s" value="TWFy">', '<input type="hidden" name="s" >', "program_data"],
@@ -178,6 +194,16 @@ test("a web page's copy holds only what the page shows, whatever way the rest is
     const r = copied(await redactFile(body(had), [para(0, [9, 23])], as("text/html")));
     assert.equal(textOf(r.bytes), textOf(body(has)).replace(plain, MARK), had);
     assert.deepEqual(r.leftOut, told === "" ? [] : [told], had);
+  }
+});
+
+test("an XML's copy names its own encoding, and is given whatever the file's was", async () => {
+  const xml = (encoding: string, name: string) =>
+    `<?xml version="1.0" encoding="${encoding}"?>\n<a>\n  <b>${name}</b>\n</a>\n`;
+  for (const encoding of ["utf-8", "iso-8859-1"]) {
+    const at = [para(2, [3, 17])];
+    const r = copied(await redactFile(utf8(xml(encoding, "Maria Gonzalez")), at, as("application/xml")));
+    assert.equal(textOf(r.bytes).replace("\ufeff", ""), xml("UTF-8", MARK));
   }
 });
 

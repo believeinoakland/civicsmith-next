@@ -14,7 +14,7 @@ import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, st
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
 import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
-import { Edits, type Markup, scan, type Text, weightOf } from "./xml.ts";
+import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
 export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
@@ -99,8 +99,12 @@ export async function redactText(
     throw unlike(e);
   });
   let next = 0;
+  // An XML's declaration names the encoding of the copy, and everything else in it is as it was.
+  const named = format === "xml" ? DECLARED.exec(decoded.text)?.[3] : undefined;
   reading.pieces.forEach((p, i) => {
-    const now = again.pieces[next]?.text;
+    let now = again.pieces[next]?.text;
+    if (next === 0 && named !== undefined)
+      now = now?.replace(DECLARED, (_, before: string, quote: string) => before + quote + named + quote);
     const list = cut.get(i);
     if (now !== undefined && (list ? isWithout(p.text, list, now) : now === p.text)) next++;
     // A web page's reader tells a passage from a menu by its words, and may take a mark alone for neither.
@@ -113,7 +117,15 @@ export async function redactText(
   // The proof is of the bytes written, and of nothing that was found in making them.
   const written = decode(copy, format, null).text;
   if (format === "html") proveHtml(written, passages, again);
-  else provePlain(written, passages, placed(passages, again, says));
+  else {
+    const inPlaces = placed(passages, again, says);
+    provePlain(written, passages, inPlaces);
+    // What an XML's reader is given has no remark, instruction or tag between its words, whatever stands in those.
+    const m = format === "xml" ? scan(written) : null;
+    let all = "";
+    if (m) for (const t of m.texts) all += ` ${textOf(m, t)}`;
+    if (passages.shownIn(all) > inPlaces) throw unproven("still_hidden");
+  }
   if (again.holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
 }
@@ -151,6 +163,9 @@ function ordered(all: readonly { readonly from: number; readonly to: number }[])
 
 // ---- plain text ----
 
+/** An XML's declaration up to the name of its encoding, the quotes about it, and the name. */
+const DECLARED = /^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])([^"']*)\2/;
+
 function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: ReadonlyMap<number, Stretch[]>): string {
   const e = new Edits();
   let at = 0;
@@ -162,7 +177,7 @@ function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: R
     at = found.at(-1)! + 1;
   });
   const out = e.apply(text);
-  return format === "xml" ? out.replace(/^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, "$1$2UTF-8$2") : out;
+  return format === "xml" ? out.replace(DECLARED, "$1$2UTF-8$2") : out;
 }
 
 // Where each character of `part` stands in `text`, from `from` on; null where it does not.
@@ -265,7 +280,9 @@ async function withoutHtml(
           if (parent.local === "a")
             for (const a of parent.attrs)
               if (/^(?:href|title|name|id|aria-label|download)$/i.test(a.name)) {
-                e.put(a.from, a.to, a.name === "href" ? "#" : "");
+                // With no quotes and nothing in it, a value would be what comes next in the tag.
+                const none = /["']/.test(source[a.from - 1]!) ? "" : '""';
+                e.put(a.from, a.to, a.name === "href" ? "#" : none);
                 leftOut.add("links");
               }
     }

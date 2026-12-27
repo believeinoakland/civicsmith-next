@@ -69,6 +69,8 @@ const SPACE = /^(?:https?:\/\/www\.w3\.org\/[\w./#-]{1,60}|urn:schemas-microsoft
 const NOTHING = "<!---->";
 /** An address that holds its file itself. */
 const DATA = /\bdata\s*:\s*(?:[a-z]+\/[\w.+-]+\s*)?[;,]/i;
+/** The attributes by which a page shows a picture, or another file. */
+const SHOWN = /^(?:src|srcset|poster|background)$/;
 const DATA_IN_STYLE = /url\(\s*(?:"\s*data:[^"]*"|'\s*data:[^']*'|data:[^()]*)\s*\)/gi;
 
 /** Many digits to a base, of which it can't be told what they say. */
@@ -124,7 +126,11 @@ function attributes(m: Markup, e: Element, passages: Passages, put: Put): void {
   ATTRIBUTE.lastIndex = 0;
   for (let from = 0; ; from = ATTRIBUTE.lastIndex) {
     const one = ATTRIBUTE.exec(tag);
-    if (one === null) break;
+    if (one === null) {
+      // A browser ends the tag at a `>` that stands in no quotes, whatever the tag was taken for here.
+      if (/[^\s/]/.test(tag.slice(from))) put(start + from, e.open - 1, "", "program");
+      break;
+    }
     const value = one[2] ?? one[3] ?? one[4] ?? "";
     const to = ATTRIBUTE.lastIndex;
     const isQuoted = one[2] !== undefined || one[3] !== undefined;
@@ -140,17 +146,19 @@ function attributes(m: Markup, e: Element, passages: Passages, put: Put): void {
     });
   }
   const valueOf = (name: string): string => all.find((a) => a.name === name)?.value.trim() ?? "";
-  if (e.local === "meta" && !all.some((a) => a.name === "charset"))
+  const isCharset = e.local === "meta" && all.some((a) => a.name === "charset");
+  if (e.local === "meta" && !isCharset)
     if (!SHOWING.test(valueOf("http-equiv") || valueOf("name"))) return put(start, e.open - 1, "", "program");
   const unshown = e.local === "input" && /^hidden$/i.test(valueOf("type"));
   // Most tags say nothing of what was removed, which is told of all their attributes at once.
   const told = says(passages, tag);
   const seen = new Set<string>();
   for (const { name, value, from, to, at, end, isQuoted } of all) {
-    const known =
-      KNOWN.has(name) ||
-      (e.local === "meta" && name === "content") ||
-      (/^xmlns:[a-z0-9]+$/.test(name) && SPACE.test(value));
+    const known = isCharset
+      ? name === "charset"
+      : KNOWN.has(name) ||
+        (e.local === "meta" && name === "content") ||
+        (/^xmlns:[a-z0-9]+$/.test(name) && SPACE.test(value));
     if (!known || seen.has(name) || (unshown && name === "value")) {
       put(from, to, "", name === "srcdoc" ? "file" : name.startsWith("on") ? "script" : "program");
       continue;
@@ -163,19 +171,28 @@ function attributes(m: Markup, e: Element, passages: Passages, put: Put): void {
         put(from, to, "", "script");
         continue;
       }
-      if (name !== "style" && DATA.test(plain)) {
+      if (name !== "style" && (/^data:/i.test(plain) || DATA.test(plain))) {
         put(from, to, "", "file");
         continue;
       }
     }
     let carries = false;
     const kept = name !== "style" ? value : ruled(value, () => (carries = true));
-    if (isDigits(kept)) put(from, to, "", "program");
-    else if ((told || kept !== value) && says(passages, kept)) put(at, end, "", "words");
-    else if (name === "style" && DATA.test(kept)) put(at, end, "", "file");
+    // With no quotes and nothing in it, a value would be what comes next in the tag.
+    const empty = (of: "file" | "program" | "words"): void => (isQuoted ? put(at, end, "", of) : put(from, to, "", of));
+    if (isDigits(kept)) put(from, to, "", SHOWN.test(name) ? "file" : "program");
+    else if ((told || kept !== value) && says(passages, kept)) empty("words");
+    else if (name === "style" && DATA.test(kept)) empty("file");
     else if (kept !== value) {
-      const written = isQuoted ? kept.replace(/["'&<>]/g, (c) => `&#${c.charCodeAt(0)};`) : "";
-      put(at, end, written, carries ? "file" : "program");
+      const of = carries ? "file" : "program";
+      if (!isQuoted) empty(of);
+      else
+        put(
+          at,
+          end,
+          kept.replace(/["'&<>]/g, (c) => `&#${c.charCodeAt(0)};`),
+          of,
+        );
     }
   }
 }

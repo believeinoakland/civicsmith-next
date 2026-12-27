@@ -291,13 +291,17 @@ function tagEnd(s: string, lt: number): number {
   return -1;
 }
 
-/** How a source is scanned: `html` lets elements stay open and close out of order, gives a script's and a style's
- *  content as one text, and knows the elements that hold nothing. */
+/** How a source is scanned: `html` lets elements stay open and close out of order, gives a script's, a style's and a
+ *  template's content as one text, up to the first end tag of its name as `found/formats` does, and knows the elements that hold nothing. */
 export type Dialect = "xml" | "html";
 
 const VOID = new Set("area base br col embed hr img input link meta param source track wbr".split(" "));
-const RAW = new Set(["script", "style"]);
-const RAW_END = { script: /<\/script/gi, style: /<\/style/gi };
+const RAW = new Set(["script", "style", "template"]);
+const RAW_END = {
+  script: /<\/script(?=[\s/>])/gi,
+  style: /<\/style(?=[\s/>])/gi,
+  template: /<\/template(?=[\s/>])/gi,
+};
 
 /** What a name weighs in memory beside its letters, in bytes about. */
 const NAME_WEIGHT = 150;
@@ -425,7 +429,7 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
     });
     const local = localIn(e);
     if (html && RAW.has(local)) {
-      const ending = RAW_END[local as "script" | "style"];
+      const ending = RAW_END[local as keyof typeof RAW_END];
       ending.lastIndex = at;
       const last = ending.exec(s)?.index ?? -1;
       const close = last < 0 ? s.length : last;

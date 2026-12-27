@@ -14,6 +14,7 @@ const WITHIN = 6;
 const TAGS_WITHIN = 4;
 
 const PERCENT = /(?:%[0-9a-f]{2}){1,9999}/gi;
+const PERCENT_WIDE = /%u([0-9a-f]{4})/gi;
 const NAMED_BY_XML = /_x([0-9a-f]{4})_/gi;
 const ENDS: Readonly<Record<string, string>> = {
   n: "\n",
@@ -32,6 +33,9 @@ const ESCAPE = {
 /** A letter's codes, where the text says that it uses them or many stand together. */
 const QUOTED = /quoted-?printable/i;
 const [CODES, FEW_CODES] = [/(?:=[0-9A-F]{2}){3,9999}/g, /(?:=[0-9A-F]{2}){1,9999}/gi];
+/** Some of them that no text says it uses: a blank, or two together. */
+const ANY_CODES = /=20|(?:=[0-9A-F]{2}){2}/;
+const CODED_LINE = /=[ \t]*\r?\n/g;
 /** A calendar's or a card's long lines, which go on after a blank. */
 const FOLDED = /^BEGIN:V/im;
 /** Digits to the base 64, and those of the next line. */
@@ -98,7 +102,12 @@ function undigited(run: string): string {
   // The line after the digits may be a word.
   const last = run.lastIndexOf("\n");
   const less = last < 0 ? null : textOf(bytesIn(run.slice(0, last)));
-  return less === null ? run : ` ${less} ${run.slice(last)}`;
+  if (less !== null) return ` ${less} ${run.slice(last)}`;
+  // What an address or a name has before the digits is of the same signs, and puts them out of step.
+  return run.replace(/[^/_-]{10,}/g, (part) => {
+    const said = textOf(bytesIn(part));
+    return said === null ? part : ` ${said} `;
+  });
 }
 
 // `text` with every run of digits that is text put as that text.
@@ -146,7 +155,10 @@ function undone(text: string, numbered: Numbered): string {
   let s = asShown(named(text).replace(/&(?:amp;){2,}/g, "&"))
     .replace(/\\{9,}/g, "\\")
     .replace(/%(?:25){2,}/g, "%");
-  if (s.includes("%")) s = s.replace(PERCENT, (run) => inBytes(run, "%"));
+  if (s.includes("%"))
+    s = s
+      .replace(PERCENT_WIDE, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
+      .replace(PERCENT, (run) => inBytes(run, "%"));
   if (s.includes("\\"))
     s = s.replace(ESCAPE[numbered], (_, long, four, two, number: string | undefined, one: string) => {
       const code = long ?? four ?? two;
@@ -157,7 +169,7 @@ function undone(text: string, numbered: Numbered): string {
   if (s.includes("_x"))
     s = s.replace(NAMED_BY_XML, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
   const quoted = QUOTED.test(s);
-  if (quoted) s = s.replace(/=[ \t]*\r?\n/g, "");
+  if (quoted) s = s.replace(CODED_LINE, "");
   if (s.includes("=")) s = s.replace(quoted ? FEW_CODES : CODES, (run) => inBytes(run, "="));
   if (FOLDED.test(s)) s = s.replace(/\r?\n[ \t]/g, "");
   return withoutDigits(s);
@@ -187,6 +199,8 @@ export function* sayings(text: string, numbered: Numbered = "script"): Generator
   let s = numbered === "style" ? asShown(text) : text;
   for (let i = 0; i <= WITHIN; i++) {
     yield s;
+    if (ANY_CODES.test(s) && !QUOTED.test(s))
+      yield s.replace(CODED_LINE, "").replace(FEW_CODES, (run) => inBytes(run, "="));
     yield* untagged(s);
     const next = undone(s, numbered);
     if (next === s) {

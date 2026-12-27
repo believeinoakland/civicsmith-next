@@ -226,6 +226,11 @@ test("a web page loses who wrote it, with what and when, in the encoding it is i
   }
 });
 
+test("a comment ends where a browser ends it, and an island that never ends takes nothing with it", async () => {
+  const r = await copy(enc("<html><p>a</p><!-- Ann --!><p>b</p><!-- c --><p>d</p><xml><p>e</p></html>"));
+  assert.equal(Buffer.from(r.bytes).toString(), "<html><p>a</p><p>b</p><p>d</p><xml><p>e</p></html>");
+});
+
 test("a comment that another alone names, its window and a field's box lose who made them and when", async () => {
   const told = "/Rect [0 0 5 5] /T (COMMENTERSECRET) /M (D:20260106)";
   const r = await copy(

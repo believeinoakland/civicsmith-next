@@ -68,7 +68,8 @@ export type LeftOut =
   /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order; of a web
    *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
-  /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too. */
+  /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
+   *  a picture at an address that holds many digits of which it can't be told what they say. */
   | "attached_files"
   /** Macros, scripts and actions. */
   | "active_content"
@@ -115,7 +116,9 @@ export type LeftOut =
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
  * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
  * itself; and in a text what `found/formats` does not tell as a file (`ActivePart`), such as a short run of digits to
- * the base 64 that is no text, or words encrypted, digested or run together by a program.
+ * the base 64 that is no text, or words encrypted, digested or run together by a program, a name in the code of a
+ * site's address (`xn--`) among them; and a passage whose letters are written in another order than they are read in, or
+ * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.

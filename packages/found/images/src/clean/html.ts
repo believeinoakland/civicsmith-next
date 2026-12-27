@@ -13,6 +13,8 @@ const KEPT =
   /^(?:content-type|content-language|content-security-policy|x-ua-compatible|default-style|refresh|viewport|color-scheme|theme-color|referrer|robots|description|keywords|title|(?:og|twitter):(?:title|description|type|url|image|image:(?:alt|width|height|type)|site_name|locale|card))$/i;
 /** The links by which an office program finds a page's other parts, and one that names its author. */
 const LINKED = /^(?:author|file-list|edit-time-data|ole-?object-data|preview|theme-?data|colorschememapping)$/i;
+/** A comment's end, as browsers have it. */
+const COMMENT_END = /--!?>/g;
 const ATTRIBUTE = /[\s/]*([^\s/>][^\s/=>]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
 
 function valueOf(tag: string, names: RegExp): string | null {
@@ -38,6 +40,11 @@ function tagEnd(s: string, at: number): number {
 
 /** The stretches of a page, in order, that its copy leaves out. `s` is the page a character a byte, or two in UTF-16. */
 export function* untoldIn(s: string): Generator<{ readonly from: number; readonly to: number }> {
+  const pastComment = (from: number): number => {
+    COMMENT_END.lastIndex = from;
+    return COMMENT_END.exec(s) === null ? s.length : COMMENT_END.lastIndex;
+  };
+  let xmlEnds = true;
   for (let at = s.indexOf("<"); at >= 0; at = s.indexOf("<", at)) {
     const past = (mark: string, from: number): number => {
       const i = s.indexOf(mark, from);
@@ -45,7 +52,7 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
     };
     const from = at;
     if (s.startsWith("<!--", at)) {
-      at = /^-?>/.test(s.slice(at + 4, at + 6)) ? past(">", at + 4) : past("-->", at + 4);
+      at = /^-?>/.test(s.slice(at + 4, at + 6)) ? past(">", at + 4) : pastComment(at + 4);
       yield { from, to: at };
       continue;
     }
@@ -68,9 +75,12 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
     } else if (local === "link") {
       if (LINKED.test(valueOf(tag, /^rel$/i) ?? "")) yield { from, to: at };
     } else if (local === "xml") {
+      // One that nothing ends holds the page.
       const end = /<\/xml\s*>/gi;
       end.lastIndex = at;
-      at = end.exec(s) === null ? s.length : end.lastIndex;
+      xmlEnds &&= end.exec(s) !== null;
+      if (!xmlEnds) continue;
+      at = end.lastIndex;
       yield { from, to: at };
     } else if (RAW.test(local)) {
       const end = RAW_END.get(local)!;
