@@ -3268,5 +3268,31 @@ test("wherever an answer tells that something read in a letter went, its page sa
       }),
     },
   });
-  assert.equal(listed.keys.filter((key) => key === SAID).length, 2);
+  const told = (keys: readonly string[]): number => keys.filter((key) => key === SAID).length;
+  assert.equal(told(listed.keys), 2);
+  // One that the trail has already isn't offered to bring in, so what went of it isn't told there again.
+  const lacking = { standingRemoved: removed };
+  const brought = { brought: named({ ...page(), items: [figure(lacking)] }) };
+  const trailed = (form: string) =>
+    told(trail({ "MNY-1": fact(lacking) }, [included("MNY-1")], { form }, brought).keys);
+  assert.equal(trailed("bring"), trailed(""));
+  // On a table's own page one letter is told once, by which both a newer version and what it said of the data went.
+  const both = { ...table, ...{ standingRemoved: removed, undetermined: { count: 0, listed: [] }, leftOut: null } };
+  const own = drawn(calculation, {
+    subject: `table-${table.key}`,
+    readings: {
+      table: yes({ given: { table: both, rows: page() }, more: { from: named(page()) } }),
+      over: yes(page()),
+      zone: yes("America/Los_Angeles"),
+    },
+  });
+  assert.equal(told(own.keys), 1);
+  // A time that went with what set it running is not only said to be none of the duty's.
+  const none = { occurrences: [], undated: [], unread: [], removed };
+  const past = drawn(dueDate, {
+    subject: "DUT-1",
+    within: "OCC-1",
+    readings: { ...FACTS, occurrences: yes(none), beside: yes({ given: {}, more: { ahead: yes({ ahead: none }) } }) },
+  }).keys;
+  assert.ok(past.includes("screen.due-date.no-occurrence") && told(past) === 1);
 });

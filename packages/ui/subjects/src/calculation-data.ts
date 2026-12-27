@@ -34,7 +34,6 @@ import {
   namesFrom,
   note,
   passageNamed,
-  removedSaid,
   spanGiven,
   zoneIn,
 } from "./parts.ts";
@@ -243,7 +242,6 @@ export const dataOn = (view: CalculationView, table: Table, document: Reading<He
     ? null
     : together(
         layout("note", standingSaid(table, document)),
-        removedSaid(table.standingRemoved, view.liking.language),
         layout("note", resolutionSaid(table)),
         sourceDateSaid(table),
         table.unordered === null || table.sourceDate !== null ? null : note("screen.calculation.source-date-orders"),

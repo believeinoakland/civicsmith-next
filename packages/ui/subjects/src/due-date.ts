@@ -399,6 +399,8 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
     if (key !== null) {
       const one = all.find((each) => each.key === key);
       return together(
+        // What set it running may have gone, and it with that: then only this says why it isn't there.
+        one === undefined ? removedSaid([...removed, ...cited], view.liking.language) : null,
         one !== undefined
           ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty, removed))
           : untold === null
