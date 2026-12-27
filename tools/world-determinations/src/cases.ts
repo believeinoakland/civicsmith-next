@@ -77,13 +77,21 @@ export async function adopts(w: World, { norm }: Pick<Rule, "norm">, office: str
   return { by, withdraw: () => w.done("ann", withdrawBinding, { fact, reason: "It was read wrong." }) };
 }
 
+/** The rules declared in each world. Each is declared once, since the record takes two norms of one citation for two
+ *  versions of one bylaw, of which neither is then in force for certain. */
+const declaredIn = new WeakMap<World, Map<keyof typeof LISTS, Rule>>();
+
 /** A rule that has a list, in force from May 2019 to the end of 2027, and adopted by an office in 2020: with it, how it is
- *  cited, the resolution that adopts it, and what withdraws the adoption. */
+ *  cited, the resolution that adopts it, and what withdraws the adoption. Asked for again in the same world it is the same
+ *  rule, as it was first given, adopted by a further office. */
 export async function ruleOf(w: World, list: keyof typeof LISTS, office: string, given: RuleGiven = {}) {
   const held = ruleList(LISTS[list]);
   if (held === null) throw new Error(`no list is shipped as ${LISTS[list]}`);
   const { rule } = held.holds as unknown as Listed;
-  const its = await declared(w, [held.citation, rule.text], { name: "The Selectboard" }, given);
+  const rules = declaredIn.get(w) ?? new Map<keyof typeof LISTS, Rule>();
+  declaredIn.set(w, rules);
+  const its = rules.get(list) ?? (await declared(w, [held.citation, rule.text], { name: "The Selectboard" }, given));
+  rules.set(list, its);
   return { ...its, citation: held.citation, ...(await adopts(w, its, office)) };
 }
 
