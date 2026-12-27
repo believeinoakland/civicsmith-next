@@ -141,6 +141,9 @@ test("an edge package is none of those worded here, wherever its folder lies, bu
 const refused = refusedByOps(built);
 const REFUSALS_SOURCE = readFileSync(new URL("../src/words/refusals.ts", import.meta.url), "utf8");
 
+/** The package whose ops, items and words a package's codes are met through: another that stands above it, or itself. */
+const toldAs = (at: string): string => TOLD_AS[at] ?? at;
+
 /** The codes the package's own vocabularies, or those of the package it is told as, lead to words, or say that nobody
  *  meets. */
 function wordedIn({ at, name }: Pkg): ReadonlySet<string> {
@@ -172,14 +175,16 @@ type Judged = {
  *  every one; or where the lists of the tests, read by a session, say whose words they have or why nobody meets them.
  *  That the same text is somebody else's code is never enough. */
 function judge(one: Pkg, lists: Lists): Judged {
-  const { at, name, contract } = one;
+  const { at, contract } = one;
   const written = writtenIn(contract);
-  const words = new URL(`../src/words/codes/${(TOLD_AS[at] ?? at).replace("/", "-")}.ts`, import.meta.url);
+  const words = new URL(`../src/words/codes/${toldAs(at).replace("/", "-")}.ts`, import.meta.url);
   const inVocabulary = namedBy(existsSync(words) ? readFileSync(words, "utf8") : "", one, written);
   const beforeOps = namedBy(REFUSALS_SOURCE, one, written);
   const worded = wordedIn(one);
-  const ofOps = new Set([...refused].filter(([op]) => op.startsWith(`${at} `)).flatMap(([, codes]) => codes));
-  const ofItems = new Set(kinds.filter(({ owner }) => owner === name).flatMap(({ says }) => says));
+  const ofOps = new Set([...refused].filter(([op]) => op.startsWith(`${toldAs(at)} `)).flatMap(([, codes]) => codes));
+  const ofItems = new Set(
+    kinds.filter(({ owner }) => owner === `@civicsmith/${toldAs(at).replace("/", "-")}`).flatMap(({ says }) => says),
+  );
   const listed = new Set([...Object.values(lists.readAs), ...Object.values(lists.unmet)].flat());
   const missing: string[] = [];
   const idle = [...listed].filter((type) => (written.get(type)?.codes.length ?? 0) === 0);
@@ -263,16 +268,16 @@ test("a type read as another's words has them there for each of its codes", () =
 
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 test("a refusal that several packages declare was read in each: one condition, or words of the package's own", () => {
-  const declared = new Map<string, string[]>();
+  const declared = new Map<string, Set<string>>();
   for (const one of built)
     for (const code of judge(one, listsOf(one.at)).declares)
-      declared.set(code, [...(declared.get(code) ?? []), one.at]);
+      declared.set(code, (declared.get(code) ?? new Set()).add(toldAs(one.at)));
   const own = (at: string, code: string): boolean =>
     Object.hasOwn(OWNERS_REFUSALS[at.replace(/^\w+\//, "") as keyof typeof OWNERS_REFUSALS] ?? {}, code);
   const shared = Object.fromEntries(
     [...declared]
-      .filter(([, by]) => by.length > 1)
-      .map(([code, by]) => [code, by.filter((at) => !own(at, code)).sort()] as const)
+      .filter(([, by]) => by.size > 1)
+      .map(([code, by]) => [code, [...by].filter((at) => !own(at, code)).sort()] as const)
       .sort(([one], [other]) => (one < other ? -1 : 1)),
   );
   assert.deepEqual(
