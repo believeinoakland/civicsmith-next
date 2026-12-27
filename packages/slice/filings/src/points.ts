@@ -75,8 +75,8 @@ class Account {
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
   findings(): readonly Point[] {
     const rows = this.held.norms
+      .filter((one) => !isOpen(one))
       .flatMap((one) => one.rows)
-      .filter((row) => row.reading !== "open")
       .flatMap(({ did, note }): readonly Point[] => {
         const said = did !== null && "piece" in did ? this.quoted(did.piece) : null;
         const words = [note?.words ?? null, said?.words ?? null].filter((one) => one !== null);
@@ -121,19 +121,21 @@ class Account {
   }
   /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
   uncertain(): readonly Point[] {
-    return this.held.norms.flatMap(({ questions, rows }) => [
+    return this.held.norms.flatMap(({ reads, questions, rows }) => [
       ...questions.flatMap((question) => {
         const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
         return held.ok ? [this.point("uncertain", held.value.words)] : [];
       }),
-      ...rows.flatMap(({ reading, note, requires }) => {
-        if (reading !== "open") return [];
+      ...(isOpen({ reads }) ? rows : []).flatMap(({ note, requires }) => {
         const words = note?.words ?? this.quoted(requires)?.words ?? null;
         return words === null ? [] : [this.point("uncertain", words)];
       }),
     ]);
   }
 }
+/** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
+const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
+  reads === null || reads === "undetermined";
 const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
   ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
 ];

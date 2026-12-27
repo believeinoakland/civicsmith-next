@@ -25,7 +25,7 @@ export const actionSeen = (state: State, ctx: CallContext, action: unknown): Act
 
 /** What each call is told in its own way and `withheld` says nothing of: what was removed, and what moved since; and the
  *  cures, which are records of their own. */
-const APART: ReadonlySet<string> = new Set(["removed", "changed", "stirred", "curedBy", "cures"]);
+const APART: ReadonlySet<string> = new Set(["removed", "removedSince", "changed", "stirred", "curedBy", "cures"]);
 const sayingsOf = (read: unknown): string => JSON.stringify(read, (key, one) => (APART.has(key) ? undefined : one));
 
 /** What a call sees through, made once a call for one action, or for words that are of none. Everything

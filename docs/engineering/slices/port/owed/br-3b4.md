@@ -20,5 +20,6 @@ Unit 3b-4 of [`determinations-answers.md`](../../contracts/determinations-answer
 - `slice/determinations` `CureShown` -> `slice/success-records`: unit 6c. A cure that is `undone` is carried into no case until then.
 - `slice/determinations` * -> none: `DeterminationInLine`, `determinationSight` and `EffectsOfBreach` are read by `slice/breach-effects` alone.
 - `slice/breach-effects` * -> none: who calls `breachEnded`, `consequencesOf` and `outcomeStands` is brought into step here. `slice/escalation` gives the norms it pursues, and `slice/escalation`, `slice/filings` and `slice/success-records` take a harm only while `breachReads` is `not_followed`.
+- `slice/filings` * -> none: an account calls what a rule asks uncertain by how the rule reads, no longer by a row, and how many papers were removed since an act keeps nothing from anybody.
 - `slice/escalation` * -> none: a type is wider by `null`, which `ui/home` doesn't read.
 - `slice/success-records` * -> none: a comment.
