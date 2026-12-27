@@ -1,3 +1,25 @@
 (node:30006) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 base []
+19373 runs
+HOLDS annot string (told) Contents
+HOLDS mk string (told) CA
+HOLDS widget string (told) Contents
+HOLDS link string (told) T
+HOLDS page stream Contents
+refused damaged catalog string Pages
+refused still_hidden gs stream TR
+refused still_hidden gs arr BG
+refused page_unread maskform stream Filter
+refused still_hidden desc arr FontFile2
+refused still_hidden tu stream Filter
+refused still_hidden annot stream RC
+refused still_hidden annot arr Opt
+refused still_hidden field arr Opt
+refused still_hidden widget stream RC
+refused still_hidden widget arr Opt
+refused still_hidden link arr V
+refused still_hidden elem stream E
+refused still_hidden cs arr 61 keys: Alternates HTO VRI BXD AN Kids Trans Dests OCProperties FullScreen JBIG2Decode EndOfBlock
+refused still_hidden shs arr 62 keys: RF SV Templates JS UR3 Type ArtBox TemplateInstantiated OpenAction TwoColumnRight ASCIIHexDecode BitsPerComponent
+refused still_hidden shs stream 61 keys: MN URLS IX F P BleedBox SeparationInfo Outlines OneColumn Filter Predictor ColorTransform

@@ -1,3 +1,19 @@
 (node:30003) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 base []
+19373 runs
+HOLDS csi string Registry
+HOLDS link string (told) TU
+refused still_hidden gs stream BG
+refused still_hidden gs arr UCR
+refused still_hidden desc stream FontFile2
+refused still_hidden annot stream Opt
+refused still_hidden annot arr RV
+refused still_hidden field stream Opt
+refused still_hidden field arr RV
+refused still_hidden widget stream Opt
+refused still_hidden widget arr RV
+refused still_hidden link stream V
+refused still_hidden cs arr 61 keys: Ref SpiderInfo I FFilter MCS MediaBox StructParents PageLayout NeedsRendering UseAttachments JPXDecode DamagedRowsBeforeError
+refused still_hidden shs stream 62 keys: RF SV Templates JS UR3 Type ArtBox TemplateInstantiated OpenAction TwoColumnRight ASCIIHexDecode BitsPerComponent
+refused still_hidden shs arr 62 keys: AF ExData Data Mac Legal Catalog Resources UserUnit StructTreeRoot TwoPageRight LZWDecode EarlyChange

@@ -1,0 +1,9 @@
+What goes wrong: of a web page with one quote too many in a tag, `openDocument` gives no text of what follows. `tokenAt` and `goOn` (`packages/found/formats/src/html/scan.ts`) take any `"` or `'` in a tag as the beginning of a quoted value; a browser does so only right after an attribute's `=`, and takes any other for a part of a name.
+
+What it breaks: the words up to the next quote of its kind are taken for the tag's own, and those after it as the quotes then fall: a paragraph, or all the rest of the page, is in no passage. It can't be searched, cited or marked to be covered, and `unread` need not say so; or, where no quote follows, the rest is given as text with its markup.
+
+Tried by hand, 27 December 2026: `<p>one two</p><p><a href="x"">link words</a> middle words</p><p>other <a href="y">z</a> last "so" they "said</p>` gave the one passage "one two".
+
+What to do: take a quote as the beginning of a value only after `=` and white space, as `tagEnd` in `found/redaction` (`src/xml.ts`) and in `found/images` (`src/clean/html.ts`) do, in the window and past it (`going.quote`).
+
+How likely: now and then, in pages written by hand or put together by a site's program. How sure: certain, run. Weight: middle.

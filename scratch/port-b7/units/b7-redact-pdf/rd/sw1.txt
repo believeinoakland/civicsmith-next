@@ -1,3 +1,24 @@
 (node:30005) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 base []
+19373 runs
+HOLDS image stream SMask
+HOLDS annot string (told) RC
+HOLDS widget string (told) RC
+refused still_hidden oi stream DestOutputProfile
+refused still_hidden fres page Shading
+refused picture_unread image string Filter
+refused page_unread maskform string Filter
+refused still_hidden font arr ToUnicode
+refused still_hidden t0 arr ToUnicode
+refused still_hidden cid arr ToUnicode
+refused still_hidden tu string Filter
+refused still_hidden annot arr Subj
+refused still_hidden widget arr Subj
+refused still_hidden link stream TU
+refused still_hidden link arr DV
+refused still_hidden elem arr ActualText
+refused still_hidden cs arr 62 keys: EF XFA JavaScript Win Requirements Subtype BoxColorInfo PresSteps AcroForm TwoPageLeft ASCII85Decode Columns
+refused still_hidden shs stream 61 keys: Thumb HT DSS SE AS Parent Group PageLabels OutputIntents UseThumbs CCITTFaxDecode Rows
+refused still_hidden shs arr 61 keys: OPI SPS MK DestOutputProfileRef MCD Count Annots ViewerPreferences Perms UseOC DCTDecode BlackIs1
+refused page_unread page string Contents

@@ -1,0 +1,2 @@
+/tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue18036.pdf
+/tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/py/pikepdf-17.pdf

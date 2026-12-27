@@ -11,9 +11,15 @@ A redacted copy of a web page, a plain text, JSON, XML or a delimited file holds
 7. `cleanDocument` takes out of a web page its comments, an office program's properties, its JSON-LD record and every description but those by which it is shown or found; its other bytes stay as they are. In a PDF a comment named by `IRT` or `Popup` alone, and every widget, are taken as annotations.
 8. `stripMetadata` ends a PNG's data where its deflated stream ends. One whose stream says more than its rows, or is none, is refused (`image-data-corrupt`), since the call can't write the picture afresh.
 
+9. Digits to the base 64 that stand behind a path or a name (`/u/TWFy…`) are read apart from it, since `/`, `-` and `_` are such digits too; `=20` and `%u0020` are undone where no text says that it uses them; and an XML is also read as its reader gives it, without the remarks, instructions and tags between its words.
+10. An XML whose declaration names any encoding (`utf-8`, `iso-8859-1`) gets its copy, which names UTF-8. Until now each that didn't write exactly `UTF-8` was refused as `copy_differs`.
+11. A value without quotes goes with its attribute, or it would take the next one for its value. A template ends at the first end tag of its name, as `found/formats` reads it; a script, a style and, in `cleanDocument`, a comment end where a browser ends them.
+12. The words that tell of `attached_files` name a saved web page's pictures, in `edge/words` and `slice/case-document`. A picture whose address holds many digits of which it can't be told what they say is told by the same code.
+13. Not looked for, and the contract says so: a name in the code of a site's address (`xn--`), letters written in another order than they are read in, and a name with its sounds between (ruby).
+
 **Old against new**: About 1,100 files of both repositories that the tests use or keep (pages, CSV, JSON, XML, text), up to three passages of each, and 13 made pages (saved by Word, by a site's program, by ASP.NET, with drawings, stray tags or scripts). The one file with another outcome is a JSON of test pictures in base64, now refused as `part_unread`. In every made page the copy is given as before, less what ruling 1 names.
 
-**Time**: a page of 6 MB takes 1 to 7 seconds, most of it as before; a delimited file of 6 MB, which its proof now reads once more, takes 6 seconds and not 3. The places of one text are now found by their paragraph and row, not by going over it for each: a JSON of 1.5 MB with thousands of places took 50 seconds and takes under 2. Memory is held to the same bound.
+**Time**: a page of 6 MB takes 1 to 7 seconds, most of it as before; a delimited file of 6 MB, which its proof now reads once more, takes 6 seconds and not 3. The places of one text are now found by their paragraph and row, not by going over it for each: a JSON of 1.5 MB with thousands of places took 50 seconds and takes under 2. Memory is held to the same bound. `findPlaces` took more than 100 seconds for 1.2 MB of comments that never end, and takes under one.
 
 `canon merged --dry-run`: nobody must act.
 
