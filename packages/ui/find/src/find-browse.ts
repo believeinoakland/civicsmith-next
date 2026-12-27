@@ -13,7 +13,6 @@ import {
   moment,
   type Phrase,
   paragraph,
-  removedSaid,
   row,
   rows,
   said,
@@ -48,6 +47,7 @@ import {
   space,
   stateOf,
   turning,
+  wentFrom,
 } from "./parts.ts";
 
 type Listed = Browsed["items"][number];
@@ -291,7 +291,7 @@ const named = ({ kind, id, name }: Listed): View => itemNamed(kind, id, name);
 /** What a member placed in a theme, and apart from it what was only proposed for it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 function inTheme(
-  { liking }: FindView,
+  view: FindView,
   { given: { theme, members, hunches, truncated, removed }, each }: Reads["theme"],
 ): View {
   const placed = (all: typeof members): View =>
@@ -312,11 +312,7 @@ function inTheme(
     );
   return together(
     paragraph(strong(called(theme.name)), called(": "), written(theme.test)),
-    removedSaid(
-      removed,
-      (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
-      liking.language,
-    ),
+    wentFrom(view, removed),
     members.length === 0 ? layout("note", said("screen.find.theme-empty")) : placed(members),
     hunches.length === 0
       ? null

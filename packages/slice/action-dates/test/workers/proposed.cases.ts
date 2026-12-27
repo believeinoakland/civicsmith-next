@@ -50,7 +50,7 @@ export const Cases = casesObject({
         })
       ).action;
     const why = "The harbour is the city's.";
-    const laws = [{ level: "city", citation: "Harbour Ordinance 4", norm }] as const;
+    const laws = [{ level: "city", citation: "P.E.B.L. § 21", norm }] as const;
     const before = await shown(w, action);
     const first = await propose({ action, propose: "laws", laws: laws as never, why }, request);
     const [open] = await w.done("ann", openActionProposals, { ...OPEN, request });
@@ -61,7 +61,7 @@ export const Cases = casesObject({
     const aside = { proposal: first as never, reason: null };
     assert.equal(await w.refused("cy", setActionProposalAside, aside), "proposal_unknown");
 
-    const edited = { action, propose: "laws", laws: [{ ...laws[0], citation: "Harbour Ordinance 4, s. 2" }], why };
+    const edited = { action, propose: "laws", laws: [{ ...laws[0], citation: "P.E.B.L. § 21, s. 2" }], why };
     const listed = await accept(first, { uptake: "edited", content: edited }, "It is the one on leases.");
     const [law] = listed.laws;
     assert.deepEqual(

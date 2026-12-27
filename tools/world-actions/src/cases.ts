@@ -2,27 +2,26 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { recordSuccess, type SuccessId } from "@civicsmith/slice-success-records";
-import { recordImposition } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { at, id, START, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
-import { entity } from "@civicsmith/world/substrate-entities";
-import { judged } from "@civicsmith/world-determinations/cases";
+import { judged, officeOf, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
 import { preparedOf } from "./beneath.ts";
 
 const wrote = (words: string) => ({ words, drafted: null });
 
 /** One of each, in a project: an office; a document, whose first paragraph can be cited; a question the team answered
  *  from it; a finding on that question, of a prepared case that is checked and held; and a determination that rests on
- *  it, by which an act of the office broke an ordinance. */
+ *  it, by which an act of the office broke a bylaw. */
 export type OneOfEach = {
   readonly project: Id<string>;
   readonly office: string;
   readonly document: Id<string>;
   readonly question: string;
+  /** The rule that the office is bound by, and its norm alone. */
+  readonly rule: Rule;
   readonly norm: string;
   readonly event: string;
   readonly determination: DeterminationId;
@@ -33,11 +32,9 @@ export async function oneOfEach(
   w: World,
   { project = TIPS, who = "ann", outcome = "noncompliant" }: OneAsked = {},
 ): Promise<OneOfEach> {
-  const office = await entity(w, "office", "Harbour Master", who);
+  const office = await officeOf(w, who);
   const { document } = await bring(w, "The office publishes each lease.\n\nNo lease was published in May.", {}, who);
-  const says = await passage(w, document, 0, who);
   const did = await passage(w, document, 1, who);
-  const cites = { document, extent: paragraph(0) };
   const { question } = await concluded(w, "Was the lease published?", "It was not.", document, {}, who);
   const checkedAt = at(START);
   const preparation = id("PREP-2026-aaaaaaaaaaaaaaaa");
@@ -54,31 +51,16 @@ export async function oneOfEach(
     movedAfter: (_project, after) => ({ moved: [], next: after }),
   };
   const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
-  const bound = (text: string) => ({ stated: true, date: day(text), cites });
-  const norm = await w.done(who, declareNorm, {
-    ...{ citation: "Harbour Ordinance 4", kind: "ordinance", issuer: { entity: office } },
-    ...{
-      held: { state: "text", text: [cites] },
-      copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    },
-    ...{ period: { start: bound("2020-01-01"), end: { stated: false } }, basis: { enactment: cites } },
-    ...{ supersedes: null, reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
-  });
-  await w.done(who, recordKnownThrough, {
-    ...{ norm: norm.id, through: at(START).slice(0, 10), source: cites, reason: "It was read that day." },
-  });
-  await w.done(who, recordImposition, {
-    ...{ norm: norm.id, body: office, by: { norm: norm.id, path: null }, cites, reason: "It names the office." },
-  });
+  const rule = await ruleOf(w, "contracts", office);
   const event = await w.done(who, holdEvent, {
     ...{ kind: "discretion", status: "scheduled", where: null, concerns: [office], within: null },
     attestation: { testimony: { basis: "I was there.", date: day("2026-05-01") } },
   });
-  const on = { project, event: event.id, office, rule: { norm: norm.id, document }, requires: says, shownBy: [did] };
+  const on = { project, event: event.id, office, rule, shownBy: [did] };
   const findings = [{ from: "held", preparation, finding: question }] as const;
   const determination = await judged(w, { ...on, findings }, outcome, who);
   await w.settle();
-  return { project, office, document, question, norm: norm.id, event: event.id, determination, checkedAt };
+  return { project, office, document, question, rule, norm: rule.norm, event: event.id, determination, checkedAt };
 }
 type OneAsked = {
   readonly project?: Id<string>;

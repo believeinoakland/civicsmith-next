@@ -413,3 +413,17 @@ test("what a court can reach stands over each act on readings, hunches and steps
   const stands = { ...versions(listed({ state: "accepted" })), court: toldAllBut("stand_on_version") };
   assert.ok(ofProject(stance({ act: "a" }), stands).says("screen.setup.court-says"));
 });
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a cause to look again says what went of it, once where the team and the project both have it", () => {
+  const cause = { ...CAUSE, removed: [{ went: "document", document: "INFO-9", on: "2026-12-20" }] };
+  const told = (teams: readonly object[]) =>
+    ofProject(
+      {
+        ...stance({}),
+        lookAgain: { causes: [{ is: "finding", cause }], unread: [], withheld: false, stamp: "s" },
+      },
+      { moved: moves({ causes: teams }) },
+    ).keys.filter((key) => key === "screen.subject.removed-with-document").length;
+  assert.deepEqual([told([cause]), told([])], [1, 1]);
+});
