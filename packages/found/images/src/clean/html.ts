@@ -15,7 +15,8 @@ const KEPT =
 const LINKED = /^(?:author|file-list|edit-time-data|ole-?object-data|preview|theme-?data|colorschememapping)$/i;
 /** A comment's end, as browsers have it. */
 const COMMENT_END = /--!?>/g;
-const ATTRIBUTE = /[\s/]*([^\s/>][^\s/=>]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+const ATTRIBUTE =
+  /[ \t\n\f\r/]*([^ \t\n\f\r/>][^ \t\n\f\r/=>]*)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r>]*)))?/y;
 
 function valueOf(tag: string, names: RegExp): string | null {
   ATTRIBUTE.lastIndex = 0;
@@ -24,16 +25,28 @@ function valueOf(tag: string, names: RegExp): string | null {
   return null;
 }
 
-// Where a tag that begins at `at` ends, after its `>`: one within a quoted value is none.
-function tagEnd(s: string, at: number): number {
-  for (let i = at; i < s.length; i++) {
-    const c = s[i]!;
-    if (c === ">") return i + 1;
-    if ((c === '"' || c === "'") && /=\s*$/.test(s.slice(Math.max(at, i - 8), i))) {
-      const close = s.indexOf(c, i + 1);
-      if (close < 0) return s.length;
-      i = close;
-    }
+// Where a tag ends, after its `>`, from the first character of its name: one within a quoted value is none. A quote begins
+// a value only as the first of one, as a browser and `found/formats` have it (its `src/tag.ts`), and is otherwise a
+// character of a name or of a value with none.
+function tagEnd(s: string, from: number): number {
+  let at: "tag" | "space" | "name" | "named" | "equals" | "value" = "tag";
+  for (let i = from; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c === 0x3e /* > */) return i + 1;
+    if (c === 0x20 || (c >= 0x09 && c <= 0x0d && c !== 0x0b)) {
+      if (at === "name") at = "named";
+      else if (at !== "named" && at !== "equals") at = "space";
+    } else if (at === "equals") {
+      at = "value";
+      if (c !== 0x22 /* " */ && c !== 0x27 /* ' */) continue;
+      i = s.indexOf(s[i]!, i + 1);
+      if (i < 0) return s.length;
+      at = "space";
+    } else if (at === "value") continue;
+    else if (c === 0x2f /* / */) at = "space";
+    else if (at === "tag") continue;
+    else if (c === 0x3d /* = */ && at !== "space") at = "equals";
+    else at = "name";
   }
   return s.length;
 }
@@ -87,7 +100,7 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
       end.lastIndex = at;
       const close = end.exec(s)?.index ?? s.length;
       if (local === "script" && /^application\/ld\+json/i.test(valueOf(tag, /^type$/i) ?? "")) {
-        at = tagEnd(s, close);
+        at = tagEnd(s, close + 2);
         yield { from, to: at };
       } else at = close;
     }

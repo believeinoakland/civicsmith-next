@@ -431,8 +431,8 @@ export class StoryReader {
   private readonly changes: (Change & { readonly at: OpenSpot })[] = [];
   private readonly insertions: OpenChange[] = [];
   private readonly deletions: OpenChange[] = [];
-  /** How many of the insertions open are kept. */
-  private inserting = 0;
+  /** Those of the insertions open that are kept. */
+  private inserting: OpenChange[] = [];
   /** The deletion that text marked deleted outside any makes of itself. */
   private loose: OpenChange | null = null;
   private readonly links: Link[] = [];
@@ -671,21 +671,23 @@ export class StoryReader {
     this.insert(text);
   }
 
-  /** Text goes to the innermost insertion, which gives it to the one around it as it ends: a file may put insertions in
-   * one another as deep as it likes. Each has it counted at once. */
+  /** Text goes to the innermost insertion kept, which gives it to the one around it as it ends: a file may put insertions
+   * in one another as deep as it likes. Each has it counted at once. */
   private insert(text: string): void {
     const { insertions } = this;
+    let fewer = false;
     for (let k = insertions.length - 1; k >= 0; k--) {
       const one = insertions[k];
       // Text in it was in all those around it.
       if (one === undefined || one.said) break;
       const { kept } = one;
       this.begins(one);
-      if (kept && !one.kept) this.inserting--;
+      fewer ||= kept && !one.kept;
     }
-    const innermost = insertions.at(-1);
-    if (innermost === undefined || this.inserting === 0) return;
-    this.gathered.text(this.inserting * text.length);
+    if (fewer) this.inserting = this.inserting.filter((one) => one.kept);
+    const innermost = this.inserting.at(-1);
+    if (innermost === undefined) return;
+    this.gathered.text(this.inserting.length * text.length);
     this.takes(innermost, text);
   }
 
@@ -1199,7 +1201,7 @@ export class StoryReader {
     if (empty) return;
     const opened = this.newChange(change, attrs.get("author"), attrs.get("date"), this.ahead());
     into.push(opened);
-    if (change === "insertion" && opened.kept) this.inserting++;
+    if (change === "insertion" && opened.kept) this.inserting.push(opened);
   }
 
   private newChange(change: Change["change"], author: string | null, date: string | null, at: OpenSpot): OpenChange {
@@ -1235,11 +1237,10 @@ export class StoryReader {
   private endInsertion(): void {
     const ended = this.insertions.pop();
     if (ended === undefined) return;
-    if (ended.kept) this.inserting--;
+    if (ended.kept) this.inserting.pop();
     this.keepChange(ended);
-    const around = this.insertions.at(-1);
-    if (around !== undefined && this.inserting > 0 && ended.length > 0)
-      this.takes(around, (ended.words ?? ended.text).text());
+    const around = this.inserting.at(-1);
+    if (around !== undefined && ended.length > 0) this.takes(around, (ended.words ?? ended.text).text());
   }
 
   // One with neither a run nor text in it marks a paragraph's end and changes no text.

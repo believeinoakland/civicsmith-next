@@ -408,6 +408,20 @@ test("a picture goes black in every form the file keeps of it", async () => {
     assert.ok(pixels.ok && pixels.samples.every((v) => v === 0), name);
   }
   assert.deepEqual([r.unsought, r.unread], [[0], []]);
+  // The same where it stands again in its drawing, after one that stands in the other.
+  const inner = '<a:ext><a:blip r:embed="rId90"/></a:ext><a:ext><v:imagedata r:id="rId90"/></a:ext>';
+  const again = changed(file, {
+    "word/document.xml": (s) =>
+      s.replace(
+        older,
+        drawn(
+          'name="Picture 1"',
+          `<a:blip><a:extLst>${inner}<a:ext><asvg:svgBlip r:embed="rId91"/></a:ext></a:extLst></a:blip>`,
+        ),
+      ),
+  });
+  const twice = copied(await redactFile(again, [pictureOf(picture)]));
+  assert.match(textOf(unzip(twice.bytes)["word/media/image2.svg"]!), /<rect x="0" y="0" width="20" height="10"\/>/);
   // A form of it that cannot be made black refuses the copy.
   const other = changed(file, {
     "word/media/image3.wmf": "commands",

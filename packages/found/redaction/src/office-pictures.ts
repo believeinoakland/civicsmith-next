@@ -122,17 +122,25 @@ function* twinsOf(m: Markup, uses: readonly Use[], own: string, index: number): 
 
   const blipOf = nearest("blip");
   const eitherOf = nearest("AlternateContent");
-  // How far the blips told go, one in another being told with it; the frames told; and what stands beside each branch.
+  const owns = byPart.get(own) ?? [];
+  // All in a blip that shows it. They stand in one another too, and one in another is told with it: the outer comes first.
+  const blips = new Map<number, Element>();
+  for (const use of owns) {
+    const blip = blipOf(byOf(use))?.around;
+    if (blip) blips.set(blip.index, blip);
+  }
   let told = 0;
+  for (const blip of [...blips.values()].sort((a, b) => a.index - b.index)) {
+    if (blip.index < told) continue;
+    told = blip.past;
+    for (let i = placeOf(uses, blip.index); i < uses.length && uses[i]!.by < told; i++) yield uses[i]!.part;
+  }
+  // The frames told, and what stands beside each branch.
   const framesTold = new Set<number>();
   const others = new Map<number, readonly Use[]>();
-  for (const use of byPart.get(own) ?? []) {
+  for (const use of owns) {
     const element = byOf(use);
     const blip = blipOf(element)?.around ?? null;
-    if (blip && blip.index >= told) {
-      told = blip.past;
-      for (let i = placeOf(uses, blip.index); i < uses.length && uses[i]!.by < told; i++) yield uses[i]!.part;
-    }
     const frame = frameOf(element);
     for (const u of framesTold.has(frame) ? [] : (inFrame.get(frame) ?? [])) yield u.part;
     framesTold.add(frame);

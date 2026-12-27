@@ -242,7 +242,8 @@ const DECLARATION =
   /^<\?xml(?:\s+(?:version\s*=\s*["'][\d.]+["']|encoding\s*=\s*["'][\w.-]+["']|standalone\s*=\s*["'](?:yes|no)["']))*\s*\?>/;
 
 const NAME = /[^\s/>=]+/y;
-const SPACE = /\s*/y;
+// The white space of a tag, which is less than that of a text.
+const SPACE = /[ \t\n\f\r]*/y;
 
 // Tells `take` of the attributes of the tag whose name ends at `at` and whose `>` is at `end`.
 function attrsOf(s: string, at: number, end: number, take: (name: string, from: number, to: number) => void): void {
@@ -274,35 +275,34 @@ function attrsOf(s: string, at: number, end: number, take: (name: string, from: 
       i = close + 1;
     } else {
       const from = i;
-      while (i < end && !/[\s>]/.test(s[i]!)) i++;
+      while (i < end && !/[ \t\n\f\r>]/.test(s[i]!)) i++;
       take(name, from, i);
     }
   }
 }
 
-const [GT, QUOTE, APOSTROPHE, EQUALS] = [">", '"', "'", "="].map((c) => c.charCodeAt(0)) as [
-  number,
-  number,
-  number,
-  number,
-];
-
 // The `>` that ends the tag opened at `lt`, one inside a quoted value passed over; -1 where none does. A quote begins a
-// value only as the first of one, as a browser has it, and is otherwise a character of a name or of a value with none.
+// value only as the first of one, as a browser and `found/formats` have it (its `src/tag.ts`), and is otherwise a
+// character of a name or of a value with none.
 function tagEnd(s: string, lt: number): number {
-  let at: "outside" | "equals" | "value" = "outside";
-  for (let i = lt + 1; i < s.length; i++) {
+  let at: "tag" | "space" | "name" | "named" | "equals" | "value" = "tag";
+  for (let i = lt + (s[lt + 1] === "/" ? 2 : 1); i < s.length; i++) {
     const c = s.charCodeAt(i);
-    if (c === GT) return i;
-    if (/\s/.test(s[i]!)) {
-      if (at === "value") at = "outside";
+    if (c === 0x3e /* > */) return i;
+    if (c === 0x20 || (c >= 0x09 && c <= 0x0d && c !== 0x0b)) {
+      if (at === "name") at = "named";
+      else if (at !== "named" && at !== "equals") at = "space";
     } else if (at === "equals") {
       at = "value";
-      if (c !== QUOTE && c !== APOSTROPHE) continue;
+      if (c !== 0x22 /* " */ && c !== 0x27 /* ' */) continue;
       i = s.indexOf(s[i]!, i + 1);
       if (i < 0) return -1;
-      at = "outside";
-    } else if (at === "outside" && c === EQUALS) at = "equals";
+      at = "space";
+    } else if (at === "value") continue;
+    else if (c === 0x2f /* / */) at = "space";
+    else if (at === "tag") continue;
+    else if (c === 0x3d /* = */ && at !== "space") at = "equals";
+    else at = "name";
   }
   return -1;
 }
@@ -395,7 +395,8 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
       at = past;
       continue;
     }
-    const gt = tagEnd(s, lt);
+    // Any `>` ends a declaration, in quotes or not.
+    const gt = s[lt + 1] === "!" ? s.indexOf(">", lt) : tagEnd(s, lt);
     if (gt < 0) return null;
     at = gt + 1;
     if (s[lt + 1] === "!") {
