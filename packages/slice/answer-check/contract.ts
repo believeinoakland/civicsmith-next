@@ -290,17 +290,24 @@ export type ContactGiven = "contact_given";
  *  and is `quote_not_read` otherwise. Where it begins or ends within a sentence there, what it takes of that has to
  *  stand by itself as the document says it (rule: a part told alone): "accept the money" from "did not accept the money"
  *  is `rests_on_nothing`, by which the whole sentence is asked for. One given as `repeats` is said to be sentences of a
- *  text that an answer gave, such as a letter being prepared, and stands where one text there has them whole. A text that
- *  isn't given so is the AI's own, though a document has the same.
+ *  text that an answer gave, such as a letter being prepared, and stands where one text there has them whole. One given
+ *  as `cell` is said to be what one cell of a table on a page holds, and stands where one part that was read has it whole:
+ *  a table shows by itself that each is cut from its line. A text that isn't given so is the AI's own, though a document
+ *  has the same.
  *
- *  A text of the AI's own that is a name alone, or names one thing with no verb, states nothing: it may stand where it
- *  was read as it is ("Municipal Code § 3.04", "City of Port Ellery"), or where one sentence that was read names that
- *  thing with all that is told of it here ("lease with Acme"). */
+ *  A text of the AI's own that is a name alone, or names one thing with no verb, states nothing. A name may stand where it
+ *  was read as it is, with its capitals ("Municipal Code § 3.04", "City of Port Ellery"), and is `rests_on_nothing` where
+ *  it wasn't. A thing may where one sentence that was read names it with all that is told of it here ("lease with Acme"),
+ *  in words that stand together there: "the council approved the lease" tells of no "council lease". Capitals make no name
+ *  of what says something, here or within a sentence: by a verb ("Mayor Took Bribes"), by who did what to whom ("Payment To
+ *  The Mayor"), by what somebody is after a comma, or by a word that accuses ("Corrupt Mayor"), though a body may be named
+ *  by what it deals with ("Fraud Prevention Unit"). Such words are judged as any sentence is. Whose name it is where it
+ *  is put, a member sees by the document. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
-  words: readonly (string | { readonly quote: string } | { readonly repeats: string })[],
+  words: readonly (string | { readonly quote: string } | { readonly repeats: string } | { readonly cell: string })[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 

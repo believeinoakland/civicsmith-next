@@ -433,11 +433,12 @@ const forProject = madeFor("project");
 const heldSuggested: ProposesOf["made"] = (answer) =>
   at(answer, "takenUp") === true ? null : thingOf(textAt(answer, "suggestion"));
 
-/** How what is to be done, and a reason for it, is worded so that the check lets it pass, told with each tool by which
- *  such words are proposed: what they name as known is held to what was read. */
+/** How words are given so that the check lets them pass, told with each tool by which such words are proposed: what they
+ *  name as known is held to what was read, and what nobody knows yet is said to be so. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-const WORDED =
-  'Say what is to be done as an instruction: "Ask the clerk for any audit." Say "the audit" only of one you read about, else "any audit"; and where nothing you read says that a thing was done, "whether and when" it was. Give a reason as what it would show: "It would show whether the rent was paid."';
+const AS_TASK =
+  'Say what is to be done or looked for as an instruction: "Ask the clerk for any audit." Say "the audit" only of one you read about, else "any audit"; and where nothing you read says that a thing was done, "whether" it was.';
+const AS_REASON = 'Give a reason as what it may show: "It may show whether any rent was paid."';
 
 type Proposal = readonly [
   op: unknown,
@@ -448,6 +449,7 @@ type Proposal = readonly [
     readonly ofProject?: OfProject;
     readonly quotes?: readonly string[];
     readonly repeats?: readonly string[];
+    readonly cells?: readonly string[];
     readonly worded?: string;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
@@ -477,9 +479,23 @@ const PROPOSALS: readonly Proposal[] = [
     proposeReading,
     "propose_reading",
     listed(openReadingProposals, (reading) => ({ request: null, document: at(reading, "document") })),
-    { parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"] },
+    { parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"], cells: ["cells.text"] },
   ],
-  [proposeStatements, "propose_reading", listed(openStatementProposals), { parts: [], ofProject: forProject }],
+  [
+    proposeStatements,
+    "propose_reading",
+    listed(openStatementProposals),
+    // The policy comes with the request and is no document held. What a member adopts of it they write themselves.
+    {
+      ...{
+        parts: [],
+        ofProject: forProject,
+        repeats: ["title", "source.name", "statements.text", "bars", "doesNotEnforce"],
+      },
+      worded:
+        "Give each statement, each sentence of `bars` and `doesNotEnforce`, where it isn't null, as the policy has it, whole, and its name as the title.",
+    },
+  ],
   [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"] }],
   [
     proposeToNorms,
@@ -495,10 +511,11 @@ const PROPOSALS: readonly Proposal[] = [
     proposeToObligations,
     "propose_reading",
     listed(openObligationsProposals),
-    // An act that is owed is kept in the words of what makes it so.
+    // An act that is owed is kept in the words of what makes it so, and what excuses it in those that state that.
     {
-      ...{ parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause", "act"] },
-      worded: "Give the act in the clause's own words.",
+      ...{ parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause", "act", "exceptions.words"] },
+      worded:
+        "Give the act in the clause's own words, and an exception in those of its passage, each as a whole sentence where a part of one would say something else.",
     },
   ],
   [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals), { parts: [] }],
@@ -527,7 +544,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeStep,
     "propose_step",
     listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) })),
-    { ofProject: madeFor("place", "project"), worded: WORDED },
+    { ofProject: madeFor("place", "project"), worded: `${AS_TASK} ${AS_REASON}` },
   ],
   ...ofJudging<Proposal>(
     // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
@@ -544,22 +561,22 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeForAction, "propose_for_action", listed(openActionProposals)],
   [proposeForFilings, "propose_for_filing", listed(openFilingsProposals), { repeats: ["sentence"] }],
   [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
-  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: WORDED }],
-  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: WORDED }],
+  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: AS_REASON }],
+  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: AS_REASON }],
   ...ofRegisters<Proposal>([
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
     { ofProject: forProject },
   ]),
-  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: WORDED }],
+  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK }],
   [
     flagForRedaction,
     "propose_redaction",
     null,
     // The places are in the document, and have no id of their own.
     {
-      worded: WORDED,
+      worded: 'Give a reason as what may be so, and nothing of what stands there: "It may be private."',
       made: (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)),
     },
   ],

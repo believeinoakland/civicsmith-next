@@ -5,6 +5,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { profiles, teamZone } from "@civicsmith/kernel-instance";
 import { describeOp } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { newRequestId } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { showDocument, showMembers } from "@civicsmith/slice-run-web";
 import { planStep, stepFinds } from "@civicsmith/slice-steps";
@@ -14,12 +15,16 @@ import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   ASSISTANT_PACKAGE,
+  answerRunWait,
   assistantDesk,
   assistantGate,
+  assistantRoute,
   attendRun,
   directRunLogin,
+  quoteRun,
   readRun,
   runMandate,
+  runOfRequest,
   stopRun,
 } from "../../contract.ts";
 import { calledAs, giveUpUntold, silentFrom } from "../../src/calls.ts";
@@ -32,6 +37,7 @@ import { CAPTURE, LOGIN, OWED, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { wordsOf } from "../../src/words.ts";
 import { asksOf, call, composed, driver, GUIDE, joins, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
+import { GUIDE_WORK } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
@@ -589,6 +595,32 @@ export const Cases = casesObject({
       [["verdict_given"], ["quote_not_read"]],
     );
   },
+
+  // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+  "what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else":
+    async (state, env) => {
+      const { w, ordered, did } = driver(state, env);
+      await w.ready();
+      const policy = "An unnamed official is asked for a second paper.";
+      const request = {
+        ...{ id: newRequestId(w.holds(ASSISTANT_PACKAGE).work([])), kind: GUIDE_WORK.name },
+        ...{ receiver: GUIDE_WORK.receiver.name, ask: { text: `${policy} Say who said it.` }, subject: id(TIPS) },
+      };
+      assert.ok((await assistantRoute(w.assistant).take(await w.as("ann"), request)).ok);
+      const run = String((await w.done("ann", runOfRequest, { request: request.id })).run);
+      const asked = { over: { kind: "project", item: TIPS }, asked: { is: "request", request: request.id } } as const;
+      const { shown } = await w.done("ann", quoteRun, { ...asked, bounds: null, remakes: null, agreed: [] });
+      await w.done("ann", answerRunWait, { run, answer: { accept: shown } });
+      const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
+      const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
+      const given = [of({ sentence: [policy] }), of({ why: policy }), of({ quote: policy })];
+      const mend = await ordered(run, did(compose, { suggests: [], proposals: given }));
+      const back = (mend.asked as { sentBack: { takes: { proposal: object } }[] }).sentBack;
+      assert.deepEqual(
+        back.map(({ takes }) => Object.keys(takes.proposal)),
+        [["why"], ["quote"]],
+      );
+    },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "what is proposed is of the run's own project, or of none, whatever its AI says": async (state, env) => {

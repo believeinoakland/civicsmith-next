@@ -292,6 +292,7 @@ export class Reading {
   readonly read: ReadInRun;
   #parts: readonly Part[] | null = null;
   #ground: Ground | null = null;
+  #wording: readonly Formed[] | null = null;
   #sources: Sources | null = null;
 
   constructor(read: ReadInRun) {
@@ -319,6 +320,12 @@ export class Reading {
       [this.read.answered],
     );
     return this.#ground;
+  }
+
+  /** Every text of it in the one form, with the capitals it has. */
+  get wording(): readonly Formed[] {
+    this.#wording ??= [...this.parts.map((part) => part.words), ...this.texts.map(formed)];
+    return this.#wording;
   }
 
   /** Every text that the record answered, as it was given. */

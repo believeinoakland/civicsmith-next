@@ -20,7 +20,7 @@ import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
 import { quotedOutright } from "./quotes.ts";
 import { Part, Readings } from "./readings.ts";
-import { standsIn } from "./standing.ts";
+import { placeIn, standsIn } from "./standing.ts";
 
 // ---- the form ----
 
@@ -275,14 +275,20 @@ const answeredWith = (words: string, readings: Readings): Part[] =>
     .map((text) => new Part("", "", text));
 
 export function checkProposed(
-  words: readonly (string | { readonly quote: string } | { readonly repeats: string })[],
+  words: readonly (string | { readonly quote: string } | { readonly repeats: string } | { readonly cell: string })[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ): readonly (SentenceWithheld | ContactGiven)[] {
   const readings = new Readings(against.read, []);
   const why = new Set<SentenceWithheld | ContactGiven>();
   for (const one of words) {
-    const text = typeof one === "string" ? one : "quote" in one ? one.quote : one.repeats;
-    if (typeof one !== "string") {
+    const text = typeof one === "string" ? one : "quote" in one ? one.quote : "cell" in one ? one.cell : one.repeats;
+    if (typeof one !== "string" && "cell" in one) {
+      const sought = formed(text).text.trim();
+      const isThere = readings.all.some(({ parts }) =>
+        parts.some(({ words: of }) => placeIn(sought, of.text) !== null),
+      );
+      if (!isThere) why.add("quote_not_read");
+    } else if (typeof one !== "string") {
       const from = "quote" in one ? readings.all.flatMap(({ parts }) => parts) : answeredWith(text, readings);
       const found = from.map((part) => quotedOutright(text, part));
       if (!found.includes(true)) why.add(found.includes(false) ? "rests_on_nothing" : "quote_not_read");

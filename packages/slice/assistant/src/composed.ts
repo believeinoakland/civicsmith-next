@@ -111,15 +111,15 @@ function suggestedWhy(state: State, ctx: CallContext, run: AtWork, address: stri
   return stands.is === "in_confidence" || stands.is === "varied_spent" ? stands.is : "composed";
 }
 
-type Text = { readonly words: string; readonly field: string | null };
-/** Every text in what is proposed, however short, with the field it stands in. */
-const textsIn = (value: JsonValue, field: string | null = null): readonly Text[] =>
+type Text = { readonly words: string; readonly field: string };
+/** Every text in what is proposed, however short, with the names of the fields it stands in, each within the one before. */
+const textsIn = (value: JsonValue, field = ""): readonly Text[] =>
   typeof value === "string"
     ? [{ words: value, field }]
     : Array.isArray(value)
-      ? value.flatMap((one) => textsIn(one))
+      ? value.flatMap((one) => textsIn(one, field))
       : isObject(value)
-        ? Object.entries(value as Shape).flatMap(([name, one]) => textsIn(one as JsonValue, name))
+        ? Object.entries(value as Shape).flatMap(([name, one]) => textsIn(one as JsonValue, `${field}.${name}`))
         : [];
 
 /** The codes that a tool's form lists, any of which its owner gave the AI to say. */
@@ -137,17 +137,25 @@ const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = n
   "figure_not_read",
   "address_apart",
 ]);
-/** Why what is proposed may not be, each text of it judged by itself. */
+/** Why what is proposed may not be, each text of it judged by itself. `handed` is what came with the work, for the op that
+ *  receives it. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-function wrongIn(takes: JsonValue, tool: Proposing, against: CheckedAgainst): readonly string[] {
+function wrongIn(
+  takes: JsonValue,
+  tool: Proposing,
+  against: CheckedAgainst,
+  handed: JsonValue | null,
+): readonly string[] {
   const codes = new Set(codesIn(toldAs(tool).takes));
-  const { quotes = [], repeats = [] } = tool.proposes;
-  const isIn = (fields: readonly string[], field: string | null) => field !== null && fields.includes(field);
+  const { quotes = [], repeats = [], cells = [] } = tool.proposes;
+  const isIn = (fields: readonly string[], field: string) => fields.some((name) => field.endsWith(`.${name}`));
+  const given = { ...against, read: [...against.read, { documents: [], own: null, answered: handed, looked: null }] };
   const wrong = textsIn(takes)
     .filter(({ words }) => words.trim() !== "" && !codes.has(words))
     .flatMap(({ words, field }) => {
       if (isIn(quotes, field)) return checkProposed([{ quote: words }], against);
-      if (isIn(repeats, field)) return checkProposed([{ repeats: words }], against);
+      if (isIn(repeats, field)) return checkProposed([{ repeats: words }], given);
+      if (isIn(cells, field)) return checkProposed([{ cell: words }], against);
       const why = checkProposed([words], against);
       return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
     });
@@ -234,7 +242,8 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
     const tool = toolNamed(tools, one.tool) as Proposing | null;
     const takes = tool === null ? null : takesOf(state, run, tool, one.tool, one.takes as JsonValue);
     if (tool === null || takes === null) return null;
-    const why = wrongIn(takes, tool, against);
+    const handed = receives(state, run, one.tool) ? (askedOf(state, run, run.work.answer)?.given ?? null) : null;
+    const why = wrongIn(takes, tool, against, isObject(handed) ? ((handed.ask ?? null) as JsonValue) : null);
     if (why.length === 0) pass.push({ tool: one.tool, takes });
     else failed.push({ tool: one.tool, takes, why });
   }

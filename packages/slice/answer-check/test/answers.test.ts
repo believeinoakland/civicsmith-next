@@ -489,6 +489,25 @@ test("a name that was read may be proposed by itself, and so may one thing with 
   // It wasn't read, is denied there, is two names in one, or says what nobody said.
   for (const name of ["Dana Bell", "payments to the mayor", "Acme Port", "The lease ended"])
     assert.notDeepEqual(why(name), [], name);
+  assert.deepEqual(why("Dana Bell"), ["rests_on_nothing"]);
+  // Capitals make no name of what the AI says, nor of a heading that accuses; and what stood apart was no one thing.
+  const paper = document(
+    "DOC-paper",
+    "Mayor Took Bribes\n\nThe former Mayor Tom Reed denied it. The gift to Lee Orr was refused. Payment To Lee Orr Denied. Fraud Prevention Unit. Corrupt Mayor Orr. The council approved the lease.",
+  );
+  const told = (one: Parameters<typeof checkProposed>[0][number]) =>
+    checkProposed([one], { read: [paper], contacts: finder, accuses });
+  for (const name of ["Lee Orr", "Tom Reed", "Fraud Prevention Unit"]) assert.deepEqual(told(name), [], name);
+  for (const name of ["Mayor Took Bribes", "Corrupt Mayor Orr"]) assert.deepEqual(told(name), ["verdict_given"], name);
+  for (const name of ["Mayor Tom Reed", "The Gift", "Payment To Lee Orr", "council lease"])
+    assert.notDeepEqual(told(name), [], name);
+  // A cell is cut from its line, and is there or isn't.
+  const table = document("DOC-table", "Police services 400,000 350,000\nPaid to Acme 9,000");
+  const cell = (words: string) => checkProposed([{ cell: words }], { read: [table], contacts: finder, accuses });
+  assert.deepEqual(
+    [cell("Police services"), cell("Paid to Acme"), cell("Fire services")],
+    [[], [], ["quote_not_read"]],
+  );
   // What an answer gave is said again by the sentence, and is no document's words.
   assert.deepEqual(why({ repeats: "The Mayor broke the law." }), []);
   assert.deepEqual(why({ quote: "The Mayor broke the law." }), ["quote_not_read"]);
