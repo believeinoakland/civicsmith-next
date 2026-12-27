@@ -10,6 +10,7 @@ import { verdictOf } from "./facts.ts";
 import { documentParts, meets, type Verdict } from "./judging.ts";
 import { type Found, givenBefore, type Look, type LookIn } from "./looking.ts";
 import { recordsMeeting } from "./narrowing.ts";
+import { idsAsked } from "./offices.ts";
 import type { Asked, FieldAsked, Way } from "./plan.ts";
 import { isDocumentId } from "./reading.ts";
 import { LaneUnreadable } from "./unreadable.ts";
@@ -29,7 +30,7 @@ function asksOwner(way: Way, lane: Lane, types: readonly ObjectTypeName[]): Cond
   const some = types.filter((type) => wanted.every((is) => is(type)));
   return {
     terms: words[0] ?? null,
-    entities: about?.on?.is === "=" ? [idOf(about.on.value)] : null,
+    entities: about?.on?.is === "=" ? idsAsked(about.on).map(idOf) : null,
     types: wanted.length === 0 ? null : some,
     fields: own.flatMap(({ owner, on }) => (owner === lane && on !== null ? [on] : [])),
   };
