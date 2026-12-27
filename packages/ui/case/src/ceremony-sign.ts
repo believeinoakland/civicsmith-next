@@ -44,6 +44,7 @@ import {
 } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
+  asked,
   byAndWhen,
   contributes,
   courtOver,
@@ -458,7 +459,8 @@ export function askOwner(view: CeremonyView, draft: Draft): View | null {
   if (isOwner(view) || !isIn(view)) return null;
   const { people } = view.readings;
   const owners = (valueIn(people) ?? []).filter(({ owner, joined: isJoined }) => owner && isJoined);
-  const now = view.memory.signAsked;
+  const read = asked(view.readings.signAsked);
+  const now = valueIn(read)?.asked ?? null;
   const may = isOpenTo(view, draft) && contributes(view);
   const asking = (ask: boolean): View =>
     act(OPS.askToSign, {
@@ -467,7 +469,6 @@ export function askOwner(view: CeremonyView, draft: Draft): View | null {
       reason: "none",
       args: () => ({ ...which(view), ask }),
       ...told(view, OPS.askToSign),
-      then: ({ written: { asked } }) => view.remember({ signAsked: asked }),
     });
   return section(
     "screen.publish.owners",
@@ -476,11 +477,9 @@ export function askOwner(view: CeremonyView, draft: Draft): View | null {
       note("screen.publish.owners-say"),
       unreadSaid(people),
       owners.length === 0 ? null : small(joined(owners.map((one) => member(one.member)))),
-      now == null ? null : small(sentences(said("screen.publish.asked-by"), whoAndWhen(now.by, now.at))),
-      now === null ? small(said("screen.publish.asked-back")) : null,
-      may ? courtOver(view, OPS.askToSign) : null,
-      may ? layout("acts", asking(true), asking(false)) : null,
-      may && now === undefined ? small(said("screen.publish.asked-untold")) : null,
+      unreadSaid(read),
+      now === null ? null : small(sentences(said("screen.publish.asked-by"), whoAndWhen(now.by, now.at))),
+      may && read.is === "read" ? together(courtOver(view, OPS.askToSign), asking(now === null)) : null,
     ),
     { means: "screen.publish.owners-means" },
   );

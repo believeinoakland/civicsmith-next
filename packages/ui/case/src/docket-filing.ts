@@ -46,6 +46,7 @@ import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
   byAndWhen,
+  contributes,
   courtOver,
   documentAmong,
   line,
@@ -60,6 +61,7 @@ import {
   way,
 } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
+import { soldText } from "./sold-text.ts";
 
 const DECLINED = [
   "redacted",
@@ -129,6 +131,36 @@ function says(states: FilingStated): View {
   return facts(all.filter((one) => one !== null));
 }
 
+/** The files to be opened for a standard that is sold, where that is what keeps it from being published: this one with
+ *  those that are public there already, or each of those by itself; and a member's word on them. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+function looksWanted(view: DocketView, one: Filing): View | null {
+  if (!one.bars.includes("standard_not_looked_for") || one.document === null) return null;
+  const held = documentsBeside(asked(view.readings.filing));
+  const others = one.lookWith.map(String);
+  const isEach = one.lookTold.includes("each_alone");
+  // A word that wants a file this reader may not see would answer nothing.
+  const may = contributes(view) && !one.lookTold.includes("one_not_yours");
+  return section(
+    "screen.docket.look",
+    layout(
+      "stack",
+      ...one.lookTold.map((code) => note(codeWord("docket.look-told", code))),
+      others.length === 0 ? null : list(others.map((document) => documentAmong(held, document))),
+      !may
+        ? null
+        : isEach
+          ? together(
+              ...others.map((document) =>
+                layout("stack", strong(documentAmong(held, document)), soldText(view, held, [document])),
+              ),
+            )
+          : soldText(view, held, [one.document, ...others]),
+    ),
+    { means: "screen.docket.look-means" },
+  );
+}
+
 /** What it is, whole: its document with its grade, what it states, and what keeps it from being published. */
 export function filingShown(view: DocketView, one: Filing): View {
   const states = statedIn(one);
@@ -178,6 +210,7 @@ export function filingShown(view: DocketView, one: Filing): View {
       : section("screen.docket.bars", list(one.bars.map((bar) => said(codeWord("docket", bar)))), {
           means: "screen.docket.bars-means",
         }),
+    looksWanted(view, one),
     one.pressure === null
       ? null
       : section(

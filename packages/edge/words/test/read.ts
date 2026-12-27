@@ -439,6 +439,7 @@ export const READ_AS: Readonly<
   },
   "tool/case-checker": {
     refusal: ["FileAltered"],
+    "case-checker.difference.why": ["SignatureFault", "TimestampFault"],
   },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],

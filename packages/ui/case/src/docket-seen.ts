@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Beside } from "./case-seen.ts";
 import type { Kept } from "./ceremony-seen.ts";
+import { searchFor } from "./finding-document.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -143,7 +144,6 @@ export type DocketView = ScreenView<Reads, Memory>;
 const MOST = 200;
 const ENTRIES = 100;
 const NAMED = 40;
-const OFFERED = 25;
 
 export const isFiling = (id: string | null): boolean => id?.startsWith("DFIL-") === true;
 
@@ -204,7 +204,7 @@ const ofFiling = (filing: string): Partial<{ readonly [K in keyof Reads]: Ask<No
   const it = refreshed(look(OPS.readFiling, { filing }));
   const states = (one: Filing) => statedIn(one);
   return {
-    filing: each(it, ({ document }) => documentsAsked([document])),
+    filing: each(it, ({ document, lookWith }) => documentsAsked([document, ...lookWith])),
     filingStanding: each(it, ({ project }) => [refreshed(look(OPS.projectStanding, { project }))]),
     filingCase: each(it, (one) => {
       const its = states(one);
@@ -234,14 +234,7 @@ export function asks(
     court: look(OPS.courtNotice, {}),
     roster: look(OPS.keyRoster, { member: me?.member ?? null }),
     ...(looked !== "" && {
-      found: look(OPS.search, {
-        ask: {
-          ...{ query: looked, within: { in: "whole", from: null }, only: null },
-          ...{ lanes: ["documents"], on: null, join: null },
-        },
-        after: null,
-        limit: OFFERED,
-      } as unknown as Taken<"search">),
+      found: searchFor(looked),
     }),
     ...(unclear !== null && { arrivals: look(OPS.arrivalsToName, { document: unclear }) }),
     ...(doing !== null && { prepared: look(OPS.prepareEntry, doing.asked as unknown as Taken<"prepareEntry">) }),

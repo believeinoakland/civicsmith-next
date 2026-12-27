@@ -12,6 +12,7 @@ import {
   form,
   layout,
   moment,
+  type Phrase,
   row,
   said,
   section,
@@ -60,32 +61,44 @@ export function contribution(view: CaseView, what: CreditedFor): View {
 const levelSaid = (level: CreditLevel, name: string | null): View =>
   line(said(codeWord("basis", level)), name === null ? null : written(name));
 
-/** A member's own choice of how they are named. Their cover and their handle are shown before they choose, as they would
- *  be published; no name is typed. */
-// canon:9xr2xx — Choose how I am named for my observation in a case
+/** The four levels as the member chooses among them, each with what it would print of them; a cover only where they have
+ *  one. Their cover and their handle are shown before they choose, as they would be published. */
 // canon:31kwke — Attribution level
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function choosing(view: CaseView, on: On, key: string, what: CreditedFor): View {
-  const { me, memory } = view;
-  const name = `credit-${key}-${memory.done}`;
+export function levelField(
+  { me }: Pick<CaseView, "me">,
+  name: string,
+  given: { readonly label: Phrase; readonly help: Phrase; readonly evidence: boolean },
+): View {
   const cover = me?.cover ?? null;
   const shown = { team: null, project: null, cover, name: me?.member ?? null };
-  const levels = LEVELS.filter((level) => level !== "cover" || cover !== null);
+  return field({
+    name,
+    label: given.label,
+    help: [given.help, ...(cover === null ? ["screen.case.credit-no-cover" as const] : [])],
+    takes: {
+      one: LEVELS.filter((level) => level !== "cover" || cover !== null).map(
+        (level): Choice => ({
+          value: level,
+          words: line(said(YOURS[level]), shown[level] === null ? null : written(shown[level])),
+          means: (given.evidence ? MEANS : PLAIN)[level],
+        }),
+      ),
+    },
+    choices: "plain",
+  });
+}
+export const levelIn = (chosen: string | null): CreditLevel | null => LEVELS.find((one) => one === chosen) ?? null;
+
+/** A member's own choice of how they are named; no name is typed. */
+// canon:9xr2xx — Choose how I am named for my observation in a case
+export function choosing(view: CaseView, on: On, key: string, what: CreditedFor): View {
+  const name = `credit-${key}-${view.memory.done}`;
   return form(
-    field({
-      name,
+    levelField(view, name, {
       label: "screen.case.credit-how",
-      help: ["screen.case.credit-how-help", ...(cover === null ? ["screen.case.credit-no-cover" as const] : [])],
-      takes: {
-        one: levels.map(
-          (level): Choice => ({
-            value: level,
-            words: line(said(YOURS[level]), shown[level] === null ? null : written(shown[level])),
-            means: (typeof what === "string" ? PLAIN : MEANS)[level],
-          }),
-        ),
-      },
-      choices: "plain",
+      help: "screen.case.credit-how-help",
+      evidence: typeof what !== "string",
     }),
     layout(
       "acts",
@@ -93,8 +106,8 @@ export function choosing(view: CaseView, on: On, key: string, what: CreditedFor)
         key,
         forGood: () => ["screen.case.credit-permanent"],
         args: ({ chosen, reason }) => {
-          const level = LEVELS.find((one) => one === chosen(name));
-          return level === undefined ? missing("screen.case.credit-needed") : { on, credit: { level }, reason };
+          const level = levelIn(chosen(name));
+          return level === null ? missing("screen.case.credit-needed") : { on, credit: { level }, reason };
         },
         ...told(view, OPS.chooseCredit),
         then: () => view.remember({ done: view.memory.done + 1 }),

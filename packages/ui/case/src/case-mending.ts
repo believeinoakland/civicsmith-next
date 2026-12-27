@@ -19,7 +19,8 @@ import {
   projectOf,
 } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { joined, missing, orNull, sentences, small, told, valueIn } from "./parts.ts";
+import { joined, missing, orNull, sentences, small, told } from "./parts.ts";
+import { soldText } from "./sold-text.ts";
 
 /** Something a check found, of the case as an owner would sign it or of the draft's copy. */
 export type Fault = CaseFault | Missing;
@@ -32,44 +33,6 @@ const which = (view: CaseView) => ({ project: projectOf(view.address), draft: dr
 /** Looking through a document for where a person lives, opened where it is wanted. */
 const looking = (view: CaseView, document: string, row: string): View =>
   layout("stack", layout("acts", lookThrough(view, document, row)), lookingAt(view, document, row));
-
-/** A member's word on a file that Civicsmith can't read all of, given once they opened it. */
-// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-function soldText(view: CaseView, document: string): View {
-  const held = documentsHeld(view)
-    .map(valueIn)
-    .find((one) => one?.document === document);
-  const name = `sold-${document}-${view.memory.done}`;
-  return form(
-    small(said("screen.case.sold-open")),
-    field({
-      name,
-      label: "screen.case.sold-what",
-      takes: {
-        one: (["none", "quoted", "whole"] as const).map((value) => ({
-          value,
-          words: said(codeWord("renditions.sold-text", value)),
-        })),
-      },
-      choices: "plain",
-    }),
-    layout(
-      "acts",
-      act(OPS.saySoldText, {
-        key: document,
-        reason: "none",
-        args: ({ chosen }) => {
-          const says = chosen(name);
-          if (says === null) return missing("screen.case.sold-needed");
-          return held?.capture == null
-            ? missing("screen.case.sold-unread")
-            : { document, capture: held.capture, says: says as "none" | "quoted" | "whole" };
-        },
-        ...told(view, OPS.saySoldText),
-      }),
-    ),
-  );
-}
 
 /** Relying on a document that nothing outside the team confirms all of: it is asked for again first, and only then does
  *  an owner say why the case relies on it all the same, which the case prints. */
@@ -200,7 +163,7 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
     case "other_material":
       return small(said(codeWord("images", want.why as Parameters<typeof codeWord<"images">>[1])));
     case "sold_text_check":
-      return may ? soldText(view, want.document) : null;
+      return may ? soldText(view, documentsHeld(view), [want.document]) : null;
     case "self_attested_acknowledged":
       return isOpen ? selfAttested(view, want) : null;
     case "how_they_know":

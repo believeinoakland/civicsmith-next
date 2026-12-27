@@ -1634,7 +1634,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     programs_own_words: [
       "CheckState",
       "CheckerWordKey",
-      "Difference",
       "DocumentMissing",
       "FileNotListed",
       "FindingCheck",
@@ -1656,10 +1655,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Reweighing",
       "SealLimits",
       "SeveralCaseFiles",
-      "SignatureCheck",
-      "SignatureFault",
       "StatementRef",
-      "TimestampFault",
       "UnusedFile",
       "VersionNotHeld",
     ],

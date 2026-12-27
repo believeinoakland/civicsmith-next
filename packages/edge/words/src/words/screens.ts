@@ -11570,11 +11570,7 @@ export const SCREEN_WORDS = {
   "screen.publish.already-public": { en: "already public, at" },
   "screen.publish.an-office": { en: "a public office" },
   "screen.publish.ask-back": { en: "Take the asking back" },
-  "screen.publish.asked-back": { en: "Nobody is being asked to sign it now." },
   "screen.publish.asked-by": { en: "An owner was asked to sign it by" },
-  "screen.publish.asked-untold": {
-    en: "This page can't tell whether somebody asked already. Asking twice changes nothing.",
-  },
   "screen.publish.before": { en: "What would stop it now" },
   "screen.publish.before-means": { en: "Every check that publishing makes, run in full before the first step." },
   "screen.publish.before-phone": { en: "You can read all of this on a phone. Signing is finished on a larger screen." },
@@ -12308,5 +12304,12 @@ export const SCREEN_WORDS = {
   },
   "screen.docket.work": { en: "What you can do with it" },
   "screen.docket.yes": { en: "Yes" },
+  "screen.case.sold-open-all": {
+    en: "Open all of these documents first, and everything attached to them. What you say is of all of them together.",
+  },
+  "screen.docket.look": { en: "Files to open first" },
+  "screen.docket.look-means": {
+    en: "A standard that is sold may not go out whole. Civicsmith can't tell whether one is in these files, so a member opens them and says.",
+  },
   ...OUTSIDE_SCREEN_WORDS,
 } as const satisfies Record<string, ScreenWord>;

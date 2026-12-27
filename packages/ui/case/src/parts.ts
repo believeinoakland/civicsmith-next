@@ -40,7 +40,7 @@ export const AT = {
   reviewCopy: ["app", "review-copy", ":subject", ":within"],
   ceremony: ["app", "publish", ":subject", ":within"],
   docket: ["app", "docket", ":subject"],
-  imported: ["app", "imported-case", ":subject"],
+  imported: ["app", "imported-case", ":subject", ":within"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of one of these about a project and one of its drafts. */
 export const at = (screen: "case" | "review-copy" | "publish", project: string, draft?: string): string =>
@@ -49,6 +49,15 @@ export const at = (screen: "case" | "review-copy" | "publish", project: string, 
     .join("/");
 /** The docket of a published case, inside the team. */
 export const docketOf = (id: string): string => `/app/docket/${encodeURIComponent(id)}`;
+/** Another team's case as this team holds it, or one edition of it; without either, those held. */
+export const importedAt = (id?: string, edition?: number): string =>
+  [
+    "/app/imported-case",
+    ...(id === undefined ? [] : [encodeURIComponent(id)]),
+    ...(edition === undefined ? [] : [edition]),
+  ]
+    .map(String)
+    .join("/");
 /** The public page of a published case, or of one edition of it (`ui/published` states them). */
 export const publicCase = (id: string, edition?: number): string =>
   `/public/cases/${encodeURIComponent(id)}${edition === undefined ? "" : `/${edition}`}`;
@@ -237,21 +246,11 @@ export const barSaid = (bar: Bar | null): View =>
         ),
       );
 
-/** One finding's strength as this case counts it, beside the project's bar: its grades side by side, never one for the
- *  case. `below` are the axes on which one the case rests on falls short, `null` where that isn't known; a supporting one
- *  is held to no bar, and is never told as though it met one. */
-// canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
-// canon:5ph26k — A case has no strength of its own
+/** A finding's letters side by side, each axis with its own, testimony only where there is any. */
 // canon:w0jrwn — Strength is shown on three axes side by side, never merged into one score
-export function pairOf(given: {
-  readonly role: "relied_on" | "supporting";
-  readonly strength: FrozenStrength;
-  readonly bar: Bar | null;
-  readonly below: readonly Axis[] | null;
-}): View {
-  const { role, below, bar } = given;
-  const badge = (axis: Axis): View => {
-    const one = given.strength[axis];
+export const badgesOf = (strength: FrozenStrength): readonly View[] =>
+  AXES.filter((axis) => axis !== "testimony" || strength.testimony.state !== "unrated").map((axis) => {
+    const one = strength[axis];
     return one.state === "graded"
       ? grade({
           scale: axis,
@@ -262,10 +261,23 @@ export function pairOf(given: {
           said(codeWord("basis", axis)),
           one.state === "unrated" ? gap("unrated") : undetermined(said("screen.published.axis-undetermined")),
         );
-  };
+  });
+
+/** One finding's strength as this case counts it, beside the project's bar: its grades side by side, never one for the
+ *  case. `below` are the axes on which one the case rests on falls short, `null` where that isn't known; a supporting one
+ *  is held to no bar, and is never told as though it met one. */
+// canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
+// canon:5ph26k — A case has no strength of its own
+export function pairOf(given: {
+  readonly role: "relied_on" | "supporting";
+  readonly strength: FrozenStrength;
+  readonly bar: Bar | null;
+  readonly below: readonly Axis[] | null;
+}): View {
+  const { role, below, bar } = given;
   const isShort = role === "relied_on" && below !== null && below.length > 0;
   return strength({
-    grades: AXES.filter((axis) => axis !== "testimony" || given.strength.testimony.state !== "unrated").map(badge),
+    grades: badgesOf(given.strength),
     phrase: line(
       role === "supporting"
         ? said("screen.case.not-held-to-bar")

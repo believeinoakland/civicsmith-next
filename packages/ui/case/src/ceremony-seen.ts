@@ -42,6 +42,8 @@ export type Reads = onCase.Reads & {
    *  the reader's key would sign, where they prepared it and it is held. */
   readonly prepared: Beside<Answer<"preparedCases">, PreparedWhole | ToSign>;
   readonly signings: Answer<"signings">;
+  /** Whether the owners are asked to sign the draft's case, by whom and since when. */
+  readonly signAsked?: Answer<"askedToSign">;
   /** Asked where the address names a prepared case alone: those of each project the member takes part in. */
   readonly whoseCase?: Beside<Answer<"ownProjects">, Answer<"preparedCases">>;
   /** The photo a member opened, with its marks. */
@@ -71,8 +73,6 @@ export type Memory = onCase.Memory & {
   readonly registered: boolean;
   /** What came of the last press beside a key. */
   readonly told: { readonly words: Phrase; readonly good: boolean } | null;
-  /** Who asked an owner to sign, as the last press here answered; `null` once taken back, and `undefined` before any. */
-  readonly signAsked?: Answer<"askToSign">["asked"];
 };
 export const NOTHING: Memory = {
   ...onCase.NOTHING,
@@ -203,6 +203,7 @@ export function asks(address: Address, memory: Memory, me: { readonly member: st
     ...(stances !== undefined && { stances }),
     ...(lens !== undefined && { lens }),
     ...(draft !== null && {
+      signAsked: refreshed(look(OPS.askedToSign, { project, draft })),
       check: each<Checked, Answer<"readCandidate"> | Answer<"heldDocument">>(
         look(OPS.checkCase, { project, draft, opens: memory.opens ?? "closed" }),
         (checked) => [

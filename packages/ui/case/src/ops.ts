@@ -76,7 +76,14 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<
     typeof signing,
-    "askToSign" | "goOnPublishing" | "judgeThinking" | "signCase" | "signings" | "thinkingJudged" | "whatToSign"
+    | "askedToSign"
+    | "askToSign"
+    | "goOnPublishing"
+    | "judgeThinking"
+    | "signCase"
+    | "signings"
+    | "thinkingJudged"
+    | "whatToSign"
   > &
   Pick<typeof credentials, "keyRoster" | "registerOwnKey"> &
   Pick<typeof journal, "accounts" | "milestones" | "reports"> &
@@ -157,6 +164,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   askForCredits: opRef("ask_for_credits"),
   askForDrafting: opRef("ask_for_drafting"),
   askForResponses: opRef("ask_for_responses"),
+  askedToSign: opRef("asked_to_sign"),
   askToSign: opRef("ask_to_sign"),
   beforeDeletion: opRef("before_deletion"),
   caseReadiness: opRef("case_readiness"),

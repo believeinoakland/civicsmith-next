@@ -81,7 +81,7 @@ test("a missing key is told before the first step, with making one here, and one
 
 // canon:ben2x2 — A case is committed only under an owner's signature
 test("a member who is no owner is offered to ask one, and nothing that prepares or signs", () => {
-  const { acts, says } = at({ prepared: holding(prepared()) }, "joined");
+  const { acts, says } = at({ prepared: holding(prepared()), signAsked: yes({ draft: DRAFT, asked: null }) }, "joined");
   assert.ok(says("screen.publish.owners-say") && acts.includes("ask_to_sign"));
   for (const one of ["prepare_case", "sign_case", "end_hold", "register_own_key"]) assert.ok(!acts.includes(one), one);
 });

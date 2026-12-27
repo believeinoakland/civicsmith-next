@@ -14,18 +14,16 @@ import {
   type Missing,
   moment,
   type Phrase,
-  press,
   type Reading,
   said,
-  searchBox,
   state,
-  strong,
   together,
   type View,
 } from "@civicsmith/ui-shell";
 import { type DocketView, editionSaid, editionsIn, isFiling, statedIn } from "./docket-seen.ts";
+import { findingDocument } from "./finding-document.ts";
 import type { Answer } from "./ops.ts";
-import { asked, choicesOf, line, missing, orNull, small, unreadSaid, valueIn, way } from "./parts.ts";
+import { asked, choicesOf, line, missing, orNull, small, unreadSaid, valueIn } from "./parts.ts";
 
 /** The bounds of what is written here (`DOCKET_TEXT_MAX` of `slice/docket`). */
 const MOST = { reason: 2000, summary: 600, says: 2000, name: 200, origin: 500, note: 2000 } as const;
@@ -127,55 +125,12 @@ const mustBeListed = (kind: FilingKind, who: Who | null): boolean => isOutside(k
 
 /** The document it rests on, found by its name. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-function document(view: DocketView, preset: Preset, kind: FilingKind): View {
-  const { memory, readings, remember } = view;
-  const of = nameOf(view, preset, "find");
-  const found = asked(readings.found);
-  const named = (one: Answer<"search">["documents"][number]): string =>
-    one.name?.trim() || one.address || one.uncaptured || "";
-  return layout(
-    "stack",
-    strong(said("screen.docket.document")),
-    small(said(isOutside(kind) ? "screen.docket.document-help" : "screen.docket.document-optional")),
-    searchBox(
-      { name: of, label: "screen.docket.document" },
-      press({
-        key: of,
-        label: "screen.document.find",
-        means: "screen.document.find-means",
-        icon: "search",
-        does: ({ typed }) => remember({ looked: typed(of).trim(), document: null, unclear: null }),
-      }),
-    ),
-    memory.looked === ""
-      ? null
-      : state(found, ({ documents }) => {
-          const all = documents.map((one) => ({ id: String(one.document), name: named(one) }));
-          return all.length === 0
-            ? small(said("screen.document.none-found"))
-            : field({
-                name: `${of}-one`,
-                label: "screen.document.choose-one",
-                takes: {
-                  one: all.map(({ id, name }) => ({
-                    value: id,
-                    words: name === "" ? said("screen.intake.no-name") : called(name),
-                  })),
-                },
-                choices: "menu",
-                atOnce: {
-                  stands: memory.document?.id ?? "",
-                  choose: (id) => remember({ document: all.find((one) => one.id === id) ?? null, unclear: null }),
-                },
-              });
-        }),
-    memory.document === null
-      ? null
-      : small(said("screen.document.chosen"), called(" "), called(memory.document.name || memory.document.id)),
-    small(said("screen.docket.not-captured"), called(" "), layout("links", toAdd)),
-  );
-}
-const toAdd = way("/app/add", "screen.docket.capture-first");
+const document = (view: DocketView, preset: Preset, kind: FilingKind): View =>
+  findingDocument(view, nameOf(view, preset, "find"), {
+    label: "screen.docket.document",
+    help: isOutside(kind) ? "screen.docket.document-help" : "screen.docket.document-optional",
+    forget: () => view.remember({ unclear: null }),
+  });
 
 /** By which arrival a response came, once that had to be asked. */
 // canon:37xj01 — Where a response may have come by several arrivals, the member who files it is asked which
