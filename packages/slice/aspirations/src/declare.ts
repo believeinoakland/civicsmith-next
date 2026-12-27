@@ -13,7 +13,21 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import { UNDERSTANDING_PAGE_MAX } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { either, fieldsOf, flag, ground, list, must, number, oneOf, orNull, parser, text, wording } from "./values.ts";
+import {
+  either,
+  fieldsOf,
+  flag,
+  ground,
+  list,
+  must,
+  number,
+  oneOf,
+  orNull,
+  parser,
+  reasonGiven,
+  text,
+  wording,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-aspirations");
@@ -103,7 +117,7 @@ export const PARSE = {
     statement: wording,
     entities: texts,
     progressions: texts,
-    reason: wording,
+    reason: reasonGiven,
     acknowledged: texts,
     was: orNull(text),
   }),
@@ -112,7 +126,7 @@ export const PARSE = {
     project: text,
     aspiration: text,
     departs: flag,
-    reason: wording,
+    reason: reasonGiven,
   }),
   aspirations: parser<ArgsIn<typeof C.aspirations>>({
     project: orNull(text),
@@ -126,7 +140,7 @@ export const PARSE = {
     a: text,
     b: text,
     contradict: orNull(flag),
-    why: orNull(wording),
+    why: orNull(reasonGiven),
   }),
   declareGoal: parser<ArgsIn<typeof C.declareGoal>>({
     statement: wording,
@@ -138,7 +152,7 @@ export const PARSE = {
     goal: text,
     statement: wording,
     bounds: wording,
-    reason: wording,
+    reason: reasonGiven,
     acknowledged: texts,
     was: orNull(text),
   }),
@@ -146,9 +160,9 @@ export const PARSE = {
     goal: text,
     project: text,
     serves: flag,
-    why: orNull(wording),
+    why: orNull(reasonGiven),
   }),
-  closeGoal: parser<ArgsIn<typeof C.closeGoal>>({ goal: text, reason: wording }),
+  closeGoal: parser<ArgsIn<typeof C.closeGoal>>({ goal: text, reason: reasonGiven }),
   readGoal: parser<ArgsIn<typeof C.readGoal>>({ goal: text }),
   goals: parser<ArgsIn<typeof C.goals>>({ under: orNull(text), state: orNull(state), ...paged }),
   recordDeadEnd: parser<ArgsIn<typeof C.recordDeadEnd>>({ aspiration: text, project: orNull(text), note: wording }),
