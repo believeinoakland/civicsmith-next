@@ -36,16 +36,12 @@ export async function causesRead(state: State, ctx: CallContext, questions: Iter
   const each = await causesOnEach(state.given.reevaluating, ctx, asked.map(idOf));
   return new Map(asked.map((question, n) => [question, each[n]?.causes ?? []]));
 }
-/** The name by which a cause is settled for one member alone. */
-const alone = (ctx: CallContext, cause: string): string => `${cause} ${ctx.caller}`;
 /** Those of the causes a call reads that it is told of: whatever nobody settled for it. A flag on another team's edition
  *  is in no reading of the whole record's, so one that stood as the question was pinned is told by its own date. */
-const toldOf = (ctx: CallContext, own: readonly Cause[], { from, settled }: QuestionPin): readonly Cause[] =>
+const toldOf = (own: readonly Cause[], { from, settled }: QuestionPin): readonly Cause[] =>
   own.filter(
     ({ cause, why, since }) =>
-      !settled.includes(cause) &&
-      !settled.includes(alone(ctx, cause)) &&
-      !(why === "flagged" && since !== null && Date.parse(since) < Date.parse(from)),
+      !settled.includes(cause) && !(why === "flagged" && since !== null && Date.parse(since) < Date.parse(from)),
   );
 
 /** Of each question by its id, the names of the causes that a call is told of; none of one it may not see. */
@@ -54,7 +50,7 @@ export type UnderQuestions = ReadonlyMap<string, readonly string[]>;
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function underQuestions(eyes: Eyes, pins: ReadonlyMap<string, QuestionPin>, read: CausesRead): UnderQuestions {
   const told = ([question, pin]: readonly [string, QuestionPin]) =>
-    eyes.sees(question) ? toldOf(eyes.ctx, read.get(question) ?? [], pin).map(({ cause }) => cause) : [];
+    eyes.sees(question) ? toldOf(read.get(question) ?? [], pin).map(({ cause }) => cause) : [];
   return new Map([...pins].map((one) => [one[0], told(one)]));
 }
 /** Whether a finding of ours is no longer concluded as it was, for whoever sees it. */
@@ -95,13 +91,8 @@ export class Questions {
       // Whoever may be told of each: of one that has another id for who sees less of it, both.
       const all: readonly string[] = standing[n] ?? [];
       const own = read.get(question) ?? [];
-      const shown = was === null ? own : toldOf(ctx, own, was);
-      // Which fall of a strength this is, is told by the letter the call reads. Where the whole record counts none so,
-      // the name may come to mean another fall to others, who are still to be told of it.
-      const names = shown.map(({ cause, why }) =>
-        why === "rests_on_weaker" && !all.includes(cause) ? alone(ctx, cause) : cause,
-      );
-      const settled = [...new Set([...(was?.settled ?? all), ...names])].sort();
+      const shown = was === null ? own : toldOf(own, was);
+      const settled = [...new Set([...(was?.settled ?? all), ...shown.map(({ cause }) => cause)])].sort();
       taken.set(question, {
         was,
         now: { from: was?.from ?? from, settled },

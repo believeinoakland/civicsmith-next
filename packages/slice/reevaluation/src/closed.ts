@@ -131,8 +131,8 @@ export function keepClosed(
 
 type Row = { readonly cause: C.CauseId; readonly code: C.CauseCode; readonly thing: string; readonly at: Instant };
 export type AllClosings = Closings & {
-  /** How often, and when last, a cause of a code on a thing was closed. */
-  readonly of: (code: C.CauseCode, thing: string) => { readonly times: number; readonly last: Instant | null };
+  /** How often a cause of a code on a thing was closed. */
+  readonly timesOf: (code: C.CauseCode, thing: string) => number;
   /** When a member last recorded a re-evaluation of the question. */
   readonly lastAct: Instant | null;
 };
@@ -143,16 +143,14 @@ export function closingsOf(state: State, question: string): AllClosings {
   ) as unknown as readonly Row[];
   const ids = new Set(rows.map(({ cause }) => cause));
   const answered = state.rows(sql`SELECT event, cause FROM ${ANSWERED} WHERE question = ${question}`);
-  const of = (code: C.CauseCode, thing: string) => {
-    const its = rows.filter((one) => one.code === code && one.thing === thing);
-    return { times: its.length, last: latestOf(its.map(({ at }) => at)) };
-  };
+  const timesOf = (code: C.CauseCode, thing: string) =>
+    rows.filter((one) => one.code === code && one.thing === thing).length;
   return {
     has: (cause) => ids.has(cause),
     answered: new Set(answered.map(({ event }) => String(event))),
     answering: new Set(answered.map(({ cause }) => cause as C.CauseId)),
-    flaggedBefore: (thing) => of("record_flagged", thing).times,
-    of,
+    flaggedBefore: (thing) => timesOf("record_flagged", thing),
+    timesOf,
     lastAct: latestOf(rows.map(({ at }) => at)),
   };
 }

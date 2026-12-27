@@ -1363,8 +1363,9 @@ export const contradictionsExpungedUnderHold: (
 export type SideRestedOn = Side | { readonly rule: { readonly norm: NormId; readonly portion: null } };
 /** Takes the handle, the call's context and at most `MARKED_MAX` things that legs name, and returns what `marksOn`
  *  answers of each, and what lies in it beside: of a passage, the marks of the amounts read from it too; of a whole norm,
- *  those of every portion of it that is a side. It is for a package that shows or weighs what a leg rests on; more than
- *  that is a defect and throws. */
+ *  those of every portion of it that is a side. The scheduler's own context, which sees the whole record, is given every
+ *  mark of a side, and never `more`. It is for a package that shows or weighs what a leg rests on; more than that many
+ *  things is a defect and throws. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const tensionsOn: (
   contradictions: Contradictions,

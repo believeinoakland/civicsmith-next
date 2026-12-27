@@ -10,6 +10,8 @@
 //                 that was a document or an account, whose words a note may repeat, and else 0
 //   answered      an event under the record's flag that an act answered, and the cause that told of it
 //   met           when the consumer first met a cause
+//   begun         the name drawn for each time that a conflict began or its side was found wrong, of which the ids for who
+//                 sees one side alone are made
 //   fall          how many times a strength fell, and at what letter it was last seen
 //   rests         which question rests on what, and in which published cases it is a finding; made from what the
 //                 packages beneath answer, and made again wherever one of them moves
@@ -98,6 +100,15 @@ export const MET = table(
     sql`CREATE TABLE ${t} (question TEXT NOT NULL, cause TEXT NOT NULL, code TEXT NOT NULL, thing TEXT NOT NULL, since TEXT, at TEXT NOT NULL, PRIMARY KEY (question, cause))`,
   ],
   OF_A_QUESTION,
+);
+/** It goes with a copy, so that what was closed stays closed in it: to administrators alone, since it says of an id what
+ *  the member it is told to isn't. */
+export const BEGUN = table(
+  "begun",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, thing TEXT NOT NULL, since TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (question, thing, since))`,
+  ],
+  { ...OF_A_QUESTION, exportClass: "administrators_only" },
 );
 export const FALL = table(
   "fall",
@@ -190,6 +201,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CLOSED_THING,
   ANSWERED,
   MET,
+  BEGUN,
   FALL,
   RESTS,
   NAMED,
