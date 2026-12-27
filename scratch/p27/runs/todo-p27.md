@@ -49,3 +49,10 @@
 - 08:41 1049 MERGED (6b-1).
 - 08:46 1051 MERGED (7c).
 - 08:53 1050 (Port B: escalation, case-checks) on main; steps for 8a in port/owed/b7-breach.md. Port #26's watch ended (it has stopped).
+- 09:02 br-3b WRITTEN (093da357a). DECIDED: item 1023 governs normStatement (an outcome that reads the same without what can't be published is stated). Blind checker STARTED (first half: what decides the outcome).
+- 09:02 1052's ci failed at formatting (case-facts/test/rules-support.ts): br-6a's worker mends it with its reading. 1048 on its fourth ci run.
+- 09:04 1048 MERGED (4a).
+- 09:05 1052: 8c5863074 read by me, no fault; merge26.sh runs with nine ids. br-3b's checker follows it in lookLaid, namesDay. br-6a's worker goes on with 6a.
+- 09:07 1052: GitHub said CONFLICT, none was there; main taken in by me (9e2ec9166, clean), merge26.sh runs again.
+- 09:20 ARCH: ui/subjects, ui/document, ui/projects, ui/find, ui/settings, ui/entry (the note that something went) are Port B #7's; ours not begun. 7a-2 touches ui/document later: merge main first. nf5h9r8w4 (legibility by page) in slice/filings goes into 9b. PRs up to 1051 numbered as items 1024 to 1031.
+- 09:21 1052: ci failed on a storage timeout in slice/case-signing test:beside (280 s; 94 s at 1048; publishing 292 s, was 180). Rerun once. If beside is again far over 94 s, the new checks have made signing slow: a fault to mend, not a flake.

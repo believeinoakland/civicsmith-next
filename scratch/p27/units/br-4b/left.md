@@ -44,3 +44,8 @@ WAITS: 1028 (br-1a), br-1b (its two lists), br-4a, and found/rule-questions of b
 - found/rule-questions: no further change to accuse.ts, phrases.ts, reader.ts; claude/br-3b (local, 5f2d05592) has the package as it is here.
 - **For br-3b's filler (slice/norm-answers), what the checker now asks of a list of days:** a day that runs over two units ("FEBRUARY" in one, "24, 2026" in the next) is to be told in `days` where the list is said to be read whole, else `through` is "part". A number in a row before a whole day ("2", "March 10, 2026") makes none.
 - Notices: n8razm03h waits for unit 10 of held-to.md, nf2fqb2tv for 6c; the rest of point 5 hold.
+
+## The third reading (27 December, governs over all above)
+- `daysIn` gives a day that can't be told for a date that takes its month from the next ("10 and 24 February 2026"). For br-3b: take found/rule-questions `src/known.ts` in by a merge of main.
+- For br-3b's `lookLaid`: a day that can't be told where two units meet ("FEBRUARY", "24") makes the list read in "part", and `namesDay` is to read a day that lacks its year or date with that of the day held (`mayBe` of case-judging `src/answer-words.ts`): "10 March" is no minutes of 10 February. Till then the checker refuses such a look.
+- Left as the team's word (`days_as_read`): sittings told by a rule ("every second Tuesday").
