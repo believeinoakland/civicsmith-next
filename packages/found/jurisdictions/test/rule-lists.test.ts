@@ -68,6 +68,20 @@ test("a list's digest is that of its data, a profile names those of its own plac
   }
 });
 
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a vote or an order of any day since the bylaw was made is looked for before the contracts list says there was none", () => {
+  const { rule, questions } = ruleList(CONTRACTS)?.holds as unknown as {
+    rule: { stood: { from: string; to: string } };
+    questions: { takes: { absence?: { from: { count: number; unit: string } } } }[];
+  };
+  const froms = questions.flatMap(({ takes }) => (takes.absence ? [takes.absence.from] : []));
+  assert.equal(froms.length, 2);
+  for (const { count, unit } of froms) {
+    assert.equal(unit, "years");
+    assert.ok(`${Number(rule.stood.to.slice(0, 4)) - count}${rule.stood.to.slice(4)}` < rule.stood.from);
+  }
+});
+
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 test("a rule's list is found by its words, whole, in its text or a printing; its citation alone finds none", () => {
@@ -86,6 +100,8 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
     "Marlow County Code § 9-3",
     "Marlow County Code § 4-21",
     "Marlow Code § 21A",
+    "Bylaw 21, § 9",
+    "Port Ellery Bylaw 21 of 2004, section 9",
     "the purchasing bylaw",
     "",
   ])
@@ -113,6 +129,7 @@ test("a rule's list is found for a body whose records it names, and another's ru
     [body("city of port ellery")],
     [body("The Selectboard", "Selectboard/Port Ellery Selectboard")],
     [body("Purchasing"), body("Clerk", "Town Clerk/City of Port Ellery")],
+    [body("Works Department", "Works/Works Department", FIRST), body("City of Port Ellery")],
   ])
     assert.equal(found(bodies), "list", JSON.stringify(bodies));
   for (const bodies of [
@@ -121,9 +138,24 @@ test("a rule's list is found for a body whose records it names, and another's ru
     [body("Works Department"), body("City of Marlow")],
     [body("Audit", "Examiner of Accounts/Marlow County Audit Office"), body("Marlow County")],
     [body("The Selectboard", "Selectboard/Port Ellery Selectboard", FIRST)],
+    [body("City of Port Ellery", "City/City of Port Ellery", FIRST)],
   ])
     assert.equal(found(bodies), "other_body", JSON.stringify(bodies));
   assert.equal(found([body("City of Marlow")], rule.text.replace("£50,000", "£60,000")), "none");
+
+  // A list for a part of the city alone: the part's name is any place's, and tells only beside the city's.
+  const ofPart = {
+    ...view,
+    rule_lists: [{ list: CONTRACTS, whose: ["Port Ellery Selectboard"], bases: [{ profile: TEST_PLACE }] }],
+  } as unknown as View;
+  const part = (...bodies: BodyHeld[]) =>
+    ruleListFor(ofPart, { words: rule.text, citation: rule.citation, bodies }).found;
+  const board = body("Port Ellery Selectboard");
+  assert.equal(part(board), "other_body");
+  assert.equal(part(board, body("City of Marlow")), "other_body");
+  assert.equal(part(body("City of Port Ellery")), "other_body");
+  assert.equal(part(board, body("City of Port Ellery")), "list");
+  assert.equal(part(body("The board", "Selectboard/Port Ellery Selectboard")), "list");
 });
 
 test("a citation may stop at the section, and names no other part of it", () => {
@@ -134,6 +166,8 @@ test("a citation may stop at the section, and names no other part of it", () => 
     "Gov. Code § 54954.2(a)(2)",
     "Gov. Code § 54954.2(b)",
     "Gov. Code § 54954.2(b)(1)",
+    "Gov. Code § 54954.2, subdivision b",
+    "Gov. Code § 54954.2.b",
     "Gov. Code § 54954.25",
     "Gov. Code § 54954",
     "the Brown Act",
@@ -186,6 +220,11 @@ test("a profile names the lists held, each once; a view has its profiles' togeth
     ruleListsOf(both.view).map(({ list }) => list),
     [ANSWERS, CONTRACTS],
   );
+  // What another place's profile says of a list gives it to nobody.
+  const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string } };
+  const asked = { words: rule.text, citation: rule.citation };
+  assert.equal(ruleListFor(both.view, { ...asked, bodies: [body("Sample")] }).found, "other_body");
+  assert.equal(ruleListFor(both.view, { ...asked, bodies: TOWN }).found, "list");
   const mine = ruleList(CONTRACTS) as unknown as { holds: { questions: unknown[] } };
   mine.holds.questions.length = 0;
   assert.notDeepEqual(ruleList(CONTRACTS), mine);
@@ -283,6 +322,10 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The city erred by not following the law.",
     "It was fined for not complying with the Act.",
     "The rule is being ignored.",
+    "The law is being broken.",
+    "The rules were being broken every week.",
+    "The office never kept the records law.",
+    "The clerk did not keep the records retention policy.",
   ])
     assert.ok(accuses(text), text);
   for (const text of [
@@ -296,6 +339,7 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The chair could not keep order.",
     "The chair had not kept order.",
     "The clerk did not keep a copy of the order.",
+    "The office did not keep any records of the orders.",
     "The camera recorded 300 red light violations.",
     "The council did not discuss Section 12.",
     "The motion failed to receive a second.",
