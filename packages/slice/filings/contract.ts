@@ -106,7 +106,7 @@
 // those documents is expunged first. A passage read from a letter whose file gave way since goes here alike.
 //
 // Rule: whose words, and whether they are gone. What a member wrote is held once, by the act that wrote it, and is
-// expunged with that act: a version with its title or sentences, its fills and the reasons in its marks; an approval's
+// expunged with that act: a version with its words, its fills and the reasons in its marks; an approval's
 // file. Expunged words read `null`, and never as none given. What went on stays: the versions, who approved and when,
 // the stamp, that it was sent, and the digests of the version that is sent, by which `compareCopy` tells it. Of any other
 // each digest of what went reads `null`, and what is kept in its place only this copy can read, by a secret that leaves
@@ -304,7 +304,7 @@ import { actionOfFiling as actionOfFilingImpl, startFilings as startFilingsImpl 
 
 // ---- binding ----
 
-/** What filings declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
+/** What filings declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. Texts with their cites and marks, approvals with their files and signatures leave
  *  with a copy of either kind, each of a project marked with it; proposals, the positions of its feed and the secret
  *  behind `TextSeen` never do; the one by which digests are kept (rule: whose words) goes for administrators alone. No table says who gave the team something, so none is a source's. A purge of a text

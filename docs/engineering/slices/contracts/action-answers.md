@@ -708,7 +708,7 @@ export type BreachNotCleared = "breach_not_cleared";
 
 The third fits both kinds of cure and says neither, and doesn't say that the office put right a norm of which there was no breach (`v2vz12`). All are of the past, since the evidence may change after. That a document came to be shown genuine, or no longer, has no feed: `movedAfter` finds it by the answer being another, and not where it came and went between two readings.
 
-### 3.5 `slice/filings`: 97,194 bytes, 82,477 after the cut of 9a, and with what follows about 88,600.
+### 3.5 `slice/filings`: 97,194 bytes, 82,463 after the cut of 9a, and with what follows about 88,600.
 
 The line numbers are those before the cut.
 
@@ -1056,7 +1056,6 @@ export declare const actCalled: (event: Event) => string;
 | 8b | `escalation`: `line.ts`, `breach.ts`, `eyes.ts`; `exit.ts`, `pursuing.ts`; `opening.ts`, `edges.ts`, `attaching.ts`; `outward.ts`, `items.ts`; `once.ts` | §6; the endings; `breach_withheld`; what is public |
 | 8c | `action-dates`: `outward.ts`, `model-uses.ts`, `declare.ts`, `page.ts` | what tells of a breach; the forms |
 | 9b | `filings`: new `statement.ts`, `accusing.ts`; `blanks.ts`, `basis.ts`, `sentences.ts`, `pointing.ts`, `phrasings.ts`; `approving.ts`, `outgoing.ts` (the file not given out), `lines.ts`, `disclosures.ts`, `exhibits.ts`, `points.ts`; `cutting.ts`, `as-sent.ts` for the passage; `write.ts`, `held.ts`, `tables.ts` | a statement placed; the words; the judge; the file |
-
 | 9a | `filing-templates`: §3.6. `filings`: `outgoing.ts`, `prepare.ts`, `preparing.ts`, `blanks.ts`, `expunge.ts`, `start.ts`, `tables.ts`, `held.ts`, `write.ts`, `declare.ts`, `bundle.ts` | the move; the slot; the one expunging |
 
 One worker each. 9b is the largest, and divides, if it must, after the statement and before the accusing words.

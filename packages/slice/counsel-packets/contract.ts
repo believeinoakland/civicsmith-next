@@ -4,8 +4,9 @@
 // assembles it, and a member hands it over.
 //
 // It never says that there is a claim or that a protection applies, asserts nothing, and is never published, sent from
-// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp and a
-// briefing's template are `slice/filings`', beneath, and are asked there. It lives in the meaning scope.
+// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed and the stamp
+// are `slice/filings`', beneath, and are asked there; so is a briefing's template, which is `slice/filing-templates`'. It
+// lives in the meaning scope.
 //
 // A version of a packet is never edited: a change is a new one. To a call that may not know of a packet it answers
 // exactly as one that does not exist, and no list, count, position or refusal turns on it.

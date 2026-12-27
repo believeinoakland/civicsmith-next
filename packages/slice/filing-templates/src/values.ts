@@ -42,10 +42,6 @@ export const either =
   (...checks: readonly Check[]): Check =>
   (value) =>
     checks.some((check) => check(value));
-export const listOf =
-  (check: Check): Check =>
-  (value) =>
-    Array.isArray(value) && value.every(check);
 const exactly =
   (word: string): Check =>
   (value) =>
@@ -69,8 +65,7 @@ export const limitOf = (value: number, most: number): number =>
 
 /** A column's text, or `null`. */
 export const textOf = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
-/** A column that holds JSON this package wrote. */
-export const jsonOf = <T>(value: unknown): T => JSON.parse(String(value)) as T;
+/** A column that holds JSON this package wrote, or `null`. */
 export const jsonOrNull = <T>(value: unknown): T | null => {
   const held = textOf(value);
   return held === null ? null : (JSON.parse(held) as T);
