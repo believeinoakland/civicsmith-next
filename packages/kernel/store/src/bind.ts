@@ -23,7 +23,7 @@ import type {
   StoreName,
   TableDuplicated,
 } from "../contract.ts";
-import { asEngine } from "./engine.ts";
+import { asEngine, counted } from "./engine.ts";
 import { canBeMadeAgain, isVirtual } from "./fulltext.ts";
 import { countsUnwatched } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -53,8 +53,10 @@ export function openStore(
 ): Outcome<Store, BindingUnusable> {
   const engine = asEngine(binding);
   if (engine === null) return refuse("binding_unusable");
-  return accept(new StoreState(engine, name, clock, randomness) as unknown as Store);
+  return accept(new StoreState(counted(engine), name, clock, randomness) as unknown as Store);
 }
+
+export const writesSoFar = (store: Store): number => StoreState.of(store).engine.writes;
 
 type BindRefusal = PackageBound | TableDuplicated | SourceUndeclared | MigrationFailed | PrefixTaken;
 type BindDetail = { readonly heldBy?: PackageName };
