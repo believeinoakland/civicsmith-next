@@ -140,6 +140,8 @@ test("what the case says of how a source knows is shown, and an owner alone says
 test("an address that names a thing of another kind says so, and leads to a case's docket", () => {
   const { says } = drawn(theCase, { subject: "CASE-2026-0001" });
   assert.ok(says("screen.case.names-another") && says("screen.case.to-docket") && !says("screen.case.named-say"));
+  const other = drawn(theCase, { subject: "INQ-1", readings: { named: refused("ask_unknown") } });
+  assert.ok(other.says("screen.case.names-another") && other.says("screen.case.to-projects"));
 });
 
 // canon:1xppq4 — Case
@@ -288,7 +290,8 @@ test("a member chooses how they are named for what is theirs alone, and nobody c
 test("whoever is asked how a case names them is told nothing of the project, and chooses until it is published", () => {
   const asked = (open: boolean) =>
     drawn(theCase, {
-      subject: "k3f9",
+      // As `slice/case-evidence` makes one, whose contract promises nothing of its form.
+      subject: `ASK-${"0f".repeat(16)}`,
       readings: {
         court: yes({ tell: false, told: [] }),
         named: beside({ for: { observation: "OBS-1" }, at: AT, chosen: null, open, sayKnows: false }),

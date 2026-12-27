@@ -64,11 +64,12 @@ export const publicCase = (id: string, edition?: number): string =>
 /** The declared bias as a project has it (`ui/settings` states it). */
 export const biasOf = (project: string): string => `/app/bias/${encodeURIComponent(project)}`;
 export const isDraft = (id: string): boolean => id.startsWith("DRAFT-");
-/** Whether an address names a thing of another kind, by its id's prefix, such as a published case. */
-export const isElsewhere = (id: string): boolean => /^[A-Z]+-/.test(id) && !isDraft(id) && !id.startsWith("PROJ-");
-/** Whether an address is of what one member is asked, which names no project, since they may not take part in it. Its id
- *  is opaque and has no prefix. */
-export const isAsk = (id: string): boolean => id !== "" && !/^[A-Z]+-/.test(id);
+/** Whether an address names a published case, which stands elsewhere. */
+export const isElsewhere = (id: string): boolean => id.startsWith("CASE-");
+/** Whether an address may be of what one member is asked, which names no project, since they may not take part in it. Its
+ *  id is opaque, so its form is never judged: any id but a project's, a draft's or a case's is asked for as one, and a
+ *  refusal tells that it is none. */
+export const isAsk = (id: string): boolean => id !== "" && !isDraft(id) && !id.startsWith("PROJ-") && !isElsewhere(id);
 
 // ---- small ways of putting words together ----
 
