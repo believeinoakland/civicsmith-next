@@ -545,7 +545,7 @@ export class PdfDoc implements PdfDocument {
     // Bytes held as they stand are held to the same ceiling as bytes inflated.
     if (names.length === 0) return raw.length > bound ? over(raw.length) : { data: raw };
     const un = undoAscii(names, raw);
-    if (!un || !un.rest.every(isFlate)) return { data: null };
+    if (!un || un.rest.length > 1 || !un.rest.every(isFlate)) return { data: null };
     raw = un.data;
     if (!un.rest.length) return raw.length > bound ? over(raw.length) : this.unpredictedGot(streamObj, raw);
     if (raw.length >= LARGE_RAW_BYTES) {
@@ -641,7 +641,7 @@ export class PdfDoc implements PdfDocument {
       // and the asynchronous decode states it.
       if (names.length === 0) return raw.length > bound ? null : raw;
       const un = undoAscii(names, raw);
-      if (!un || !un.rest.every(isFlate)) return null;
+      if (!un || un.rest.length > 1 || !un.rest.every(isFlate)) return null;
       if (!un.rest.length) return un.data.length > bound ? null : this.unpredicted(streamObj, un.data);
       const data = inflateChecked(un.data, bound, expect);
       return data ? this.unpredicted(streamObj, data) : null;
@@ -702,6 +702,8 @@ export class PdfDoc implements PdfDocument {
       if (row < 0 || this.objs.stm[row] !== e.stm) missing.add(n);
     });
     if (missing.size) {
+      // Another object of its number, as an earlier saving's, is not the one that is named.
+      this.unseen.add("unaccounted");
       this.xrefLost();
       await this.loadStreams(tick, missing);
       this.misplaced.push(...missing);
@@ -763,8 +765,10 @@ export class PdfDoc implements PdfDocument {
         const offs: number[] = [];
         for (let i = 0; i < n; i++) {
           const o = header[i * 2 + 1];
-          if (o !== undefined && Number.isFinite(o)) offs.push(first + o);
+          if (Number.isFinite(header[i * 2]) && o !== undefined && Number.isFinite(o)) offs.push(first + o);
         }
+        // What it counts and its header doesn't place is lost.
+        if (!only && offs.length < Math.floor(declared)) this.lostStream(stm);
         offs.sort((a, b) => a - b);
         const bytes = data;
         // Each object is first read from a window that ends where the next begins.
@@ -808,11 +812,12 @@ export class PdfDoc implements PdfDocument {
             this.lostStream(stm);
             break;
           }
-          if (r && "over" in r) this.overValue(r.over, isStanding);
-          else if (r && isStanding) {
+          if (r === null) this.unseen.add("unaccounted");
+          else if ("over" in r) this.overValue(r.over, isStanding);
+          else if (isStanding) {
             this.objs.put(objNum, Math.trunc(p), r.len, stm, 0, r.value);
             isRead = true;
-          } else if (r && this.objs.lose(objNum, Math.trunc(p), r.len, stm, r.value)) isRead = true;
+          } else if (this.objs.lose(objNum, Math.trunc(p), r.len, stm, r.value)) isRead = true;
         }
         // Any object of it may be asked for again.
         if (isRead) {

@@ -620,7 +620,7 @@ export interface ActiveWhere {
  *  however spelled) that stands in the file's bytes, or in those of an object stream, stands in an object that was read
  *  whole. Where one stands anywhere else, an item `unread` says that the document could not be looked through, and the
  *  note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a
- *  stream's data after an object that begins there. So it does where the file's index names an object, or an object
+ *  string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object
  *  stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and
  *  where looking would cost more than a few times what the document holds. Whoever must know that a PDF holds no file
  *  takes any item `unread` for "it can't be told".

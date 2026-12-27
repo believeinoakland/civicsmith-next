@@ -7,7 +7,7 @@ import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
 import { binaryString, firstAscii, lastAscii, skipWsBytes, startsAscii } from "./bytes.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
-import { isArr, isRef, isStream, mapOf, type Obj, parseValueSafe } from "./values.ts";
+import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseValueSafe } from "./values.ts";
 
 /** The first look at an object; grown only while its dictionary is unfinished. */
 export const OBJ_WINDOW = 4096;
@@ -100,10 +100,14 @@ export function predictorOf(
   };
 }
 
+/** What a stream's `/F` states as its filter: common readers take it so where there is no `/Filter`. A file that lies
+ *  elsewhere, which it is by the standard, is no name and no list. */
+export const shortFilter = (v: Obj): Obj => (nameIn(v) !== null || isArr(v) ? v : null);
+
 /** A stream's filter names through `deref`: one name, an array of them (null for a member that is not a name), or a
  *  lone null for a `/Filter` that is neither. */
 export function filterNames(deref: (v: Obj | undefined) => Obj, dict: PdfDictMap): (string | null)[] {
-  const f = deref(dict.Filter);
+  const f = deref(dict.Filter) ?? shortFilter(deref(dict.F));
   if (f === null || f === undefined) return [];
   if (typeof f === "object" && f.t === "name") return [f.v];
   if (isArr(f))

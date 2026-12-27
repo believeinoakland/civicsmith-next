@@ -431,6 +431,20 @@ test("bytes that are no part of the PDF are told, before its header and after an
     assert.deepEqual(await activeOf(bytes), told, way);
 });
 
+/** A file whose index, a stream, places object `num` in object stream `stm`, and every other where it stands. */
+function placedIn(stm: number, num: number, objs: Record<number, any>): Uint8Array {
+  const whole = Buffer.from(indexed(objs)).toString("latin1");
+  const body = whole.slice(0, whole.lastIndexOf("xref\n0 1"));
+  const rows = Object.keys(objs).map(Number);
+  const row = (n: number): number[] => {
+    const at = body.indexOf(`\n${n} 0 obj`) + 1;
+    return n === num ? [2, 0, stm, 0] : [1, at >> 8, at & 255, 0];
+  };
+  const dict = `/Type /XRef /Size 99 /W [1 2 1] /Index [${rows.map((n) => `${n} 1`).join(" ")}] /Root 1 0 R`;
+  const index = build({ 98: { dict, data: Uint8Array.from(rows.flatMap(row)) } }, { header: "", trailer: "" });
+  return cat([bytesOf(body), index.subarray(0, -6), bytesOf(`startxref\n${body.length}\n%%EOF\n`)]);
+}
+
 /** A file indexed by a table, with `more` after its last object, and the table naming each of `also` where its text
  *  begins. */
 function placed(objs: Record<number, any>, more: Uint8Array | string, also: Record<number, string> = {}): Uint8Array {
@@ -458,6 +472,17 @@ test("a file that a PDF names where the reader passed over it is told by the fil
   const untold = [unread("unaccounted")];
   const packed = (dict: string, data: string) =>
     indexed({ ...base, 70: { dict: `${dict} /Filter /FlateDecode`, data: flate(data) } });
+  const notRead = [unread("objstm-undecodable")];
+  const PACKED = flate(`50 0 ${SPEC}`);
+  const stale = (dict: string, data: Uint8Array) =>
+    placedIn(70, 50, { ...base, 50: "<< >>", 70: { dict: `/Type /ObjStm /N 1 /First 5 ${dict}`, data } });
+  const INNER = `50 0 obj\n${SPEC}\nendobj`;
+  const inString = placed({ ...base, 70: `(${INNER})` }, "", { 50: "50 0 obj" });
+  const spaced = bytesOf(
+    Buffer.from(inString)
+      .toString("latin1")
+      .replace(/0(\d{9}) 00000 n /g, "$1  00000 n "),
+  );
   for (const [way, bytes, active] of [
     ["in a stream's data", placed({ ...base, 70: { data: `x\n50 0 obj\n${SPEC}` } }, "", { 50: "50 0 obj" }), told],
     [
@@ -478,6 +503,36 @@ test("a file that a PDF names where the reader passed over it is told by the fil
       "in an object stream with no count",
       packed("/Type /ObjStm /First 5", `50 0 ${SPEC}`),
       [unread("objstm-undecodable")],
+    ],
+    // An earlier object of the same number isn't the one that the index places, and what holds an object hasn't read it.
+    [
+      "in an object stream whose filters aren't read",
+      stale("/Filter [/FlateDecode /FlateDecode]", flate(PACKED)),
+      notRead,
+    ],
+    ["in an object stream whose filter is stated twice", stale("/Filter /FlateDecode /Filter null", PACKED), notRead],
+    ["named in an object stream that doesn't hold it", stale("", bytesOf("51 0 << >>")), untold],
+    ["in an object stream whose filter is stated by its short key", stale("/F /FlateDecode", PACKED), told],
+    [
+      "in one that reads as nothing it counts, and in no index",
+      indexed({ ...base, 70: { dict: "/Type /ObjStm /N 1 /First 5", data: PACKED } }),
+      notRead,
+    ],
+    [
+      "in a string, the index not used",
+      placed({ ...base, 70: `(${INNER})` }, "", { 50: "50 0 obj", 1: "<< /Type /Catalog" }),
+      untold,
+    ],
+    [
+      "in a stream's data, with a NUL in its header, the index not used",
+      placed({ ...base, 70: { data: INNER.replace(" ", "\0") } }, "", { 50: "50\0", 1: "<< /Type /Catalog" }),
+      untold,
+    ],
+    ["in a string, the index's rows spaced another way", spaced, untold],
+    [
+      "with a NUL in its names",
+      indexed({ ...base, 50: SPEC.replace("/EF", "/E#46#00").replace("/F 60", "/F#00 60") }),
+      told,
     ],
     [
       "nested past what can be read",

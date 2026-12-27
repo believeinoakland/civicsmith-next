@@ -1,6 +1,7 @@
 // Files built to cost: each structure a hostile file can repeat, nest, fan out or overstate is held to a ceiling, so a
 // small file never buys unbounded work or memory, and what passes a ceiling is stated, never read as clean or whole.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import type { PdfDocument } from "../contract.ts";
 import {
@@ -114,6 +115,57 @@ test("object streams whose objects name one another's are not inflated again wit
   assert.ok(big.value.notes.some(({ code }: any) => code === "links-unread"));
   // Twelve times as many objects in as many streams, of which each was inflated for every object.
   assert.ok(big.ms / Math.max(small.ms, 50) < 6, `${small.ms} ms, then ${big.ms} ms`);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a small file of very many specifications is answered within a worker's memory, and says where it stopped", async () => {
+  const many = (values: readonly string[]): Uint8Array => {
+    const nums = values.map((_, i) => 50 + i);
+    let [head, at] = ["", 0];
+    nums.forEach((n, i) => {
+      head += `${n} ${at} `;
+      at += values[i]!.length + 1;
+    });
+    const dict = `/Type /ObjStm /N ${values.length} /First ${head.length} /Filter /FlateDecode`;
+    return build({ 1: "<< /Type /Catalog >>", 5: { dict, data: flate(head + values.join(" ")) } });
+  };
+  for (const values of [Array(8).fill(`[${"<</EF<<>>>>".repeat(60_000)}]`), Array(200_000).fill("<</EF<<>>>>")]) {
+    const script = `const { readPdf } = await import(${JSON.stringify(new URL("../contract.ts", import.meta.url).href)});
+      const bytes = [];
+      for await (const part of process.stdin) bytes.push(part);
+      console.log(JSON.stringify((await readPdf(new Uint8Array(Buffer.concat(bytes)))).active));`;
+    const args = ["--max-old-space-size=110", "--max-semi-space-size=4", "--input-type=module", "-e", script];
+    const { stdout } = spawnSync(process.execPath, args, { input: many(values), encoding: "utf8" });
+    const active = JSON.parse(stdout);
+    assert.ok(active.some(({ kind, detail }: any) => kind === "unread" && detail === "over-bound"));
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a figure too large to be counted from ends no loop late: widths, code maps, the index and an object stream", async () => {
+  const font = (w: string, map = "") =>
+    doc([{ content: "BT /F3 10 Tf <0001> Tj ET", resources: "/Font << /F3 30 0 R >>" }], {
+      objs: {
+        30: "<< /Type /Font /Subtype /Type0 /BaseFont /B /Encoding /Identity-H /DescendantFonts [31 0 R] /ToUnicode 32 0 R >>",
+        31: `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /B /W [${w}] >>`,
+        32: { data: `begincodespacerange <0000> <FFFF> endcodespacerange 1 beginbfrange ${map} endbfrange` },
+      },
+    });
+  const huge = "9007199254740992";
+  const endless = "9".repeat(400);
+  const page = { 1: "<< /Type /Catalog /Pages 2 0 R >>", 2: "<< /Type /Pages /Kids [] /Count 0 >>" };
+  const index = (dict: string) =>
+    build({ ...page, 9: { dict: `/Type /XRef /W [1 1 1] /Root 1 0 R ${dict}`, data: "\x01\x01\x00".repeat(9) } });
+  for (const [way, file] of Object.entries({
+    "one width": font(`${huge} ${huge} 500`),
+    "a width to no end": font(`1 ${endless} 500 ${endless} ${endless} 500 0 ${huge} 500`),
+    "a list of widths": font(`${huge} [500 500]`),
+    "a code map": font("", `<20000000000000> <20000000000000> <0041> <${"F".repeat(400)}> <${"F".repeat(400)}> <0041>`),
+    "an index": index(`/Size ${huge} /Index [${huge} ${huge} 0 ${huge}]`),
+    "a size": index(`/Size ${huge}`),
+    "an object stream": build({ ...page, 9: { dict: `/Type /ObjStm /N ${huge} /First ${huge}`, data: "5 0 1" } }),
+  }))
+    assert.equal((await readPdf(file)).ok, true, way);
 });
 
 test("an object stream's /N past the pairs its header holds reads those pairs and costs nothing more", async () => {

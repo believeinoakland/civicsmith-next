@@ -15,6 +15,11 @@ import { isArr, isDict, isRef, isStr, isStream, keptOf, mapOf, type Obj, parseWi
 /** How deep the direct values of an object are walked. */
 export const WALK_DEPTH = getBound("tree_depth");
 
+/** How many specifications are held at once to be followed, and the longest value that is read a second time for its
+ *  marks: far past what programs write. What is past either isn't looked through, and said so. */
+const SPECS_MAX = 20_000;
+const MARKED_MAX = 256 * 1024;
+
 /** The entries of `/EF`, in the order in which one is taken for the file. */
 const EF_KEYS = ["F", "UF", "DOS", "Mac", "Unix"] as const;
 
@@ -303,10 +308,14 @@ class Look {
     }
     if (doc.objs.isReplacedShort) doc.unseen.add("over-bound");
     const [standing, replaced]: [Named[], Named[]] = [[], []];
+    let held = 0;
     for (const one of doc.objs.definitions()) {
       if (step()) yield;
       const named = this.namedBy(one);
-      if (named !== null) (one.old < 0 ? standing : replaced).push(named);
+      if (named === null) continue;
+      held += 1 + named.specs.length;
+      if (held > SPECS_MAX) doc.unseen.add("over-bound");
+      else (one.old < 0 ? standing : replaced).push(named);
     }
     // They are followed by their numbers, and those replaced in the order in which they were.
     standing.sort((a, b) => a.num - b.num);
@@ -354,7 +363,7 @@ class Look {
     const { doc } = this;
     const marks = doc.marks.get(stm);
     const bytes = marks?.isIn(p, p + w) ? (stm === -1 ? doc.b : doc.innerBytes(stm)) : null;
-    if (!marks || bytes === null) return;
+    if (!marks || bytes === null || w > MARKED_MAX) return;
     doc.objs.spend(w);
     const kept = keptOf(bytes, p, w);
     if (kept === null) return;
@@ -374,9 +383,11 @@ class Look {
       let end = 0;
       for (const place of own.unknown()) {
         if (place < end) continue;
-        const data = doc.dataBefore(place);
+        const [start = 0, stop = 0] = doc.dataBefore(place);
+        const word = firstAscii(doc.b.subarray(0, stop), "obj", start);
+        const data = [start, word === -1 ? stop : word];
         own.know(data);
-        end = Math.max(end, data[1] ?? 0);
+        end = Math.max(end, data[1]!);
         if (place >= end) break;
       }
     }

@@ -129,7 +129,8 @@ export function readHex(
   return { bytes, pos };
 }
 
-/** A name's characters from `pos` (at its `/`), `#xx` escapes decoded. */
+/** A name's characters from `pos` (at its `/`), `#xx` escapes decoded; a NUL among them ends it, as common readers
+ *  have it. */
 export function readName(
   at: (i: number) => number,
   n: number,
@@ -152,7 +153,8 @@ export function readName(
     out += String.fromCharCode(c);
     pos++;
   }
-  return { v: out, pos };
+  const nul = out.indexOf("\0");
+  return { v: nul === -1 ? out : out.slice(0, nul), pos };
 }
 
 /** A number from `pos`: an optional sign, digits and points; 0 when it reads as none. */
@@ -228,7 +230,9 @@ function parseValue(base: number, s: string, pos: number, kept: Kept | null): Pa
   }
   if (c === 0x28) {
     const r = readLiteral(at, s.length, pos);
-    kept?.spans.push(pos, r.pos);
+    // From where an object may begin in it, it may be that object's.
+    const word = kept ? s.slice(pos, r.pos).indexOf("obj") : -1;
+    kept?.spans.push(pos, word === -1 ? r.pos : pos + word);
     return { value: strValue(r.bytes), pos: r.pos, ...(r.isOpen ? { open: "text" } : {}) };
   }
   if (c === 0x3c && s.charCodeAt(pos + 1) === 0x3c) return parseDict(base, s, pos, kept);
