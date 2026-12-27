@@ -26,7 +26,7 @@ import {
 const HEAVY = `[${"()".repeat(75_000)}]`;
 const COUNT = 4;
 
-/** A file of one page whose catalog's page labels name `values`, each in an object stream of its own. Its index is left
+/** A file of one page whose catalog's page labels are made of `values`, each in an object stream of its own. Its index is left
  *  out, since it would place none of them. */
 function file(
   values: readonly string[],
@@ -46,7 +46,7 @@ function file(
   const whole = pages(
     [{ content: before + line(100, 700, "12 Quay Street"), ...page }],
     objects,
-    `/PageLabels [${named}]`,
+    `/PageLabels <</Kids [${named}]>>`,
   );
   const text = Buffer.from(whole).toString("latin1");
   return bytesOf(text.replace(/\nxref\n[\s\S]*?trailer/, "\ntrailer").replace(/startxref\n\d+/, "startxref\n0"));
@@ -88,8 +88,8 @@ function within(
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 test("a small PDF of heavy objects is copied whole without what was removed, what no page shows looked through too", () => {
   // One that is changed for the copy stands before the many that are read after it.
-  const said = "<</S /D /P (12 Quay Street) /L [(kept)]>>";
-  const { found, copy } = within(file([said, ...Array.from({ length: COUNT }, () => HEAVY)]), true, true);
+  const said = "<</Nums [0 <</S /D /P (12 Quay Street)>>] /Limits [(kept)]>>";
+  const { found, copy } = within(file([said, ...Array.from({ length: COUNT }, () => `<</Limits ${HEAVY}>>`)]), true, true);
   assert.deepEqual([found.found.length, found.unread], [1, []]);
   assert.ok(copy.ok, JSON.stringify(copy));
   assert.ok(copy.leftOut.includes("hidden_words"));
@@ -100,7 +100,7 @@ test("a small PDF of heavy objects is copied whole without what was removed, wha
 
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a small PDF too heavy to be changed or to be shown is refused, and its page said to be unread", () => {
-  const changed = within(file(Array.from({ length: 3 }, () => `<</PieceInfo 1 /L ${HEAVY}>>`)), false, true);
+  const changed = within(file(Array.from({ length: 3 }, () => `<</PieceInfo 1 /Limits ${HEAVY}>>`)), false, true);
   assert.deepEqual([changed.copy.code, changed.copy.detail], ["file_unreadable", "too_large"]);
   // A font that says how wide so many letters are, and as much beside it.
   const widths = `[${"5 ".repeat(900_000)}]`;
