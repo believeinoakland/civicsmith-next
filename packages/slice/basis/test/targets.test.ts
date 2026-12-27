@@ -1,5 +1,4 @@
-// What a leg may rest on, the falsifier's form and the answer on an office, each read from an act's argument or a
-// document's field.
+// What a leg may rest on, and the falsifier's form, each read from an act's argument or a document's field.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFalsifier, readLegTarget } from "../contract.ts";

@@ -158,7 +158,7 @@ No team's copy is installed and no case is published, so an answer stands in cop
 | Unit | Requirement notices it closes |
 |---|---|
 | 7a-2 | `slice/citing`: `n0e7z2ttr`, `njjvfd3b6`, `nk98kwggz`, `nnap2xyfq`, `nvj9wh8az`, `n9y5ezs31`. `slice/project-stances`: `nqbzt7780`. `slice/contradiction-acts`: `nr07e8bh1`, `nxcca5tdc`. `ui/question`: `n34gt1tbp`, `ncek6d72v`, `n5vt7zpqz`, `nvgq54rtr`. `ui/document`: `n1vmjrpa8`. `app/plane`: `nzjcd9bs3`, `n93vfn1wd` |
-| 7b | `slice/basis`: `naa488ms6`, `nv5agyh24`. `slice/question-keeping`: `n735ksgtd`, `nvphw4n3w`, `nspj3cvdt`, `n3chj4epc`. `slice/question-reading`: `npw959sew`, `nwbba8s22`, `nnzwaa6ep`, `nmxf3r21e`. `slice/inquiry`, which cites none of them and needs no change: `n2e20n366`, `nbbzwce4q`, `n6xb5w2nt`, `n39jdgp21`, `naxnbsczd`, `nwyw5nag6`, `n7qm1r3nf`, `nnv4cxtbc` |
+| 7b | `slice/basis`: `naa488ms6`, `nv5agyh24`. `slice/question-keeping`: `n735ksgtd`, `nvphw4n3w`, `nspj3cvdt`, `n3chj4epc`. `slice/question-reading`: `npw959sew`, `nwbba8s22`, `nnzwaa6ep`, `nmxf3r21e`. `slice/inquiry`, whose code cites none of them and needs no change: `n2e20n366`, `nbbzwce4q`, `n6xb5w2nt`, `n39jdgp21`, `naxnbsczd`, `nwyw5nag6`, `n7qm1r3nf`, `nnv4cxtbc` |
 
 **Rests on:** 7a-0 `ghfdbc`, `np67qm`, `1ttscf`; 7a-1 `c02xkd`; 7a-2 `gmhdxy`, `ghfdbc`, `c02xkd`, `kg2pxq`, `mc3h9x`, `xmn9ry`, `537qee`, `s8y2p6`; 7b `ghfdbc`; 7c `ta9082`. The cites of `wbsmnh`, `9bf6xc`, `np67qm`, `jkdhqp` and `nh6ewp` leave these packages: what an office is measured against stands with `slice/case-document`.
 
