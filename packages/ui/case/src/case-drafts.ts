@@ -75,7 +75,7 @@ export const lastChanged = ({ lastChange: { what, by, at } }: Pick<Listed, "last
 const readersOf = ({ readers }: Pick<Listed, "readers">): View | null =>
   readers === 0 ? null : said({ key: "screen.case.links-live", values: { count: readers } });
 
-export const draftRow = (project: string, one: Listed, screen: "case" | "review-copy" = "case"): View =>
+export const draftRow = (project: string, one: Listed, screen: "case" | "review-copy" | "publish" = "case"): View =>
   row({
     key: one.draft,
     mark: withIcon("document"),
@@ -94,7 +94,7 @@ export const draftRow = (project: string, one: Listed, screen: "case" | "review-
 function beginning(view: CaseView): View | null {
   if (!isIn(view) || !contributes(view)) return null;
   const project = projectOf(view.address);
-  const { published } = view.readings;
+  const published = asked(view.readings.published);
   const cases = valueIn(published)?.cases ?? [];
   const more = choicesOf([published, valueIn(published)?.next != null]);
   const of = `begin-${view.memory.done}`;
@@ -175,7 +175,7 @@ export function drafts(view: CaseView): View {
     beginning(view),
     section(
       "screen.case.published",
-      state(readings.published, ({ cases, next }) => [
+      state(asked(readings.published), ({ cases, next }) => [
         cases.length === 0 && memory.publishedOn.length === 0
           ? layout("note", said("screen.case.published-none"))
           : layout(
@@ -221,7 +221,7 @@ export function finding(view: CaseView): View {
 /** A screen of one of the project's drafts. */
 type OfDraft = Pick<CaseView, "address" | "go"> & { readonly readings: Pick<CaseView["readings"], "drafts"> };
 /** Which of the project's drafts is shown; choosing another opens it on the same screen. */
-export function whichDraft(view: OfDraft, draft: Listed, screen: "case" | "review-copy" = "case"): View {
+export function whichDraft(view: OfDraft, draft: Listed, screen: "case" | "review-copy" | "publish" = "case"): View {
   const project = projectOf(view.address);
   const { drafts: all } = view.readings;
   const listed = valueIn(all)?.items ?? [];
@@ -272,7 +272,7 @@ export function whole(view: CaseView, draft: Draft): View | null {
         layout("acts", act(OPS.takeUpDraft, { reason: "none", args: () => which, ...told(view, OPS.takeUpDraft) })),
       ),
     );
-  const { published } = view.readings;
+  const published = asked(view.readings.published);
   const now = draft.stands.as === "next_edition" ? (draft.stands.case as string) : null;
   const cases = (valueIn(published)?.cases ?? []).filter((one) => one.case !== now);
   const of = `move-${view.memory.done}`;

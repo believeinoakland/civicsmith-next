@@ -68,7 +68,7 @@ import {
 /** How ready the case is, by the project's own reckoning of it. */
 // canon:dcwvjr — A work product's readiness
 function readiness({ readings }: CaseView, draft: Draft): View | null {
-  const read = readings.readiness;
+  const read = asked(readings.readiness);
   if (read.is !== "read") return read.is === "waiting" ? null : small(said("screen.case.readiness-unread"));
   const one = read.value.cases.items.find((each) => each.draft === draft.draft);
   if (one === undefined) return null;
@@ -188,6 +188,9 @@ function oneDraft(view: CaseView, draft: Draft): View {
       line(
         said({ key: "screen.case.links-live", values: { count: readers } }),
         way(review, "screen.case.to-review-copy"),
+        stands.as === "published" || draft.aside
+          ? null
+          : way(at("publish", project, draft.draft), "screen.publish.title"),
       ),
     ),
     stands.as === "published" ? layout("note", said("screen.case.fixed")) : null,

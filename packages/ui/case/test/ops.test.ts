@@ -5,6 +5,7 @@ import * as inbox from "@civicsmith/intake-inbox";
 import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
+import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as actions from "@civicsmith/slice-action-keeping";
 import * as bias from "@civicsmith/slice-bias";
@@ -12,10 +13,12 @@ import * as checks from "@civicsmith/slice-case-checks";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
 import * as evidence from "@civicsmith/slice-case-evidence";
 import * as preparation from "@civicsmith/slice-case-preparation";
+import * as signing from "@civicsmith/slice-case-signing";
 import * as citing from "@civicsmith/slice-citing";
 import * as contradiction from "@civicsmith/slice-contradiction";
 import * as determining from "@civicsmith/slice-determinations";
 import * as looks from "@civicsmith/slice-looks";
+import * as journal from "@civicsmith/slice-project-journal";
 import * as stancesOf from "@civicsmith/slice-project-stances";
 import * as projects from "@civicsmith/slice-projects";
 import * as publicRead from "@civicsmith/slice-public-read";
@@ -35,7 +38,7 @@ test("every op these screens ask for is the one its owner has under that name", 
       ...{ ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
       ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time },
-      ...{ ...inbox, ...text, ...evidence, ...renditions, ...feed },
+      ...{ ...inbox, ...text, ...evidence, ...renditions, ...feed, ...credentials, ...signing, ...journal },
     } as unknown as Parameters<typeof misnamed>[1]),
     [],
   );

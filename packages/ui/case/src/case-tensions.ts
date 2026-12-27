@@ -40,7 +40,6 @@ import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing
 import { type Answer, OPS } from "./ops.ts";
 import {
   asked,
-  byAndWhen,
   caseWhen,
   courtOver,
   credited,
@@ -54,6 +53,7 @@ import {
   space,
   told,
   unreadSaid,
+  whoAndWhen,
 } from "./parts.ts";
 
 type Disclosure = NonNullable<Draft["parts"]["disclosures"]["words"]>[number];
@@ -163,7 +163,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number)
       sides(view, one),
       explaining(view, draft, { contradiction: one.conflict }, place),
       acknowledged !== null
-        ? small(said("screen.published.acknowledged-by"), space, byAndWhen(acknowledged.by, acknowledged.at))
+        ? small(said("screen.published.acknowledged-by"), space, whoAndWhen(acknowledged.by, acknowledged.at))
         : shown === null || !isOpenTo(view, draft)
           ? null
           : layout(

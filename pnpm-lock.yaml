@@ -15078,6 +15078,9 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/intake-inbox':
         specifier: workspace:*
         version: link:../../intake/inbox
@@ -15090,6 +15093,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
@@ -15123,6 +15129,9 @@ importers:
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../../slice/case-preparation
+      '@civicsmith/slice-case-signing':
+        specifier: workspace:*
+        version: link:../../slice/case-signing
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -15135,6 +15144,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../../slice/project-journal
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
@@ -15168,6 +15180,9 @@ importers:
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
+      '@civicsmith/ui-signing':
+        specifier: workspace:*
+        version: link:../signing
     devDependencies:
       '@types/node':
         specifier: ^22

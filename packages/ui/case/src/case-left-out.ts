@@ -81,7 +81,7 @@ function naming(view: CaseView, draft: Draft, now: LeftOut, at: number | null): 
 
 /** Who else read the statement as it now stands: each, in their own words; or that nobody but its author did. */
 // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
-function readers(view: CaseView, draft: Draft): View {
+export function readers(view: CaseView, draft: Draft): View {
   const { stamp, words } = draft.parts.left_out;
   const read = asked(view.readings.copy);
   return subsection(

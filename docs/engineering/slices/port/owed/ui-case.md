@@ -1,6 +1,6 @@
 # `ui-case`: `ui/case`, five screens
 
-Written so far: Case (`1xppq4`) and Review copy (`mxpb5m`).
+Written so far: Case (`1xppq4`), Review copy (`mxpb5m`) and the publication ceremony (`cg6zej`).
 
 ## Met
 
@@ -10,16 +10,21 @@ Written so far: Case (`1xppq4`) and Review copy (`mxpb5m`).
 - "That a case's documents, once filed, are shown to the whole team, and can't be limited while an edition rests on them": under "Documents it carries".
 - "It makes a reader's link by `handedAddress("review_copy", reviewSecret(...))`".
 - *Words:* `edge/words` said that a reader's link ends "when the draft changes". It ends when the draft moves to another case, and says so now, on the act and where a link has ended.
+- "`ui/case` within the ceremony: registering a key, as Your account has it", by "What a screen must show" of `ui/signing`.
+- "Show each text whole before the passphrase is asked, hand `signWith` those very texts, and compare the key's public half with `ToSign.keys` first": a key that isn't registered or approved is told before the first step, and one from a file before anything is signed.
+- "The sentence on add-ons (`screen.add-ons.warning`) before publishing."
+- `six-case-signing-contracts.md`: `goOnPublishing` while a case is being published, asking for the password each time and saying until when; `settlePrepared` for one whose state can't be told; the stamp of each thing judged is read before the thing's words.
 
 ## Owes
 
 - Review copy: what waits of readers is read from the member's feed, since `slice/review-copies` answers no read of it: its notice `nq2tprmth`. A member who is no owner is told only that owners are told.
+- The ceremony: publishing at a set time, moving that time and canceling it (item 82, after the beta). Whether an owner is asked to sign already, which no read of `slice/case-signing` answers: its notice `nczn60sdx`. The ceremony's walk as a wizard (`ui/wizards`).
 - Case: "Help me write this" beside its fields (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 
 ## What an op offers that the canon gives to no screen
 
 - `slice/case-drafts`: a proposal taken up as the member's own words (`own_words`). A member writes the part itself, beside it.
-- `slice/case-evidence`: removing how a source knows, or another member's reasons, for good (`expungeFromEvidence`); no read shows either. `slice/case-checks`: the same of why a document was relied on (`expungeFromChecks`). Both belong where the words are read again before signing, the ceremony.
+- `slice/case-evidence`: removing how a source knows, or another member's reasons, for good (`expungeFromEvidence`); no read shows either. `slice/case-checks`: the same of why a document was relied on (`expungeFromChecks`). The second is offered in the ceremony, where that reason is shown; the first nowhere, until a read shows those words.
 - `slice/renditions`: how a document would travel (`howItTravels`); the copy's own list says it.
 
 ## Decided
@@ -36,6 +41,12 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *Which comments the case carries is offered to owners alone,* though its op takes any member who writes the draft: a reader is told that an owner may choose to publish what they send. *Tradeoff:* none known.
 - *A review copy's file is one page of the web,* with its stamp in the head of a table, which a browser prints again on every page, and the very text of the stamp at its end. *Tradeoff:* its words are English whatever language the member reads in, as those of the key's file are (`ui/settings`).
 - *Links to the project's other drafts are read for the 20 that are shared and changed last,* and the screen says so. *Tradeoff:* of more, the rest are seen on their own review copies.
+- *The whole ceremony is one page,* with its steps as a line that says what is done. *Tradeoff:* a long page; the walk through it one step at a time is a wizard's (`ui/wizards`).
+- *The case is checked, and what the key signs is worked out, as the page opens and after each act there,* and not every 45 seconds; how a signing goes is read every 45 seconds. *Tradeoff:* what another member changed meanwhile is told at the next act, and signing refuses it in any case.
+- *Which prepared case is the draft's* is the newest of the project's last 200. *Tradeoff:* where a draft's is older than those, the page says that it couldn't be read.
+- *What of a project's thinking is judged* is what four lists hold: its questions with why they were concluded or set aside, milestones, and, where it opens to the team, reports and what members recalled, 50 at a time. What no list has is not judged and stays closed. *Tradeoff:* the reasons for a chosen document or a bar can't be cleared here, so they stay closed.
+- *Making a key stands here as on Your account,* in code of its own, since no package of screens imports another. *Tradeoff:* a change to what is told of a key is made in both.
+- *Signing here asks for a key's file where this browser keeps none,* and doesn't keep the key of a file: that is done on Your account, which is led to. *Tradeoff:* none known.
 
 ## Must act
 

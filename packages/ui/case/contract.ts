@@ -7,6 +7,7 @@
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { theCase as theCaseImpl } from "./src/case.ts";
+import { ceremony as ceremonyImpl } from "./src/ceremony.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 // ---- preparing a case ----
@@ -32,3 +33,15 @@ export const theCase: AnyScreen = defineScreen(theCaseImpl);
  *  is to carry, and what readers sent that waits for a member to take it in. */
 // canon:mxpb5m — Review copy
 export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
+
+/** Publishing one edition, at `/app/publish/<project>/<draft>`; without a draft, the project's open drafts to choose from.
+ *  It tells first what would refuse the case, writing nothing: a hunch not cleared before all else. Then an owner looks
+ *  over what becomes permanent, each finding beside the bar, what is left out, whom it names, each photo with what is
+ *  covered in it, what is disclosed, each document with what confirms it, what is told of a source, the declared bias,
+ *  and the page as a stranger will read it. They say that they have no undeclared tie, by which the case is prepared and
+ *  held for as long as the project likes; and sign it with a key of their own, every text shown whole before anything is
+ *  asked of them. That publishes it for good. Then it tells where the signing stands: under way, with going on and until
+ *  when; stopped, with why as far as the reader is told; or public. A member who is no owner asks one to sign. It opens
+ *  the kind `prepared_case`, by its id alone among the member's own projects. */
+// canon:cg6zej — Publication ceremony
+export const ceremony: AnyScreen = defineScreen(ceremonyImpl);

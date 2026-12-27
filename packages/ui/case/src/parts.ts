@@ -89,6 +89,9 @@ export const member = (handle: string): View =>
 export const byAndWhen = (by: string | null, when: string | null): View =>
   line(by === null ? null : together(said("screen.case.by"), space, member(by)), when === null ? null : moment(when));
 
+/** The same after words that end in "by" already. */
+export const whoAndWhen = (by: string, when: string): View => line(member(by), moment(when));
+
 /** Whether something is still coming or couldn't be read, said in its place; `null` where it is there. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export const unreadSaid = (reading: Reading<unknown>): View | null =>

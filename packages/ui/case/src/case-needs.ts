@@ -46,7 +46,7 @@ const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   not_factual: "screen.case.each-sentence",
 };
 /** A calculation by its id, which leads to its page. */
-const calculationNamed = (id: string): View =>
+export const calculationNamed = (id: string): View =>
   thing({ kind: "calculation", id, name: identifier(id), card: [said(codeWord("basis", "calculation"))] });
 const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
   account: codeWord("case-document", "account"),
@@ -77,13 +77,12 @@ export function placeSaid(fault: Fault, facts: Evidence | null, named: (finding:
   );
 }
 
-function faultRow(view: CaseView, draft: Draft, fault: Fault, at: number): View {
+export function faultRow(view: CaseView, fault: Fault, at: number, says: View | null): View {
   const isUnmade = "unmade" in fault && fault.unmade;
   const place = placeSaid(fault, evidenceOf(view), (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
-  const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
   return row({
     key: `fault-${at}`,
     mark: withIcon("clock"),
@@ -91,13 +90,19 @@ function faultRow(view: CaseView, draft: Draft, fault: Fault, at: number): View 
       ? undetermined(said(codeWord("review-copies", fault.check)))
       : said(codeWord("review-copies", fault.check)),
     beneath: isUnmade ? said("screen.case.check-unmade") : place,
-    says: layout("stack", here === null ? null : small(under(here)), faultMended(view, draft, fault)),
+    says,
   });
 }
 
-/** Something wanted, with what is done about it. */
+/** Where on Case a fault is mended, and what is done about it there. */
+function faultHere(view: CaseView, draft: Draft, fault: Fault): View {
+  const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
+  return layout("stack", here === null ? null : small(under(here)), faultMended(view, draft, fault));
+}
+
+/** Something wanted; `says` is what is done about it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number): View {
+export function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number, says: View | null): View {
   const document =
     "document" in want
       ? want.document
@@ -124,7 +129,7 @@ function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number): View
       want.want === "calculation_stated" ? said(codeWord("case-checks", want.why)) : null,
       want.want === "readable" ? said(codeWord("review-copies.evidence-part", want.part)) : null,
     ),
-    says: mending(view, draft, want),
+    says,
   });
 }
 
@@ -139,8 +144,8 @@ export function needs(view: CaseView, draft: Draft): View {
   const checked = isTheirs ? valueIn(check)?.given : undefined;
   const drawn = isTheirs ? undefined : valueIn(copy)?.copy.missing;
   const rows: readonly View[] = [
-    ...(checked?.wants ?? []).map((one, at) => wantRow(view, draft, one, at)),
-    ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, draft, one, at)),
+    ...(checked?.wants ?? []).map((one, at) => wantRow(view, draft, one, at, mending(view, draft, one))),
+    ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, one, at, faultHere(view, draft, one))),
   ];
   const isWhole = checked !== undefined ? checked.ready : drawn?.judged === "whole" && !drawn.more;
   return section(

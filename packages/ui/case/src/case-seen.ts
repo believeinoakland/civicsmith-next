@@ -54,9 +54,9 @@ export type Reads = {
   /** What the reader is asked of how a case names them, where the address is of that. */
   readonly named?: Beside<Answer<"creditAsked">, Held>;
   readonly drafts: Answer<"drafts">;
-  readonly published: Answer<"listCases">;
+  readonly published?: Answer<"listCases">;
   readonly court: Answer<"courtNotice">;
-  readonly readiness: Answer<"caseReadiness">;
+  readonly readiness?: Answer<"caseReadiness">;
   /** Of one draft: its words; its copy, which holds the evidence as a published case would state it; the case as an
    *  owner would sign it now, with each contradiction it has to tell of and then each document something is wanted of;
    *  the questions it chose, with the documents they rest on; the project's questions; the bias in force; what was
@@ -155,7 +155,7 @@ function textFrom({ page, on }: Looking) {
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 export const draftOf = ({ within }: Address): string | null => within;
 
-const heldEach = (ids: readonly string[]): readonly Ask<Held>[] =>
+export const heldEach = (ids: readonly string[]): readonly Ask<Held>[] =>
   [...new Set(ids)].slice(0, MOST).map((document) => look(OPS.heldDocument, { document }));
 const documentsOf = (targets: readonly { readonly target: unknown }[]): readonly string[] =>
   targets.map(targetOf).flatMap((one) => (one.kind === "content" ? [one.document] : []));
@@ -187,7 +187,7 @@ export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
 ];
 
 /** The documents something is wanted of, each once. */
-const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
+export const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
   wants.flatMap((one) =>
     "document" in one
       ? [one.document as string]
@@ -197,7 +197,7 @@ const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
           ? [one.for.attested as string]
           : [],
   );
-const candidatesOf = (checked: Answer<"checkCase">): readonly string[] =>
+export const candidatesOf = (checked: Answer<"checkCase">): readonly string[] =>
   conflictsIn(checked)
     .filter(({ unseen }) => !unseen)
     .map(({ conflict }) => conflict);
@@ -206,7 +206,7 @@ export const candidatesRead = ({ readings: { check } }: CaseView): readonly Read
   const read = valueIn(check);
   return (read?.each.slice(0, candidatesOf(read.given).length) ?? []) as readonly Reading<Answer<"readCandidate">>[];
 };
-const wantedRead = ({ readings: { check } }: CaseView): readonly Reading<Held>[] => {
+export const wantedRead = ({ readings: { check } }: CaseView): readonly Reading<Held>[] => {
   const read = valueIn(check);
   return (read?.each.slice(candidatesOf(read.given).length) ?? []) as readonly Reading<Held>[];
 };

@@ -1,6 +1,6 @@
 // Every screen there is, by the package it comes from.
 
-import { reviewCopy, theCase } from "@civicsmith/ui-case";
+import { ceremony, reviewCopy, theCase } from "@civicsmith/ui-case";
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
@@ -64,6 +64,7 @@ export const SCREENS: readonly AnyScreen[] = [
   // `ui/case`
   theCase,
   reviewCopy,
+  ceremony,
   // `ui/subjects`
   people,
   person,

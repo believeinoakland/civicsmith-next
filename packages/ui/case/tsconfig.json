@@ -11,6 +11,9 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../found/signatures"
+    },
+    {
       "path": "../../intake/inbox"
     },
     {
@@ -21,6 +24,9 @@
     },
     {
       "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/instance"
@@ -56,6 +62,9 @@
       "path": "../../slice/case-preparation"
     },
     {
+      "path": "../../slice/case-signing"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -66,6 +75,9 @@
     },
     {
       "path": "../../slice/looks"
+    },
+    {
+      "path": "../../slice/project-journal"
     },
     {
       "path": "../../slice/project-stances"
@@ -99,6 +111,9 @@
     },
     {
       "path": "../shell"
+    },
+    {
+      "path": "../signing"
     }
   ]
 }
