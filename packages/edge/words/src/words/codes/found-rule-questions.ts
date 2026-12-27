@@ -35,7 +35,7 @@ export const ruleQuestions = vocabulary<Met>()({
   says_several: "because the passage gives several answers that differ",
   says_both: "because the document says both yes and no",
   unit_differs: "because the amount is in another currency than the limit",
-  figure_unsettled: "because the amount isn't exact enough to tell which side of the limit it is on",
+  figure_unsettled: "because the words don't tell the amount surely enough to compare it with the limit",
   held_unread: "because the team holds a document on this act that nobody has looked at for this question",
   evidence_removed: "because a document that this rested on was removed",
   day_missing: "because no day is given",

@@ -1,6 +1,7 @@
 // Whether a record is silent on the act (rule: silence), and what its keeper wrote.
 import type { AbsenceFrom, Day, DayTest, Laid, NotReadCode, ReadBy, RecordLooked, Shown } from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
+import { saidHits, saysOf } from "./doubts.ts";
 import { documentCode, type Read } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
 import type { Reader } from "./reader.ts";
@@ -45,23 +46,32 @@ function reach(stretches: readonly { from: Day; to: Day }[], first: Day, last: D
 }
 
 /** What an item that names the act says of it. An item can be a whole page, with other matters on it: so what accounts for
- *  it stands in the sentence that names the act, and at each place that does, while a word by which the thing was done
- *  counts wherever in the item it stands. */
+ *  it is said of the act alone, in a sentence that names it and says nothing else (`saysOf`), and at each place that
+ *  does; while a word by which the thing was done, or for a vote any by which one is told to have carried, counts
+ *  wherever in the item it stands. */
 function itemOf(text: string, terms: readonly string[], laid: readonly string[], a: Asked) {
   const breaks = a.reader.breaks(text);
-  const found = hits(text, { ...a.words, elsewise: a.absence.elsewise });
+  const { doubts } = a.reader;
+  const did_ = a.lost ? [...a.words.did, ...(doubts?.carrying ?? [])] : a.words.did;
+  const found = saidHits(text, { ...a.words, did: did_, elsewise: a.absence.elsewise }, doubts);
   const shown = hits(text, { laid });
   const inShown = (x: Hit) => shown.some((s) => s.start <= x.start && x.end <= s.end);
   const did = found.some((x) => x.of === "did" && !inShown(x));
   const undid = found.filter((x) => x.of === "undid" && !inShown(x));
-  const accounts = [...shown, ...found.filter((x) => x.of === "elsewise" || (a.lost && x.of === "undid"))];
+  const accounts = found.filter((x) => x.how === "so" && (x.of === "elsewise" || (a.lost && x.of === "undid")));
   const names = terms.flatMap((term) => hits(text, { term: [term] }));
+  const days = a.reader.days(text, []);
   const accounted = names.every((n) => {
-    if (inShown(n)) return true;
     const from = breaks.findLast((at) => at < n.start) ?? 0;
     const to = breaks.find((at) => at >= n.end) ?? text.length;
     if (othersAlike(text.slice(from, to), n.phrase)) return false;
-    return accounts.some((x) => x.start >= from && x.end <= to);
+    if (inShown(n)) return doubts !== null && !doubts.aside.test(text.slice(from, to));
+    const at = (x: { start: number; end: number }) => ({ start: x.start - from, end: x.end - from });
+    const others = [...days, ...names.filter((o) => o.end <= n.start || o.start >= n.end)];
+    const inside = others.filter((o) => o.start >= from && o.end <= to).map(at);
+    return accounts.some(
+      (x) => x.start >= from && x.end <= to && saysOf(text.slice(from, to), at(n), at(x), inside, doubts),
+    );
   });
   // Undone in the paragraph that names the act: it ends at a blank line, or where a line begins with an item's number.
   const near = (x: Hit) =>
@@ -93,12 +103,20 @@ export function silenceOf(a: Asked): Silence {
     if (!off && by) {
       if (k.shows.text === "machine") off = "text_unchecked";
       else if (!by.words.some((w) => termStands(k.shows.words, w))) off = "says_nothing";
-      else if (hits(k.shows.words, a.words).some((h) => h.of === "did")) off = "says_both";
+      else if (hits(k.shows.words, { ...a.words, by: by.words }).some((h) => h.of === "did")) off = "says_both";
+      else if (saidHits(k.shows.words, { by: by.words }, a.reader.doubts).some((h) => h.how !== "so"))
+        off = "says_both";
       else if (last === null) off = until.ok ? "against_unknown" : until.why;
       else if (k.of.dated === null) off = "day_missing";
       else if (k.of.dated < last) {
         off = "other_day";
         aside = true;
+      }
+      // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others.
+      else {
+        const days = a.reader.days(k.shows.words, []).map((d) => d.value);
+        if (days.includes(null)) off = "day_unsettled";
+        else if (until.ok && days.some((d) => (d as Day) < (until.days[0] as Day))) off = "other_day";
       }
     }
     if (off) gave.push({ by: k.laid, why: off, aside });
@@ -117,7 +135,7 @@ export function silenceOf(a: Asked): Silence {
   const oneFile = absence.listed === null;
   const listing = absence.listed ?? absence.each;
   const within = (d: Day) => d >= first && d <= last;
-  const listed = new Set<Day>();
+  const listed = new Map<Day, number>();
   const stretches: { from: Day; to: Day }[] = [];
   const files = new Set<string>();
   const lists = new Set<NotReadCode>();
@@ -127,7 +145,10 @@ export function silenceOf(a: Asked): Silence {
       lists.add(code.why);
       continue;
     }
-    for (const d of l.days) if (within(d.day)) listed.add(d.day);
+    // A day on which one list has two meetings needs the minutes of two.
+    const own = new Map<Day, number>();
+    for (const d of l.days) if (within(d.day)) own.set(d.day, (own.get(d.day) ?? 0) + 1);
+    for (const [day, count] of own) listed.set(day, Math.max(count, listed.get(day) ?? 0));
     if (l.through !== "whole" || l.days.some((d) => d.read.text === "machine")) {
       if (l.through !== "part") lists.add("text_unchecked");
       continue;
@@ -180,8 +201,8 @@ export function silenceOf(a: Asked): Silence {
     if (oneFile) {
       for (const f of files) if (!whole.some((h) => h.of.document === f)) codes.add("record_incomplete");
     } else {
-      for (const d of listed)
-        if (!whole.some((h) => h.day === d)) {
+      for (const [d, count] of listed)
+        if (new Set(whole.filter((h) => h.day === d).map((h) => h.of.document)).size < count) {
           missing.add(d);
           codes.add("record_incomplete");
           for (const c of unchecked) codes.add(c);

@@ -1,8 +1,8 @@
 // Where in a whole text what a question asks stands, and where the days of one do.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Day, RuleList } from "../contract.ts";
+import { doubtsOf, saidHits } from "./doubts.ts";
 import { deedWords } from "./passages.ts";
-import { hits } from "./phrases.ts";
 import { readerOf } from "./reader.ts";
 
 type Place = { readonly start: number; readonly end: number };
@@ -16,10 +16,10 @@ export function standsIn(list: RuleList, question: string, text: string, place: 
     case "day":
       return readerOf(place).days(text, takes.called).map(only);
     case "named":
-      return hits(text, { yes: takes.yes, no: takes.no }).map(only);
+      return saidHits(text, { yes: takes.yes, no: takes.no }, doubtsOf(place)).map(only);
     case "done":
     case "vote":
-      return takes.kind === "vote" && takes.share ? [] : hits(text, deedWords(takes)).map(only);
+      return takes.kind === "vote" && takes.share ? [] : saidHits(text, deedWords(takes), doubtsOf(place)).map(only);
     default:
       return [];
   }

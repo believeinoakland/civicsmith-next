@@ -15,8 +15,9 @@ import type {
   ValueRead,
   WordsRead,
 } from "../contract.ts";
+import { type Doubts, saidHits } from "./doubts.ts";
 import { type Hit, hits, termStands } from "./phrases.ts";
-import type { Reader, Value } from "./reader.ts";
+import { figureKey, type Reader, type Value } from "./reader.ts";
 
 /** What a passage shows of a thing done or voted. */
 export type Deed = { readonly did: boolean; readonly value: ValueRead; readonly day: Day | null };
@@ -62,33 +63,42 @@ function different<T>(all: readonly Value<T>[], key: (v: T) => string): { values
   for (const v of all) if (v.value !== null && !values.has(key(v.value))) values.set(key(v.value), v.value);
   return { values: [...values.values()], unsettled: all.some((v) => v.value === null) };
 }
-/** A figure without the text it was read from, and without the zeros that end its decimals. */
-export const figureKey = (f: Figure): string => {
-  const plain = (n: string) => (n.includes(".") ? n.replace(/\.?0+$/, "") : n);
-  return JSON.stringify(
-    f.precision === "range"
-      ? [plain(f.low), plain(f.high), f.lowPrecision ?? "exact", f.highPrecision ?? "exact", f.approximate ?? false]
-      : [f.precision === "exact" ? plain(f.value) : f.value, f.sign, f.precision],
-  ).concat(f.unit ?? "", " ", f.currency ?? "");
-};
-
 const says = (h: Hit): ValueRead => ({ words: h.phrase });
 
-/** Reads a deed by its words, those elsewhere in a document of one act beside it. */
-function byWords(takes: Extract<Takes, { kind: "done" | "vote" }>, words: string, elsewhere: readonly string[]) {
+/** Reads a deed by its words, those elsewhere in a document of one act beside it. A word that is denied says both, and
+ *  one of what is only asked for or foreseen says nothing. */
+function byWords(
+  takes: Extract<Takes, { kind: "done" | "vote" }>,
+  words: string,
+  elsewhere: readonly string[],
+  doubts: Doubts,
+) {
   const sets = deedWords(takes);
-  const here = hits(words, sets);
+  const told = (t: string) => saidHits(t, sets, doubts).filter((h) => h.how !== "unreal");
+  const here = told(words);
   const did = here.find((h) => h.of === "did");
   const undid = here.find((h) => h.of === "undid");
   const one = did ?? undid;
   if (!one) return "says_nothing" as const;
   const other = one === did ? "undid" : "did";
-  if ((did && undid) || elsewhere.some((t) => hits(t, sets).some((h) => h.of === other))) return "says_both" as const;
+  const denied = here.some((h) => h.how === "denied");
+  if (denied || (did && undid) || elsewhere.some((t) => told(t).some((h) => h.of === other || h.how === "denied")))
+    return "says_both" as const;
   return { did: one === did, value: says(one) };
 }
 
+/** The names that a document gives itself. One that is denied ("this is not a regular meeting") reads both ways. */
+function namesIn(takes: Extract<Takes, { kind: "named" }>, texts: readonly string[], doubts: Doubts) {
+  const seen = new Map<string, { readonly yes: boolean; readonly words: string }>();
+  for (const h of texts.flatMap((t) => saidHits(t, { yes: takes.yes, no: takes.no }, doubts)))
+    for (const yes of h.how === "denied" ? [true, false] : [h.of === "yes"])
+      seen.set(`${yes} ${h.phrase}`, { yes, words: h.phrase });
+  return [...seen.values()];
+}
+
 /** Reads a vote by its counts, against the share that the rule asks for. */
-function byCounts(share: NonNullable<Extract<Takes, { kind: "vote" }>["share"]>, votes: Laid["votes"], reader: Reader) {
+function byCounts(takes: Extract<Takes, { kind: "vote" }>, { shows, votes }: Laid, reader: Reader) {
+  const share = takes.share as NonNullable<typeof takes.share>;
   if (!votes) return "says_nothing" as const;
   const present = share.of === "present" ? (votes.present ? reader.count(votes.present.words) : null) : 0;
   const [inFavor, against] = [reader.count(votes.inFavor.words), reader.count(votes.against.words)];
@@ -100,6 +110,8 @@ function byCounts(share: NonNullable<Extract<Takes, { kind: "vote" }>["share"]>,
   if (outOf === 0 || cast > outOf) return "says_several" as const;
   const [part, whole] = share.part;
   const did = share.stands === "more_than" ? inFavor * whole > part * outOf : inFavor * whole >= part * outOf;
+  // The counts carry what the passage says was lost: they are of another vote.
+  if (did && hits(shows.words, { lost: takes.lost }).length > 0) return "says_both" as const;
   return { did, value: { votes: { inFavor, against, outOf } } };
 }
 
@@ -128,20 +140,17 @@ function found(q: RuleQuestion, kind: SettlingInTurn, laid: Laid, reader: Reader
       return { ...none, days: all.values, why };
     }
     case "named": {
-      const seen = new Map<string, boolean>();
-      for (const h of texts.flatMap((t) => hits(t, { yes: takes.yes, no: takes.no })))
-        seen.set(h.phrase, h.of === "yes");
-      const names = [...seen].map(([words, yes]) => ({ yes, words }));
+      const names = namesIn(takes, texts, reader.doubts);
       return { ...none, names, why: names.length === 0 ? "says_nothing" : null };
     }
     case "done":
     case "vote": {
       const read =
         takes.kind === "vote" && takes.share
-          ? byCounts(takes.share, laid.votes, reader)
-          : byWords(takes, laid.shows.words, elsewhere);
+          ? byCounts(takes, laid, reader)
+          : byWords(takes, laid.shows.words, elsewhere, reader.doubts);
       if (typeof read === "string") return { ...none, why: read };
-      const given = [laid.shows, ...(laid.day ? [laid.day] : [])].flatMap((w) => reader.days(w.words, []));
+      const given = [laid.shows, ...(laid.day ? [laid.day] : [])].flatMap((w) => reader.daysOfDeed(w.words));
       const { values, unsettled } = different(given, (d) => d);
       // The day matters only where the question holds it against another, or it orders several of them.
       const asked = takes.test !== null;
@@ -191,13 +200,13 @@ export function readSample(q: RuleQuestion, words: string, reader: Reader): Samp
       return !all.unsettled && all.values.length === 1 ? { day: all.values[0] as Day } : null;
     }
     case "named": {
-      const of = new Set(hits(words, { yes: takes.yes, no: takes.no }).map((h) => h.of));
-      return of.size === 1 ? ([...of][0] as "yes" | "no") : null;
+      const of = new Set(namesIn(takes, [words], reader.doubts).map((n) => n.yes));
+      return of.size === 1 ? (of.has(true) ? "yes" : "no") : null;
     }
     case "done":
     case "vote": {
       if (takes.kind === "vote" && takes.share) return null;
-      const read = byWords(takes, words, []);
+      const read = byWords(takes, words, [], reader.doubts);
       return typeof read === "string" ? null : read.did ? "yes" : "no";
     }
     default:
