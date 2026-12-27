@@ -57,6 +57,20 @@ const textOf = async (w: World, act: string) => {
 };
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is for that project, though it says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const id = await propose(w, "run", asking({ project: null }));
+    assert.deepEqual(
+      (await open(w, "bo")).map((one) => [one.id, one.proposal.project]),
+      [[id, TIPS]],
+    );
+    assert.deepEqual(await open(w, "cy"), []);
+  },
+
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -196,7 +210,7 @@ export const Cases = casesObject({
   "a proposal made to the whole team is taken up for the whole team alone": async (state, env) => {
     const w = await world(state, env);
     const team = asking({ project: null });
-    const proposal = await propose(w, "run", team);
+    const proposal = await propose(w, "bo", team);
     for (const project of [TIPS, HUSH]) {
       const taken = { uptake: "edited", content: { ...team, project } } as const;
       assert.equal(await w.refused("ann", acceptStanding, { proposal, taken }), "other_project");
@@ -222,7 +236,7 @@ export const Cases = casesObject({
       why,
     } as const;
     assert.equal(await refused("run", asking({ fields: request({ title: "" }) })), "fields_refused");
-    assert.equal(await refused("run", asking({ project: HUSH })), "project_unknown");
+    assert.equal(await refused("bo", asking({ project: HUSH })), "project_unknown");
     assert.equal(await refused("run", asking({ why: "  " })), "reason_malformed");
     assert.equal(await refused("run", { ...watch, document: given }), "no_public_address");
     assert.equal(await refused("run", { ...watch, document: "INFO-2026-aaaaaaaaaaaaaaaa" }), "document_unknown");
@@ -263,6 +277,7 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     const { request: work } = await w.done("ann", askForStanding, ask);
+    assert.deepEqual(w.subjects, [TIPS], "it concerns its project, which the run that takes it on then reads");
     await propose(w, "run", asking());
     const proposal = await propose(w, "run", asking(), work);
     assert.deepEqual(

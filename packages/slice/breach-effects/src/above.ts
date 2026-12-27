@@ -20,7 +20,7 @@ import { accept, refuse } from "./values.ts";
 
 /** What shows each norm restored that a determination, or one after it in its line, found broken; and whether all that
  *  those breaches did was put right, by the sight of the whole record, wherever in the line a part is read. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export const breachEnded: typeof C.breachEnded = (handle, ctx, determination) => {
   const state = State.of(handle).during(ctx);

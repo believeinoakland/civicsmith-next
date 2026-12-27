@@ -100,7 +100,15 @@ export const basisOf = (question: C.QuestionId, fields: FrontMatterFields): Ques
   must(readQuestionBasis(question, fields, "held"), `the support of ${question}`);
 
 export const heldText = (held: Held): string => `${canonicalJson(held as unknown as JsonValue)}\n`;
-export const readHeld = (text: string): Held => JSON.parse(text) as Held;
+/** `held.json` as it is read. A conclusion kept while members were still asked whether an office broke a rule has their
+ *  answer beside it, which is no part of what it says: it is handed on to nobody, and no later write keeps it. */
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+export function readHeld(text: string): Held {
+  const { conclusion: kept, ...held } = JSON.parse(text) as Held;
+  if (kept === null) return { ...held, conclusion: null };
+  const { againstOffice: _, ...conclusion } = kept as typeof kept & { readonly againstOffice?: unknown };
+  return { ...held, conclusion };
+}
 
 /** An edge as the document names it, its kind yet to be given the record's own word for it. */
 export type EdgeOwed = {

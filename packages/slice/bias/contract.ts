@@ -1631,7 +1631,9 @@ export type StatementsProposed = {
 export type StatementsRefused = "statements_refused";
 
 /** Receives a proposal of statements from a policy, and holds it apart under its own new id, labeled, until a member
- *  takes it up; the same sent twice is held twice. */
+ *  takes it up; the same sent twice is held twice. The assistant's is for the project its run is over, or for none,
+ *  whatever it says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:tm2t8x — The assistant works under the lens in force and adopts, resolves and writes nothing
 export const proposeStatements: Op<
   Proposed<StatementsProposed>,

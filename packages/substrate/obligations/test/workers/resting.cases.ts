@@ -480,11 +480,12 @@ export const Cases = casesObject({
             exceptions: [{ words: `but in a ${word}`, cites: page(letter, 6) }],
           }),
         );
-      const proposing = async (word: string) => {
-        const read = { clause: `Clause ${word}`, from: page(letter, 7), why: `It tells of a ${word}.` };
-        const proposal = { fields: fields(office, n), ...read };
-        return value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
-      };
+      const read = (word: string) => ({
+        ...{ fields: fields(office, n), clause: `Clause ${word}` },
+        ...{ from: page(letter, 7), why: `It tells of a ${word}.` },
+      });
+      const proposing = async (word: string, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToObligations, { request: null, proposal: read(word) }, ctx)).proposal;
       const open = async () =>
         (await looked(w, openObligationsProposals, { request: null, after: null, limit: 10 })).items.map(
           ({ id }) => id,
@@ -510,10 +511,11 @@ export const Cases = casesObject({
         return (await looked(w, transitionsOf, ask)).items.map(({ at }) => at);
       };
       const swept = await reading("low tide", bylaw);
+      // Proposed in a run over a project, whose words the member kept: all are told of them, and that they went.
       const accepted = value(
         await act(w, acceptObligationsProposal, {
-          proposal: await proposing("mist"),
-          taken: { uptake: "as_proposed" },
+          proposal: await proposing("mist", w.ctx.inRun),
+          taken: { uptake: "edited", content: { ...read("mist"), clause: "§ 9" } },
         }),
       ).written.obligation;
       /** The letters named to a call as those that something read in them went from: of the office's duties, of the places

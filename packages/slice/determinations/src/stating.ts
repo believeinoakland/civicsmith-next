@@ -17,7 +17,7 @@ type Marked = readonly [determination: string, norm: string, portion: string | n
 const sealedBy = (state: State, { norm, portion }: Pick<NormKept, "norm" | "portion">, on: string, mark: string) =>
   state.sealed("statement", on, normKey(norm, portion), mark);
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo) => {
   const state = State.of(handle);
   const seen = determinationSeen(state, ctx, id);

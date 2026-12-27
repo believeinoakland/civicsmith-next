@@ -398,7 +398,7 @@ export const Cases = casesObject({
     assert.deepEqual([old?.replacedBy, old?.addressed.length], [known.consequence, 1]);
   },
 
-  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   "harm stays with the last determination of a line that finds its breach, and is acted on there": async (
     state,

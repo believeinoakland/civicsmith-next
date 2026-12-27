@@ -144,7 +144,7 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "what was left out on a member's word alone stands in the way of a statement outside, more so once it is gone":
     async (state, env) => {
       const w = world(state, env);
