@@ -11591,8 +11591,7 @@ export const SCREEN_WORDS = {
   "screen.review-copy.waiting": { en: "What readers sent" },
   "screen.review-copy.waiting-owners": { en: "The project's owners are told when a reader sends something." },
   "screen.review-copy.waiting-none": { en: "Nothing from a reader waits." },
-  "screen.review-copy.waiting-part": { en: "Not everything that waits for you could be read, so there may be more." },
-  "screen.review-copy.waiting-unread": { en: "What they wrote couldn't be read just now." },
+  "screen.review-copy.waiting-lost": { en: "What they wrote didn't come back with your team's copy." },
   "screen.review-copy.uncounted": {
     en: "What the case leaves out has changed since they read it, so their word is kept and doesn't count.",
   },
@@ -12239,7 +12238,7 @@ export const SCREEN_WORDS = {
     en: "What people outside your team sent about this case. Nothing of it is on any docket until a member files it.",
   },
   "screen.docket.sent-no-name": { en: "No name is held any more" },
-  "screen.docket.sent-none": { en: "Nothing that was sent waits." },
+  "screen.docket.sent-none": { en: "Nothing that was sent waits that you can see." },
   "screen.docket.sent-says": { en: "Says they are:" },
   "screen.docket.sign-public": { en: "The public docket gives your key and not your name." },
   "screen.docket.sign-says": {

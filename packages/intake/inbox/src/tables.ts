@@ -51,8 +51,7 @@ export const ITEM = table(
     sql`CREATE INDEX ${t}_by_withdrawal ON ${t} (state) WHERE answer = 'withdraw'`,
   ],
   (t) => [
-    // What waits about one thing of another package's is found without reading what waits about any other.
-    sql`CREATE INDEX ${t}_by_waiting_about ON ${t} (about) WHERE state = 'new' AND about IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_waiting ON ${t} (kind, about, received_ms, item) WHERE state = 'new' AND expunged IS NULL AND about IS NOT NULL`,
   ],
 );
 

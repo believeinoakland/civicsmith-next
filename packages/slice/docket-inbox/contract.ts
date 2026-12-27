@@ -430,10 +430,10 @@ export type SentWaiting = {
 
 /** Takes a published case, a position (or `null`) and a limit, and answers what was sent to its docket, about any of its
  *  editions, and waits (rule: what becomes of what somebody sent): first what says it is the subject's, then what says
- *  it is a holder's, then the rest, the newest first of each. Each is there for whoever sees its item in the inbox: one
- *  whose file is a document that the call may not see is absent, and nothing says so, as there. Of all else a page
- *  leaves nothing out: it holds fewer than the limit only where `next` is `null`, and an empty first page says that
- *  nothing waits that the call may see. Admitted to a member's session. */
+ *  it is a holder's, then the rest, of each what has waited longest first. Each is there for whoever sees its item in
+ *  the inbox: one whose file is a document that the call may not see is absent, and nothing says so, as there. Of all
+ *  else a page leaves nothing out: it holds fewer than the limit only where `next` is `null`, and an empty first page
+ *  says that nothing waits that the call may see. Admitted to a member's session. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:m3nb22 — A count is a disclosure
 export const sentToCase: Op<

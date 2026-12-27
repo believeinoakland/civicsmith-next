@@ -820,7 +820,8 @@ export type FoundBy = "sent" | "member" | "watch" | "assistant";
 /** What is kept of an outside response, a statement or a reaction once its words were expunged, as it was stated last:
  *  whether it was from the subject, a holder or another; the day it came or was made public; where it was to go; and
  *  whether it contested the edition. Each is a choice among a few, or a day, that a member gave, and tells nothing of
- *  the words: no name, no grant of standing, by which a holder could be told, no reason and no note. */
+ *  the words: no name, no grant of standing, no reason and no note. Where a case has one holder alone, that it was from
+ *  a holder tells whom, as the standing they were granted is told to every member. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type FilingKept = {
@@ -835,9 +836,9 @@ export type FilingKept = {
 export type FilingSeen = Branded<string, "FilingSeen">;
 
 /** A filing: its id and kind; its case and the edition it is about, told whatever became of its words, so that it can be
- *  stated anew; what it states, `null` where that was expunged, which `removed` then says, or where the
- *  call isn't told it, `removed` being `null` (rule: who sees a filing); beside `removed`, what is `kept` of one that
- *  came from outside, `null` for any other, and where a purge took the copy it was said on; the document it rests on, `null` for none and
+ *  stated anew; what it states, `null` where that was expunged, which `removed` then says, or where the call isn't told
+ *  it, `removed` being `null` (rule: who sees a filing); beside `removed`, what is `kept` of one that came from outside,
+ *  `null` for any other, and where a purge took the copy it was said on; the document it rests on, `null` for none and
  *  for one that a purge took; the item it was sent as, where its contact is; its capture's grade and archive copy,
  *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed
  *  it and when; how it stands, and what keeps it from being placed; the documents that are public there and that a member opens with

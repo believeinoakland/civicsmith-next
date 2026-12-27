@@ -524,6 +524,21 @@ export const receiveItem: (
   >
 > = receiveItemImpl;
 
+/** Takes the owner's hold, the context of a member's own session, how what an item is about begins, in the owner's own
+ *  terms, a position (or `null`) and a limit, and returns the items of the owner's kind about such a thing that wait,
+ *  the oldest first, as the call may see them: none that was handled, discarded or expunged. An owner whose terms begin
+ *  with the thing its items are for, such as a draft, so finds those of one of them, and no item about another is read.
+ *  Nothing says that an item the call may not see was left out. A position is of the list it was given for alone. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:m3nb22 — A count is a disclosure
+export const itemsWaiting: (
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: string | null,
+  limit: number,
+) => Outcome<CapturePage<InboxItem>, NotASession | PositionMalformed> = itemsWaitingImpl;
+
 /** How a member states and weighs what an item's file is, what it is for, and the projects it is limited to (`null` for
  *  the whole team). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -588,21 +603,6 @@ export const itemRecorded: (
   ctx: CallContext,
   item: Id<string>,
 ) => Outcome<true, NotASession | ItemUnknown> = itemRecordedImpl;
-
-/** Takes the owner's hold, a member's context, how what an item is about begins, in the owner's own terms, the item to
- *  read on after (`null` for the start) and how many, and returns that many of its kind that wait, are about something
- *  that begins so and that the call may see, the newest first, those of one instant by their ids; fewer only where no
- *  more follow. It reads what waits about that alone, however much else the inbox holds. As in `inbox`, nothing says
- *  that anything was left out. It answers a member's own session alone: for any other call there is none. */
-// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-// canon:m3nb22 — A count is a disclosure
-export const itemsWaiting: (
-  hold: InboxHold,
-  ctx: CallContext,
-  begins: string,
-  after: Pick<InboxItem, "received" | "item"> | null,
-  limit: number,
-) => readonly InboxItem[] = itemsWaitingImpl;
 
 // ---- the inbox, as members see it ----
 

@@ -93,6 +93,8 @@ export const Cases = casesObject({
       const subject = await w.sent(of, "We voted.");
       const aside = await w.sent(of, "It wasn't us.", "subject", "Somebody", "guest-2");
       await w.sent(second.case, "We voted there too.");
+      w.clock.advance(1000);
+      const later = await w.sent(of, "So was I.", "other", "Another neighbor", "guest-3");
       const page = (after: string | null, limit: number, who: CallerName = "dee", on: string = of) =>
         w.ask(who, sentToCase, { case: on, after, limit });
       const read = async (after: string | null, limit: number, who?: CallerName) => {
@@ -111,7 +113,8 @@ export const Cases = casesObject({
         [lessee, "holder", "Pier One LLC"],
       ]);
       const rest = await read(first.next, 1);
-      assert.deepEqual(rest, { items: [[neighbor, "other", "A neighbor"]], next: null });
+      assert.deepEqual(rest.items, [[neighbor, "other", "A neighbor"]]);
+      assert.deepEqual(await read(rest.next, 1), { items: [[later, "other", "Another neighbor"]], next: null });
       assert.equal(((await page(first.next, 2, "dee", second.case)) as { code?: string }).code, "position_malformed");
       assert.equal(((await page(null, 2, "stranger")) as { code?: string }).code, "class_refused");
 
@@ -126,6 +129,7 @@ export const Cases = casesObject({
           [again, true],
           [lessee, false],
           [neighbor, false],
+          [later, false],
         ],
       );
     },

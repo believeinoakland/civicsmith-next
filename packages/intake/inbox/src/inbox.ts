@@ -195,6 +195,54 @@ export function inbox(
   return accept(pageFrom(seen(), limit));
 }
 
+/** How many waiting items are read at a time, until a page of those the call may see is full. */
+const WAITING_READ = 100;
+
+/** A position among what waits: what the list is of, then when the last item shown came, and its id. */
+function waitingAfter(begins: string, after: string): readonly [number, string] | null {
+  try {
+    const parts = JSON.parse(after) as unknown;
+    if (!Array.isArray(parts) || parts.length !== 3 || parts[0] !== begins) return null;
+    return typeof parts[1] === "number" && typeof parts[2] === "string" ? [parts[1], parts[2]] : null;
+  } catch {
+    return null;
+  }
+}
+
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:m3nb22 — A count is a disclosure
+export function itemsWaiting(
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: string | null,
+  limit: number,
+): Outcome<CapturePage<InboxItem>, NotASession | PositionMalformed> {
+  const { state, spec } = kindOf(hold);
+  if (!ownSession(state, ctx)) return refuse("not_a_session");
+  const from = after === null ? ([-1, ""] as const) : waitingAfter(begins, after);
+  if (from === null) return refuse("position_malformed");
+  const view = new View(state, ctx);
+  // Nothing sorts after the last character there is, so these are the bounds of what begins so.
+  const beyond = `${begins}\u{10ffff}`;
+  const seen = function* () {
+    let [at, item] = from;
+    for (;;) {
+      // The order is by when each came, which the index can't give across what several are about: their ids are sorted
+      // from the index alone, and no row is read but those of this piece.
+      const rows = state.rows(
+        sql`SELECT * FROM ${ITEM} WHERE item IN (SELECT item FROM ${ITEM} WHERE kind = ${spec.name} AND state = 'new' AND expunged IS NULL AND about IS NOT NULL AND about >= ${begins} AND about < ${beyond} AND (received_ms, item) > (${at}, ${item}) ORDER BY received_ms, item LIMIT ${WAITING_READ}) ORDER BY received_ms, item`,
+      );
+      for (const row of rows) {
+        [at, item] = [Number(row.received_ms), String(row.item)];
+        if (view.item(row)) yield { key: JSON.stringify([begins, at, item]), item: itemTold(view, row) };
+      }
+      if (rows.length < WAITING_READ) return;
+    }
+  };
+  return accept(pageFrom(seen(), limit));
+}
+
 export function inboxItem(state: InboxState, ctx: CallContext, item: string): Outcome<InboxItem, ItemUnknown> {
   answersSeen(state);
   const view = new View(state, ctx);
@@ -392,36 +440,6 @@ export function itemRecorded(
       handle(state, tx, item, { act: "recorded", state: "recorded", by: ctx.caller, reason: null }),
     );
   return accept(true);
-}
-
-/** How many of a kind's waiting items are read in one go. */
-const WAITING_READ = 200;
-/** What sorts after every text that begins as another does. */
-const LAST = "\u{10ffff}";
-// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-// canon:m3nb22 — A count is a disclosure
-export function itemsWaiting(
-  hold: InboxHold,
-  ctx: CallContext,
-  begins: string,
-  after: Pick<InboxItem, "received" | "item"> | null,
-  limit: number,
-): readonly InboxItem[] {
-  const { state, spec } = kindOf(hold);
-  if (!ownSession(state, ctx)) return [];
-  const view = new View(state, ctx);
-  const found: InboxItem[] = [];
-  let [before, id] = after === null ? [Number.MAX_SAFE_INTEGER, ""] : [Date.parse(after.received), String(after.item)];
-  while (found.length < limit) {
-    const rows = state.rows(
-      sql`SELECT * FROM ${ITEM} WHERE state = 'new' AND about >= ${begins} AND about < ${begins + LAST} AND kind = ${spec.name} AND expunged IS NULL AND (received_ms < ${before} OR (received_ms = ${before} AND item > ${id})) ORDER BY received_ms DESC, item LIMIT ${WAITING_READ}`,
-    );
-    for (const row of rows) if (found.length < limit && view.item(row)) found.push(itemTold(view, row));
-    const last = rows.at(-1);
-    if (last === undefined || rows.length < WAITING_READ) break;
-    [before, id] = [Number(last.received_ms), String(last.item)];
-  }
-  return found;
 }
 
 // ---- the gatekeeper ----
