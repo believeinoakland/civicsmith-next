@@ -9776,6 +9776,9 @@ export const SCREEN_WORDS = {
   "screen.home.own-situation-says": {
     en: "A notice, a bill, a repair, a deadline that is yours alone. It is not Civicsmith's work, but it can say who to turn to.",
   },
+  "screen.home.photos-unread": {
+    en: "It couldn't be read just now whether photos you brought in wait to be vouched for.",
+  },
   "screen.home.payment": { en: "A payment or contract" },
   "screen.home.payment-says": { en: "A budget line, a lease, a change order" },
   "screen.home.person": { en: "A person" },

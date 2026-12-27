@@ -64,7 +64,7 @@ type Owned = Pick<
   > &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
-  Pick<typeof review, "heldDocument"> &
+  Pick<typeof review, "heldCaptures" | "heldDocument"> &
   Pick<typeof actionDates, "actionsAtAGlance" | "remindMe" | "settleClock"> &
   Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed"> &
   Pick<typeof content, "readContent"> &
@@ -140,6 +140,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endorseAdministrator: opRef("endorse_administrator"),
   follows: opRef("follows"),
   forwardTask: opRef("forward_task"),
+  heldCaptures: opRef("held_captures"),
   heldDocument: opRef("held_document"),
   heldPlaces: opRef("held_places"),
   identitySettings: opRef("identity_settings"),

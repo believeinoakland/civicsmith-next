@@ -508,6 +508,12 @@ test("where a source failed or a read was refused, the home says so, and never t
     readings: { feed: { is: "unreached" }, own: owns(own("joined"), own("invited", "PROJ-2")) },
   });
   assert.ok(unread.acts.includes("join_project"));
+  const held = yes({
+    items: [{ held: { mediaType: "image/jpeg" } }, { held: { mediaType: "text/html" } }],
+    next: null,
+  });
+  assert.ok(atHome({ readings: { held } }).says("screen.project-dashboard.photos"));
+  assert.ok(atHome({ readings: { held: { is: "unreached" } } }).says("screen.home.photos-unread"));
 });
 
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it

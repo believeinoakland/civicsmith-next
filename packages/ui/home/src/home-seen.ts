@@ -27,6 +27,8 @@ export type Reads = ActsReads & {
   readonly listed: Answer<"directory">;
   /** The documents the member may see: how many there are, and how many nobody has looked at. */
   readonly documents: Answer<"browse">;
+  /** The captures the member brought in that nobody has vouched for. */
+  readonly held?: Answer<"heldCaptures">;
   readonly cases: Answer<"listCases">;
   readonly actions: Answer<"actionsAtAGlance">;
   /** Whose the team's AI is, by which its administrators are named to a member; and how much of it is used, told to
@@ -51,6 +53,8 @@ export const [OWN_MOST, LISTED_MOST] = [8, 5];
 
 /** The most items the feed answers at once, so that what is counted of them is nearly always all there is. */
 const ITEMS = 200;
+/** The most captures looked through for photos. */
+const HELD = 200;
 const HOUR = 3_600_000;
 const at = (instant: number): string => new Date(instant).toISOString();
 
@@ -86,6 +90,9 @@ export const asks = (
       order: null,
       after: null,
       limit: 1,
+    }),
+    ...(me !== null && {
+      held: look(OPS.heldCaptures, { of: { member: me.member }, which: "held", after: null, limit: HELD }),
     }),
     cases: look(OPS.listCases, { project: null, after: null, limit: 1 }),
     actions: look(OPS.actionsAtAGlance, { project: null }),
