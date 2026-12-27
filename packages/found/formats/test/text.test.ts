@@ -639,3 +639,21 @@ test("a mailbox's attachments are told, and Apple's letters' and those of a lett
   for (const said of ["This is a message in MIME format.", "This is a MIME-encapsulated message"])
     assert.deepEqual(await activeIn(`${said}\n\n${sent}`, "text"), ["embedded-file ¶4"], said);
 });
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("of a text of very many files, one a line, so many are told and then that there may be more", async () => {
+  const [told, more] = [200_000, 10];
+  const doc = await open("data:image/gif;base64,R0lGODlhCQAJAAAA\n".repeat(told + more), "text");
+  let pictures = 0;
+  const active: C.ActivePart[] = [];
+  for (let cursor: C.StructureCursor | null = null; ; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    for (const one of piece.lists.unread) pictures += ("count" in one ? one.count : null) ?? 1;
+    active.push(...piece.lists.active);
+    if (piece.end !== null) break;
+    cursor = piece.next;
+  }
+  assert.equal(pictures, told);
+  assert.deepEqual(active, [{ kind: "unread", part: `¶${told + 1}`, code: "part-undecodable" }]);
+});
