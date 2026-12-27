@@ -3013,7 +3013,7 @@ export const SCREEN_WORDS = {
   "screen.question.decided-by": { en: "Last decided on by" },
   "screen.question.deferred": { en: "Put off by your team" },
   "screen.question.deferred-here": { en: "Put off for this project" },
-  "screen.question.differ-really": { en: "They really conflict." },
+  "screen.question.differ-really": { en: "They really contradict each other." },
   "screen.question.differ-respect": {
     en: "They speak of different times, places, groups or standards, or count differently.",
   },
