@@ -5,6 +5,7 @@
 - `OWED.md`, `ui/ai`, "Connecting the team's own account by its key": connecting, switching and limits; `providers` in `WORK` of `ui/entry`, with the words ending in `-until` and `whetherStands` gone; the lines in Settings and Your account; who kept the material away, and taking that back.
 - `OWED.md`, `ui/ai`, "Test an AI that isn't listed": whole.
 - `OWED.md`, "The screens", "To be drawn, each in its place": `finishSignIn` with `{ inProgram }` on the return page, the keyholder's two limits, what each search engine keeps, and the owner's switch for runs that a reply starts. `doubtfulWords` waits, as above.
+- `owed/ui-projects.md`, "AI for this project": Project leads there, under its settings, for those who take part.
 - `OWED.md`, "Whichever screen draws a non-public act": none here. No act of these screens writes what the court notice is of.
 
 ## Owed by others
@@ -19,7 +20,6 @@
 - "Help me write this", and handing the assistant a reading: wait for `slice/assistant`.
 - "Show me how": waits for `ui/wizards`.
 - The queue's items on AI: `slice/ai-use` raises none in `kernel/notice`; `ui/home` tells of what waits.
-- The way from Project to AI for this project (`/app/project-ai/<project>`): waits for `ui/projects`, which isn't on `main`. Until it is, "Projects" isn't in the rail or the path of that screen.
 
 ## What no screen gives
 
