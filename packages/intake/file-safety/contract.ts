@@ -680,7 +680,12 @@ export type ThreatReason =
   | "format_unchecked"
   /** Its structure has not been looked at yet. */
   | "structure_waiting"
-  /** Its structure could not be read, or not all of it. */
+  /** Its structure could not be read, or not all of it, or it has bytes that its format doesn't account for, as where a
+   *  second file is joined to it: what they are isn't looked at. White space and other filling after its end, which
+   *  `isFilling` of `found/formats-pdf` says, is none. Plain text, tables and mail are judged by their source, so a stray
+   *  NUL in one is no reason; one that also holds the start of another file, such as an archive or a program, is. A
+   *  compound file's sectors that its own table marks free may hold what a program left in them, and aren't told, but for
+   *  one after the last in use that begins as another file does. */
   | "structure_unread"
   /** It holds something that could act; the parts are given beside it. It is no reason for a web page that the team's
    *  Civicsmith fetched, which is judged by its source alone. */

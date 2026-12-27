@@ -8,6 +8,7 @@ import type { LinkWhy, PdfDictMap, PdfStream } from "../contract.ts";
 import { getBound, INFO_STRING_MAX, REF_HOPS_MAX } from "./bounds.ts";
 import { firstAscii, isWhitespace, skipWsBytes, startsAscii } from "./bytes.ts";
 import { boundedSteps, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
+import { isFilling } from "./filling.ts";
 import { nameOfIn } from "./fonts.ts";
 import type { Definition } from "./object-table.ts";
 import { isArr, isDict, isRef, isStr, isStream, keptOf, mapOf, type Obj, parseWindow } from "./values.ts";
@@ -309,7 +310,7 @@ class Look {
     if (doc.objs.isReplacedShort) doc.unseen.add("over-bound");
     const [standing, replaced]: [Named[], Named[]] = [[], []];
     let held = 0;
-    for (const one of doc.objs.definitions()) {
+    for (const one of doc.objs.definitions("files")) {
       if (step()) yield;
       const named = this.namedBy(one);
       if (named === null) continue;
@@ -443,7 +444,10 @@ export function joinedIn(between: Uint8Array, isLast: boolean, isOpen: boolean):
     if (between[at] === 0x25 && !startsAscii(between, at, "%PDF-"))
       while (at < between.length && between[at] !== 0x0a && between[at] !== 0x0d) at++;
     if (at > from && at - from <= COMMENT_MAX) continue;
-    if (from >= end) return "joined";
+    if (from >= end) {
+      if (!isLast || !isFilling(between.subarray(from))) return "joined";
+      break;
+    }
     if (ends.length > 0 || between.length - from >= CUT_SHORT) isPlaced = false;
     at = end;
   }
