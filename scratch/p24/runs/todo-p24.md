@@ -72,3 +72,4 @@
 - (01:45 UTC) HANDED OVER: claude/ui-case (54fbfd5da); the last step's account: account.md in screens-case/ui-case. How it goes on stands in the 02:05 line.
   (ui-case raised nczn60sdx on slice/case-signing: no read says whether an owner is already asked to sign; case-signing lands first: mend it there or right after.)
 - (01:49 UTC) HANDED OVER: claude/six-filings (d0d07a606); the last step's account: account.md in small-p24-h/fl24-h. How it goes on stands in the 02:05 line.
+- (six-filings) d0d07a606 is unread, src/cutting.ts and src/as-sent.ts above all. To close at landing: n4fh9ga3g,nvq71ak2d,ncg7qyzzt,naxjzfdbt,n3tfw8vcm,ntgfk1rjj (nesz30c95: check). It raised n5tc2hjyh and nast1mwzd on intake/withholding (935's: Arch told); both must be settled before filings lands. A question to Bob on a poor scan of a sent letter is in the viewer on xr88q9; option 1 is built.
