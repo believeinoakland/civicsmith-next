@@ -33,3 +33,11 @@
 - 1058, 1059 MERGED (handover). RULE: the repository is public: nothing on the account's allowance or accounts in any file, commit or PR
 - legible DONE 1062 (nf5h9r8w4): small, read by me, READY, land6.sh runs. nzhbn7xxj closed (935), n2nvn0j3k (956). intake/text contract at 99,973 bytes. After: tell Arch
 - office-read DONE 610346867 (HIGH: words left in unnamed sheets, DDE copies, ODF values; mended). Second reader of its mends + old/new comparison again STARTED. New flaw nh1ktdvhv (found/formats openDocument quadratic on nested text boxes): tell Arch
+- contradiction mend DONE a03e22746 (1053 whole, half B + main in). Reader of 495e173a7, 32e7deff0, 3e217b581 STARTED; then land 1053
+- renditions DONE 1063 (nd0ykg5xg); renditions-read STARTED -> p19/b7-renditions/read.md
+- 1062 MERGED, Arch told (also nh1ktdvhv: after the pages)
+- 09:47 Arch: 1054 lands FIRST; look for its cause in the other formats' redaction (like STARTED, read only -> p19/b7-like/report.md); nh1ktdvhv mine after the pages
+- like DONE (p19/b7-like/report.md, notices n/1..n/5 JOINED into njx2k57rv by the canon: so 1054 lands WITHOUT closing it; it is closed when the units below are in). Also nqse7dp1s, n0gnfpsww (found/images). STARTED: b7-redact-pdf (n/1-3), b7-redact-text (n/4, n/5, nqse7dp1s, n0gnfpsww), off sm-b7-office; before the six pages
+- gone-read C DONE 2ad09e859: 1053 READY; waits behind 1054 (Arch: 1054 first): after6.sh 1054 1053 nedtcxjvg,n07cr9b1j
+- 09:54 Arch: both redaction units ahead of the pages; BY CONSTRUCTION: a copy holds only what was reached and judged, else left out or refused; if it needs a new design, refuse for now and tell Arch. nqse7dp1s,n0gnfpsww right after (or with them), before nh1ktdvhv. Both workers told
+- renditions-read DONE 06c616448: 1063 READY, behind 1053 (nd0ykg5xg,nkfp3k8n8)

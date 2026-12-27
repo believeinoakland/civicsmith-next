@@ -1,0 +1,1 @@
+DIFF 9 deck.pptx [{"at":"extent","extent":{"kind":"doc-part","ref":"ppt/slideLayouts/slideLayout2.xml","part":"ppt/slideLayouts/slideLayout2.xml","element":"ppt/slideLayouts/slideLayout2.xml"}}] @@removal_unproven/copy_differs/null -> removal_unproven/still_shown/null
