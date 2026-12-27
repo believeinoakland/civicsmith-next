@@ -113,6 +113,8 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, contract: a wait for a limit and an end by a refusal say which account it was, whose, and which limit (`StoppedBy`; `nxv1js2ms`, `nfmjy3d3j`). Whose is judged at each reading by what the member sees then. Trouble as a call was to be paid for is told so too, which is why its codes are two more than those of a choice. _Tradeoff:_ an account whose owner was hidden from the member as it was refused is told without its owner for good.
 - `slice/run-kinds`, contract: a tool says which parts it is offered to, and how the run's own project is put into what it sends (`parts`, `ofProject`); `explain` and `suggest` say what their id is of (`nwf3867d3`). What a package's work alone allows, and the op that receives it, need no part.
 - `slice/run-web`, contract: a search that no engine could make carries the address for the member's own browser while its words are held (`ownBrowser`; `ne4qycd8t`).
+- `slice/assistant`: a quote names only the uses that some tool given to the run's part serves, so it promises no option for a plan and no calculation while there is no tool for one.
+- `slice/assistant`, contract, `WaitAnswered`: while a provider is down, a move set for later goes to another account of the owner who pays the run already without asking the member (`vm0wjs`), as it does to their own and to one they agreed to. The payer is kept with the wait and told by it to nobody. _Tradeoff:_ where that owner can't be told of, as a project hidden since, the member is asked.
 
 ## Must act
 

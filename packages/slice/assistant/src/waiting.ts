@@ -112,13 +112,14 @@ async function judge(state: State, ctx: CallContext, run: Open, answer: C.WaitAn
   if ("pick" in answer)
     // Whose it is was shown beside it, but a move to another payer is still asked of the member first.
     return accept({ writes: (n) => [sql`UPDATE ${WORK} SET picked = ${picked} WHERE n = ${n}`] });
-  // What moves by itself asks nobody, so it goes only where nothing is left to ask: to an account of the member's own,
-  // or of an owner they agreed to, whose recipient they were told of.
+  // What moves by itself asks nobody, so it goes only where nothing is left to ask: to an account of the member's own, of
+  // the owner who pays the run already, or of one they agreed to, whose recipient they were told of.
   const at = parseInstant(answer.moveAt);
   if (!at.ok || Date.parse(at.value) <= state.now()) return refuse("arguments_malformed");
   const { owner } = other.account;
   const own = owner.kind === "member" && owner.member === ctx.caller;
-  if (!own && !agreed.some((one) => samePayer(one, owner))) return refuse("payer_not_agreed");
+  const pays = wait.payer != null && samePayer(wait.payer, owner);
+  if (!own && !pays && !agreed.some((one) => samePayer(one, owner))) return refuse("payer_not_agreed");
   if (other.recipientToTell !== null) return refuse("recipient_not_told");
   return accept({
     stays: true,

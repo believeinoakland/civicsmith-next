@@ -19,7 +19,6 @@ import {
   assistantRoute,
   quoteRun,
   type RunQuoted,
-  type RunWait,
   readRun,
   replyRuns,
   runOfRequest,
@@ -32,7 +31,7 @@ import { BECOMES, chooses } from "../../src/choosing.ts";
 import { move } from "../../src/moves.ts";
 import { carryOn } from "../../src/owed.ts";
 import { rest } from "../../src/read.ts";
-import { type Run, runKept } from "../../src/runs.ts";
+import { type Run, runKept, type WaitKept } from "../../src/runs.ts";
 import { State } from "../../src/state.ts";
 import { RUN, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
@@ -69,7 +68,7 @@ function driver(state: DurableObjectState, env: CasesEnv) {
   };
   const kept = (run: string): Run => runKept(own, run) ?? assert.fail("the run is gone");
   /** Has a run wait, as its desk does. */
-  const waits = async (run: string, wait: Exclude<RunWait, { for: "login" }>) => {
+  const waits = async (run: string, wait: Exclude<WaitKept, { for: "login" }>) => {
     own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "waits", wait }));
     await carryOn(own, kept(run).n);
   };
@@ -224,6 +223,8 @@ export const Cases = casesObject({
     assert.deepEqual((await quote({ asked: draft("question") })).uses, []);
     w.now.suggestions.add("ann");
     assert.deepEqual((await quote({ asked: draft("question") })).uses.includes("read"), true);
+    // Of what its part may do, a run is said to do only what some tool here serves.
+    assert.deepEqual((await quote()).uses, ["read", "web", "capture", "propose_guide"]);
     // A document whose project is kept from AI is not there for one.
     w.now.keptAway = { project: TIPS };
     assert.equal(
@@ -389,8 +390,9 @@ export const Cases = casesObject({
       const came = await chooses(own, ctx, { ...run, openedBy: by } as Parameters<typeof chooses>[2], present);
       return "wait" in came ? came.wait : "end" in came ? came.end : "chosen";
     };
-    assert.deepEqual(await comes("provider_down", {}, true), { for: "provider_down", others: [], movesAt: null });
-    assert.deepEqual(await comes("pick_not_open", {}, true), { for: "provider_down", others: [], movesAt: null });
+    const down = { for: "provider_down", others: [], movesAt: null, payer: null };
+    assert.deepEqual(await comes("provider_down", {}, true), down);
+    assert.deepEqual(await comes("pick_not_open", {}, true), down);
     assert.deepEqual(await comes("provider_down", {}, false), { for: "paused" });
     assert.deepEqual(await comes("payer_not_agreed", { next }, true), { for: "payer", next });
     assert.deepEqual(await comes("recipient_not_told", { recipient }, true), { for: "recipient", recipient });
@@ -490,14 +492,18 @@ export const Cases = casesObject({
     const others = [
       other("AIACCT-ann", { kind: "member", member: actor("ann") }),
       other("AIACCT-team", { kind: "team" }),
+      other("AIACCT-cy", { kind: "member", member: actor("cy") }),
     ];
     const down = { for: "provider_down", others, movesAt: null } as const;
-    await waits(run, down);
+    await waits(run, { ...down, payer: { kind: "team" } });
     assert.equal(codeOf(await answers(run, { pick: "AIACCT-nobody" })), "pick_not_open");
     // What moves by itself asks nobody, so it goes to no payer the member didn't agree to, and to no time that is past.
     const later = at(w.clock.now() + HOUR) as Instant;
-    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-team" })), "payer_not_agreed");
+    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-cy" })), "payer_not_agreed");
     assert.equal(codeOf(await answers(run, { moveAt: at(w.clock.now()), to: "AIACCT-ann" })), "arguments_malformed");
+    // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+    const within = await answers(run, { moveAt: later, to: "AIACCT-team" });
+    assert.ok(within.ok, "the owner who pays already is no other payer");
     const set = await answers(run, { moveAt: later, to: "AIACCT-ann" });
     assert.ok(set.ok && set.value.own?.state.state === "waiting");
     assert.deepEqual(set.value.own.state.wait, { ...down, movesAt: later });

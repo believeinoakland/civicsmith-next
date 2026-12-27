@@ -28,6 +28,11 @@ export const workOf = (state: State, run: Pick<Run, "workKind">): WorkTaken | nu
 export const receives = (state: State, run: Pick<Run, "workKind">, name: string): boolean =>
   workOf(state, run)?.kind.receiver.name === name;
 
+/** Whether a tool is offered to a part that has its use. */
+export const isOffered =
+  (part: Run["part"]) =>
+  ({ parts }: ToolGiven): boolean =>
+    parts === null || parts.includes(part);
 /** The tools a run has: those of its uses that are offered to its part, or those alone that the package asking for its
  *  work allows; and in any case the op that receives that work. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -41,7 +46,7 @@ export function toolsOf(
     const name = nameOfOp(tool.op);
     if (receives(state, run, name)) return true;
     if (only !== null) return only.includes(name);
-    return uses.includes(tool.use) && (tool.parts === null || tool.parts.includes(run.part));
+    return uses.includes(tool.use) && isOffered(run.part)(tool);
   });
 }
 export const toolNamed = (tools: readonly ToolGiven[], name: string): ToolGiven | null =>

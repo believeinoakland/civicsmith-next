@@ -7,7 +7,7 @@ import type { RunContext } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
+import type { AccountOwner, AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { AiId } from "@civicsmith/slice-ai-catalog";
 import type { Chosen, UseHoldId } from "@civicsmith/slice-ai-use";
 import type { LensStamp } from "@civicsmith/slice-bias";
@@ -95,7 +95,10 @@ export type Asks = {
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =
-  Exclude<C.RunWait, { readonly for: "login" }> | Omit<Extract<C.RunWait, { for: "login" }>, "address">;
+  | Exclude<C.RunWait, { readonly for: "login" | "provider_down" }>
+  | Omit<Extract<C.RunWait, { for: "login" }>, "address">
+  // With the owner who pays it, `null` where that is told to nobody.
+  | (Extract<C.RunWait, { for: "provider_down" }> & { readonly payer?: AccountOwner | null });
 
 const instant = (value: unknown) => orNothing(value, asText) as Instant | null;
 const typed = <T>(value: unknown) => orNothing(value, asText) as T | null;

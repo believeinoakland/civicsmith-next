@@ -538,7 +538,7 @@ export type QuoteShown = Branded<string, "QuoteShown">;
  *  account and AI that would serve it, and what it is estimated to take, for all its steps; whom the member is still to
  *  be told of; and how many turns of the conversation given back would be left out. `cannot` says why it would not
  *  start now, with what the member could do about it, `null` where it would. `shown` is given back to start it, within
- *  the hour. */
+ *  the hour. `uses` are those of its kind that some tool given to its part serves. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
@@ -929,8 +929,8 @@ export const stopRun: Op<
 
 /** What a member answers a run that waits: `accept` what it would take, as `quoteRun` showed it for the request;
  *  `agree` that an owner pays; `told`, once they were told of a recipient (`slice/ai-accounts` keeps that); `pick`
- *  another account while a provider is down; `move_at` an instant, to another of the member's accounts, if it is still
- *  down then. To wait is to answer nothing, and to go on without AI is `stopRun`. */
+ *  another account while a provider is down; `moveAt` an instant, if it is still down then, to another account of the
+ *  member's, of the owner who pays already or of one they agreed to. To wait is to answer nothing, and to go on without AI is `stopRun`. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type WaitAnswered =

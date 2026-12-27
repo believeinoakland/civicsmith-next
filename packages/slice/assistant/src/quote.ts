@@ -20,6 +20,7 @@ import { owner, parseAsked } from "./parsing.ts";
 import { type Run, runAt, usesOf } from "./runs.ts";
 import type { State } from "./state.ts";
 import { RUN } from "./tables.ts";
+import { isOffered, toolsOf } from "./tools.ts";
 import { accept, type Check, fields, listOf, number, orNull, refuse, text, written } from "./values.ts";
 
 const HOUR = 60 * 60_000;
@@ -254,10 +255,12 @@ export async function quoted(state: State, ctx: CallContext, args: C.AssistantAs
     recipient: is.refused === null ? recipientOf(choice) : null,
     high: offer.high,
   };
+  // A use that no tool serves here is nothing that the run may do.
+  const given = waiting === null ? state.given.tools.filter(isOffered(is.part)) : toolsOf(state, waiting);
   const { code, detail } = choice.ok ? { code: null, detail: null } : choice;
   return accept({
     part: is.part,
-    uses: is.uses,
+    uses: is.uses.filter((use) => given.some((tool) => tool.use === use)),
     bounds: is.bounds,
     serves,
     takes: offer.takes,
