@@ -32,3 +32,6 @@ Beside the readings: a search's own acts are told apart by its place from the ol
 25. **What the panel lists is looked through too, however old** (S2): `draw` hands the list to the keeper (`lists`), which only remembers it. _Cost:_ up to 20 looks more for each thing the panel is opened beside, once each.
 26. **An answer in the interview is one sent again only where the earlier work's mark shows that it brought no question** (S4). _Cost:_ where another device took it, the same answer may stand twice.
 27. **A determination's project is asked for with each** (S5). _Cost:_ one look for each project named.
+
+# After 3b-3 (27 December 2026, later)
+28. **What Civicsmith states comes whole from `readDetermination`** (`NormShown.reads`, `shows`, `says`, `withheld`); `readNormAnswers` is asked no more (job 4 done but for the way to ui/matter). n3e2qxnzh stays open. Flaw raised: ng9bjrcz0 (`actCalled`, the day of an instant in UTC).

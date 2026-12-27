@@ -42,3 +42,6 @@
 - aide-final DONE 5900a0e44 (table; names.ts; dist/bundler AGENT). I read names.ts myself; then 1108 lands behind 1106
 - names.ts and bundler READ by me: sound. 1108 ready, lands behind 1106 (after6, land-1108.log). qr6wf6m4y's text is to be brought up to nine members/four images: told Arch
 - panel: sm-b9-aide 5900a0e44 merged in (c21fdd35b, pushed); ui/ai fails types: 3b-3 changed norm-answers' codes ('norm_moved' gone). panel-3b3 STARTED. Then gather main after 1108, land 1110
+- 1106: see land-1106.log
+- 1110 at 7337bdc31 READ by me, ready, lands behind 1108 (land-1110.log). Flaw ng9bjrcz0 (actCalled's UTC day) told to Arch
+- 1108: see land-1108.log
