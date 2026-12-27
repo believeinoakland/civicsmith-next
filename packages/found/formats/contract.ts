@@ -537,7 +537,8 @@ export type DeclaredAgrees = "same" | "other" | "none";
 /** Why no format is named: a ZIP's flavour that cannot be told, a damaged container, or bytes that say nothing. */
 export type FormatUndeterminedDetail = UndeterminedCode | NotAZipCode | "no-evidence";
 
-/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none); a recognized type with no
+/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none), which of a plain text says that it
+ * is a file of letters, a mailbox (`mbox`) or one letter as Apple's Mail keeps it (`emlx`); a recognized type with no
  * reader; or neither, with why. The bytes are always believed over the declared type. `source-unreadable` is a source
  * that did not give its bytes, which may be asked again. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -987,7 +988,9 @@ export interface OpenedDocument {
  *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
  *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
  *   fraction's is left as written.
- * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
+ * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines. A mailbox
+ *   is read so too, as it is written: what of its letters is encoded is no words, and is among the files within
+ *   (`ActivePart`).
  */
 // canon:ggpyge — Every format entry answers the same questions
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -1086,8 +1089,33 @@ export type EnvelopeRead = {
   | { readonly item: "hidden-part"; readonly hidden: HiddenPart }
 );
 
-/** A place an office file can act from when opened, found and never run. What it says is that the file can act, not
- * that it is harmful. `unread` is a part not looked into, so the list may lack items. */
+/**
+ * A place an office file can act from when opened, or a file that stands in the document, found and never run. What it
+ * says is that the file can act, not that it is harmful. `unread` is a part not looked into, so the list may lack items.
+ *
+ * A web page, an XML file, a plain text, a JSON file and a delimited one have no parts, and may hold whole files in their
+ * characters. Each is an `embedded-file`, and nothing of it is opened: its first bytes are decoded, by which it is told.
+ * They stand at an address of its own (`data:`) wherever it is written, in a tag, a style, a script or a comment; in a
+ * page within a page (`srcdoc`) that has words; as base64 or hexadecimal digits, as Word, Excel and OpenDocument write an
+ * object into one XML file; as older mail writes bytes (uuencode, yEnc, BinHex); in an encrypted message; and in a mailbox
+ * or the body of a letter as each part that is no words, is named as a file, or is encoded. `part` is the paragraph it
+ * stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
+ * (`¶12 (embed)`, `csv!4:4`). In XML a document within the document is an `object`, and its macros are `macros`, not
+ * read. What stands within a file that is told is told with it. That a page or an XML file has a script, or one written
+ * at an event, is told once, as a `script-event`; what it fetches from elsewhere is not.
+ *
+ * Told by its first bytes and then by its declared type, what a page is dressed with is not listed: a font; a style, a
+ * script or a manifest; a picture under 4,096 bytes or with a side under 500 points, on which no page can be read; and a
+ * drawing by lines (SVG), a sound or a film under 16,384 bytes. Any larger picture is. Of a chart or a formula in an XML
+ * file the words are among its text, and it is not listed.
+ *
+ * Digits that nothing declares and whose first bytes are of no kind known are an `embedded-file` from 1,024 of them on if
+ * they give a text, and an `unread` from 16,384 bytes on if nothing tells what they give. In a web page, whose program
+ * keeps its state so, both are passed over, and so are, in every text, shorter ones, what a program puts
+ * together or decrypts as it runs, an address whose letters a style writes by number, a file inside a picture, a style or
+ * a file that is itself encoded, and digits written in lines of fewer than 40.
+ */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export type ActivePart =
@@ -1105,8 +1133,9 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * `links` are listed in the page's order, each with the paragraph it stands in; what became of each address in a
- * capture, its images and its active content are `found/html-capture`'s, so its lists of images, tables and active
- * content are `null` here; a text's lists are empty.
+ * capture, its images and its active content are `found/html-capture`'s, so its lists of images and tables are `null`
+ * here, and its `active` holds the files within it and that it has a script (`ActivePart`); a text's lists are empty but
+ * for `active`, which is looked for in every one.
  * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
  * among others that show, and that hidden words or styles cannot be told, are of the text alone and are stated with the units.
  */

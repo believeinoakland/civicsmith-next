@@ -91,14 +91,43 @@ export function opensMail({ text }: Head): boolean {
   if (text === null) return false;
   const usual = new Set<string>();
   let isFirst = true;
-  for (const [line] of text.trimStart().matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
+  const letter = text.trimStart();
+  for (const { 0: line, index } of letter.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
     const [, given = "", value = ""] = HEADER.exec(line.trimEnd()) ?? [];
     const name = given.toLowerCase();
     if ((isFirst && name === "") || line.trim() === "") return false;
     isFirst = false;
-    if (name === "content-type" && /^\s*multipart\//i.test(value)) return true;
+    // Its kind may stand on the line after its name.
+    const kind = value.trim() === "" ? letter.slice(index + line.length, index + line.length + 80) : value;
+    if (name === "content-type" && /^\s*multipart\//i.test(kind)) return true;
     if (USUAL.has(name)) usual.add(name);
     if (usual.size >= 3 && [...usual].some((one) => MAIL_ONLY.has(one))) return true;
   }
   return false;
 }
+
+// The line that begins each letter of a mailbox: who sent it, and the day it came, as programs write a day.
+const POSTMARK =
+  /^From [^\r\n]*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? [^\r\n]*\d{4}[^\r\n]*(?:\r\n|\r|\n)>?[!-9;-~]+[ \t]*:/;
+/** The marks of two older kinds of mailbox. */
+const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
+
+/** Which file of letters a text is by its first lines: a mailbox, or one letter as Apple's Mail keeps it, after the
+ * count of its bytes; null for any other, one that only quotes a letter's head among them. */
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+export function lettersIn(text: string): "mbox" | "emlx" | null {
+  const opens = text.trimStart();
+  if (POSTMARK.test(opens) || MAILBOX.test(opens)) return "mbox";
+  const count = /^\d{1,12}[ \t]*(?:\r\n|\r|\n)/.exec(opens)?.[0];
+  if (count === undefined) return null;
+  const letter = opens.slice(count.length);
+  return /^\S/.test(letter) && opensMail({ bytes: new Uint8Array(0), characters: letter, text: letter })
+    ? "emlx"
+    : null;
+}
+
+/** Whether a text is the body of a letter in parts, whose head is gone. */
+export const opensParts = (text: string): boolean =>
+  /^(?:This is a multi-?part message[^\r\n]*[\s\S]{0,1000}?(?:\r\n|\r|\n))?--[^\s-][^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.test(
+    text.trimStart(),
+  );

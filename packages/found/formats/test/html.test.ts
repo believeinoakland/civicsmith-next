@@ -6,6 +6,7 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, spent, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
+import { activeIn, base64, PDF, png } from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const WINDOW = readBounds.reading.window_bytes.standard;
@@ -274,7 +275,7 @@ test("a page's head gives its markup and encoding, and its structure counts para
   assert.ok(structure.ok);
   assert.deepEqual([structure.facts.container, structure.facts.paragraphs], ["web-page", 1]);
   const { links, images, tables, active } = structure;
-  assert.deepEqual([links, images, tables, active], [[], null, null, null]);
+  assert.deepEqual([links, images, tables, active], [[], null, null, []]);
   assert.deepEqual(await C.openDocument(enc('<meta charset="shift_jis"><p>x</p>'), "html"), {
     ok: false,
     code: "encoding-unsupported",
@@ -794,7 +795,7 @@ test("a page of more links than are held at once gives each once, at its paragra
     if (++pieces % 20 === 0) doc = await open(page, "html");
     if (piece.end !== null) {
       assert.equal(piece.end.facts.paragraphs, ITEMS + 3);
-      assert.deepEqual(piece.end.unestablished, ["tables", "images", "active"]);
+      assert.deepEqual(piece.end.unestablished, ["tables", "images"]);
       break;
     }
     cursor = piece.next;
@@ -825,4 +826,84 @@ test("pictures in paragraphs that show nothing are counted once each where a str
     cursor = piece.next;
   }
   assert.deepEqual([links, pictures], [BEFORE + PICTURED, PICTURED]);
+});
+
+// ---- files within a page ----
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a file that a page holds in its own markup is told where it stands, whatever holds it and however it is written", async () => {
+  const address = `data:application/pdf;base64,${PDF}`;
+  const cases: [string, string][] = [
+    [`<iframe src='data:application/pdf;name="a b.pdf";base64,${PDF}'></iframe>`, "iframe"],
+    [`<object data=${address}></object>`, "object"],
+    [`<embed src="d&#97;ta&colon;application&#x2F;pdf;base64,${PDF}">`, "embed"],
+    [`<iframe src="da\nta:text/html,%3Cp%3Ewords"></iframe>`, "iframe"],
+    ["<form action='data:text/plain,words'></form>", "form"],
+    [`<style>p{background:url(${address})}</style>`, "style"],
+    [`<p style="background:url(&quot;${address}&quot;)"></p>`, "p"],
+    [`<!-- ${address} -->`, "p"],
+    [`<input type="hidden" value="${PDF}">`, "input"],
+    [`<iframe srcdoc="<p>A page of its own</p>"></iframe>`, "iframe"],
+    [`<iframe srcdoc="&lt;embed src=&quot;${address}&quot;>"></iframe>`, "iframe"],
+    [`<img src="data:image/png;base64,${png(1240, 1754, 20_000)}">`, "img"],
+    [`<img src="data:image/png;base64,${PDF}">`, "img"],
+    // One within another that is told is told with it.
+    [`<iframe src="data:text/html,<embed src='${address}'>"></iframe>`, "iframe"],
+    [`<img src="data:image/svg+xml,%3Csvg%3E${"%20".repeat(6000)}">`, "img"],
+  ];
+  for (const [held, holder] of cases)
+    assert.deepEqual(await activeIn(`<p>One</p><p>Two</p>${held}`, "html"), [`embedded-file ¶2 (${holder})`], held);
+  // A link's words are a paragraph of their own here, and the file is in it.
+  assert.deepEqual(await activeIn(`<p>One</p><p>Two</p><a href="${address}">minutes</a>`, "html"), [
+    "embedded-file ¶3 (a)",
+  ]);
+  assert.deepEqual(await activeIn(`<p>One</p><script>open("data:application\\/pdf;base64,${PDF}")</script>`, "html"), [
+    "script-event ¶1 (script)",
+    "embedded-file ¶1 (script)",
+  ]);
+  // One in the page's head stands before every paragraph, and is told with the first; in a page of none by its element.
+  const head = `<html><head><link href="${address}"></head><body>`;
+  assert.deepEqual(await activeIn(`${head}<p>One</p>`, "html"), ["embedded-file ¶1 (link)"]);
+  assert.deepEqual(await activeIn(head, "html"), ["embedded-file link"]);
+});
+
+test("what an ordinary page is dressed with is no file within it", async () => {
+  const dressing = [
+    `<img src="data:image/png;base64,${png(48, 48, 9000)}"><img src="data:image/png;base64,${png(1200, 900, 900)}">`,
+    "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0'/></svg>\">",
+    `<style>@font-face{src:url(data:font/woff2;base64,${base64(`wOF2${"q".repeat(30_000)}`)})}</style>`,
+    `<link rel="stylesheet" href="data:text/css,p%7B%7D">`,
+    `<input type="hidden" name="__VIEWSTATE" value="/wEP${"DwUKLTI2".repeat(4000)}">`,
+    `<iframe srcdoc="<style>a{color:red}</style><a href=/film><img src=/film.jpg></a>"></iframe>`,
+  ].join("");
+  assert.deepEqual(await activeIn(`<p>One</p>${dressing}`, "html"), []);
+  const program =
+    '<script>u="data:application/pdf;base64,"+x;/^data:image\\/png;base64,/.test(u);v=`data:text/html;base64,${x}`' +
+    `\n//# sourceMappingURL=data:application/json;base64,${base64('{"version":3,"sources":["a.ts"]}')}</script>`;
+  assert.deepEqual(await activeIn(`<p>One</p>${program}`, "html"), ["script-event ¶1 (script)"]);
+  for (const name of ["acgov-org-home", "justice-gov-home", "nps-gov-grca-index", "nps-gov-yose-index"]) {
+    const page = readFileSync(new URL(`./support/pages/${name}.txt`, import.meta.url), "utf8");
+    assert.deepEqual(await activeIn(page, "html"), ["script-event ¶1 (script)"], name);
+  }
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a page of more files than are told at once gives each once, at its paragraph", async () => {
+  const count = 50_002;
+  const page = Array.from({ length: count }, () => '<p>x<object data="data:text/plain,x">').join("");
+  let doc = await open(page, "html");
+  let next = 0;
+  for (let cursor: C.StructureCursor | null = null; ; doc = next === 50_000 ? await open(page, "html") : doc) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    for (const one of piece.lists.active)
+      if (!("part" in one) || one.part !== `¶${++next} (object)`) assert.fail(`${JSON.stringify(one)} at ${next}`);
+    if (piece.end !== null) {
+      assert.equal(piece.end.facts.paragraphs, count);
+      break;
+    }
+    cursor = piece.next;
+  }
+  assert.equal(next, count);
 });

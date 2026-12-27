@@ -6,6 +6,7 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
+import { activeIn, base64, lines, OBJECT, PDF, png, untold } from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const { window_bytes, unit_chars, piece_units } = readBounds.reading;
@@ -385,4 +386,119 @@ test("a byte left over at the end of UTF-16 is a character replaced, in a file o
 test("a long line with bytes that cannot be read keeps its places", async () => {
   const part = cat("é word ".repeat(30_000), [0xe2, 0x82], " ", [0xf0, 0x9f, 0x98], "😀 ", [0xff], " ");
   await sameInPieces(cat(part, part, part, part, part, part, "end"), "text", [{ units: 1 }, { units: 3 }]);
+});
+
+// ---- files within a text ----
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an object within an office document written as one XML file is told, and any schema's file by its first bytes", async () => {
+  const bytes = (name: string, held: string): string => `<${name}>${lines(held)}</${name}>`;
+  const cases: [string, string, readonly string[]][] = [
+    ["an object of OpenDocument's", bytes("office:binary-data", OBJECT), ["embedded-file ¶2 (office:binary-data)"]],
+    ["one of no kind known", bytes("office:binary-data", untold(90)), ["embedded-file ¶2 (office:binary-data)"]],
+    [
+      "a picture of a page",
+      bytes("office:binary-data", png(1240, 1754, 6000)),
+      ["embedded-file ¶2 (office:binary-data)"],
+    ],
+    ["a small picture", bytes("office:binary-data", png(90, 90, 600)), []],
+    [
+      "a document within, and a chart, whose words are here",
+      '<draw:object><office:document office:mimetype="application/vnd.oasis.opendocument.spreadsheet"/></draw:object>' +
+        '<draw:object><office:document office:mimetype="application/vnd.oasis.opendocument.chart"/></draw:object>',
+      ["object ¶2 (office:document)"],
+    ],
+    [
+      "OpenDocument's macros",
+      '<ooo:module ooo:name="M"><ooo:source-code>Sub</ooo:source-code></ooo:module>',
+      ["macros ¶2 (ooo:module)"],
+    ],
+    [
+      "Word's macros and objects",
+      `<w:binData w:name="editdata.mso">${base64(`ActiveMime${"\0".repeat(90)}`)}</w:binData><w:binData w:name="oledata.mso">${OBJECT}</w:binData>`,
+      ["macros ¶2 (w:binData)", "embedded-file ¶2 (w:binData)"],
+    ],
+    ["Word's control", `<w:ocx w:data="DATA:application/x-oleobject;BASE64,${OBJECT}"/>`, ["embedded-file ¶2 (w:ocx)"]],
+    [
+      "a package written flat",
+      `<pkg:part pkg:name="/word/vbaProject.bin"><pkg:binaryData>${OBJECT}</pkg:binaryData></pkg:part>` +
+        `<pkg:part pkg:name="/word/embeddings/a.bin"><pkg:binaryData>${OBJECT}</pkg:binaryData></pkg:part>`,
+      ["macros ¶2 (pkg:binaryData)", "embedded-file ¶2 (pkg:binaryData)"],
+    ],
+    ["digits by sixteen", `<a>${Buffer.from(PDF, "base64").toString("hex")}</a>`, ["embedded-file ¶2 (a)"]],
+    [
+      "a drawing's file and its program",
+      `<image href="data:application/pdf;base64,${PDF}"/><script>1</script>`,
+      ["embedded-file ¶2 (image)", "script-event ¶2 (script)"],
+    ],
+    ["a drawing that acts when it is opened", '<svg onload="go()"/>', ["script-event ¶2 (svg)"]],
+    ["a signature", `<ds:SignatureValue>${untold(256)}</ds:SignatureValue>`, []],
+    ["what nothing tells", bytes("Data", untold(17_000)), ["unread ¶2 (Data)"]],
+  ];
+  const root = '<office:document office:mimetype="application/vnd.oasis.opendocument.text">';
+  for (const [what, held, want] of cases)
+    assert.deepEqual(await activeIn(`<?xml version="1.0"?>${root}\n${held}</office:document>`, "xml"), want, what);
+});
+
+test("a file in a plain text, a Markdown file, a calendar or a JSON file is told", async () => {
+  const cases: [string, C.DocumentFormat, readonly string[]][] = [
+    [
+      `# Minutes\n\n[file](data:application/pdf;base64,${PDF})\n\n![](data:image/png;base64,${png(9, 9, 90)})`,
+      "text",
+      ["embedded-file ¶2"],
+    ],
+    [`Some words\n\n${lines(PDF)}\n`, "text", ["embedded-file ¶2"]],
+    ["begin 644 a.pdf\nM)5!$1BTQ+C0*)<3EY>MZ%S8KN@TS$1E8W1I;VX@+T9L871E\n`\nend\n", "text", ["embedded-file ¶1"]],
+    [`-----BEGIN PGP MESSAGE-----\n\n${untold(60)}\n`, "text", ["embedded-file ¶1"]],
+    [
+      `BEGIN:VCALENDAR\nATTACH;ENCODING=BASE64:${PDF.slice(0, 12)}\n ${lines(PDF.slice(12), 74).replaceAll("\n", "\n ")}\n`,
+      "text",
+      ["embedded-file ¶3"],
+    ],
+    [`{"a": 1, "content": "${PDF.replaceAll("/", "\\/")}"}`, "json", ["embedded-file ¶1 (content)"]],
+    [JSON.stringify({ content: lines(PDF) }), "json", ["embedded-file ¶1 (content)"]],
+    [`{"text": "${base64("A standard says so. ".repeat(60))}"}`, "json", ["embedded-file ¶1 (text)"]],
+    [
+      `{"token": "${base64('{"alg":"RS256","typ":"JWT","kid":"a key of some length"}')}", "of": "data: 5, 6"}`,
+      "json",
+      [],
+    ],
+  ];
+  for (const [text, format, want] of cases) assert.deepEqual(await activeIn(text, format), want, text.slice(0, 60));
+});
+
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+test("a mailbox's attachments are told, and Apple's letters' and those of a letter whose head is gone", async () => {
+  const head = "From: a@a.example\nSubject: Hi\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=B\n\n";
+  const body = "--B\nContent-Type: text/plain\n\nThe words\n";
+  const part = (said: string, held: string): string => `--B\n${said}\n\n${held}\n`;
+  const coded = (type: string, held: string): string =>
+    part(`Content-Type: ${type}\nContent-Transfer-Encoding: base64`, lines(held));
+  const cases: [string, readonly string[]][] = [
+    [body, []],
+    [body + coded('application/pdf;\n name="a.pdf"', PDF), ["embedded-file ¶4"]],
+    // What is told by its head is told once, however long it is.
+    [body + coded("application/octet-stream", untold(200_000)), ["embedded-file ¶4"]],
+    [body + coded("text/plain; charset=utf-8", base64("Words nobody can read here")), ["embedded-file ¶4"]],
+    [body + coded("image/png", png(80, 20, 600)), []],
+    [body + coded("application/pkcs7-signature; name=smime.p7s", untold(300)), []],
+    [
+      body +
+        part("Content-Disposition: attachment; filename=a.txt", "one\n\ntwo") +
+        coded("application/zip", "UEsDBA=="),
+      ["embedded-file ¶4", "embedded-file ¶6"],
+    ],
+  ];
+  for (const [parts, want] of cases)
+    for (const [opening, before] of [
+      ["From a@a.example Mon Jan  5 10:00:00 2026\n", 1],
+      ["312\n", 1],
+      ["", 0],
+    ] as const) {
+      const text = before === 0 ? parts : opening + head + parts;
+      const at = want.map((w) => w.replace(/\d+/, (n) => `${Number(n) - 1 + before}`));
+      const got = await activeIn(text, "text");
+      assert.deepEqual(got, at, `${opening}${parts.slice(0, 200)}`);
+    }
 });

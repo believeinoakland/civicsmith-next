@@ -5,6 +5,7 @@
 import { normalizePartName, type PartName } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
+import { holdsFile } from "../files/scan.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import { isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
@@ -518,6 +519,8 @@ export const memberOf = (href: string): PartName => normalizePartName(href.trim(
 export class Acts {
   /** Whether the part binds a script or a program to an event, or holds a script. */
   events = false;
+  /** Whether an address of the part's holds a file itself. */
+  files = false;
   readonly external: ExternalLink[] = [];
   /** The members the part names as fonts its text is set in. */
   readonly fonts = new Set<string>();
@@ -557,6 +560,7 @@ export class Acts {
       return;
     }
     if (href === null) return;
+    if (holdsFile(href)) this.files = true;
     if (leadsOut(href) || (name === "meta:auto-reload" && href.trim() !== ""))
       this.names(name.slice(name.indexOf(":") + 1), href);
     else if (name === "svg:font-face-uri" && !this.fonts.has(memberOf(href))) {

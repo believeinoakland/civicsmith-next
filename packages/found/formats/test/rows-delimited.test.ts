@@ -4,6 +4,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
+import { activeIn, PDF } from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const MiB = readBounds.reading.window_bytes.standard;
@@ -381,4 +382,9 @@ test("a row over what is held is refused with the limit when its quote does clos
     assert.ok(!piece.ok && piece.code === "over-limit", end);
     assert.deepEqual([piece.key, piece.limit, (piece.size ?? 0) > limit], [key, limit, true], end);
   }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a file in a cell is told at its row", async () => {
+  assert.deepEqual(await activeIn(`name,file\na,none\nb,${PDF}\n`, "delimited"), ["embedded-file csv!3:3"]);
 });

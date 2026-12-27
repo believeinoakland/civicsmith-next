@@ -259,9 +259,28 @@ test("a rich text file is one behind a byte order mark or much white space, and 
   await is(`\uFEFF${delivered}`, null, unread("email", "signature"));
   await is("From: a@a.example\nSubject:Hi\nMIME-Version: 1.0\n\nHi", null, unread("email", "signature"));
   await is("X-One: 1\nContent-Type: Multipart/mixed; boundary=B\n\n--B", null, unread("email", "signature"));
+  await is("X-One: 1\nContent-Type:\n multipart/mixed; boundary=B\n\n--B", null, unread("email", "signature"));
   // Headers that begin after the words do are part of the words.
   await is(`The message was:\n\n${delivered}`, null, known("text", "content"));
   await is(`Subject: a message\n\n${delivered}`, null, known("text", "content"));
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a mailbox and a letter of Apple's Mail are texts, and are said to be what they are", async () => {
+  const letter = "From: a@a.example\nSubject: Hi\nMIME-Version: 1.0\n\nHi\n";
+  const box = known("text", "content", "none", "mbox");
+  await is(`From a@a.example Mon Jan  5 10:00:00 2026\n${letter}`, null, box);
+  await is(`From - Mon Jan 05 10:00:00 2026\r\nX-Mozilla-Status: 0001\r\n${letter}`, null, box);
+  await is(
+    `From ???@??? Mon Jan 05 10:00:00 2026\n${letter}`,
+    "application/mbox",
+    known("text", "declared-type", "same", "mbox"),
+  );
+  await is(`*mbx*\r\n00000000\r\n${letter}`, null, box);
+  await is(`312       \n${letter}<?xml version="1.0"?>\n<plist/>`, null, known("text", "content", "none", "emlx"));
+  // Words that only quote a letter, or begin as one does.
+  await is(`From the clerk, Monday 5 January 2026\n\n${letter}`, null, known("text", "content"));
+  await is(`312\n\n${letter}`, null, known("text", "content"));
 });
 
 test("a memorandum's heading is text, not mail", async () => {

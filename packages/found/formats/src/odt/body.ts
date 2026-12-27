@@ -271,10 +271,9 @@ export class TextBody extends Walk {
       this.frames.enter(name);
       const { holder } = this;
       if (holder instanceof Piece && name.startsWith("draw:") && this.behind(name, attrs)) holder.picture = true;
-      const href = name === "draw:object" || name === "draw:object-ole" ? attrs.get("href") : null;
-      // What a deletion drew is at the paragraph it is marked at, known at the end.
-      if (href !== null && holder instanceof Piece)
-        this.drawn(href, () => (holder.para === null ? null : paraPlace(holder.para)));
+      if ((name === "draw:object" || name === "draw:object-ole") && holder instanceof Piece)
+        // What a deletion drew is at the paragraph it is marked at, known at the end.
+        this.object(attrs.get("href"), () => (holder.para === null ? null : paraPlace(holder.para)));
       return;
     }
     if (name === "text:tracked-changes") {
@@ -407,13 +406,7 @@ export class TextBody extends Walk {
     this.frames.enter(name);
     if ((name.startsWith("draw:") || name === "text:section") && this.behind(name, attrs)) this.pictures();
     if (name === "draw:object" || name === "draw:object-ole") {
-      const href = attrs.get("href");
-      const at = this.place();
-      if (href === null) {
-        if (!this.asked) return;
-        this.gathered.object();
-        this.missed.push({ code: "part-not-opened", at });
-      } else this.drawn(href, at);
+      this.object(attrs.get("href"), this.place());
       return;
     }
     if (!SHAPES.has(name)) return;
@@ -422,6 +415,14 @@ export class TextBody extends Walk {
     this.opens(name, box);
   }
 
+  /** An object drawn: one with no address is written in the markup itself. */
+  private object(href: string | null, at: Drawn["at"]): void {
+    if (href !== null) this.drawn(href, at);
+    else if (this.asked) {
+      this.gathered.object();
+      this.missed.push({ code: "part-not-opened", at });
+    }
+  }
   private drawn(href: string, at: Drawn["at"]): void {
     if (this.objects.has(href)) return;
     this.keeps(href);
