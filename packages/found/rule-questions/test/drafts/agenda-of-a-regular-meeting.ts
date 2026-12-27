@@ -102,7 +102,8 @@ const questions: rq.RuleQuestion[] = [
     "Was the meeting held?",
     [rule("before a regular meeting")],
     done(["was called to order", "was convened"], {
-      undoneBy: ["was cancelled", "was canceled", "is cancelled", "is canceled"],
+      // Not "was cancelled", which minutes say of an item or of another meeting too.
+      undoneBy: ["is cancelled", "is canceled"],
       once: true,
     }),
     [paper(MINUTES), paper(plain("cancellation", "the clerk's notice of cancellation"))],

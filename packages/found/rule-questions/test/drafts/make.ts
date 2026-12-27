@@ -426,30 +426,28 @@ export const posted = (
     ],
   );
 
+/** Never a no: the text asks for one place that is open, so that one is closed doesn't show that there was no other. */
 export const placeOpen = (quotes: readonly rq.Quoted[]): Question =>
   asked(
     "place_open",
     "Is that place open to the public, and at what hours?",
     quotes,
-    named(
-      [
-        "the place of posting is open to the public day and night",
-        "the place of posting is open to the public at all hours",
-      ],
-      ["the place of posting is closed to the public"],
-    ),
+    named([
+      "the place of posting is open to the public day and night",
+      "the place of posting is open to the public at all hours",
+    ]),
     [
       paper(plain("posting_declaration", "the clerk's or designee's signed declaration of posting", ["declare"])),
       paper(plain("place_description", "the agency's own description of the place", [], true)),
     ],
     [
       "The place where it was posted is open to the public at all hours.",
-      "The place where it was posted is closed to the public.",
+      "The place where it was posted is not open to the public at all hours.",
       "Whether the place where it was posted is open to the public at all hours is not known.",
     ],
     [
       yes("The place of posting is open to the public day and night."),
-      no("The place of posting is closed to the public."),
+      nothing("The place of posting is closed to the public."),
       // At some hours: whether that is "freely accessible" is a judgment.
       nothing("The place of posting is open to the public from 8 a.m. to 5 p.m."),
     ],
