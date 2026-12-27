@@ -91,3 +91,4 @@
 - 12:13 1060: refusal words_accuse now stands twice since counsel-packets landed (1057?): each package has its own words (edge/words, by me; checks pass); pushed, merge26.sh runs again.
 - 12:16 MERGED: 1060 (claude/br-3b: slice/norm-answers, 3b-1). 3b-3 is FREE; tell Arch before it lands. PORT #27 HAS NOTHING RUNNING and stops here. Every branch is Port #28's.
   LEFT FOR PORT #28: flaw n3nhg41ev (slice/filings TextWithheld); slice/case-signing test:beside, its case 'in a copy put back...' failed twice in ci on a storage timeout; three mends of norm-answers without a test of their own (see 11:2x above); 1014 waits for Bob, and conflicts with main; the wording of claims-answers.md on claude/br-7 stays there until its next builder.
+- 14:43 BOB typed to Port #27: 'Merge 1014'. Conflicts mended (2cbf35132), 82 checks passed; merge26.sh 1014 runs, closes nbaa98nsp, nzj77bag1; n7jbxzpjs stays open.
