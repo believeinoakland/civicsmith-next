@@ -15,6 +15,8 @@
 
 **Decided in building:** a set of reasons whose legs are all withheld from a member is judged too, since a case would state it and be refused for good. The refusal then tells them nothing of it (no words are named), and the reading's list of words leaves it out for them. *Cost:* such a member learns only as they conclude that somebody who sees more has to write the other reading.
 
+**Words.** `words_accuse` keeps the sentence it has on `main` since #1060; what to do next is a conclusion's own, in the three acts that conclude.
+
 **Eight packages, not five.** An act that asks and a screen that asks can't part: with one first, an act refuses for an answer that no screen takes, or a screen offers a yes that nobody keeps.
 
 **Tests.** Those of the asking are gone. New: each kind of text refused with its words, a denial and a question alike; the quotation spared and not, for two members; the hidden set of reasons; a project's member's version not accepted by a refused conclusion; the same conclusion with and without the old answer; the two screens. Claims in fixtures of `slice/contradiction`, `slice/contradiction-acts`, `slice/reevaluation` and `slice/project-stances` that said a rule was broken or kept are reworded. The test world of `slice/question-reading` is given the randomness that `registerEntitiesExpunged` takes: on `main` its types don't compile without it. The screens were drawn as built, at desktop and phone, beside the approved drawing, which has no such question.

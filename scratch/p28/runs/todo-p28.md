@@ -41,3 +41,10 @@
 - 12:05 sm-28-c = 1087 WRITTEN; its reader STARTED, who then mends slice/case-signing's test (sm-28-d).
 - 12:13 ARCH: 1060 merges before any other PR with code; 1087 waits for it by itself. If 1060 isn't in by 12:50, write to Arch before merging.
 - 12:16 1060 MERGED (3b-1). Port #27 has stopped. 1087 merges next.
+- 12:23 ARCH: the assistant (claude/six-assistant, its notices in slice/assistant, run-kinds, web-search, substrate/analysis) and ui/ai (claude/ui-ai-panel) are PORT B #8's. OURS: the rebuild, ui/action, ui/matter, ui/wizards, installer. 1088 opened by a worker.
+- 12:28 br-3b3 at a8914f52b (tests mostly brought over; users' suites not run; no PR). THIRD writer (runs the rest, lands) STARTED on claude/br-3b3; reader of the second writer's commits beside it on claude/br-3b3-r, who settles who sees a paper limited to two projects (two readers disagree).
+- 12:29 br-7a2 = 1088 WRITTEN (76cd3534a, all unread): blind reader at the NEXT place; merge with: n0e7z2ttr,njjvfd3b6,nk98kwggz,nnap2xyfq,nvj9wh8az,n9y5ezs31,nqbzt7780,nr07e8bh1,nxcca5tdc,n34gt1tbp,ncek6d72v,n5vt7zpqz,nvgq54rtr,n1vmjrpa8,nzjcd9bs3,n93vfn1wd. Then 7b (npw959sew nwbba8s22 nnzwaa6ep nmxf3r21e).
+- 12:31 br-8a WRITTEN with tests (8cf745931, unread; on br-3b3's head). Blind reader of 1088 STARTED. NEXT places: blind reader of br-8a; handoff worker (claude/p28-handoff). 3b-4: its second kind of cure must make thanksFor answer 'undone' in the same change (port/owed/br-8a.md); an act that reads as kept shows no harm (judge there).
+- 12:31 1087: ci failed once on norm-answers' lasting.cases.ts 'one more than may stand...' (storage timeout); rerun, merge26.sh runs; the case is mended by 3b-3's third writer.
+- 12:34 1087 MERGED (substrate/organisation-forms).
+- 12:37 br-3b3-r read (d7077046d, 6a913fca8): who sees one of a paper's projects sees it, but not the assistant where the other says no AI; third writer told to merge. Blind reader of br-8a STARTED.
