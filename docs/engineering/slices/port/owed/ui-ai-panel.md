@@ -1,0 +1,32 @@
+# `ui/ai`, the assistant's panel
+
+## Met
+
+- `OWED.md`, `ui/ai`, "Its panel is drawn by `docked` of `ui/shell`": what is left of the day's limit beside its name, the field to ask by at its foot, and its messages in the kit.
+- `OWED.md`, `ui/interface`, "Each package of screens adds its screens there": the panel is joined, in `src/parts.ts`.
+- `OWED.md`, "The screens", "To be drawn, each in its place": that the assistant's searches may use words from confidential material, before work that searches the web begins; and a search of the web by how it came out.
+- `OWED.md`, `ui/shell`, "or each screen that draws a non-public act": the court notice, by `told_of_court`, before the first thing a member asks.
+- `owed/ui-question.md`, "Help me write this, Ask the assistant and Stop the assistant": the last two, by the panel beside a question.
+
+## Owed by others
+
+- `slice/web-search` `ownBrowserSearch`: a way for a screen to have the address, by an op. It is a function, whose program a screen can't bring to the browser, so searching in one's own browser is offered nowhere (notice raised, 27 December).
+- `slice/run-kinds` `AskedFor`: that `about` and `what` are ids, and of which kinds (notice raised, 27 December).
+
+## Owes
+
+- "Help me write this" beside a field, handing the assistant a policy's reading, and asking in plain words on Ask with what turned up for a standing question: a unit of its own over the screens that stand.
+- Speech: waits for an op that puts it into words.
+- A wizard's steps in the panel: `ui/wizards`.
+
+## What no screen gives
+
+- `slice/assistant`: `expungeFromAssistant`, for a run's words or a find's; `answersJudged`; `proposedAndCited`; `runOfRequest`, which `ui/home` may ask for a member's list of work.
+
+## Must act
+
+- `ui/shell` `ScreenDesk`, `DeviceKept` -> none: `tell`, `isBefore` and `kept` are new, for a screen that watches something as it goes on and keeps what was said on its member's device.
+- `ui/shell` `Panel` -> none: `uses` is new and may be left out, and `serves` may be asked by `each`.
+- `ui/shell` `each`, `startInterface` -> none: their comments say so.
+- `ui/shell` `message` -> none: new, for what a member said in a conversation.
+- `ui/ai` `assistant` -> none: new, and joined to `ui/interface` in the same change.

@@ -1,25 +1,46 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
+import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as accounts from "@civicsmith/slice-ai-accounts";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as use from "@civicsmith/slice-ai-use";
+import * as slice from "@civicsmith/slice-assistant";
+import * as holds from "@civicsmith/slice-litigation-holds";
+import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
+import * as stepsOf from "@civicsmith/slice-steps";
 import * as webSearch from "@civicsmith/slice-web-search";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { back } from "../src/back.ts";
 import { connect } from "../src/connect.ts";
 import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
+import { isReached, panel } from "../src/panel.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
 import { results } from "../src/results.ts";
 import { rankingWith } from "../src/serving.ts";
 import { testing } from "../src/testing.ts";
 import { yours } from "../src/yours.ts";
-import { AT, account, ai, byPart, catalog, limit, plan, teamsAi } from "./given.ts";
+import {
+  AT,
+  account,
+  ai,
+  answered,
+  asked,
+  byPart,
+  catalog,
+  limit,
+  plan,
+  quoted,
+  run,
+  servedAi,
+  teamsAi,
+} from "./given.ts";
 
 const MEMBER = {
   member: "ana",
@@ -63,7 +84,20 @@ function drawn<R, M>(screen: Screen<R, M>, given: Given = {}) {
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
-  const ops = { ...authority, ...instance, ...accounts, ...aiCatalog, ...use, ...questionReading, ...webSearch };
+  const ops = {
+    ...authority,
+    ...instance,
+    ...accounts,
+    ...aiCatalog,
+    ...use,
+    ...questionReading,
+    ...webSearch,
+    ...review,
+    ...publicRead,
+    ...holds,
+    ...stepsOf,
+    ...slice,
+  };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });
 
@@ -811,4 +845,102 @@ test("every member reads what teams found of each AI, and a team's name only as 
     assert.ok(unchecked.says(key), key);
   assert.ok(shared({ by: null, nameUnchecked: false }).says("screen.ai-results.a-team"));
   assert.ok(!shared({ by: "Eastside", nameUnchecked: false }).says("screen.ai-results.a-team"));
+});
+
+// ---- the assistant's panel ----
+
+const QUESTION = "INQ-1";
+const servedNow = servedAi();
+/** The panel beside a question, with what is given. */
+const beside = (memory: object, readings: object = {}) =>
+  drawn(panel, {
+    subject: QUESTION,
+    memory,
+    readings: { ai: yes({ given: servedNow, each: [] }), catalog: yes(catalog()), able: yes(quoted()), ...readings },
+  });
+const followed = (state: object, progress: object = {}) => ({
+  held: {
+    kept: [],
+    followed: {
+      "RUN-1": {
+        shown: run(QUESTION, state),
+        progress: yes({
+          state,
+          looks: 3,
+          pages: 2,
+          proposals: 0,
+          understood: null,
+          result: null,
+          news: null,
+          mark: null,
+          searches: [],
+          ...progress,
+        }),
+        notKept: "shared",
+      },
+    },
+  },
+});
+const ENDED = { state: "ended", at: AT, end: { why: "finished" } };
+
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+test("the assistant is there for whoever an account pays for, a project's own included, and for nobody else", () => {
+  const projects = (each: readonly Reading<never>[]) => ({ given: { paying: [] }, each: [yes({ each })] });
+  assert.equal(isReached({ given: servedNow, each: [] }), true);
+  assert.equal(isReached(projects([yes(false), yes(true)])), true);
+  assert.equal(isReached(projects([yes(false), { is: "unreached" }])), false);
+});
+
+// canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
+test("without the assistant's worker the panel says so and takes no question", () => {
+  const { says } = beside({}, { able: yes(quoted({ cannot: { code: "assistant_unavailable", detail: null } })) });
+  assert.ok(!says("screen.assistant.ask") && !says("screen.assistant.more"));
+  assert.ok(beside({}).says("screen.assistant.ask"));
+});
+
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+test("what is asked is begun only beside what it would take, and not where somebody is still to be told of", () => {
+  const about = (over: object) => beside({ quote: { asked: asked(QUESTION), cut: 0, came: yes(quoted(over)) } });
+  const shown = about({});
+  assert.deepEqual(shown.acts, [OPS.startRun.name]);
+  for (const key of ["screen.assistant.estimate", "screen.ai.goes-to", "screen.assistant.may-do"])
+    assert.ok(shown.says(key), key);
+  const untold = about({
+    recipientToTell: { provider: "north", host: "north" },
+    cannot: { code: "recipient_not_told", detail: null },
+  });
+  assert.deepEqual(untold.acts, [OPS.agreeToRecipient.name]);
+});
+
+// canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
+test("while the work goes on its step, what it understood and how much it looked at show, and it can be stopped", () => {
+  const { acts, says } = beside(
+    followed({ state: "working", step: "look", pass: 1 }, { understood: "What closed means." }),
+  );
+  assert.deepEqual(acts, [OPS.stopRun.name]);
+  for (const key of [codeWord("agent", "look"), "screen.assistant.understood", "screen.assistant.so-far"])
+    assert.ok(says(key), key);
+  assert.ok(!says("screen.assistant.checked"));
+});
+
+// canon:jyarfw — The assistant panel
+test("an answer shows what each sentence rests on and at whose request it was made, and judging it is offered", () => {
+  const { acts, says } = beside(followed(ENDED, { result: answered(), mark: "m1" }));
+  for (const key of ["screen.assistant.rests-on", "screen.assistant.checked", "screen.assistant.at-request"])
+    assert.ok(says(key), key);
+  assert.ok(!says("screen.assistant.left-out") && !says("screen.assistant.advisory"));
+  assert.deepEqual(acts, [OPS.judgeAnswer.name, OPS.judgeAnswer.name]);
+});
+
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+test("what was left out is said with why, and an answer with nothing left is undetermined", () => {
+  const result = answered({ sentences: [], withheld: ["left_project"] });
+  const { says } = beside(followed(ENDED, { result, mark: "m1" }));
+  for (const key of [
+    "screen.assistant.left-out",
+    codeWord("answer-check", "left_project"),
+    "screen.assistant.not-established",
+  ])
+    assert.ok(says(key), key);
 });
