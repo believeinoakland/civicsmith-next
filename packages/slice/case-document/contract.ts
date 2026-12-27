@@ -1174,6 +1174,8 @@ export type FixedWordKey =
   | "register.inside"
   | `register.digest.${RegisterFile["of"]}`
   | "register.digest.not_stated"
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  | "register.digest.removed"
   | `register.standing.${RegisterExtract["standing"]["standing"]}`
   | "register.later_version"
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -1184,7 +1186,6 @@ export type FixedWordKey =
   | `binding.${StandardBinding["answer"]}`
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | `office.${keyof AgainstOffice}`
-  | "office.criteria_none_cited"
   | "office.cause_not_established"
   // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
   | `risk.${RiskTier}`

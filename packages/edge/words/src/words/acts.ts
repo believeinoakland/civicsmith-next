@@ -1486,7 +1486,7 @@ export const WARNED_ACTS = {
   ],
   grant_review: [
     "Let somebody read this draft",
-    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft changes, is set aside or is published. What they have read can't be called back.",
+    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft moves to another case, is set aside or is published. What they have read can't be called back.",
   ],
   revoke_review: [
     "End this invitation",

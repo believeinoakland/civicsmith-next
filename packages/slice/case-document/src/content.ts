@@ -809,7 +809,7 @@ function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): 
   return [
     paragraph(say("office.office", { office })),
     list([
-      criteria === "none_cited" ? say("office.criteria_none_cited") : taken("criteria", criteria),
+      taken("criteria", criteria),
       taken("condition", condition),
       cause === "not_established" ? say("office.cause_not_established") : taken("cause", cause),
       effect === null ? say("office.effect", { says: say("label.not_stated") }) : taken("effect", effect),
@@ -1455,7 +1455,7 @@ function extractLines(say: Say, row: RegisterExtract): Item {
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
       file.sha256 === null || file.bytes === null
-        ? say("register.digest.not_stated")
+        ? say(file.of === "answer" ? "register.digest.not_stated" : "register.digest.removed")
         : say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
       say(
         `register.standing.${standing.standing}`,

@@ -19,7 +19,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { type ActsView, asksWhom, leadsTo, nameOf, passagesIn, projectOf, toldOf } from "./acting.ts";
+import { type ActsMemory, type ActsView, asksWhom, leadsTo, nameOf, passagesIn, projectOf, toldOf } from "./acting.ts";
 import type { Item } from "./item.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { asked, joined, line, orNull, space } from "./parts.ts";
@@ -452,47 +452,86 @@ export const answering: Drawn = (view, item, escalation) => {
   );
 };
 
-// ---- a follow whose member left ----
+// ---- what is watched or followed ----
 
-/** Stopping what is followed. Whether other work relies on it is read first: one that does is shown without the act. */
-// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
-export const ending: Drawn = (view, item, follow) => {
+/** The button that opens what has to be read before a thing is stopped, and that beneath it while it is open. */
+function readFirst(
+  view: ActsView,
+  {
+    key,
+    label,
+    opens,
+    shown,
+  }: { key: string; label: Phrase; opens: NonNullable<ActsMemory["opened"]>; shown: () => View },
+): View {
   const { opened } = view.memory;
-  const isOpen = opened?.is === "follow" && opened.item === item.id;
+  const isOpen = opened?.is === opens.is && opened.item === opens.item;
   return layout(
     "stack",
     layout(
       "acts",
       press({
-        key: "follow",
-        label: isOpen ? "screen.project-dashboard.compare-close" : "screen.queue.follow-end",
+        key,
+        label: isOpen ? "screen.project-dashboard.compare-close" : label,
         means: isOpen ? "screen.queue.stage-close-means" : "screen.queue.follow-end-means",
         tone: "quiet",
-        does: () => view.remember({ opened: isOpen ? null : { is: "follow", item: item.id } }),
+        does: () => view.remember({ opened: isOpen ? null : opens }),
       }),
     ),
-    !isOpen
-      ? null
-      : state(asked(view.readings.follows), ({ items }) => {
-          const one = items.find((each) => each.follow === follow);
-          if (one === undefined)
-            return layout(
-              "stack",
-              layout("small", said("screen.queue.follow-untold")),
-              layout("links", link(`/app/watched/${encodeURIComponent(follow)}`, said("screen.watched.title"))),
-            );
-          return one.reliedOn
-            ? layout("small", said("screen.watched.relied-on"))
-            : layout(
-                "acts",
-                act(OPS.stopFollow, {
-                  on: follow,
-                  args: () => ({ follow, reason: null }),
-                  then: () => view.remember({ opened: null }),
-                }),
-              );
-        }),
+    isOpen ? shown() : null,
   );
+}
+
+/** Stopping what is followed. Whether other work relies on it is read first: one that does is shown without the act. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const ending: Drawn = (view, item, follow) =>
+  readFirst(view, {
+    key: "follow",
+    label: "screen.queue.follow-end",
+    opens: { is: "follow", item: item.id },
+    shown: () =>
+      state(asked(view.readings.follows), ({ items }) => {
+        const one = items.find((each) => each.follow === follow);
+        if (one === undefined)
+          return layout(
+            "stack",
+            layout("small", said("screen.queue.follow-untold")),
+            layout("links", link(`/app/watched/${encodeURIComponent(follow)}`, said("screen.watched.title"))),
+          );
+        return one.reliedOn
+          ? layout("small", said("screen.watched.relied-on"))
+          : layout(
+              "acts",
+              act(OPS.stopFollow, {
+                on: follow,
+                args: () => ({ follow, reason: null }),
+                then: () => view.remember({ opened: null }),
+              }),
+            );
+      }),
+  });
+
+/** Stopping a watch, a named request or a sweep. A plan can rely on a watch alone, which is read first, as something
+ *  followed is. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const stopping: Drawn = (view, item, on) => {
+  const stop = (then?: () => void): View =>
+    act(OPS.stopAct, { on, tone: "quiet", args: () => ({ act: on, reason: null }), ...(then && { then }) });
+  if (item.summary.code !== "watch") return stop();
+  return readFirst(view, {
+    key: "watch",
+    label: "screen.watched.stop",
+    opens: { is: "watch", item: item.id, watch: on },
+    shown: () =>
+      state(asked(view.readings.watch), ({ reliedOn }) =>
+        reliedOn
+          ? layout("small", said("screen.watched.relied-on"))
+          : layout(
+              "acts",
+              stop(() => view.remember({ opened: null })),
+            ),
+      ),
+  });
 };
 
 // ---- something noticed ----

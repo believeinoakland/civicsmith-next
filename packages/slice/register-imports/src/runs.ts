@@ -9,6 +9,7 @@ import {
   type DataOf,
   type FileCovers,
   type FileDate,
+  type FileOnceGone,
   type FileReadFrom,
   type FileSaid,
   type FileStanding,
@@ -84,6 +85,8 @@ export type RunFile = {
   readonly dated: FileDate | null;
   readonly standing: FileStanding | null;
   readonly got: FileReadFrom | null;
+  /** What is kept of where it came from once its document is expunged; `got` is `null` then. */
+  readonly gone: FileOnceGone["from"] | null;
   readonly served: ServedBy | null;
   /** The file held that its source said it still is, `null` where it came. */
   readonly unchanged: SourceFileId | null;
@@ -142,6 +145,7 @@ export const KINDS: readonly RunKind[] = ["reading", "count"];
 
 const fileFrom = (row: Row): RunFile => {
   const n = (name: string): number => Number(row[name]);
+  const from = orNothing<FileReadFrom | FileOnceGone["from"]>(row.got);
   const taken = orNothing<{ covers: FileCovers | null; isConfirmed: boolean }>(row.covers);
   return {
     n: n("n"),
@@ -155,7 +159,8 @@ const fileFrom = (row: Row): RunFile => {
     data: taken,
     dated: orNothing(row.dated),
     standing: orNothing(row.standing),
-    got: orNothing(row.got),
+    got: from === null || from.sha256 === null ? null : from,
+    gone: from === null || from.sha256 !== null ? null : from,
     served: orNothing(row.served),
     unchanged: textOrNull(row.unchanged) as SourceFileId | null,
     listed: textOrNull(row.listed) as Instant | null,
@@ -381,6 +386,9 @@ export function movedIn(
     // What it set aside goes with it, the piece of the file's own text among it.
     letGo(tx, run.run);
     runIn(tx, sql`DELETE FROM ${WORK} WHERE run = ${run.run}`);
+    // Up to which row it had compared a file is a digest of that row, which may be expunged since.
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    runIn(tx, sql`UPDATE ${RUN_FILES[kind]} SET compared_to = NULL WHERE run = ${run.run} AND compared_to IS NOT NULL`);
   } else {
     // A file done with leaves nothing for the next, and neither does one that begins anew.
     const isFresh = move.anew || move.nextFile;

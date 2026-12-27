@@ -217,11 +217,13 @@ export type DocumentCheck =
   | "cover_unexplained"
   /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
    *  leg cites, or one whose register, a heading or the limit on its use is left blank, or that states the digest or
-   *  the size of an answer from which a cell or a column was left out, or lacks either of any other file; or a leg cites a
+   *  the size of an answer from which a cell or a column was left out, or one of the two alone, or neither of a file that is
+   *  no answer and whose address it states: of one whose document was expunged it states none of the three; or a leg cites a
    *  place in it that no extract is of, or quotes other words than that extract's cells, in their order, with marks
    *  between them and nothing else but their headings. Marks that could change a figure are none: a dash that touches a
    *  word or stands before a figure, and a comma, a colon or an apostrophe alone between two digits. */
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   | "extract_differs"
   /** A document that holds a standard whose text is not known to be free to publish does not travel as the passages
@@ -250,10 +252,9 @@ export type DocumentCheck =
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
   /** A finding against an office leaves the office, or one of its parts, blank; or what was to be done, what was done,
-   *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it says that no rule
-   *  or duty is cited while a leg of it states a standard that binds that office, or of which it is undetermined whether
-   *  it does, or a duty that office owes, by the same name; or it takes what was to be done from a leg that states a
-   *  benchmark, which no office had to meet. */
+   *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it takes what was to
+   *  be done from a leg that states a benchmark, which no office had to meet. */
+  // canon:wbsmnh — A finding against an office names what the office is measured against
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   | "office_finding_unsupported"
@@ -613,7 +614,8 @@ export type HourToldBy =
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
  *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
- *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation. */
+ *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
+ *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;

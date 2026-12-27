@@ -326,14 +326,16 @@ export type CaseFalsifier =
 /** One part of a finding against an office, in words, and the legs of that finding it is taken from, by place. */
 export type OfficePart = { readonly says: string; readonly legs: readonly number[] };
 
-/** The published form of a finding against an office: the office; what it was to do and what it did, each as its side
- *  states it, or for the first that the finding cites no rule or duty the office had to meet; why, or that the cause is
- *  not established; what came of it, or `null` where that is not stated; and what the team recommends, which is an action
- *  and never a policy, or `null` for nothing. */
+/** The published form of a finding against an office: the office; what it was to do, by a rule or a duty that the team
+ *  says applied to what it did, and what it did, each as its side states it; why, or that the cause is not established;
+ *  what came of it, or `null` where that is not stated; and what the team recommends, which is an action and never a
+ *  policy, or `null` for nothing. A finding with no such rule or duty has no such form: it states what happened, against
+ *  nobody. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:wbsmnh — A finding against an office names what the office is measured against
 export type AgainstOffice = {
   readonly office: string;
-  readonly criteria: OfficePart | "none_cited";
+  readonly criteria: OfficePart;
   readonly condition: OfficePart;
   readonly cause: OfficePart | "not_established";
   readonly effect: OfficePart | null;
@@ -478,7 +480,10 @@ export type UseLimit = { readonly law: string; readonly words: string };
  *  address, for an hour or for what a copy covers, finds nothing there, and `extract_misstated` judges by the record that
  *  it is gone. The digest and the size are `null` of an answer from which something was left out as it arrived, since
  *  an answer can be of the one row: what was left out is then found by trying until the rest, printed here, gives the
- *  digest, and its length is told by the size. */
+ *  digest, and its length is told by the size. Both are `null` too of a file that the team held as a document of its record
+ *  and expunged since, and the page says so; where the file is no answer that is the one cause, and no address of it is
+ *  stated then. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type RegisterFile = {
   readonly origin:

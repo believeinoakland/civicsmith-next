@@ -991,7 +991,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put
  *  back. What the one that went was tied to is kept until no document of its line is held and no text declared from
  *  one, or a day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file and those it
- *  named. It is kept of every document expunged, since a text may be declared from it or from its line later. It
+ *  named, and what is kept of a register's file that was read from it. It is kept of every document expunged, since a text may be declared from it or from its line later. It
  *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents
  *  were copies of which or came out of which, those removed as confidential and those that never had to do with a
  *  standard among them, and test whether a file at hand was one or stood in one. No answer, search, screen, log or
@@ -1122,7 +1122,9 @@ export const unitsHeld: (
  *  own rows. */
 export type RegisterFiles = (document: Id<string>) => boolean;
 /** What the same package knows of the files its rows were read from. `of`: the documents a file was read from (`source`)
- *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each.
+ *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each. A
+ *  file whose digest it keeps no more, every document it was read from being expunged, is left out: which documents keep
+ *  rows of it was written down here as each of those went (`keptFrom`).
  *  It applies no sight, and no call is told of it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type FilesRead = {

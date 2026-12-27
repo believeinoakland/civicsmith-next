@@ -621,13 +621,13 @@ export const Cases = casesObject({
       const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
       await matched({ event: voted.id });
       const { offices: owing, legs, whole } = await asked(due, "first");
-      // A yes that names no rule is asked about again where a leg is on a duty that the office owes, or on a law of which
-      // nobody has recorded whether it binds the office.
-      // canon:nh6ewp — The published form of an obligation-against-act finding
-      const unnamed = async (question: string, version: string, office: string, isNamed = false) => {
+      // Only what binds an office, or may, is taken as what it had to do: a duty that it owes, or a law of which nobody has
+      // recorded whether it binds the office. The answer here is said not to have applied, so that none is kept.
+      // canon:wbsmnh — A finding against an office names what the office is measured against
+      const measured = async (question: string, version: string, office: string, by = 0) => {
         const { seen, legs } = await legKeys(question);
-        const duty = isNamed ? legs.slice(0, 1) : [];
-        const against = { against: true, office, duty, did: legs.slice(0, 1), cause: null, effect: null };
+        const its = legs.slice(by, by + 1);
+        const against = { against: true, office, duty: its, applied: false, did: its, cause: null, effect: null };
         const args = {
           ...{ question, seen, version, falsifier: { none: true }, drafted: null },
           againstOffice: { ...against, action: "Put it to a vote." },
@@ -635,8 +635,9 @@ export const Cases = casesObject({
         const said = await told(await post({ op: "conclude_question", args, password: PASSWORD }, { cookie: fay }));
         return (said as { readonly code?: string }).code;
       };
-      assert.equal(await unnamed(due, "first", council), "office_duty_unnamed");
-      assert.equal(await unnamed(its, "second", board), "office_duty_unnamed");
+      assert.equal(await measured(due, "first", council), "office_duty_unnamed");
+      assert.equal(await measured(due, "first", board), "office_duty_benchmark", "another owes it");
+      assert.equal(await measured(its, "second", board, 1), "office_duty_unnamed");
       assert.deepEqual([owing, whole], [[council], true]);
       assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
       const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];
@@ -650,7 +651,7 @@ export const Cases = casesObject({
       const former = await office("The Harbor Board");
       const { id: policy } = await does<{ id: string }>("declare_norm", {
         ...{ citation: "Board Policy 4", kind: "policy", issuer: { entity: former }, basis: null, supersedes: null },
-        held: { state: "text", text: [at(1)] },
+        held: { state: "text", text: [at(2)] },
         copy: { declared: "official", saysOfItself: [], currentThrough: null },
         period: { start: { stated: false }, end: { stated: false } },
         ...{ reason: "The Board's own.", inquiry: null, restrictedTo: null, detail: null },
@@ -659,10 +660,12 @@ export const Cases = casesObject({
       await cite(own, { target: { kind: "standard", norm: policy, portion: null } });
       await asked(own, "first");
       await does("correct_office", { office: former, to: board });
-      for (const id of [former, board]) assert.equal(await unnamed(own, "first", id), "office_duty_unnamed");
-      // For another office it is a benchmark, which is never what that office had to do.
+      for (const id of [former, board]) assert.equal(await measured(own, "first", id), "office_duty_unnamed");
+      // For another office it is a benchmark, which is never what that office had to do, cited by a passage alone too.
       // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-      assert.equal(await unnamed(own, "first", attorney, true), "office_duty_benchmark");
+      for (const question of [own, whose])
+        assert.equal(await measured(question, "first", attorney), "office_duty_benchmark");
+      assert.equal(await measured(whose, "first", board), "office_duty_unnamed");
     },
 
   // canon:yjtmcf — Watch mark

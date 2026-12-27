@@ -262,30 +262,58 @@ class Look {
     );
   }
 
-  /** Whether what a leg rests on is a rule that binds an office today or may, or does on another day, since that of the
-   *  act isn't told, or a duty that it owes. An office that was corrected is still bound by what stands under its other
-   *  ids. */
+  /** Whether what a leg rests on may be what an office had to do: a rule that binds it today or may, or does on another
+   *  day, since that of the act isn't told, or a duty that it owes. A passage is no such thing only where the record
+   *  holds a rule or a duty there, all that it holds could be read, and none of it is the office's. What can't be told is
+   *  never a no. An office that was corrected is still bound by what stands under its other ids. */
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  mayBind(target: LegTarget, named: EntityId): boolean {
-    const { organisations, bindings, obligations } = this.reads;
-    const body = officeReadAs(organisations, named);
-    const isIts = (one: EntityId): boolean => officeReadAs(organisations, one) === body;
-    if (target.kind === "standard") {
-      const ids = new Set([body]);
-      const turns = bindingTurnsOn(bindings, this.ctx, target.norm, (one) => isIts(one) && ids.add(one).has(one));
-      for (const { norm } of turns.ok ? turns.value : []) {
-        const held = normOf(this.reads.norms, this.ctx, norm);
-        if (held.ok && "entity" in held.value.issuer && isIts(held.value.issuer.entity))
-          ids.add(held.value.issuer.entity);
+  mayBind(target: LegTarget, office: EntityId): boolean {
+    switch (target.kind) {
+      case "standard":
+        return this.normMayBind(target.norm, office);
+      case "occurrence": {
+        const duty = obligationOf(this.reads.obligations, this.ctx, target.obligation, this.today());
+        return !duty.ok || this.owes(duty.value, office);
       }
-      return [...ids].some((id) => {
-        const read = binds(bindings, this.ctx, { norm: target.norm, body: id, date: this.today() });
-        return read.ok && (read.value.answer !== "benchmark" || read.value.restsOn.some(isAnotherDays));
-      });
+      case "content": {
+        const passage = this.placeOf(target);
+        if (passage === null) return true;
+        const [norms, duties] = [this.normsAt(passage), this.dutiesAt(passage)];
+        return (
+          !(norms.whole && duties.whole) ||
+          norms.found.length + duties.found.length === 0 ||
+          norms.found.some(({ norm }) => this.normMayBind(norm.id, office)) ||
+          duties.found.some((duty) => this.owes(duty, office))
+        );
+      }
+      case "calculation":
+      case "derived_connection":
+        return false;
+      // What a published finding says of a rule is its own to show.
+      default:
+        return true;
     }
-    if (target.kind !== "occurrence") return false;
-    const duty = obligationOf(obligations, this.ctx, target.obligation, this.today());
-    return duty.ok && owing([duty.value]).some((one) => one !== null && isIts(one));
+  }
+  isSame(one: EntityId, other: EntityId): boolean {
+    const { organisations } = this.reads;
+    return officeReadAs(organisations, one) === officeReadAs(organisations, other);
+  }
+  owes(duty: Obligation, office: EntityId): boolean {
+    return owing([duty]).some((one) => one !== null && this.isSame(one, office));
+  }
+  normMayBind(id: Norm["id"], office: EntityId): boolean {
+    const { organisations, bindings, norms } = this.reads;
+    const ids = new Set([officeReadAs(organisations, office)]);
+    const turns = bindingTurnsOn(bindings, this.ctx, id, (one) => this.isSame(one, office) && ids.add(one).has(one));
+    for (const { norm } of turns.ok ? turns.value : []) {
+      const held = normOf(norms, this.ctx, norm);
+      if (held.ok && "entity" in held.value.issuer && this.isSame(held.value.issuer.entity, office))
+        ids.add(held.value.issuer.entity);
+    }
+    return [...ids].some((body) => {
+      const read = binds(bindings, this.ctx, { norm: id, body, date: this.today() });
+      return !read.ok || read.value.answer !== "benchmark" || read.value.restsOn.some(isAnotherDays);
+    });
   }
 
   /** The offices under a rule: those it was adopted by or imposed on, those that owe what rests on it or committed to it

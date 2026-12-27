@@ -19,6 +19,7 @@ import {
   factsOutside,
   factsRemoved,
   factsResting,
+  factsWent,
   fundTypeOf,
   MONEY_PACKAGE,
   type MoneySetId,
@@ -635,5 +636,46 @@ export const Cases = casesObject({
       const stands = factsOutside(w.money, () => w.ctx.scheduler, { ...limited(doc), within: [] });
       const told = [goes, adjusting, beside, apart].map((id) => stands(id as Id<string>));
       assert.deepEqual(told, ["goes", "loses", "loses", "apart"]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:m3nb22 — A count is a disclosure
+  "what went of facts is told by what they concerned, by a payment that names them and by a party, and of a payment only to whoever sees the rest of it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, close, order, confidence] = [document(w), document(w), document(w), document(w)];
+      const [council, vendor] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Harbor Supply")];
+      const placed = (await event(w, "award", "2026-02-03")).id;
+      const between = { payer: party(council), payee: party(vendor) };
+      const named = await fact(w, letter, { ...between, concerns: [placed] });
+      const inClose = await fact(w, close, between);
+      const [open, hidden] = [await fact(w, document(w), between), await fact(w, document(w, true), between)];
+      // Withdrawn, it is answered by its id still, and so is a payment that names it.
+      await wrote(w, withdrawFact, { fact: inClose, reason: "Entered twice." });
+      const told = (ctx: CallContext) =>
+        [
+          { concerning: [placed] },
+          { together: [named, open] },
+          { together: [named, hidden] },
+          { together: [inClose] },
+          { party: vendor },
+          { together: [open] },
+        ].map((of) => factsWent(w.money, ctx, of).map(({ document: one }) => one));
+      const none = [[], [], [], [], [], []];
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [none, none]);
+      await expungeDocument(w, order, { ground: "unlawful_to_hold" });
+      await expungeDocument(w, confidence, { ground: "confidential" });
+      w.clock.advance(1000);
+      await w.givesWay(letter, order);
+      w.clock.advance(1000);
+      await w.givesWay(close, confidence);
+      const gone = [
+        [[letter], [letter], [letter], [close], [letter], []],
+        [[letter], [letter], [], [], [letter], []],
+      ];
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone);
+      await fire(w.scheduler);
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone, "told alike once it is taken");
     },
 });

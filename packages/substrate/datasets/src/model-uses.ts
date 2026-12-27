@@ -11,7 +11,7 @@ const limit = (most: number) => whole("How many to answer at most.", { least: 1,
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   read_table: {
     purpose:
-      "Read a table declared from a captured file, with its columns and a page of its rows. `standingRemoved` names a letter from which what it said of how settled the data is was removed, and the day: say so.",
+      "Read a table declared from a captured file, with its columns and a page of its rows. `standingRemoved` names a letter from which what it said of how settled the data is was removed, and the day, and `editionsRemoved` one from which an edition of the same dataset was, so that no later one may be named: say so.",
     args: record("The table.", { table: text("The table's key."), after, limit: limit(500) }),
   },
   tables_held: {
@@ -25,7 +25,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     args: record("The document.", { document: text("The document's id.") }),
   },
   table_valid_on: {
-    purpose: "Find which edition of a dataset was valid on a date.",
+    purpose:
+      "Find which edition of a dataset was valid on a date. `removed` names a letter from which an edition of it was removed, and the day: say so, since the answer may be an older one.",
     args: record("The dataset and the date.", {
       vintage: text("The key its editions share."),
       at: text("A day, as YYYY-MM-DD. The date asked about."),

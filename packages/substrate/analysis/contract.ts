@@ -680,7 +680,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *
  *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
  *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
- *  of the figures its inputs name (`figuresRemoved`). It may so rest on what is left.
+ *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
  *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:tnxf4b — The removal of cited material is never silent

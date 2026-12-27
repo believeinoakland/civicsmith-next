@@ -65,6 +65,7 @@ const fieldsOf = ({ memory }: QuestionView) => {
     look: of("look"),
     pick: of("pick"),
     duty: of("duty"),
+    applied: of("applied"),
     did: of("did"),
     cause: of("cause"),
     causeNone: of("cause-none"),
@@ -160,7 +161,7 @@ function whatYesNames(view: QuestionView, { offices }: Asked, known: Known, reas
     field({ name, label, ...(help !== undefined && { help }), takes: { any: reasons }, choices: "plain" });
   const text = (name: string, label: Phrase, help: Phrase): View =>
     field({ name, label, help, takes: "line", ownWords: true });
-  const over = duty === null ? [] : reasons.filter(({ value }) => duty.legs.includes(value));
+  const over = duty === null ? [] : reasons.filter(({ value }) => duty.includes(value));
   return layout(
     "stack",
     offices.length === 0
@@ -177,16 +178,22 @@ function whatYesNames(view: QuestionView, { offices }: Asked, known: Known, reas
           choices: "plain",
         }),
     another(view, names),
-    // The act was refused: a rule or a duty that is cited may bind the office and nobody named it, or one that was named
-    // doesn't bind it.
+    // The act was refused: what was named as what the office had to do doesn't bind it.
     duty === null
       ? null
       : layout(
           "note",
-          said(duty.to === "name" ? "screen.question.office-rule-needed" : "screen.question.office-rule-not-binding"),
+          said("screen.question.office-rule-not-binding"),
           over.length === 0 ? null : together(space, joined(over.map(({ words }) => words))),
         ),
     ticks(names.duty, "screen.contradiction.office-duty", "screen.contradiction.office-duty-help"),
+    // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
+    field({
+      name: names.applied,
+      label: "screen.contradiction.office-applied",
+      takes: { any: [{ value: "applied", words: said("screen.contradiction.office-applied-yes") }] },
+      choices: "plain",
+    }),
     ticks(names.did, "screen.contradiction.office-did"),
     text(names.cause, "screen.contradiction.office-cause", "screen.question.office-cause-help"),
     field({
@@ -291,6 +298,9 @@ export function officeAnswered(view: QuestionView, given: Given): Missing | { re
   if (found !== null && other !== null && found !== other) return missing("screen.contradiction.office-one-needed");
   const office = found ?? other;
   if (office === null) return missing("screen.contradiction.office-which-needed");
+  // canon:wbsmnh — A finding against an office names what the office is measured against
+  const [duty, applied] = [given.ticked(names.duty), given.ticked(names.applied).length > 0];
+  if (duty.length === 0 || !applied) return missing("screen.contradiction.office-duty-needed");
   const did = given.ticked(names.did);
   if (did.length === 0) return missing("screen.contradiction.office-did-needed");
   const [cause, effect] = [typed(names.cause), typed(names.effect)];
@@ -303,22 +313,21 @@ export function officeAnswered(view: QuestionView, given: Given): Missing | { re
   if (action === "") return missing("screen.contradiction.office-action-needed");
   const part = (says: string, legs: readonly string[]) => (says === "" ? null : { says, legs });
   const answer = {
-    ...{ against: true as const, office, duty: given.ticked(names.duty), did },
+    ...{ against: true as const, office, duty, applied, did },
     ...{ cause: part(cause, causeShown), effect: part(effect, effectShown), action },
   };
   return { answer: answer as OfficeAnswer };
 }
 
-/** Asks for the rule where the act was refused for want of it, or that one be taken out which doesn't bind the office, by
- *  the leg that the refusal names. */
+/** Asks that what doesn't bind the office be taken out where the act was refused for it, by the leg that the refusal
+ *  names. */
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 export const askForRule =
   ({ memory, remember }: QuestionView) =>
   ({ code, facts: told = [] }: RefusalCame): void => {
-    if (code !== "office_duty_unnamed" && code !== "office_duty_benchmark") return;
-    const legs = told.flatMap(({ name, value }) => (name === "leg" && typeof value === "string" ? [value] : []));
-    const to = code === "office_duty_unnamed" ? "name" : "take_out";
-    remember({ concluding: { ...memory.concluding, duty: { to, legs } } });
+    if (code !== "office_duty_benchmark") return;
+    const duty = told.flatMap(({ name, value }) => (name === "leg" && typeof value === "string" ? [value] : []));
+    remember({ concluding: { ...memory.concluding, duty } });
   };
 
 // ---- an answer that was kept ----
@@ -360,10 +369,7 @@ export function officeKept(kept: Kept, labels: Answer<"labelsOf">, named: (leg: 
         "screen.question.office",
         entityNamed(kept.office, labels.find(({ id }) => String(id) === kept.office)?.label ?? null),
       ],
-      [
-        "screen.contradiction.office-rule",
-        kept.duty.length === 0 ? said("screen.question.office-no-rule") : legs(kept.duty),
-      ],
+      ["screen.contradiction.office-rule", legs(kept.duty)],
       ["screen.contradiction.office-act", legs(kept.did)],
       [
         "screen.contradiction.office-cause",
