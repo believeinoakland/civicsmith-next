@@ -55,6 +55,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A city's policies, the standards it adopted and the laws it passed hold for its departments, and uneven use of a policy can itself be the finding (957, 961).
 - A widely accepted standard that a body hasn't taken on may be compared with, and never called broken; Civicsmith takes no position on what policies should be (959).
 - A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960), and a finding against an office always names what the office is measured against (976).
+- A member never claims that anybody broke a rule; Civicsmith alone states it, by fixed steps from the rule and the facts, so that two opposing groups' cases never contradict each other (990, 991).
 - An owner or an administrator whose removal is voted on votes like any other, and all owners, or all administrators, see the same of the vote (974, 985).
 - People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973). In the published copy of a document that lists private persons so, what tells who they are is covered, and the race stays (984).
 - An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
