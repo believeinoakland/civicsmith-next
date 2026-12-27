@@ -232,6 +232,19 @@ test("a to-do is somebody's and can't be muted; what was noticed says how, and t
   assert.deepEqual(status.acts, ["mute_item"]);
 });
 
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+test("a vote to remove an owner is the member's to cast, and says of a reason that was removed for good that it was", () => {
+  const seen = (reason: string | null) => {
+    const values = { who: "ana", by: "bo", project: "Lease", acted: 1, needed: 2, reason };
+    const door = [{ op: { name: "vote_owner_removal" }, on: { kind: "project", id: "PROJ-1" } }];
+    const vote = item({ kind: "ballot_open", summary: { code: "owner_removal", values }, door });
+    return drawn(queue, { readings: { feed: page({ items: [vote] }) } });
+  };
+  const held = seen("Absent since May.");
+  assert.ok(held.acts.includes("vote_owner_removal") && !held.says("screen.shell.expunged"));
+  assert.ok(seen(null).says("screen.shell.expunged"));
+});
+
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 test("a question nobody took up is marked so wherever an item names it", () => {
   const surfaced = { kind: "question", id: "INQ-1", title: "Who signed?", state: "surfaced", final: false, depth: 0 };

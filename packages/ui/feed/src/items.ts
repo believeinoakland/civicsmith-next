@@ -290,15 +290,21 @@ const invitations = (state: State) => (ctx: CallContext) =>
   });
 
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
-/** An open ballot, told to each who may still act, whom its tally names. */
+/** An open ballot, told to each who may still act, whom its tally names; of an owner's removal, with the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 function ballot(
   ctx: CallContext,
   code: "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal",
   op: AnyOp,
   about: { readonly ref: ItemRef; readonly title: string | null; readonly project: Id<string> | null },
   who: string,
-  { by, at, tally }: { readonly by: Actor; readonly at: Instant; readonly tally: Tally },
+  {
+    by,
+    at,
+    tally,
+    ...given
+  }: { readonly by: Actor; readonly at: Instant; readonly tally: Tally; readonly reason?: string | null },
 ) {
   const [first, ...others] = tally.awaited.map((one): Addressee => ({ to: "member", member: one }));
   if (first === undefined || !tally.awaited.includes(ctx.caller)) return [];
@@ -315,7 +321,13 @@ function ballot(
         key,
         subject: named(ref, title),
         case: of === null ? "installation" : { kind: "project", id: of },
-        summary: words(code, { who, by, project: title, ...counted }),
+        summary: words(code, {
+          who,
+          by,
+          project: title,
+          ...counted,
+          ...(given.reason !== undefined && { reason: given.reason }),
+        }),
         detail: words("standing", {
           ...counted,
           eligible: tally.eligible,
