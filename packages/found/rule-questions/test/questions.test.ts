@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
+import { daysIn, standsIn } from "../contract.ts";
 import {
   answer,
   asking,
@@ -12,6 +13,7 @@ import {
   look,
   MEETINGS,
   orders,
+  place,
   read,
   reads,
   usd,
@@ -643,4 +645,45 @@ test("known words that together say something else give no reading", () => {
   };
   assert.equal(calendar({ year: read("Meetings, fiscal year 2026") }), "record_incomplete");
   assert.equal(calendar({ of: doc("calendar"), reaches: "2026-01-20" }), "record_incomplete");
+});
+
+test("what can't be read is never told as what isn't there", () => {
+  // Every place in a document of one act where the answer may stand, as a copy and a checker find them.
+  const whole = (list: rq.RuleList, as: string, first: string, more: string, over: object = {}) => {
+    const text = `${first} ${more}`;
+    const elsewhere = standsIn(list, "q", text, place).map((s) => read(text.slice(s.start, s.end)));
+    const got = [first, ...elsewhere.map((e) => e.words)].includes(more);
+    return [got, reads(list, { laid: [laid("a", as, first, { elsewhere, ...over })] })];
+  };
+  const price = "Total price: $45,000.";
+  assert.deepEqual(whole(amount(), "contract", price, "The parties agree."), [false, "no"]);
+  for (const more of [
+    "A sum not to exceed £48,000 if the auditor agrees.",
+    "A sum not to exceed 72,000.",
+    "A $72,000 not-to-exceed amount.",
+    "The total price is set out in Schedule B.",
+  ])
+    assert.deepEqual(whole(amount(), "contract", price, more), [true, "figure_unsettled"], more);
+  const one = { settledBy: [kind("log", "the log", { ofOneAct: true })] };
+  const than = { stands: "on_or_before", than: { the: "act" } } as const;
+  const day = asking({ kind: "day", test: than, called: ["received"] }, one);
+  assert.deepEqual(whole(day, "log", "Received: 2 March 2026.", "It was received again on 5 March."), [
+    true,
+    "day_unsettled",
+  ]);
+  const minute = { settledBy: [kind("minutes", "the resolution", { ofOneAct: true })] };
+  const approved = "24 February 2026: the contract was approved.";
+  const rescinded = "The contract was rescinded.";
+  assert.deepEqual(whole(vote({}, minute), "minutes", approved, rescinded), [true, "words_unknown"]);
+  const votes = { inFavor: read("5"), against: read("2"), present: null };
+  const share = vote({ share: { of: "voting", stands: "more_than", part: [1, 2] } }, minute);
+  assert.deepEqual(whole(share, "minutes", approved, "Ayes 2, Noes 5.", { votes }), [true, "says_both"]);
+  // A calendar in which no day was found.
+  const l = look();
+  const empty = { ...l, listed: l.listed.map((x) => ({ ...x, days: [] })) };
+  assert.equal(reads(vote(), { looks: [empty] }), "record_incomplete");
+  assert.deepEqual(
+    daysIn("Meetings: 2 March, 16 March 2026", place).map((d) => d.day),
+    [null, "2026-03-16"],
+  );
 });

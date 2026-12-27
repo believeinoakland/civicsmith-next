@@ -53,10 +53,13 @@
 //
 // Rule: one passage doesn't speak for its document. Of a kind that is of one act alone (`ofOneAct`), such as a signed
 // contract, the program itself finds every place in the document where what is asked stands (`standsIn`), and each is
-// read beside the passage laid, by its whole sentence: "$48,000" in one clause and "not to exceed $72,000" in another are both tried, whoever
-// laid which. For a thing done or voted, a word elsewhere in it that undoes what the passage says, or the other way
-// round, makes it say both (`says_both`). The search shows something only where every page was read (`Laid.through`).
-// Of a document on several acts, such as a staff report on ten contracts, the passage alone is read.
+// read beside the passage laid, by its whole sentence: "$48,000" in one clause and "not to exceed $72,000" in another
+// are both tried, whoever laid which. For a thing done or voted, a word elsewhere in it that undoes what the passage
+// says, or the other way round, makes it say both (`says_both`). The search shows something only where every page was
+// read (`Laid.through`). Of a document on several acts, such as a staff report on ten contracts, the passage alone is
+// read. What may answer and can't be read leaves the question not known, as "not to exceed £48,000" does where the
+// place counts in dollars, or "the approval was rescinded" where the list has no such word; it is never passed over for
+// what isn't there.
 //
 // Rule: phrases. Every phrase is compared without regard to letter case, to spacing, to a hyphen that breaks a word at
 // the end of a line, or to how a mark is drawn, and as whole words. Of the phrases that one question asks after, one that
@@ -116,21 +119,22 @@
 // Rule: silence. A record is silent on the act only where nothing in it could be about the act: where each day listed,
 // from the first looked at to the last, is held and was read whole; its lists of days, joined, begin by the first and
 // reach the last with no gap (a calendar for this year tells of no meeting in the last one). It begins with the first
-// day it lists; but where the list says that such a calendar is of a calendar year (`yearly`) and it names one year, it
-// runs from 1 January to 31 December of that year, never past the day it was made, nor, where it gives none, past what
-// it `reaches`, and two years that follow join (one that names a fiscal year, some months or a draft names no such
-// year); of a day on which one list has two meetings, two documents are held whole; every term needed is there; and
-// each item that names the act is accounted for. An item can be a whole page, each matter on it beginning with a number
-// of its own. It is accounted for where it holds no word by which the thing was done, nor for a vote any by which one
-// is told to have carried, wherever that stands; and where every sentence of the matter that names the act is made of
-// known words (rule: known words), it has no number of another act or item, no other matter takes it up again by its
-// number, and each sentence that names the act, or the one right after it, says that the thing wasn't done there
-// (`elsewise`, and for a vote the words of a lost one, or those of a passage laid that shows it undone). "24-118 with
-// Acme Paving was withdrawn" does; "continued to this meeting", or to the record's own day or an earlier one, doesn't,
-// nor a lost motion after which another was made. A sentence that can't be read is no silence. Any other item that
-// names the act leaves the question not known (`named_unread`): a contract adopted with a whole consent calendar is
-// named in an item that says nothing of a vote. A record that is one file, such as a request's or the clerk's file of
-// postings, has no list of days: the file itself is held and read whole, and must reach from the first day to the last.
+// day it lists, and tells nothing where it lists none; but where the list says that such a calendar is of a calendar
+// year (`yearly`) and it names one year, it runs from 1 January to 31 December of that year, never past the day it was
+// made, nor, where it gives none, past what it `reaches`, and two years that follow join (one that names a fiscal year,
+// some months or a draft names no such year); of a day on which one list has two meetings, two documents are held
+// whole; every term needed is there; and each item that names the act is accounted for. An item can be a whole page,
+// each matter on it beginning with a number of its own. It is accounted for where it holds no word by which the thing
+// was done, nor for a vote any by which one is told to have carried, wherever that stands; and where every sentence of
+// the matter that names the act is made of known words (rule: known words), it has no number of another act or item, no
+// other matter takes it up again by its number, and each sentence that names the act, or the one right after it, says
+// that the thing wasn't done there (`elsewise`, and for a vote the words of a lost one, or those of a passage laid that
+// shows it undone). "24-118 with Acme Paving was withdrawn" does; "continued to this meeting", or to the record's own
+// day or an earlier one, doesn't, nor a lost motion after which another was made. A sentence that can't be read is no
+// silence. Any other item that names the act leaves the question not known (`named_unread`): a contract adopted with a
+// whole consent calendar is named in an item that says nothing of a vote. A record that is one file, such as a
+// request's or the clerk's file of postings, has no list of days: the file itself is held and read whole, and must
+// reach from the first day to the last.
 //
 // What a record is searched by is the list's own phrases, or words that a member took from a document of the act, such as
 // its number. A word that finds nothing looks like silence. So the list's own are always looked for, whatever a look
@@ -682,9 +686,12 @@ export const termStands: (text: string, term: string) => boolean = termStandsImp
 
 /** Takes a list, a question of it, the whole text of a document, and the place by whose language it is read, and
  *  returns each sentence in which what the question asks stands, by offset, in the order of the text: an amount or a
- *  day with a word that calls it so, a name, or a word by which a thing was done or carried, undone or lost, whether
- *  or not the sentence can be read (rule: known words). None for a `judgment` or an `open` question, nor for a vote
- *  that is read by its counts. A copy fills `Laid.elsewhere` by this, and a checker finds the same in the text it has. */
+ *  day with a word that calls it so, a name, or a word by which a thing was done or carried, undone or lost, whether or
+ *  not the sentence can be read (rule: known words). And each that may answer it by what the program can't read, so
+ *  that what isn't read is never taken for what isn't there: an amount in another currency, in bare digits or "in
+ *  Schedule B" beside a word that calls it so, a day without its year, a count of votes, or a word that undoes such a
+ *  thing though the list hasn't got it. None for a `judgment` or an `open` question. A copy fills `Laid.elsewhere` by
+ *  this, and a checker finds the same in the text it has. */
 export const standsIn: (
   list: RuleList,
   question: string,
@@ -704,7 +711,8 @@ export const wholeSentences: (
 ) => { readonly start: number; readonly end: number } = wholeSentencesImpl;
 
 /** Takes a text, and the place by whose language it is read, and returns each day that stands in it, by offset, in the
- *  order of the text; `null` for one that can't be told, as without its year or by an hour of another zone. By it a
+ *  order of the text; `null` for one that can't be told, as without its year, without its day ("March 2026") or by an
+ *  hour of another zone. A list of a record's days in which one can't be told was read only in `part`. By it a
  *  checker reads the days of the act (`ReadBy.act`) again in the words of the documents that give them. */
 export const daysIn: (
   text: string,
