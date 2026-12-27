@@ -138,7 +138,7 @@ export const hunchesToClear: typeof C.hunchesToClear = look("hunches_to_clear", 
 });
 export const strengthOf: typeof C.strengthOf = look("strength_of", PARSE.strengthOf, {
   purpose:
-    "Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, and one for people's own accounts, never joined into one. `removed` names a letter from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
+    "Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, and one for people's own accounts, never joined into one. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which question, and for whom.", {
     question: questionAsked,
     version: versionAsked,
@@ -178,7 +178,7 @@ export const drawingsOf: typeof C.drawingsOf = look("drawings_of", PARSE.drawing
 });
 export const readQuestion: typeof C.readQuestion = look("read_question", PARSE.readQuestion, {
   purpose:
-    "Reads a question whole: its words, how it stands, what supports it and what cuts against it, its own conclusion, its waits and its hunches. `removed` on a piece of evidence names a letter from which something it is read by was removed, and the day: say so.",
+    "Reads a question whole: its words, how it stands, what supports it and what cuts against it, its own conclusion, its waits and its hunches. `removed` on a piece of evidence names a document from which something it is read by was removed, and the day: say so.",
   args: shapes.record("Which question.", { question: questionAsked }),
 });
 export const questions: typeof C.questions = look("questions", PARSE.questions, {

@@ -1,5 +1,6 @@
-// What obligations tells of what it read in a letter whose file gave way since: that something went from the places of a
-// duty that stays, from why it was proposed, from its recorded changes, or from the duties of an entity, and the day.
+// What obligations tells of what it read in a letter whose file gave way since, or in a document that is expunged whole:
+// that something went from the places of a duty that stays, from why it was proposed, from its recorded changes, or from
+// the duties of an entity, and the day.
 // `kernel/passages` judges who is told and says it; here is what each rests on and where it is noted. A version keeps its
 // documents and its instant once the places are taken out; of what loses them, or goes whole, a mark is kept as it does.
 import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
@@ -14,7 +15,7 @@ import {
   readBefore,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -31,7 +32,8 @@ import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
-/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+/** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
+ *  is read; `null` for none. */
 function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | null {
   const gaveWay = bundlesGaveWay(record, ctx);
   return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
@@ -39,11 +41,14 @@ function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | nul
 
 const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids)].map((id) => id as Id<string>);
 
+/** Whether the call sees a document, or could as it went. */
+const sawDocument = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+  state.sees(ctx, id) || expungedSeen(state.record, ctx, id) !== null;
 /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
- *  attestation of it still: it may have gone with the very file that is told of. */
+ *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. */
 const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
   eventOf(state.time, ctx, id).ok ||
-  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => sawDocument(state, ctx, one)));
 
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
  *  answers it, and all else by the record. */
@@ -213,8 +218,8 @@ export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Ro
 const LISTED_BY = ["obligor", "obligee", "enforcer", "commits_to"] as const satisfies readonly (Place | "commits_to")[];
 
 /** What an obligation was read in, version by version, and what else it takes to see it, as `seenHeld` judges: every
- *  norm, document, clause, money fact and proceeding of each of its versions. Only a version read in a file that gave way
- *  is given, since the others tell nothing in a list; and none where a version's words were taken out, or where nobody
+ *  norm, document, clause, money fact and proceeding of each of its versions. Only a version read in a file that gave
+ *  way, or in a document that is gone, is given, since the others tell nothing in a list; and none where a version's words were taken out, or where nobody
  *  finds its clause any more. A fact counts by the documents it was read from. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly ReadThen[] {
@@ -233,7 +238,10 @@ function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly
     const stated = facts.flatMap((one) => (one.version === version ? [one.document] : []));
     return { readIn: asIds([...cited, ...stated].filter((one) => !texts.has(one))), at };
   });
-  const gone = read.filter(({ readIn, at }) => readIn.some((one) => readBefore(state.record, one, at)));
+  // What was read in a document that is gone went with it, whatever its time, which may be a moment ahead of the clock.
+  const went = (one: Id<string>, at: Instant) =>
+    readBefore(state.record, one, at) || expungedAt(state.record, one) !== null;
+  const gone = read.filter(({ readIn, at }) => readIn.some((one) => went(one, at)));
   if (gone.length === 0) return [];
   const texted = textsGone(state, row);
   const needs = versions.flatMap(({ fields, at }): readonly (string | null)[] => {

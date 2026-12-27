@@ -122,12 +122,12 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
 }
 
 /** Whether another package's row, which the call is answered no more, was read in letters whose file gave way and that the
- *  call sees, as that package answers it: a money fact by its source, an event by all that any one attestation of it
- *  rested on, and an obligation by what its versions name. Nothing is asked where no file ever gave way. */
+ *  call sees, or in documents that are gone and that it could see, as that package answers it: a money fact by its source, an event by all that any one attestation of it
+ *  rested on, and an obligation by what its versions name. Nothing is asked where no file ever gave way and no document went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>) => boolean {
-  const documents = [...bundlesGaveWay(state.record, ctx)].filter((letter) => state.sees(ctx, letter));
+  const documents = [...bundlesGaveWay(state.record, ctx)].filter((document) => state.saw(ctx, document));
   if (documents.length === 0) return () => false;
   const asked = { documents, within: [], projects: [] };
   const whole = () => ctx;
@@ -139,7 +139,7 @@ function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>)
       return fact(id) === "goes";
     }
     if (parseId(EVENT_ID, id).ok)
-      return eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+      return eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.saw(ctx, one)));
     if (!parseId(OBLIGATION_ID, id).ok) return false;
     duty ??= dutiesOutside(state.obligations, whole)(asked);
     return duty(id) === "goes";
@@ -172,7 +172,7 @@ export function readAmong(
 /** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
  *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
- *  that it went with; and one that went with a file, till the pass that notes that, by the letters it was read in. */
+ *  that it went with; and till the pass that notes that, by the documents it was read in. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure

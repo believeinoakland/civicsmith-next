@@ -1,5 +1,5 @@
 // What a call is told went of what was matched to an occurrence: the event, or the money facts of a payment, read in a
-// letter whose file gave way since. A match keeps their ids, so each is asked of its own package by them.
+// letter whose file gave way since, or in a document that is gone. A match keeps their ids, so each is asked of its own package by them.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";

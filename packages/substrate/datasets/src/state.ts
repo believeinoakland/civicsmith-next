@@ -9,6 +9,7 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
+  expungedSeen,
   originalsGone,
   originalsOf,
   purgedBundle,
@@ -106,6 +107,11 @@ export class DatasetsState {
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
   sees(ctx: CallContext, id: string): boolean {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
+  }
+
+  /** Whether the call sees the document, or could as it was expunged. */
+  saw(ctx: CallContext, document: string): boolean {
+    return this.sees(ctx, document) || expungedSeen(this.record, ctx, document as Id<string>) !== null;
   }
 
   /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,

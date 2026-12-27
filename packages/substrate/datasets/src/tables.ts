@@ -90,10 +90,10 @@ export const STAND_IN_KEY = table(
   "never",
 );
 
-/** Of each declaration read in a letter's file that gave way, a mark of the key that its vintage had, by which whoever
- *  asks for the editions of that key is told that one went: a digest under a secret (`MARK_KEY`), since the key was read
- *  of the letter. It is left as the declaration's own key is taken, tells of no table and no day, and goes once the
- *  letter itself is expunged. It leaves for administrators alone, in the team's own copy, since beside the secret it
+/** Of each declaration read in a letter's file that gave way, or in a document that is gone, a mark of the key that its
+ *  vintage had, by which whoever asks for the editions of that key is told that one went: a digest under a secret
+ *  (`MARK_KEY`), since the key was read of the document. It is left as the declaration's own key is taken, stays, and
+ *  tells of no table and no day. It leaves for administrators alone, in the team's own copy, since beside the secret it
  *  tells whoever has a key whether the team had held an edition of it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
