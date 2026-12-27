@@ -21,3 +21,4 @@
 - Workers' leftovers: tesseract of br-lists ran on after its report (load 24): stopped 05:53. Look at ps when the load is odd. OMP_THREAD_LIMIT=1 for tesseract.
 - 05:58 sm-26-b READ (e8d301fdc; page-only mends seen by me), WAITS for 1013. Its lander: merge main, package-keys, open the PR; and first mend the known limit in body.md (a label with '; ' in it), item 525.
 - 06:05 br-contracts READ BLIND and mended, 683939d7c (b9334b583, 683939d7c still to be read by another: br-1a's builder does it first). §8's units redrawn: 7a/7b, 12a/12b. STARTED from it: br-1a (found/rule-questions, code), br-1b (found/jurisdictions, lookup and two Port Ellery lists), br-4 (contracts of case-facts, case-document, case-judging, case-checker). The contracts land with br-1a's pull request; the others merge br-1a in.
+- 06:00 1013 on main; sm-26-b being LANDED by its reader; then merged.sh <pr> nb711pwe9,n30sb1md6. Port B #6 can now cut determinations and case-checks (jobs 2, 5).

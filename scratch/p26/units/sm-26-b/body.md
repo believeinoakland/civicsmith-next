@@ -1,4 +1,4 @@
-Mends two flaw notices of `slice/action-keeping`: `nb711pwe9` and `n30sb1md6`. Rests on #1013.
+Mends two flaw notices of `slice/action-keeping`: `nb711pwe9` and `n30sb1md6`.
 
 **How current a records law is** (`nb711pwe9`, `e9s7mm`). `LawForOffice` has `bases`: what the law's entry rests on in each profile that gives it. "Help: How a records request works" shows it beside each law, and no longer says that when the law was read isn't told. What a profile says of whom a law binds has a basis of its own, which is not among them.
 
@@ -10,9 +10,9 @@ The federal act's reading, of 26 December, stands. Who may ask under the first t
 
 **What a place calls a kind of action** (`n30sb1md6`, `d8jx0s`, `3c0nw4`). `label` stands beside `kind` on `KindShown`, so on `KindOffered` too, and on `ActionBrief`, so on `ActionHeld`. It is `null` for a kind that no profile names and where the profiles differ. The same want stood in `ActionOutline`, which somebody invited to a project sees, and is mended with it. The help on a records request names a kind by it as well.
 
-`found/jurisdictions` joins labels that differ by "; ", and that is how a difference is told. If two profiles gave one and the same label with "; " in it, it would read as differing, and give `null`; none does.
+`found/jurisdictions` joined labels that differ by "; ", from which a difference can't be told for certain. A kind of action in a view now has its `labels` apart too, each different one, and `slice/action-keeping` goes by those. `label` stays as it was.
 
-Checked: `pnpm check` of `slice/action-keeping`, `slice/action`, `ui/home`, `edge/words` and `found/jurisdictions` passes; after it only comments of `slice/action-keeping`'s contract changed. New in the tests: the label and the law's basis as a profile gives them, no label where two profiles differ, and that the help shows a law's reading.
+Checked: `pnpm check` of `slice/action-keeping`, `slice/action`, `ui/home`, `edge/words` and `found/jurisdictions` passes, with `main` merged in. New in the tests: the label and the law's basis as a profile gives them, no label where two profiles differ, the label where both give it alike whatever signs it has, and that the help shows a law's reading.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
