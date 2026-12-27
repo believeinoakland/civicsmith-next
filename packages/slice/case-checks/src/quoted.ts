@@ -1,5 +1,7 @@
 // The words of a passage as the case may quote them.
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { contentAddress } from "@civicsmith/found-passages";
+import { passageText } from "@civicsmith/intake-text";
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CitedPassage } from "@civicsmith/slice-case-facts";
 import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { coveredText } from "@civicsmith/slice-renditions";
@@ -14,25 +16,50 @@ import { asJson } from "./values.ts";
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export function asCarried(
   making: Making,
-  { material, travels }: Stated,
+  one: Stated,
   passage: CitedPassage,
   at: At | null = null,
 ): CitedPassage | null {
+  const { material, travels } = one;
   if ((travels.as === "waiting" || travels.as === "cannot") && travels.is === "covered") {
     if (travels.as === "waiting") making.want({ want: "copy", document: material });
     else making.want({ want: "cover", document: material, why: travels.why as never });
     return null;
   }
   if (travels.as !== "covered_copy") return passage;
+  const carried = asCovered(making, one, passage);
+  if (carried === "unread") return null;
+  if (carried === null && at !== null) making.want({ want: "cited_again", finding: at.question as never, leg: at.leg });
+  return carried;
+}
+/** The same of a document of which something is covered, once its copy is made, and nothing is wanted for it: `null`
+ *  where nothing of it may be quoted, and `unread` where the copy's text can't be read now. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export function asCovered(
+  making: Making,
+  { material, travels }: Stated,
+  passage: CitedPassage,
+): CitedPassage | "unread" | null {
+  if (travels.as !== "covered_copy") return passage;
   const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy.digest);
-  if (!text.ok) return null;
+  if (!text.ok) return "unread";
   const { units } = text.value;
   const stands = (one: CitedPassage) => checkPassage(one, writeExtractedText(units)).ok;
   if (stands(passage)) return passage;
   const place = canonicalJson(asJson(passage.extent));
   const unit = units.find(({ extent }) => canonicalJson(asJson(extent)) === place);
   const covered = unit === undefined ? null : { ...passage, quoted: unit.text };
-  if (covered !== null && stands(covered)) return covered;
-  if (at !== null) making.want({ want: "cited_again", finding: at.question as never, leg: at.leg });
-  return null;
+  return covered !== null && stands(covered) ? covered : null;
+}
+/** Whether the words at a place of a document stand in what travels of it: whatever stands under what its copy covers, or
+ *  leaves out, is told by nothing else of the case either. */
+export function standsCarried(making: Making, one: Stated, extent: CitedPassage["extent"]): boolean {
+  if (one.travels.as !== "covered_copy") return true;
+  const { given } = making.state;
+  const read = passageText(given.text, given.whole(), one.material, extent);
+  if (!read.ok) return false;
+  const quoted = read.value.parts.map(({ text }) => text).join("\n");
+  const address = contentAddress(one.stated, extent, null, sha256);
+  const carried = asCovered(making, one, { capture: one.stated, extent, chain: null, quoted, address });
+  return carried !== null && carried !== "unread";
 }

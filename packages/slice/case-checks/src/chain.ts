@@ -1,6 +1,6 @@
 // The findings of the case and all beneath them, as the case states each; and their strength, the sources and credits of
 // this case counted. What a leg is worth is `slice/question-reading`'s to resolve and `slice/basis`' to grade.
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import {
@@ -25,6 +25,7 @@ import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
+import type * as C from "../contract.ts";
 import { bindingStated } from "./cited.ts";
 import type { OfCase } from "./feeds.ts";
 import { legRests, type Unmeasured } from "./legs.ts";
@@ -188,13 +189,10 @@ async function findingStated(
 /** Whose acts the case's determinations are of: the office of each, as it is read, and the questions it rests on here;
  *  `null` where that can't be told, when what was determined is unread. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function officesOf(making: Making, of: OfCase, chosen: ReadonlySet<string>, digests: ReadonlyMap<string, Sha256Hex>) {
+function officesOf(making: Making, of: OfCase, states: C.FindingStatedAs) {
   return making.part("determinations", () => {
     const { determinations } = making.state;
-    const given = determinations?.offices(making.ctx, making.project, of, (question, digest) => {
-      if (digests.get(question) !== digest) return null;
-      return chosen.has(question) ? "chosen" : "beneath";
-    });
+    const given = determinations?.offices(making.ctx, making.project, of, states);
     return given?.map(({ office, findings }) => ({ office: making.readAs(office), findings })) ?? null;
   });
 }
@@ -217,6 +215,8 @@ export type ChainMade = {
   readonly strengths: ReadonlyMap<string, FrozenStrength>;
   readonly pins: readonly FindingPin[];
   readonly concerned: Pins["concerned"];
+  /** Which findings it states, in which text. */
+  readonly states: C.FindingStatedAs;
 };
 /** The chain is stated in two passes. Which determinations are the case's turns on whether it states a finding in the
  *  text they rest on, and against whom a standard is measured, on them: so each finding is stated first, then it is asked
@@ -265,7 +265,11 @@ export async function chainStated(
   const digests = new Map(
     [...unmeasured].map(([id, one]) => [id, sha256(writeFinding(one as ChainFinding, CASE_FORMAT))] as const),
   );
-  const acts = await officesOf(making, of, new Set(chosen.keys()), digests);
+  const states: C.FindingStatedAs = (question, digest) => {
+    if (digests.get(question) !== digest) return null;
+    return chosen.has(question) ? "chosen" : "beneath";
+  };
+  const acts = await officesOf(making, of, states);
   const pins = resting.map((pin): FindingPin => {
     const on = acts?.filter((act) => (act.findings as readonly string[]).includes(pin.question)) ?? [];
     return { ...pin, offices: [...new Set(on.map(({ office }) => office))] };
@@ -285,7 +289,7 @@ export async function chainStated(
   if (chain === null || chain.length < order.length) {
     making.unread("chain");
     making.unread("findings");
-    return { findings: null, chain: null, strengths: worth, pins, concerned };
+    return { findings: null, chain: null, strengths: worth, pins, concerned, states };
   }
   const members = [...chosen].flatMap(([id, { role }]): CaseFinding[] => {
     const finding = stated.get(id);
@@ -308,5 +312,6 @@ export async function chainStated(
     strengths: worth,
     pins,
     concerned,
+    states,
   };
 }

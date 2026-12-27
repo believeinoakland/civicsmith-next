@@ -20,7 +20,6 @@ import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence } from "@civicsmith/slice-review-copies";
-import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
@@ -28,6 +27,7 @@ import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import type { Making, Quoted } from "./making.ts";
 import { goneSince } from "./moved.ts";
+import { calculationGraded, calculationIn } from "./once.ts";
 import { pinsOf } from "./pins.ts";
 import { basesOf, givenBySlots, isObservation, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
@@ -92,7 +92,7 @@ export function restsMade(state: State, composed: C.CaseComposed, making: Making
   return asJson(rests);
 }
 /** Whether a document or an observation is open to every member, or to projects of which this is one. */
-function isOpenIn({ given }: State, project: string, id: Id<string>): boolean {
+export function isOpenIn({ given }: State, project: string, id: Id<string>): boolean {
   if (!isObservation(id)) return limitedTo(given.time, id).every((to) => to.includes(project as Id<string>));
   const [one] = observationsNamed(given.contents, given.whole(), [id]);
   return one != null && (one.keptTo === null || one.keptTo === project);
@@ -140,6 +140,12 @@ type Cut = (text: string) => string;
 /** A number with no shape of a telephone's: seven digits or more, together or parted by blanks alone. In a table only the
  *  heading of its column may tell what it is, and a quotation brings none. */
 const BARE = /\p{Nd}(?:\p{Zs}*\p{Nd}){6,}/gu;
+/** Leaves out of words whatever has the form of a telephone number or a street address, and every bare number that may be
+ *  a telephone's. */
+export function cutByForm({ given }: State): Cut {
+  const cutter = contactCutter(given.jurisdiction().view);
+  return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
+}
 /** The evidence of a copy, with every telephone number and street address left out of what it quotes from a document
  *  that no member looked through yet, and every bare number that may be one: a case waits for that look, and a copy may be
  *  read before it. */
@@ -153,8 +159,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }),
   );
   if (unlooked.size === 0) return evidence;
-  const cutter = contactCutter(making.state.given.jurisdiction().view);
-  const cut: Cut = (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
+  const cut = cutByForm(making.state);
   const { facts } = evidence;
   const from = new Map<string, readonly string[]>();
   const chain =
@@ -248,7 +253,7 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
       case "material":
         return seesMaterial(state, ctx, cite.document);
       case "calculation":
-        return calculationForCase(given.analysis, ctx, cite.calculation).ok;
+        return calculationIn(state, { of: ctx }, cite.calculation).ok;
       case "timeline":
         return eventListed(given.time, ctx, cite.occurrence) !== null;
       case "look":
@@ -311,10 +316,9 @@ export function mayShowCited(
   /** What can't be told whole, or is held in no document, may not be shown. */
   const areOpen = (documents: readonly string[] | null) => documents !== null && documents.every(isDocumentOpen);
   const isCalculationOpen = (id: string): boolean => {
-    const facts = gradeFactsOf(given.analysis, whole, id);
-    if (!facts.ok) return false;
-    const rests = facts.value.restsOn();
-    return rests.every((one) => (one.whole || one.why === "word_alone") && areOpen(one.documents));
+    const graded = calculationGraded(state, { wholeWithin: null }, id);
+    if (graded === null) return false;
+    return graded.rests.every((one) => (one.whole || one.why === "word_alone") && areOpen(one.documents));
   };
   const isNormOpen = (id: string): boolean => {
     const norm = id as Parameters<typeof normOf>[2];

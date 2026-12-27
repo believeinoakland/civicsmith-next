@@ -1,6 +1,7 @@
 // The timeline of what the case finds: what they did, from the events of whomever its questions are about, each by the
 // document of the case that dates it; and what the team did, which is what it already published of the matter.
 import { type DateTime, parseEdtf } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { TimelineItem } from "@civicsmith/slice-case-facts";
@@ -19,6 +20,7 @@ import {
 import type { ChainMade } from "./chain.ts";
 import type { Stated } from "./making.ts";
 import { citeKey, type Making } from "./making.ts";
+import { standsCarried } from "./quoted.ts";
 import { EVENT_STANDS, EVENTS, PUT_OFF, publishedSaid } from "./said.ts";
 
 type Timeline = CaseDocument["timeline"];
@@ -52,13 +54,14 @@ function eventsOf(making: Making, entity: string): readonly Event[] | null {
 }
 
 /** The document of the case by which an event is dated, or `null` where no document of it gives its day, its kind and
- *  how it stands: what only something outside the case says is not told by the case. */
+ *  how it stands: what only something outside the case says is not told by the case, nor what a copy leaves out. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): Stated | null {
   const documentOf = (attestation: Event["attestations"][number] | undefined): Stated | null => {
     if (attestation === undefined || !("datedFact" in attestation.by)) return null;
     const fact = datedFactOf(making.state.given.time, making.ctx, attestation.by.datedFact);
-    return fact === null ? null : making.stated(fact.passage.document);
+    const one = fact === null ? null : making.stated(fact.passage.document);
+    return fact === null || one === null || !standsCarried(making, one, fact.passage.extent as Extent) ? null : one;
   };
   const by = (id: typeof kindBy) => documentOf(attestations.find((one) => one.id === id));
   return by(kindBy) === null || by(statusBy) === null ? null : documentOf(attestations.find(({ governs }) => governs));

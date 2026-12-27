@@ -787,6 +787,12 @@ export type CarriedInCase = {
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type StatedInCase = CarriedInCase & {
+  /** Why a document may not go for a rule, for the owner's notices alone (`RuleUnstated`), `null` where it may; `not_told`
+   *  is said of one that this call may not see, by which the whole reason is `null`. */
+  readonly whyNot: (
+    document: Id<string>,
+    of: RuleOf,
+  ) => Extract<RuleUnstated, { readonly is: "not_publishable" }>["cannotGo"][number]["why"] | "not_told" | null;
   readonly shownBy: (evidence: readonly RecordEvidence[]) => readonly ShownBy[];
   readonly finding: (question: QuestionId, sha256: Sha256Hex | null) => string | null;
   readonly accepted: (finding: ImportedFindingRef) => Promise<AcceptedWork | null>;

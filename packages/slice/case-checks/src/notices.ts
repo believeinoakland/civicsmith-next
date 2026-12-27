@@ -292,7 +292,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
   determination_left_out: ({ now: { pins } }) =>
     pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
-  outcome_left_out: ({ now: { pins } }) => pins.leftOut.ended.map((carried) => ({ carried })),
+  outcome_left_out: ({ now: { pins } }) => pins.leftOut.ended.map((carried) => ({ carried, why: "over" })),
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   waits_for_publication: ({ now: { pins } }) => pins.leftOut.waiting.map((what) => ({ what })),
   // canon:tnxf4b — The removal of cited material is never silent

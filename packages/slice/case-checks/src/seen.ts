@@ -9,10 +9,10 @@ import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { observationsNamed } from "@civicsmith/slice-content";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
-import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { normOf } from "@civicsmith/substrate-norms";
 import { limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { calculationIn } from "./once.ts";
 import { type Opens, type Pins, pinsOf } from "./pins.ts";
 import { State } from "./state.ts";
 import { orElse } from "./values.ts";
@@ -30,7 +30,8 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
  *  project that opens it, now and as it was composed; a standard not public by having joined one that keeps it; and a
  *  question, a member's account, or a calculation by the project it was made in, also while that isn't hidden. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-export function maySeeAll({ given }: State, member: Actor, pins: Pins): boolean {
+export function maySeeAll(state: State, member: Actor, pins: Pins): boolean {
+  const { given } = state;
   const isJoined = (project: string) => given.joined(project as Id<string>, member);
   const isOpen = (project: string) => isJoined(project) || given.hidden(project as Id<string>)?.hidden === false;
   const everyList = (opens: Opens, is: (project: string) => boolean) => opens.every((projects) => projects.some(is));
@@ -46,7 +47,7 @@ export function maySeeAll({ given }: State, member: Actor, pins: Pins): boolean 
       return norm.ok && (norm.value.notPublic === null || norm.value.notPublic.releaseBy.some(isJoined));
     }) &&
     pins.calculations.every(({ calculation }) => {
-      const read = calculationForCase(given.analysis, given.whole(), calculation);
+      const read = calculationIn(state, { wholeWithin: null }, calculation);
       if (!read.ok) return read.code !== "calculation_unknown";
       const { focus } = read.value.calculation;
       return focus === null || isOpen(focus);
@@ -108,7 +109,7 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
     !pins.materials.every(isSeen) ||
     !pins.norms.every((norm) => normOf(given.norms, ctx, norm as Parameters<typeof normOf>[2]).ok) ||
     !pins.calculations.every(({ calculation }) => {
-      const read = calculationForCase(given.analysis, ctx, calculation);
+      const read = calculationIn(state, { of: ctx }, calculation);
       return read.ok || read.code !== "calculation_unknown";
     }) ||
     !givenBySlots(pins).every((cite) => orElse(() => slotSees(state, ctx, pins.project as Id<string>, cite), false));
@@ -118,8 +119,8 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
   return { findings, unseen };
 }
 
-/** Whether a prepared case states one of these documents, or has one behind what it states; `null` for one that this
- *  program can't read. */
+/** Whether a prepared case states one of these documents, has one behind what it states, or rests on one that it doesn't
+ *  carry (`Pins.judgedAlone`); `null` for one that this program can't read. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function caseStates(
   checking: C.Checking,
@@ -130,5 +131,6 @@ export function caseStates(
   const pins = pinsOf(kept);
   if (pins === null) return null;
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
+  for (const document of pins.judgedAlone) reached.add(document);
   return documents.some((document) => reached.has(document));
 }

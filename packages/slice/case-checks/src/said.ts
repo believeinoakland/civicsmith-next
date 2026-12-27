@@ -5,7 +5,6 @@ import type { StandardAccess } from "@civicsmith/slice-case-facts";
 import type { WordsAbsent } from "@civicsmith/slice-content";
 import type { LookState } from "@civicsmith/slice-looks";
 import type { EntryBody } from "@civicsmith/slice-public-docket";
-import type { BindingUndetermined } from "@civicsmith/substrate-norm-binding";
 import type { Modality } from "@civicsmith/substrate-obligations";
 import type { EventKind, EventStatus } from "@civicsmith/substrate-time";
 
@@ -64,17 +63,10 @@ export const BINDING_NOW = {
   incorporatedBy: "another norm the record holds makes this part of itself",
   imposition: "the record holds a law that imposes this on it",
   benchmark: "a member of the team set this down as a benchmark for it",
-  kindDefault: "nothing in the team's record puts this in force for it",
 } as const;
-/** Why it is undetermined whether something binds a body; that nothing recorded says so stands in the basis itself. */
-export const BINDING_UNTOLD: Readonly<Record<Exclude<BindingUndetermined, "not_recorded">, string>> = {
-  date_undetermined: "a date that would settle it isn't known",
-  adoption_undetermined: "whether it was adopted isn't settled",
-  in_force_undetermined: "whether this was in force isn't settled",
-};
-/** Of what binds the body, if not on the day the case is prepared. */
-export const BINDING_ANOTHER_DAY =
-  "it isn't in force for it on that day, but may have been on the day of what was done";
+/** Of whatever isn't known of how a norm stands, whatever the reason: one wording, since another for what is held back
+ *  would tell that something is. */
+export const UNTOLD_HERE = "what this case carries doesn't show it";
 /** Where no one body can be told as the one measured: by the question alone, or by it and the determinations. */
 export const BODY_UNTOLD = {
   body: "the body measured against it",

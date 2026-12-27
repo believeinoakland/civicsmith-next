@@ -183,7 +183,7 @@ export const Cases = casesObject({
         heldIn: [materials[0]?.sha256],
       });
       assert.deepEqual([binding.answer, binding.body], ["undetermined", "Port of Port Ellery"]);
-      assert.match(binding.because, /^as of \d{4}-\d\d-\d\d, nothing in the team's record puts this in force for it$/);
+      assert.match(binding.because, /^as of \d{4}-\d\d-\d\d, what this case carries doesn't show it$/);
       const [material] = materials;
       assert.deepEqual(
         [material?.travels.as, material?.text, material?.travels.as === "passages_only" && material.travels.access],

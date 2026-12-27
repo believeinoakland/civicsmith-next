@@ -14,9 +14,9 @@ import {
   type ContributionIn,
   type CreditHeld,
   creditOf,
-  type DaysKept,
   type FileBehind,
   type MaterialHere,
+  type materialOf,
   momentOf,
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
@@ -26,6 +26,7 @@ import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { opensOf } from "./seen.ts";
+import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
 
@@ -169,26 +170,32 @@ export class Making {
   readonly reach: CaseReach;
   /** What the case rests on as it was prepared, where one already prepared is read anew; else `null`. */
   readonly prepared: Pins | null;
-  readonly #days: DaysKept;
+  /** What the rounds found of what its rules and its standards rest on; `null` where nothing was settled, when none of
+   *  that may go. */
+  judged: Judgement | null = null;
+  readonly told: Awaited<ReturnType<typeof materialOf>>;
   readonly materials: ReadonlyMap<string, MaterialHere>;
   constructor(
     state: State,
     ctx: CallContext,
     asked: C.CaseAsked,
     reach: CaseReach,
-    told: { readonly days: DaysKept; readonly materials: readonly MaterialHere[] },
+    told: Awaited<ReturnType<typeof materialOf>>,
     prepared: Pins | null = null,
   ) {
     this.prepared = prepared;
     [this.state, this.ctx, this.asked, this.reach] = [state, ctx, asked, reach];
     this.project = asked.draft.project;
-    this.#days = told.days;
+    this.told = told;
     this.materials = new Map(told.materials.map((one) => [one.material, one]));
   }
 
   /** Every instant the case states goes through this. */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-  moment = (at: Instant): CaseMoment => momentOf(this.#days, at);
+  moment = (at: Instant): CaseMoment => momentOf(this.told.days, at);
+  /** Whether a document may show something of a standard that a leg names, though the case doesn't carry it. */
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  mayGo = (document: Id<string>): boolean => this.judged?.mayGo(document, null) === true;
   /** Something the case needs, once. A word for a document tells that it came off the record: to owners alone. */
   want(wanted: Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
     const same = JSON.stringify(wanted);

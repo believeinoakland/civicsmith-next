@@ -20,17 +20,16 @@ import type {
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type Binding, type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
+import { type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
+import { boundAs } from "./bound.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 import {
-  BINDING_ANOTHER_DAY,
   BINDING_NOW,
-  BINDING_UNTOLD,
   BODIES_SEVERAL,
   BODY_UNTOLD,
   DUTY_OF,
@@ -44,6 +43,7 @@ import {
   PUT_OFF,
   UNDATED,
   UNDOCUMENTED,
+  UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
 import type { State } from "./state.ts";
@@ -164,7 +164,9 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
 /** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office whose
  *  act the case's determinations on this finding are of (`offices`, each as it is read), where they name one alone; the
  *  one of them that the question is about, where they name several; and where there is none, the one the question is
- *  about, if that is one alone. Nothing else in the record says which one a leg measures. */
+ *  about, if that is one alone. Nothing else in the record says which one a leg measures. It is told by what counts in the
+ *  project and may go alone, so that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function bindingStated(
@@ -190,21 +192,20 @@ export function bindingStated(
   const date = dayOf(making);
   const bound = binds(given.bindings, making.ctx, { norm, body: body.id, date });
   const named = bodiesBound(given.bindings, making.ctx, norm);
-  if (!bound.ok || !named.ok) return null;
+  const told = boundAs(making, { norm, body: body.id, date });
+  if (!bound.ok || !named.ok || told === null) return null;
   // They are kept, so that a correction by which the norm may bind otherwise is found.
   making.rests.measured.push({ body: body.id, by: named.value.map((one) => one.body) });
-  const read = bound.value;
-  legLeft(making, at, read.removed);
-  const { restsOn } = read;
+  // What went is told to the owner as their own sight has it, and is no part of the case.
+  legLeft(making, at, bound.value.removed);
+  const { answer, restsOn } = told.read;
   // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
-  const isUnsure = (read.answer === "benchmark" || isUnrecorded(read)) && restsOn.some(isAnotherDays);
-  const answer = isUnsure ? "undetermined" : read.answer;
-  const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
+  if (!told.isTold || answer === "undetermined" || (answer === "benchmark" && restsOn.some(isAnotherDays)))
+    return { answer: "undetermined", body: body.label, because: `as of ${date}, ${UNTOLD_HERE}` };
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
+  const because = [...new Set(restsOn.flatMap((basis) => basisWords(making, basis)))].join("; ");
   return { answer, body: body.label, because: `as of ${date}, ${because}` };
 }
-/** Whether nothing recorded puts a norm in force for the body on the day asked about, which its basis then says. */
-const isUnrecorded = (one: Binding): boolean => one.answer === "undetermined" && one.why === "not_recorded";
 /** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
  *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
 const isAnotherDays = (basis: BindingBasis): boolean =>
@@ -212,18 +213,15 @@ const isAnotherDays = (basis: BindingBasis): boolean =>
     ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
     : !("benchmark" in basis || "kindDefault" in basis);
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
-function becauseOf(making: Making, binding: Binding): string {
-  const rests = binding.restsOn.map((basis) => basisWords(making, basis));
-  const why = binding.answer === "undetermined" && binding.why !== "not_recorded" ? [BINDING_UNTOLD[binding.why]] : [];
-  return [...new Set([...why, ...rests])].join("; ");
-}
-function basisWords(making: Making, basis: BindingBasis): string {
+/** A ground in words; none for what is no ground. */
+function basisWords(making: Making, basis: BindingBasis): readonly string[] {
   if ("incorporatedBy" in basis) {
-    const by = normOf(making.state.given.norms, making.ctx, basis.incorporatedBy.norm);
-    return `${BINDING_NOW.incorporatedBy}${by.ok ? ` (${by.value.citation})` : ""}`;
+    const { norms, whole } = making.state.given;
+    const by = normOf(norms, whole(), basis.incorporatedBy.norm);
+    return [`${BINDING_NOW.incorporatedBy}${by.ok ? ` (${by.value.citation})` : ""}`];
   }
-  const [is] = Object.keys(basis) as [Exclude<keyof typeof BINDING_NOW, "incorporatedBy">];
-  return BINDING_NOW[is];
+  const [is] = Object.keys(basis);
+  return is !== undefined && is in BINDING_NOW ? [BINDING_NOW[is as keyof typeof BINDING_NOW]] : [];
 }
 
 // ---- a duty or a power ----

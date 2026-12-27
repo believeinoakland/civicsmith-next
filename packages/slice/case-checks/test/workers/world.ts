@@ -188,6 +188,11 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** What is stated of a determination by how the case carries what it rests on; `null` for `determined` as it is. */
+  stating: ((stated: C.StatedInCase) => Slots["determined"]) | null;
+  /** What the rules could bring, and what they need of it as it is carried: nothing, unless a test says otherwise. */
+  could: ReturnType<C.DeterminationsForCases["couldBring"]>;
+  settles: (can: C.CarriedInCase) => ReturnType<C.DeterminationsForCases["settles"]>;
   /** Whose acts these are, given how the case states its findings. */
   offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
@@ -215,6 +220,12 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   carried: [],
   drafted: [],
   unseen: false,
+  otherwise: [],
+  unstated: [],
+  unmentioned: [],
+  unbroken: [],
+  causeless: [],
+  shownNoMore: [],
 };
 export const slotsOf = starter(
   "the slots",
@@ -223,6 +234,9 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    stating: null,
+    could: [],
+    settles: () => ({ brings: [], holdBack: [] }),
     offices: () => [],
     moved: { outward: 0, determined: 0 },
     gone: false,
@@ -313,7 +327,9 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     C.registerDeterminations(checking, {
-      read: async () => slots.determined,
+      couldBring: () => slots.could,
+      settles: (_project, _of, _states, can) => slots.settles(can),
+      read: async (_ctx, _project, _of, stated) => slots.stating?.(stated) ?? slots.determined,
       offices: (_ctx, _project, _of, states) => slots.offices(states),
       sees: seen,
       restsOn: (_project, named) => named.map(() => slots.restsOn),
