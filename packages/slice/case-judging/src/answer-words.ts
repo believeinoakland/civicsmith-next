@@ -195,7 +195,10 @@ class Asked {
       const { text } = this.#units[unit] as ExtractedUnit;
       const at = this.#once(`at ${unit}`, text.length, () => spacedAt(text));
       if (at === null) return true;
-      const whole = widen(text, { start: at.lastIndexOf(start, at.length - 2), end: at.lastIndexOf(end - 1, at.length - 2) + 1 });
+      const whole = widen(text, {
+        start: at.lastIndexOf(start, at.length - 2),
+        end: at.lastIndexOf(end - 1, at.length - 2) + 1,
+      });
       const words = spaced(text.slice(whole.start, whole.end));
       return words.length <= end - start;
     });

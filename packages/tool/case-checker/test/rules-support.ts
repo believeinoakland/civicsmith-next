@@ -217,9 +217,9 @@ export function byCalendar(profile: string): CaseRule {
         list: other.holds as never,
         stands: { inForce: { reads: "yes" }, binds: { reads: "yes" }, overriding: [], laws: {} },
         answers: [
-          answer("received", { laid: [shown("received on 2 February 2026")] }),
+          answer("received", { laid: [shown("Complaint 14, received on 2 February 2026.")] }),
           {
-            ...answer("answered_in_time", { laid: [shown("answered on 14 February 2026")] }),
+            ...answer("answered_in_time", { laid: [shown("Complaint 14, answered on 14 February 2026.")] }),
           },
         ],
         by: { place: placeOf(other.sha256 as Sha256Hex, sha), corrected: [], level: "city", act: null },
@@ -235,4 +235,4 @@ export function byCalendar(profile: string): CaseRule {
   );
 }
 export const REGISTER =
-  "Register of complaints. Complaint 14, received on 2 February 2026, answered on 14 February 2026.";
+  "Register of complaints. Complaint 14, received on 2 February 2026. Complaint 14, answered on 14 February 2026.";

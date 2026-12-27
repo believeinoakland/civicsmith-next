@@ -168,6 +168,20 @@ test("what a text says besides is found: an amount passed over, one in a table's
   assert.deepEqual(searched(doc, { minutes: ["Minutes of the sitting of 24 February 2026, confirmed."] }), both);
 });
 
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("a passage cut out of its sentence is found", () => {
+  const page = "The contract was approved, 5 votes to 0, if the auditor agrees.";
+  const by = (words: string) => {
+    const of = { ...look().held[0]?.of, as: "confirmed_minutes" };
+    const laid = [{ ...contractLaid(0, ""), of, shows: read("minutes", 1, words), through: null }];
+    const answers = told.answers.map((one) => (one.question === "approved_first" ? { ...one, laid, looks: [] } : one));
+    const doc = ruled([{ ...told, answers: answers.filter(({ question }) => question !== "named_in_order") } as never]);
+    return searched(doc, { minutes: [PAGES.minutes[0], page] });
+  };
+  assert.deepEqual(by("The contract was approved"), [differs("minutes", "approved_first")]);
+  assert.deepEqual(by(page), []);
+});
+
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 test("words that aren't where they are said to be are found, and how far a text could be searched is told", () => {
   const doc = ruled();
