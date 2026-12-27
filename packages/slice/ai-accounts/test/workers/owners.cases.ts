@@ -124,8 +124,16 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     const project = await w.project(ann, "The Harbor");
     const team = await w.account(w.fay, TEAM);
+    const canAdd = async () => {
+      const seen = await w.look(ann, ownersAi, { of: { kind: "project", project } });
+      return seen.canAdd?.map(({ account }) => account);
+    };
+    // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
+    assert.deepEqual(await canAdd(), [], "one that isn't opened isn't there to be added");
     await w.done(w.fay, openAccount, { account: team.account, to: { projects: true, members: false } });
+    assert.deepEqual(await canAdd(), [team.account]);
     await w.done(ann, addTeamAccount, { project, account: team.account });
+    assert.deepEqual(await canAdd(), []);
     const [seen] = (await w.look(ann, ownersAi, { of: { kind: "project", project } })).accounts;
     assert.ok(seen !== undefined && "limits" in seen && !("place" in seen));
     assert.equal(seen.limits, null);

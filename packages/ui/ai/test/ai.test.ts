@@ -273,6 +273,7 @@ const project = (decide: readonly string[], over: object = {}) => {
   const ai = teamsAi([owns ? own : { ...lineOf(own), limits: [limit()] }], {
     decide,
     order: { owner: { kind: "project", project: "PROJ-1" }, accounts: ["AIACCT-5"] },
+    canAdd: [lineOf(account())],
     removed: owns ? [] : null,
     ...over,
   });
@@ -305,6 +306,9 @@ test("an owner sets a project's AI; another who joined it reads the same, with w
   const reads = project(["mai"]);
   assert.deepEqual(reads.acts, [OPS.addTeamAccount.name]);
   assert.ok(reads.says("screen.project-ai.decide") && reads.says("screen.ai.limit-stops"));
+  // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
+  const none = project(["mai"], { canAdd: [] });
+  assert.ok(none.says("screen.project-ai.add-none") && !none.acts.includes(OPS.addTeamAccount.name));
 });
 
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
@@ -332,6 +336,19 @@ const connecting = (over: object = {}, more: Given = {}) =>
   });
 const ownedBy = (accounts: readonly ReturnType<typeof account>[]) =>
   yes({ accounts, order: accounts.map((one) => one.account), federated: [], decide: ["ana"] });
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+test("words of a provider that leave a doubt of its plan are shown with the plan and before it is connected, and none otherwise", () => {
+  const words = [{ text: "For personal use only.", page: "https://north.example/terms", read: "2026-12-20" }];
+  const doubted = yes(catalog({ doubtful: [{ plan: "north-api", words }] }));
+  for (const [with_, without] of [
+    [connecting({}, { readings: { catalog: doubted } }), connecting()],
+    [team(true, teamsAi([account()]), { catalog: doubted }), team(true, teamsAi([account()]))],
+  ] as const) {
+    assert.ok(with_.says("screen.ai-accounts.doubtful-words"));
+    assert.ok(!without.says("screen.ai-accounts.doubtful-words"));
+  }
+});
 
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 test("each way of connecting has its own act, after what is told of it, and none is chosen beforehand", () => {

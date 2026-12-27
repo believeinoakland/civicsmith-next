@@ -46,6 +46,7 @@ import {
   type Catalog,
   callsBetween,
   connectAt,
+  doubtShown,
   factShown,
   inLanguage,
   isOwn,
@@ -441,6 +442,7 @@ function planShown(plan: ListedPlan, whose: Whose | null, known: Known): View {
       "box",
       standingLine(plan.standing),
       trainingWarning(plan, known.language),
+      doubtShown(plan.plan, known),
       facts([
         ["screen.ai.ways", listing(...plan.ways.map((way) => wayNamed(way, plan)))],
         ["screen.ai.cost", said(codeWord("ai-catalog.listed-plan.money", plan.money))],

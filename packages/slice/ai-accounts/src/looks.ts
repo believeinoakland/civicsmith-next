@@ -67,10 +67,18 @@ export async function ownersAi(
     const line = lineOf(catalog, held);
     return project === null ? line : { ...line, limits: isOwn ? held.limits : null };
   };
+  const order = orderOf(state, of);
   return accept({
     decide: ownersNow(state, of),
-    order: orderOf(state, of),
+    order,
     accounts: ownersList(state, of).accounts.map(seenBy),
+    // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
+    canAdd:
+      project === null
+        ? null
+        : openedTo(state, { kind: "project", project })
+            .filter((held) => held.owner.kind === "team" && !order.accounts.includes(held.account))
+            .map((held) => lineOf(catalog, held)),
     removed: maySetIt ? removedAccounts(state, of) : null,
     federated: maySetIt
       ? state.given.reach.federated

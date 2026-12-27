@@ -9974,9 +9974,6 @@ export const SCREEN_WORDS = {
   "screen.connect-ai.dashboard-provider": { en: "Choose {provider} from the list of providers." },
   "screen.connect-ai.dashboard-save": { en: "Save it. Then come back to this page and say that the key is entered." },
   "screen.connect-ai.decide": { en: "Only these members can connect an account here:" },
-  "screen.connect-ai.doubt-unread": {
-    en: "The provider's own words may leave a doubt whether this plan can be used here. This page can't tell you, so read the provider's terms before you go on.",
-  },
   "screen.connect-ai.federated-needed": { en: "Choose one of the accounts first." },
   "screen.connect-ai.federated-none": {
     en: "No such account has been set up for this provider yet. Whoever installed your team's Civicsmith can set one up.",
@@ -10070,12 +10067,9 @@ export const SCREEN_WORDS = {
     en: "Who receives what is sent, what it costs, and the provider's terms if you want them.",
   },
   "screen.project-ai.add": { en: "Add one of your team's accounts" },
-  "screen.project-ai.add-none": { en: "There is no other account of your team's to add." },
+  "screen.project-ai.add-none": { en: "Your team has opened no other account to projects." },
   "screen.project-ai.add-says": {
     en: "Anyone who has joined this project can add an account that your team has opened to projects. Your team then pays for work done here with it.",
-  },
-  "screen.project-ai.add-untold": {
-    en: "This page can't tell which of these your team has opened to projects. One that it hasn't can't be added.",
   },
   "screen.project-ai.ask-them": { en: "You can ask them to change it." },
   "screen.project-ai.checks": { en: "Checks for this project" },

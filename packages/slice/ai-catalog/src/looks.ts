@@ -11,7 +11,7 @@ import { isSession, placeIn, TEAM } from "./owners.ts";
 import { keptAway } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import type { AiState } from "./state.ts";
-import { PARTS } from "./words.ts";
+import { doubtfulWords, PARTS } from "./words.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 type Placed = NotASession | PositionCode;
@@ -54,6 +54,10 @@ export async function aiCatalog(state: AiState, ctx: CallContext, { project }: {
       })),
     ],
     plans: catalog.plans,
+    // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+    doubtful: catalog.plans
+      .map(({ plan, signIn }) => ({ plan, words: doubtfulWords(signIn) }))
+      .filter(({ words }) => words.length > 0),
     teamChecks: teamChecks(state),
     entries: catalog.views.map((view) => ({
       ai: view.entry,

@@ -6,6 +6,7 @@ import {
   aiCatalog,
   aiResults,
   allowAis,
+  doubtfulWords,
   keepFromAi,
   registerAccountsOnPlans,
   requireCheck,
@@ -81,7 +82,14 @@ export const Cases = casesObject({
     };
     const now = await published(w, unknown as unknown as Given);
     assert.deepEqual([now?.number, now?.unread.map((entry) => entry.id)], [2, [FREE]]);
-    const { entries } = await w.look(w.fay, aiCatalog, { project: null });
+    const { entries, plans, doubtful } = await w.look(w.fay, aiCatalog, { project: null });
+    // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+    const words = plans.map(({ plan, signIn }) => ({ plan, words: doubtfulWords(signIn) }));
+    assert.deepEqual(
+      doubtful,
+      words.filter((one) => one.words.length > 0),
+      "each plan with its provider's doubtful words, and no other",
+    );
     const small = entries.find((entry) => entry.ai.ai === SMALL);
     assert.deepEqual(small?.notOffered.ask, [{ why: "retired" }]);
   },

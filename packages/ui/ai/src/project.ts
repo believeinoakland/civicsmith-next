@@ -2,7 +2,6 @@
 // checks required for work done directly in it, and its own "no AI". Its owners set all of it; whoever has joined it
 // reads the same, with who decides.
 
-import type { AccountLine, AiAccount } from "@civicsmith/slice-ai-accounts";
 import {
   act,
   called,
@@ -74,40 +73,33 @@ const knownOf = ({ readings: { catalog, standing }, liking }: ForProject): Known
   projects: [standing],
 });
 
-/** The team's accounts that aren't on the project's list, each to be added by anybody who has joined it. An
- *  administrator is told which are opened to projects, and is shown those alone; to anybody else nothing tells it. */
+/** The team's accounts opened to projects that aren't on the project's list, each to be added by anybody who has
+ *  joined it. */
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 function adding(view: ForProject, ai: ItsAi, project: string): View {
   const known = knownOf(view);
-  const opened = (one: AccountLine | AiAccount): boolean => !isWhole(one) || one.openedTo.projects;
-  const accounts = state(view.readings.team, ({ accounts: all }) => {
-    const others = all.filter((one) => !ai.order.accounts.includes(one.account) && opened(one));
-    return layout(
-      "stack",
-      layout("small", said("screen.project-ai.add-says")),
-      others.length === 0
-        ? layout("note", said("screen.project-ai.add-none"))
-        : layout(
-            "sheet",
-            // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
-            others.every(isWhole)
-              ? null
-              : row({ mark: withIcon("undetermined"), words: said("screen.project-ai.add-untold") }),
-            ...others.map(({ account, name, plan, ais }) =>
-              row({
-                key: account,
-                words: strong(called(name)),
-                beneath: called(planNamed(known, plan)),
-                says: layout(
-                  "stack",
-                  layout("small", receiversOf(known, ais)),
-                  layout("acts", act(OPS.addTeamAccount, { reason: "none", args: () => ({ project, account }) })),
-                ),
-              }),
-            ),
+  const others = ai.canAdd ?? [];
+  const accounts = layout(
+    "stack",
+    layout("small", said("screen.project-ai.add-says")),
+    others.length === 0
+      ? layout("note", said("screen.project-ai.add-none"))
+      : layout(
+          "sheet",
+          ...others.map(({ account, name, plan, ais }) =>
+            row({
+              key: account,
+              words: strong(called(name)),
+              beneath: called(planNamed(known, plan)),
+              says: layout(
+                "stack",
+                layout("small", receiversOf(known, ais)),
+                layout("acts", act(OPS.addTeamAccount, { reason: "none", args: () => ({ project, account }) })),
+              ),
+            }),
           ),
-    );
-  });
+        ),
+  );
   return layout(
     "stack",
     fold("add-team", "screen.project-ai.add", accounts),

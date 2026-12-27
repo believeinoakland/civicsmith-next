@@ -811,17 +811,23 @@ export type CatalogEntry = {
 };
 
 /** Takes a project, or `null` for work in none, and answers the list's state, `null` where the copy holds none it
- *  can use; the providers and plans, those of the team's own AIs among them; the checks the team wrote; and every AI
- *  with why it is or is not offered for the caller's work there. A session's look, for every member. */
+ *  can use; the providers and plans, those of the team's own AIs among them; each plan whose provider's own words leave
+ *  a doubt of it, with those words, as `doubtfulWords` has them, and no plan that has none; the checks the team wrote;
+ *  and every AI with why it is or is not offered for the caller's work there. A session's look, for every member. */
 // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
 // canon:a77h97 — AI providers
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const aiCatalog: Op<
   { readonly project: ProjectId | null },
   {
     readonly list: ListState | null;
     readonly providers: AiList["providers"];
     readonly plans: readonly ListedPlan[];
+    readonly doubtful: readonly {
+      readonly plan: AiPlanId;
+      readonly words: readonly Pick<ProviderWords, "text" | "page" | "read">[];
+    }[];
     readonly teamChecks: readonly TeamCheck[];
     readonly entries: readonly CatalogEntry[];
   },

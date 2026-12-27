@@ -1052,17 +1052,20 @@ export const agreeToRecipient: Op<Recipient, Recipient, ArgumentsMalformed | Not
 
 /** An owner's AI: who decides, the team's administrators or the project's owners; the accounts in order; the accounts
  *  removed, `null` to who may not set them; the AIs allowed, `null` where nothing is narrowed; and the checks it
- *  requires. `accounts` is whole to who may set them, with its limits to others who joined the project, and the line
+ *  requires. `canAdd` is the team's accounts opened to projects that aren't on the project's list yet, each of which
+ *  whoever asks may add there (`addTeamAccount`), and `null` for the team. `accounts` is whole to who may set them, with its limits to others who joined the project, and the line
  *  alone to others for the team's. `federated` is every federated account the deployment names for this owner, to who
  *  may set its accounts, and `null` to others. `assistantChosen` is what the founder chose at setup, `null` for a
  *  project and while nobody has chosen. */
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:a77h97 — AI providers
 // canon:s8y8kv — AI for this project
+// canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 export type OwnersAi = {
   readonly decide: readonly Actor[];
   readonly order: AccountOrder;
   readonly accounts: readonly (AiAccount | AccountWithLimits | AccountLine)[];
+  readonly canAdd: readonly AccountLine[] | null;
   readonly removed: readonly RemovedAccount[] | null;
   readonly federated: readonly Omit<FederatedAccount, "owner">[] | null;
   readonly allowed: readonly AiId[] | null;

@@ -118,6 +118,7 @@ export const catalog = (over: object = {}): Answer<"aiCatalog"> =>
         trainsOnContent: { version: "2", warning: { en: "South says that people may read what you send." } },
       }),
     ],
+    doubtful: [],
     teamChecks: [],
     entries: [
       entry(ai()),
@@ -197,6 +198,7 @@ export const teamsAi = (accounts: readonly object[], over: object = {}): Answer<
     decide: ["ana"],
     order: { owner: { kind: "team" }, accounts: accounts.map((one) => (one as AiAccount).account) },
     accounts,
+    canAdd: null,
     removed: [],
     federated: [],
     allowed: null,

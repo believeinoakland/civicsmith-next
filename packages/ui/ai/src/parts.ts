@@ -176,6 +176,16 @@ export const quoted = ({
     line(link(page, said("screen.ai.page")), together(said("screen.ai.read-on"), space, day(read))),
   );
 
+/** The words of a plan's provider that leave a doubt whether the plan may be used so, as quotations; nothing where none
+ *  are known. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export function doubtShown(plan: string, { catalog }: Known): View | null {
+  const words = (catalog?.doubtful ?? []).filter((one) => one.plan === plan).flatMap((one) => one.words);
+  return words.length === 0
+    ? null
+    : layout("stack", layout("note", said("screen.ai-accounts.doubtful-words")), ...words.map(quoted));
+}
+
 /** Who receives what is sent to an AI: its provider, and the host that serves it where that is another. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 export function receiversOf(known: Known, ais: readonly AiId[]): View {

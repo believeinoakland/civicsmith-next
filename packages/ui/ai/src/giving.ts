@@ -36,6 +36,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import {
+  doubtShown,
   isOwn,
   KEYHOLDER_LIMITS,
   type Known,
@@ -433,10 +434,7 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
             reachedBy(plan.plan, known).map(({ ai }) => ai.ai),
           ),
         ),
-    // canon:8ghvb1 — Undetermined is a first-class answer
-    way === undefined || plan.signIn === null || !isSignInWay(way)
-      ? null
-      : layout("note", said("screen.connect-ai.doubt-unread")),
+    doubtShown(plan.plan, known),
     way === undefined ? null : byWay(way, connected, known),
   );
 }
