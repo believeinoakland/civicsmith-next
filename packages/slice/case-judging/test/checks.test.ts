@@ -1021,7 +1021,8 @@ test("a long line of findings that each claim a violation is judged in time that
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
-test("each part of a finding against an office is in words and taken from legs of that finding, or none is cited", () => {
+// canon:wbsmnh — A finding against an office names what the office is measured against
+test("each part of a finding against an office is in words and taken from legs of that finding", () => {
   const check = "office_finding_unsupported";
   const part = { says: "It was so", legs: [0] };
   const sound: NonNullable<ChainFinding["againstOffice"]> = {
@@ -1038,6 +1039,7 @@ test("each part of a finding against an office is in words and taken from legs o
   for (const over of [
     { office: " " },
     { criteria: { says: "", legs: [0] } },
+    { criteria: { says: "It was to be so", legs: [] } },
     { condition: { says: "It was not", legs: [] } },
     { cause: { says: "Haste", legs: [2] } },
     { effect: { says: "Loss", legs: [] } },
@@ -1045,21 +1047,8 @@ test("each part of a finding against an office is in words and taken from legs o
   ])
     has(check, on(over), { finding: "lease" });
 
-  const none = (...on: CaseLeg[]) => ({
-    chain: [
-      finding({ againstOffice: { ...sound, criteria: "none_cited", condition: part }, legs: [minutesLeg, ...on] }),
-    ],
-  });
   const binding = (answer: "binds" | "benchmark" | "undetermined", body: string) =>
     onStandard({ binding: { answer, body, because: "It says so" } });
-  const owed = everyForm().chain[0]?.legs.find((leg) => "occurrence" in leg);
-  assert.ok(owed && "occurrence" in owed);
-  const owedBy = (name: string): CaseLeg => ({ ...owed, occurrence: { ...owed.occurrence, owedBy: name } });
-  clean(check, none());
-  clean(check, none(binding("benchmark", "The clerk"), binding("binds", "The Port"), owedBy("The Port")));
-  for (const leg of [binding("binds", "The clerk"), binding("undetermined", "The clerk"), owedBy("The clerk")])
-    has(check, none(leg), { finding: "lease" });
-
   // What it had to do is taken from a rule that binds it, or may, and never from a benchmark.
   const asked = (leg: CaseLeg) => ({
     chain: [

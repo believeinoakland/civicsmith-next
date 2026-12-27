@@ -250,10 +250,9 @@ export type DocumentCheck =
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
   /** A finding against an office leaves the office, or one of its parts, blank; or what was to be done, what was done,
-   *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it says that no rule
-   *  or duty is cited while a leg of it states a standard that binds that office, or of which it is undetermined whether
-   *  it does, or a duty that office owes, by the same name; or it takes what was to be done from a leg that states a
-   *  benchmark, which no office had to meet. */
+   *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it takes what was to
+   *  be done from a leg that states a benchmark, which no office had to meet. */
+  // canon:wbsmnh — A finding against an office names what the office is measured against
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   | "office_finding_unsupported"

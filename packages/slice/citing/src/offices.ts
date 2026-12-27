@@ -75,6 +75,8 @@ function askingOf(state: State, ctx: CallContext, legs: readonly HeldLeg[], bene
 
 /** The answer a conclusion is to keep, judged against the version's legs; `restsOn` is what the legs it names rest on. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:wbsmnh — A finding against an office names what the office is measured against
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export function answerJudged(state: State, ctx: CallContext, legs: readonly HeldLeg[], given: unknown) {
   if (given === null)
     return askingOf(state, ctx, legs).asked === false
@@ -96,7 +98,7 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   }
   const answer = read.value;
   if (!answer.against) return accept({ answer, restsOn: [] as readonly LegTarget[] });
-  const { office, duty, did, cause, effect } = answer;
+  const { office, duty, applied, did, cause, effect } = answer;
   const restsOn: LegTarget[] = [];
   for (const key of new Set([...duty, ...did, ...(cause?.legs ?? []), ...(effect?.legs ?? [])])) {
     const leg = named(state, ctx, legs, key);
@@ -105,17 +107,34 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   }
   if (!isOffice(state, ctx, office)) return refuse("not_an_office");
   // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
-  const benchmark = legs.find(
-    ({ leg, target }) =>
-      duty.includes(leg) && target.kind === "standard" && state.offices?.mayBind(ctx, target, office) === false,
-  );
+  const benchmark = legs.find(({ leg, target }) => duty.includes(leg) && !mayBind(state, ctx, target, office));
   if (benchmark !== undefined) return refuseLeg(state, ctx, "office_duty_benchmark", benchmark);
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  const unnamed =
-    duty.length > 0
-      ? undefined
-      : seenIn(state, ctx, legs).find(({ target }) => state.offices?.mayBind(ctx, target, office) === true);
-  return unnamed === undefined ? accept({ answer, restsOn }) : refuseLeg(state, ctx, "office_duty_unnamed", unnamed);
+  if (duty.length === 0 || !applied) return refuse("office_duty_unnamed");
+  return accept({ answer, restsOn });
+}
+/** Whether what a leg rests on may be what an office had to do: by the finder, and of a question that has a conclusion of
+ *  its own by the legs of each version of it that was accepted, so that what doesn't bind the office isn't taken by way
+ *  of a question. A project may have concluded it on another of them than it was itself, which isn't told here. What
+ *  can't be told is never a no. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+function mayBind(
+  state: State,
+  ctx: CallContext,
+  target: LegTarget,
+  office: EntityId,
+  told: Set<string> = new Set(),
+): boolean {
+  if (state.offices === null) return true;
+  if (target.kind !== "inquiry") return state.offices.mayBind(ctx, target, office);
+  if (told.has(target.inquiry)) return false;
+  if (told.size >= BENEATH_MAX) return true;
+  told.add(target.inquiry);
+  const question = heldQuestion(state.given.held, ctx, target.inquiry);
+  if (!question.ok || question.value.conclusion === null) return true;
+  const accepted = question.value.versions.filter((version) => version.state === "accepted");
+  const legs = accepted.flatMap((version) => version.legs);
+  if (seenIn(state, ctx, legs).length < legs.length) return true;
+  return legs.some((leg) => mayBind(state, ctx, leg.target, office, told));
 }
 /** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
