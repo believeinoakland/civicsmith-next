@@ -62,3 +62,36 @@ Passed: 103 tasks in 2.5 minutes
   35 new passes kept for everyone, by Cloudflare's API
   the whole output: .turbo/check-1798355079059.log
 ##### slice/understanding slice/question-reading
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/understanding packages/slice/question-reading
+
+Passed: 110 tasks in 3.0 minutes
+  90 had passed before (0 from the shared cache, 90 from this machine's)
+  20 ran, 0 failed
+  slowest: @civicsmith/slice-understanding#test 181 s, @civicsmith/slice-question-reading#test 180 s, @civicsmith/slice-contradiction#typecheck 22 s, @civicsmith/substrate-patterns#typecheck 21 s, @civicsmith/substrate-analysis#typecheck 10 s
+  15 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 2 times (The operation was aborted due to timeout): what it might have held ran as before
+  the whole output: .turbo/check-1798355264202.log
+##### slice/inquiry slice/question-keeping
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/inquiry packages/slice/question-keeping
+
+Passed: 63 tasks in 0.7 minutes
+  61 had passed before (0 from the shared cache, 61 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/slice-question-keeping#test 42 s, @civicsmith/slice-inquiry#test 38 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798355462212.log
+##### substrate/calendar substrate/contracts substrate/ties
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/calendar packages/substrate/contracts packages/substrate/ties
+
+Passed: 31 tasks in 1.0 minutes
+  29 had passed before (0 from the shared cache, 29 from this machine's)
+  2 ran, 0 failed
+  slowest: @civicsmith/substrate-calendar#test 59 s, @civicsmith/substrate-contracts#test 28 s
+  2 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798355862932.log

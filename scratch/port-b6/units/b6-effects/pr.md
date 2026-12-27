@@ -12,7 +12,7 @@
 8. **`slice/success-records` and `slice/escalation` are given `effects`** in their start. `slice/filings` reads the harm through the op of the new package. `app/plane` starts, exports, searches and puts back both; on putting back, `slice/breach-effects` compares its pieces anew and takes each cure as it stands then.
 9. **No step moves old rows,** since no team's Civicsmith is installed yet.
 10. **The canon** has an entry for the new package, `f2sm77`, which carries out "Consequences and success" (`py2pjh`); `slice/determinations` keeps of that group how a figure is read (`5f7ksw`). Folded as `cxrh3a01t` (`fold-995-breach-effects.json`), technical, under Bob's delegation (items 208 and 243).
-11. **Who sees a determination no more while their look at it waits is refused as before** (`determination_unknown`). The slot answers that nothing moved under a harm the call doesn't see, and the look's own transaction refuses; the cut had made that a failure of the program. *Found by the blind reading.*
+11. **Who sees a determination no more while their look at it waits is refused as before** (`determination_unknown`). The slot answers that nothing moved under a harm the call doesn't see, and the look's own transaction refuses; the cut had made that a failure of the program.
 
 ## Tests
 
