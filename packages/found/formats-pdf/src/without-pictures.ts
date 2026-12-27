@@ -37,7 +37,19 @@ const INDEX_NUMBER = 8388605;
 /** Where a chain that breaks off goes on in the copy: past the end of any file, so that no reader finds a section. */
 const NOWHERE = 0xffffffff;
 /** The entries of a section's dictionary that say how it was written. */
-const INDEX_KEYS = new Set(["Type", "W", "Index", "Length", "Filter", "DecodeParms", "DP", "Prev", "XRefStm", "Size"]);
+const INDEX_KEYS = new Set([
+  "Type",
+  "W",
+  "Index",
+  "Length",
+  "Filter",
+  "F",
+  "DecodeParms",
+  "DP",
+  "Prev",
+  "XRefStm",
+  "Size",
+]);
 
 class NoCopy {
   readonly why: PdfCopyWhy;
