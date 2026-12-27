@@ -123,3 +123,6 @@
 - 02:54 Arch #17: mend n58n2vqn6 (first, small), nyt66wh6g, n22n6v7d2; look at nnp66pceb reports 1 and 3 (966 item 948): close with 966+965 or tell what is left; then stop, s2 landed or handed to Port B #5
 - 02:57 Port B #5 has n22n6v7d2 in 982; pdftime worker turned to nv0f7djw4 (readPdfRange) on top of 982; waits for 982
 - 03:03 BOB: wind down, no more work. nv0f7djw4 stopped (no owner). Finish word, names, s2's reading -> hand s2 to Port B #5; then stop
+- 987 (nyt66wh6g) read by me, AUTO-MERGE ON, merged.sh runs
+- 988 (n58n2vqn6) read by me, AUTO-MERGE ON; nnp66pceb closed (966, 965)
+- s2 second reading done (readS2b.md): ONE must (docket-signing conflicts.ts #spells, one line, tried) -> handed to Port B #5, not mended here
