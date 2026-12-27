@@ -74,7 +74,7 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
       yield { from, to: at };
       continue;
     }
-    const name = /^<([a-z][^\s/>]*)/i.exec(s.slice(at, at + 40))?.[1];
+    const name = /^<([a-z][^ \t\n\f\r/>]*)/i.exec(s.slice(at, at + 40))?.[1];
     if (name === undefined) {
       at++;
       continue;

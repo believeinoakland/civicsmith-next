@@ -228,8 +228,17 @@ test("a web page loses who wrote it, with what and when, in the encoding it is i
 
 test("a quote that begins no value hides nothing of what a web page's copy leaves out", async () => {
   const told = '<meta name="author" content="Ann"><!-- Ann --><link rel=author href="ann.html">';
-  // In a value with no quotes; after one with them; as a part of a name; before any name; and after a space that is none.
-  const tags = ['<a href=/x?q="a>', '<a href="x"">', "<p title=it's>", `<p a"b='>'>`, '<p ="a>', '<p a=\xa0"b>'];
+  // In a value with no quotes; after one with them; as a part of a name; before any name; after a space that is none; and one
+  // that is a part of the element's name.
+  const tags = [
+    '<a href=/x?q="a>',
+    '<a href="x"">',
+    "<p title=it's>",
+    `<p a"b='>'>`,
+    '<p ="a>',
+    '<p a=\xa0"b>',
+    "<title\xa0>",
+  ];
   for (const tag of tags) {
     const r = await copy(new Uint8Array(Buffer.from(`<html>${tag}one${told}<p>two</p></html>`, "latin1")));
     assert.equal(Buffer.from(r.bytes).toString("latin1"), `<html>${tag}one<p>two</p></html>`);

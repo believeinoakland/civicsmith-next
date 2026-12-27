@@ -422,6 +422,28 @@ test("a picture goes black in every form the file keeps of it", async () => {
   });
   const twice = copied(await redactFile(again, [pictureOf(picture)]));
   assert.match(textOf(unzip(twice.bytes)["word/media/image2.svg"]!), /<rect x="0" y="0" width="20" height="10"\/>/);
+  // The same around the drawing it stands in, by whatever prefix the file knows relationships; and where what is written
+  // for other programs is written so again within, whether a drawing made black named another of them or not.
+  const blip = (id: string, inside = "", prefix = "r"): string => `<a:blip ${prefix}:embed="${id}">${inside}</a:blip>`;
+  const either = (one: string, other: string): string =>
+    `<mc:AlternateContent><mc:Choice Requires="wps">${one}</mc:Choice><mc:Fallback>${other}</mc:Fallback></mc:AlternateContent>`;
+  for (const [shape, black] of [
+    [blip("rId92", `<a:extLst><a:ext>${blip("rId90")}</a:ext></a:extLst>`), "image3.png"],
+    [`${blip("rId90", '<asvg:svgBlip q:embed="rId91"/>', "q")}`, "image2.svg"],
+    [either(either(blip("rId90"), blip("rId90")), blip("rId92")), "image3.png"],
+    [either(blip("rId90", '<x r:embed="rId92"/>'), blip("rId91")), "image3.png"],
+  ] as const) {
+    const one = changed(file, {
+      "word/document.xml": (s) => s.replace(older, drawn('name="Picture 1"', shape)),
+      "word/media/image2.svg": (s) => s.replace("<path", '<g><image xlink:href="image3.png"/></g><path'),
+    });
+    const now = unzip(copied(await redactFile(one, [pictureOf(picture)])).bytes)[`word/media/${black}`]!;
+    if (black.endsWith(".svg")) assert.doesNotMatch(textOf(now), /<path/, shape);
+    else {
+      const pixels = await decodePng(now);
+      assert.ok(pixels.ok && pixels.samples.every((v) => v === 0), shape);
+    }
+  }
   // A form of it that cannot be made black refuses the copy.
   const other = changed(file, {
     "word/media/image3.wmf": "commands",

@@ -39,10 +39,11 @@ async function usesIn(parts: Parts): Promise<Map<string, Use[]>> {
       const uses: Use[] = [];
       for (const by of m.elements)
         for (const a of by.attrs) {
-          const isPath = a.name === "xlink:href";
-          if (!isPath && !/^[ro]:/.test(a.name)) continue;
+          // A file may give the name spaces any prefix, so a relationship is known by its number.
+          const isPath = a.name.endsWith(":href");
+          if (!isPath && (!own || !a.name.includes(":"))) continue;
           const says = expand(m.source.slice(a.from, a.to));
-          const part = isPath ? targetOf(name, says) : own?.get(says);
+          const part = own?.get(says) ?? (isPath ? targetOf(name, says) : undefined);
           const found = part === undefined ? undefined : [part, decoded(part)].find((p) => parts.has(p));
           if (found === undefined) continue;
           parts.room.take(USE_WEIGHT);
@@ -83,6 +84,28 @@ function nearest(local: string): (e: Element) => Around | null {
   };
 }
 
+// The outermost element of a name that others stand in, or are, kept likewise.
+function outermost(local: string): (e: Element) => Element | null {
+  const known = new Map<number, Element | null>();
+  return (e) => {
+    const passed: Element[] = [];
+    let found: Element | null = null;
+    for (let x: Element | null = e; x; x = x.parent) {
+      const at = known.get(x.index);
+      if (at !== undefined) {
+        found = at;
+        break;
+      }
+      passed.push(x);
+    }
+    for (const x of passed.reverse()) {
+      if (x.local === local) found ??= x;
+      known.set(x.index, found);
+    }
+    return found;
+  };
+}
+
 // The other pictures a program may show in the place of the picture `own`, wherever a part's markup names it: a drawing
 // beside the points made of it, and what is given to a program that knows less. `uses` stand in their elements' order,
 // so those in an element are one stretch of them.
@@ -102,8 +125,8 @@ function* twinsOf(m: Markup, uses: readonly Use[], own: string, index: number): 
   const byPart = new Map<string, Use[]>();
   const inFrame = new Map<number, Use[]>();
   const frameOf = (e: Element): number => {
-    const frame = e.name === "draw:image" ? e.parent : null;
-    return frame?.name === "draw:frame" ? frame.index : -1;
+    const frame = e.local === "image" ? e.parent : null;
+    return frame?.local === "frame" ? frame.index : -1;
   };
   const add = <K>(to: Map<K, Use[]>, key: K, u: Use): void => {
     const those = to.get(key);
@@ -120,51 +143,65 @@ function* twinsOf(m: Markup, uses: readonly Use[], own: string, index: number): 
     return (those[placeOf(those, e.index)]?.by ?? e.past) < e.past;
   };
 
-  const blipOf = nearest("blip");
+  const blipOf = outermost("blip");
   const eitherOf = nearest("AlternateContent");
-  const owns = byPart.get(own) ?? [];
-  // All in a blip that shows it. They stand in one another too, and one in another is told with it: the outer comes first.
-  const blips = new Map<number, Element>();
-  for (const use of owns) {
-    const blip = blipOf(byOf(use))?.around;
-    if (blip) blips.set(blip.index, blip);
-  }
-  let told = 0;
-  for (const blip of [...blips.values()].sort((a, b) => a.index - b.index)) {
-    if (blip.index < told) continue;
-    told = blip.past;
-    for (let i = placeOf(uses, blip.index); i < uses.length && uses[i]!.by < told; i++) yield uses[i]!.part;
-  }
-  // The frames told, and what stands beside each branch.
+  // The blips and the frames told, and the branches judged, with all those around each.
+  const told = new Set<number>();
   const framesTold = new Set<number>();
-  const others = new Map<number, readonly Use[]>();
-  for (const use of owns) {
+  const judged = new Set<number>();
+  // The other pictures in each thing written for several programs. It is gone through once, but for one within it that
+  // was: such things stand in one another, and hold branch after branch.
+  const others = new Map<number, ReadonlySet<string>>();
+  const othersIn = (around: Element, within: Element | null): ReadonlySet<string> => {
+    const known = others.get(around.index);
+    if (known) return known;
+    const out = new Set(within && others.get(within.index));
+    for (let i = placeOf(uses, around.index); i < uses.length && uses[i]!.by < around.past; i++) {
+      const u = uses[i]!;
+      if (within && u.by >= within.index && u.by < within.past) i = placeOf(uses, within.past) - 1;
+      else if (u.part !== own && isPicture(u)) out.add(u.part);
+    }
+    others.set(around.index, out);
+    return out;
+  };
+  for (const use of byPart.get(own) ?? []) {
     const element = byOf(use);
-    const blip = blipOf(element)?.around ?? null;
+    // All in a blip that shows it, however deep it stands there: which of them is a form of which cannot be told.
+    const blip = blipOf(element);
+    if (blip && !told.has(blip.index)) {
+      told.add(blip.index);
+      for (let i = placeOf(uses, blip.index); i < uses.length && uses[i]!.by < blip.past; i++) yield uses[i]!.part;
+    }
     const frame = frameOf(element);
     for (const u of framesTold.has(frame) ? [] : (inFrame.get(frame) ?? [])) yield u.part;
     framesTold.add(frame);
 
-    const either = eitherOf(element);
-    const branch = either?.child;
-    if (!either || !branch) continue;
-    let there = others.get(branch.index);
-    if (there === undefined) {
-      const beside = [
-        ...uses.slice(placeOf(uses, either.around.index), placeOf(uses, branch.index)),
-        ...uses.slice(placeOf(uses, branch.past), placeOf(uses, either.around.past)),
-      ];
-      there = beside.filter((u) => isPicture(u) && !holds(branch, u.part));
-      others.set(branch.index, there);
-      for (const u of there) yield u.part;
-    }
-    if (!there.length) continue;
-    // Where a group holds several, which of the others stands for this one cannot be told.
-    for (let i = placeOf(uses, branch.index); i < uses.length && uses[i]!.by < branch.past; i++) {
-      const u = uses[i]!;
-      const isBeside =
-        (blip !== null && u.by >= blip.index && u.by < blip.past) || (frame >= 0 && frameOf(byOf(u)) === frame);
-      if (u !== use && !isBeside && isPicture(u)) throw unproven("picture_unread", index);
+    // A branch may stand in another's, and what is beside that one stands for the picture too.
+    let sure: Element | null = null;
+    let within: Element | null = null;
+    for (let either = eitherOf(element); either; ) {
+      const { around, child: branch }: Around = either;
+      either = around.parent && eitherOf(around.parent);
+      if (!branch) continue;
+      if (judged.has(branch.index)) break;
+      judged.add(branch.index);
+      const beside = [...othersIn(around, within)].filter((part) => !holds(branch, part));
+      within = around;
+      yield* beside;
+      if (!beside.length) continue;
+      // Where a group holds several, which of the others stands for this one cannot be told. Those of a branch within it
+      // that was gone through are not gone through again.
+      for (let i = placeOf(uses, branch.index); i < uses.length && uses[i]!.by < branch.past; i++) {
+        const u = uses[i]!;
+        if (sure && u.by >= sure.index && u.by < sure.past) {
+          i = placeOf(uses, sure.past) - 1;
+          continue;
+        }
+        const isBeside =
+          (blip !== null && u.by >= blip.index && u.by < blip.past) || (frame >= 0 && frameOf(byOf(u)) === frame);
+        if (u.part !== own && !isBeside && isPicture(u)) throw unproven("picture_unread", index);
+      }
+      sure = branch;
     }
   }
 }
@@ -207,6 +244,8 @@ export async function blackPicture(parts: Parts, sha256: string, index: number):
         });
     if (isDrawing(parts, own)) {
       await parts.read(own, (m) => parts.write(own, m, blackDrawing(m)));
+      // It names nothing any more.
+      uses.delete(own);
       continue;
     }
     const black = await parts.withBytes(own, (bytes) => coverAreas(bytes, [[0, 0, 65_536, 65_536]]));
