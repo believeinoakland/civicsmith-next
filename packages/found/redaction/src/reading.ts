@@ -171,12 +171,8 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** The stretches of text `extent` names: each run it covers; for a table's cell, its paragraphs; for a slide, all that
- *  hangs on it. */
-export const stretchesOf = (reading: Pick<Reading, "pieces">, extent: Extent): Stretch[] =>
-  reading.pieces.flatMap((p, piece) => stretchesIn(p, piece, extent));
-
-/** Those of them in one element, the `piece`th. */
+/** The stretches of the text of one element, the `piece`th, that `extent` names: each run it covers; for a table's cell,
+ *  its paragraphs; for a slide, all that hangs on it. */
 export function stretchesIn(p: Piece, piece: number, extent: Extent): Stretch[] {
   const slide = extent.kind === "slide-shape" && extent.shape === undefined && extent.run === undefined;
   if (

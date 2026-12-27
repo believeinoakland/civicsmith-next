@@ -10,7 +10,7 @@ import { asRead, asShown, REFERENCE } from "./entities.ts";
 import { codeOf, onlyKept, proveKept } from "./page.ts";
 import type { Asked } from "./places.ts";
 import { concat, utf8 } from "./platform.ts";
-import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesOf } from "./reading.ts";
+import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
 import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
@@ -67,10 +67,12 @@ export async function redactText(
   room.take(2 * weightOf(decoded.text));
   const reading = await readWhole(bytes, format, options.charset, options.yieldNow, room);
   const cut = new Map<number, Stretch[]>();
+  const near = byParagraph(reading);
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
     if (place.extent.kind === "document") throw noPlace("place_kind", index);
-    let found = stretchesOf(reading, place.extent);
+    const { extent } = place;
+    let found = near(extent).flatMap((i) => stretchesIn(reading.pieces[i]!, i, extent));
     if (!found.length) throw noPlace("place_absent", index);
     if (place.chars) {
       const [s, [from, to]] = [found[0]!, place.chars];
@@ -83,7 +85,8 @@ export async function redactText(
       const said = reading.pieces[s.piece]!.text.slice(s.from, s.to);
       words ||= said.trim() !== "";
       passages.add(index, said);
-      cut.set(s.piece, [...(cut.get(s.piece) ?? []), s]);
+      if (cut.has(s.piece)) cut.get(s.piece)!.push(s);
+      else cut.set(s.piece, [s]);
     }
     if (!words) throw noPlace("place_empty", index);
   }
@@ -113,6 +116,20 @@ export async function redactText(
   else provePlain(written, passages, placed(passages, again, says));
   if (again.holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+}
+
+// The pieces that an extent may name, by their number: a paragraph's are found at once, since a long text may be asked
+// for thousands of its places.
+function byParagraph({ pieces }: Reading): (extent: Extent) => readonly number[] {
+  const of = new Map<number, number[]>();
+  const others: number[] = [];
+  pieces.forEach(({ place }, i) => {
+    if (place.kind !== "doc-para") others.push(i);
+    else if (of.has(place.para)) of.get(place.para)!.push(i);
+    else of.set(place.para, [i]);
+  });
+  const all = pieces.map((_, i) => i);
+  return (extent) => (extent.kind === "doc-para" ? [...(of.get(extent.para) ?? []), ...others] : all);
 }
 
 // All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
@@ -371,6 +388,11 @@ async function redactRows(
   const at = cellsAt(read);
   for (const f of fields) if ((at.get(`${f.row}:${f.column}`) ?? "") !== f.says) throw unproven("copy_differs");
 
+  // Where the fields of each row begin, since a long table may be asked for thousands of its cells.
+  const starts: number[] = [];
+  fields.forEach(({ row }, i) => {
+    while (starts.length <= row) starts.push(i);
+  });
   const removed = new Set<Field>();
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
@@ -380,9 +402,8 @@ async function redactRows(
     if (place.chars) throw noPlace("place_kind", index);
     const range: CellRange = readRange(extent, index);
     if (range.sheet !== "csv") throw noPlace("place_absent", index);
-    const within = fields.filter(
-      (f) => f.row >= range.top && f.row <= range.bottom && f.column >= range.left && f.column <= range.right,
-    );
+    const rows = fields.slice(starts[range.top] ?? fields.length, starts[range.bottom + 1] ?? fields.length);
+    const within = rows.filter((f) => f.column >= range.left && f.column <= range.right);
     if (!within.length) throw noPlace("place_absent", index);
     const filled = within.filter((f) => f.says.trim() !== "");
     if (!filled.length) throw noPlace("place_empty", index);
