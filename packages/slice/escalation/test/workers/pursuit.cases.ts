@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { endCure } from "@civicsmith/slice-breach-effects";
+import { readDetermination } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, type World } from "@civicsmith/world";
+import { DUES, MINE, type World } from "@civicsmith/world";
+import { limit } from "@civicsmith/world/intake-capture";
 import {
   beforeEscalating,
   changePursuit,
@@ -179,5 +181,25 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", openEscalation, { determination, reason: WHY }), "breach_ended");
     assert.equal((await w.done("ann", escalations, all)).items[0]?.ended, "restored");
     assert.equal((await w.done("bo", whetherEscalated, { determination })).stands, "escalated");
+  },
+
+  // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+  "a norm that can't be told any more is pursued before that is noted": async (state, env) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const determination = await judgedAnew(w, one, { publish: "noncompliant", vote: "noncompliant" });
+    const { escalation } = await open(w, determination);
+    const { norms } = (await w.done("ann", readDetermination, { determination })).determination;
+    const over = norms[0]?.answers.find(({ question }) => question === "over_limit");
+    const contract = String(over?.laid[0]?.documents[0]?.document);
+    // The contract counts here no more, and nothing noted it yet.
+    await limit(w, contract, [DUES]);
+    const now = (await w.done("ann", readEscalation, { escalation })).escalation;
+    assert.deepEqual(
+      now.exit?.norms.map((norm) => norm.now),
+      ["unclear", "unclear"],
+    );
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "no_breach")), "breach_not_cleared");
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "restored")), "compliance_not_restored");
   },
 });
