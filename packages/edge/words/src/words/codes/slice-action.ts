@@ -4,7 +4,7 @@ import type * as Action from "@civicsmith/slice-action";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which part of what was given is at fault, and why no silence is recorded. The
- *  contract has no type of either. */
+ *  contract has no type of either; and why there is no statement of Civicsmith's to put on an action. */
 type Told =
   | "name"
   | "asks"
@@ -24,6 +24,7 @@ type Told =
   | "stage"
   | "stake"
   | "rests"
+  | "states"
   | "laws"
   | "citation"
   | "level"
@@ -56,7 +57,12 @@ type Told =
   | "says"
   | "arisen"
   | "nobody_said"
-  | "none_owed";
+  | "none_owed"
+  | "not_live"
+  | "not_stated"
+  | "withheld"
+  | "not_publishable"
+  | "another_project";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -71,6 +77,7 @@ type Met = Codes<
   | At<Action.BasisAsked, "as">
   | At<Action.OfficeSuggested, "because">
   | At<Action.ActionHeld, "thanksFor">
+  | Action.StatementStands
   | Action.OfficeLevel
   | At<Action.LawForOffice, "level">
   | Action.ForOfficeUntold
@@ -110,6 +117,7 @@ export const action = vocabulary<Met | Told>()({
   responsible_for: "It answers for this",
   itself: "This is the office itself",
   compliant: "It thanks for something found to keep the rules",
+  undone: "It thanks for an act that the office itself undid",
   success: "It thanks for a change for the better that is recorded",
   federal: "Federal",
   state: "State",
@@ -121,6 +129,16 @@ export const action = vocabulary<Met | Told>()({
   request_unknown: "because it isn't known whose records were asked for",
   bodies_untold: "because the places your team works in don't say in one way which bodies this is for",
   promise_only: "It thanks for what was only promised",
+
+  stands: "The evidence still shows this.",
+  moved: "The evidence shows something else now.",
+  gone: "Civicsmith states no outcome here now.",
+  not_live: "The determination doesn't stand now.",
+  not_stated: "Civicsmith states no outcome of this rule.",
+  withheld: "Something it rests on is withheld from you.",
+  not_publishable:
+    "What may be told outside your team doesn't show this by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
+  another_project: "The determination is of another project than this action.",
 
   name: "Name of the action",
   asks: "What it asks for",
@@ -140,6 +158,7 @@ export const action = vocabulary<Met | Told>()({
   stage: "Stage",
   stake: "Your team's stake in this",
   rests: "What it rests on",
+  states: "What Civicsmith states in it",
   laws: "Laws it goes under",
   citation: "Citation of the law",
   level: "Level of the law",

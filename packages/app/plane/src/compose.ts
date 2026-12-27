@@ -440,7 +440,7 @@ import {
   type RowsWorked,
   startNetwork,
 } from "@civicsmith/slice-network";
-import { NORM_ANSWERS_PACKAGE, startNormAnswers } from "@civicsmith/slice-norm-answers";
+import { NORM_ANSWERS_PACKAGE, normAnswersResting, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import {
   actsResting,
   OPERATIONS_ITEMS,
@@ -2232,6 +2232,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
       entities,
       organisations,
+      sources,
       stances,
       profiles: jurisdiction,
     }),
@@ -2663,6 +2664,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
+    [NORM_ANSWERS_PACKAGE.name]: normAnswersResting(answering),
     [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),

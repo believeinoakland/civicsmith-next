@@ -34,8 +34,8 @@ export async function eventOn(w: World, document: string, date: string): Promise
   } as never);
   return String(id);
 }
-/** Another paper whose first paragraph attests an event held, on the day it gives. */
-export async function eventAlso(w: World, event: string, document: string, date: string) {
+/** Another paper whose first paragraph attests an event held, on the day it gives; or that of a further paper does. */
+export async function eventAlso(w: World, event: string, document: string, date: string, by = document) {
   const its = { document, extent: paragraph(0) };
   const fact = await w.done("ann", askForDate, {
     passage: its,
@@ -43,7 +43,8 @@ export async function eventAlso(w: World, event: string, document: string, date:
     value: day(date),
     method: "read",
   } as never);
-  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
+  const passage_ = { document: by, extent: paragraph(0) };
+  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: passage_ } });
 }
 /** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is
  *  named; and as of a day through which another says that the copy is current. `other` is what is declared otherwise. */

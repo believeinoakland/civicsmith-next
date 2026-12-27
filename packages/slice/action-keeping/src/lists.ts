@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { determinationOf } from "@civicsmith/slice-determinations";
+import { determinationsSeen } from "@civicsmith/slice-determinations";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { successOf } from "@civicsmith/slice-success-records";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
@@ -60,7 +60,7 @@ function pageOfActions<T>(
 /** Whether the call may see a thing that actions rest on, whichever kind it is. */
 function basisSeen(state: State, ctx: CallContext, thing: string): boolean {
   const { determinations, successes, stances } = state.given;
-  if (determinationOf(determinations, ctx, thing).ok || successOf(successes, ctx, thing).ok) return true;
+  if (determinationsSeen(determinations, ctx, [thing])[0] === true || successOf(successes, ctx, thing).ok) return true;
   const [stands] = thingsSeen(stances, ctx, [thing as Id<string>]);
   return stands === "seen" || stands === "gone";
 }

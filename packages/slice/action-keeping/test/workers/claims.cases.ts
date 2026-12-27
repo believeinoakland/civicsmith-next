@@ -1,10 +1,26 @@
 // What an action rests on, and what that says of it: whether its claim is carried, what is disclosed, and what moved.
 import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
+import { readNormAnswers } from "@civicsmith/slice-norm-answers";
+import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, value } from "@civicsmith/world";
+import { MINE, TIPS, value } from "@civicsmith/world";
+import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach, succeeded } from "@civicsmith/world-actions/cases";
-import { type ActionSays, actionsHeld, claimStands, type OverrideGround } from "../../contract.ts";
+import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
+import {
+  type ActionId,
+  type ActionSays,
+  actionsHeld,
+  claimStands,
+  mayStandOutside,
+  type OverrideGround,
+  type StatementKept,
+  statementsCarried,
+} from "../../contract.ts";
 import { heldOf, opened, said, shown, words, world, wrote } from "./world.ts";
 
 const DEADLINE: NonNullable<ActionSays["override"]> = {
@@ -22,8 +38,8 @@ const EVERY = {
 } as const;
 
 export const Cases = casesObject({
-  // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   "a claim is carried by a live determination, and by none that fell": async (state, env) => {
     const w = world(state, env);
@@ -39,7 +55,11 @@ export const Cases = casesObject({
       [
         false,
         false,
-        { determination: one.determination, breach: { is: "live", norms: [{ norm: one.norm, portion: null }] } },
+        {
+          determination: one.determination,
+          breach: { is: "live", norms: [{ norm: one.norm, portion: null }] },
+          removed: [],
+        },
       ],
     );
     const plain = await opened(w, one.office, { rests });
@@ -57,7 +77,10 @@ export const Cases = casesObject({
   },
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "a norm that is broken and may not be told of is left out, and said to be withheld": async (state, env) => {
+  "where a norm may not be told of, whether there is a breach is not told, but that something is withheld": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
     const one = await oneOfEach(w, { project: MINE });
     const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
@@ -70,13 +93,116 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null }] }], false]);
     tells.add(one.norm);
-    assert.deepEqual(await read(), [[{ is: "live", norms: [] }], true]);
+    // Whether there is a breach would be told by anything else that is said here.
+    assert.deepEqual(await read(), [[null], true]);
     // Nor is it listed by what it rests on, once that is withheld.
     const by = { ...EVERY, restsOn: one.determination };
     const listed = async () => value(actionsHeld(heldOf(w), await w.as("dee"), by, null, 5)).items.length;
     assert.equal(await listed(), 1);
     tells.add(one.determination);
     assert.equal(await listed(), 0);
+  },
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  "a statement stands while the determination reads as it gave, and tells who may not see the norm nothing": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w, { project: MINE });
+    const { determination } = one;
+    const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+    const carrying = (gave: StatementKept["gave"]) =>
+      opened(w, one.office, { project: MINE, states: [{ ...of, gave }] });
+    const [broken, other] = [await carrying("not_followed"), await carrying("followed")];
+    const stands = (action: ActionId) => statementsCarried(heldOf(w), action).map((it) => [it.gave, it.stands]);
+    assert.deepEqual([stands(broken), stands(other)], [[["not_followed", "stands"]], [["followed", "moved"]]]);
+    const mine = await shown(w, broken);
+    assert.deepEqual(mine.states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    // It rests on the determination, though nobody named it, and a statement is no member's claim.
+    assert.deepEqual(
+      mine.rests.map(({ on, as }) => ["determination" in on && on.determination, as]),
+      [[determination, "rests_on"]],
+    );
+    assert.equal(claimStands(heldOf(w), broken), null);
+    assert.deepEqual([mine.basisMoved, (await shown(w, other)).basisMoved], [false, true]);
+    // To anybody but an office no action is held that tells of a breach.
+    await assert.rejects(
+      opened(w, one.office, {
+        ...{ project: MINE, states: [{ ...of, gave: "not_followed" }] },
+        to: { is: "audience", described: words("Everyone who uses the pier") },
+      }),
+    );
+
+    const { opened: open, tells } = aboveOf(w);
+    open.set(MINE, "team");
+    tells.add(one.norm);
+    for (const action of [broken, other]) {
+      const told = await shown(w, action, "dee");
+      assert.deepEqual([told.states, told.basisMoved, told.withheld], [[], false, true]);
+    }
+    preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "void", why: [], findings: [] }) };
+    assert.deepEqual([stands(broken), stands(other)], [[["not_followed", "gone"]], [["followed", "gone"]]]);
+  },
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "of a statement that rests on a paper withheld from a reader they learn neither the outcome nor how it stands":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const { determination, event, office } = one;
+      const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+      const action = await opened(w, office, { states: [{ ...of, gave: "followed" }] });
+      aboveOf(w).opened.set(TIPS, "team");
+      const read = async () => {
+        const { states, rests, basisMoved } = await shown(w, action, "dee");
+        return [states, rests.map(({ on }) => ("determination" in on ? on.breach?.is : null)), basisMoved];
+      };
+      assert.deepEqual(await read(), [[{ ...of, gave: "followed", stands: "moved" }], ["live"], true]);
+      const { norm } = await w.done("ann", readNormAnswers, {
+        ...{ project: TIPS, event, office, norm: one.norm, portion: null },
+      } as never);
+      const paper = norm.answers.flatMap(({ laid }) => laid.flatMap(({ documents }) => documents))[0]?.document;
+      if (paper == null) assert.fail("nothing was laid");
+      const mayStand = () => mayStandOutside(heldOf(w), paper);
+      // Nobody has said yet who gave it.
+      assert.equal(mayStand(), false);
+      const arrived = arrivedAt(w, paper);
+      await w.done("ann", recordGiver, { document: paper, arrived, giver: "no_one", reason: "It lay on the counter." });
+      assert.equal(mayStand(), true);
+      await limit(w, paper, [TIPS]);
+      assert.equal(mayStand(), false);
+      assert.deepEqual(await read(), [[{ ...of, gave: null, stands: null }], [undefined], false]);
+      assert.equal((await shown(w, action, "dee")).withheld, true);
+      const listed = value(actionsHeld(heldOf(w), await w.as("dee"), { ...EVERY, basisMoved: true }, null, 5));
+      assert.deepEqual(listed.items, []);
+      // To whoever may see it, it is as before.
+      assert.deepEqual((await shown(w, action, "bo")).states, [{ ...of, gave: "followed", stands: "moved" }]);
+    },
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever is shown a determination that an action rests on is told what went of what it was worked out from": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    const { document: letter } = await bring(w, "To the league: your circular says that the rule stands.");
+    const one = await oneOfEach(w, { project: MINE });
+    const source = { document: letter, extent: paragraph(0) };
+    await w.done("ann", recordKnownThrough, { norm: one.norm, through: "2024-12-31", source, reason: "It says so." });
+    const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
+    const action = await opened(w, one.office, { project: MINE, rests });
+    const went = async (who: "ann" | "dee" = "ann") => {
+      const [first] = (await shown(w, action, who)).rests;
+      return first !== undefined && "determination" in first.on ? first.on.removed : null;
+    };
+    assert.deepEqual(await went(), []);
+    const note = [await passageGone(w, letter)];
+    assert.deepEqual(await went(), note);
+    const { opened: open, tells } = aboveOf(w);
+    open.set(MINE, "team");
+    assert.deepEqual(await went("dee"), note);
+    tells.add(letter);
+    assert.deepEqual(await went("dee"), []);
   },
   // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
   // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
@@ -122,7 +248,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(value(actionsHeld(heldOf(w), await w.as("ann"), EVERY, null, 10)).items, []);
   },
-  // canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
+  // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
   "what a kind that thanks is for": async (state, env) => {
     const w = world(state, env);
     const one = await oneOfEach(w, { outcome: "compliant" });
@@ -133,5 +259,22 @@ export const Cases = casesObject({
     assert.equal(await thanks([{ on: { success }, as: "rests_on" }]), "success");
     assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "compliant");
     assert.equal((await shown(w, await opened(w, one.office))).thanksFor, null);
+    // Of an act by which one rule was followed and another wasn't, nobody is thanked as if all were well.
+    const replies = await ruleOf(w, "replies", one.office);
+    const both = await judged(
+      w,
+      {
+        ...{ event: one.event, office: one.office, rule: one.rule },
+        findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
+        beside: [{ rule: replies, outcome: "noncompliant" }],
+      },
+      "compliant",
+    );
+    assert.equal(await thanks([{ on: { determination: both }, as: "rests_on" }]), "promise_only");
+    // Nor for what a determination said in whose place another stands.
+    const its = { event: one.event, office: one.office, rule: one.rule, inPlaceOf: one.determination } as const;
+    const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
+    await judged(w, { ...its, findings }, "compliant");
+    assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "promise_only");
   },
 });
