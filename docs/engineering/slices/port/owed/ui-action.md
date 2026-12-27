@@ -1,11 +1,12 @@
 # `ui/action`
 
-Being built in five parts. This page holds what the first three parts, the Action dashboard, Start an action, Action, and Start and send, met and leave.
+Being built in five parts. This page holds what the first four parts, the Action dashboard, Start an action, Action, Start and send, and Request records, met and leave.
 
 ## Met
 
-- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these four screens that is met first here.
-- The screens, in this order: `ui/action`, its first four screens.
+- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these five screens that is met first here.
+- The screens, in this order: `ui/action`, its first five screens.
+- The screens: that an immediate disclosure request's first words stand at the top of the page. The line that a records request begins with by itself stands above everything else in its file, and is shown first on the page; the label of a starter template no lawyer has reviewed is there since Start and send.
 - `ui/action`: the kind `action` opens at `/app/action/<action>`, so its names in Find are links. The kind `plan` is `ui/matter`'s.
 
 ## Owed by others
@@ -14,7 +15,7 @@ Being built in five parts. This page holds what the first three parts, the Actio
 
 ## Owes
 
-- Help me write this, on Start an action, on Action and on Start and send: `slice/assistant`, with `ui/ai`.
+- Help me write this, on Start an action, on Action, on Start and send and on Request records: `slice/assistant`, with `ui/ai`.
 - "Show me how" beside the headings: `ui/wizards`, by `Guide.walks`.
 - Eight weeks of work beside the dashboard's numbers: no op gives them.
 - What the ops used here offer, and the canon gives to no act of these screens, so that it is built nowhere: of `slice/action`, starting an action for a step of a question's work (`forStep`), and copying other offices as it is started, which the action's page does after.
@@ -24,6 +25,8 @@ Being built in five parts. This page holds what the first three parts, the Actio
 - Of `slice/filings`: which other documents may still hold a passage taken out of a letter (`passageElsewhere`), once that field of `claude/six-filings` is on main, beside that the letter was sent; and `texts` reads there with fingerprints that may be `null`, which this package takes already.
 - Of `slice/action-dates`: the date of the next stage is put on the action by an act of its own after the sending is recorded, and not in the same act (`next` of `SentWithNext`).
 - Start and send, where a sentence is to cite a finding that no determination under the action rests on: no op lists a project's findings by their editions, so such a finding is cited once a determination rests on it.
+- "How a records request works" beside the laws of a request: whichever package draws that page of Help (`kchttq`).
+- What a jurisdiction profile holds as help for records requests (`records_help`: the portal's address, the faster request, the reasons for more time) is given by no op, so Request records says of it only what the laws, the dates, the venue, the templates and the procedure guide of the kind give.
 - Of `slice/guides`: the reviews of a guide, and writing one.
 - What the design draws and no op gives: the profile's fact about a motion to strike beside a legal threat, with "Draft a rule your profile lacks"; and the passage of a meeting's minutes that records the team's comment.
 

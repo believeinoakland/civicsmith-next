@@ -187,12 +187,23 @@ const exhibitLine = ({ piece, grade, borneOut, atVenue }: Exhibit, named: Named)
   ...(atVenue === "undetermined" ? [] : [word(codeWord("filings", atVenue))]),
 ];
 
+/** The line with which a records request begins, where one stands there by itself, as a heading does: a law may answer a
+ *  request faster only where certain words stand across the top of its page, and whether these are they can't be told
+ *  here. One that greets somebody, ends as a sentence does, or holds a day or a blank is none. */
+export function topLine(words: string): string | null {
+  const [first = "", next, ...rest] = words.trim().split("\n");
+  const line = first.trim();
+  const isHeading = next?.trim() === "" && rest.length > 0 && !/[.,:;!?]$|\d|\{\{/u.test(line);
+  return isHeading && line !== "" && line.length <= 120 ? line : null;
+}
+
 /** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
  *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
- *  be read. `first` is what the law asks to stand above everything else, where it does. */
-export function fileText(approval: Approval, named: Named, first: string | null = null): string | null {
+ *  be read. Of a records request the line it begins with stands above everything else too. */
+export function fileText(approval: Approval, named: Named, isRequest = false): string | null {
   const { file, text } = approval;
   if (file === null || text === null) return null;
+  const first = isRequest ? topLine(file.words) : null;
   const parts: readonly (readonly string[])[] = [
     first === null ? [] : [first],
     stamped(approval).slice(0, -1).map(lineTold),

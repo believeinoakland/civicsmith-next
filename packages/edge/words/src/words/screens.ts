@@ -93,7 +93,7 @@ export const SCREEN_WORDS = {
   },
   "screen.documents.words-wider": { en: "Some of these words may stand outside the place marked." },
   "screen.filings.immediate-first-words": {
-    en: "The words that ask for immediate disclosure stand at the top of the page, above everything printed before a letter.",
+    en: "This first line stands at the top of the page, above everything printed before a letter. Some laws give a faster answer only where certain words stand there, such as those that ask for immediate disclosure.",
   },
   "screen.looks.web-search-found": { en: "The assistant searched the web and was given results." },
   "screen.looks.web-search-nothing": { en: "The assistant searched the web and was given no results." },
@@ -10720,6 +10720,81 @@ export const SCREEN_WORDS = {
   },
   "screen.send.words-needed": { en: "Write the letter first." },
   "screen.send.written-by": { en: "Written by" },
+
+  // Request records (`ui/action`), beside the words of Start an action and of Start and send, whose parts it uses.
+  "screen.request.becomes-public": {
+    en: "Sending this tells the office what your team is looking at, and what you ask may be shown to anybody. Describe the records, and leave out why you want them.",
+  },
+  "screen.request.by-when": { en: "How long they have" },
+  "screen.request.capture-go": { en: "Capture a public record instead" },
+  "screen.request.claims-nothing": {
+    en: "A request asks for records and says nothing of a broken rule. If your letter will say that a rule was broken, say so on the action's page once it is started.",
+  },
+  "screen.request.dates-says": {
+    en: "Once you have recorded that you sent it, you put each date on this request here, with the day its time starts.",
+  },
+  "screen.request.dates-untold": { en: "because the rules of your team's places don't say how long this office has" },
+  "screen.request.faster": {
+    en: "More than one time is given. Each is for a request made under its own law. A faster one may cover only some records, and may have to be asked for in the words its law wants. If there is a template for it, you can choose it when you prepare the letter.",
+  },
+  "screen.request.go-templates": { en: "See every template for this, on Start and send" },
+  "screen.request.how-to-send": { en: "How to send it" },
+  "screen.request.is-other": { en: "This action isn't a records request, so its steps are on another page." },
+  "screen.request.join-first": {
+    en: "You are invited to this project and haven't joined it. Join it to request records in it:",
+  },
+  "screen.request.kind": { en: "Which kind of request" },
+  "screen.request.kind-gone": {
+    en: "The rules of your team's places no longer have this kind of action, so it can't be told whether it is a records request. Its own page still has everything on it.",
+  },
+  "screen.request.kind-help": { en: "The laws and the times differ between them." },
+  "screen.request.kind-needed": { en: "Say which kind of request it is first." },
+  "screen.request.laws-untold": {
+    en: "The rules of your team's places name no records law for this office, so which one it goes under isn't known here. If you know it, add it once the request is started.",
+  },
+  "screen.request.look-first": { en: "Look first. A record that is public already needs no request." },
+  "screen.request.look-go": { en: "Look for it in what your team holds" },
+  "screen.request.name-help": { en: "How your team will know it, such as “Pothole inspection logs, 2025”." },
+  "screen.request.no-kind": {
+    en: "The rules of your team's places have no records request, so none can be started here.",
+  },
+  "screen.request.office": { en: "The office that holds the records" },
+  "screen.request.other": { en: "Asking for something other than records?" },
+  "screen.request.other-go": { en: "Start another kind of action" },
+  "screen.request.owed-help": {
+    en: "A records law that binds this office makes it answer. Only where a reply is owed can their silence be recorded as no reply.",
+  },
+  "screen.request.purpose": {
+    en: "Ask an office for records: what you want, under which law, and by when they have to answer.",
+  },
+  "screen.request.rules": { en: "What the law says" },
+  "screen.request.rules-says": {
+    en: "From the rules of your team's places, for the office you choose. Every law that applies is named, and you put them on the request once it is started.",
+  },
+  "screen.request.start": { en: "Start the request" },
+  "screen.request.step-file": { en: "Once the letter is approved, take its file from above, by copying or saving it." },
+  "screen.request.step-keep": {
+    en: "Keep what shows that it went, such as the page or message that confirms it, with the number they gave the request. Add it to your team's record.",
+  },
+  "screen.request.step-reach": {
+    en: "Give them a way to reach your team, so that they can send the records or ask what you mean.",
+  },
+  "screen.request.step-send": {
+    en: "Send it yourself in the way they take requests. Paste it into their form if they have one.",
+  },
+  "screen.request.taken-at": { en: "Requests go to:" },
+  "screen.request.title": { en: "Request records" },
+  "screen.request.venue-none": { en: "The rules of your team's places don't say where this office takes requests." },
+  "screen.request.venue-unread": { en: "because where this office takes requests couldn't be read just now" },
+  "screen.request.venue-untold": {
+    en: "because the rules of your team's places don't say where this office takes requests. Look on its own page, or ask it",
+  },
+  "screen.request.wanted": { en: "What you ask for" },
+  "screen.request.wanted-help": {
+    en: "Describe the records so that the office can find them: what they are, and from when to when.",
+  },
+  "screen.request.wanted-line": { en: "What records you want, in plain words" },
+  "screen.request.wanted-needed": { en: "Say what records you want first." },
 
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
   "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },

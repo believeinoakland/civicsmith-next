@@ -19,6 +19,7 @@ import { letters } from "./action-letters.ts";
 import { past, routes } from "./action-past.ts";
 import { held, pressure } from "./action-pressure.ts";
 import { askingForALook, proposalsUntold, proposed } from "./action-proposed.ts";
+import { asksForRecords } from "./action-recording.ts";
 import { labelsHere, restsOn, says, stands, unestablished } from "./action-says.ts";
 import {
   type Action,
@@ -65,7 +66,9 @@ const waysOn = (view: ActionView, action: Action): View | null => {
     : layout(
         "acts",
         link(
-          screenAddress(AT.startAndSend, { subject: String(action.action) }),
+          screenAddress(asksForRecords(view, action) === true ? AT.requestRecords : AT.startAndSend, {
+            subject: String(action.action),
+          }),
           withIcon("next", said("screen.start-action.go-prepare")),
           { as: "button" },
         ),

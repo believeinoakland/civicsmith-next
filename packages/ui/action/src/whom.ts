@@ -57,7 +57,7 @@ export const SOUGHT = {
 
 // canon:01a54q — An action is addressed to a role, never to a private individual
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export function whomTo(view: WhomView): View {
+export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
   const { memory, readings, remember } = view;
   const { whom, to, about } = memory;
   const sought = whom === "" || whom === "audience" || whom === "undetermined" ? null : SOUGHT[whom];
@@ -70,7 +70,7 @@ export function whomTo(view: WhomView): View {
       name: "whom",
       label: "screen.start-action.whom-kind",
       takes: {
-        one: WHOM.map((value) => ({
+        one: among.map((value) => ({
           value,
           words: said(
             value === "undetermined" ? "screen.start-action.whom-not-yet" : codeWord("action-keeping", value),

@@ -27,13 +27,16 @@ import {
   tag,
   together,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
+import { asksForRecords } from "./action-recording.ts";
 import { restsOn, says, unestablished } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
 import { datesStanding } from "./dating.ts";
 import { type DueTold, dueInLine } from "./due.ts";
 import { fromOutside, joining } from "./from-outside.ts";
 import { OPS } from "./ops.ts";
+import { topLine } from "./outgoing.ts";
 import {
   AT,
   byAndWhen,
@@ -211,16 +214,22 @@ function lookingThrough({ readings }: TextView, text: Text): View {
   );
 }
 
+/** What a page that prepares only what the action itself sends says of that: how it is sent, above the recording of it. */
+export type OwnLetter = { readonly how: View };
+
 /** One text whole: whether it was sent; what stands before its words; the words; what the record says of them; and every
- *  act that moves it on, in the order they are taken. `first` is what the law asks to stand above everything. */
-export function oneText(view: TextView, action: Action, text: Text, first: string | null = null): View {
+ *  act that moves it on, in the order they are taken. */
+export function oneText(view: TextView, action: Action, text: Text, own: OwnLetter | null = null): View {
   const may = mayHere(view, action);
   const isCounsels = action.tier.governs === "not_without_counsel";
   const mayChange = may && text.sent === null && !isOver(action) && !isCounsels;
   const isLatest = text.version === text.latest;
   const { template } = text;
   const advice = text.lines.find((one) => one.line === "advice");
+  const isRequest = text.purpose.for === "action" && asksForRecords(view, action) === true;
+  const first = isRequest ? topLine(filledWords(text) ?? "") : null;
   return together(
+    first === null ? null : layout("box", strong(written(first)), small(said("screen.filings.immediate-first-words"))),
     advice === undefined || advice.line !== "advice" ? null : adviceFirst(advice.says),
     template?.needsReview !== true ? null : needsReview(template.template.startsWith("TMPL-") ? "team" : "starter"),
     text.sent === null ? null : wasSent(view, action, text, may),
@@ -247,7 +256,8 @@ export function oneText(view: TextView, action: Action, text: Text, first: strin
     ),
     exhibitsShown(view, text),
     mayChange ? approving(view, action, text) : null,
-    approvals(view, text, { first, isCounsels }),
+    approvals(view, text, { isRequest, isCounsels }),
+    may && text.sent === null && text.purpose.for === "action" ? (own?.how ?? null) : null,
     may ? recordingSent(view, action, text) : null,
     comparing(view, text),
     signing(view, action, text, may),
@@ -264,8 +274,9 @@ export const cannotPrepare = (action: Action): View | null =>
       ? layout("box", strong(said("screen.action.counsel-first")), said("screen.send.counsel-says"))
       : null;
 
-/** The text at hand, or the preparing of one. */
-export function textsOf(view: TextView, action: Action, first: string | null = null): View {
+/** The text at hand, or the preparing of one: of whatever the member says it is for, or, with `own`, of what the action
+ *  itself sends. */
+export function textsOf(view: TextView, action: Action, own: OwnLetter | null = null): View {
   const { readings, memory } = view;
   const may = mayHere(view, action);
   const cannot = cannotPrepare(action);
@@ -277,9 +288,13 @@ export function textsOf(view: TextView, action: Action, first: string | null = n
       : section("screen.send.letters", lettersPrepared(view, mayPrepare)),
     state(readings.texts, ({ given: { items } }) => {
       if (memory.anew || items.length === 0)
-        return mayPrepare ? preparing(view, action) : items.length === 0 ? note(said("screen.send.none-yet")) : null;
+        return mayPrepare
+          ? preparing(view, action, own !== null)
+          : items.length === 0
+            ? note(said("screen.send.none-yet"))
+            : null;
       const shown = shownText(view);
-      return shown === undefined ? null : state(shown, ({ given: { text } }) => oneText(view, action, text, first));
+      return shown === undefined ? null : state(shown, ({ given: { text } }) => oneText(view, action, text, own));
     }),
   );
 }
@@ -339,16 +354,17 @@ export function datesOfOption(view: TextView, action: Action): View | null {
 
 // ---- the whole ----
 
-function ofAction(view: TextView, action: Action): View {
+/** What stands above an action's letter: that nothing established carries it, the advice to have it looked at while no
+ *  letter says so itself, and, to whoever may not act on it, why, with the way to join. */
+export function beforeLetters(view: TextView, action: Action): View {
   const { readings } = view;
   const { project } = action;
-  const may = mayHere(view, action);
   const isTier2 = action.tier.governs === "file_with_caution";
   const standing = valueOf(readings.own)?.find((one) => one.project === project)?.position;
   return together(
     unestablished(action),
     isTier2 && shownText(view) === undefined ? adviceFirst(null) : null,
-    may
+    mayHere(view, action)
       ? null
       : layout(
           "box",
@@ -362,6 +378,28 @@ function ofAction(view: TextView, action: Action): View {
           project === null ? null : together(space, projectNamed(readings.own, String(project))),
           project === null || standing !== "invited" ? null : joining(String(project)),
         ),
+  );
+}
+/** The path to a page of an action: its project, where the reader is in it, and the action. */
+export function pathTo({ readings }: Pick<TextView, "readings">) {
+  const action = valueOf(readings.whole)?.given.action;
+  const project = action?.project ?? null;
+  const name = valueOf(maybe(readings.own))?.find((one) => one.project === project)?.name;
+  return [
+    ...(project === null || name === undefined
+      ? []
+      : [{ words: called(name), to: `/app/project/${encodeURIComponent(String(project))}` }]),
+    ...(action === undefined
+      ? []
+      : [{ words: wordsOf(action.name), to: screenAddress(AT.action, { subject: String(action.action) }) }]),
+  ];
+}
+
+function ofAction(view: TextView, action: Action): View {
+  const { readings } = view;
+  const may = mayHere(view, action);
+  return together(
+    beforeLetters(view, action),
     section(
       "screen.send.will-say",
       layout(
@@ -411,22 +449,7 @@ export const startAndSend: Screen<Reads, Memory> = {
             },
           ];
     }
-    const action = valueOf(textView(view).readings.whole)?.given.action;
-    const project = action?.project ?? null;
-    const name = valueOf(maybe(view.readings.own))?.find((one) => one.project === project)?.name;
-    return [
-      ...(project === null || name === undefined
-        ? []
-        : [{ words: called(name), to: `/app/project/${encodeURIComponent(String(project))}` }]),
-      ...(action === undefined
-        ? []
-        : [
-            {
-              words: wordsOf(action.name),
-              to: screenAddress(AT.action, { subject: String(action.action) }),
-            },
-          ]),
-    ];
+    return pathTo(textView(view));
   },
   memory: { ...EMPTY_TEXT, start: {} },
   asks: ({ subject, within }, memory, me, _beside, now) =>

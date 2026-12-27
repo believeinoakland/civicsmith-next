@@ -25,29 +25,26 @@ type Kind = Answer<"actionKinds">["kinds"][number];
 // ---- its kind ----
 
 const because = (untold: ForOfficeUntold): View => undetermined(said(codeWord("action", untold)));
+/** Where an action of a kind goes, or why that can't be told. */
+export const venueSaid = (venue: NonNullable<Kind["venue"]>): View =>
+  "name" in venue
+    ? called(venue.name)
+    : "undetermined" in venue
+      ? together(
+          undetermined(called(venue.undetermined)),
+          venue.citation === null ? null : together(space, called(venue.citation)),
+        )
+      : together(
+          because(venue.untold),
+          venue.named === null ? null : together(called(" · "), called(venue.named.name)),
+        );
 /** What the places' rules say of a kind for whom it would speak to: its risk, where it goes and under which laws. What they
  *  don't say is said to be not known, and none of it recommends anything. */
 // canon:ws0537 — See what actions are available against an office
-function kindTold({ venue, laws, recognition, guide }: Kind): View {
+export function kindTold({ venue, laws, recognition, guide }: Kind): View {
   return layout(
     "stack",
-    venue === null
-      ? null
-      : small(
-          said("screen.start-action.venue"),
-          space,
-          "name" in venue
-            ? called(venue.name)
-            : "undetermined" in venue
-              ? together(
-                  undetermined(called(venue.undetermined)),
-                  venue.citation === null ? null : together(space, called(venue.citation)),
-                )
-              : together(
-                  because(venue.untold),
-                  venue.named === null ? null : together(called(" · "), called(venue.named.name)),
-                ),
-        ),
+    venue === null ? null : small(said("screen.start-action.venue"), space, venueSaid(venue)),
     laws.length === 0
       ? null
       : small(
@@ -113,6 +110,26 @@ const claiming = ({ memory, remember }: StartView): View =>
     },
   });
 
+/** Whether whoever it goes to owes the team a reply, which only a member says. */
+export const isOwed = (
+  { memory, remember }: Pick<StartView, "memory" | "remember">,
+  help: Phrase = "screen.start-action.reply-owed-help",
+): View =>
+  field({
+    name: "owed",
+    label: "screen.start-action.reply-owed",
+    help,
+    takes: {
+      one: [
+        { value: "yes", words: said("screen.start-action.reply-owed-yes") },
+        { value: "no", words: said("screen.start-action.reply-owed-no") },
+        { value: "unsaid", words: said("screen.start-action.reply-owed-unsaid") },
+      ],
+    },
+    choices: "plain",
+    atOnce: { stands: memory.owed, choose: (owed) => remember({ owed }) },
+  });
+
 export function whatItAsks(view: StartView): View {
   const { memory, remember, readings } = view;
   const earlier = valueOf(asked(readings.earlier));
@@ -123,20 +140,7 @@ export function whatItAsks(view: StartView): View {
       "stack",
       textField(view, "name", "screen.start-action.name", { help: "screen.start-action.name-help" }),
       textField(view, "asks", "screen.start-action.asks-line", { takes: "lines" }),
-      field({
-        name: "owed",
-        label: "screen.start-action.reply-owed",
-        help: "screen.start-action.reply-owed-help",
-        takes: {
-          one: [
-            { value: "yes", words: said("screen.start-action.reply-owed-yes") },
-            { value: "no", words: said("screen.start-action.reply-owed-no") },
-            { value: "unsaid", words: said("screen.start-action.reply-owed-unsaid") },
-          ],
-        },
-        choices: "plain",
-        atOnce: { stands: memory.owed, choose: (owed) => remember({ owed }) },
-      }),
+      isOwed(view),
       earlier === null || earlier.items.length === 0
         ? instead
         : together(

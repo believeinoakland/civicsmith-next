@@ -12,6 +12,7 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { action as actionImpl } from "./src/action.ts";
 import { actions as actionsImpl } from "./src/actions.ts";
+import { requestRecords as requestRecordsImpl } from "./src/request.ts";
 import { startAndSend as startAndSendImpl } from "./src/send.ts";
 import { startAction as startActionImpl } from "./src/start-action.ts";
 
@@ -55,3 +56,14 @@ export const action: AnyScreen = defineScreen(actionImpl);
  *  Civicsmith sends nothing. For an action that counsel files, nothing is prepared and no template is offered. */
 // canon:xqks2a — Start and send
 export const startAndSend: AnyScreen = defineScreen(startAndSendImpl);
+
+// ---- a records request ----
+
+/** Asking an office for records, in one page: at `/app/request-records`, or `/app/request-records/<project>` in a project,
+ *  which office holds them, by its role with who holds it today, what is wanted, and what the places' rules say of such a
+ *  request there; and at `/app/request-records/<action>`, once it is started, every law it goes under, how long each
+ *  leaves, its letter, prepared and approved as Start and send does, how the office takes requests, and the record that a
+ *  member sent it, from which the date the law gives is counted, with how. A request for something else is led to Start an
+ *  action. What the rules don't say is said to be not known. */
+// canon:ktjrgt — Request records
+export const requestRecords: AnyScreen = defineScreen(requestRecordsImpl);

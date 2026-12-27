@@ -394,10 +394,13 @@ const levelAndCite = (of: string): View =>
     }),
   );
 
-/** The laws it goes under; what is proposed for them; changing the whole list; and proposing another. */
+/** What a page on which an action's laws are changed reads. */
+type LawsView = Pick<ActionView, "me"> & { readonly readings: Pick<ActionView["readings"], "whole" | "own" | "court"> };
+/** The laws it goes under; what is proposed for them; changing the whole list; and proposing another. A page that shows
+ *  no proposals (`isStep`) offers no proposing, and shows the list open while it holds none. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:xh9rrm — Action
-export function laws(view: ActionView, action: Action, proposed: View | null): View {
+export function laws(view: LawsView, action: Action, proposed: View | null, isStep = false): View {
   const { readings } = view;
   const kinds = maybe(moreOf(view)?.kinds);
   const offered = (valueOf(kinds)?.kinds.find(({ kind }) => kind === action.kind)?.laws ?? []).filter(
@@ -407,11 +410,12 @@ export function laws(view: ActionView, action: Action, proposed: View | null): V
   const [change, propose] = [OPS.changeWithReason, OPS.proposeForAction].map(({ name }) =>
     courtBefore(readings.court, name),
   );
+  const isFirst = isStep && action.laws.length === 0;
   const changing = form(
     field({
       name: "laws",
-      label: "screen.action.laws-all",
-      help: "screen.action.laws-help",
+      label: isFirst ? "screen.start-action.laws-offered" : "screen.action.laws-all",
+      ...(!isFirst && { help: "screen.action.laws-help" as const }),
       held: action.laws.map(({ law }) => String(law)),
       takes: {
         any: [
@@ -438,7 +442,7 @@ export function laws(view: ActionView, action: Action, proposed: View | null): V
     change?.note ?? null,
     act(OPS.changeWithReason, {
       key: "laws",
-      label: "screen.action.laws-change",
+      label: isFirst ? "screen.start-action.laws-state" : "screen.action.laws-change",
       args: ({ ticked, typed, chosen, reason }) => {
         const chose = ticked("laws");
         const cite = typed("law-new-cite").trim();
@@ -451,6 +455,7 @@ export function laws(view: ActionView, action: Action, proposed: View | null): V
             .map((one) => ({ level: one.level, citation: worded(one.citation), norm: null })),
           ...(cite === "" || level === null ? [] : [{ level, citation: worded(cite), norm: null }]),
         ];
+        if (all.length === 0 && action.laws.length === 0) return missing("screen.start-action.laws-needed");
         return {
           ...{ action: subject, seen: action.seen, reason: worded(reason) },
           change: { set: "laws" as const, laws: all },
@@ -512,8 +517,8 @@ export function laws(view: ActionView, action: Action, proposed: View | null): V
       !mayHere(view, action)
         ? null
         : together(
-            fold("laws-change", "screen.action.laws-change", changing),
-            fold("law-propose", "screen.action.law-propose", proposing),
+            isFirst ? changing : fold("laws-change", "screen.action.laws-change", changing),
+            isStep ? null : fold("law-propose", "screen.action.law-propose", proposing),
           ),
     ),
     { means: "screen.action.laws-means" },

@@ -92,42 +92,45 @@ export function proposals(given: {
           key: one.proposed,
           words: proposedSaid(one.proposed, one),
           beneath: one.entry === null ? null : (given.letter?.(String(one.entry)) ?? null),
-          says: form(
-            wanted === null
-              ? null
-              : field({
-                  name: dayIn,
-                  label: "screen.action.start-day",
-                  help: "screen.action.start-day-help",
-                  takes: "day",
-                }),
-            laws.length === 0 ? null : lawsToChoose(lawIn, laws),
-            act(OPS.stateClock, {
-              key: one.proposed,
-              label: "screen.action.state-proposed",
-              args: ({ typed, chosen }) => {
-                const law = chosen(lawIn);
-                const at = typed(dayIn);
-                if (wanted !== null && at === "") return { missing: "screen.due-date.day-needed" };
-                if (needsLaw && law === null) return { missing: "screen.action.law-needed" };
-                const starts = wanted === null ? null : whenDay(zone, at);
-                if (starts !== null && "missing" in starts) return starts;
-                const basis = starts === null ? one.states.basis : { ...one.states.basis, anchor: starts };
-                return {
-                  action,
-                  entry: one.entry,
-                  states: {
-                    says: worded(one.states.says),
-                    basis: basis as Basis,
-                    owedBy: one.states.owedBy,
-                    law,
-                    proposed: one.proposed,
-                  },
-                };
-              },
-              ...before.after,
-            }),
-          ),
+          says:
+            needsLaw && laws.length === 0
+              ? small(said("screen.action.law-first"))
+              : form(
+                  wanted === null
+                    ? null
+                    : field({
+                        name: dayIn,
+                        label: "screen.action.start-day",
+                        help: "screen.action.start-day-help",
+                        takes: "day",
+                      }),
+                  laws.length === 0 ? null : lawsToChoose(lawIn, laws),
+                  act(OPS.stateClock, {
+                    key: one.proposed,
+                    label: "screen.action.state-proposed",
+                    args: ({ typed, chosen }) => {
+                      const law = chosen(lawIn);
+                      const at = typed(dayIn);
+                      if (wanted !== null && at === "") return { missing: "screen.due-date.day-needed" };
+                      if (needsLaw && law === null) return { missing: "screen.action.law-needed" };
+                      const starts = wanted === null ? null : whenDay(zone, at);
+                      if (starts !== null && "missing" in starts) return starts;
+                      const basis = starts === null ? one.states.basis : { ...one.states.basis, anchor: starts };
+                      return {
+                        action,
+                        entry: one.entry,
+                        states: {
+                          says: worded(one.states.says),
+                          basis: basis as Basis,
+                          owedBy: one.states.owedBy,
+                          law,
+                          proposed: one.proposed,
+                        },
+                      };
+                    },
+                    ...before.after,
+                  }),
+                ),
         });
       }),
     ),

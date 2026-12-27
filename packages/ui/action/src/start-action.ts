@@ -6,6 +6,7 @@ import {
   heading,
   layout,
   link,
+  type Phrase,
   type Screen,
   said,
   screenAddress,
@@ -15,6 +16,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { joining } from "./from-outside.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, courtBefore, mayAct, note, projectNamed, space, valueOf } from "./parts.ts";
 import { tierSaid } from "./shown.ts";
@@ -94,7 +96,11 @@ function starting(view: StartView): View {
 }
 
 /** In which project it is started, or none. One its reader takes no part in is said to be so, and nothing is offered. */
-function inWhich(view: StartView): { readonly shown: View | null; readonly may: boolean } {
+export function inWhich(
+  view: StartView,
+  /** What is said to somebody only invited, with joining, where the page offers that. */
+  joins: Phrase | null = null,
+): { readonly shown: View | null; readonly may: boolean } {
   const { address, memory, readings, remember } = view;
   const { own } = readings;
   if (!mayAct(view.me, own, null)) return { shown: layout("box", said("screen.add.cannot")), may: false };
@@ -111,7 +117,10 @@ function inWhich(view: StartView): { readonly shown: View | null; readonly may: 
           ? "screen.start-action.project-closed"
           : "screen.start-action.only-invited";
     return {
-      shown: layout("box", said(why), projectNamed(own, address.subject)),
+      shown:
+        joins !== null && standing?.position === "invited"
+          ? layout("box", said(joins), space, projectNamed(own, address.subject), joining(address.subject))
+          : layout("box", said(why), projectNamed(own, address.subject)),
       may: false,
     };
   }

@@ -619,17 +619,17 @@ function beginning(view: TextView, action: Action, given: Before): View {
   );
 }
 
-/** Preparing one: what it is for; then what the record gives for that, what bears on it, and where its words start. */
+/** Preparing one: what it is for, unless `isOwn` says that the page prepares only what the action itself sends; then what the record gives for that, what bears on it, and where its words start. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export function preparing(view: TextView, action: Action): View {
+export function preparing(view: TextView, action: Action, isOwn = false): View {
   const { memory } = view;
   const { readings } = view;
   return section(
     "screen.send.prepare",
     layout(
       "stack",
-      whatFor(view),
+      isOwn ? null : whatFor(view),
       purposeOf(memory) === null
         ? null
         : state(asked(readings.before), ({ given }) =>

@@ -188,17 +188,17 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
             ),
       );
 
-/** What the law asks to stand above everything in the file, where it does; and whether counsel files, when none is given
- *  to take away. */
+/** Whether it is a records request, whose first line stands above everything in the file; and whether counsel files, when
+ *  none is given to take away. */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
-type Leaving = { readonly first: string | null; readonly isCounsels: boolean };
+type Leaving = { readonly isRequest: boolean; readonly isCounsels: boolean };
 /** One approval: whose, when, the stamp as it is written, and the file to send while the text wasn't sent. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
-function approvalShown(view: TextView, text: Text, one: Approval, { first, isCounsels }: Leaving): View {
+function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, isCounsels }: Leaving): View {
   const { me, readings } = view;
   const isMine = String(one.by) === me?.member;
   const stands = !one.replaced && one.takenBack === null;
-  const file = fileText(one, documentWords(view), first);
+  const file = fileText(one, documentWords(view), isRequest);
   const before = courtBefore(readings.court, OPS.takeBackApproval.name);
   return row({
     key: String(one.approval),

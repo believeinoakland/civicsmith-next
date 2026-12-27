@@ -137,7 +137,14 @@ function guides({ label, profiles, team }: ProcedureGuides): View {
 
 /** Showing the routes, which are asked for only then. */
 // canon:xh9rrm — Action
-export function routes(view: ActionView, action: Action): View {
+export function routes(
+  view: {
+    readonly memory: { readonly routes: string | null };
+    readonly readings: Pick<ActionView["readings"], "routes">;
+    readonly remember: (some: { readonly routes: string | null }) => void;
+  },
+  action: Pick<Action, "kind">,
+): View {
   const { memory, readings, remember } = view;
   const isShown = memory.routes !== null;
   return section(
