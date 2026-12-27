@@ -117,9 +117,7 @@ function sayingFinds(state: State, { working, question, row, documents }: Leavin
   const laid = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find((one) => one.laid === row?.laid);
   const read = laid === undefined ? null : readLaid(list.list, question.question, laid, asked.by);
   if (isThere || read?.ok === true) return "otherwise";
-  // A vote read by its counts is found by no search, so what else its document holds of one isn't told.
-  const isCounted = question.takes.kind === "vote" && question.takes.share !== null;
-  return isKnown && !isCounted ? "so" : "nothing";
+  return isKnown ? "so" : "nothing";
 }
 /** Whether it is about this act after all: it attests the event, and nobody laid it, or as of one act alone. That it is
  *  about another is never found, and stays the member's word. */

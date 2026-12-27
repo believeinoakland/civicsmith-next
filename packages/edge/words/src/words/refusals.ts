@@ -159,6 +159,7 @@ type OfOps =
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof BreachEffects>
+  | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
@@ -1723,10 +1724,6 @@ export const REFUSALS = {
   person_not_named: [
     "This passage doesn't name that person, as the document is read now.",
     "Choose the passage that names them, or say first whom the name in it means.",
-  ],
-  nothing_asked: [
-    "This rule has no list of questions here that could be answered now, or no such question.",
-    "Open the rule to see what is asked and why.",
   ],
   not_for_this_project: [
     "This document can't be used in this project: it is limited to others.",
@@ -4071,6 +4068,10 @@ export const OWNERS_REFUSALS = {
     text_malformed: REASON_TEXT_MALFORMED,
   },
   "norm-answers": {
+    nothing_asked: [
+      "This rule has no list of questions here that could be answered now, or no such question.",
+      "Open the rule to see what is asked and why.",
+    ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   determinations: {

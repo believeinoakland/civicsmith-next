@@ -61,6 +61,15 @@
 // place counts in dollars, or "the approval was rescinded" where the list has no such word; it is never passed over for
 // what isn't there.
 //
+// Rule: every sum is answered for. No list foresees every way of naming an amount: "the price in all is $90,000" has no
+// word of the list's, and an outcome could rest on another figure in the same document. So of a document from which an
+// amount is laid the program finds every sum of money that stands in it (`sumsIn`), whatever it is called and of
+// whichever kind the document is (`Laid.sums`). Each is, by its amount (`sameSum`), one that was read in a passage of the
+// same document laid before the same question, or one of which a member says what else it is (`SumBeside.said`). While
+// one is neither, or can't be read, or not every page was read, the question isn't known (`sum_unanswered`,
+// `read_in_part`, `text_unchecked`). A sum that stands there often is answered for once. What is said of it is the team's
+// word, printed as such beside the sum in what is published; a checker finds the sums again in the words it has.
+//
 // Rule: phrases. Every phrase is compared without regard to letter case, to spacing, to a hyphen that breaks a word at
 // the end of a line, or to how a mark is drawn, and as whole words. Of the phrases that one question asks after, one that
 // stands only inside a longer one isn't there: in "was not approved", "not approved" stands, and "approved" doesn't.
@@ -200,7 +209,13 @@ import { accusingWords as accusingWordsImpl } from "./src/accuse.ts";
 import { LIST_FORMS as formsImpl, LIST_MAX as maxImpl } from "./src/form.ts";
 import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./src/list.ts";
 import { termStands as termStandsImpl } from "./src/phrases.ts";
-import { daysIn as daysInImpl, standsIn as standsInImpl, wholeSentences as wholeSentencesImpl } from "./src/places.ts";
+import {
+  daysIn as daysInImpl,
+  sameSum as sameSumImpl,
+  standsIn as standsInImpl,
+  sumsIn as sumsInImpl,
+  wholeSentences as wholeSentencesImpl,
+} from "./src/places.ts";
 import {
   METHOD,
   METHODS,
@@ -613,6 +628,13 @@ export type DocumentLaid<D extends string = string> = {
  *  only in `part`. */
 export type ReadThrough = "whole" | "unchecked" | "part";
 
+/** A sum of money in a document from which an amount is laid (rule: every sum is answered for): the words of it, as
+ *  `sumsIn` finds them, and what else it is in a member's words, `null` where nobody said. */
+export type SumBeside<D extends string = string> = {
+  readonly read: WordsRead<D>;
+  readonly said: string | null;
+};
+
 /** One passage laid before one question: the caller's id for it; the document; what it shows, by whole sentences
  *  (`wholeSentences`), so that nobody cuts away what makes it doubtful; for a thing done or
  *  voted, the passage that gives its day, `null` where the one shown does or none is given, and where both do they
@@ -620,7 +642,10 @@ export type ReadThrough = "whole" | "unchecked" | "part";
  *  then; for a vote with a share, the passages that give the counts, `present` where the share is of those; and
  *  `elsewhere`, every other place of a document of one act alone where what is asked stands, as `standsIn` finds
  *  them and never as somebody chose, with `through`, how far that document was read for them: none and `null` for
- *  another kind of document. It holds no yes and no no. */
+ *  another kind of document; and `sums`, for a question that takes an amount, every sum of money in its document, of
+ *  whichever kind that is, the one laid among them, with how far the document was read for them, and `null` for any
+ *  other question. For one that takes an amount `null` is as a document of which no page was read. It holds no yes and
+ *  no no. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export type Laid<D extends string = string> = {
   readonly laid: string;
@@ -634,6 +659,7 @@ export type Laid<D extends string = string> = {
   } | null;
   readonly elsewhere: readonly WordsRead<D>[];
   readonly through: ReadThrough | null;
+  readonly sums: { readonly each: readonly SumBeside<D>[]; readonly through: ReadThrough } | null;
 };
 
 /** One look through a record: the caller's id for it; the documents that list its days, each with how far it was
@@ -699,6 +725,19 @@ export const standsIn: (
   place: Jurisdiction,
 ) => readonly { readonly start: number; readonly end: number }[] = standsInImpl;
 
+/** Takes the whole text of a document and the place by whose language it is read, and returns each sum of money that
+ *  stands in it, by offset, in the order of the text, whatever it is called: the amount, or `null` where what stands
+ *  there is money and makes no one amount that can be told, as "$3.4567", a digit misread. A copy
+ *  fills `Laid.sums` by this, and a checker finds the same in the text it has. */
+export const sumsIn: (
+  text: string,
+  place: Jurisdiction,
+) => readonly { readonly start: number; readonly end: number; readonly figure: Figure | null }[] = sumsInImpl;
+
+/** Takes two amounts, and returns whether they are one sum, however each is written: what is said of the one is said of
+ *  the other. */
+export const sameSum: (one: Figure, other: Figure) => boolean = sameSumImpl;
+
 /** Takes a list, a question of it, the whole text of a document, a stretch of it by offset, and the place by whose
  *  language it is read, and returns the stretch made longer to whole sentences: what is laid before the question
  *  (`Laid.shows`). A copy widens by this whatever a member marks. */
@@ -756,6 +795,9 @@ export type NotReadCode =
   | "text_unchecked"
   /** It is of one act alone, and not every page of it was read, so what it says elsewhere isn't known. */
   | "read_in_part"
+  /** Its document holds another sum of money, and nobody said what that is, or it can't be read (rule: every sum is
+   *  answered for). */
+  | "sum_unanswered"
   /** The document lacks words that one of its kind must hold, or is laid as a kind the question doesn't name. */
   | "not_that_document"
   /** Only a copy had from the body itself counts, and this one wasn't. */

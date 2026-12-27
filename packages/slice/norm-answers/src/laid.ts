@@ -13,6 +13,7 @@ import {
   type RecordLooked,
   type RuleQuestion,
   standsIn,
+  sumsIn,
   termStands,
   type WordsRead,
   wholeSentences,
@@ -197,6 +198,16 @@ export const asksOf = ({ ref, list, place }: ListHeld, question: string): Asks =
   find: (text) => standsIn(list, question, text, place),
 });
 
+/** Every sum of money in a document from which an amount is laid, whatever it is called. No op takes yet what a member
+ *  says of one, so each but those laid is unanswered, and leaves the question not known. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+function sumsLaid(state: State, { place }: ListHeld, document: string): Laid<Id<string>>["sums"] {
+  const { units, through } = searchedIn(state, document);
+  const each = units.flatMap((unit) =>
+    sumsIn(unit.text, place).map(({ start, end }) => ({ read: wordsIn(document, unit, start, end), said: null })),
+  );
+  return { each, through };
+}
 /** Something laid as a passage, `null` where its words are not there. A document of one act alone is searched whole; one
  *  in which something stands only where units are joined was read in part, unless the passage laid holds it. */
 export function passageLaid(
@@ -219,7 +230,8 @@ export function passageLaid(
     day: widened("day"),
     votes: inFavor === null || against === null ? null : { inFavor, against, present: at("present") },
   };
-  if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null };
+  const sums = question.takes.kind === "figure" ? sumsLaid(state, held, slot.document) : null;
+  if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null, sums };
   const asks = asksOf(held, question.question);
   const found = placesIn(state, slot.document, asks);
   const elsewhere = found.places.flatMap(([n, start, end]) => {
@@ -227,7 +239,7 @@ export function passageLaid(
     return unit === undefined ? [] : [wordsIn(slot.document, unit, start, end)];
   });
   const over = asks.find(shows.words).filter(({ start, end }) => shows.words.slice(start, end).includes("\n"));
-  return { ...base, elsewhere, through: found.joined > over.length ? "part" : found.in.through };
+  return { ...base, elsewhere, through: found.joined > over.length ? "part" : found.in.through, sums };
 }
 
 // ---- a look ----
@@ -268,8 +280,11 @@ export function lookLaid(
   const listed = of("listed").flatMap((slot) => {
     const { units, through } = searchedIn(state, slot.document);
     const document = documentLaid(state, held, slot, false);
-    const days = units.flatMap((unit) =>
-      daysIn(unit.text, held.place).flatMap(({ start, end, day }) =>
+    const found = units.map((unit) => ({ unit, days: daysIn(unit.text, held.place) }));
+    // A day that can't be told may be one of the record's, so of a list that holds one only a part was read.
+    const isUntold = found.some((one) => one.days.some(({ day }) => day === null));
+    const days = found.flatMap(({ unit, days: all }) =>
+      all.flatMap(({ start, end, day }) =>
         day === null ? [] : [{ day, read: wordsIn(slot.document, unit, start, end) }],
       ),
     );
@@ -279,7 +294,7 @@ export function lookLaid(
     return [
       {
         of: document,
-        through,
+        through: isUntold ? ("part" as const) : through,
         days,
         begins,
         reaches: last < made ? last : made,
