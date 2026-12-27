@@ -3,6 +3,7 @@
 import { receiveItem } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { againstOfficePlaces, type CaseDocument } from "@civicsmith/slice-case-document";
 import {
   type CaseDraftId,
   type DraftHeld,
@@ -58,6 +59,16 @@ function opened(state: CopiesState, link: C.LinkPresented): Opened | null {
   return endOf(shelf, grant, draft.stands) === null ? { shelf, grant, draft } : null;
 }
 
+/** Where what is stated against an office stands in the evidence a copy shows. */
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+function againstOfficeIn({ evidence }: C.ReviewCopy): C.CopyForReader["againstOffice"] {
+  const { chain = null, determinations = null } = evidence?.facts ?? {};
+  // Kept as data, both have the form that a case document gives them.
+  return chain === null || determinations === null
+    ? []
+    : againstOfficePlaces({ chain, determinations } as unknown as CaseDocument);
+}
+
 // canon:krxpqp — A review copy, from outside
 export const openRun: RunOf<typeof C.openReviewCopy> = async (state, _ctx, args) => {
   const open = opened(state, args);
@@ -68,10 +79,12 @@ export const openRun: RunOf<typeof C.openReviewCopy> = async (state, _ctx, args)
   const theirs = shelf.rows(
     sql`SELECT * FROM ${COMMENT} WHERE project = ${shelf.project} AND draft = ${draft.draft} AND grant_id = ${id} ORDER BY n`,
   );
+  const copy = copyOf(shelf, draft, "outside");
   return accept({
     recipient: saidBy(shelf, id),
     lastDay: textOrNull(grant.last_day),
-    copy: copyOf(shelf, draft, "outside"),
+    copy,
+    againstOffice: againstOfficeIn(copy),
     comments: theirs.flatMap((row) => {
       const text = saidBy(shelf, String(row.comment));
       const on = textOrNull<DraftPart>(row.on_part);

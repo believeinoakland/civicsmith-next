@@ -2,7 +2,8 @@
 // discloses, the bias it was made under, and everything else its signed text states.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { SaidAndShown, ShownBy } from "@civicsmith/slice-case-document";
+import { compare } from "@civicsmith/found-civil-time";
+import type { CaseOutcome } from "@civicsmith/slice-case-document";
 import type { CaseMoment, RiskTier, TimelineItem } from "@civicsmith/slice-case-facts";
 import {
   article,
@@ -29,9 +30,10 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf } from "./cites.ts";
+import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf, shown } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
+import { isEarlier, ruleCalled } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -436,25 +438,35 @@ export const accountOf = (facts: Some & Cited): View =>
     ),
   );
 
+/** The rules an outcome is of, each by where the case states it: the one that was not followed and, of a cure, that of
+ *  the later act; and that the dates don't show which came first, where they don't (`cureStands` of
+ *  `slice/case-document`). */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
+  if (one.is === "success") return [];
+  const stated = { ...facts, findings: null, chain: null, materials: null };
+  const rule = (key: "screen.published.outcome-breach" | "screen.published.outcome-cured_by", at: typeof one.breach) =>
+    layout("small", said({ key, values: { judged: "" } }), ruleCalled(stated, at));
+  const broke = rule("screen.published.outcome-breach", one.breach);
+  if (one.is === "harm_addressed")
+    return one.how === null ? [broke] : [broke, layout("small", said(codeWord("case-document", one.how)))];
+  const [first, later] = [one.breach, one.curedBy].map(
+    ({ determination }) => facts.determinations?.[determination]?.act.when ?? null,
+  );
+  const isAfter = first != null && later != null && compare(later, first) === "after";
+  return [
+    broke,
+    rule("screen.published.outcome-cured_by", one.curedBy),
+    ...(isAfter ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
+  ];
+}
+
 const LEVELS = ["meaning", "content", "documents", "internet"] as const;
 /** The parts drawn below that are lists. */
-type Listed =
-  "calculations" | "determinations" | "outcomes" | "actions" | "ties" | "thinking" | "comments" | "machineDrafts";
+type Listed = "calculations" | "outcomes" | "actions" | "ties" | "thinking" | "comments" | "machineDrafts";
 type Kept = readonly (readonly [name: string, title: Phrase, body: ViewPart])[];
 /** The rest of what a case states, a layer for each part that says anything. */
 export function restOf(facts: Some & Cited, printing: boolean): View {
-  const shown = ({ says, shownBy }: SaidAndShown): View =>
-    together(
-      written(says),
-      called(" ("),
-      joined(
-        shownBy.map((one: ShownBy) =>
-          "notCarried" in one ? said("screen.published.not-carried") : citeCalled(facts, one),
-        ),
-        "; ",
-      ),
-      called(")"),
-    );
   /** The part of that name, where it lists anything. */
   const several = <K extends Listed>(
     name: K,
@@ -482,51 +494,56 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
         layout("note", said("screen.published.calculations-whole")),
       ),
     ),
-    several("determinations", (held) =>
-      together(
-        ...held.map(({ act, norms, cause, by, at }) =>
-          layout(
-            "box",
-            paragraphLine(
-              strong(called(act.what)),
-              called(act.office),
-              act.when === null ? said("screen.published.no-date") : worldTime(act.when),
-              act.actedBy.length === 0 ? null : called(act.actedBy.join(", ")),
-            ),
-            ...norms.map(({ title, citedAs, portion, outcome, asked, done }) =>
-              together(
-                paragraphLine(
-                  called(title),
-                  called(citedAs),
-                  portion === null ? null : called(portion),
-                  strong(said(codeWord("case-document", outcome))),
-                ),
-                paragraph(named("screen.published.criteria", shown(asked))),
-                paragraph(
-                  done === null
-                    ? said("screen.published.done-not-shown")
-                    : named("screen.published.condition", shown(done)),
-                ),
+    // Of the earlier form, in which a member found an outcome; the acts whose rules Civicsmith states stand after the
+    // findings (`actsOf`).
+    [
+      "determinations",
+      codeWord("case-document", "determinations"),
+      (facts.determinations ?? []).filter(isEarlier).map(({ act, norms, cause, by, at }) =>
+        layout(
+          "box",
+          paragraphLine(
+            strong(called(act.what)),
+            called(act.office),
+            act.when === null ? said("screen.published.no-date") : worldTime(act.when),
+            act.actedBy.length === 0 ? null : called(act.actedBy.join(", ")),
+          ),
+          ...norms.map(({ title, citedAs, portion, outcome, asked, done }) =>
+            together(
+              paragraphLine(
+                called(title),
+                called(citedAs),
+                portion === null ? null : called(portion),
+                strong(said(codeWord("case-document", outcome))),
+              ),
+              paragraph(named("screen.published.criteria", shown(facts, asked))),
+              paragraph(
+                done === null
+                  ? said("screen.published.done-not-shown")
+                  : named("screen.published.condition", shown(facts, done)),
               ),
             ),
-            // An act that fell short of nothing states no cause, and nothing is said of one.
-            cause === "not_established" && !norms.some(({ outcome }) => outcome === "noncompliant")
-              ? null
-              : paragraph(
-                  named(
-                    "screen.published.cause",
-                    cause === "not_established" ? said("screen.published.cause-not-established") : shown(cause),
-                  ),
-                ),
-            layout("small", line(credited(by), when(at))),
           ),
+          // An act that fell short of nothing states no cause, and nothing is said of one.
+          cause === "not_established" && !norms.some(({ outcome }) => outcome === "noncompliant")
+            ? null
+            : paragraph(
+                named(
+                  "screen.published.cause",
+                  cause === "not_established" ? said("screen.published.cause-not-established") : shown(facts, cause),
+                ),
+              ),
+          layout("small", line(credited(by), when(at))),
         ),
       ),
-    ),
+    ],
     several("outcomes", (held) =>
       list(
         held.map((one) =>
-          line(caseWhen(one.on), said(codeWord("case-document", one.is)), shown(one), credited(one.carriedBy)),
+          together(
+            line(caseWhen(one.on), said(codeWord("case-document", one.is)), shown(facts, one), credited(one.carriedBy)),
+            ...ofRules(facts, one),
+          ),
         ),
       ),
     ),
@@ -606,7 +623,7 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
       ),
     ),
   ];
-  const held = all.filter(([, , body]) => body !== null);
+  const held = all.filter(([, , body]) => body !== null && !(Array.isArray(body) && body.length === 0));
   return held.length === 0
     ? together()
     : section(

@@ -7,6 +7,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { Lane, SearchAsk, SearchRefused, Within } from "../contract.ts";
 import type { Call } from "./call.ts";
 import { type Ready, readied } from "./lanes.ts";
+import { widened } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isTooLarge, joinsOwned, TOO_LARGE } from "./plan.ts";
 import { type Scope, scopeOf } from "./scope.ts";
@@ -54,7 +55,7 @@ export function readAsk(call: Call, ask: SearchAsk): Outcome<AskReadOnce, Search
   const scope = looked.value;
   const by: AskReadOnce["by"] = (join) => {
     const { tree, sort, warnings } = join === "all" ? all : parseQuery(ask.query, words.read, "any");
-    const asking: Asking = { tree, sort, warnings, scope, on: ask.on };
+    const asking: Asking = { tree: tree && widened(call, tree), sort, warnings, scope, on: ask.on };
     const ready: Ready[] = [];
     for (const lane of lanes) {
       const one = readied(call, asking, lane);

@@ -15,7 +15,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
+import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
@@ -457,10 +457,22 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  // An office corrected since, or whose correction was taken back, is another than the case names.
-  for (const { named, read } of pins.offices) {
-    const now = looking.ask(() => officeReadAs(given.organisations, named as EntityId), null);
-    if (now === null || now === read) continue;
+  // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
+  // since; and one that was the body measured for a part of the time bore on whether a standard binds it.
+  const isCorrected = looking.ask(() => lastOfficeAct(given.organisations) !== pins.officeAct, true);
+  const readings = (office: string): readonly string[] =>
+    looking.ask(() => {
+      const all = officeReadings(given.organisations, office as EntityId);
+      return all.slice(all.findLastIndex(({ act }) => act <= pins.officeAct)).map((one) => one.office);
+    }, []);
+  const bore = ({ body, by }: Pins["measured"][number]): boolean =>
+    by.some((one) => {
+      const read = readings(one);
+      return read.length > 1 && read.includes(body);
+    });
+  if (isCorrected && pins.measured.some(bore)) looking.move("finding_moved", "finding_moved");
+  for (const { named, read } of isCorrected ? pins.offices : []) {
+    if (readings(named).length < 2) continue;
     const on = pins.findings.filter(({ offices }) => offices.includes(read));
     if (on.length === 0) looking.move("finding_moved", "finding_moved");
     for (const { question } of on) looking.moveOf("finding_moved", "finding_moved", question);

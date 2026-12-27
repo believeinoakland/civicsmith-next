@@ -3,7 +3,7 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { kindNow } from "@civicsmith/slice-action";
-import { type ConsequenceShown, consequencesOf } from "@civicsmith/slice-breach-effects";
+import { type ConsequenceShown, consequenceOf, consequencesOf } from "@civicsmith/slice-breach-effects";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationShown,
@@ -18,7 +18,7 @@ import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
 import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
-import { actionWhole, claimOf, importedKey, restsOf } from "./rests.ts";
+import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
@@ -97,7 +97,12 @@ class Account {
   async consequences(): Promise<readonly Point[]> {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
-    if (parts.some((one) => one.withheld)) this.eyes.withheld = true;
+    const { effects, whole } = this.given;
+    const isKept = (one: ConsequenceShown): boolean => {
+      const all = one.withheld ? consequenceOf(effects, whole(), one.consequence) : null;
+      return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
+    };
+    if (parts.some(isKept)) this.eyes.withheld = true;
     return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
   }
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
@@ -142,7 +147,9 @@ function figureIn(value: Extract<ConsequenceShown["extent"], { state: "computed"
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
-  if (held.value.withheld) eyes.withheld = true;
+  const { state, ctx } = eyes;
+  if (held.value.withheld && eyes.keeps(determinationRead(state, ctx, id), determinationWhole(state, id)))
+    eyes.withheld = true;
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
