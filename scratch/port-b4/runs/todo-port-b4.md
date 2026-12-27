@@ -69,3 +69,8 @@
 - 967 (pdfin) ready d82efd496: reading -> read967.md; closes n5ebpyxhx; 965 then adds joined-bytes and xfa to FILES_WITHIN. NEXT place: 951+tel2 reading
 - p2 DONE 2b7b4b04e (pr.md small-p2/flb2-p2). ALL PARTS OF 935 WRITTEN. Next for 935: a JOIN unit: branch claude/sm-23-g takes main, K b8b6a2671, p1 e3bb40983, p2 2b7b4b04e, q1 51de80cdc, q2 6a10aea41; mends the hand-on of the in-force note (Arch's condition 2b): calendar, norm-binding, law, analysis, obligations, determinations, following, success-records, standards..; notices for the rest; then whole blind reading. Slot after 951's reader. small-cause beside
 - 951+tel2 reading started -> read951b.md
+- 967 read: 8 findings (read967.md), mender started. Then a reading of the mends
+- 956 third mend b768830bc; FOURTH reading started -> read956d.md; asked Arch #17: keyed digest of an expunged file within 936/925 (default yes)
+- 00:14 Arch #17: keyed digest OK, five conditions (passed to 956's reader); item text must say it as Arch #17's reading Bob may overturn
+- 951+tel2 read (read951b.md): not clean; ONE mender takes both, tel2 merged into 951 = one PR (closes nq7gh8sab nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT n45qf3qcc). NEXT places: 935 join, small-cause, rows, find
+- 956 fourth reading: none worse than main; a small fourth mender (1,2,5; 3 said plainly; 4 left) then I read the diff's scope by a short reader and MERGE

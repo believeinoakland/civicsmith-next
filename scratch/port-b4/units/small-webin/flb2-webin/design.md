@@ -53,3 +53,7 @@ Why mailboxes stay text: they are read and searched today, and calling them `ema
 
 ## Office packages
 `data:` in a link's or an outside reference's address, and an ODS or ODP object written in its content part itself: told now. An `altChunk` is a link by hash and `part-not-opened` already.
+
+## Added in finishing
+- What stands within a file that is told is told with it: an address's end ends the search in it. Without that a file of nothing but `data:,` cost the square of its size.
+- XML: a script written at an event of a drawing (`onload`) is a `script-event` too, by a list of the events, since another schema's attribute may begin with "on".
