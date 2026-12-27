@@ -235,7 +235,7 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
-  "slice/case-checks": {
+  "slice/case-check-forms": {
     "review-copies": ["CaseFault"],
   },
   "slice/case-drafts": {

@@ -3,7 +3,7 @@
 // parts stand in files of their own, in the order of the drawing.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-check-forms";
 import {
   called,
   heading,

@@ -79,15 +79,8 @@ import type {
   Randomness,
   RangeMalformed,
 } from "@civicsmith/kernel-store";
-import type {
-  CaseFault,
-  CaseJudged,
-  CaseNotice,
-  CaseWant,
-  Checking,
-  DocumentShown,
-  MovedCause,
-} from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseNotice, CaseWant, DocumentShown, MovedCause } from "@civicsmith/slice-case-check-forms";
+import type { CaseJudged, Checking } from "@civicsmith/slice-case-checks";
 import type { CaseDocument, CaseTooLarge, FindingRole } from "@civicsmith/slice-case-document";
 import type {
   CaseDraftId,
@@ -330,7 +323,7 @@ export type TiesUnattested = "ties_unattested";
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 export type PreparedByAnother = "prepared_by_another";
 
-/** Why a check is void: what moved, as `slice/case-checks` tells it (`MovedCause`); or what was done with the prepared
+/** Why a check is void: what moved, as `slice/case-check-forms` words it (`MovedCause`); or what was done with the prepared
  *  case itself. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type VoidCause =
@@ -471,7 +464,7 @@ export const readPrepared: Op<
  *  its own text, as `recheck` does, which only a session of whoever prepared it can; and answers it as it then stands.
  *  Where every check holds it reads held again, whatever had moved before the act began being noted as without bearing
  *  on it. Where one fails, or something is wanted, it is void for good, by the cause `CHECK_VOIDS` of
- *  `slice/case-checks` gives that check, and by `check_fails` where it gives several and none is told of; of what the
+ *  `slice/case-check-forms` gives that check, and by `check_fails` where it gives several and none is told of; of what the
  *  published record would refuse, by `FORESEEN_VOIDS`. Where something still can't be read or told, it stays
  *  `undetermined`, and nothing is written; nor is it of one that reads otherwise. Admitted to a session of the owner
  *  who prepared it. Rung: reversible. */

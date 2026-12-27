@@ -1,8 +1,8 @@
 // The composer that `slice/review-copies` is given: what a draft's case would state, and what is missing.
+import { UNREAD_AS, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import type { Composed, DraftComposer } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
-import { UNREAD_AS, WANTED_AS } from "./checked.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { judgeCase } from "./judge.ts";

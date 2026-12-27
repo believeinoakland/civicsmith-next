@@ -1,5 +1,6 @@
-// The words of `slice/case-checks`'s codes.
+// The words of the codes of `slice/case-checks`, and of `slice/case-check-forms`, in which what its checks find is told.
 
+import type * as CheckForms from "@civicsmith/slice-case-check-forms";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
@@ -7,13 +8,13 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 type Met = Codes<
   | CaseChecks.LateDisclosureCode
   | At<CaseChecks.CaseJudged, "foreseen">
-  | At<CaseChecks.CaseWant, "for">
-  | At<CaseChecks.CaseWant, "stated">
-  | At<CaseChecks.CaseNotice, "stated">
-  | At<CaseChecks.CaseNotice, "stands">
-  | At<CaseChecks.CaseNotice, "why">
-  | At<Extract<CaseChecks.CaseWant, { readonly want: "calculation_stated" }>, "why">
-  | CaseChecks.OnlyAReader["in"]
+  | At<CheckForms.CaseWant, "for">
+  | At<CheckForms.CaseWant, "stated">
+  | At<CheckForms.CaseNotice, "stated">
+  | At<CheckForms.CaseNotice, "stands">
+  | At<CheckForms.CaseNotice, "why">
+  | At<Extract<CheckForms.CaseWant, { readonly want: "calculation_stated" }>, "why">
+  | CheckForms.OnlyAReader["in"]
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -55,7 +56,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
 );
 
 /** Why a case that was prepared doesn't stand as it did. */
-export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
+export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   preparer_changed: "Whoever prepared it is no owner of the project any more, or can't see all that it rests on.",
   counsel_matter: "The project, or a finding, has become a counsel matter.",
   finding_moved: "A finding has changed, or the project doesn't conclude it any more.",
@@ -79,7 +80,7 @@ export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
 });
 
 /** What a case needs before it can be prepared. */
-export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>()({
+export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
   photo_check: "A member has to look at this photo and mark what is to be covered.",
@@ -114,7 +115,7 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
 });
 
 /** What an owner is shown before they prepare a case, and before they sign it. */
-export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "notice">>>()({
+export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
   source_shown: "The case tells this of a source, for good.",
