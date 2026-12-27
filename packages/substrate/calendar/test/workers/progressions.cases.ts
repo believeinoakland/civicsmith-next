@@ -926,7 +926,7 @@ export const Cases = casesObject({
     let inForce: "in" | "out" = "out";
     const w = await world(s, {
       before: (calendar) =>
-        value(registerInForceResolver(calendar, () => ({ ok: true, value: { inForce, version: null } }))),
+        value(registerInForceResolver(calendar, () => ({ ok: true, value: { inForce, version: null, removed: [] } }))),
     });
     const council = await entity(w, "body", "Harbor Council");
     await wrote(

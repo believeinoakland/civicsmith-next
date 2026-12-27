@@ -36,10 +36,9 @@ Stands on [`flb2-k.md`](flb2-k.md), beside `flb2-q1`, and lands with them.
 ## Must act
 
 - `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/determinations`: type `NormShown.binds` as `BindingRead`, since it answers `removed` already, in the caller's own sight, and its contract doesn't say so; for an act of two days give what either day's answer tells (`bindsOver` of `src/norms.ts` drops the last day's); and leave `removed` out of what `markOf` of `src/reading.ts` seals, since a case says nothing of it and its check would fall by the note alone. What it pins of an answer (`namingOf`) takes the ids of norms, and none of the note.
-- `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/case-checks`, `substrate/standards`: whoever prepares a case, or asks which edition was in force for a body, is told what went of the answer; hand `removed` on beside it, and put none of it in what is published.
+- `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/case-checks`: whoever prepares a case is told what went of the answer; hand `removed` on beside it, and put none of it in what is published.
 - `substrate/norm-binding` `WhomItBinds` -> `ui/subjects`: say beside the adoptions and the impositions that one went, by `adoptionsRemoved` and `impositionsRemoved`.
-- `substrate/norm-binding` `adoptionsOf` -> `substrate/standards`: with the newer edition's adoption gone the older is answered as in force; ask `binds` of each edition for the body and hand on its `removed` with the edition in force.
-- `substrate/norm-binding` `adoptionsOf` -> `slice/determinations`, `slice/success-records`: where an adoption is a premise of what they answer, the same.
+- `substrate/norm-binding` `adoptionsOf` -> `slice/determinations`, `slice/success-records`: where an adoption is a premise of what they answer, ask `binds` for the body and hand on its `removed`.
 - `substrate/norm-binding` * -> none: what went is told as withdrawn, as for an expunged document, and every reader works its answer out anew; the rest is comments.
 - `substrate/money-sums` `CheckParameter`, `AmountCheck` -> `ui/subjects`: say by `shareRemoved` why no share is stated.
 - `substrate/money-sums` * -> none: `value` and `cites` could both be `null` before; the rest is comments.

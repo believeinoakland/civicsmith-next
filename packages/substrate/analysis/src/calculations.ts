@@ -88,7 +88,7 @@ import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
-import { wentRemoved } from "./removed.ts";
+import { figuresRemoved, wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
 import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
@@ -107,30 +107,30 @@ const refused = ({ ok: _, code, ...said }: ComputeRefusal) => refuse(code, said)
  *  stands from what the call may see. */
 export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row): Calculation {
   const id = text(row.id);
+  const inputs = inputsHeld(state, id);
+  const period = json<AsJson<DateTime>>(row.period);
+  const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
+  const target = row.target === null ? null : json<TargetReading>(row.target);
   return {
     id: id as CalculationId,
     engine: text(row.engine) as Calculation["engine"],
     kind: textOrNull(row.kind) as Calculation["kind"],
     question: text(row.question),
     terms: termsHeld(row),
-    period: json<AsJson<DateTime>>(row.period),
-    inputs: inputsHeld(state, id),
+    period,
+    inputs,
     recipe: heldOrNone<AsJson<Recipe>>(state, heldAs.recipe(id)),
     workbook: textOrNull(row.workbook) as Calculation["workbook"],
-    threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
+    threshold,
     method: text(row.method) as Calculation["method"],
     methodNote: textOrNull(row.method_note),
     evidenceOf: evidenceSeen(state, ctx, row),
     resultKey: text(row.result_key) as Calculation["resultKey"],
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
-    target: row.target === null ? null : json<TargetReading>(row.target),
-    ...targetRemoved(
-      state,
-      ctx,
-      row.target === null ? null : json<TargetReading>(row.target),
-      json<AsJson<DateTime>>(row.period),
-    ),
+    target,
+    ...targetRemoved(state, ctx, { target, threshold, period }),
+    ...figuresRemoved(state, ctx, inputs),
     grade: gradeSeen(state, ctx, row),
     passagesUndetermined: heldOf<readonly PassageUndetermined[]>(state, heldAs.passages(id)),
     status: statusSeen(state, ctx, row),
@@ -300,7 +300,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
-    ...targetRemoved(state, ctx, computed.target, asked.period),
+    ...targetRemoved(state, ctx, { ...asked, target: computed.target }),
+    ...figuresRemoved(state, ctx, asked.inputs),
     grade: computed.grade,
     passagesUndetermined: cited.undetermined,
   };
