@@ -102,5 +102,5 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `app/plane` `Installed`, `MainProgram`, `mainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here, and both new bindings may be left out.
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `fleet/agent` `CallTold` -> none: a comment; `slice/assistant`, its one user, counts what it is told.
-- `slice/ai-use` `Room`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` (`fits`, new) -> none: `slice/assistant` is the only user of what a call may take, and asks it here.
+- `slice/ai-use` `Room`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.
