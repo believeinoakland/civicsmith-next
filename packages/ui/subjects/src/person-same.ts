@@ -45,6 +45,7 @@ import {
   note,
   passageNamed,
   spaceWord,
+  wentIn,
   wordFor,
 } from "./parts.ts";
 import { type Part, unasked } from "./person-page.ts";
@@ -383,6 +384,7 @@ export function sameOn(part: Part): ViewPart {
   return section(
     "screen.person.same",
     together(
+      wentIn(more.identity, ({ given }) => given.removed, part.view.liking.language),
       state(
         more.identity,
         ({ given, names }) => {

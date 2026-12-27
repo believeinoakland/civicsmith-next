@@ -26,8 +26,11 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
+import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
 import * as ties from "@civicsmith/substrate-ties";
+import * as time from "@civicsmith/substrate-time";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { contradiction as tension } from "../src/contradiction.ts";
 import { document } from "../src/document.ts";
@@ -155,6 +158,9 @@ test("each op is asked for by its own name", () => {
     ...inquiry,
     ...find,
     ...operations,
+    ...datasets,
+    ...money,
+    ...time,
     ...entities,
     ...ties,
     ...interpretation,
@@ -670,7 +676,7 @@ test("a page of a list that holds none is not said to be the whole of it", () =>
     readings: {
       document: holding(),
       noticed: yes({ given: more, each: [] }),
-      drawn: yes({ given: { ...more, truncated: false }, each: [] }),
+      drawn: yes({ given: { ...more, truncated: false, removed: [] }, each: [] }),
     },
   });
   for (const none of ["citations-none", "connections-none"]) assert.ok(!keys.includes(`screen.document.${none}`), none);
@@ -1037,4 +1043,20 @@ test("a citation can be moved only to a copy in which its words were found", () 
     assert.ok(!asked(gone).includes("adopt_newer_copy"));
     assert.ok(asked(gone).includes("keep_cited"));
   }
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a letter's own page says that something read from it went, leading nowhere, and says nothing there of another letter's", () => {
+  const SAID = "screen.subject.removed-from-letter";
+  const told = (readings: Readonly<Record<string, Reading<never>>>) =>
+    drawn(document, { readings: { document: holding(), ...readings } });
+  const of = (letter: string) => [{ went: "passage", document: letter, on: "2026-12-20" }];
+  const own = told({ namesWent: yes({ removed: of("INFO-1") }) });
+  assert.ok(own.keys.includes(SAID) && !own.text.includes('"/app/document/INFO-1"'));
+  // A figure and a date of one letter are told in one line.
+  const read = told({ figuresWent: yes(of("INFO-1")), tablesWent: refused("failed"), datesWent: yes(of("INFO-1")) });
+  assert.equal(read.keys.filter((key) => key === SAID).length, 1);
+  assert.ok(read.keys.includes("screen.shell.could-not-read"));
+  const placed = (letter: string) => told({ placed: yes({ given: { removed: of(letter) }, each: [] }) }).keys;
+  assert.ok(placed("INFO-1").includes(SAID) && !placed("INFO-9").includes(SAID));
 });

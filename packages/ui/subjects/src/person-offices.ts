@@ -34,8 +34,9 @@ import {
   only,
   pager,
   period,
+  removedSaid,
 } from "./parts.ts";
-import { whoSaid } from "./people-rows.ts";
+import { whoSaid, whoWent } from "./people-rows.ts";
 import { type Part, turning, unasked } from "./person-page.ts";
 import { addKeeper } from "./person-stating.ts";
 
@@ -86,7 +87,7 @@ export function officesOn(part: Part): ViewPart {
   const { more, view } = part;
   if (more.offices === undefined) return null;
   const names = more.officeNames?.is === "read" ? more.officeNames.value.names : noNames(more.officeNames);
-  return state(more.offices, ({ given: { items, next }, more: asked }) => {
+  return state(more.offices, ({ given: { items, next, removed }, more: asked }) => {
     const offices = officesIn(items);
     const origins = only(asked[ORIGINS], (one) => ("origins" in one ? one.origins : null));
     const kept = offices.flatMap((office) => {
@@ -96,6 +97,9 @@ export function officesOn(part: Part): ViewPart {
       return given.items.map((line) => keeperRow(names, office, { given: line, names: ends }));
     });
     const asks = offices.map((office) => asked[keepsKey(office)] ?? unasked);
+    const keepsWent = asks.flatMap((one) =>
+      one.is === "read" && "keeps" in one.value ? one.value.keeps.given.removed : [],
+    );
     const untold = asks.some(({ is }) => is === "refused" || is === "unreached");
     const waiting = asks.some(({ is }) => is === "waiting");
     const cut = asks.some((one) => one.is === "read" && "keeps" in one.value && one.value.keeps.given.next !== null);
@@ -108,6 +112,7 @@ export function officesOn(part: Part): ViewPart {
       section(
         "screen.person.offices",
         together(
+          removedSaid(removed, view.liking.language),
           offices.length === 0
             ? note("screen.person.offices-none")
             : layout(
@@ -125,6 +130,9 @@ export function officesOn(part: Part): ViewPart {
                           ? null
                           : said("screen.subject.who-unread"),
                       originSaid(origins, office, more.places),
+                      who.is === "read" && "who" in who.value
+                        ? removedSaid(whoWent(who.value.who), view.liking.language)
+                        : null,
                     ],
                   });
                 }),
@@ -138,6 +146,7 @@ export function officesOn(part: Part): ViewPart {
             "screen.person.keeps",
             together(
               paragraph(said("screen.person.keeps-says")),
+              removedSaid(keepsWent, view.liking.language),
               kept.length === 0 ? null : layout("sheet", ...kept),
               waiting ? note("screen.shell.loading") : null,
               untold ? note("screen.person.keeps-unread") : null,

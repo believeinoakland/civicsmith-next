@@ -34,6 +34,7 @@ import {
   note,
   pager,
   passageNamed,
+  removedSaid,
   sortOf,
   type Turned,
 } from "./parts.ts";
@@ -170,6 +171,7 @@ export const eventsOn = ({ entity, more, view }: Part): View =>
                       ? entityNamed(names, event.where.entity)
                       : called(event.where.stated),
                   ...sourcesOf(names, event, entity.id),
+                  removedSaid([...event.removed, ...event.participantsRemoved], view.liking.language),
                 ],
               });
             }),
