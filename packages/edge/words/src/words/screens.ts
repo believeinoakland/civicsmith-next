@@ -9950,11 +9950,15 @@ export const SCREEN_WORDS = {
     en: "Only your own list leaves it out, and only for what stands under this heading. Something to do can't be muted.",
   },
   "screen.queue.lately": { en: "Lately done" },
-  "screen.queue.lately-means": { en: "What somebody did or put aside in the last 14 days, of what you can see." },
+  "screen.queue.lately-means": {
+    en: "Tasks that somebody did or put aside, and items marked done, in the last 14 days, of what you can see.",
+  },
   "screen.queue.lately-more": {
     en: "There may be more. Only the newest 50 are listed, and only of what could be read just now.",
   },
-  "screen.queue.lately-none": { en: "Nothing was done in the last 14 days." },
+  "screen.queue.lately-none": {
+    en: "No task was done and no item was marked done in the last 14 days, of what you can see.",
+  },
   "screen.queue.less-project": { en: "Put this project off, or hear less of it" },
   "screen.queue.less-question": { en: "Put this question off, or hear less of it" },
   "screen.queue.met": { en: "Record that day" },

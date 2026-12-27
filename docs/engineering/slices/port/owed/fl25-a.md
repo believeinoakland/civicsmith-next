@@ -14,7 +14,7 @@ Mends the flaw notices `nvz918v73`, `nbh710tqp`, `nsrcm8z9f`, `n8rfyvhqh`, `naym
 ## Must act
 
 - `ui/feed` `markItemsDone`, `takeBackDone`, `ResolvedShown`, `NotMarkedDone`, `ItemDone`, `ItemAnothers`, `ItemWith` -> none: new, and a new `item` on what was lately resolved; `ui/home` offers "Mark it done", "Mark them done" and "Bring back" here, and `edge/words` has their words.
-- `ui/feed` `FEED_ITEMS` -> none: `projectInvited` is new; `ui/home` has "Join" on it here, and draws it on the home from the projects alone, as before.
+- `ui/feed` `FEED_ITEMS` -> none: `projectInvited` is new; `ui/home` has "Join" on it here, and draws it on the home from the projects, and from the item where these don't give it.
 - `ui/feed` `FeedWaiting` -> none: `invitations` is new, and `app/plane` gives it in this change.
 - `ui/feed` * -> none: comments say what is marked done, and what a package of screens may import.
 - `kernel/authority` `InvitationWaiting`, `InvitationsWaitingReader`, `invitationsWaitingReader` -> none: new; `ui/feed` reads them here.

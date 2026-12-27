@@ -531,6 +531,12 @@ test("where a source failed or a read was refused, the home says so, and never t
     readings: { feed: { is: "unreached" }, own: owns(own("joined"), own("invited", "PROJ-2")) },
   });
   assert.ok(unread.acts.includes("join_project"));
+  // By its item, it stands where the projects can't be read, or don't draw it since its project is closed.
+  for (const projects of [
+    { is: "unreached" } as const,
+    owns(own("joined"), { ...own("invited", "PROJ-2"), active: false }),
+  ])
+    assert.ok(atHome({ readings: { feed: page({ items: [INVITED] }), own: projects } }).acts.includes("join_project"));
   const held = yes({
     items: [{ held: { mediaType: "image/jpeg" } }, { held: { mediaType: "text/html" } }],
     next: null,

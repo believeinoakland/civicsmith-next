@@ -90,11 +90,12 @@ function isWholeOf(page: Answer<"readFeed">, of: Area): boolean {
  *  does; `undefined`, which says nothing of it, while that is being read, and where nothing of this area is known to be
  *  missing but the feed lacks something. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
-function needsIn({ readings: { feed, own }, me }: HomeView, of: Area): View | null | undefined {
+function needsIn(view: HomeView, of: Area): View | null | undefined {
+  const { feed, own } = view.readings;
   if (feed.is === "waiting" || (of === "members" && own.is === "waiting")) return undefined;
   if (feed.is !== "read" || (of === "members" && own.is !== "read")) return said("screen.home.needs-untold");
   const invited = of === "members" && own.is === "read" ? invitedTo(own.value.given).length : 0;
-  const count = waiting(feed.value, me).you.filter(({ kind }) => areaOf(kind) === of).length + invited;
+  const count = waiting(feed.value, view).you.filter(({ kind }) => areaOf(kind) === of).length + invited;
   if (count > 0)
     return isWholeOf(feed.value, of)
       ? said({ key: "screen.home.need-you", values: { count } })
