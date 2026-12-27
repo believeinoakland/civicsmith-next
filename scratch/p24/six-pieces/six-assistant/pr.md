@@ -11,7 +11,7 @@ The assistant had a contract and no code. This is its code, and the main program
 
 ## How it was checked
 
-- The tests of `slice/assistant` (47 cases), `slice/run-kinds`, `app/plane` and `edge/words`, and their type-checks, passed. After the last mend, those of the desk ran again and passed.
+- The tests of `slice/assistant` (48 cases), `slice/ai-use`, `slice/run-kinds`, `app/plane` and `edge/words`, and their type-checks, passed. After the last mend, those of the desk ran again and passed.
 - Two blind verifiers read the unit against its contract; what they found is mended, but for one finding, which was no fault of this package. The mends were read by the lander, who mended one thing more: of two runs cut off as they proposed a reading by the same op, neither now says that it made the one found.
 - *Not tested:* a whole run through the main program with the real tools. It needs an AI of a signed list with a connected account, which no case of the program has.
 
@@ -20,6 +20,7 @@ The assistant had a contract and no code. This is its code, and the main program
 Nobody must act.
 
 - `slice/assistant`: `AssistantStart` gains `concerns`, `explorers` and `mayHandOver`; `RunConditions.question` is a keyed digest; `draftMade`'s `words` may be `null`; `testConnection` may refuse `seal_key_missing` and `secret_unreadable`; four rows or rules in the tables of runs; the comments of `startRun`, `expungeFromAssistant` and `RunMade`. No contract imports it.
+- `slice/ai-use`: `AccountsForWork` gains `fits`, by which a call takes no more than what is left of its step's room, in money too; before, a step could spend all its tokens with a cent left of a limit. `slice/assistant` alone uses it.
 - `slice/run-kinds`: `made` is given what was sent, `open.args` the run, and `same` `isOurs`; `ProposedAs` gains `within`. Its only users are the two packages here.
 - `app/plane`: `Installed` gains `AGENT` and `KEYHOLDER_ADDRESS`, both of which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
 
@@ -35,6 +36,7 @@ No question was raised for Bob.
 
 ## Left open
 
+<!-- LANDER: the two points at the end of left.md are to be decided first, or told here. -->
 No known fault. What others owe, each with its notice:
 
 - Nothing is explored until `slice/ai-accounts` tells which accounts explore (`nn08ft8cd`). Exploring stands behind its bar anyhow (`gws219`).
