@@ -1,11 +1,12 @@
-// Whether a member's own words anywhere in a case say that somebody broke a rule. What is judged is one table by path,
-// over the document's type, so that a text added to a case doesn't compile until it is told here whose words it holds.
+// Whether a member's own words anywhere in a case say whether somebody followed a rule. What is judged is one table by
+// path, over the document's type, so that a text added to a case doesn't compile until it is told here whose words it
+// holds.
 
 import type { Figure, Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime, Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type JsonValue, validate } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
-import { accusingWords, type RuleStands, type Worked } from "@civicsmith/found-rule-questions";
+import { accusingUnlessGiven, type RuleStands, type Worked } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { type CaseDocument, type Cite, listsOf } from "@civicsmith/slice-case-document";
@@ -13,7 +14,6 @@ import type { Credit, RegisterExtract } from "@civicsmith/slice-case-facts";
 import type { StatedFault } from "../contract.ts";
 import { textsOf } from "./hour.ts";
 import { outcomesOf, rulesOf, statedFault, wordsOf } from "./of-rules.ts";
-import { blank, holds, plain } from "./stated.ts";
 
 /** What holds no member's words of its own: a place, a time, a figure, a name a member is credited by, what a register
  *  states, and what Civicsmith works out. */
@@ -316,57 +316,12 @@ const IN_ENGLISH: Jurisdiction | null = (() => {
   return made?.ok ? made : null;
 })();
 
-/** The marks a quotation begins or ends with. One between two letters is an apostrophe. */
-const MARK = /["“”„«»‘]|’(?!(?<=\p{L}’)\p{L})/gu;
-const QUOTATIONS: readonly RegExp[] = [
-  /"([^"\n]*)"/gu,
-  /“([^”\n]*)”/gu,
-  /„([^“”\n]*)[“”]/gu,
-  /«([^»\n]*)»/gu,
-  /‘([^\n]*?)’(?!\p{L})/gu,
-];
-
-/** The words of a text that say that somebody broke a rule. Those in quotation marks are its writer's too, unless the
- *  case gives them as another's. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
-function accusedIn(text: string, isGiven: (words: string) => boolean): readonly string[] {
-  if (IN_ENGLISH === null) throw new Error("no words are held for the language of a case");
-  const place = IN_ENGLISH;
-  const read = (one: string) => accusingWords(one, place) ?? [];
-  const own = read(text);
-  if (text.search(MARK) < 0) return own.map(({ words }) => words);
-  const known = new Set(own.map(({ start }) => start));
-  // With each mark a comma nothing is spared as quoted, and nothing said runs over a mark.
-  const spared = read(text.replace(MARK, ",")).filter(({ start }) => !known.has(start));
-  /** The place of the first of them that begins after an offset. */
-  const from = (offset: number): number => {
-    let [low, high] = [0, spared.length];
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if ((spared[middle] as (typeof spared)[number]).start <= offset) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  };
-  const quotations = QUOTATIONS.flatMap((form) => [...text.matchAll(form)])
-    .map((found) => ({ start: found.index, end: found.index + found[0].length, words: found[1] ?? "" }))
-    .filter(({ start, end }) => {
-      const [first, last] = [from(start), from(end)];
-      return spared.slice(first, last).some((one) => one.end < end);
-    });
-  const given = quotations.filter(({ words }) => isGiven(words));
-  const isSpared = new Set(
-    given.flatMap(({ start, end }) => spared.slice(from(start), from(end)).filter((one) => one.end < end)),
-  );
-  return [...own, ...spared.filter((one) => !isSpared.has(one))].map(({ words }) => words);
-}
-
 /** The most of what a case quotes looked through for quotations, in characters, each time it is read counted again. An
  *  honest case comes nowhere near; past it nothing more is spared. */
-const LOOKED_THROUGH = 2 ** 33;
-/** Whether words stand in something the case quotes: of a document, which a member's own account is not, or of a
+const LOOKED_THROUGH = 2 ** 30;
+/** The texts that the case gives as another's: what it quotes of a document, which a member's own account is not, and of a
  *  rule. */
-function givenBy(document: CaseDocument): (words: string) => boolean {
+function givenBy(document: CaseDocument): () => readonly string[] {
   const { materials } = listsOf(document);
   const isAnothers = (of: Sha256Hex): boolean => materials.get(of)?.is !== "observation";
   const held = [
@@ -386,15 +341,12 @@ function givenBy(document: CaseDocument): (words: string) => boolean {
         .map(({ words }) => words),
       ...questions.flatMap(({ quotes }) => quotes),
     ]),
-  ].map((one) => plain(one).toLowerCase());
-  let left = LOOKED_THROUGH;
+  ];
   const length = held.reduce((sum, one) => sum + one.length, 0);
-  return (words) => {
+  let left = LOOKED_THROUGH;
+  return () => {
     left -= length;
-    if (left < 0) return false;
-    // A sentence puts its own stop inside the mark that closes.
-    const sought = plain(words).replace(/[.,]$/, "").toLowerCase();
-    return !blank(sought) && held.some((one) => holds(one, sought));
+    return left < 0 ? [] : held;
   };
 }
 
@@ -416,7 +368,8 @@ const written = (path: readonly (string | number)[]): string =>
 
 export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
   const { materials } = listsOf(document);
-  const isGiven = givenBy(document);
+  if (IN_ENGLISH === null) throw new Error("no words are held for the language of a case");
+  const given = givenBy(document);
   const isMembers = (whose: Whose, within: Row): boolean => {
     if (whose === "comment") return !("recipient" in (within["by"] as Row));
     if (whose === "thought") return within["is"] === "concluded";
@@ -430,7 +383,7 @@ export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
     if (whose === "other") continue;
     const { within, determination, rule } = around(document, path);
     if (!isMembers(whose, within)) continue;
-    for (const words of accusedIn(text, isGiven))
+    for (const { words } of accusingUnlessGiven(text, IN_ENGLISH, given) ?? [])
       faults.push(statedFault("words_accuse", { determination, rule, at: written(path), words }));
   }
   return faults;

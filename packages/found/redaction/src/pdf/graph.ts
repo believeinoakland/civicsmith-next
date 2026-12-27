@@ -362,7 +362,7 @@ export async function compressed(d: Readonly<Dict>, plain: Uint8Array): Promise<
   return {
     t: "stream",
     dict: copyOf({ ...rest, Filter: name("FlateDecode") }),
-    raw: await deflate(plain, "deflate"),
+    raw: await deflate(plain),
     from: null,
     isPacked: true,
   };

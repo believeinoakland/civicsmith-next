@@ -339,7 +339,7 @@ function blanksOf(t: Takes): Readonly<Record<"yes" | "no" | "notKnown", readonly
 
 /** The list's own sentences: their blanks, and that none accuses. */
 function checkSentences(l: RuleList, place: Jurisdiction, say: Say): void {
-  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   const accuses = (s: string, path: string) => {
     if ((accusingWords(s, place) ?? []).length > 0) say(path, "word_accuses");
   };

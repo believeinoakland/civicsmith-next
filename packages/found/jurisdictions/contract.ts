@@ -630,12 +630,19 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  exact words and phrases, each in all its forms. A reader matches it without regard to letter case, with no letter
  *  or digit right before or after it, and only outside quotation marks, which is for the reader to see
  *  (`accusingWords` of `found/rule-questions`, which is the one that others ask). A match says that the words are there,
- *  whoever they are said of, a denial or a question among them; that nothing matches says of no text that it accuses
- *  nobody. */
+ *  whoever they are said of, a denial or a question among them, but not what stands behind "whether"; that nothing
+ *  matches says of no text that it accuses nobody.
+ *
+ *  And one more, `UNMEASURED` too, says of somebody that they followed a rule (`followed_words`): matched as those are,
+ *  by the same reader, which gives both alike. Each such word stands beside the name of a rule, a duty or the law, since
+ *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one; but for those that mean a rule
+ *  by themselves ("lawful", "the city complied"). Said of a bidder, a tenant or another who is no office, right before
+ *  the verb, they aren't matched. A language may lack this kind
+ *  and have the other. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
