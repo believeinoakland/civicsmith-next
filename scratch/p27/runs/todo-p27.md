@@ -59,5 +59,6 @@
 - 09:23 ARCH: 7a-1a (found/rule-questions, found/jurisdictions: words that a rule WAS followed; new title of c02xkd in the cites; and state in the owed page who must act on ruleListsOf, nj1f83zzg) is FREE: NEXT place. Then 3c. slice/filings keeps mnvwe4, 14xb01, xcm3zz.
 - 09:25 br-6a WRITTEN (6822623f7 and on; unread): its blind reader at the next place, once 1052 is in. br-7a1a (7a-1a) STARTED from main.
 - 09:27 1056 = 3b-2 first PR (tests alone), being read by br-3b2-b's worker (STARTED), who then writes the second (escalation, filings). NEXT place: br-6a's blind reader; then 3c.
-- 09:27 CONTEXT 37%. The account's WEEKLY QUOTA now reads 'allowed_warning' (get_session; resets 02 Jan 11:00): the share used isn't told. Keep every branch pushed; look again at each start. At about 90% no new units, no successor: handoff on main, then stop.
-- 09:29 ARCH: work as if it could stop at any hour: push at every step; land 1052, 1056, 3b-1, 6a before opening more; the handover on main NOW, brought up to date at each merge. A handoff worker STARTED (claude/p27-handoff; documents only). No new units (3c, 6b-2) until those four are in.
+- 09:27 CONTEXT 37%. Keep every branch pushed.
+- 09:29 ARCH: push at every step; land 1052, 1056, 3b-1, 6a before opening more; the handover on main NOW, brought up to date at each merge. A handoff worker STARTED (claude/p27-handoff; documents only). No new units (3c, 6b-2) until those four are in.
+- 09:29 1056 READ whole, nothing to mend; merges after 1052 (so that 1052 needn't run ci again).
