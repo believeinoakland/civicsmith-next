@@ -1,1 +1,21 @@
 # todo of Port B #6 (27 December 2026)
+- 05:12 taken over; Arch and Port B #5 written to. Agents STARTED: votes-kernel (sm-b6-votes), votes-screens (sm-b6-votes-ui; then a third round joins both + ui/settings, ui/home for administrators, one PR), copies (sm-b6-copies: nq2tprmth), docket (sm-b6-docket: n5d9tr7mw, n0tw934wq). Each then: one blind reading, diff read, merged.sh
+- WAITING for Port B #5's word: slices, 1002 pdftime, two, gone
+- njmnczmqp: ui/case is on main; see whether it is the screen (small look)
+- 05:12 slices HANDED OVER: agent slices-join (main + 1006's four) in /home/user/sm-b5-slices; blind reader at a431a0184 in /home/user/read-slices -> runs/read-slices.md; then slices-join mends. Afterwards: action, action-dates, action-keeping, escalation tell what went of a breach's norm and day (with nb711pwe9+n30sb1md6); registerSentLetters waits for that too. njmnczmqp: Explore agent looks
+- 05:14 limit of five workers: agents docket and copies PAUSED (TaskStop); resume each by SendMessage as places come free (copies first)
+- 05:17 njmnczmqp: met by 999, notice already closed: STRUCK. copies RESUMED; docket next free place
+- 05:11 Arch assigns, AFTER slices, 1002, two and the votes: owed/repeated-reads.md jobs 1+2 (kernel/store, kernel/ops, one PR; put any other change to those two in with them). Jobs 3-6 wait for Bob (qw8pq8gcd). Next free item 995
+- votes-screens DONE c54b532db (sm-b6-votes-ui; p19/b6-votes-ui/pr.md, run.ts draws). docket RESUMED. When votes-kernel is done: fresh round joins both on sm-b6-votes + administrators' screens (ui/settings, ui/home), then blind reading, one PR closing ng18f7qjq,nec51mt2e,ngfq61qks
+- votes-kernel DONE 1cbcf8796; votes-admin STARTED (joins + ui/settings, ui/home, opens draft). Then ONE blind reading; ask the reader: may the administrator concerned expunge the reason against them (canon)?
+- 05:15 Arch: Bob decided civicsmith-states-breach is built after filings. Mine: TWO CUTS (nothing of behavior changes), after slices, 1002, two, votes; BEFORE kernel/store+ops: slice/determinations (what a breach did + cures -> new slice/breach-effects) and slice/case-checks (over 100 KB). Read owed/civicsmith-states-breach.md first (order on the page, canon being folded). Next free item 996
+- slices-read DONE: 8 findings (2 leaks of a letter's id through a published case); slices-join told to mend 1-7. Then I read the mends' diff, ready, merged.sh
+- 997 MERGED. nk605np49 STARTED: agent import, sm-b6-import (its ui/case part last, after copies and docket)
+- copies DONE: 1012 draft (895175dfc); copies-read STARTED (reads+mends -> read1012.md). Then diff look, merged.sh 1012 nq2tprmth
+- gone HANDED OVER at 6edd5ba1f (U1 whole; red in ten packages till U2-U4; money-sums a real fault, tells once too often). Waits for slices + two on main; p19/b5-gone/{design,u1}.md taken anew
+- 05:20 Bob away (through Arch): go on; at 50% of context take nothing new, push/merge all, handover, start Port B #7 with its prompt (this rule in it), stop. While away: own recommendation + "Do you agree, Bob?" in the viewer. Write to Arch when the slices are on main.
+- 05:22 1002 HANDED OVER 043a16728: agent pdf STARTED (nqs54v8c4 mended in it, reads e6071ad74), import PAUSED for it (resume when a place is free)
+- 1013 opened (see branch); unsubscribed from 1012, 1013: merged.sh watches each at landing
+- 1012 diff read, READY, merged.sh runs (nq2tprmth); import RESUMED
+- docket DONE: 1015 draft; docket-read STARTED (reads, joins its itemsWaiting onto 1012's, mends -> read1015.md). Then diff look, merged.sh 1015 n5d9tr7mw,n0tw934wq (after 1012)
+- 1012 MERGED

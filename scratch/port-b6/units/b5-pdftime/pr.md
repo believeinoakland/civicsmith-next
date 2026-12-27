@@ -1,4 +1,4 @@
-Mends the flaw notice `nv0f7djw4` (`found/formats-pdf`).
+Mends the flaw notices `nv0f7djw4` and `ntjtxs6x5` (`found/formats-pdf`).
 
 ## What a member is now told
 
@@ -15,6 +15,8 @@ A PDF made to keep the reader at work, by naming the same large parts of itself 
 Processor time, one run each. Before, each grew with the number of namings; now the last figure stands however many there are.
 
 **Ordinary files:** the 1,388 real PDFs compared for 982, each read whole, by ranges as the steps read them, and by the facts of its first three pages: every answer is the same as `main`'s, byte for byte. The one that needs most comes to 19% of the bound, the next to under 7%.
+
+**Small files that ran the reader out of memory** (`ntjtxs6x5`): a 4 KB PDF whose one object holds two million empty strings is now opened, with a heap of 110 MB. The object isn't placed, and the answer says `over-bound` with `limit.pdf.object_weight` and the active part `unread`. After this second change the 1,388 PDFs were compared with `main` again: no difference.
 
 ## How
 
@@ -41,14 +43,31 @@ By weight as measured in memory: 4 MB of small objects, 16 MB of large ones, and
 
 ## Must act
 
-- `found/runtime-limits` `ReadBoundsTable` -> `edge/words`: the row `pdf.work_bytes` is new; its words are here.
+- `found/runtime-limits` `BoundNames` -> none: `pdf.work_bytes` and `pdf.object_weight` are new; their words are here.
 - `found/formats-pdf` `PageRange`, `PdfRangeReading` -> none: a range may end sooner for the work too; every caller already goes on from `from + count`.
 - `found/formats-pdf` `Note`, `UnreadPart` -> none: no new code.
 
+## What one parse makes (`ntjtxs6x5`)
+
+- **An object is weighed as it is parsed**, by what each kind weighs in memory, and given up at 16 MB, an eighth of a Worker's memory. The heaviest object of the 1,388 PDFs weighs 2.2 MB. A list of figures or references passes only beyond 1.6 million or 290,000 of them.
+- **What is held together is weighed together**: the trailers, the values read again by the file's index, the nodes that lead to a page, and all that the readers of an index and of one page keep.
+- **An index of more than 250,000 runs isn't used**, nor one that names as many object streams; the file is then read by a scan, as for any broken index.
+- **A page's content**: markers, glyphs and the characters one code stands for count towards the ceiling on a page (64 MB), past which the page is marked `page-over-bound`. On a page of more than 250,000 glyphs the words under its links are `text-not-read`; its text is read. One code map holds at most 4 million characters.
+- Long names, strings, figures and the headers of object streams are made without the many times their size that they took.
+- More than some 120,000 objects missing from where the index places them, or as many markers on a page, made the whole reading fail; they don't now.
+- `found/redaction` treats an object left out for its weight, its length or the number of objects as it does work not done: the pages are said to be unread, and such a copy is refused.
+
+Thirty-six files made for it, each read with a heap of 110 MB, end well: strings, dictionaries, lists, names, nesting, long texts, object streams, indexes, trailers and page contents. The one that doesn't is raised below.
+
+## Known costs of the bounds
+
+- A drawing of 2 MB painted on each of 200 pages passes the bound of `readPdf` near its last pages, after some 59 s of processor time (`main` needs 78 s for all). By ranges nothing is lost. Redaction, which reads whole, refuses such a file.
+- The bound on work grows with the length, so for a file of many megabytes it is minutes and not seconds.
+
 ## Raised
 
-`ntjtxs6x5` on `found/formats-pdf` `openPdf`: one object of under 4 MB, 4 KB when packed, weighs some 400 MB once parsed and ends the process that opens it. It is on `main` as it is here, and is about one parse and not about parsing again.
+On `found/formats-pdf` `readPdf`: forms nested eight deep, each with resources of nearly 16 MB, are still held together and end the process, on `main` too.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_018BhcedioVDbsu6ue5ZyAux
+https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT

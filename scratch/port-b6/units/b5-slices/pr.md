@@ -1,6 +1,6 @@
-# Fifteen slices hand on that something read in a letter was removed
+# Sixteen slices hand on that something read in a letter was removed
 
-A member may have a passage of an expunged document taken out of a letter that the team sent. What was read in the letter's old file goes with it, and an older statement may count again: a norm in force, an office's holder, a day, how settled a figure is. Since pull request 935 the packages beneath say so in one note, `RemovedNote` of `kernel/passages`: which letter, and the day. These fifteen slices took such answers and dropped the note. Now each gives it to whoever its owner says may know, in that member's own sight, at that one call.
+A member may have a passage of an expunged document taken out of a letter that the team sent. What was read in the letter's old file goes with it, and an older statement may count again: a norm in force, an office's holder, a day, how settled a figure is. Since pull request 935 the packages beneath say so in one note, `RemovedNote` of `kernel/passages`: which letter, and the day. These sixteen slices took such answers and dropped the note. Now each gives it to whoever its owner says may know, in that member's own sight, at that one call.
 
 Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `removePassage` refuses every document until it does.
 
@@ -9,12 +9,13 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 - **`slice/determinations`:** what went of whether a norm was in force or binds, of either day where the act has no exact one; of the act's event; of a figure from a money fact; and of one from a calculation, or a row that a calculation shows.
 - **`slice/following`:** with each version of a policy's published copy, what went of whether a change of the policy is held.
 - **`slice/success-records`:** whoever carries an outcome, or reads those that wait, what went of the judgment beneath it.
-- **`slice/question-reading`:** on each leg and on a question's strength, what went of what they are read by, a mention that a member chose among it.
-- **`slice/projects`:** on an instance, on each need and on the work list. A need on evidence tells what went of what its question's letters are read through.
+- **`slice/question-reading`:** on each leg and on a question's strength, what went of what they are read by, a mention that a member chose and what met an occurrence among it.
+- **`slice/projects`:** on an instance, a fact that concerns an item placed in it among it, on each need and on the work list. A need on evidence tells what went of what its question's letters are read through.
 - **`slice/escalation`, `slice/action`, `slice/action-keeping`:** what went of who oversees an office, of the offices suggested, and of who held the office addressed.
 - **`slice/action-dates`:** what went of the event that a date goes by.
 - **`slice/content`, `slice/case-evidence`:** that the mention a member chose at either end of a connection went, so that the machine's counts.
 - **`slice/reevaluation`:** beside a cause, what went of a calculation that is gone or stale.
+- **`slice/understanding`:** on each instance of something noticed, what went of an overdue occurrence (what set it running, what met it, whether its source is in force) and of an interest check's result.
 - **`slice/case-checks`:** whoever prepares a case, by one notice, `rests_on_what_is_left`, for a leg, the conflicts on a finding, a calculation, an event, a determination or an outcome.
 - **`slice/contradiction`, `slice/contradiction-acts`:** a conflict stays without what was read in the old file, and says that it went; two amounts that a letter told apart say so too.
 
@@ -39,7 +40,7 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 - A strength says it once for each letter, over the legs the call may see, those beneath too. *Tradeoff:* which leg it was is read on the leg.
 - A connection, and the mention chosen in it, are asked again in the caller's own sight only where the whole team's reading tells that any went. An occurrence is always asked again.
 - An instance that its amount leaves out is in no list, so the need says what went of it. *Tradeoff:* not which instance.
-- An amount also tells of whole facts that went, by `moneyOf` of whose instance it is. *Tradeoff:* one read more for each instance, over the facts that name the entity.
+- An amount also tells of whole facts that went, by `moneyOf` of whose instance it is and by `factsWent` of the items placed in it, and neither to the scheduler. *Tradeoff:* a fact that names an item is told of at every need of that flow, whichever stage it names.
 - A need on evidence asks `strengthOf` of the version read, and only where a letter's file ever gave way. *Tradeoff:* there it is a second reading of the question; and beneath another question it goes by the team's conclusion, where the project may stand on its own.
 - A changed fact that is answered no more has every condition that asks an amount read again, one of a document expunged whole too, which was left standing before. *Tradeoff:* some are read again for nothing.
 
@@ -51,6 +52,10 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 - Of a duty or a power that an event met or used, `case-evidence` tells nothing: the duty's and the event's own packages do, and `case-checks` asks them.
 - A To-do keeps its words and opens the question where the cause stands with the note; a cause that a member closed tells none, since they have looked. *Tradeoff:* whoever reads the To-do alone doesn't learn yet that a letter had to do with it.
 - `rests_on_what_is_left` is one notice for all and refuses nothing. It covers what the case leaves out too, and its words now say so. *Tradeoff:* it tells of anything that went of a norm or a duty, though that had no part in what the case says; and there no act ends it, so it may stand for good. The contract says so.
+
+**`slice/understanding`**
+- What went stands on the instance and not on the finding, since each occurrence and each match has its own; it is in no key, so nothing noticed is put before a member again for it, and what is kept with a decision has none. *Tradeoff:* the item in the feed says nothing of it; the finding it opens does.
+- A source that a package above registers gives `removed` of its own. *Tradeoff:* it must be written even where nothing can go; none is registered yet.
 
 **`slice/contradiction`, `slice/contradiction-acts`, `slice/docket-signing`**
 - The conflict stays as it stood, for whoever saw it, with every word that a member wrote. What goes is what was quoted of the letter, the machine's reasons on it and what showed a difference; a difference that only the letter showed is `explained` again, and its duty owed again. *Tradeoff:* a conflict on words that are gone stays open until a member dismisses it, and is in no Noticed item meanwhile.
@@ -66,15 +71,15 @@ Also mended, on `main` already: a fact that showed a difference kept its value a
 
 ## Must act
 
-By package: `docs/engineering/slices/port/owed/` [`b5-s1.md`](../blob/main/docs/engineering/slices/port/owed/b5-s1.md), [`b5-s3.md`](../blob/main/docs/engineering/slices/port/owed/b5-s3.md), [`b5-s4.md`](../blob/main/docs/engineering/slices/port/owed/b5-s4.md), [`flb2-s2.md`](../blob/main/docs/engineering/slices/port/owed/flb2-s2.md). In short: `ui/projects`, `ui/action`, `ui/question` and `ui/document` show the notes; and `slice/action`, `slice/action-dates`, `slice/action-keeping` and `slice/escalation` tell whoever is shown a breach to act on what went of its norm and its day.
+By package: `docs/engineering/slices/port/owed/` [`b5-slices.md`](../blob/main/docs/engineering/slices/port/owed/b5-slices.md), [`b5-s1.md`](../blob/main/docs/engineering/slices/port/owed/b5-s1.md), [`b5-s3.md`](../blob/main/docs/engineering/slices/port/owed/b5-s3.md), [`b5-s4.md`](../blob/main/docs/engineering/slices/port/owed/b5-s4.md), [`flb2-s2.md`](../blob/main/docs/engineering/slices/port/owed/flb2-s2.md). In short: `ui/projects`, `ui/action`, `ui/question` and `ui/document` show the notes; and `slice/action`, `slice/action-dates`, `slice/action-keeping` and `slice/escalation` tell whoever is shown a breach to act on what went of its norm and its day.
 
-`app/plane` still doesn't call `registerSentLetters`. It waits for `nghpmpx7h` (`substrate/money`), `n0rwsrgd4` (`substrate/datasets`), `nb5m4bbkk` (`substrate/obligations`), the six page packages, `slice/filings`, and what these four slices are to tell of a breach.
+`app/plane` still doesn't call `registerSentLetters`. It waits for `ncxgxxaj9` (`substrate/analysis`), `neg6msza3` (`substrate/organisations`), the six page packages, `slice/filings`, and what these four slices are to tell of a breach.
 
 ## Notices it closes
 
-- Flaws: `na68fatab`, `ngfy4f4jk`, `n2vvk3m87`, `n4798yckh`, `nsq4z07h9`, `nbc3z53wx`, `n24anftec`, `n8rz1eg7e`, `n0ts8gnyx`, `nkp2v3dyf`, `nzq4ww22d`, `nsxj7vxta`, `ndgxpr5m5`, `nhr2e48cy`, `nf2njmtee`.
-- "Who must act": `n24gw70nc`, of a comment alone, so nobody.
-- Raised by 935's merge to these packages, and met here: `slice/determinations` `n5084rj3w`, `nas29w923`, `nk604z04z`, `n6b85y3g0`, `n8jz0r3zy`, `ncd18wt8z`, `nvv2aye7q`, `n310fnr9z`, `n85rskpre`, `n4b6x3gy9`; `slice/following` `n737yzv7k`; `slice/success-records` `nrpymx23m`, `ngx9xv6vw`; `slice/projects` `n3dn505kt`, `ndh1tnn04`, `neemc9qy1`, `n3se3xj51`; `slice/escalation` `nv5m73n1s`, `nrh735f29`; `slice/action` `nsngvhd4c`, `n48thkevc`; `slice/action-keeping` `na1bv159w`, `nxnk9fjhv`; `slice/action-dates` `nz277f5d1`; `slice/question-reading` `nt5a142wk`, `nbvgv0630`; `slice/content` `nhhhnaegm`; `slice/case-evidence` `n5dv1b45h`; `slice/reevaluation` `nshpsbpvt`; `slice/case-checks` `n0ry0rthh`, `na7a9yz9g`; `slice/contradiction` `ndc5ywzy8`, `nengy71m3`, `n4cvpr9yp`; `slice/contradiction-acts` `n1sjds86p`, `nh73tbmyy`, `n8h51semx`.
+- Flaws: `na68fatab`, `ngfy4f4jk`, `n2vvk3m87`, `n4798yckh`, `nsq4z07h9`, `nbc3z53wx`, `n24anftec`, `n8rz1eg7e`, `n0ts8gnyx`, `nkp2v3dyf`, `nzq4ww22d`, `nsxj7vxta`, `ndgxpr5m5`, `nhr2e48cy`, `nf2njmtee`; and `nghpmpx7h` of `substrate/money`, which pull request 1006 mended and `slice/projects` takes here.
+- "Who must act": `n24gw70nc`, of a comment alone, so nobody; `n88spme95`, of a comment and of `capturing`, which `app/plane` gives since that pull request, so nobody.
+- Raised by the merges of 935 and 1006 to these packages, and met here: `slice/determinations` `n5084rj3w`, `nas29w923`, `nk604z04z`, `n6b85y3g0`, `n8jz0r3zy`, `ncd18wt8z`, `nvv2aye7q`, `n310fnr9z`, `n85rskpre`, `n4b6x3gy9`; `slice/following` `n737yzv7k`; `slice/success-records` `nrpymx23m`, `ngx9xv6vw`; `slice/projects` `n3dn505kt`, `ndh1tnn04`, `neemc9qy1`, `n3se3xj51`, `nyx8ana34`; `slice/understanding` `nfg7mdmwz`, `n0ke814pz`; `slice/escalation` `nv5m73n1s`, `nrh735f29`; `slice/action` `nsngvhd4c`, `n48thkevc`; `slice/action-keeping` `na1bv159w`, `nxnk9fjhv`; `slice/action-dates` `nz277f5d1`; `slice/question-reading` `nt5a142wk`, `nbvgv0630`; `slice/content` `nhhhnaegm`; `slice/case-evidence` `n5dv1b45h`; `slice/reevaluation` `nshpsbpvt`; `slice/case-checks` `n0ry0rthh`, `na7a9yz9g`; `slice/contradiction` `ndc5ywzy8`, `nengy71m3`, `n4cvpr9yp`; `slice/contradiction-acts` `n1sjds86p`, `nh73tbmyy`, `n8h51semx`.
 
 ## Tests
 
