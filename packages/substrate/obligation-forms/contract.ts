@@ -281,8 +281,7 @@ export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESIm
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
- *  match and the due date is not settled; a trigger or evidence source could not be read; or whether its source was in
- *  force on the day that set it off can't be told (`Occurrence`). */
+ *  match and the due date is not settled; or a trigger or evidence source could not be read. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | "trigger_undated"
@@ -292,8 +291,7 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "order_unsettled"
-  | "source_unread"
-  | "source_undetermined";
+  | "source_unread";
 
 /** An occurrence's due date as derived on the read, by `substrate/calendar`'s `dueDate`: the due date with its basis kind,
  *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
@@ -344,7 +342,8 @@ export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESIm
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
  *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
  *  Never rewritten by a later capture, correction or rule change. Its derivation never says that something went (a
- *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. */
+ *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. Whoever may
+ *  not see what its source's in-force answer rested on is told by its derivation what they read of the source themselves. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
@@ -385,11 +384,12 @@ export type Derivation = {
  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
  *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
  *
- *  A norm or an order as the source must have been in force on the day that sets the occurrence off: its trigger's, or its
- *  due date where that comes first or alone is known; on each day, where the date may be any of several. Known not to have been,
- *  or overridden, it sets off none; and what ends after that day takes back nothing it set off. Where that can't be told, what
- *  would be overdue or met late, or be pending though that day has come, is undetermined (`source_undetermined`). Each call
- *  is answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
+ *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it
+ *  sets off none; and what ends after that day takes back nothing it set off. Where that isn't known the occurrence stands as
+ *  its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+ *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
+ *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence

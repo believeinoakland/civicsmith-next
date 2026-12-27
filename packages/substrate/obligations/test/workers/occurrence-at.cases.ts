@@ -32,7 +32,6 @@ import {
   looked,
   norm,
   page,
-  periodIn,
   portion,
   refusedWith,
   staleWhen,
@@ -177,8 +176,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const clerk = await entity(w);
       const trigger = { kind: "recurrence", rrule: "FREQ=YEARLY", start: day("2010-02-01"), zone: "America/Halifax" };
-      const n = await norm(w, { period: periodIn(captured(w), "2010-01-01", "2035-12-31") });
-      const given = fields(clerk, n, { trigger, due: { basis: "window", date: null } });
+      const given = fields(clerk, await norm(w), { trigger, due: { basis: "window", date: null } });
       const id = await declared(w, given);
       const keyIn = async (year: string) => {
         const [one] = (await listed(w, id, { from: `${year}-01-01`, to: `${year}-12-31` })).occurrences;
@@ -368,7 +366,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const clerk = await entity(w);
-      const n = await norm(w, { period: periodIn(captured(w), "1900-01-01", "2030-12-31") });
+      const n = await norm(w);
       const start = day("1900-02-01");
       const recurs = { kind: "recurrence", rrule: "FREQ=YEARLY", start, zone: "America/Halifax" };
       const yearly = await declared(w, fields(clerk, n, { trigger: recurs, due: { basis: "window", date: null } }));

@@ -10,7 +10,9 @@ import {
   obligationsChangedAfter,
   occurrenceAt,
   occurrencesOf,
+  overdueNoticed,
   overdueNow,
+  type Transition,
 } from "../../contract.ts";
 import {
   act,
@@ -26,13 +28,18 @@ import {
   looked,
   norm,
   page,
-  periodIn,
   refusedWith,
   value,
   type World,
   world,
   wrote,
 } from "./support.ts";
+
+/** A period from one day through another, as the document's first page states it. */
+const periodIn = (doc: string, from: string, to: string) => {
+  const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
+  return { start: stated(from), end: stated(to) };
+};
 
 const NOW = "2026-06-01T12:00:00Z";
 /** A due date that is the day of what sets it off. */
@@ -41,11 +48,17 @@ const OWN_DAY = { basis: "window", date: null };
 const read = (w: World, obligation: string, ctx: CallContext = w.ctx.ann) =>
   looked(w, occurrencesOf, { obligation, asOf: NOW, from: "2025-06-01", to: "2027-06-01" }, ctx);
 
+/** How many of these duties were declared, by which each norm has a citation of its own and is no version of another. */
+let sections = 0;
+
 /** A duty of the clerk set off by each meeting of theirs, under a norm with the period given. */
 async function onMeetings(w: World, period: unknown, due: unknown = OWN_DAY, more = {}) {
   const clerk = await entity(w);
   const trigger = { kind: "event", eventKind: "meeting", entity: clerk };
-  const id = await declared(w, fields(clerk, await norm(w, { period }), { trigger, due, ...more }));
+  const id = await declared(
+    w,
+    fields(clerk, await norm(w, { period, citation: `P.E.B.L. § ${++sections}` }), { trigger, due, ...more }),
+  );
   return { clerk, id };
 }
 
@@ -69,13 +82,15 @@ export const Cases = casesObject({
       });
       assert.deepEqual(told.slice(0, 2), [["overdue", null], null]);
       assert.deepEqual(
-        told.slice(2).map((one) => one && one[1] === "source_undetermined"),
-        [false, true, null],
+        told.slice(2).map((one) => one !== null),
+        [true, true, false],
+        "the one that may have come before the end stands",
       );
       assert.deepEqual(notOwed, [], "nothing was recorded of what set off nothing");
       const { items } = value(await overdueNow(w.obligations, w.ctx.ann, { obligation: id, after: null, limit: 10 }));
-      assert.ok(items.every(({ occurrence }) => [held[0]?.id, held[2]?.id].includes(occurrence.trigger.ref as never)));
-      const { occurrence } = items.at(-1) ?? assert.fail("one is overdue");
+      assert.ok(items.every(({ occurrence }) => ![held[1]?.id, held[4]?.id].includes(occurrence.trigger.ref as never)));
+      const { occurrence } =
+        items.find(({ occurrence }) => occurrence.trigger.ref === held[0]?.id) ?? assert.fail("one is overdue");
       const { sourceInForce } = occurrence.derivation;
       assert.equal("answer" in sourceInForce && sourceInForce.answer.answer, "in_force", "as of that day");
     },
@@ -98,26 +113,68 @@ export const Cases = casesObject({
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "where the record can't tell whether its source was in force, an occurrence is undetermined and never overdue, but awaited while its day is ahead":
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "where the record can't tell whether its source was in force that day, an occurrence comes to be overdue all the same, with that and why beside it":
     async (s) => {
       const w = await world(s);
       const open = { start: periodIn(captured(w), "2020-01-01", "2030-12-31").start, end: { stated: false } };
-      const exceptions = [{ words: "unless it freezes", cites: page(captured(w)) }];
-      const { clerk, id } = await onMeetings(w, open, OWN_DAY, { exceptions });
+      const { clerk, id } = await onMeetings(w, open);
       await event(w, "meeting", "2026-02-05", [clerk]);
       await event(w, "meeting", "2027-02-05", [clerk]);
       at(w, NOW);
       await firePass(w);
       const { occurrences } = await read(w, id);
-      const states = occurrences.map((one) => [one.trigger.when?.value, one.state, one.reason]);
-      assert.deepEqual(states, [
-        ["2026-02-05", "undetermined", "source_undetermined"],
-        ["2027-02-05", "pending", null],
+      const beside = { answer: "undetermined", reason: { boundNotStated: "end" }, version: null };
+      const told = (one: Pick<Transition, "state" | "derivation">) => {
+        const { sourceInForce } = one.derivation;
+        return [one.state, "answer" in sourceInForce && { ...sourceInForce.answer }];
+      };
+      assert.deepEqual(occurrences.map(told), [
+        ["overdue", beside],
+        ["pending", beside],
       ]);
-      const key = occurrences[0]?.key;
-      const match = { obligation: id, occurrence: key, event: null, payment: null, reason: "It froze that day." };
-      await wrote(w, matchOccurrence, { ...match, exception: 0 });
-      assert.equal((await read(w, id)).occurrences[0]?.state, "discharged", "nothing is owed either way");
+      assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.map(told), [
+        ["overdue", beside],
+      ]);
+      assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
+    },
+
+  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+  "an event with no day known is judged by its dates alone, since it may have come while the source stood": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const stated = { basis: "window", date: day("2026-02-20") };
+    const { clerk, id } = await onMeetings(w, periodIn(captured(w), "2020-01-01", "2026-02-10"), stated);
+    await event(w, "meeting", null, [clerk]);
+    at(w, NOW);
+    assert.deepEqual(
+      (await read(w, id)).undated.map((one) => one.state),
+      ["overdue"],
+    );
+  },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a change whose state doesn't turn on the source reaches whoever may not see what tells of it, with what they read of it themselves":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const repeal = await event(w, "vote", null, []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(doc) };
+      const { clerk } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } });
+      // Only project A knows the day of the vote, by which it was in force still.
+      const attestation = { datedFact: await hiddenFact(w, "2026-04-15"), passage: null };
+      await wrote(w, attest, { event: repeal.id, attestation });
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      at(w, NOW);
+      await firePass(w);
+      const noticed = (ctx: CallContext) =>
+        value(overdueNoticed(w.obligations, ctx, null, 10)).items.map(({ derivation: { sourceInForce } }) =>
+          "answer" in sourceInForce ? sourceInForce.answer.answer : null,
+        );
+      assert.deepEqual([noticed(w.ctx.ann), noticed(w.ctx.bo)], [["in_force"], ["undetermined"]]);
+      assert.equal(value(liveDeadlines(w.obligations)(w.ctx.bo)).length, 1);
     },
 
   // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
@@ -174,7 +231,8 @@ export const Cases = casesObject({
       refusedWith(alone, "occurrence_unknown");
       assert.equal(!alone.ok && alone.notOwed?.key, key);
       refusedWith(await act(w, matchOccurrence, { ...match, event: answer.id }), "occurrence_unknown");
-      assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.ann)), []);
+      const live = (ctx: CallContext) => value(liveDeadlines(w.obligations)(ctx)).map((one) => one.deadline);
+      assert.deepEqual([live(w.ctx.ann), live(w.ctx.bo)], [[], [key]]);
       // Bo reads the source as in force still, and nothing recorded says otherwise.
       assert.deepEqual(await states(w.ctx.bo), { occurrences: [["overdue"]], notOwed: [] });
       assert.equal(value(await occurrenceAt(w.obligations, w.ctx.bo, one)).occurrence.state, "met_late");
@@ -183,5 +241,39 @@ export const Cases = casesObject({
       w.clock.set(w.clock.now() + 3_600_000);
       await firePass(w);
       assert.deepEqual(await states(w.ctx.ann), { occurrences: [["overdue", "discharged", "met_late"]], notOwed: [] });
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what is taken back and comes back in the same state is recorded again, and told a second time only to who saw it go":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const repeal = await event(w, "vote", "2030-12-31", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(doc) };
+      const { clerk } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } });
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      at(w, NOW);
+      await firePass(w);
+      const attestation = { datedFact: await hiddenFact(w, "2026-01-15"), passage: null };
+      await wrote(w, attest, { event: repeal.id, attestation });
+      const all = value(eventOf(w.time, w.ctx.ann, repeal.id)).attestations;
+      for (const is of [true, false]) {
+        const attestation = all.find(({ by }) => "datedFact" in by === is)?.id;
+        await wrote(w, chooseGoverning, { event: repeal.id, attestation, reason: "It tells the day." });
+        w.clock.set(w.clock.now() + 3_600_000);
+        await firePass(w);
+      }
+      const count = (ctx: CallContext) => [
+        value(overdueNoticed(w.obligations, ctx, null, 10)).items.length,
+        value(liveDeadlines(w.obligations)(ctx)).length,
+      ];
+      assert.deepEqual(
+        [count(w.ctx.ann), count(w.ctx.bo)],
+        [
+          [2, 1],
+          [1, 1],
+        ],
+      );
     },
 });

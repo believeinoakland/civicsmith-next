@@ -416,7 +416,8 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
  *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
  *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, nor
- *  one whose trigger the obligation no longer gives, or whose event was merged into another. Which they are is read
+ *  one whose trigger the obligation no longer gives, or whose event was merged into another, nor one whose source the call
+ *  knows not to have been in force on the day that set it off. Which they are is read
  *  from the recorded transitions, never by deriving every occurrence afresh. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
@@ -1002,10 +1003,12 @@ export const matchOccurrence: Op<
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off or canceled, the measured evidence that counted, the events and norms
- *  its source's in-force answer names, what else that turned on unless the call reads the same answer, and the clauses a
+ *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
  *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
- *  public document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  public document because a hidden project captured it. What its source's in-force answer turned on withholds only a change
+ *  to `discharged` that says that the source wasn't in force, and any from whoever reads for themselves that it wasn't; any
+ *  other tells who may not see that what they read of the source themselves. Nor is a state told again that was taken back,
+ *  and came back, by what the call may not see. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day

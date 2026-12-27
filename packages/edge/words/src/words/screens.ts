@@ -8350,6 +8350,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.falls-none": {
     en: "No time it falls due was found, up to two years from now. Nothing that starts it is held, or what it rests on wasn't in force then.",
   },
+  "screen.due-date.force-beside": {
+    en: "It isn't known whether what this rests on was in force on the day that counts,",
+  },
   "screen.due-date.force-untold": { en: "because it can't be told whether it was in force" },
   "screen.due-date.from-day": { en: "The day that starts it" },
   "screen.due-date.from-day-help": { en: "Such as the day an office received a request." },

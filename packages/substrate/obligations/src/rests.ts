@@ -2,11 +2,13 @@
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
 // governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
-// events and norms its source's in-force answer names, and the clauses a contract's period beside that answer cites. A
+// clauses a contract's period beside its source cites. What the source's in-force answer rested on withholds a change only
+// where its state turns on that; else each is told what they read of the source themselves (`forceTold`). A
 // public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
 // project's own thinking is withheld.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -23,10 +25,11 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
-import { type ForceRests, forceSeen } from "./force.ts";
+import { type Force, type ForceRests, forceReader, forceTold } from "./force.ts";
 import { type Gone, goneSeen, seenHeld } from "./held.ts";
-import { isObject, json, placeless, text } from "./shapes.ts";
+import { canonical, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { TRANSITION } from "./tables.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -201,59 +204,78 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
-/** Whether the call may see what a recorded change of state rests on, the obligation aside. */
+/** What the call is told of the source by a recorded change of state, as `forceTold` has it, where it may see what the
+ *  change rests on, the obligation aside; `null` where it may not. */
 function restsSeen(
   state: ObligationsState,
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
-): boolean {
+  own: (rests: ForceRests) => Force,
+): InForceRead | null {
   const documents = documentsOf(row);
-  if (!daysStand(state, row, gone)) return false;
+  if (!daysStand(state, row, gone)) return null;
   const rests = json<Rests>(row.rests);
   if (rests.match !== null) {
-    if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return false;
-    for (const fact of rests.match.payment ?? []) if (!factOf(state.money, ctx, fact).ok) return false;
+    if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return null;
+    for (const fact of rests.match.payment ?? []) if (!factOf(state.money, ctx, fact).ok) return null;
   }
-  if (!(rests.dated ?? []).every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))) return false;
+  if (!(rests.dated ?? []).every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))) return null;
   if (rests.evidence !== null) {
     const { source: name, calculation, ask } = rests.evidence;
     const source = state.slots.evidence.get(name);
     const read = source === undefined ? null : source(ctx, ask);
-    if (read === null || !read.ok || !read.value.evidence.some((one) => one.calculation === calculation)) return false;
+    if (read === null || !read.ok || !read.value.evidence.some((one) => one.calculation === calculation)) return null;
   }
-  const derivation = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
-  for (const id of idsIn(derivation.sourceInForce)) {
-    const seen = id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : normOf(state.norms, ctx, id as NormId).ok;
-    if (!seen) return false;
-  }
-  if (!forceSeen(state, ctx, derivation.sourceInForce, rests.force ?? null, gone)) return false;
-  if (!periodSeen(state, ctx, derivation.sourceInForce, documents, gone)) return false;
-  return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests);
+  const { sourceInForce } = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
+  const force = rests.force ?? null;
+  if (force === null)
+    for (const id of idsIn(sourceInForce)) {
+      const seen = id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : normOf(state.norms, ctx, id as NormId).ok;
+      if (!seen) return null;
+    }
+  if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
+  if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
+  return force === null ? sourceInForce : forceTold(state, ctx, sourceInForce, force, gone, own(force));
 }
 
-/** A recorded change as answered, each passage that went with a text its obligation was adopted from naming its document
- *  whole. */
-const transitionOf = (row: Record<string, unknown>, gone: ReturnType<Gone>): Transition => ({
+/** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off. */
+export const isTakenBack = (row: Record<string, unknown>): boolean =>
+  json<Pick<Rests, "force">>(row.rests).force?.holds === "no";
+
+/** A recorded change as answered, with what the call is told of the source, each passage that went with a text its
+ *  obligation was adopted from naming its document whole. */
+const transitionOf = (
+  row: Record<string, unknown>,
+  gone: ReturnType<Gone>,
+  sourceInForce: InForceRead,
+): Transition => ({
   obligation: text(row.obligation) as ObligationId,
   occurrence: text(row.occurrence) as OccurrenceKey,
   state: text(row.state) as OccurrenceState,
   asOf: text(row.as_of) as Instant,
   at: text(row.recorded_at) as Instant,
   cause: text(row.cause) as Transition["cause"],
-  derivation: placeless(json<Derivation>(row.derivation), gone),
+  derivation: placeless({ ...json<Derivation>(row.derivation), sourceInForce }, gone),
   by: text(row.author) as Transition["by"],
 });
 
 /** What reads a recorded change of state as the call may see it, `null` where it may not, memoised for one read by
- *  obligation. */
+ *  obligation, whatever came before it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-export function transitionSight(
+export function changeSight(
   state: ObligationsState,
   ctx: CallContext,
 ): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
+  const forces = new Map<string, (days: ForceRests["days"]) => Force>();
+  const own = ({ source, days }: ForceRests): Force => {
+    const key = canonical(source);
+    const force = forces.get(key) ?? forceReader(state, ctx, { source });
+    forces.set(key, force);
+    return force(days);
+  };
   return (row) => {
     const obligation = text(row.obligation);
     let seen = memo.get(obligation);
@@ -263,6 +285,30 @@ export function transitionSight(
     }
     if (seen === null) return null;
     const gone = seen(text(row.recorded_at) as Instant);
-    return restsSeen(state, ctx, row, gone) ? transitionOf(row, gone) : null;
+    const source = restsSeen(state, ctx, row, gone, own);
+    return source === null ? null : transitionOf(row, gone, source);
+  };
+}
+
+/** What reads a recorded change of state as `changeSight` does, but for one that says again what the call was told last,
+ *  between which an occurrence was taken back and given again by what the call may not see: it is `null` too. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function transitionSight(
+  state: ObligationsState,
+  ctx: CallContext,
+): (row: Record<string, unknown>) => Transition | null {
+  const seen = changeSight(state, ctx);
+  return (row) => {
+    const told = seen(row);
+    if (told === null || told.cause !== "source_changed") return told;
+    let isBack = false;
+    for (const before of state.rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${told.obligation} AND occurrence = ${told.occurrence} AND write_order < ${Number(row.write_order)} ORDER BY write_order DESC`,
+    )) {
+      const last = seen(before);
+      if (last !== null) return isBack && last.state === told.state ? null : told;
+      isBack ||= isTakenBack(before);
+    }
+    return told;
   };
 }

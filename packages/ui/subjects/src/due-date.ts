@@ -274,10 +274,25 @@ const inForce = ({ derivation: { sourceInForce } }: Occurrence): View => {
   if (!("answer" in sourceInForce)) return said(codeWord("obligations", sourceInForce.heldAs));
   return answerSaid(sourceInForce.answer);
 };
-const answerSaid = ({ answer }: Pick<InForceAnswer, "answer">): View =>
+const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
   answer === "undetermined"
-    ? undetermined(said("screen.due-date.force-untold"))
+    ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
+/** Why it can't be told whether it was in force: that it began or ended is stated nowhere, or something else. */
+const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "screen.due-date.force-untold";
+
+/** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
+ *  with why; nothing where that is known, or where the time is not late. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const doubtBeside = ({ state: at, derivation: { sourceInForce } }: Occurrence): View | null =>
+  (at === "overdue" || at === "met_late") && "answer" in sourceInForce && sourceInForce.answer.answer === "undetermined"
+    ? inLine(said("screen.due-date.force-beside"), said(whyUntold(sourceInForce.answer.reason)))
+    : null;
 
 /** The law or order that states the day of a duty resting on something else, and whether it was in force on that day. */
 // canon:9080e6 — The member sees the due date's basis
@@ -328,6 +343,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>, rem
       standing(one),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
+    doubtBeside(one),
     one.state === "overdue" ? noticed() : null,
     removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
     section(
@@ -448,14 +464,16 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
             : null
           : layout(
               "sheet",
-              ...shown.map((each) =>
-                row({
+              ...shown.map((each) => {
+                const doubt = doubtBeside(each);
+                return row({
                   key: each.key,
                   mark: withIcon("clock"),
                   words: link(dueDateOf(id, each.key), dueInLine(each.due)),
+                  ...(doubt === null ? {} : { beneath: doubt }),
                   end: standing(each),
-                }),
-              ),
+                });
+              }),
             ),
         shown.some(({ state: at }) => at === "overdue") ? noticed() : null,
         coming.length === 0

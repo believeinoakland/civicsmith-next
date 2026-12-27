@@ -78,18 +78,13 @@ type Begun = Awaited<ReturnType<typeof begin>>;
 
 async function rule(t: Begun, issuer: JsonValue = { name: "City of Oakland" }): Promise<Id<"STD">> {
   const document = await t.read("Every lease is posted within ten days.\n", "https://port.example.org/rule");
-  const cites = { document, extent: para(0) };
   const norm = await t.done("ann", declareNorm, {
     citation: "Oakland Municipal Code 1.01",
     kind: "ordinance",
     issuer,
-    held: { state: "text", text: [cites] },
+    held: { state: "text", text: [{ document, extent: para(0) }] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    // In force all the while, since what sets off a duty is judged by that day.
-    period: {
-      start: { stated: true, date: day("2020-01-01"), cites },
-      end: { stated: true, date: day("2039-12-31"), cites },
-    },
+    period: { start: { stated: false }, end: { stated: false } },
     basis: null,
     supersedes: null,
     reason: "It binds the port.",

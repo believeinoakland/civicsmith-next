@@ -37,7 +37,7 @@ import {
   windowStart,
 } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { daysStand, type Rests, sameMatch, transitionSight } from "./rests.ts";
+import { changeSight, daysStand, isTakenBack, type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
@@ -78,13 +78,18 @@ function causeOf(
 }
 
 /** The last change recorded for an occurrence, whoever may see it, of which the days still stand where they were
- *  read. */
-const lastRecorded = (state: ObligationsState, { row: { id }, gone }: Held, key: string): Row | undefined =>
+ *  read, but for those left out. */
+const lastRecorded = (
+  state: ObligationsState,
+  { row: { id }, gone }: Held,
+  key: string,
+  isOut: (row: Row) => boolean = () => false,
+): Row | undefined =>
   state
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(id)} AND occurrence = ${key} ORDER BY write_order DESC`,
     )
-    .find((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)));
+    .find((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)) && !isOut(one));
 
 /** A derivation as it is recorded: what a source told the pass that something went is that call's alone, and each reader is
  *  told their own beside the duty, so nothing of it is kept. */
@@ -175,7 +180,8 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
  *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
  *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
- *  is no occurrence, its source not having been in force, is recorded only where it once was one, as owed no more. A
+ *  is no occurrence, its source not having been in force, is recorded only where it once was one, as owed no more, and
+ *  whatever it is once it is one again. A
  *  firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is recorded for it.
  *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
  *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
@@ -223,7 +229,8 @@ async function recordPart(
     for (const { occurrence, isOwed, rests: read } of derived) {
       const row = lastRecorded(state, held, occurrence.key);
       const last = row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
-      if (last === undefined ? !isOwed : last.state === occurrence.state) continue;
+      const isBack = isOwed && row !== undefined && isTakenBack(row);
+      if (last === undefined ? !isOwed : last.state === occurrence.state && !isBack) continue;
       // One of this very instant that stands no more, and that a hold keeps, has the key: the next pass records it anew.
       const key = sql`SELECT state FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${occurrence.key} AND state = ${occurrence.state} AND as_of = ${asOf}`;
       if (runIn(tx, key).length > 0) continue;
@@ -231,8 +238,9 @@ async function recordPart(
       const bears = force && forceBehind(state, ctx, force.source, occurrence.derivation.sourceInForce, force.days);
       const by = [...(bears?.documents ?? []), ...(bears?.norms ?? [])];
       const rests: Rests = { ...read, force: force && { ...force, by, events: bears?.events ?? [] } };
-      const days = daysFrom(state, ctx, id, fields, occurrence, rests);
-      const documents = [...new Set([...days, ...((bears?.documents ?? []) as readonly Id<string>[])])].sort();
+      // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.
+      const turnedOn = isOwed ? [] : ((bears?.documents ?? []) as readonly Id<string>[]);
+      const documents = [...new Set([...daysFrom(state, ctx, id, fields, occurrence, rests), ...turnedOn])].sort();
       const at = recordedAt(state, held, [...texts, ...documents]);
       tell(state, tx, { obligation: id as ObligationId, occurrence: occurrence.key, did: "state_recorded", at });
       must(
@@ -519,7 +527,8 @@ const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
  *  obligation is not a person's under a law that is a benchmark for them today, still gives what started it, and is not
- *  known by the call to have had its source out of force then, with
+ *  known by the call to have had its source out of force then (one taken back by what the call may not see stands for it
+ *  as it did before), with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
  *  last of each occurrence, picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
@@ -528,7 +537,7 @@ export function liveDeadlinesRead(
   state: ObligationsState,
   ctx: CallContext,
 ): Outcome<readonly LiveDeadline[], ForeignCode> {
-  const seen = transitionSight(state, ctx);
+  const seen = changeSight(state, ctx);
   const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
   const byObligation = new Map<string, Held | null>();
@@ -542,7 +551,9 @@ export function liveDeadlinesRead(
     if (held === null) continue;
     // The last may be one that stands no more, which a hold keeps: it counts for nothing, and the one before it for all.
     const stands = daysStand(state, latest, held.gone(text(latest.recorded_at) as Instant));
-    const row = stands ? latest : lastRecorded(state, held, text(latest.occurrence));
+    const last = stands ? latest : lastRecorded(state, held, text(latest.occurrence));
+    const isHidden = (one: Row) => isTakenBack(one) && seen(one) === null;
+    const row = last && isHidden(last) ? lastRecorded(state, held, text(latest.occurrence), isHidden) : last;
     if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation) || seen(row) === null) continue;
     const { triggerSource } = json<Rests>(row.rests);
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);

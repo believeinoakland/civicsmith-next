@@ -594,10 +594,11 @@ function evidenceFor(
 }
 
 /** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
- *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where
- *  neither is known. */
+ *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where the
+ *  trigger has none: what is due by a stated day may have been set off long before it, while its source stood. */
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
 function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
+  if (when === null) return null;
   const value = dueValue(answer);
   const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
   const last = dues.map((one) => dayBand(one).latest);
@@ -608,8 +609,8 @@ function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
           earliest: leastOf(dues.map((one) => dayBand(one).earliest)),
           latest: last.includes(null) ? null : (last.sort().at(-1) ?? null),
         };
-  const day = when === null ? null : dayBand(when);
-  if (day === null || due === null) return day ?? due;
+  const day = dayBand(when);
+  if (due === null) return day;
   const lasts = [day.latest, due.latest].filter((one) => one !== null).sort();
   return { earliest: leastOf([day.earliest, due.earliest]), latest: lasts[0] ?? null };
 }
@@ -632,14 +633,15 @@ export function isNotOwed(
   resting: EventRests | null,
   force: SourceForce,
 ): boolean {
+  if (fields.source.kind !== "norm" && fields.source.kind !== "court") return false;
   const days = setOffOn(trigger, dueOf(state, ctx, fields, trigger, resting).due);
   return days !== null && force(days).holds === "no";
 }
 
 /** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its source is known
  *  not to have been in force on the day that sets it off it is none (`isOwed`), and what is derived says that nothing is
- *  owed. Where that can't be told it is not said to be overdue or met late, nor, once that day has come, to be awaited;
- *  what met it, or discharged it, did so either way. Of a day still ahead nobody can tell yet. */
+ *  owed. Where that can't be told it stands as its dates and what met it say, and its derivation says beside it that it
+ *  can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function deriveOccurrence(
@@ -713,11 +715,6 @@ export function deriveOccurrence(
   const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
   const isOwed = days === null || holds !== "no";
   if (!isOwed) state_ = { state: "discharged", reason: null };
-  else if (days !== null && holds === "unsure") {
-    const isAwaited = state_.state === "pending" && (days.earliest ?? today) > today;
-    if (!isAwaited && ["pending", "overdue", "met_late"].includes(state_.state))
-      state_ = { state: "undetermined", reason: "source_undetermined" };
-  }
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -758,7 +755,7 @@ export function deriveOccurrence(
       evidence: counted,
       force:
         days !== null && (fields.source.kind === "norm" || fields.source.kind === "court")
-          ? { source: fields.source, days, by: [], events: [] }
+          ? { source: fields.source, days, holds, by: [], events: [] }
           : null,
     },
   };

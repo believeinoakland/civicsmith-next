@@ -15,7 +15,7 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
 import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
-import { type DatedBy, datedBeside, datedBy, eventSeen } from "./rests.ts";
+import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
 import { addDays, canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -83,11 +83,12 @@ export function forceReader(
   };
 }
 
-/** What a recorded change's word on its source rests on: the norm and the days it was asked of, and what the answer turned
- *  on, by which who may see it is told: the ids of documents and norms, and the events, each with what gave its day. */
+/** What a recorded change's word on its source rests on: the norm and the days it was asked of, whether it was in force on
+ *  them (`no` where the change says that nothing was owed for that), and what the answer turned on, by which who may see it is told: the ids of documents and norms, and the events, each with what gave its day. */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
+  readonly holds: Force["holds"];
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
 };
@@ -177,24 +178,29 @@ const normsIn = (reason: unknown): readonly string[] =>
 /** An in-force answer without what one call alone is told went of it. */
 const said = (read: InForceRead): string => ("answer" in read ? canonical({ ...read.answer, removed: null }) : "");
 
-/** Whether the call may be told what a recorded change says of its source: where it reads the same itself, or sees all
- *  that the answer rested on. So none tells that a source ended, or may have, by what the call may not see. */
+/** What a call is told of a recorded change's source: the answer recorded, where the call reads the same itself or sees
+ *  all that it rested on; else its own answer for the same days, `own`, since the state recorded doesn't turn on it. It is
+ *  `null`, and the change with it, where it does: the source was read, or the call reads it, as not in force. So nobody
+ *  misses a change, or is told of one, by what they may not see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function forceSeen(
+export function forceTold(
   state: ObligationsState,
   ctx: CallContext,
   read: InForceRead,
-  rests: ForceRests | null,
+  rests: ForceRests,
   gone: ReturnType<Gone>,
-): boolean {
-  if (rests === null || !("answer" in read)) return true;
-  if (said(forceReader(state, ctx, rests)(rests.days).read) === said(read)) return true;
-  return (
-    rests.by.every((id) =>
-      id.startsWith("STD-")
-        ? normOf(state.norms, ctx, id as NormId).ok
-        : state.sees(ctx, id) || goneSeen(state, ctx, gone, id),
-    ) && rests.events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))
-  );
+  own: Force,
+): InForceRead | null {
+  if (!("answer" in read) || said(own.read) === said(read)) return read;
+  const norms = [...rests.by, ...idsIn(read)].filter((id) => id.startsWith("STD-"));
+  const documents = rests.by.filter((id) => !id.startsWith("STD-"));
+  const isSeen =
+    norms.every((id) => normOf(state.norms, ctx, id as NormId).ok) &&
+    documents.every((id) => state.sees(ctx, id) || goneSeen(state, ctx, gone, id)) &&
+    idsIn(read).every((id) => !id.startsWith("EVT-") || eventOf(state.time, ctx, id).ok) &&
+    rests.events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+  if (isSeen) return read;
+  if (rests.holds === "no" || own.holds === "no") return null;
+  return "answer" in own.read ? { ...own.read, answer: { ...own.read.answer, removed: [] } } : own.read;
 }

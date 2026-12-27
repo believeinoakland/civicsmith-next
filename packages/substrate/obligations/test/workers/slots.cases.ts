@@ -37,6 +37,7 @@ import {
   entity,
   event,
   fields,
+  inForceNorm,
   looked,
   norm,
   page,
@@ -147,7 +148,7 @@ export const Cases = casesObject({
     const law = await norm(w, { period: STATED("2020-01-01", "2026-06-30", doc) });
     const owed = await norm(w, { citation: "P.E.B.L. § 13" });
     // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
-    const statute = await norm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+    const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
     await wrote(w, recordImposition, {
       norm: law.id,
       body: filer,
@@ -172,7 +173,7 @@ export const Cases = casesObject({
     // benchmark for them, it does not bind them, and is not.
     // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
     const holder = await entity(w, "person", "A Holder");
-    const licence = await norm(w, { citation: "P.E.B.L. § 14" });
+    const licence = await inForceNorm(w, { citation: "P.E.B.L. § 14" });
     const held = await declared(w, fields(await entity(w), licence, { obligor: holder }));
     const readFor = () => value(bindingReader(w.obligations)(w.ctx.ann, holder, day("2026-03-01") as never));
     assert.deepEqual(readFor(), [{ obligation: held, as: "obligor" }]);
