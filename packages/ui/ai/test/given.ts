@@ -62,7 +62,7 @@ export const ai = (over: object = {}): ListedAi =>
     plans: [
       {
         plan: "north-api",
-        asked: [{ ways: ["key"], adapter: { name: "plain" } }],
+        asked: [{ ways: ["key"], adapter: { name: "plain", settings: { search: { known: false } } } }],
         prices: said([
           { metered: "input", units: 1000000, price: { amount: "2.5", currency: "USD" }, aboveInput: null },
         ]),
@@ -223,6 +223,8 @@ export const servedAi = (over: object = {}): Answer<"myAi"> => {
     ranking: null,
     budgets: [],
     accounts: [],
+    removed: [],
+    canAdd: [],
     prefers: null,
     suggestions: true,
     ...over,
@@ -261,6 +263,12 @@ export const quoted = (over: object = {}): Answer<"quoteRun"> =>
     shown: "shown-1",
     ...over,
   });
+const BOUNDS = Object.fromEntries(
+  ["minutes", "passes", "calls", "tokens", "sent", "looks", "pages", "web", "captures", "proposals"].map((bound) => [
+    bound,
+    { allowed: 9, consumed: 1 },
+  ]),
+);
 /** A piece of the reader's own work over a question. */
 export const run = (question: string, state: object): Answer<"readRun"> =>
   as({
@@ -273,7 +281,7 @@ export const run = (question: string, state: object): Answer<"readRun"> =>
     opened: AT,
     made: [],
     remade: null,
-    own: { asked: asked(question).asked, state, bounds: {}, cost: [], moves: [], tried: [], forgottenAt: null },
+    own: { asked: asked(question).asked, state, bounds: BOUNDS, cost: [], moves: [], tried: [], forgottenAt: null },
   });
 /** An answer the check let through. */
 export const answered = (over: object = {}) => ({

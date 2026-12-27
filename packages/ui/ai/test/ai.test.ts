@@ -17,6 +17,7 @@ import * as webSearch from "@civicsmith/slice-web-search";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { back } from "../src/back.ts";
 import { connect } from "../src/connect.ts";
+import { saidBefore, turnsOf } from "../src/conversation.ts";
 import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
 import { isReached, panel } from "../src/panel.ts";
@@ -983,9 +984,107 @@ test("what was left out is said with why, and an answer with nothing left is und
   for (const key of [
     "screen.assistant.left-out",
     codeWord("answer-check", "left_project"),
-    "screen.assistant.not-established",
+    "screen.assistant.all-left-out",
   ])
     assert.ok(says(key), key);
+  // That nothing settles it is said only where nothing was left out.
+  assert.ok(!says("screen.assistant.not-established"));
+  const came = (what: object) => beside(followed(ENDED, { result: what, mark: "m1" }));
+  assert.ok(came(answered({ sentences: [] })).says("screen.assistant.not-established"));
+  const proposed = { is: "proposed", heldBack: 3, withheld: [], suggests: [] };
+  assert.ok(came(proposed).says("screen.assistant.held-back"));
+});
+
+/** An answer the device keeps, of work that stands so. */
+const keptOf = (state: object, over: object = {}) => ({
+  form: 1,
+  mark: "m1",
+  shown: run(QUESTION, state),
+  asked: asked(QUESTION).asked,
+  came: { understood: null, result: answered(), searches: [], news: null },
+  at: Date.parse(AT),
+  ...over,
+});
+
+// canon:jyarfw — The assistant panel
+test("a kept answer of a standing question's reading is no work that goes on, and the newest stands first", () => {
+  const reading = { state: "between_readings", since: AT };
+  const kept = [keptOf(reading), keptOf(reading, { mark: "m2", at: Date.parse(AT) + 1 })];
+  const elsewhere = drawn(panel, { subject: "INQ-9", memory: { held: { kept, followed: {} } } });
+  assert.deepEqual([elsewhere.acts, elsewhere.says("screen.assistant.elsewhere")], [[], false]);
+  const held = { kept, followed: {} } as unknown as Parameters<typeof turnsOf>[0];
+  assert.deepEqual(
+    turnsOf(held, []).map(({ mark }) => mark),
+    ["m2", "m1"],
+  );
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("an answer is said to be gone only once both the program and this device were read without it", () => {
+  const { held } = followed(ENDED);
+  const ended = held.followed["RUN-1"];
+  const says = (kept: readonly object[] | null, progress: object) =>
+    beside({ held: { kept, followed: { "RUN-1": { ...ended, notKept: null, progress } } } }).says;
+  const gone = "screen.assistant.answer-gone";
+  assert.ok(says([], ended.progress)(gone));
+  for (const [kept, progress, key] of [
+    [null, ended.progress, "screen.assistant.answer-device-unread"],
+    [[], WAITING, "screen.assistant.answer-unread"],
+  ] as const) {
+    const shown = says(kept, progress);
+    assert.ok(shown(key) && !shown(gone), key);
+  }
+  assert.ok(!says([], { is: "unreached" })(gone));
+});
+
+// canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+test("what was quoted over one thing is begun only beside that, and says what it is over", () => {
+  const over = { kind: "project", item: "PROJ-1" };
+  const quote = { asked: { ...asked(QUESTION), over, asked: { is: "objective" } }, cut: 0, run: null };
+  const at = (subject: string) => drawn(panel, { subject, memory: { quote: { ...quote, came: yes(quoted()) } } });
+  assert.deepEqual([at("PROJ-1").acts, at("PROJ-1").says("screen.assistant.over")], [[OPS.startRun.name], true]);
+  assert.deepEqual(at("PROJ-2").acts, []);
+});
+
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+test("before it begins, the engine that would search is told with what it keeps, and that what was said goes along", () => {
+  const before = [{ by: "member", words: "One", run: "RUN-1" }];
+  const what = { ...asked(QUESTION), asked: { is: "ask", words: "Two", before } };
+  const terms = { trainsOnSearches: false, licenseForGood: false, keepsDays: 30, asksNothingPersonal: false, said: [] };
+  const engines = yes({ engines: [{ engine: "seek", name: "Seek", terms }], serves: "seek" });
+  const quote = { asked: what, cut: 0, run: null, came: yes(quoted({ uses: ["read", "web"] })) };
+  const { says } = beside({ quote }, { engines });
+  for (const key of [
+    "screen.assistant.searches-by",
+    "screen.web-search.keeps-days",
+    "screen.assistant.before-goes",
+    "screen.assistant.before-without",
+  ])
+    assert.ok(says(key), key);
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("what is given back of a conversation stays within its room, and what is left out is counted as the program counts", () => {
+  const one = (id: string, opened: string) => {
+    const kept = keptOf(ENDED, { mark: id });
+    return { ...kept, shown: { ...kept.shown, run: id, opened } };
+  };
+  const kept = [one("RUN-1", "2026-10-01T00:00:00.000Z"), one("RUN-2", AT)];
+  const turns = turnsOf({ kept, followed: {} } as unknown as Parameters<typeof turnsOf>[0], []);
+  const over = { kind: "question", item: QUESTION } as const;
+  const all = saidBefore(turns, over);
+  assert.deepEqual([all.before.length, all.cut], [4, 0]);
+  const some = saidBefore(turns, over, 100);
+  assert.deepEqual([some.before.map((each) => each.run), some.cut], [["RUN-2", "RUN-2"], 2]);
+});
+
+// canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+test("that no account serves here is said with why, and that teammates' work is more than is listed or can't be read", () => {
+  const none = servedAi({ serving: byPart({ served: false, code: "no_account" }) });
+  assert.ok(beside({}, { ai: yes({ given: none, each: [] }) }).says("screen.assistant.none-serves"));
+  const more = yes({ given: { items: [], next: "2" }, each: [] });
+  assert.ok(beside({}, { runs: more }).says("screen.assistant.others-more"));
+  assert.ok(beside({}, { runs: { is: "unreached" } }).says("screen.assistant.others"));
 });
 
 // ---- when the AI can't go on ----
@@ -994,7 +1093,9 @@ const TEAM = { kind: "team" };
 const PROJECT = { kind: "project", project: "PROJ-1" };
 const NORTH = { provider: "north", host: "north" };
 const adds = { known: false };
-const DECIDE = { admins: yes(["rosa"]), owners: yes(["mai"]) };
+const DECIDE = {
+  setters: yes({ each: [yes({ of: "team", decide: ["rosa"] }), yes({ of: "PROJ-1", decide: ["mai"] })] }),
+};
 const stoppedBy = (cannot: object) =>
   beside({ quote: { asked: asked(QUESTION), cut: 0, run: null, came: yes(quoted({ cannot })) } }, DECIDE);
 
@@ -1089,13 +1190,37 @@ test("work that waits says for what, one moment at a time, with each way on and 
     ],
     [{ for: "paused" }, ["screen.assistant.by-itself"], 0],
   ];
+  // The work is on the first of the two, which is the one that doesn't answer.
+  const paying = [{ ...other.account, account: "AIACCT-9" }, other.account];
+  const readings = { ...DECIDE, ai: yes({ given: servedAi({ paying }), each: [] }) };
   for (const [wait, words, answers] of all) {
-    const { acts, says } = beside(followed({ state: "waiting", since: AT, wait }), DECIDE);
+    const { acts, says } = beside(followed({ state: "waiting", since: AT, wait }), readings);
     const which = (wait as { readonly for: string }).for;
     for (const key of [codeWord("assistant.run-wait.for", which as "payer"), ...words])
       assert.ok(says(key), `${which} ${key}`);
     assert.deepEqual(acts, [...Array(answers).fill(answerRunWait.name), stopRun.name], which);
   }
+  // By itself it moves to no other payer, whose agreeing is a press of the member's.
+  const theirs = {
+    ...other,
+    recipientToTell: null,
+    account: { ...other.account, account: "AIACCT-2", owner: PROJECT },
+  };
+  const down = { state: "waiting", since: AT, wait: { for: "provider_down", others: [theirs], movesAt: null } };
+  const { acts, says } = beside(followed(down), readings);
+  assert.deepEqual([acts, says("screen.assistant.wait-first")], [[answerRunWait.name, stopRun.name], false]);
+});
+
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+test("where the program doesn't say whose account stopped the work, whoever sets each that may pay is named", () => {
+  const { account: id, name, plan: of, ais, on } = account();
+  const mine = { account: id, owner: { kind: "member", member: "ana" }, name, plan: of, ais, on };
+  const state = { state: "waiting", since: AT, wait: { for: "until", until: AT } };
+  const ai = yes({ given: servedAi({ paying: [mine] }), each: [] });
+  const { says } = beside(followed(state), { ...DECIDE, ai });
+  for (const key of ["screen.assistant.set-by-each", "screen.assistant.set-by-you", "screen.assistant.limit-providers"])
+    assert.ok(says(key), key);
+  assert.ok(!says("screen.assistant.set-by-admins"));
 });
 
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes

@@ -42,8 +42,9 @@ export type Held = {
 };
 export const HELD_NOTHING: Held = { kept: null, followed: {} };
 
-/** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out; and the
- *  piece of work that waits for them to accept it, or `null` where it is still to be begun. */
+/** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out, as the
+ *  program counts them (`RunQuoted.leavesOut` of `slice/assistant`); and the piece of work that waits for them to accept
+ *  it, or `null` where it is still to be begun. */
 export type Quote = {
   readonly asked: Asked;
   readonly cut: number;
@@ -203,7 +204,8 @@ export class Keeper {
     else if (isEnded(came.value)) await this.#readKept();
   }
 
-  /** Takes an answer over onto the reader's device, and has the team's copy delete its own once it truly stands there. */
+  /** Takes an answer over onto the reader's device, and has the team's copy delete its own once it truly stands there.
+   *  Two may be at it at once, a turn and an act of the reader's: the device then keeps one, and one is held. */
   // canon:7z23py — Transcripts are internal notes, never in the record
   async #take(run: string, { mark, understood, result, searches, news, state }: Progress): Promise<void> {
     const followed = this.#held.followed[run];
@@ -213,21 +215,23 @@ export class Keeper {
     const one: Kept = {
       form: 1,
       mark,
-      shown,
+      // How far it is came with the answer, and may be newer than what the work was last read as.
+      shown: shown.own === null ? shown : { ...shown, own: { ...shown.own, state } },
       asked: shown.own?.asked ?? null,
       came: { understood, result, searches, news },
       at: this.#desk.now(),
     };
-    const held = this.#held.kept?.some((before) => before.mark === mark) === true;
-    if (!held && !(await this.#desk.kept.keep(mark, one))) return this.#change(run, { notKept: "no_room" });
+    const isHeld = (): boolean => this.#held.kept?.some((before) => before.mark === mark) === true;
+    if (!isHeld() && !(await this.#desk.kept.keep(mark, one))) return this.#change(run, { notKept: "no_room" });
     const { [run]: _, ...others } = this.#held.followed;
     this.#hold({
-      ...(!held && { kept: [...(this.#held.kept ?? []), one] }),
+      ...(!isHeld() && { kept: [...(this.#held.kept ?? []), one] }),
       ...(state.state === "ended" && { followed: others }),
     });
-    await this.#desk.tell(OPS.answerTaken, { run, mark });
-    // A piece of work that reads for a standing question gives its next answer once this one is taken.
-    if (state.state !== "ended") await this.#progress(run);
+    const told = await this.#desk.tell(OPS.answerTaken, { run, mark });
+    // A piece of work that reads for a standing question gives its next answer once this one is taken. Until that is
+    // known it would give the same again, so it waits for its next turn.
+    if (told.is === "read" && state.state !== "ended") await this.#progress(run);
   }
 
   async #readKept(): Promise<void> {

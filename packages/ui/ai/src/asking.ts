@@ -12,6 +12,7 @@ import {
   fold,
   form,
   layout,
+  link,
   list,
   message,
   type Phrase,
@@ -20,6 +21,7 @@ import {
   type Reading,
   type SendStep,
   said,
+  screenAddress,
   state,
   strong,
   type View,
@@ -27,10 +29,24 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Beside } from "./beside.ts";
-import { askedShown, MOST, type Speaking, saidBefore, type Turn } from "./conversation.ts";
+import { askedShown, BOUNDS, MOST, overNamed, type Speaking, saidBefore, type Turn } from "./conversation.ts";
 import type { Asked, Keeper, Quote, Quoted } from "./keeper.ts";
 import { OPS } from "./ops.ts";
-import { aiNamed, estimateShown, line, ownerNamed, receiversOf, recipientKey, recipientSaid } from "./parts.ts";
+import {
+  AT,
+  aiNamed,
+  entryOf,
+  estimateShown,
+  isOwn,
+  type Known,
+  line,
+  ownerNamed,
+  receiversOf,
+  recipientKey,
+  recipientSaid,
+  space,
+} from "./parts.ts";
+import { engineTerms } from "./searching.ts";
 import { choosing, type MyAi } from "./serving.ts";
 import { agreeing, cannotBegin } from "./stopped.ts";
 
@@ -39,9 +55,6 @@ export type Asking = {
   readonly turns: readonly Turn[];
   readonly keeper: Keeper | null;
   readonly speaking: Speaking;
-  /** Whether what was said before goes along, and what changes that. */
-  readonly goesAlong: boolean;
-  readonly letGoAlong: (along: boolean) => void;
   /** How many pieces of work were begun here: the field for the next begins blank. */
   readonly begun: number;
   readonly hasBegun: () => void;
@@ -51,10 +64,13 @@ export type Asking = {
   readonly suggestions: boolean;
   /** Which accounts pay for the reader's work, and the AI they would rather have, `null` while that isn't known. */
   readonly serving: Pick<MyAi, "paying" | "prefers"> | null;
-  readonly steps: Reading<readonly StepListed[]>;
+  readonly steps: Reading<StepsOpen>;
   /** Whether the reader is told now what a court can reach, once, before the first thing they ask. */
   readonly tellsOfCourt: boolean;
 };
+
+/** The steps of a question that may be handed over, the newest, and whether there are more. */
+export type StepsOpen = { readonly items: readonly StepListed[]; readonly isMore: boolean };
 
 /** The occasion on which a member is told what a court can reach, by the name of the act it is told before. */
 export const ASKING: typeof OPS.startRun.name = OPS.startRun.name;
@@ -86,11 +102,10 @@ const interviewAt = ({ turns }: Asking): { readonly to: string; readonly words: 
 // canon:kq3awz — Where enabled, the assistant is one way in on every surface: a tag that expands into a dialog
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 export function composer(at: Asking): View {
-  const { beside, keeper, turns, goesAlong, lack, lacks, begun } = at;
+  const { beside, keeper, turns, lack, lacks, begun } = at;
   const name = `ask-${begun}`;
   const { over, about, kind } = beside;
-  const earlier = saidBefore(turns, over);
-  const { before, cut } = goesAlong ? earlier : { before: [], cut: 0 };
+  const { before, cut } = saidBefore(turns, over);
   const next = interviewAt(at);
   const quote = (asked: AskedFor, left = 0): void => {
     lack(null);
@@ -110,6 +125,8 @@ export function composer(at: Asking): View {
   );
   const answer = typing((words) => {
     const run = turns[0]?.shown.run ?? "";
+    // The answer goes along as what was said last, so the rest has that much less room.
+    const earlier = saidBefore(turns, over, MOST.before - words.length);
     quote({ is: "interview", before: [...earlier.before, { by: "member", words, run }] }, earlier.cut);
   });
   return form(
@@ -125,7 +142,7 @@ export function composer(at: Asking): View {
       most: MOST.words,
       ownWords: true,
     }),
-    lacks === null ? null : layout("small", withIcon("flagged", said(lacks))),
+    lacks === null || lacks === STEP_NEEDED ? null : layout("small", withIcon("flagged", said(lacks))),
     layout(
       "acts",
       next === null
@@ -178,9 +195,9 @@ function workOf({ kind, about }: Beside, quote: (asked: AskedFor) => void, name:
   }
 }
 
-/** What else may be asked for where the panel stands, folded to one line; and whether what was said before goes along. */
+/** What else may be asked for where the panel stands, folded to one line. */
 export function moreAsked(at: Asking): View | null {
-  const { beside, keeper, steps, turns, goesAlong, letGoAlong } = at;
+  const { beside, keeper } = at;
   const { over, about, kind } = beside;
   const quote = (asked: AskedFor): void => void keeper?.quote(usual(over, asked), 0);
   const all = [
@@ -206,48 +223,42 @@ export function moreAsked(at: Asking): View | null {
         })
       : null,
   ].filter((one) => one !== null);
-  const before = saidBefore(turns, over).before.length > 0;
-  const handed = kind === "question" ? stepHanded(steps, quote) : null;
-  if (all.length === 0 && !before && handed === null) return null;
+  const handed = kind === "question" ? stepHanded(at, quote) : null;
+  if (all.length === 0 && handed === null) return null;
   return fold(
     "more",
     "screen.assistant.more",
-    layout(
-      "stack",
-      all.length === 0 ? null : layout("acts", ...all),
-      handed,
-      before
-        ? layout(
-            "acts",
-            press({
-              label: "screen.assistant.goes-along",
-              means: "screen.assistant.goes-along-means",
-              on: goesAlong,
-              tone: "quiet",
-              does: () => letGoAlong(!goesAlong),
-            }),
-          )
-        : null,
-    ),
+    layout("stack", all.length === 0 ? null : layout("acts", ...all), handed),
   );
 }
 
+const STEP_NEEDED: Phrase = "screen.assistant.step-needed";
 /** Handing over one of the question's steps that nobody has started. */
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
-function stepHanded(steps: Reading<readonly StepListed[]>, quote: (asked: AskedFor) => void): View | null {
-  if (steps.is !== "read" || steps.value.length === 0) return null;
+function stepHanded({ steps, lacks, lack }: Asking, quote: (asked: AskedFor) => void): View | null {
+  if (steps.is === "waiting") return null;
+  if (steps.is !== "read")
+    return layout(
+      "stack",
+      layout("small", said("screen.assistant.steps-unread")),
+      state(steps, () => null),
+    );
+  const { items, isMore } = steps.value;
+  const more = isMore ? layout("small", said("screen.assistant.steps-more")) : null;
+  if (items.length === 0) return more;
   return form(
     field({
       name: "step",
       label: "screen.assistant.step",
       choices: "menu",
       takes: {
-        one: steps.value.map(({ step, work: { words } }) => ({
+        one: items.map(({ step, work: { words } }) => ({
           value: step,
           words: words === null ? said("screen.assistant.step-unnamed") : written(words),
         })),
       },
     }),
+    more,
     layout(
       "acts",
       press({
@@ -255,23 +266,25 @@ function stepHanded(steps: Reading<readonly StepListed[]>, quote: (asked: AskedF
         means: "screen.assistant.step-means",
         does: ({ chosen }) => {
           const step = chosen("step");
+          lack(step === null ? STEP_NEEDED : null);
           if (step !== null) quote({ is: "step", step });
         },
       }),
     ),
+    lacks === STEP_NEEDED ? layout("small", withIcon("flagged", said(STEP_NEEDED))) : null,
   );
 }
 
 // ---- what it would take ----
 
-/** What a piece of work would take, before anything is sent; and beginning it, or not. */
+/** What a piece of work would take, before anything is sent, with what it is over; and beginning it, or not. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 // canon:jyarfw — The assistant panel
 export function quoteShown(quote: Quote, at: Asking): View {
   const { asked, cut, came, run } = quote;
   const { ways } = at.speaking;
-  const anew = (changed: Asked = asked): void => void at.keeper?.quote(changed, cut, run);
+  const anew = (changed: Asked = asked, left = cut): void => void at.keeper?.quote(changed, left, run);
   const cannot = came.is === "read" ? came.value.cannot : null;
   const detail = cannot?.detail ?? null;
   const next = cannot?.code === "payer_not_agreed" ? detail?.next : undefined;
@@ -280,6 +293,7 @@ export function quoteShown(quote: Quote, at: Asking): View {
   return layout(
     "stack",
     message(askedShown(asked.asked as Parameters<typeof askedShown>[0], at.speaking)),
+    layout("small", said("screen.assistant.over"), space, overNamed(asked.over, at.speaking), called(".")),
     state(came, (quoted) => [
       paragraph(strong(said(isRefused ? "screen.assistant.cannot" : "screen.assistant.before"))),
       quoted.cannot !== null && isRefused ? cannotBegin(quoted.cannot, ways) : null,
@@ -293,7 +307,8 @@ export function quoteShown(quote: Quote, at: Asking): View {
             "screen.assistant.choose-ai",
             choosing(at.serving, at.speaking.known, () => anew()),
           ),
-      whatItTakes(quoted, cut, at),
+      whatItTakes(quoted, at),
+      saidAlong(asked, quoted.leavesOut, cut, (changed) => anew(changed, 0)),
       quoted.recipientToTell === null ? null : toldOf(quoted.recipientToTell, at, anew),
       quoted.cannot === null && at.tellsOfCourt ? layout("note", said("screen.setup.court-says")) : null,
     ]),
@@ -310,12 +325,73 @@ export function quoteShown(quote: Quote, at: Asking): View {
   );
 }
 
-function whatItTakes(
-  { uses, bounds, serves, takes, leavesOut, part }: Quoted,
-  cut: number,
-  { speaking: { known, ways } }: Asking,
-): View {
+/** That what was said here before goes along, how much of it and how much not; and asking without it, but in the
+ *  interview, which can't go on without what was answered. */
+// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+function saidAlong(asked: Asked, leavesOut: number, cut: number, without: (changed: Asked) => void): View | null {
+  const what = asked.asked;
+  const before = "before" in what ? what.before.length : 0;
+  const goes = Math.max(before - leavesOut, 0);
   const left = leavesOut + cut;
+  if (goes === 0 && left === 0) return null;
+  return layout(
+    "stack",
+    goes === 0 ? null : paragraph(said({ key: "screen.assistant.before-goes", values: { count: goes } })),
+    left === 0 ? null : layout("small", said({ key: "screen.assistant.leaves-out", values: { count: left } })),
+    goes === 0 || (what.is !== "ask" && what.is !== "explain")
+      ? null
+      : layout(
+          "acts",
+          press({
+            label: "screen.assistant.before-without",
+            means: "screen.assistant.before-without-means",
+            does: () => without({ ...asked, asked: { ...what, before: [] } }),
+          }),
+        ),
+  );
+}
+
+/** Whether the AI that would serve searches the web by itself, as its account is connected; `null` where the list doesn't
+ *  settle it. */
+function searchesItself(known: Known, { account, ai }: NonNullable<Quoted["serves"]>): boolean | null {
+  const listed = entryOf(known, ai)?.ai;
+  if (listed === undefined || isOwn(listed)) return null;
+  const asked = listed.plans.find(({ plan }) => plan === account.plan)?.asked ?? [];
+  const own = new Set(
+    asked.map(({ adapter: { settings } }) => settings.search.known && settings.search.value !== "none"),
+  );
+  return own.size === 1 ? own.has(true) : null;
+}
+/** What searches the web for this work, and what that keeps of a search and does with it. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+function searchesBy(serves: NonNullable<Quoted["serves"]>, { known, searching }: Speaking): View {
+  const own = searchesItself(known, serves);
+  return layout(
+    "stack",
+    own === false
+      ? null
+      : layout(
+          "small",
+          said(own === true ? "screen.assistant.searches-itself" : "screen.assistant.searches-maybe-itself"),
+          space,
+          link(screenAddress(AT.providers), said("screen.ai-providers.title")),
+        ),
+    own === true
+      ? null
+      : state(searching, ({ engines, serves: usual }) => {
+          const engine = engines.find((one) => one.engine === usual);
+          return engine === undefined
+            ? null
+            : [
+                layout("small", said({ key: "screen.assistant.searches-by", values: { name: engine.name } })),
+                engineTerms(engine),
+              ];
+        }),
+  );
+}
+
+function whatItTakes({ uses, bounds, serves, takes, part }: Quoted, { speaking }: Asking): View {
+  const { known, ways } = speaking;
   return layout(
     "box",
     facts([
@@ -349,9 +425,8 @@ function whatItTakes(
             : null,
         ),
     serves === null ? null : layout("small", receiversOf(known, [serves.ai])),
-    // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
     uses.includes("web") ? layout("small", said("screen.assistant.searches-confidential")) : null,
-    left === 0 ? null : layout("small", said({ key: "screen.assistant.leaves-out", values: { count: left } })),
+    uses.includes("web") && serves !== null ? searchesBy(serves, speaking) : null,
     fold(
       "may-do",
       "screen.assistant.may-do",
@@ -366,18 +441,6 @@ function whatItTakes(
     ),
   );
 }
-const BOUNDS = [
-  "minutes",
-  "passes",
-  "calls",
-  "tokens",
-  "sent",
-  "looks",
-  "pages",
-  "web",
-  "captures",
-  "proposals",
-] as const satisfies readonly (keyof Quoted["bounds"])[];
 
 /** Who would receive what is sent, whom the reader was never told of; and agreeing to that. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
