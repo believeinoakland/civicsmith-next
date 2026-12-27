@@ -196,7 +196,9 @@ function waiting({ member, owner, ownership }: Who): View | null {
         values: { by, member, acted: acted.length, needed },
       }),
       line(
-        together(said(owner ? "screen.project.owner-voted" : "screen.project.owner-agreed"), space, named(acted)),
+        acted.length === 0
+          ? null
+          : together(said(owner ? "screen.project.owner-voted" : "screen.project.owner-agreed"), space, named(acted)),
         awaited.length === 0
           ? null
           : together(

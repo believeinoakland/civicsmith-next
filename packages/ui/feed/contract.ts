@@ -808,16 +808,18 @@ export const FEED_ITEMS: {
    *  who invited them, and `project`, its name; of `from_invitation`, `by`. */
   // canon:s2acrc — An invited member joins by their own act
   readonly projectInvited: ItemKind<"invited" | "from_invitation">;
-  /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
+  /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is voted on:
    *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or
-   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of
-   *  `owner_removal`, which the one concerned is told of like the other owners, also `reason`, the reason given with the
-   *  first vote that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible`, and `voted`, who has
-   *  acted, and `awaited`, who must still act, each the members' names in one line. */
+   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of the two removals,
+   *  which the one concerned is told of like the others who vote, also `reason`, the reason given with the first vote
+   *  that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible`, and `voted`, who has acted,
+   *  and `awaited`, who must still act, each the members' names in one line. It is `unacted` where nobody has acted, as
+   *  when the operator proposed an administrator, with the same values. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
   // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
   readonly ballotOpen: ItemKind<
-    "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
+    "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing" | "unacted"
   >;
   /** An expertise a member declared and nobody confirmed: to the administrators. A Status item, since it gates
    *  nothing. Its values are `member` and `expertise`; of `from_member`, `member`. */

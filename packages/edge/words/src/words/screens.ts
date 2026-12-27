@@ -5377,6 +5377,9 @@ export const SCREEN_WORDS = {
     en: "Those your team examines will be able to read this: what kind of team you are, what you focus on and why. What somebody has read can't be taken back.",
     protected: true,
   },
+  "screen.members.addition-open": {
+    en: "{by} proposed {member} as an administrator. {acted} of {needed} have agreed.",
+  },
   "screen.members.administering": { en: "Administering" },
   "screen.members.administrator": { en: "administrator" },
   "screen.members.administrator-cover-help": {
@@ -5414,9 +5417,6 @@ export const SCREEN_WORDS = {
   },
   "screen.members.endorse-alone": {
     en: "As the only administrator, you can add a second by yourself. After that, every administrator has to agree to another.",
-  },
-  "screen.members.endorse-awaits": {
-    en: "Your word is recorded. These administrators have still to agree, each in this member's row on their own screen:",
   },
   "screen.members.endorse-where": {
     en: "To make a member an administrator, or vote to remove one, open their row above.",
@@ -5496,6 +5496,9 @@ export const SCREEN_WORDS = {
   "screen.members.projects-none": { en: "None that you can see." },
   "screen.members.purpose": { en: "Who is in your team, what each may do, and how others join." },
   "screen.members.purpose-member": { en: "Who is in your team." },
+  "screen.members.removal-open": {
+    en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -5507,24 +5510,28 @@ export const SCREEN_WORDS = {
   "screen.members.says-member": {
     en: "Administrators add members and set what each may do. You can look up any member by their handle.",
   },
+  "screen.members.stop-administering": { en: "Vote to stop being an administrator" },
+  "screen.members.stop-administering-says": {
+    en: "If you vote to stop being an administrator, you stay one until more than half of all administrators have voted for it, your own vote counted. To step down is another thing: it is done at once, by you alone. Either way you stay a member.",
+    protected: true,
+  },
   "screen.members.title": { en: "Members" },
   "screen.members.unconfirmed-by": { en: "Taken back by {member}," },
   "screen.members.unknown": { en: "No member has this handle." },
-  "screen.members.vote-counted": { en: "Your vote is counted." },
-  "screen.members.vote-stands": { en: "{votes} of the {needed} votes it takes have been cast." },
   "screen.members.votes": {
-    en: "There are {count} administrators. Removing one takes {needed} votes, of the {eligible} who may vote.",
+    en: "There are {count} administrators. Removing one takes the votes of {needed}. The one it is about is counted, and votes like any other.",
   },
   "screen.members.votes-by-size": { en: "How it changes with the number of administrators" },
   "screen.members.votes-cannot": { en: "Can't be removed by vote" },
   "screen.members.votes-needed": { en: "Votes it takes" },
   "screen.members.votes-never": {
-    en: "Administrators: {count}. At this size none can be removed by vote, since the others could never be more than half.",
+    en: "There is one administrator, and a team always has one. So no vote can remove them.",
   },
   "screen.members.votes-now": { en: "now" },
-  "screen.members.votes-of": { en: "{needed}, of the {eligible} who may vote" },
+  "screen.members.votes-of": { en: "{needed} of {count}" },
+  "screen.members.votes-open": { en: "Votes under way" },
   "screen.members.votes-rule": {
-    en: "It takes more than half of all administrators. The one it is about is counted and doesn't vote, and a tie removes nobody.",
+    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted.",
   },
   "screen.members.votes-title": { en: "What removing an administrator takes" },
   "screen.members.way-back-in": { en: "If they can't sign in" },

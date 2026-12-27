@@ -124,7 +124,12 @@ export const Cases = casesObject({
       ],
       invitations: [{ project: tips as never, name, by: actor("cy"), at: at(START) }],
       administrators: [
-        { kind: "administrator_proposed", candidate: { cover: "The surveyor" as never }, tally, ...waiting },
+        {
+          kind: "administrator_proposed",
+          candidate: { cover: "The surveyor" as never },
+          tally: { ...tally, acted: [] },
+          ...waiting,
+        },
         {
           kind: "administrator_removal",
           member: actor("bo"),
@@ -172,10 +177,11 @@ export const Cases = casesObject({
         ["pending", ["status", "set_key_status", true]],
       ]),
     );
-    const [proposed] = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).filter(
-      ({ summary }) => summary.code === "owner_proposed",
+    const details = new Map(
+      (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).map(({ summary, detail }) => [summary.code, detail]),
     );
-    assert.deepEqual(proposed?.detail, {
+    assert.equal(details.get("administrator_proposed")?.code, "unacted");
+    assert.deepEqual(details.get("owner_proposed"), {
       code: "standing",
       values: { acted: 1, needed: 3, eligible: 3, voted: "cy", awaited: "ann, bo" },
     });

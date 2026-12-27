@@ -243,7 +243,7 @@ export const ACTS = {
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "They stop being one once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
