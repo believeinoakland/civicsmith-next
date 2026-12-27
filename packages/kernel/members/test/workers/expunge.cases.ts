@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { type Actor, type ExpungeGround, registerHoldCheck, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  administratorBallots,
   deactivateMember,
   expungeMemberWords,
   memberPauses,
@@ -62,6 +63,8 @@ export const Cases = casesObject({
         "what was set for the member stays",
       );
       assert.ok(!everything().includes(ADDRESS));
+      const [ballot] = await w.look("session:eli", administratorBallots, {});
+      assert.ok(ballot?.kind === "administrator_removal" && ballot.reason === null && ballot.tally.acted.length === 1);
       const removal = await w.done("session:flo", voteAdministratorRemoval, {
         member: eli,
         reason: "agreed" as Remark,

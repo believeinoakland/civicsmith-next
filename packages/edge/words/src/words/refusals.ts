@@ -814,7 +814,7 @@ export const REFUSALS = {
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
   administrator_needs_vote: [
-    "This member is an administrator. Administrators are removed by a vote of the others.",
+    "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",
   ],
   already_administrator: ["This member is already an administrator.", "There is nothing more to do."],
@@ -915,10 +915,6 @@ export const REFUSALS = {
     "Only the member themself can open it to others.",
   ],
   status_unchanged: ["The member already has that status.", "There is nothing more to do."],
-  target_cannot_vote: [
-    "The member being removed does not vote on their own removal.",
-    "The other administrators decide.",
-  ],
   term_malformed: [
     "The number of days is not a whole number within what is allowed.",
     "Enter a number of days within the range shown.",

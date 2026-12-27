@@ -128,7 +128,8 @@ export const Cases = casesObject({
         {
           kind: "administrator_removal",
           member: actor("bo"),
-          tally: { ...tally, awaited: [actor("ann")] },
+          reason: "Absent" as never,
+          tally,
           ...waiting,
         },
       ],

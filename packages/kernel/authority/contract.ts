@@ -1515,7 +1515,6 @@ export type {
   StatusUnchanged,
   StoodBehind,
   SweepPause,
-  TargetCannotVote,
   TermMalformed,
   UnconfirmedExpertiseReader,
   WatchPause,
