@@ -20,7 +20,7 @@
 //   the strength a call is given of a chain                  `strengthShown` (`strength.ts`)
 //   which findings and legs of a chain a call may see        `sightOf` (`show.ts`)
 //   what of a leg a call is shown                            `basisShown` (`show.ts`)
-//   what the call is told went of what a leg is read by      `Gone` (`gone.ts`)
+//   what the call is told went of what a leg is read by      `Gone` (`gone.ts`); of all a walk read, `goneIn` (`show.ts`)
 //   what is said of a question in a list and on its page     `listed`, `questionRun` (`listed.ts`)
 //   a page of what a call may see, over a read of all        `pageThrough` (`listed.ts`)
 //   what was done to a question, and to its documents        `historyRun` (`history.ts`)

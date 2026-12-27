@@ -43,4 +43,4 @@ Export classes: exported, a project's rows marked with it; the feed's last posit
 
 ## Dependencies
 
-`slice/import` (its hold, for the slot; a type), `slice/import-keeping` (its reading handle); `tool/case-checker` (weighing again), `slice/basis` (`againstBar`, types), `slice/bias` (our own lens), `slice/case-document` and `slice/inquiry` (types); `intake/withholding` (types); `kernel/grammar`, `store`, `ops`, `authority`, `provenance` (what begins with a web address). No third-party dependency.
+`slice/import` (its hold, for the slot; a type), `slice/import-keeping` (its reading handle); `tool/case-checker` (weighing again), `slice/basis` (`againstBar`, types), `slice/bias` (our own lens), `slice/case-document` and `slice/inquiry` (types); `intake/withholding` (types); `kernel/grammar`, `store`, `ops`, `authority`, `provenance` (what begins with a web address), `passages` (a type). No third-party dependency.
