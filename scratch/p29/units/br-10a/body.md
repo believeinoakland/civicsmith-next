@@ -6,16 +6,16 @@ Unit 10a of `docs/engineering/slices/contracts/screens-answers.md` §8, by items
 
 **What holds.**
 - No act, field or choice takes an outcome, a yes or a no, nor how two things sit. No page words an outcome but by its short name beside the statement; where the statement can't be read, no outcome is given.
-- Whatever the evidence shows, it is drawn in one manner.
-- Of a rule whose answers are withheld from the reader, the page tells that something is withheld, and no outcome, reading or history, nor which question is concerned.
-- While a finding fell, every rule reads undetermined, and what the documents show stands in a layer of its own.
+- That a rule was followed is drawn just as that it wasn't, and so are "It asked nothing of this act" and "No measure"; "Undetermined" is the one mark it is everywhere, with its reason.
+- Of a rule whose answers are withheld from the reader, the page tells that something is withheld, and no outcome, reading or history, nor which question is concerned. Harm recorded under it isn't told beside another rule either.
+- While a finding fell, every rule reads undetermined, and what the documents show stands in a layer of its own, and the form for one in its place doesn't tell it.
 - Why it happened is asked and told only while a rule reads that it wasn't followed. What was once said of it can be removed for good, also when the page gives it no more.
 
 **Limits a member meets:** nothing can be brought to a question here yet, left out or asked for (10b); nothing of harm, cures or the escalation stands here yet (10f); no fault in a list can be reported (`qea7gb1zf`); there is no way to start an action until `ui/action` is there.
 
 **Decided, with tradeoffs:** "Undetermined" keeps the kit's mark with its reason, so one outcome of five looks different from the rest (`j3jp1x`, `k5yf9r`). Of a withheld rule no question says how it reads, though the reader may see most of them, since the one without a reading would tell which is concerned.
 
-Checked: the tests of `ui/matter`, `edge/words` and `ui/interface`, and the types of `app/plane`. Drawn once beside its drawing, desktop in light and phone in dark; what differs stands in `ui-drawings.md`.
+Checked: the tests of `ui/matter`, `edge/words` and `ui/interface`, and the types of `app/plane`. Drawn beside its drawing, on desktop and phone, the form too; what differs stands in `ui-drawings.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

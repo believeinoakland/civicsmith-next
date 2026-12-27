@@ -4,10 +4,10 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 
 **What changes for a member**
 
-- **Two kinds of cure.** A member links a later act by which the office followed the rule, or the passage of the office's own document that shows the act canceled, withdrawn or reversed. The second is told as "undone" on every page and in a letter of thanks, and never as a rule followed. That an office merely stops, or promises to undo the act, is none.
+- **Two kinds of cure.** A member links a later act by which the office followed the rule, or the passage of the office's own document that shows the act canceled, withdrawn or reversed. The second is told as "undone" on the determination's page and in a letter of thanks, and never as a rule followed. An escalation doesn't say which kind it was yet (unit 8b). That an office merely stops, or promises to undo the act, is none.
 - **How an act is shown undone.** The passage can be read; the document says of itself that the office wrote, sent or signed it; and it is dated after the act. A refusal says which of these is missing. That the passage says the act was undone is the word of the member who links it.
-- **A cure stands only while the breach does,** and says why where it stands no more: the evidence reads otherwise, the document is gone or is somebody else's, or the dates no longer tell.
-- **An act that reads as kept shows no harm.** What was recorded stays and says how the rule reads now; no total or count takes it in, and no letter, escalation or case takes it as harm. The one change it still takes, once the rule reads as followed or as asking nothing, is to be settled as measuring zero. Nothing else is recorded or revised until the rule reads "not followed" again.
+- **A cure stands only while the breach does,** and says why where it stands no more: the evidence reads otherwise, the document is gone or is somebody else's, the dates no longer tell, or the later act proves to be the very same one. Who may not see what cured a breach is told of no cure, also once an escalation has ended by it.
+- **An act that reads as kept shows no harm.** What was recorded stays and says how the rule reads now; no total or count takes it in, and no letter, escalation or case takes it as harm. The one change it still takes, once the rule reads as followed or as asking nothing, is to be settled as measuring zero. If the evidence shows the breach again, that zero reads undetermined until a member revises it. Nothing else is recorded or revised until the rule reads "not followed" again.
 - **Whoever isn't told how a rule reads** is told of no harm and no cure of it, and never that there is none.
 
 **Decided here, technical,** each under "As built" in §3.3:

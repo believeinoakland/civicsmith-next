@@ -11,3 +11,10 @@
 - 13:28 br-10a (10a) WRITTEN (0077930ad, unread); blind reader STARTED; its canon entry asked of Arch. Departs from the paper: 'Undetermined' keeps the kit's mark.
 - 13:29 1088 MERGED. 7b = 1099, all read; merge26.sh runs with its notices.
 - 13:30 br-6b2 PAPER WRITTEN (§14 of case-held-answers.md): parts A, B (at once), C1 (A+B), D (B+3b-4), C2 (C1), E lands all. STARTED: A on claude/br-6b2. NEXT places: blind reader of §14,1 and 2 (before C1 and D), B on claude/br-6b2-b. br-6b2's notices: §14,4.
+- 13:39 br-3b4 (3b-4) WRITTEN (2e4df3b2c, unread; holds br-8a 0b7500fe8, br-3b3 7af4eeda2); blind reader STARTED. slice/escalation pursuit, 1 case (line 118) fails since 3b-3: 8b rewrites it, or it goes with the landing of 3b-3. Closes nxwtyatjb,nytj0r2hv,nn1knshbb. 8b may begin on its head once read.
+- 13:41 br-6b2 part A WRITTEN (d6970699f, unread); one blind reader of §14,1 and 2 and of A STARTED. The kernel killed a process for memory at about 13:40: no more than two suites. NEXT place: B (claude/br-6b2-b).
+- 13:43 ARCH: 1100 (Port B, claude/sm-b8-runs: 82645997e, e16e4aece) waits behind 1099; 8c takes it in (told its worker).
+- 13:44 10a READ BLIND (0815eb538, its mends, read first by 10b's writer). Whoever lands 3b-3 meets a conflict in edge/words test/read.ts (not_an_office, with 7a-2). STARTED: br-10b (10b), on br-10a's head. NEXT place: B of 6b-2, after the paper's reader.
+- 13:51 1099 MERGED (7b).
+- 13:53 br-6b2 §14 and part A READ BLIND (a7f2a951d, 54c7a7d18: 17 mends, to be read by B's writer first). STARTED: B on claude/br-6b2 itself. Then C1 (after B), D (after B and 3b-4; D also: stoodFor in slice/norm-answers, answers handed on in app/plane).
+- 13:56 br-8c (8c, 1100's two commits, norm-answers n06b9qf4c) WRITTEN (3e3698427, unread); blind reader STARTED. Lands after 3b-3 and 8a; notices in its left.md.
