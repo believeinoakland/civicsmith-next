@@ -34,9 +34,13 @@ const spoken = (day: string) => `${Number(day.slice(8))} ${MONTHS[Number(day.sli
 const daysOn = (day: string, by: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 
+/** Lets the runtime write what was stored: every wait here is met in memory, and it gives up a write that waits half a
+ *  minute for the end of one event. */
+const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 async function laid(w: World, of: Of, document: string, all: readonly Before[], who: Who) {
   const at = (one: number): Promise<PieceAsked> => passage(w, document, one, who);
-  for (const { question, as, shows, marks, dated, day, keeper } of all)
+  for (const { question, as, shows, marks, dated, day, keeper } of all) {
+    await rested();
     await w.done(who, lay, {
       ...{ ...of, question, drafted: null },
       lays: {
@@ -48,6 +52,8 @@ async function laid(w: World, of: Of, document: string, all: readonly Before[], 
         ...{ shows: await at(shows), day: day === undefined ? null : await at(day), votes: null },
       },
     });
+  }
+  await rested();
 }
 /** A paper of the act, whose first paragraph attests the event on its day. */
 async function ofAct(w: World, event: string, day: string, words: string, who: Who): Promise<string> {
@@ -106,12 +112,12 @@ async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcom
   if (!voted) return;
   const minutes = await bring(
     w,
-    `Minutes of the sitting of ${spoken(daysOn(day, -7))}. Confirmed.\n\nItem 7: contract with Dray and Sons, approved, 5 votes to 0.\n\nPaper ${papers}.`,
+    `Minutes of the sitting. Confirmed.\n\n${spoken(daysOn(day, -7))}.\n\nItem 7: contract with Dray and Sons, approved, 5 votes to 0.\n\nPaper ${papers}.`,
     {},
     who,
   );
-  const its = { as: "confirmed_minutes", marks: [0], dated: 0, day: 0 };
-  await laid(w, of, minutes.document, [{ question: "approved_first", shows: 1, ...its }], who);
+  const its = { as: "confirmed_minutes", marks: [0], dated: 1, day: 1 };
+  await laid(w, of, minutes.document, [{ question: "approved_first", shows: 2, ...its }], who);
 }
 /** The bylaw on complaints: one answered ninety days after it came in, which nobody withdrew; or nothing. */
 async function onReplies(w: World, of: Of, norm: NormRead, outcome: NormOutcome, day: string, who: Who) {
