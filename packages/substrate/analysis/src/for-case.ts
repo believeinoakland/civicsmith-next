@@ -36,7 +36,7 @@ export function calculationForCaseRun(
   const row = parsed.ok ? calculationRow(state, ctx, parsed.value) : null;
   if (row === null) return refuse("calculation_unknown");
   // What the call alone is told went is no part of what a case carries.
-  const { targetRemoved: _, ...held } = calculationOf(state, ctx, row);
+  const { targetRemoved: _, figuresRemoved: __, ...held } = calculationOf(state, ctx, row);
   const calculation = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;
   if (row.workbook !== null)
     return accept({ calculation, settings: NOTHING_READ, ...workbookForCase(state, ctx, held.id) });

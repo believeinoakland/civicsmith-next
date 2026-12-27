@@ -13,7 +13,7 @@ import {
   tableSources,
   tableStandIn,
 } from "@civicsmith/substrate-datasets";
-import { factsOutside } from "@civicsmith/substrate-money";
+import { factsOutside, stateStanding } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareObligation, dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
@@ -24,6 +24,7 @@ import {
   addWorkbook,
   analysesResting,
   bindWorkbookInput,
+  calculationForCase,
   calculationsOf,
   calculationsOutside,
   createCalculation,
@@ -1023,6 +1024,59 @@ export const Cases = casesObject({
       await fired();
       const went = noted();
       assert.deepEqual([await seen(over), await seen(early), went.get(over), went.get(early)], [false, false, [], []]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "what went of a threshold's norm, and of how settled a figure is, is told beside a calculation made on what is left, through another too, and is no part of what a case carries":
+    async (s) => {
+      const w = await world(s);
+      const [ending, settling, follows] = [captured(w), captured(w), captured(w)];
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const harbour = await entity(w);
+      const [{ key }, repeal] = [await held(w, 1), await statedEvent(w, ending, "vote", "2030-01-01")];
+      const until = { start: { stated: false }, end: { stated: true, event: repeal.id } };
+      const pledge = await targetPolicy(w, harbour, "at_least", undefined, false, false, undefined, { period: until });
+      const fact = await payment(w, harbour, await entity(w));
+      const standing = { standing: "final", words: "Final.", passage: page(settling) };
+      await wrote(w, stateStanding, { fact, standing });
+      const against = { ...AGAINST, threshold: { norm: pledge.id, path: null } };
+      const total = { kind: "total", recipe: null };
+      const make = async () => {
+        const paid = await count(w, [{ moneyFacts: [fact] }], total);
+        return [await counted(w, { table: key }, against), paid, await difference(w, paid, paid)];
+      };
+      const told = async (made: readonly string[], ctx = w.ctx.ann) => {
+        const read = [];
+        for (const calculation of made) {
+          const { figuresRemoved, targetRemoved } = await looked(w, readCalculation, { calculation }, ctx);
+          read.push([targetRemoved, figuresRemoved].map((notes) => notes?.map(({ document }) => document)));
+        }
+        return read;
+      };
+      const none = [
+        [[], []],
+        [undefined, []],
+        [undefined, []],
+      ];
+      assert.deepEqual(await told(await make()), none);
+      later(w, 1);
+      for (const letter of [ending, settling]) await givesWay(w, letter, follows, `a file without it, ${letter}`);
+      later(w, 1);
+      const made = await make();
+      const [ofNorm, ofFigure] = [
+        [[ending], []],
+        [undefined, [settling]],
+      ];
+      assert.deepEqual(await told(made), [ofNorm, ofFigure, ofFigure]);
+      // A payment stands on whom it joins, so who couldn't see what was removed isn't told; a law's force doesn't.
+      assert.deepEqual(await told(made, w.ctx.bo), [ofNorm, ...none.slice(1)]);
+      for (const id of made) {
+        const carried = value(calculationForCase(w.analysis, w.ctx.ann, id)).calculation;
+        assert.ok(!("targetRemoved" in carried) && !("figuresRemoved" in carried));
+      }
+      const kept = s.storage.sql.exec("SELECT * FROM meaning__substrate_analysis__held_json").toArray();
+      assert.ok(!JSON.stringify(kept).includes("went"), "no note is kept");
     },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

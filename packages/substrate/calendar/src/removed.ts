@@ -1,5 +1,6 @@
 // What calendar tells of what it read in a letter whose file gave way since: that a definition's basis went, or a
-// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted.
+// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. What
+// norms and time tell of what a stage or a due date rests on is handed on where that is read, and kept nowhere.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -16,6 +17,13 @@ import type { DefinitionBasis } from "../contract.ts";
 import { json, text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
 import { EXPUNGED, RECURRENCE } from "./tables.ts";
+
+/** One note for each letter, by its id, with the last day. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
 
 const keeps = ({ store, record }: CalendarState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 const readIn = (document: unknown, row: Row): ReadThen => ({

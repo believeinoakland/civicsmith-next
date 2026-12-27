@@ -12,6 +12,7 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -60,7 +61,7 @@ import {
 import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { basisRemoved } from "./removed.ts";
+import { basisRemoved, oneEach } from "./removed.ts";
 import {
   boundIn,
   heldBound,
@@ -341,14 +342,15 @@ export async function readProgressionRun(
 
 // ---- instances ----
 
-/** What an item placed in a stage reads as: an event's when and status, or a document, which has no when of its own
- *  here. */
+/** What an item placed in a stage reads as: an event's when and status, with what the call is told went from it, or a
+ *  document, which has no when of its own here. */
 type PlacedItem = {
   readonly id: string;
   readonly when: DateTime | null;
   readonly canceled: boolean;
   readonly putOff: boolean;
   readonly grade: Grade;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** The strongest connection grade of each document that concerns the entity, as the call may see them. */
@@ -375,11 +377,12 @@ function placedItem(
       canceled: view.status === "canceled",
       putOff: view.putOff,
       grade: eventGrade(view),
+      removed: view.removed,
     };
   }
   if (!state.sees(ctx, item)) return null;
   const grade = grades().get(item) ?? { scale: "connection", letter: null };
-  return { id: item, when: null, canceled: false, putOff: false, grade };
+  return { id: item, when: null, canceled: false, putOff: false, grade, removed: [] };
 }
 
 /** The id an item stands under, the event's or the document's, or `null` where the call may not see it. */
@@ -452,20 +455,23 @@ export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
 /** Whether the definition's basis names a norm, one that the call may see, that is not answered in force on the date;
- *  with no resolver, it is undetermined. Of one it may not see nothing is told, so the stage reads as with no norm. */
+ *  with no resolver, it is undetermined; and what the call is told went of what bears on that, whichever it answers. Of
+ *  one it may not see nothing is told, so the stage reads as with no norm. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function basisUndetermined(
+// canon:tnxf4b — The removal of cited material is never silent
+export function basisForce(
   state: CalendarState,
   ctx: CallContext,
   basis: DefinitionBasis,
   at: DateTime,
-): boolean {
-  if (!("statement" in basis) || !("norm" in basis.cites)) return false;
+): { readonly undetermined: boolean; readonly removed: readonly RemovedNote[] } {
+  if (!("statement" in basis) || !("norm" in basis.cites)) return { undetermined: false, removed: [] };
   const resolver = state.slots.inForce;
-  if (resolver === null) return true;
-  if (normSeen(state, ctx, basis.cites.norm) === false) return false;
+  if (resolver === null) return { undetermined: true, removed: [] };
+  if (normSeen(state, ctx, basis.cites.norm) === false) return { undetermined: false, removed: [] };
   const read = resolver(ctx, basis.cites.norm, at as never);
-  return !read.ok || read.value === null || read.value.inForce !== "in";
+  if (!read.ok || read.value === null) return { undetermined: true, removed: [] };
+  return { undetermined: read.value.inForce !== "in", removed: read.value.removed };
 }
 
 /** One stage's reading and, where overdue, how it was derived. */
@@ -474,7 +480,7 @@ type Read = { readonly reading: StageReading; readonly derivation: OverdueDeriva
 /** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
  *  item's own date), missing while a later stage is present, skipped with its exception document whatever is present, or
  *  without one while a later stage is, owed nothing because every event it follows was canceled, or undetermined with
- *  why. */
+ *  why; each with what the call is told went of the events and the norm that it is read by. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
@@ -485,6 +491,7 @@ type Read = { readonly reading: StageReading; readonly derivation: OverdueDeriva
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:r6qz6p — A statement of absence names the search level it was found at
 // canon:1c53r8 — Absence is never an event
+// canon:tnxf4b — The removal of cited material is never silent
 function readStages(
   state: CalendarState,
   ctx: CallContext,
@@ -533,11 +540,15 @@ function readStages(
       placed: items.map((item) => item.id as Id<string>),
       over: stage.holds !== "any" && items.length > 1,
     };
-    const read = (
-      reading: Omit<StageReading, "stage" | "placed" | "over">,
-      derivation: OverdueDerivation | null = null,
-    ): Read => ({ reading: { ...base, ...reading }, derivation });
     const anchors = stage.after.flatMap((key) => placed.get(key) ?? []);
+    const read = (
+      reading: Omit<StageReading, "stage" | "placed" | "over" | "removed">,
+      derivation: OverdueDerivation | null = null,
+      ofNorm: readonly RemovedNote[] = [],
+    ): Read => {
+      const removed = oneEach([...[...items, ...anchors].flatMap((item) => item.removed), ...ofNorm]);
+      return { reading: { ...base, ...reading, removed }, derivation };
+    };
     if (items.length > 0) {
       // A present stage and the one it presupposes, both dated, whose dates do not settle their order at their
       // precision: the pair reads "order undetermined", never a finding. An item with no date of its own here (a
@@ -584,11 +595,15 @@ function readStages(
     if (passed === "not_overdue") return read({ state: "not_yet_due", due: last, why: null, level: null });
     if (passed !== "overdue")
       return read({ state: "undetermined", due: last, why: "calendar_undetermined", level: null });
-    if (basisUndetermined(state, ctx, def.basis, last))
-      return read({ state: "undetermined", due: last, why: "basis_undetermined" as StageUndetermined, level: null });
+    const { undetermined, removed } = basisForce(state, ctx, def.basis, last);
+    if (undetermined) {
+      const why: StageUndetermined = "basis_undetermined";
+      return read({ state: "undetermined", due: last, why, level: null }, null, removed);
+    }
     return read(
       { state: "overdue", due: last, why: null, level: "meaning" },
       { from: anchor.id as Id<string>, fromWhen: anchor.when, timing: stage.timing, due: last },
+      removed,
     );
   });
   return { reads, items: inOrder };
