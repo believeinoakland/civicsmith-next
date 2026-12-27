@@ -22,7 +22,7 @@ import {
 } from "../../contract.ts";
 import { authored, gif, latin, photo, turnedPhoto } from "./images.ts";
 import { container } from "./made.ts";
-import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, sha256Of, value, type World, world } from "./support.ts";
+import { at, bytesOf, DAY, FACT, HOUR, id, MINUTE, NOTHING, sha256Of, value, type World, world } from "./support.ts";
 
 const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedArea => ({
   box,
@@ -124,7 +124,10 @@ export const Cases = casesObject({
     const untold = await w.bring("ann", await photo(9, 9));
     assert.equal(await refused([], untold), "document_not_in_use");
     const unknown = await w.done("ann", photoMarks, { document: untold });
-    assert.deepEqual([unknown.checked, unknown.copy], ["unchecked", { is: "held", heldFrom: "awaiting_scan" }]);
+    assert.deepEqual(
+      [unknown.checked, unknown.copy],
+      ["unchecked", { is: "held", heldFrom: "awaiting_scan", passes: true }],
+    );
     w.raw.down = true;
     assert.equal(await refused([]), "files_unavailable");
     w.raw.down = false;
@@ -179,7 +182,7 @@ export const Cases = casesObject({
     const photoed = await w.fetched("ann", "chart.png", await photo(9, 9), "image/png");
     assert.deepEqual(await travels(w, photoed), { as: "unchecked", is: "photo" });
     const waiting = await w.bring("ann", "Not scanned.");
-    assert.deepEqual(await travels(w, waiting), { as: "held", heldFrom: "awaiting_scan" });
+    assert.deepEqual(await travels(w, waiting), { as: "held", heldFrom: "awaiting_scan", passes: true });
     const seen = await w.done("ann", recordObservation, {
       words: "I saw it",
       observedAt: "2026-12-20",
@@ -346,7 +349,7 @@ export const Cases = casesObject({
       assert.deepEqual(await travels(w, third), {
         as: "whole",
         is: "document",
-        container: { travels: false, why: "holds_a_picture" },
+        container: { travels: false, why: "holds_a_picture", passes: false },
       });
       const [given = ""] = await inside(
         await w.read(container({ "e.txt": "Given by hand.", "f.txt": "So was this." })),
@@ -356,7 +359,7 @@ export const Cases = casesObject({
       assert.deepEqual(await travels(w, first), {
         as: "whole",
         is: "document",
-        container: { travels: false, why: "held" },
+        container: { travels: false, why: "held", passes: false },
       });
       assert.deepEqual(carriageLapsed(w.renditions, [held], since), [first]);
     },
@@ -374,13 +377,13 @@ export const Cases = casesObject({
         const carried = await travels(w, first);
         return carried.as === "whole" && carried.is === "document" ? carried.container : assert.fail(carried.as);
       };
-      assert.deepEqual(await containerNow(), { travels: false, why: "held" });
+      assert.deepEqual(await containerNow(), { travels: false, why: "held", passes: false });
       const [hold] = (await w.done("ann", standingHolds, { after: null, limit: 5 })).items;
       const released = { hold: hold?.hold ?? "", reason: "a false alarm" };
       for (const who of ["ann", "bo"] as const) await w.done(who, releaseHold, released as never);
       await w.settle();
       assert.deepEqual((await travels(w, nested)).as, "whole");
-      assert.deepEqual(await containerNow(), { travels: false, why: "holds_a_picture" });
+      assert.deepEqual(await containerNow(), { travels: false, why: "holds_a_picture", passes: false });
       assert.deepEqual(carriageLapsed(w.renditions, [stated(first, null, sha256(outer))], since), [first]);
       const clean = container({ "b.txt": "The second file.", "more.zip": container({ "c.txt": "The third." }) });
       const [second = ""] = await w.entries(await w.fetched("ann", "clean.zip", clean, "application/zip"));
@@ -390,6 +393,46 @@ export const Cases = casesObject({
         container: { travels: true, capture: sha256(clean) },
       });
     },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what keeps an archive back is told with whether it passes by itself, and what stays before what passes": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [table] = w.state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_renditions%_copy'")
+      .toArray();
+    /** How the archive of these files stands to its first, once something of its last is not known yet. */
+    const kept = async (files: Parameters<typeof container>[0], unknown: "its bytes" | "that it is in use" | null) => {
+      const name = `${Object.keys(files).join("-")}.zip`;
+      const [first = "", ...others] = await w.entries(
+        await w.fetched("ann", name, container(files), "application/zip"),
+      );
+      const last = others.at(-1) ?? "";
+      if (unknown === "its bytes")
+        w.state.storage.sql.exec(`UPDATE "${table?.name}" SET is_a = NULL WHERE document = ?`, last);
+      if (unknown === "that it is in use")
+        w.state.storage.sql.exec(`DELETE FROM "${table?.name}" WHERE document = ?`, last);
+      w.raw.down = unknown === "its bytes";
+      const carried = await travels(w, first);
+      w.raw.down = false;
+      return carried.as === "whole" && carried.is === "document" ? carried.container : assert.fail(carried.as);
+    };
+    const rar = new Uint8Array([...bytesOf("Rar!"), 0x1a, 0x07, 0x01, 0x00, 1, 2, 3]);
+    const png = await photo(6, 6);
+    const why = (code: string, passes: boolean) => ({ travels: false, why: code, passes });
+    assert.deepEqual(await kept({ "a.txt": "One.", "b.txt": "Two." }, "its bytes"), why("contents_unknown", true));
+    assert.deepEqual(await kept({ "c.txt": "Three.", "d.txt": "Four." }, "that it is in use"), why("held", true));
+    assert.deepEqual(await kept({ "e.txt": "Five.", "f.rar": rar }, null), why("contents_unknown", false));
+    assert.deepEqual(
+      await kept({ "g.txt": "Six.", "h.rar": rar, "i.txt": "Seven." }, "its bytes"),
+      why("contents_unknown", false),
+    );
+    assert.deepEqual(
+      await kept({ "j.txt": "Eight.", "k.png": png, "l.txt": "Nine." }, "that it is in use"),
+      why("holds_a_picture", false),
+    );
+  },
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   "a file cut from a fetched archive is cleaned once the archive, by which alone it was fetched, is expunged": async (

@@ -620,8 +620,7 @@ export type FileBehind = { readonly sha256: Sha256Hex } & (
  *  - otherwise what it is; the record's own digest, for judging by and never to be stated where `sealed`; the
  *    fingerprint the case states, which is the sealed one (`originalSeal` of `slice/renditions`) wherever a copy that
  *    leaves something out travels, or would, if the document is stated by its fingerprint alone; how it travels
- *    (`carry` there), a copy not made or not to be had included; `archiveWaits`, whether it is an archive that may not
- *    travel only until a file in it was scanned or cut; `limitedUncited`, whether a member limited it to named projects
+ *    (`carry` there), a copy not made or not to be had included; `limitedUncited`, whether a member limited it to named projects
  *    and no finding of the case cites it or rests on it, so that it may not cross; the digest of the text that travels with it, `null`
  *    where none does; the letter of its capture, `null` for an observation or where it can't be told; its source; what
  *    confirms it; what is covered; what an owner left out; how its file was released from a hold; and the files a case
@@ -643,7 +642,6 @@ export type MaterialHere = { readonly material: Id<string> } & (
       readonly stated: Sha256Hex;
       readonly sealed: boolean;
       readonly travels: Carried;
-      readonly archiveWaits: boolean;
       readonly limitedUncited: boolean;
       readonly text: Sha256Hex | null;
       readonly grade: ReceivedLetter | null;

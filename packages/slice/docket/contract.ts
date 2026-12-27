@@ -688,9 +688,10 @@ export const filingOfItem: (
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
  *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
- *    member has checked for areas to cover, the copy is still being made, or none can be made, so that another file of
- *    the same is the way on, as of a link alone and of a file that no case would carry whole or as a copy, such as the
- *    file kept of a register;
+ *    member has checked for areas to cover; the copy is still being made, or it is an archive kept back by what passes
+ *    by itself, as a file in it that is still to be scanned (`passes` of `Carried` in `slice/renditions`); or none can
+ *    be made, so that another file of the same is the way on, as of a link alone and of a file that no case would carry
+ *    whole or as a copy, such as the file kept of a register;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole standard that is sold bars it (rule: a
  *    standard that is sold), so that a receipt alone may be placed;
  *  - `holds_unfree_text`: it is a document the team adds, and such a standard's text bars it (the same rule): another
