@@ -1622,10 +1622,14 @@ export const REFUSALS = {
     "This escalation has changed since you read it: its stage, how it stands, the judgment in force, a reply that waits, or what its ending asks.",
     "Read it again as it now stands, then decide.",
   ],
+  breach_withheld: [
+    "Something that this rests on is withheld from you, so you aren't told all of what the evidence shows here.",
+    "Ask somebody on the project who may see it to do this.",
+  ],
   already_escalated: ["This breach is being escalated already.", "Open that escalation, and go on there."],
   breach_ended: [
     "The escalation of this breach has ended for good.",
-    "If the office breaks the rule again, record a determination of that act, and escalate that one.",
+    "If the office acts so again, record a determination of that act, and escalate that one. If the evidence on this act has changed, make a new determination in this one's place first.",
   ],
   escalation_over: [
     "This escalation has already ended or been stopped.",
@@ -1636,8 +1640,8 @@ export const REFUSALS = {
     "Actions are attached while you notify the office, use legal tools, or seek political accountability.",
   ],
   not_of_this_breach: [
-    "This action doesn't say that this rule was broken, or doesn't rest on the determination of this breach.",
-    "Have the action rest on that determination first, or choose another.",
+    "This action doesn't rest on the determination of this breach, or it only asks for records or comment, or thanks.",
+    "Have the action rest on that determination first, or choose another. It need not carry Civicsmith's statement.",
   ],
   already_attached: ["This action is attached already.", "Open the escalation that has it."],
   not_the_office: [
@@ -1686,16 +1690,16 @@ export const REFUSALS = {
     "Only an open one is suspended, only a suspended one resumed, and only a stopped one reopened.",
   ],
   compliance_not_restored: [
-    "Nothing shows yet that every rule this is about is kept again.",
-    "Judge the act anew if it is kept now, or link the later act that cured the breach.",
+    "Not every breach this is about is shown to be put right, or none is: where the evidence shows that there never was a breach, nothing was put right.",
+    "Link what cured each breach: a later act by which the office followed the rule, or its own document that shows the act undone. Where the evidence shows no breach at all, end it as no breach.",
   ],
   consequences_not_addressed: [
     "What the breach did isn't all put right, or nothing is recorded of it.",
     "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
   ],
   breach_not_cleared: [
-    "No member has judged again that there was no breach: the latest determination doesn't stand, or doesn't find that every one of these rules was kept.",
-    "Judge the act anew first. A breach that was cured was one, and ends with the rules kept again.",
+    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or the latest determination doesn't stand.",
+    "Bring what is missing to the rule's questions, or look at the determination again. A breach that was cured was one, and ends as put right.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_not_in_force: [
