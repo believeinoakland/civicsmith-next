@@ -168,16 +168,42 @@ function locate(text: string, part: string, from: number): number[] | null {
 
 // ---- a web page ----
 
-const TOKEN = /qz([0-9a-z]{5})zq/g;
+export const TOKEN = /qz([0-9a-z]{5})zq/g;
 const showing = (s: string): boolean => /[^\s\u00a0]/.test(s);
 const CODE = /^(?:script|style|template|noscript)$/;
 // The elements that are a program's or are in one's, and not the page's text.
-function codeOf(m: Markup): ReadonlySet<Element> {
+export function codeOf(m: Markup): ReadonlySet<Element> {
   const out = new Set<Element>();
   for (const e of m.elements) if (CODE.test(e.local) || (e.parent !== null && out.has(e.parent))) out.add(e);
   return out;
 }
-const isIn = (code: ReadonlySet<Element>, t: Text): boolean => t.in !== null && code.has(t.in);
+export const isIn = (code: ReadonlySet<Element>, t: Text): boolean => t.in !== null && code.has(t.in);
+
+/** The page read again with each of its texts named by its number (`TOKEN`), so that `found/formats` itself says which
+ *  texts each passage of `reading` is made of; null where that makes other passages of it. */
+export async function namedTexts(
+  m: Markup,
+  reading: Pick<Reading, "pieces">,
+  yieldNow: (() => unknown) | undefined,
+): Promise<Reading | null> {
+  const code = codeOf(m);
+  const named = async (which: (words: string) => boolean): Promise<Reading> => {
+    const probe = new Edits();
+    m.texts.forEach((t, i) => {
+      const s = m.source.slice(t.from, t.to);
+      const words = asRead(s);
+      if (!isIn(code, t) && showing(words) && which(words))
+        probe.put(t.from, t.to, kept(s, `qz${i.toString(36).padStart(5, "0")}zq`));
+    });
+    return readWhole(encode(probe.apply(m.source), true), "html", null, yieldNow);
+  };
+  // A reader gives no passage of a text that is signs alone, or a template's own; named, each would be one. The page is
+  // read with every text named, and where that makes other passages of it, with those left as they are.
+  let read = await named(() => true);
+  if (read.pieces.length !== reading.pieces.length)
+    read = await named((words) => /[\p{L}\p{N}]/u.test(words) && !/\{\{|\{%/.test(words));
+  return read.pieces.length === reading.pieces.length ? read : null;
+}
 
 async function withoutHtml(
   source: string,
@@ -189,23 +215,8 @@ async function withoutHtml(
 ): Promise<string> {
   const m = scan(source, "html");
   if (!m) throw unreadable("damaged");
-  const code = codeOf(m);
-  // A reader gives no passage of a text that is signs alone, or a template's own; named, each would be one. The page is
-  // read with every text named, and where that makes other passages of it, with those left as they are.
-  const named = async (which: (words: string) => boolean): Promise<Reading> => {
-    const probe = new Edits();
-    m.texts.forEach((t, i) => {
-      const s = source.slice(t.from, t.to);
-      const words = asRead(s);
-      if (!isIn(code, t) && showing(words) && which(words))
-        probe.put(t.from, t.to, kept(s, `qz${i.toString(36).padStart(5, "0")}zq`));
-    });
-    return readWhole(encode(probe.apply(source), true), "html", null, options.yieldNow);
-  };
-  let read = await named(() => true);
-  if (read.pieces.length !== reading.pieces.length)
-    read = await named((words) => /[\p{L}\p{N}]/u.test(words) && !/\{\{|\{%/.test(words));
-  if (read.pieces.length !== reading.pieces.length) throw unproven("copy_differs");
+  const read = await namedTexts(m, reading, options.yieldNow);
+  if (read === null) throw unproven("copy_differs");
   const e = new Edits();
   read.pieces.forEach((p, i) => {
     const list = ordered(cut.get(i) ?? []);
@@ -290,7 +301,7 @@ function withoutHidden(source: string, passages: Passages, leftOut: LeftOuts): s
 // Tags that end no word of the text they stand in, and comments between them.
 const INLINE =
   /^(?:<\/?(?:a|abbr|acronym|b|bdi|bdo|big|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strike|strong|sub|sup|time|tt|u|var|wbr)(?=[\s/>])[^>]*>)*$/i;
-const runsOn = (between: string): boolean => INLINE.test(between.replace(/<!--[\s\S]*?-->/g, ""));
+export const runsOn = (between: string): boolean => INLINE.test(between.replace(/<!--[\s\S]*?-->/g, ""));
 
 // What the page's reader sets aside, its menus and banners, is shown to whoever opens the page, and has no place of its
 // own to be marked by: a passage there refuses the copy. It is told by its number: the page shows it more often than its
@@ -316,9 +327,9 @@ const placed = (passages: Passages, again: Reading, says: (s: string) => string)
 
 // ---- a delimited file ----
 
-const DELIMITERS: Readonly<Record<DelimiterName, string>> = { comma: ",", semicolon: ";", tab: "\t", pipe: "|" };
+export const DELIMITERS: Readonly<Record<DelimiterName, string>> = { comma: ",", semicolon: ";", tab: "\t", pipe: "|" };
 
-interface Field {
+export interface Field {
   readonly row: number;
   readonly column: number;
   readonly from: number;
@@ -327,7 +338,7 @@ interface Field {
 }
 
 // Every field with where it is written, its quotes included.
-function fieldsOf(text: string, delimiter: string | null): Field[] {
+export function fieldsOf(text: string, delimiter: string | null): Field[] {
   const out: Field[] = [];
   let [at, row, column] = [0, 1, 1];
   while (at < text.length) {

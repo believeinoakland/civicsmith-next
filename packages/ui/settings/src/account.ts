@@ -340,11 +340,12 @@ export const account: Screen<Reads, Memory> = {
       signingKeys(view),
       section(
         "screen.account.elsewhere",
-        waysTo(["ties", "screen.ties.title", "group"], ...toNotes(view.offers), [
-          "recoveryCodes",
-          "screen.recovery.title",
-          "signed",
-        ]),
+        waysTo(
+          ["ties", "screen.ties.title", "group"],
+          ["yourAi", "screen.your-ai.title", "machine"],
+          ...toNotes(view.offers),
+          ["recoveryCodes", "screen.recovery.title", "signed"],
+        ),
       ),
     ),
 };
