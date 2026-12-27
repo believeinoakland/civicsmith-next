@@ -18,6 +18,8 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 - *No case carries a cure by undoing yet,* since the form of a case has no words for it (unit 6c): carrying one is refused.
 - *After a document is removed for good, no address of a passage in it stays here,* in a harm, in what was said of it or in a cure. An address is a digest by which somebody could test that the team had held the document.
 
+- *An account for a filing* called every rule uncertain since a row carries no reading any more, one that the evidence shows was not followed too. It goes by how the rule reads.
+
 **With Bob:** whether an act undone counts as a cure at all (`qxq2d4wdk`), built as decided meanwhile (item 1014). If he says no, one kind of cure comes out; harm and the other kind don't change.
 
 Closes `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, which land first.

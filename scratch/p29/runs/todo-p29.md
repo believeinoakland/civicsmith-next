@@ -22,3 +22,6 @@
 - 14:01 10a's 0815eb538 READ (two mends 2fbf13593). br-10b (10b) WRITTEN (0ba47c91a, unread); blind reader STARTED (reads 2fbf13593 too). OPEN on slice/determinations once 3b-3 is on main: FoundToLay carries no draft mark, so what a comparison found can't be laid as the assistant's: a unit after 3b-3.
 - 14:03 ui/matter = pp80yv in the canon; its keys are on claude/br-10a (br-10b merges 10a in before it lands).
 - 14:09 6b-2 B WRITTEN (9227b4def six mends of §14, 761166c91 code). STARTED: C1 on claude/br-6b2, reads both first. D when 3b-4 is read: its own branch claude/br-6b2-d, from claude/br-6b2 at 761166c91 with br-3b4 merged in. Several packages don't compile on br-6b2 until C1, C2, D.
+- 14:15 8c READ BLIND (023ecbdf5, three mends); short second reader STARTED.
+- 14:16 10b READ BLIND (95729af52, efdc75a8a). STARTED on claude/br-10b: second reader who also mends the draft mark (FoundToLay, slice/determinations; n6hchy) and nch7epqhw (slice/norm-answers), with br-8c merged in. So 10b lands after 3b-3, 8a, 8c, 10a.
+- 14:17 8c ALL READ (d473ba6cd). STARTED: br-10e (10e) on br-10a's head with main.

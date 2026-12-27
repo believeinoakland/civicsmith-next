@@ -6,7 +6,7 @@
    *Why:* the last paragraph there speaks of settling as zero only where another norm was put right; the code allows it for any norm that is cleared, and never while it is undetermined.
 
 2. **`vs0tsj`,** at **Undone**, after "and its own document in the record shows so.": "The record tells that the document is the office's own by what the document itself states: that the office wrote, sent or signed it. It is dated after the act."
-   *Why:* `case-held-answers.md` §9 calls whose document it is "the team's word". Built stricter: a member cites, once, where the document says so. If Arch finds it too strict (a paper from the city's own site that nobody attributed is refused, `not_the_office`), `ownBy` and `tellsOwn` of `src/undoing.ts` are the one place.
+   *Why:* `case-held-answers.md` §9 calls whose document it is "the team's word". Built stricter inside the team: a member records, once, where the document says so. Toward a reader of a case it stays the team's word, since that reader sees no event; so both papers hold, and §3.3 now says it. The blind reader agrees with the choice: a decider is said of the act and not of the paper, and a newspaper names one too. If Arch finds it too strict (a paper from the city's own site that nobody attributed is refused, `not_the_office`), `ownBy` and `tellsOwn` of `src/undoing.ts` are the one place.
 
 3. **`gvzb94`,** last item: "**Cures:** from what put a breach right, a later act or the office's own document that shows the act undone, to the determination of the breach."
 

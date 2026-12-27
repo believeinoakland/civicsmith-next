@@ -13,3 +13,14 @@ Sound:
 - `removed` goes on through BasisShown whole, by the call's own sight.
 - claimsBreach decides nothing in action-dates any more; only the form takes it (until 12a).
 - Merges: not_an_office names norm-answers and obligations alone, right, since the type left slice/determinations; ui-drawings, compose and the plane's list take main's side for ghfdbc.
+
+## After reading account, left, body, br-8c.md
+F1, F2, F3 mended, each with a case that fails (F1, F2 checked against the old code) without it. Every tradeoff of body.md holds but item 6's, which let a copy of a paper that had been laid here end a hold: narrowed to a paper that was never here.
+
+## Second reading (023ecbdf5 and the merge d473ba6cd)
+No fault found; no code changed, so nothing was run again.
+- tellsOfBreach: read as whoever sees everything, as the case's record already was; `gave` is what was put there, the same rule as for what isn't withheld. No reader is told more than context or act, and the risk.
+- endersOf: `here` holds what was laid, left out or removed of this pair; a paper out of use but open to all is compared too. Only one limited elsewhere that was never here is passed over.
+- normAnswersResting: names the member's act, which is neither a bundle nor a declared kind of row, so heldAndVisible drops it and the refusal carries no items, to whoever asks. The code and the sentence are the same as where nothing can be told (72kdx3, limiting.ts).
+- The merge had no conflict (its remerge diff is empty); slice/filings equals main's.
+- Verdict: 72kdx3 states the limit. No question raised.
