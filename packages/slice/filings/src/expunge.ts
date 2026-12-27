@@ -35,6 +35,7 @@ import { PRODUCED_BY } from "./declare.ts";
 import { type DrawnFrom, derive, slotsDrawn } from "./derive.ts";
 import {
   type ActHeld,
+  type ApprovalHeld,
   actHeld,
   approvalsHeld,
   type FileRest,
@@ -268,6 +269,11 @@ function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Om
       );
   }
 }
+/** Whether an approved file is held with all that was in it. */
+function isFileWhole(state: State, { approval }: Pick<ApprovalHeld, "approval">): boolean {
+  const file = said(state, approval, "file")?.words ?? null;
+  return file !== null && "words" in jsonOf<FileRest>(file);
+}
 /** Takes out every plain digest of what went from a text, but of the version that was sent, whose fingerprint proves
  *  which letter that was: of a version whose words went, the fingerprint of its approvals and of the partners'
  *  signatures to it, and by what its words are told in a copy, each of which a digest under a secret takes the place of,
@@ -282,8 +288,7 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
   );
   for (const { approval, version, print, stamp, fingerprint, kept } of approvalsHeld(state, text)) {
     if (version === sent) continue;
-    const file = said(state, approval, "file")?.words ?? null;
-    if (stamp.sha256 !== null && (file === null || !("words" in jsonOf<FileRest>(file))))
+    if (stamp.sha256 !== null && !isFileWhole(state, { approval }))
       runIn(
         tx,
         sql`UPDATE ${APPROVAL} SET stamp = ${JSON.stringify({ ...stamp, sha256: null })} WHERE act = ${approval}`,
@@ -312,12 +317,14 @@ export async function forgetUnsent(state: State, ctx: CallContext): Promise<void
   const last = new Map(removed.map((row) => [String(row.removed_from) as Id<string>, row] as const));
   const isLeft = (text: Id<string>) => {
     const sent = versionSent(state, text);
-    return versionsHeld(state, text).some(
-      (one) =>
-        one.version !== sent &&
-        !standsWhole(state, one, fillsKept(state, one)) &&
-        approvalsHeld(state, text).some((given) => given.version === one.version && given.fingerprint !== null),
-    );
+    return versionsHeld(state, text).some((one) => {
+      if (one.version === sent) return false;
+      const given = approvalsHeld(state, text).filter(({ version }) => version === one.version);
+      const isWhole = standsWhole(state, one, fillsKept(state, one));
+      return given.some(
+        (held) => (held.fingerprint !== null && !isWhole) || (held.stamp.sha256 !== null && !isFileWhole(state, held)),
+      );
+    });
   };
   for (const [text, row] of last) {
     if (!isLeft(text)) continue;

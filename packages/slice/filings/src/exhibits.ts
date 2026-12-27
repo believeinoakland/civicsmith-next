@@ -67,7 +67,7 @@ export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, action, pieces) =
   const unknown = pieces.some(
     ({ document }) => eyes.went(document) === "untold" && !purgedBundle(eyes.state.given.record, document),
   );
-  return { ...seen, withheld: eyes.withheld || spoken?.withheld === true || unknown };
+  return { ...seen, withheld: eyes.withheld || (action !== null && spoken?.withheld !== false) || unknown };
 };
 
 /** The pieces an account of one of the team's questions rests on. A hunch is no evidence, so what one names is none. */

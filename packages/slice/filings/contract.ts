@@ -94,9 +94,10 @@
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
 // its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach,
 // stops it. It goes wherever it stands there, also where a page's head or number breaks it, and all else that was read
-// of that document stays, words that a machine read being labeled. Its text is waited for a week at most. Where it can't
-// be read then, or is over a thousand pages or so, or only a machine read the letter in it and otherwise than it was, as
-// in a poor scan, the document has the letter's own words alone from then on, as they are left here.
+// of that document stays, words that a machine read being labeled, and a few words that others say too, as a law's name.
+// Its text is waited for a week at most. Where it can't be read then, or is over a thousand pages or so, or this copy
+// lacks the secret that tells the passage, the document has the letter's own words alone from then on, as they are left
+// here; so too where nobody read the letter in it, or a machine alone and otherwise than it was, as in a poor scan.
 //
 // Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which
 // those are, the blank is `undetermined`; one filled before that letter was recorded as sent then goes with whichever of

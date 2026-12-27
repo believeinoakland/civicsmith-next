@@ -41,6 +41,12 @@ import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from
 import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
 
+/** A picture of one point, in which nothing is read. */
+const PIXEL = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
+  (letter) => letter.charCodeAt(0),
+);
+
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
 const CONFIDENTIAL: ExpungeGround = { ground: "confidential" };
 /** What shows the act that `oneOfEach` determines. */
@@ -533,6 +539,50 @@ export const Cases = casesObject({
       await send(w, letters[1].text, 1, went.document);
       await w.pass(DAY);
       assert.ok((await words()).endsWith(left));
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "of a letter that nothing was read of, or that a machine alone read and otherwise than it was, its own words are left":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const other = "The harbour book shows none.";
+      const book = await bring(w, other);
+      const shownBy = [await passage(w, one.document, 1), await passage(w, book.document, 0)];
+      const judged = judging(one, shownBy, await passage(w, one.document, 0));
+      const { determination } = await w.done("ann", determine, judged);
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      const sent = async (file: string | Uint8Array, name: string) => {
+        const action = await opened(w, one.office, { rests, tier: "file_freely" });
+        const { text } = await prepare(w, action, "What you did last year: {{act}} Please answer us in writing.");
+        await approve(w, text);
+        const went = await bring(w, file, { name });
+        await send(w, text, 1, went.document);
+        return went.document;
+      };
+      // A copy says by such brackets what a machine had read in the file that it stands for.
+      const scan = `What you did last year: ${PASSAGE} The harb0ur b00k sh0ws n0ne. Please answer us in writing.`;
+      const letters = [
+        await sent(PIXEL, "letter.png"),
+        await sent(`Port Ellery Watch\n\n[Read by a machine:]\n${scan}\n[End of what a machine read.]`, "letter.txt"),
+      ];
+      const left = async (document: string) => {
+        const whole = { kind: "document", ref: "document" } as const;
+        const read = value(passageText(textKeepingOf(w), await w.as("ann"), id(document), whole));
+        return read.parts.map((part) => part.text).join("\n\n");
+      };
+      const note = `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
+      const expunged = async (document: string) => {
+        await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+        await w.settle();
+        return Promise.all(letters.map(left));
+      };
+      const [picture = "", first = ""] = await expunged(one.document);
+      assert.ok(picture.endsWith(`\n\nWhat you did last year: ${note} ${other} Please answer us in writing.`), picture);
+      assert.ok(first.includes("The harb0ur b00k"), first);
+      const [, second = ""] = await expunged(book.document);
+      const own = `Port Ellery Watch\n\nWhat you did last year: ${note} ${note} Please answer us in writing.`;
+      assert.ok(second.endsWith(own), second);
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
