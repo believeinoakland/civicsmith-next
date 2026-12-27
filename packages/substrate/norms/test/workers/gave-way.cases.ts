@@ -225,12 +225,21 @@ export const Cases = casesObject({
       assert.ok(under.some(({ over, hold }) => over === letter && hold === "in_place"));
       w.holds.stands = false;
 
-      // Expunged itself, the letter is seen by nobody, and nothing is told.
+      // Expunged itself, the letter is told of as gone, with what was read in any file of it, to who could see it alone.
       await expunged(w, letter, { ground: "unlawful_to_hold" });
+      const whole = [{ went: "document", document: letter, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      const isTold = async () => {
+        const [end, copy] = [await reads(), await readOf(w, again.id)];
+        assert.deepEqual([end.norm.norm.removed, copy.norm.removed], [whole, whole]);
+        assert.deepEqual(end.norm.norm.period.start, { stated: false, removed: whole });
+        assert.deepEqual([end.law.answer, end.law.removed], ["in_force", whole]);
+        const bos = await reads(w.ctx.bo);
+        assert.deepEqual([bos.norm.norm.removed, bos.norm.norm.period.start], [[], { stated: false, removed: [] }]);
+        assert.equal(bos.law.removed, undefined);
+      };
+      await isTold();
       await w.fireOnce();
-      const end = await reads();
-      assert.deepEqual([end.norm.norm.removed, end.norm.norm.period.start], [[], { stated: false, removed: [] }]);
-      assert.equal(end.law.removed, undefined);
+      await isTold();
     },
 
   // canon:tnxf4b — The removal of cited material is never silent

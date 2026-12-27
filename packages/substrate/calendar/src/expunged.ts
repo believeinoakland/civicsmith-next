@@ -1,9 +1,9 @@
-// What calendar does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). No reader
-// is told anything of that: the day, the basis or the recurrence that the document gave, and what was raised by its day, left
-// every reader's sight with the document itself, whose deletion the record told what cites it; no id of calendar's can
-// be cited; and a stage the document excuses stays excused. Where the document stays and its file gave way, the same goes
-// of what was read before that, hidden from everybody since then by the reads themselves; what was read in the copy
-// stays; and whoever may see the document is told that something read there went (`src/removed.ts`). Under a hold, the package that keeps the holds is told of
+// What calendar does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). The day,
+// the basis or the recurrence that the document gave, and what was raised by its day, left every reader's sight with the
+// document itself; and a stage the document excuses stays excused. Where the document stays and its file gave way, the
+// same goes of what was read before that, hidden from everybody since then by the reads themselves; what was read in the
+// copy stays. Whoever may see the document, or could as it went, is told that a basis or a recurrence read there went, by
+// the mark that is left of each (`src/removed.ts`). Under a hold, the package that keeps the holds is told of
 // what the hold on the document didn't cover.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -73,9 +73,8 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 function takeWords(state: CalendarState, tx: Transaction, ctx: CallContext, went: Went): void {
   const { document } = went;
-  if (went.went === "file")
-    for (const row of runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE document = ${document}`))
-      if (goesWith(went, text(row.made_at))) keepRecurrenceNote(state, tx, row);
+  for (const row of runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE document = ${document}`))
+    if (goesWith(went, text(row.made_at))) keepRecurrenceNote(state, tx, row);
   const excuses = sql`SELECT seq, made_at FROM ${DISCHARGE} WHERE json_extract(document, '$.document') = ${document}`;
   for (const { seq, made_at } of runIn(tx, excuses))
     if (goesWith(went, text(made_at)))
@@ -114,7 +113,7 @@ function takeBases(state: CalendarState, tx: Transaction, went: ExpungedDocument
   const based = basedOn((statement) => runIn(tx, statement), went);
   for (const held of based) {
     const { progression, version, name, follows, stages, author, made_at } = held;
-    if (went.went === "file") keepBasisNote(state, tx, held);
+    keepBasisNote(state, tx, held);
     must(
       expunge(tx, DEFINITION, { progression, version } as Row, ground, by, hold),
       "an expunging of a definition's version",
