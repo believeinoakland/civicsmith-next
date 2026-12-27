@@ -3277,7 +3277,7 @@ export const SCREEN_WORDS = {
   "screen.question.office-from": { en: "From" },
   "screen.question.office-offer": { en: "Say that this is a finding against an office" },
   "screen.question.office-rule-not-binding": {
-    en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
+    en: "By what the record holds, this is somebody else's duty, or a member declared it only a benchmark for the office. Take it out of what shows what the office had to do:",
   },
   "screen.question.office-said-no": { en: "Whoever concluded this said that it is not a finding against an office." },
   "screen.question.office-said-yes": { en: "A finding against an office" },
@@ -8185,7 +8185,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
   "screen.calculation.take-suggestion": { en: "Take this suggestion" },
   "screen.calculation.take-suggestion-means": { en: "Fills it in above. You can still change it." },
-  "screen.calculation.target-benchmark": { en: "a comparison only: the target doesn't bind this body" },
+  "screen.calculation.target-benchmark": { en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it" },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
   "screen.calculation.test-eq": { en: "is" },
@@ -9203,6 +9203,9 @@ export const SCREEN_WORDS = {
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
   "screen.standard.began": { en: "It began" },
+  "screen.standard.benchmark-declared": {
+    en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
+  },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },

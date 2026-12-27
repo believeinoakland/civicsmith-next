@@ -667,9 +667,9 @@ export const Cases = casesObject({
     } as never);
     const bounded = await begins(w, "LP 404", (await eventOn(w, both, "2020-06-05")).id, both);
     for (const [one, document, was, now] of [
-      [byEvent, met, ["in_force", "binds"], ["in_force", "benchmark"]],
-      [byPaper, cited, ["in_force", "binds"], ["in_force", "benchmark"]],
-      [bounded, both, ["in_force", "benchmark"], ["undetermined", "benchmark"]],
+      [byEvent, met, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [byPaper, cited, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [bounded, both, ["in_force", "undetermined"], ["undetermined", "undetermined"]],
     ] as const) {
       const norms = [{ ...one, outcome: "compliant" }] as const;
       const id = await determined(w, { event: act, office, findings: [asked], norms });

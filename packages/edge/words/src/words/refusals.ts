@@ -1302,8 +1302,8 @@ export const REFUSALS = {
     "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   ],
   office_duty_benchmark: [
-    "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
+    "This can't be what the office had to do: by what the record holds it is somebody else's duty, or a member declared it only a benchmark for the office.",
+    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. A benchmark doesn't settle whether a rule binds the office: if this one does, first record what makes it so, such as that the office adopted it, and conclude again.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
@@ -1701,8 +1701,8 @@ export const REFUSALS = {
     "Settle with the rule whether it binds the office, or find the outcome unclear.",
   ],
   norm_not_binding: [
-    "This rule doesn't bind the office: the office can fall short of it, and can't break it.",
-    "Choose a rule that binds the office, or find another outcome.",
+    "A member declared this rule a benchmark for the office, and nothing recorded says that it binds it: the office can be compared with it, and can't be found to break it.",
+    "If it does bind the office, first record what makes it so. Or choose a rule that binds it, or find another outcome.",
   ],
   norm_not_in_force: [
     "This rule was not in force on the day of the act.",
