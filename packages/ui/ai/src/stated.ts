@@ -209,7 +209,7 @@ function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"])
     ),
     says:
       standing.is === "undetermined"
-        ? undetermined(fallenFor(standing.because))
+        ? layout("stack", undetermined(fallenFor(standing.because)))
         : answers === undefined
           ? gap("withheld")
           : state(answers, ({ answers: one }) => outcomeOf(one)),
@@ -245,7 +245,7 @@ function untoldFor({ shows, answers }: Answers): View {
       together(
         index === 0 ? null : called("; "),
         said(codeWord("rule-questions", code)),
-        asks === null ? null : called(`: ${asks}`),
+        asks === null ? null : called(` (${asks})`),
       ),
     ),
   );

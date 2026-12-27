@@ -119,7 +119,8 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  and of a question what exploring found, each with a signal and no grade.
  *
  *  What was said is kept on the member's own device for 30 days, or until the project it was over next publishes a
- *  case, and the team's copy is told to delete its own only once the device truly keeps it. Of a project that a
+ *  case, and the team's copy is told to delete its own only once the device truly keeps it. Every tab of the browser
+ *  shows what the device keeps, and none takes away or makes poorer what another kept. Of a project that a
  *  litigation hold covers, or of which that can't be told, the device deletes nothing. On a shared device nothing is
  *  kept, and the team's copy goes when it would have gone. */
 // canon:jyarfw — The assistant panel
