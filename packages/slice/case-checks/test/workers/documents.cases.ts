@@ -720,19 +720,19 @@ export const Cases = casesObject({
       await normIn(w, source, standard(), 1);
       await w.pass(SECOND);
       const parts: { readonly document: Id<string>; readonly bytes: Uint8Array }[] = [];
-      for (const from of [0, 900]) {
+      for (const from of [0, 900, 1800]) {
         const text = `${prose(3000)}\n\n${code.slice(from, from + 900)}`;
         const { document, bytes } = await capture(w, `https://port.example.gov/part-${from}`, text);
         parts.push({ document: document as Id<string>, bytes });
       }
-      const [first, second] = parts as [(typeof parts)[0], (typeof parts)[0]];
+      const [first, second, third] = parts as [(typeof parts)[0], (typeof parts)[0], (typeof parts)[0]];
       const question = await finding(w, [first.document]);
       const edition = await published(w, { project: TIPS, question, papers: [first] });
       const asked = () => [
         ...textsAsked(w, [second.document], { case: edition.case }),
         ...textsAsked(w, [second.document], { sent: [first.document] }),
       ];
-      const goes = { heldBack: false, whole: false, lookWith: [], lacking: false };
+      const goes = { heldBack: false, whole: false, lookWith: [], lacking: null };
       assert.deepEqual(asked(), [goes, goes]);
       // A word on the next file alone, given before the first was gone, doesn't answer for the two.
       await sold(w, "none", second.document);
@@ -742,10 +742,27 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       assert.deepEqual(asked(), [
         { ...goes, heldBack: true },
-        { ...goes, whole: null, lacking: true },
+        { ...goes, whole: null, lacking: asked()[1]?.lacking },
       ]);
-      await sold(w, "quoted", second.document);
-      assert.deepEqual(asked()[1], { ...goes, heldBack: true });
+      const { document } = second;
+      const beside = (...sent: readonly string[]) => textsAsked(w, [document], { sent })[0] ?? assert.fail("not told");
+      const { lacking } = beside(first.document);
+      assert.ok(lacking !== null);
+      // Nor does one given since on that file alone, as for another docket: it is given with what nobody can open.
+      await sold(w, "quoted", document);
+      assert.deepEqual(beside(first.document), { ...goes, heldBack: true, whole: null, lacking });
+      await sold(w, "quoted", { document, lacking });
+      assert.deepEqual(beside(first.document), { ...goes, heldBack: true });
+      // Once another of them was purged, which leaves no time, the word on the rest is asked for once more.
+      const both = [first.document, third.document];
+      assert.deepEqual([beside(...both).lookWith, beside(...both).lacking], [[third.document], lacking]);
+      await sold(w, "quoted", { document, lacking }, third.document);
+      assert.deepEqual(beside(...both), { ...goes, heldBack: true });
+      await w.purge(third.document);
+      const now = beside(...both);
+      assert.deepEqual([now.whole, now.lookWith, now.lacking === lacking], [null, [], false]);
+      await sold(w, "quoted", { document, lacking: now.lacking });
+      assert.deepEqual(beside(...both), { ...goes, heldBack: true });
     },
 
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
@@ -795,7 +812,7 @@ export const Cases = casesObject({
       await sold(w, "none", secret);
       assert.deepEqual(textsKnown(w, [open]), [[false, false]]);
       const word = async (who: "ann" | "cy") =>
-        (await w.done(who, soldTextSaid, { document: open, beside: [] })).word?.says;
+        (await w.done(who, soldTextSaid, { document: open, beside: [], lacking: null })).word?.says;
       assert.deepEqual([await word("ann"), await word("cy")], ["none", undefined]);
     },
 

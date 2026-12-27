@@ -28,50 +28,68 @@ const isTold = (state: RenditionsState, ctx: CallContext, asked: ReadonlySet<str
   its.every((row) => asked.has(String(row.document)) || seenNow(state, ctx, String(row.document)) !== null);
 
 /** The word that stands on these documents, `null` for none, the first of them being the one asked about: the newest on
- *  their file, or on all their files together and no others, whichever documents it was given on, of those the call may
- *  see. A word on several is none on one of them. Of one document whose file nobody looked at it is the last on another
- *  that it had. */
+ *  their file, or on all their files together and no others, given without the same files (`lacking`), whichever
+ *  documents it was given on, of those the call may see. A word on several, or without some, is none on one of them. Of
+ *  one document whose file nobody looked at it is the last on another that it had. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
-function wordOn(state: RenditionsState, ctx: CallContext, seen: readonly Seen[]): C.SoldTextWord | null {
+function wordOn(
+  state: RenditionsState,
+  ctx: CallContext,
+  seen: readonly Seen[],
+  lacking: string | null,
+): C.SoldTextWord | null {
   const files = filesOf(seen);
   const asked = new Set<string>(seen.map(({ document }) => document));
   const given = new Map<string, Row[]>();
   const rows = state.rows(
-    sql`SELECT word, document, files, says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE files = ${files.size} AND capture IN (SELECT value FROM json_each(${JSON.stringify([...files])})) ORDER BY write_order DESC`,
+    sql`SELECT word, document, files, says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE files = ${files.size} AND lacking IS ${lacking} AND capture IN (SELECT value FROM json_each(${JSON.stringify([...files])})) ORDER BY write_order DESC`,
   );
   for (const row of rows) given.set(String(row.word), [...(given.get(String(row.word)) ?? []), row]);
   const [row] = [...given.values()].find((its) => isTold(state, ctx, asked, its)) ?? [];
   if (row !== undefined) return wordIn(row, true);
   const [one] = seen;
-  if (one === undefined || seen.length > 1) return null;
+  if (one === undefined || seen.length > 1 || lacking !== null) return null;
   const [last] = state.rows(
-    sql`SELECT says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE document = ${one.document} AND files = 1 ORDER BY write_order DESC LIMIT 1`,
+    sql`SELECT says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE document = ${one.document} AND files = 1 AND lacking IS NULL ORDER BY write_order DESC LIMIT 1`,
   );
   return last === undefined ? null : wordIn(last, false);
 }
-const saidOf = (state: RenditionsState, ctx: CallContext, one: Seen, beside: readonly Seen[]): C.SoldTextSaid => ({
+const saidOf = (
+  state: RenditionsState,
+  ctx: CallContext,
+  [one, ...beside]: readonly [Seen, ...Seen[]],
+  lacking: string | null,
+): C.SoldTextSaid => ({
   document: one.document,
   capture: one.capture,
-  word: wordOn(state, ctx, [one, ...beside]),
+  word: wordOn(state, ctx, [one, ...beside], lacking),
 });
 
 export function soldTextSaid(
   state: RenditionsState,
   ctx: CallContext,
-  { document, beside }: { readonly document: string; readonly beside: readonly string[] },
+  {
+    document,
+    beside,
+    lacking,
+  }: {
+    readonly document: string;
+    readonly beside: readonly string[];
+    readonly lacking: string | null;
+  },
 ): Outcome<C.SoldTextSaid, DocumentUnknown> {
   const one = seenNow(state, ctx, document);
   const others = beside.flatMap((other) => seenNow(state, ctx, other) ?? []);
   if (one === null || others.length < beside.length) return refuse("document_unknown");
-  return accept(saidOf(state, ctx, one, others));
+  return accept(saidOf(state, ctx, [one, ...others], lacking));
 }
 
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export function saySoldText(
   state: RenditionsState,
   ctx: CallContext,
-  { beside, says, ...first }: C.FileOpened & { readonly beside: readonly C.FileOpened[]; readonly says: C.SoldText },
+  { beside, lacking, says, ...first }: C.SoldTextGiven,
 ): Outcome<C.SoldTextSaid, DocumentUnknown | NothingCaptured | DocumentNotInUse | C.FileReplaced> {
   const opened = new Map<string, Seen>();
   const all: Seen[] = [];
@@ -85,10 +103,18 @@ export function saySoldText(
   const [word, at] = [state.drawn("word"), state.instant()];
   state.write(ctx.caller, (tx) => {
     for (const [capture, { document }] of opened)
-      add(tx, SOLD_TEXT_WORD, { word, document, capture, files: opened.size, says, by_member: ctx.caller, at });
+      add(tx, SOLD_TEXT_WORD, {
+        word,
+        document,
+        capture,
+        files: opened.size,
+        lacking,
+        says,
+        by_member: ctx.caller,
+        at,
+      });
   });
-  const [one, ...others] = all as [Seen, ...Seen[]];
-  return accept(saidOf(state, ctx, one, others));
+  return accept(saidOf(state, ctx, all as [Seen, ...Seen[]], lacking));
 }
 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -111,8 +137,8 @@ export const soldTextAskable: typeof C.soldTextAskable = (renditions, ctx, docum
 
 export const soldTextWords: typeof C.soldTextWords = (renditions, ctx, asked) => {
   const state = RenditionsState.of(renditions);
-  return asked.map((documents) => {
+  return asked.map(({ documents, lacking }) => {
     const seen = documents.flatMap((document) => seenNow(state, ctx, document) ?? []);
-    return seen.length < documents.length ? null : wordOn(state, ctx, seen);
+    return seen.length < documents.length ? null : wordOn(state, ctx, seen, lacking);
   });
 };
