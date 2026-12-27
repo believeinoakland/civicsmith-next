@@ -30,7 +30,7 @@ import type {
 import { standingLine } from "./line-acts.ts";
 import { linesAt } from "./lines.ts";
 import { partiesGone } from "./notes.ts";
-import { lastOf, lastPlace, readFor } from "./office-acts.ts";
+import { lastOf, lastPlace, readAlike, readFor } from "./office-acts.ts";
 import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
@@ -151,6 +151,9 @@ export function seededOffice(organisations: Organisations, ctx: CallContext, off
 
 export const officeReadAs = (organisations: Organisations, office: EntityId): EntityId =>
   lastOf(OrgState.of(organisations).serve(), office);
+
+export const officesReadAlike = (organisations: Organisations, office: EntityId): readonly EntityId[] =>
+  readAlike(OrgState.of(organisations).serve(), office);
 
 export const officesReadFor = (organisations: Organisations, office: EntityId): readonly EntityId[] =>
   officeReadings(organisations, office).map((one) => one.office);
