@@ -133,7 +133,9 @@ export const Cases = casesObject({
         },
       ],
       ownerAdditions: [{ project: tips as never, name, member: actor("bo"), tally, ...waiting }],
-      ownerRemovals: [{ project: tips as never, name, member: actor("bo"), tally, ...waiting }],
+      ownerRemovals: [
+        { project: tips as never, name, member: actor("bo"), reason: "Absent" as never, tally, ...waiting },
+      ],
       expertise: [{ member: actor("bo"), label: "surveying" as never, at: at(START) }],
       ownerless: [{ project: mine as never, name: "Mine" as never, since: at(START) }],
       keys: [
@@ -176,6 +178,15 @@ export const Cases = casesObject({
       code: "standing",
       values: { acted: 1, needed: 3, eligible: 3, awaited: "ann, bo" },
     });
+    // The one concerned is asked like the other owners, and each sees the reason; of an addition none is told.
+    for (const who of ["ann", "bo"]) {
+      const asked = new Map(
+        (await w.ofKind(who, FEED_ITEMS.ballotOpen)).map(({ summary: { code, values } }) => [code, values]),
+      );
+      const standing = { who: "bo", by: "cy", project: "Tips", acted: 1, needed: 3 };
+      assert.deepEqual(asked.get("owner_removal"), { ...standing, reason: "Absent" });
+      assert.deepEqual(asked.get("owner_proposed"), standing);
+    }
     w.here.projects.get(TIPS)?.owners.add("cy");
     assert.deepEqual(await w.ofKind("cy", FEED_ITEMS.ballotOpen), [], "one who has acted is asked no more");
   },
