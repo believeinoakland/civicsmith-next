@@ -12,7 +12,7 @@ import {
   recordKnownThrough,
 } from "@civicsmith/substrate-norms";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
-import { recordOverride } from "@civicsmith/substrate-policies";
+import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
 import { attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -204,6 +204,12 @@ export const Cases = casesObject({
     };
     const id = await determined(w, { ...states, norms: [its] });
     assert.deepEqual([await stirred(id), breach(w, id)], [[], "no_breach"]);
+    const citing = await norm(w, "LP 201");
+    await w.done("ann", recordImplements, {
+      ...{ policy: { norm: citing.norm, path: null }, implemented: { norm: its.norm, path: null } },
+      ...{ cites: { document: citing.document, extent: paragraph(0) }, reason: "It says so." },
+    });
+    assert.deepEqual(await stirred(id), [], "what cites a norm changes nothing of it");
     await withdraw();
     assert.deepEqual(await stirred(id), ["norm_reads_otherwise"]);
     await adopts(w, its, office);

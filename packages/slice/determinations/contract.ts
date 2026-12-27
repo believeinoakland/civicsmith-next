@@ -1177,8 +1177,8 @@ export type Statement = NormStatement & {
   readonly at: Instant;
   readonly mark: StatementMark;
 };
-/** There is none to place: the determination isn't live; or as `NoNormStatement` says. The refusal tells which (`reason`:
- *  `not_live`, `not_stated`, `withheld` or `not_publishable`). */
+/** There is none to place: the determination isn't live; or as `NoNormStatement` says. The refusal tells which, as a fact
+ *  (`reason`: `not_live`, `not_stated`, `withheld` or `not_publishable`). */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type NoStatement = "no_statement";
 /** Takes the handle, the call's context, a determination, one norm of it, and which documents may go where the statement is
@@ -1190,7 +1190,7 @@ export const statementOf: (
   determination: unknown,
   of: { readonly norm: NormId; readonly portion: PortionPath | null },
   mayGo: ((document: Id<string>) => boolean) | null,
-) => Outcome<Statement, DeterminationUnknown | NoStatement> = stating.statementOf;
+) => Outcome<Statement, DeterminationUnknown | NoStatement, OffendingItems> = stating.statementOf;
 /** Takes the handle and a mark, and returns whether the statement is still what it was: `same`; `moved`, it would read
  *  otherwise now or rests on something else; or `gone`, there is none. Which documents may go where it stands isn't asked:
  *  whoever places it asks that anew. Internal: it applies no sight. */

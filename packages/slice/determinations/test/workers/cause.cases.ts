@@ -103,28 +103,55 @@ export const Cases = casesObject({
 
   // canon:m3nb22 — A count is a disclosure
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a cause is searched where the bylaw and its papers are limited to the project, or to it and another": async (
-    state,
-    env,
-  ) => {
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a cause is told to whoever sees one of a paper's projects, and searched while no paper is limited to another too":
+    async (state, env) => {
+      const w = world(state, env);
+      const { id, stating, seen, contracted, certified, act, paper, lays, signed } = await broken(w, { only: [TIPS] });
+      await contracted();
+      await certified();
+      await w.settle();
+      await w.done("ann", stateCause, stating());
+      const told = [WORDS, 1, false];
+      assert.deepEqual([await isSearched(w, id), await seen("bo")], [true, told]);
+
+      // Another paper that says the same and moves no outcome. The assistant sees none that is limited to a project
+      // whose material is kept from AI too, and a search is one for all.
+      const same = await bring(w, "Signed on 3 March 2026.\n\nThe total price is £72,000.\n\nA second print.");
+      await limit(w, same.document, [TIPS, DUES]);
+      await w.settle();
+      const { next: after } = determinationsChangedAfter(determinationsOf(w), null, 100);
+      const { norm } = await lays("over_limit", same.document, 1, signed);
+      await w.settle();
+      const { changes } = determinationsChangedAfter(determinationsOf(w), after, 100);
+      assert.deepEqual([...new Set(changes.map(({ did }) => did))], ["answered"]);
+      assert.deepEqual([await isSearched(w, id), await seen("bo")], [false, told]);
+      const its = norm.answers
+        .find(({ question }) => question === "over_limit")
+        ?.laid.find(({ documents }) => documents.some(({ document }) => document === same.document));
+      await w.done("ann", leaveOut, {
+        ...{ ...act, question: "over_limit", what: { laid: its?.laid }, why: "another_act", shownBy: [] },
+        says: says("It is of another contract."),
+      } as never);
+      await w.settle();
+      assert.equal(await isSearched(w, id), true);
+
+      // Limited to the project alone, whoever sees the one sees the other.
+      await limit(w, paper, [TIPS]);
+      await w.settle();
+      assert.deepEqual([await isSearched(w, id), await seen("bo")], [true, told]);
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a norm limited to another project too keeps the cause from a search, and from no page": async (state, env) => {
     const w = world(state, env);
-    const both = [TIPS, DUES] as const;
-    const { id, stating, seen, contracted, certified, paper, lays, signed } = await broken(w, { only: both });
-    await limit(w, paper, [TIPS]);
+    const { id, stating, seen, contracted, certified } = await broken(w, { only: [TIPS, DUES] });
     await contracted();
     await certified();
     await w.settle();
     await w.done("ann", stateCause, stating());
     await w.settle();
-    assert.deepEqual([await isSearched(w, id), await seen("bo")], [true, [WORDS, 1, false]]);
-    const same = await bring(w, "Signed on 3 March 2026.\n\nThe total price is £72,000.\n\nA second print.");
-    await limit(w, same.document, both);
-    await w.settle();
-    const { next: after } = determinationsChangedAfter(determinationsOf(w), null, 100);
-    await lays("over_limit", same.document, 1, signed);
-    await w.settle();
-    const { changes } = determinationsChangedAfter(determinationsOf(w), after, 100);
-    assert.deepEqual([...new Set(changes.map(({ did }) => did))], ["answered"]);
-    assert.deepEqual([await isSearched(w, id), await seen("bo")], [true, [WORDS, 1, false]]);
+    assert.deepEqual([await isSearched(w, id), await seen("bo")], [false, [WORDS, 1, false]]);
   },
 });

@@ -1474,11 +1474,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["NormAnswersConsumer"],
     between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+    // What a question takes: the form is drawn by it, in the words of whoever draws it.
+    shape: ["QuestionForm"],
   },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1658,11 +1660,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
   },
-  "substrate/organisations": {
-    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+  "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
     names: ["CandidateNamed"],
-    shape: ["BoundAsked", "proceedingLinks"],
+    shape: ["BoundAsked"],
+  },
+  "substrate/organisations": {
+    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    shape: ["proceedingLinks"],
   },
   "substrate/patterns": {
     starting: ["RegistrationRefused"],

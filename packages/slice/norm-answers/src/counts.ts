@@ -32,12 +32,17 @@ export const allCount = (
   documents: readonly string[],
 ): boolean => documents.every((document) => countsHere(state, within, project, document));
 /** Whether whoever sees a project may be told of each of these, a document or a norm: it is open to every member, or
- *  limited to projects of which this is one, since whoever sees one of them sees it. */
+ *  limited to that project alone. A member who sees one of the projects that a thing is limited to sees it; but the
+ *  assistant sees none that is limited to its own project and to another whose material is kept from AI, which may come to
+ *  be so at any time (`keptAway` of `kernel/ops`). */
 // canon:m3nb22 — A count is a disclosure
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export const tellsProject = (state: State, project: string, things: Iterable<string>): boolean =>
   [...new Set(things)].every((thing) => {
     const { record, stances } = state.given;
-    return openToAll(stances, idOf(thing)) || wholeRestriction(record, idOf(thing))?.includes(idOf(project)) === true;
+    const limitedTo = wholeRestriction(record, idOf(thing));
+    return openToAll(stances, idOf(thing)) || (limitedTo?.length === 1 && limitedTo[0] === project);
   });
 
 /** Who asks: the call, and how the project's gate lets it read. */
