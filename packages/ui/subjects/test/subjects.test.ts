@@ -65,6 +65,7 @@ type Offered = {
   readonly options: {
     readonly key?: string;
     readonly label?: unknown;
+    readonly reason?: string;
     readonly args: (given: object) => unknown;
     readonly first?: (args: object, given: object, send: unknown) => Promise<unknown>;
     readonly then?: (answer: object) => void;
@@ -1875,7 +1876,10 @@ test("what is said of some figures, and the reason typed for it, is never that o
       ).view,
     )
       .filter(({ op }) => op === OPS.sayWhetherSame.name)
-      .map(({ options }) => options.key);
+      .map(({ options }) => {
+        assert.equal(options.reason, "asked", "the op refuses an act without one");
+        return options.key;
+      });
   const [first, second] = [keysFor(["MNY-1", "MNY-2"]), keysFor(["MNY-1", "MNY-3"])];
   assert.equal(first.length, 2);
   assert.ok(second.every((key) => !first.includes(key)));

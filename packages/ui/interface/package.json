@@ -15,6 +15,7 @@
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/ui-ai": "workspace:*",
+    "@civicsmith/ui-case": "workspace:*",
     "@civicsmith/ui-document": "workspace:*",
     "@civicsmith/ui-entry": "workspace:*",
     "@civicsmith/ui-feed": "workspace:*",

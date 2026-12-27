@@ -18,6 +18,7 @@ import {
 import {
   arrivingRow,
   type FileCovers,
+  type FileOnceGone,
   type FileReadFrom,
   type FileToPlace,
   markRows,
@@ -681,12 +682,16 @@ const parted = (entries: readonly AsideEntry[]) => {
 };
 
 /** The file in hand as the packages beneath are given it; `null` where nobody says what it covers. */
-export function toPlace(file: RunFile): FileToPlace | null {
+export const toPlace = (file: RunFile): FileToPlace | null => placedFrom(file, file.got);
+/** A file as `slice/registers` is asked of it, whether or not its document was expunged since. */
+export const toTell = (file: RunFile): FileToPlace | FileOnceGone | null =>
+  toPlace(file) ?? placedFrom(file, file.gone);
+function placedFrom<F>(file: RunFile, from: F | null): (Omit<FileToPlace, "from"> & { readonly from: F }) | null {
   const data = dataOf(file);
-  const { got, dated, standing, listed } = file;
-  if (data === null || got === null || dated === null || standing === null || listed === null) return null;
+  const { dated, standing, listed } = file;
+  if (data === null || from === null || dated === null || standing === null || listed === null) return null;
   return {
-    from: got,
+    from,
     data,
     confirmed:
       file.data?.isConfirmed === true && file.confirmed !== null

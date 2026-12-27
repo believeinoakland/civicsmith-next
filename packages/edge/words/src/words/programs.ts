@@ -296,7 +296,8 @@ export const CHECKER = {
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",
   "check.hour_told": "The case tells at what hour an unnamed source gave something.",
-  "check.calculation_undisclosed": "A figure is given, and it isn't said how it was worked out.",
+  "check.calculation_undisclosed":
+    "A calculation comes out otherwise than the case gives it, or can't be worked out again, and the case doesn't say so.",
   "check.searched_inconsistent": "What the case says was searched does not fit together.",
   "check.lens_inconsistent": "What the case says of its declared bias does not fit together.",
   "check.machine_drafts_inconsistent": "What the case says of machine drafts does not fit its text.",

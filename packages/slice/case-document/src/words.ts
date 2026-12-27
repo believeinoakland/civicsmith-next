@@ -83,7 +83,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.hidden_words": "hidden words that repeat what is covered",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.register_extract":
-    "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint. To check past the extract, get that file from its source.",
+    "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint, or the case says why that is not stated. To check past the extract, get that file from its source.",
   "register.row": "Line {line} of a file of the register {name}, published by {source}, at {address}",
   "register.cell": "{heading}: {written}",
   "register.cell_emptied": "{heading}: emptied as the file arrived, and not shown",
@@ -98,6 +98,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.digest.answer": "SHA-256 of the source's whole answer, {bytes} bytes: {sha256}",
   "register.digest.not_stated":
     "The SHA-256 of the source's whole answer, and its size, are not stated: what was left out of it could be worked out from them by trying.",
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "register.digest.removed":
+    "The SHA-256 of the file, and its size, are not stated: the document that the team held the file as has been removed from its record.",
   "register.standing.stands": "The row stood in the register when it was last read.",
   "register.standing.gone": "The row is gone from the register, as of {since}.",
   "register.standing.not_found": "The row was looked for in the register again and not found, as of {since}.",
