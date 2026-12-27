@@ -26,7 +26,9 @@ import {
 const passes = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 /** Asks for a file of a kind, by whatever is given in the place of what it is asked by. */
 const fileOf = (ask: Awaited<ReturnType<typeof started>>["ask"], kind: string, asked: object, headers = {}) =>
-  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, { headers });
+  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, {
+    headers: { "sec-fetch-dest": "iframe", ...headers },
+  });
 
 /** What stands in for the fleet's scanner, which finds nothing in any file. */
 async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<Response> {
@@ -314,12 +316,13 @@ export const Cases = casesObject({
     async (state, env) => {
       const instance = await compose(state.storage, settings(env), RELEASE);
       const asked = encodeURIComponent('{"imported":"IMPT-none","edition":1}');
-      const said = async (dest: string) => {
+      const said = async (dest: string | null) => {
         const request = new Request(`${HOME}${PATHS.files}/imported_edition?asked=${asked}`);
-        request.headers.set("sec-fetch-dest", dest);
+        if (dest !== null) request.headers.set("sec-fetch-dest", dest);
         return refusal(await answer(instance, RELEASE, request, () => {}));
       };
-      assert.deepEqual(await said("document"), [400, "request_malformed"]);
+      for (const dest of ["document", "embed", null])
+        assert.deepEqual(await said(dest), [400, "request_malformed"], String(dest));
       assert.deepEqual(await said("iframe"), [200, "not_a_session"]);
       const bytes = new TextEncoder().encode("<style></style>");
       const page = { sha256: sha256(bytes), size: bytes.length, name: "a.html", media: "text/html; charset=utf-8" };

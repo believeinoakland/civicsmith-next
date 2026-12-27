@@ -192,6 +192,10 @@ export function asLaidOut(view: ImportedView, of: Case, one: Edition): View {
   // Its text is read for this as well: where it can't be had, that is said in place of a frame that would hold nothing.
   const text = partOf(view, "against");
   const materials = partOf(view, "materials");
+  // One page of its documents is read, so nothing is said of those on another.
+  const isRemoved = materials.is === "read" && materials.value.items.some(({ held }) => held.state === "removed");
+  const isWhole =
+    materials.is === "read" && materials.value.next === null && (memory.turned.materials ?? []).length === 0;
   const isLost = text.is === "refused" && ["text_lost", "files_unavailable"].includes(text.refusal.code);
   return section(
     "screen.imported-case.laid",
@@ -216,15 +220,18 @@ export function asLaidOut(view: ImportedView, of: Case, one: Edition): View {
             small(shownSaid(one.shown)),
             checkedSaid(one),
             small(marksSaid(one)),
+            small(said(codeWord("import", one.limit))),
             one.publisher.withdrawn !== null
               ? note("screen.project.rerun-withdrawn")
               : one.publisher.listed !== null
                 ? note("screen.project.rerun-listed")
                 : null,
             one.publisher.taken === null ? null : note("screen.project.rerun-taken"),
-            materials.is === "read" && materials.value.items.some(({ held }) => held.state === "removed")
+            isRemoved
               ? note("screen.imported-case.laid-removed")
-              : null,
+              : isWhole
+                ? null
+                : small(said("screen.imported-case.laid-removed-unlooked")),
             text.is === "waiting"
               ? unreadSaid(text)
               : isLost

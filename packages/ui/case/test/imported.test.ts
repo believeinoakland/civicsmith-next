@@ -198,6 +198,20 @@ test("an edition laid out says whose it is and how it was checked, and never tha
   assert.ok(whole.says(codeWord("import-keeping", "shown")));
   const not = laid();
   assert.ok(not.says("screen.imported-case.laid-differs") && !not.says("screen.imported-case.laid-as-said"));
+  // Of the documents one page is read: what stands on another is not passed over.
+  const [part, unlooked] = [yes({ items: [], next: "m2" }), "screen.imported-case.laid-removed-unlooked"];
+  const readings = {
+    edition: yes({
+      given: edition,
+      each: [
+        list([]),
+        yes({ given: { items: [], next: null } }),
+        yes({ ownBar: { bar: null }, against: [], own: null }),
+        part,
+      ],
+    }),
+  };
+  assert.ok(laid({ readings }).says(unlooked) && !whole.says(unlooked));
   const unchecked = laid({ one: { check: null } });
   assert.ok(unchecked.says("screen.imported-case.check-none") && !unchecked.says("screen.imported-case.laid-checked"));
 });

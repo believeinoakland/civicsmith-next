@@ -612,15 +612,16 @@ export function calculations(view: ImportedView): View | null {
     state(read, ({ items, next }) => [
       layout(
         "sheet",
-        ...items.map(({ states, check }) => {
-          const its = states as unknown as { readonly id: string; readonly methodNote: unknown };
-          return row({
-            key: its.id,
+        ...items.map(({ states: its, check }) =>
+          row({
+            key: String(its.calculation),
             mark: withIcon("finding"),
-            words: strong(identifier(its.id)),
+            words: strong(called(its.question)),
+            beneath: identifier(String(its.calculation)),
             end: recreated(check === null ? "unchecked" : MARKS[check.result]),
             says: layout(
               "stack",
+              // A workbook's is in four parts, which the edition laid out tells.
               typeof its.methodNote === "string" ? written(its.methodNote) : null,
               check === null || check.differs.length + check.missing.length + check.unconfirmed.length === 0
                 ? null
@@ -630,8 +631,8 @@ export function calculations(view: ImportedView): View | null {
                     ...check.unconfirmed.map((one) => gapSaid(view, one as never)),
                   ]),
             ),
-          });
-        }),
+          }),
+        ),
       ),
       turning("calculations", turned, next, (to) => remember({ turned: { ...memory.turned, calculations: to } })),
     ]),

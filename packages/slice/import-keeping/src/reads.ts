@@ -157,7 +157,8 @@ export async function materialsRun(
 
 // ---- what the packages above ask ----
 
-/** Those of what an edition's case rests on that are named, in the case's order. */
+/** Those of what an edition's case rests on that are named, in the case's order. The plus has them looked up by their
+ *  fingerprints: SQLite would read every row of the edition instead, for each reason asked of. */
 export const materialsNamed = (
   state: HeldState,
   edition: Edition,
@@ -165,7 +166,7 @@ export const materialsNamed = (
 ): readonly C.ImportedMaterial[] =>
   state
     .rows(
-      sql`SELECT * FROM ${MATERIAL} WHERE edition = ${edition.id} AND sha IN (SELECT value FROM json_each(${JSON.stringify(of)})) ORDER BY n`,
+      sql`SELECT * FROM ${MATERIAL} WHERE +edition = ${edition.id} AND sha IN (SELECT value FROM json_each(${JSON.stringify(of)})) ORDER BY n`,
     )
     .map((row) => materialRead(state, edition, row));
 /** The documents that capture filed from an edition, or those filed of one that it states, from whichever edition. */

@@ -227,8 +227,8 @@ export type Asked =
  *  (`intake/safe-views`) and `safe_copy` (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
  *  copy that would travel with a case (`slice/content`); and `imported_edition`, an edition of another team's case as its
  *  publisher laid it out, drawn here from the facts its signed text states (`importedDocument` of `slice/import`), and
- *  given to a frame of the interface alone, where what stands around it says whose it is and how it was checked: opened as
- *  a page of its own it is `request_malformed`.
+ *  given to a frame of the interface alone, where what stands around it says whose it is and how it was checked: asked
+ *  for as anything else, or by a browser that doesn't say as what, it is `request_malformed`.
  *
  *  Whatever is given runs nothing, loads nothing and sends nothing: a browser is told so beside its bytes, and only a page
  *  that Civicsmith wrote itself is styled, by what stands in it. */

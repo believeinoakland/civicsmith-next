@@ -524,7 +524,8 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
   if (!Object.hasOwn(FILES, kind)) return refused("path_unknown");
   if (request.method !== "GET" || !isAsked(kind as keyof FileAskedOf, asked)) return refused("request_malformed");
   // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
-  if (kind === "imported_edition" && request.headers.get("sec-fetch-dest") === "document")
+  // A browser that doesn't say where it will show the page is not given it.
+  if (kind === "imported_edition" && request.headers.get("sec-fetch-dest") !== "iframe")
     return refused("request_malformed");
   const open = FILES[kind as keyof FileAskedOf] as Files["original"];
   return admitted(instance, request, async (ctx) => {
