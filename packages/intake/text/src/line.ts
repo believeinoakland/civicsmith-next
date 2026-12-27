@@ -298,10 +298,11 @@ function tiesHeld(state: State, asked: readonly string[]): readonly Tie[] {
 /** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from,
  *  who has its bytes, and, by their marks, its own file and those it named, a document or not, where no arrival held
  *  says that they came out of it. Each is written with the one it is of and by its way, so that what goes on is judged
- *  as it was while the document stood. */
+ *  as it was while the document stood. The same of a document that stays while its file gives way, which is one of its
+ *  line that is held. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function leaveLine(w: Writing): void {
+export function leaveLine(w: Writing, goes: "document" | "file"): void {
   const { document, state } = w;
   const { capturing } = state.given;
   const own = digestsOf(capturing, [document]).get(document);
@@ -339,7 +340,8 @@ export function leaveLine(w: Writing): void {
     }
   }
   const seal = sealHeld(state);
-  if (seal !== null) for (const mark of marksDone(state, seal, [document], document)) dropMark(w.run.bind(w), mark);
+  const going = goes === "document" ? document : null;
+  if (seal !== null) for (const mark of marksDone(state, seal, [document], going)) dropMark(w.run.bind(w), mark);
 }
 
 // ---- when it goes ----

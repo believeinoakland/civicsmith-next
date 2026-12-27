@@ -1,7 +1,7 @@
 // How text is folded for comparison, the limits on what a member writes, and the shapes read from outside: a passage,
 // a reference and a document's id. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { CitedPassage, DocumentId, Reference } from "../contract.ts";
 
@@ -305,5 +305,7 @@ export function reference(value: unknown, document: DocumentId): Reference | nul
 }
 
 /** A reference's key: the digest of its canonical JSON, so the same reference pushed again, or named again by a member,
- *  is the same one. */
-export const referenceKey = (ref: Reference): Sha256Hex => sha256(canonicalJson(ref as unknown as JsonValue));
+ *  is the same one; and of when the document's present file took the place of another, where one did, so that one read
+ *  in that file is another than the same words read before, which may wait here for a hold. */
+export const referenceKey = (ref: Reference, since: Instant | null): Sha256Hex =>
+  sha256(canonicalJson((since === null ? ref : { ...ref, since }) as unknown as JsonValue));

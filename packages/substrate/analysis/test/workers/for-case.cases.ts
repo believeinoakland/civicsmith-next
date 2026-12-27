@@ -98,7 +98,8 @@ export const Cases = casesObject({
         },
       });
       const before = value(carried(w, made.id));
-      assert.deepEqual(before.calculation, await looked(w, readCalculation, { calculation: made.id }));
+      const { figuresRemoved, ...read } = await looked(w, readCalculation, { calculation: made.id });
+      assert.deepEqual([before.calculation, figuresRemoved], [read, []]);
       assert.deepEqual([before.workbook, before.settings], [null, NOTHING_READ]);
       const [paid, threshold, ...more] = before.inputs;
       assert.deepEqual([threshold, more], [{ name: "threshold", figure: figure("5") }, []]);

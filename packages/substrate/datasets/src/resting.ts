@@ -2,8 +2,9 @@
 // rests on, and, made in a hidden project, only by whoever sees that project; so a record of those documents alone goes
 // with them, and one of theirs and of something besides is lost to whoever sees the rest.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import {
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -19,7 +20,7 @@ import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
-import type { Rests } from "./stated.ts";
+import { type Rests, restStands } from "./stated.ts";
 import { DATA_TABLE, DRAW, FROZEN_SET, INGEST, VISIT } from "./tables.ts";
 
 /** How one thing stands, `null` where that can't be told. */
@@ -43,6 +44,7 @@ class Outside {
   readonly #state: DatasetsState;
   readonly #hidden: HiddenReader;
   readonly #within: LimitAsked["within"];
+  readonly #gone: (went: readonly string[]) => StandsOutside;
   readonly #how: (id: Id<string>) => Told;
   readonly #known = new Map<string, Told>();
   readonly #counted = new Map<string, readonly Told[]>();
@@ -51,6 +53,7 @@ class Outside {
     this.#state = state;
     this.#hidden = hidden;
     this.#within = asked.within;
+    this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
     this.#how = (id) => this.#once(id, () => how(id));
   }
@@ -76,18 +79,24 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
+  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. */
+  readonly #read =
+    (at: Instant) =>
+    (id: string): Told =>
+      restStands(this.#state, id, at) ? this.id(id) : this.#gone([id]);
+
   /** What values told rest on, each seen by any one of its statements. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  #stated(rests: Rests): readonly Told[] {
-    return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(this.id)))));
+  #stated(rests: Rests, how: (id: string) => Told): readonly Told[] {
+    return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(how)))));
   }
 
   /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on and what
    *  states what its rows tell of them. */
   #seenBy(row: Row): readonly Told[] {
+    const how = this.#read(text(row.made_at) as Instant);
     const uses = row.document === null ? usesOf(this.#state, row) : null;
-    const on =
-      uses === null ? [this.id(text(row.document))] : [...uses.events.map(this.id), ...this.#stated(uses.rests)];
+    const on = uses === null ? [how(text(row.document))] : [...uses.events.map(how), ...this.#stated(uses.rests, how)];
     return [...on, ...this.#madeIn(row.focus)];
   }
 
@@ -137,7 +146,7 @@ class Outside {
         .rows(sql`SELECT key, focus FROM ${FROZEN_SET} WHERE key = ${key}`)
         .map((row) => this.freezing(row)),
     ];
-    const stands = byAny(each.map(together));
+    const stands = each.length === 0 ? this.#gone([]) : byAny(each.map(together));
     const on = each.find((one) => together(one) === stands) ?? [stands];
     this.#counted.set(key, on);
     return on;
@@ -166,7 +175,7 @@ class Outside {
     if ("table" in ref) return this.#whole(ref.table);
     if ("set" in ref) return this.#whole(ref.set);
     const [row] = this.#state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${ref.draw}`);
-    return row === undefined ? ["hidden"] : this.draw(row);
+    return row === undefined ? [this.#gone([])] : this.draw(row);
   }
 
   /** What an ingest is seen by: the two declarations of its table, the one its binding was adopted over and the one the
@@ -200,7 +209,9 @@ export const datasetsResting =
       if (on.includes(null)) isUntold = true;
       kept.push({ id: text(id) as Id<string>, on: on.filter((one) => one !== null) });
     };
-    for (const row of state.rows(sql`SELECT seq, key, document, columns, focus FROM ${DATA_TABLE} ORDER BY seq`))
+    for (const row of state.rows(
+      sql`SELECT seq, key, document, columns, focus, made_at FROM ${DATA_TABLE} ORDER BY seq`,
+    ))
       keep(row.key, outside.declaration(row));
     for (const row of state.rows(sql`SELECT key, focus FROM ${FROZEN_SET} ORDER BY seq`))
       keep(row.key, outside.freezing(row));

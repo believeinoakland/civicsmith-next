@@ -30,6 +30,7 @@ import type { NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { DespiteHold, RemovedNote } from "@civicsmith/kernel-passages";
 import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
   ConsumerName,
@@ -66,6 +67,7 @@ import {
   RELATION_ID as RELATION_IDImpl,
   RELATION_KINDS as RELATION_KINDSImpl,
   readEntity as readEntityImpl,
+  referencesRemoved as referencesRemovedImpl,
   relationsOf as relationsOfImpl,
   reportWrongResolution as reportWrongResolutionImpl,
   resolutionsFor as resolutionsForImpl,
@@ -76,6 +78,7 @@ import {
   withdrawIdentifier as withdrawIdentifierImpl,
   withdrawRelation as withdrawRelationImpl,
 } from "./src/declare.ts";
+import { entitiesExpungedUnderHold as entitiesExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   entitiesListed as entitiesListedImpl,
   entitiesNamed as entitiesNamedImpl,
@@ -260,6 +263,14 @@ export const registerKeptReader: (entities: Entities, kept: KeptReader) => void 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type LeftOut = { readonly membersOnly?: true };
 
+/** On an answer: `removed` is what the call is told went from it, read in a letter that stays, a passage of which was
+ *  removed: which letter, and the day (`removedNotes` of `kernel/passages`). It is always there, empty where nothing
+ *  went or the call isn't told: what went as confidential is told on an entity or a relation only to whoever could see
+ *  the document removed too, so that no page tells that a letter named somebody. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type Removed = { readonly removed: readonly RemovedNote[] };
+
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
 
@@ -300,15 +311,41 @@ export const registerEntityRows: (
  *  (`resolutionsChangedAfter`) of each entity that the document named or gave an identifier of, and removes what was read
  *  out of it: its references with their resolutions, marks and reports, and each identifier read from it, value and all,
  *  while one that something else states stands. The entity stays, and each relation that cited the document reads as one
- *  that cites none. From when the consumer finds that the record holds the document no more, no read answers such an
- *  identifier, though a hold may keep it here a while. Called once, at startup, before the scheduler starts. */
+ *  that cites none. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
+ *  `kernel/record`), for what was read up to then; what is read in the copy is held anew, and stands. From the moment
+ *  the document is expunged, or its file gives way, no read here answers or counts any of it, an identifier's value
+ *  neither, whoever asks, though a hold may keep it here a while. Until this is called, nothing is known to have gone.
+ *  Called once, at startup, before the scheduler starts. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:tnxf4b — The removal of cited material is never silent
 export const registerEntitiesExpunged: (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
 ) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerEntitiesExpungedImpl;
+
+/** A position in the feed of what entities expunged under a litigation hold, of a type of its own, so that one of
+ *  another package's feed is never taken for it. Positions only increase, and are no count. */
+export type EntitiesUnderHoldPosition = Branded<number, "EntitiesUnderHoldPosition">;
+
+/** What was read here out of one file that gave way, expunged while a hold stood, or could not be asked (`DespiteHold`
+ *  of `kernel/passages`). `over` is the document, which stays. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type EntitiesExpungedDespiteHold = DespiteHold<EntitiesUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
+ *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators. What went with a document expunged whole goes by the hold on it, and is told of with it. `next` is
+ *  the position to read after, the one given where none is returned. In a copy put back each made before reads
+ *  `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const entitiesExpungedUnderHold: (
+  entities: Entities,
+  after: EntitiesUnderHoldPosition | null,
+  limit: number,
+) => { readonly expunged: readonly EntitiesExpungedDespiteHold[]; readonly next: EntitiesUnderHoldPosition | null } =
+  entitiesExpungedUnderHoldImpl;
 
 // ---- the registry ----
 
@@ -345,7 +382,7 @@ export type SchemeIdentifier = {
 } & Unchecked;
 
 /** An entity as the registry holds it: its id, kind and label, its standing aliases, its standing scheme identifiers,
- *  and when it was registered. */
+ *  when it was registered, and what is told went from its identifiers (`Removed`). */
 // canon:mzcg54 — Subject registry
 // canon:31pfem — The subject registry and the entity registry are one construct
 export type Entity = {
@@ -355,7 +392,7 @@ export type Entity = {
   readonly aliases: readonly string[];
   readonly identifiers: readonly SchemeIdentifier[];
   readonly registered: Instant;
-};
+} & Removed;
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
@@ -422,7 +459,7 @@ export const RELATION_KINDS: readonly RelationKind[] = RELATION_KINDSImpl;
 
 /** A declared relation: its id, its two entities, its kind, its author, when it was declared, its justification, and
  *  the passage it cites, or `null` for none or where the call's sight may not see its document. It carries no grade:
- *  a citation does not make it evidence. */
+ *  a citation does not make it evidence. `removed` is of the passage it cited. */
 // canon:ydnysg — Constitutive relation
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:rzgax3 — The registry holds relations no source identifier could derive
@@ -435,7 +472,8 @@ export type DeclaredRelation = {
   readonly at: Instant;
   readonly justification: string;
   readonly cites: CitedPassage | null;
-} & Unchecked;
+} & Unchecked &
+  Removed;
 
 /** The relation's kind is not one of `RELATION_KINDS`. */
 export type RelationKindUnknown = "relation_kind_unknown";
@@ -677,6 +715,16 @@ export const resolutionsFor: Op<
   "look"
 > = resolutionsForImpl;
 
+/** Takes a document, and answers what the call is told went from the references read in it, for whatever shows them; to a
+ *  call that any of its words are kept from, nothing. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const referencesRemoved: Op<
+  { readonly document: string },
+  Removed,
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = referencesRemovedImpl;
+
 /** A document as a reverse read answers it: the document, its strongest resolution to the entity, and since when it has
  *  named the entity: the earliest instant at which one of its references was resolved to it, by whatever method. A
  *  reference that a later reading no longer gives counts; one reported as wrong (`Disputed`) doesn't, unless all are. */
@@ -689,24 +737,25 @@ export type ConcernedDocument = {
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
  *  holding a reference resolved to it, each with its strongest resolution, strongest first. A document with references
  *  kept from the call is answered by the others alone, `since` too, and is left out where there is none (rule: what is
- *  kept inside the team). */
+ *  kept inside the team). The first page alone says what went from the whole list (`Removed`), and only to a call that
+ *  nothing is ever kept from. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<ConcernedDocument> & LeftOut,
+  Page<ConcernedDocument> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = concernsImpl;
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that name it: those
  *  holding a reference whose text or name is one of its aliases, resolved or not. One kept from the call doesn't count
- *  (rule: what is kept inside the team). */
+ *  (rule: what is kept inside the team). `removed` is as `concerns` has it. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<DocumentId> & LeftOut,
+  Page<DocumentId> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = namingDocumentsImpl;
@@ -926,8 +975,8 @@ export const referencesIn: (
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
- *  were added, raised or withdrawn after it, or that a document expunged since named or gave an identifier of, each
- *  once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
+ *  were added, raised or withdrawn after it, or that a document expunged since, or a file that gave way since, named
+ *  or gave an identifier of, each once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
  *  own schedule, never inside the resolving act. */
 export const resolutionsChangedAfter: (
   entities: Entities,

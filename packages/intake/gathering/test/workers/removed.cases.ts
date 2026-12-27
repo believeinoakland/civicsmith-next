@@ -113,12 +113,22 @@ export const Cases = casesObject({
 
     const ground = { ground: "confidential" } as never;
     const ctx = await w.as("ann");
-    const forget = (document: Captured["document"]) =>
+    const forget = (document: Captured["document"], goes: "document" | "file") =>
       w.expunging((tx, hold) => {
-        forgetGathered(w.gathering, tx, document, ground, ctx.caller, hold);
+        forgetGathered(w.gathering, tx, document, ground, ctx.caller, hold, goes);
         return { ok: true, value: true } as const;
       });
-    for (const { document } of [page, archive]) value(await forget(document));
+    const told = async () =>
+      (await all(w)).map(({ state: at, address, document, outstanding }) => [at, address, document, outstanding]);
+    // Where the file alone goes, the requests go on naming the documents that stay.
+    for (const { document } of [page, archive]) value(await forget(document, "file"));
+    assert.equal(pageParts(w.gathering, page.document), null);
+    assert.equal(codeOf(filesInArchive(w.gathering, archive.document, null, 10)), "not_an_archive");
+    assert.deepEqual(await told(), [
+      ["captured", FOUND, archive.document, 0],
+      ["captured", PAGE, page.document, 0],
+    ]);
+    for (const { document } of [page, archive]) value(await forget(document, "document"));
     assert.deepEqual([w.whole(page.document), pageParts(w.gathering, page.document)], [[null], null]);
     assert.equal(codeOf(filesInArchive(w.gathering, archive.document, null, 10)), "not_an_archive");
     // The part made a document, and the file cut, are documents still.
@@ -127,13 +137,10 @@ export const Cases = casesObject({
       w.naming(text).map(({ as }) => as),
       ["document"],
     );
-    assert.deepEqual(
-      (await all(w)).map(({ state: at, address, document, outstanding }) => [at, address, document, outstanding]),
-      [
-        ["captured", FOUND, null, 0],
-        ["captured", PAGE, null, 0],
-      ],
-    );
+    assert.deepEqual(await told(), [
+      ["captured", FOUND, null, 0],
+      ["captured", PAGE, null, 0],
+    ]);
     w.pages.set(LATE, png("late"));
     const asked = w.sent.filter(({ address }) => address === LATE).length;
     await w.pass(DAY);

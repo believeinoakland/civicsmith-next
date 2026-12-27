@@ -43,8 +43,11 @@ const period = (doc: string, start: string | null, end: string | null) => ({
   end: end === null ? UNSTATED : on(end, page(doc, 0)),
 });
 
-const bound = (w: World, n: Norm, body: string, date: string) =>
-  value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+const bound = (w: World, n: Norm, body: string, date: string) => {
+  const { removed, ...answered } = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+  assert.deepEqual(removed, []);
+  return answered;
+};
 
 /** Records that one norm incorporates another, citing the first's text, and answers the relation's id. */
 async function takesIn(w: World, from: Norm, to: Norm): Promise<string> {
@@ -475,7 +478,7 @@ export const Cases = casesObject({
     });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
     const toBo = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
-    assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }] });
+    assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }], removed: [] });
   },
 
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it

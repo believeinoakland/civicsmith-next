@@ -35,12 +35,13 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
+import { claimsGone } from "./notes.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text } from "./shapes.ts";
 import { lineSeen, personOf } from "./sight.ts";
-import { type PeopleState, runIn } from "./state.ts";
-import { GONE, IDENTITY_CLAIM } from "./tables.ts";
+import { type PeopleState, runIn, type Standing } from "./state.ts";
+import { IDENTITY_CLAIM } from "./tables.ts";
 import { standsAt } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -79,24 +80,27 @@ function readClaimBasis(value: unknown): ClaimBasis | null {
   return null;
 }
 
-/** A basis with each passage it cites as it is held, or the refusal of the first that may not be cited. */
+/** A basis with each passage it cites as it is held, and whether each was judged by the version its document has now; or
+ *  the refusal of the first that may not be cited. */
 async function citedBasis(
   state: PeopleState,
   ctx: CallContext,
   basis: ClaimBasis,
-): Promise<Outcome<ClaimBasis, CitationRefused, OffendingItems>> {
+): Promise<Outcome<{ readonly basis: ClaimBasis; readonly isOfNow: () => boolean }, CitationRefused, OffendingItems>> {
   const pair = "corroborated" in basis ? basis.corroborated : "name" in basis ? basis.name : null;
-  if (pair === null) return accept(basis);
-  const a = await citePassage(state.record, ctx, pair.a);
+  if (pair === null) return accept({ basis, isOfNow: () => true });
+  const a = await citePassage(state, ctx, pair.a);
   if (!a.ok) return a;
-  const b = await citePassage(state.record, ctx, pair.b);
+  const b = await citePassage(state, ctx, pair.b);
   if (!b.ok) return b;
-  const cited = { a: a.value, b: b.value };
-  return accept(
-    "corroborated" in basis
-      ? { corroborated: { ...basis.corroborated, ...cited } }
-      : { name: { ...(pair as Extract<ClaimBasis, { name: unknown }>["name"]), ...cited } },
-  );
+  const cited = { a: a.value.passage, b: b.value.passage };
+  return accept({
+    basis:
+      "corroborated" in basis
+        ? { corroborated: { ...basis.corroborated, ...cited } }
+        : { name: { ...(pair as Extract<ClaimBasis, { name: unknown }>["name"]), ...cited } },
+    isOfNow: () => a.value.isOfNow() && b.value.isOfNow(),
+  });
 }
 
 /** The documents a basis cites. */
@@ -232,45 +236,70 @@ function statedIn(state: PeopleState, basis: ClaimBasis, records: readonly Entit
   return Object.fromEntries(stated.filter(([, documents]) => documents.length > 0));
 }
 
-/** What states a claim's identifier now, as it is kept with the claim. */
-export const statedNow = (state: PeopleState, row: Row): string =>
-  JSON.stringify(statedIn(state, json<ClaimBasis>(row.basis), [text(row.a) as EntityId, text(row.b) as EntityId]));
-
-/** What states a claim's identifier once the documents marked as expunged are left out, by what stated it when the claim
- *  was made and what states it now; or `"lost"`, where nothing states it of a record any more: what the claim says was
- *  then read out of those documents alone. */
-// canon:2fvj3r — Expunging
-export function statedStill(state: PeopleState, row: Row): StatedIn | "lost" {
-  if (row.stated_in === null) return {};
-  const made = json<StatedIn>(row.stated_in);
-  const gone = new Set(
-    state
-      .rows(
-        sql`SELECT document FROM ${GONE} WHERE document IN (SELECT atom FROM json_tree(${text(row.stated_in)}) WHERE atom IS NOT NULL)`,
-      )
-      .map(({ document }) => text(document)),
-  );
-  if (gone.size === 0) return made;
-  const now = statedIn(state, json<ClaimBasis>(row.basis), Object.keys(made) as EntityId[]);
-  const left: Record<string, readonly (string | null)[]> = {};
-  for (const [record, documents] of Object.entries(made)) {
-    const stands = [...new Set([...documents, ...(now[record] ?? [])])].filter((one) => one === null || !gone.has(one));
-    if (stands.length === 0) return "lost";
-    left[record] = stands;
-  }
-  return left;
+/** What states the identifier now of a claim made before that was kept with it: of both its records where the claim is
+ *  graded above its maker's word, since only an identifier that both held earned that; else of those that hold it. */
+// canon:ff5qgg — What earns an identity claim's grade
+function statedUnkept(state: PeopleState, row: Row): StatedIn {
+  const basis = json<ClaimBasis>(row.basis);
+  const records = [text(row.a), text(row.b)] as EntityId[];
+  const now = statedIn(state, basis, records);
+  if (!("identifiers" in basis) || json<Grade>(row.grade).scale === "testimony") return now;
+  return Object.fromEntries(records.map((record) => [record, now[record] ?? []]));
 }
 
-/** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. One whose
- *  identifier went with an expunged document is seen by nobody. */
+/** What still states a claim's identifier, of each record that held it as the claim was made: what stated it then and
+ *  stands, and what states it now, since a letter may state it in the copy again. Nothing of a record where all that
+ *  stated it has gone: what the claim says was then read out of that alone. */
+// canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function statedStill(state: PeopleState, row: Row, stands: Standing): StatedIn {
+  if (row.stated_in === null) return statedUnkept(state, row);
+  const kept = json<StatedIn>(row.stated_in);
+  const at = text(row.stated_at ?? row.made_at) as Instant;
+  const left = Object.entries(kept).map(
+    ([record, stated]) => [record, stated.filter((one) => stands(one, at))] as const,
+  );
+  if (left.every(([record, stated]) => stated.length === kept[record]?.length)) return kept;
+  const now = statedIn(state, json<ClaimBasis>(row.basis), Object.keys(kept) as EntityId[]);
+  return Object.fromEntries(
+    left.map(([record, stated]) => [record, [...new Set([...stated, ...(now[record] ?? [])])]]),
+  );
+}
+
+/** Whether something states the identifier of each record that held it. */
+export const isStated = (stated: StatedIn): boolean => Object.values(stated).every((one) => one.length > 0);
+
+/** Whether what a claim says still stands, whoever may see it: each document it cites, and what states its identifier. A
+ *  line that corroborates it is organisations' to tell of (`lineSeen`). */
+export const claimStands = (state: PeopleState, row: Row, stands: Standing): boolean =>
+  claimRests(row).documents.every((one) => stands(one, text(row.made_at) as Instant)) &&
+  isStated(statedStill(state, row, stands));
+
+/** The documents by which what a claim says stands no more: those it cites, and those that stated its identifier. */
+// canon:2fvj3r — Expunging
+export const claimWent = (row: Row, stands: Standing): readonly string[] => [
+  ...claimRests(row).documents.filter((one) => !stands(one, text(row.made_at) as Instant)),
+  ...Object.values(row.stated_in === null ? {} : json<StatedIn>(row.stated_in))
+    .flat()
+    .filter((one) => one !== null && !stands(one, text(row.stated_at ?? row.made_at) as Instant))
+    .map(text),
+];
+
+/** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. One that says
+ *  what stands no more is seen by nobody. A read of many claims gives all of them one `stands`. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function claimSeen(state: PeopleState, ctx: CallContext, row: Row): boolean {
+export function claimSeen(
+  state: PeopleState,
+  ctx: CallContext,
+  row: Row,
+  stands: Standing = state.standing(),
+): boolean {
   const { documents, lines } = claimRests(row);
   return (
     documents.every((one) => state.sees(ctx, one)) &&
     lines.every((one) => lineSeen(state, ctx, one)) &&
-    statedStill(state, row) !== "lost"
+    claimStands(state, row, stands)
   );
 }
 
@@ -282,11 +311,12 @@ export function claimRow(state: PeopleState, id: unknown): Row | null {
 
 /** The standing claims naming a record, as the call sees them. */
 export function claimsOn(state: PeopleState, ctx: CallContext, person: string): readonly IdentityClaim[] {
+  const stands = state.standing();
   return state
     .rows(
       sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${person} OR b = ${person}) AND withdrawn_at IS NULL ORDER BY seq`,
     )
-    .filter((row) => claimSeen(state, ctx, row))
+    .filter((row) => claimSeen(state, ctx, row, stands))
     .map(claimOf);
 }
 
@@ -314,8 +344,8 @@ export async function claimIdentityRun(
   const args = parseClaimIdentity(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const stated = readClaimBasis(args.value.basis);
-  if (stated === null) return refuse("arguments_malformed");
+  const asked = readClaimBasis(args.value.basis);
+  if (asked === null) return refuse("arguments_malformed");
   const a = personOf(state, ctx, args.value.a);
   const b = personOf(state, ctx, args.value.b);
   if (a === null || b === null || a.id === b.id) return refuse("claim_ends_refused");
@@ -323,9 +353,9 @@ export async function claimIdentityRun(
   const letter = args.value.grade;
   if (letter !== "A" && letter !== "B" && letter !== "C" && letter !== "D")
     return refuse("vocabulary_unknown", aboutField("grade"));
-  const cited = await citedBasis(state, ctx, stated);
+  const cited = await citedBasis(state, ctx, asked);
   if (!cited.ok) return cited;
-  const basis = cited.value;
+  const { basis } = cited.value;
   const documents = documentsOf(basis);
   const lines = linesSeen(state, ctx, basis);
   const earns = await earned(state, ctx, basis, lines, a.id, b.id);
@@ -360,14 +390,20 @@ export async function claimIdentityRun(
         : { from: ordered[0], to: ordered[1], precision: "day", zone },
   };
   const kind = args.value.kind;
-  const stating = "identifiers" in basis ? JSON.stringify(statedIn(state, basis, [a.id, b.id])) : null;
+  // What the grade was earned by may have gone while the documents and the lines were read.
+  const stated = statedIn(state, basis, [a.id, b.id]);
+  const isEarned = !("identifiers" in basis) || earns === "D" || Object.keys(stated).length === 2;
+  const areLinesSeen = linesSeen(state, ctx, basis).join() === lines.join();
+  if (!cited.value.isOfNow() || !isEarned || !areLinesSeen) return claimIdentityRun(state, ctx, given);
+  const at = state.readAt(...documents, ...Object.values(stated).flat());
+  const stating = "identifiers" in basis ? JSON.stringify(stated) : null;
   return inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, documents);
     if (!used.ok) return used;
     const id = must(allocateId(tx, IDENTITY_CLAIM_ID, state.year(), null), "a claim's id") as IdentityClaimId;
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at, stated_in) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${state.now()}, ${stating})`,
+      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at, stated_in) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${at}, ${stating})`,
     );
     return accept(claimOf(runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] as Row));
   });
@@ -416,11 +452,12 @@ export function clusterOf(state: PeopleState, ctx: CallContext, person: EntityId
       records.add(claim.a).add(claim.b);
     }
   const apart = against.filter((claim) => records.has(claim.a) && records.has(claim.b));
+  const removed = claimsGone(state, ctx, records);
   if (apart.length > 0) {
     for (const claim of apart) claims.set(claim.id, claim);
-    return { person, undetermined: true, claims: [...claims.values()] };
+    return { person, undetermined: true, claims: [...claims.values()], removed };
   }
-  return { person, records: [...records].sort(), claims: [...claims.values()] };
+  return { person, records: [...records].sort(), claims: [...claims.values()], removed };
 }
 
 export async function identityOfRun(

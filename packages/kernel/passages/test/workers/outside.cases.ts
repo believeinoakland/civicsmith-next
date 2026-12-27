@@ -6,6 +6,7 @@ import { bindRecordPackage, type Promoted, registerRowKind } from "@civicsmith/k
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   documentOutside,
+  goneOutside,
   type LimitAsked,
   outsideTogether,
   restingOutside,
@@ -144,5 +145,22 @@ export const Cases = casesObject({
         { id: other, on: ["goes", "apart"] },
       ] as const;
       assert.deepEqual(restingOutside(hold, asked([document]), kept), [...outside, other].sort());
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what stands no more goes with a deleted document that is asked about, and is hidden with a letter that stays, but where no project is named":
+    async (s) => {
+      const w = await world(s);
+      const [letter, deleted, other] = [note(w), id("NOTE-2026-9998"), id("NOTE-2026-9999")];
+      const stands = (document: Id<string>, within: readonly Id<string>[]) => {
+        const asked: LimitAsked = { documents: [document], within, projects: [PROJECT_A] };
+        return [[document], [other], [other, document], []].map(goneOutside(w.notes, asked));
+      };
+      assert.deepEqual(stands(deleted, [PROJECT_A]), ["goes", "hidden", "goes", "hidden"]);
+      assert.deepEqual(stands(letter, [PROJECT_A]), ["hidden", "hidden", "hidden", "hidden"]);
+      for (const one of [deleted, letter]) assert.deepEqual(stands(one, []), ["goes", "apart", "goes", "apart"]);
+      const whoSees = goneOutside(w.notes, { documents: [], within: [], projects: [PROJECT_A] });
+      assert.equal(whoSees([letter]), "hidden", "asked who sees it, and not what it rests on");
     },
 });
