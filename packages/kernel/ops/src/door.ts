@@ -4,6 +4,7 @@ import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kerne
 import type {
   BrowserHint,
   BrowserIdentification,
+  CallContext,
   CallerCountry,
   CallerSource,
   DoorAnswer,
@@ -114,6 +115,21 @@ export async function serve<R extends string, P extends string>(
   if (!admitted.ok) return refuse(admitted.code as R | P);
   const ctx = admitted.value;
   kernel.atDoor(ctx);
+  try {
+    return await answer<R, P>(kernel, ctx, asked, request);
+  } finally {
+    // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+    kernel.callOf(ctx)?.end();
+  }
+}
+
+// Answers what an admitted caller asked.
+async function answer<R extends string, P extends string>(
+  kernel: Kernel,
+  ctx: CallContext,
+  asked: Asked,
+  request: DoorRequest,
+): Promise<DoorAnswer<R, P>> {
   if (asked.form === "needs" && ctx.class === "assistant" && kernel.gate === null)
     return refuse("assistant_gate_unready", { refusedClass: ctx.class });
   if (asked.form === "needs") return accept((await needsOver(kernel, ctx, asked.target, () => true)) as JsonValue);

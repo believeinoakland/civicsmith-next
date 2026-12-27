@@ -500,6 +500,9 @@
       "path": "packages/slice/case-signing/test"
     },
     {
+      "path": "packages/slice/filing-templates/test"
+    },
+    {
       "path": "packages/slice/filings/test"
     },
     {

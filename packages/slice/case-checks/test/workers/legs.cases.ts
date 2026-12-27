@@ -514,6 +514,8 @@ export const Cases = casesObject({
         said: { standing, resolution: null, sourceDate: null },
       });
       const visit = await inspectedOn(w, bill, port, "2026-03-02");
+      // Another visit is known by the letter alone, so it goes with it.
+      await inspectedOn(w, letter, port, "2026-03-05");
       const dated = { passage: place(letter, 1), kind: "meeting", value: day("2026-03-02"), method: "read" };
       const { id: datedFact } = await w.done("ann", askForDate, dated as never);
       const attestation = { datedFact, passage: null };
@@ -554,8 +556,10 @@ export const Cases = casesObject({
       };
       const told = await read();
       const met = { finding: question, leg: 3 };
-      const rest = [{ finding: question, leg: 0 }, met, { calculation }, { event: visit }, { determination: "DTM-1" }];
-      rest.push({ determination: "DTM-2" });
+      const rest = [
+        ...[{ finding: question, leg: 0 }, met, { calculation }, { timelineOf: port }, { event: visit }],
+        ...[{ determination: "DTM-1" }, { determination: "DTM-2" }],
+      ];
       assert.deepEqual(told.what, [rest[0], { finding: question, leg: 1 }, ...rest.slice(1)]);
       // Once a member chose again nothing is told of the connection, and what the case says and seals of it is the same.
       await chosen(connection, 0);
