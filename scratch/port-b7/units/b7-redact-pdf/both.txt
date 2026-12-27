@@ -191,6 +191,7 @@
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue12750.pdf
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue12810.pdf
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue1293r.pdf
+/tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue12963.pdf
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue13003.pdf
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue13201.pdf
 /tmp/claude-0/s/195246033734/scratchpad/p19/b7-redact-pdf/pdfs/js/r/test/pdfs/issue13226.pdf

@@ -11,9 +11,9 @@ A redacted copy of a web page, a plain text, JSON, XML or a delimited file holds
 7. `cleanDocument` takes out of a web page its comments, an office program's properties, its JSON-LD record and every description but those by which it is shown or found; its other bytes stay as they are. In a PDF a comment named by `IRT` or `Popup` alone, and every widget, are taken as annotations.
 8. `stripMetadata` ends a PNG's data where its deflated stream ends. One whose stream says more than its rows, or is none, is refused (`image-data-corrupt`), since the call can't write the picture afresh.
 
-**Old against new**: COMPARED
+**Old against new**: About 1,100 files of both repositories that the tests use or keep (pages, CSV, JSON, XML, text), up to three passages of each, and 13 made pages (saved by Word, by a site's program, by ASP.NET, with drawings, stray tags or scripts). The one file with another outcome is a JSON of test pictures in base64, now refused as `part_unread`. In every made page the copy is given as before, less what ruling 1 names.
 
-MEASURED
+**Time**: a page of 6 MB takes 1 to 7 seconds, most of it as before; a delimited file of 6 MB, which its proof now reads once more, takes 6 seconds and not 3. The places of one text are now found by their paragraph and row, not by going over it for each: a JSON of 1.5 MB with thousands of places took 50 seconds and takes under 2. Memory is held to the same bound.
 
 `canon merged --dry-run`: nobody must act.
 
