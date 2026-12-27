@@ -26,6 +26,7 @@ export class Eyes {
   /** Whether anything asked for so far was withheld. */
   withheld = false;
   readonly #told = new Map<string, boolean>();
+  #determined: ReturnType<typeof judgedSeen> | null = null;
   private constructor(state: State, ctx: CallContext, held: HeldAction, sight: "sees" | "opened") {
     this.state = state;
     this.ctx = ctx;
@@ -81,8 +82,10 @@ export class Eyes {
     const judged = this.#judged().find((one) => one?.determination === id) ?? null;
     return this.#unless(judged === null || this.tells(id), judged);
   }
+  /** Asked once for this one reading of the action, also where nothing is kept for the call, as for the scheduler's. */
   #judged() {
-    return judgedSeen(this.state, this.ctx, this.#determinations());
+    this.#determined ??= judgedSeen(this.state, this.ctx, this.#determinations());
+    return this.#determined;
   }
   #determinations(): readonly DeterminationId[] {
     return restsHeld(this.held).flatMap(({ on }) => ("determination" in on ? [on.determination] : []));
