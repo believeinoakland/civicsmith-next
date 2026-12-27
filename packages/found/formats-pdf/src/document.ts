@@ -3,7 +3,7 @@
 // every object stream, then the page tree from the catalog the newest trailer names. A chain that does not validate is
 // not used at all and the scan stands, noted. Streams are held to their kind's ceiling before they are held.
 
-import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
+import type { PdfDictMap, PdfDocument, PdfRevision, PdfStream, Sha256Hex } from "../contract.ts";
 import {
   getBound,
   INDEX_RUNS_MAX,
@@ -31,6 +31,7 @@ import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filter
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
 import { ObjectTable, replacedStream, WORK_SPENT, weightOf } from "./object-table.ts";
+import { Revision } from "./revision.ts";
 import { Sha256 } from "./sha256.ts";
 import type { Slicer } from "./text.ts";
 import {
@@ -624,7 +625,7 @@ export class PdfDoc implements PdfDocument {
         return { data: null };
       }
     }
-    const sk: StreamKind = k === "image" ? "page_content" : k;
+    const sk: StreamKind = k === "image" ? "picture_stream" : k;
     const bound = cap ?? getBound(sk);
     // A stream is stopped the moment it passes the cap, so the size counted is at least the bound and one.
     const over = (size: number): Decode => {
@@ -1258,26 +1259,9 @@ export class PdfDoc implements PdfDocument {
     this.known.innerBytesHeld = 0;
   }
 
-  objects(): PdfObjects | null {
-    try {
-      const trailers = this.trailers();
-      const trailer = trailers[trailers.length - 1];
-      if (!trailer) return null;
-      const objects: { num: number; gen: number; value: PdfValue | PdfStream }[] = [];
-      const missing = new Map<number, { num: number; gen: number }>();
-      this.reachedFrom(
-        { t: "dict", map: trailer },
-        (num, value) => objects.push({ num, gen: this.objs.gen(num) ?? 0, value }),
-        (num, gen) => missing.has(num) || missing.set(num, { num, gen }),
-      );
-      return {
-        trailer,
-        objects: objects.sort((a, b) => a.num - b.num),
-        unresolved: [...missing.values()].sort((a, b) => a.num - b.num),
-      };
-    } catch {
-      return null;
-    }
+  revision(): PdfRevision | null {
+    const trailer = this.trailers().at(-1);
+    return trailer ? new Revision(this.within(), trailer) : null;
   }
 }
 

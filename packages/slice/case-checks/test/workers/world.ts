@@ -331,10 +331,19 @@ export const checksOf = starter("slice-case-checks", (w) => {
 /** The team's own address, by which a case says where it is asked about. */
 export const HOME = "https://oakland.example.org";
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
   const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, REGISTER_IMPORTS_PACKAGE.name];
   const w = begin(state, env, { forgetters, ...given });
   DOORS.set(w, HOME);
   checksOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }
