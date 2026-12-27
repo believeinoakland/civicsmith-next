@@ -1,5 +1,5 @@
-# fl24-h, second half: claude/six-filings at f86a96b2e (not pushed, no pull request; it lands after 935)
-Commits after the first half: dea3ee3cb (merge of origin/main f3c23921f), 149e35b3f (merge of origin/claude/sm-b4-p2 2b7b4b04e), neither with a conflict; eb07cfa23 and the commit after it (this half). The blind checker reads 8ea548f00, fb3be57e3 and every non-merge commit after it. Page: docs/engineering/slices/port/owed/fl24-h.md. Design: design.md here.
+# fl24-h, second half: claude/six-filings at 317844482 (not pushed, no pull request; it lands after 935)
+Commits after the first half: dea3ee3cb (merge of origin/main f3c23921f), 149e35b3f (merge of origin/claude/sm-b4-p2 2b7b4b04e), neither with a conflict; eb07cfa23, f86a96b2e and 317844482 (this half). The blind checker reads 8ea548f00, fb3be57e3 and every non-merge commit after it. Page: docs/engineering/slices/port/owed/fl24-h.md. Design: design.md here.
 
 Done
 - Point 2: src/as-sent.ts (the one place of slice/filings that calls intake/withholding: removePassage, asItCame; its head has the table of states) and src/cutting.ts (pure: finds and cuts passages). Consumer `filings-sent` (phase 21); tables `passage`, `taken`, `leaving` (never exported), column `sending.document`. Reader `sentLetters`. `filings-expunged` states files: true (gaveWay, stays, readBefore in fillsHeld and for a determination's pieces; its feed has an entry over a document whose file gave way under a hold).
@@ -7,10 +7,10 @@ Done
 - Words out of another letter of the team's are of the document that letter had them from (whoseWords); worked out anew when a document is recorded as sent only later.
 - Point 3: app/plane src/filings.ts `passagesRemoved` by asItCame, `registerSentLetters`; compose.ts gives both and `withholding`.
 - Sending taken back after words went: forgetUnsent (src/expunge.ts), at the next firing.
-- cited.ts gives `againstOffice`. Contract 95,963 bytes (94,300 before this half; under 99,000).
+- cited.ts gives `againstOffice`. Contract 95,971 bytes (94,300 before this half; under 99,000).
 - Tests: one new case (letter sent, hold, release, second document, the entry's days); in the older case asApproved is now "undetermined" once the passage went from the document. The world registers sentLetters and asItCame.
-- Tried once by scratch cases, not kept: a passage taken over from another letter (before and after that one was recorded as sent), a scan that reads otherwise, a sending recorded after the passage went, a sending taken back. All did as designed.
-- NOT tried by any test: the entry of the feed for a file that gave way under a hold; the once-only following of letters emptied before; an in-between crash of removePassage and `taken`.
+- Tried once by scratch cases, not kept: a passage taken over from another letter (before and after that one was recorded as sent), a scan that reads otherwise, a sending recorded after the passage went, a sending taken back, the feed's entry for a file that gave way under a hold. All did as designed.
+- NOT tried at all: the once-only following of letters emptied before; an in-between crash of removePassage and `taken`.
 
 Contract changes (slice/filings) and users
 - FilingsStart.withholding, new item sentLetters -> app/plane, done here. OutgoingShown.passageElsewhere -> no reader yet. Comments: rule "a document's passage in a text", startFilings, filingsExpungedUnderHold. Counsel-packets' and plans' branches: worlds give `withholding`, register sentLetters.

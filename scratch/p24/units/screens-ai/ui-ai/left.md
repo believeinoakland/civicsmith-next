@@ -1,3 +1,23 @@
+**27 December 2026, 01:30 UTC. Written by the worker that lands it. WAITS TO LAND for pull request 965 alone; all else is done.**
+
+Branch claude/ui-ai, pushed, at 6551d53fb; origin/main merged up to 977 (a4ce25093). No pull request is open.
+
+**Why it waits.** 965 (claude/sm-b4-docket, head cb9209c14) changes packages/edge/words/src/words/acts.ts and src/words/codes/index.ts too, its `ci` passed at 01:24 and it has no conflict with main. Both changes there are lines in lists. If it is merged, or its `ci` fails, or it conflicts with main: land. No other open pull request shares a file but unmet-types.ts and pnpm-lock.yaml.
+
+**Then:**
+1. Merge origin/main once. Run `pnpm check packages/edge/words` and whatever else both sides changed.
+2. `canon package-keys --check --since origin/main`, `canon merged --dry-run` (raised none at 6551d53fb), and `canon notices --below ui/ai,edge/words,ui/entry,ui/interface,ui/projects,ui/settings,ui/shell,app/plane,dist/bundler`. The body lists every notice it named at 01:20, each read; add those that are new, and take out those 965 closed (nteejx6fw).
+3. Open the pull request with pr-body.md beside this file (title as in the task), and unsubscribe from it. In the body, name the commits that nobody but the writer checked.
+4. At landing: `canon notices-done n7wwzdh0k,nw408vgaf,njc24xxxz,nrrcw12ds,nv1tnctq7,nzmc2brt0 --by <pr>`.
+
+**Changed after the blind check, unchecked:** dadd19e3d (app/plane lets a page send a form to the keyholder, by the new setting KEYHOLDER_ADDRESS, which dist/bundler binds; ui/projects' dashboard asks the reason for two acts) and 6551d53fb (the merge of 977, with ui/ai using `doubtful`, `canAdd` and `ownForms`; what dadd19e3d did to slice/ai-catalog and slice/ai-accounts gave way to 977's).
+
+The two flaws that held the merge are mended: A2 (n7wwzdh0k) here, A1 (n8qj1gdgt) by 977. No fault is known. Questions for Bob: none.
+
+---
+
+# What earlier workers left (history)
+
 **All five parts are written; account.md says how the unit stands. What follows is what writer 4 left.**
 
 # ui-ai: left by writer 4 of 5 (parts 1 to 4 whole; part 5 is left)
