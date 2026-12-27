@@ -1302,7 +1302,7 @@ export const REFUSALS = {
     "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   ],
   office_duty_benchmark: [
-    "This can't be what the office had to do: by what the record holds it is somebody else's duty, or a member declared it only a benchmark for the office.",
+    "This can't be what the office had to do: by what the record holds it is somebody else's duty, a member declared it only a benchmark for the office, or it is no rule or duty at all, such as a calculation.",
     "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. A benchmark doesn't settle whether a rule binds the office: if this one does, first record what makes it so, such as that the office adopted it, and conclude again.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],

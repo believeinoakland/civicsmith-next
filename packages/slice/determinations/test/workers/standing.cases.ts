@@ -397,7 +397,7 @@ export const Cases = casesObject({
         const [one] = (await held(w, id)).norms;
         return [
           one?.inForce?.answer,
-          one?.binds?.answer,
+          one?.binds?.answer === "undetermined" ? one.binds.why : one?.binds?.answer,
           Object.keys(one?.inForce?.reason ?? {})[0],
           await stands(w, id),
         ];
@@ -406,8 +406,8 @@ export const Cases = casesObject({
       assert.deepEqual(await read(day("2024-06-15")), ["in_force", "binds", "covered", "live"]);
       assert.deepEqual(await read(day("2024-06-14")), ["norm_not_in_force"]);
       assert.deepEqual(await read(span("2024-05")), ["norm_not_in_force"]);
-      assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "undetermined"]);
-      assert.deepEqual(await read(null), ["undetermined", "undetermined", "eventUndated", "live"]);
+      assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "date_undetermined"]);
+      assert.deepEqual(await read(null), ["undetermined", "date_undetermined", "eventUndated", "live"]);
     },
 
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply

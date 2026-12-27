@@ -3277,7 +3277,7 @@ export const SCREEN_WORDS = {
   "screen.question.office-from": { en: "From" },
   "screen.question.office-offer": { en: "Say that this is a finding against an office" },
   "screen.question.office-rule-not-binding": {
-    en: "By what the record holds, this is somebody else's duty, or a member declared it only a benchmark for the office. Take it out of what shows what the office had to do:",
+    en: "By what the record holds, this is somebody else's duty, a member declared it only a benchmark for the office, or it is no rule or duty at all, such as a calculation. Take it out of what shows what the office had to do:",
   },
   "screen.question.office-said-no": { en: "Whoever concluded this said that it is not a finding against an office." },
   "screen.question.office-said-yes": { en: "A finding against an office" },
