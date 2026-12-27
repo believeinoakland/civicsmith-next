@@ -31,7 +31,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import {
-  aboutIn,
   caseIdOf,
   type DocketView,
   documentsBeside,
@@ -110,7 +109,7 @@ const marks = (one: Shown): readonly (View | null)[] => [
 
 function filedRow(view: DocketView, one: Shown): View {
   const states = statedIn(one);
-  const received = states !== null && "received" in states ? states.received : null;
+  const received = states === null ? (one.kept?.received ?? null) : "received" in states ? states.received : null;
   return row({
     key: one.filing,
     mark: withIcon(one.stands.is === "placed" ? "signed" : "document"),
@@ -118,7 +117,7 @@ function filedRow(view: DocketView, one: Shown): View {
       received === null ? null : strong(day(received)),
       strong(link(filingAt(one.filing), filingNamed(one))),
       said(codeWord("docket", one.kind)),
-      states === null ? null : editionSaid(states.edition),
+      editionSaid(one.edition),
     ),
     beneath: line(filingStands(caseIdOf(view), one), ...marks(one)),
     says: together(
@@ -281,13 +280,13 @@ const opening = (view: DocketView, at: string, label: Phrase, means: Phrase): Vi
 
 /** Filing one of them. Whatever its sender claims, a member says what it is, on the edition it was sent about. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-function filingSent(view: DocketView, one: Sent, edition: number, claims: boolean): View {
+function filingSent(view: DocketView, one: Sent, claims: boolean): View {
   const at = `sent-${one.item}`;
   const isOwner = owns(view) === true;
   const preset: Preset = {
-    ...{ at, case: caseIdOf(view), edition, picks: false, rests: true },
+    ...{ at, case: caseIdOf(view), edition: one.edition, picks: false, rests: true },
     ...(claims && !isOwner && { kind: "response" as const }),
-    ...(one.words !== null && { starts: { name: one.words } }),
+    ...(one.name !== null && { starts: { name: one.name } }),
   };
   const of = formOf(view, at);
   return form(
@@ -356,8 +355,8 @@ function settingAside(view: DocketView, one: Sent): View {
   );
 }
 
-function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<typeof aboutIn>>): View {
-  const claims = about.as !== "other";
+function sentRow(view: DocketView, one: Sent): View {
+  const claims = one.as !== "other";
   const [at, aside] = [`sent-${one.item}`, `aside-${one.item}`];
   const may = mayFile(view);
   const { opened } = view.memory;
@@ -365,12 +364,12 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
     key: one.item,
     mark: withIcon("capture"),
     words: line(
-      strong(one.words === null ? said("screen.docket.sent-no-name") : written(one.words)),
+      strong(one.name === null ? said("screen.docket.sent-no-name") : written(one.name)),
       itemNamed(one.item),
     ),
     beneath: line(
-      sentences(said("screen.docket.sent-says"), said(codeWord("docket-inbox", about.as))),
-      editionSaid(about.edition),
+      sentences(said("screen.docket.sent-says"), said(codeWord("docket-inbox", one.as))),
+      editionSaid(one.edition),
       moment(one.received),
     ),
     says: together(
@@ -381,7 +380,8 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
         claims && owns(view) === true
           ? opening(view, aside, "screen.docket.claim-aside", "screen.docket.claim-aside-means")
           : null,
-        !claims && may
+        // One whose file is a document already is filed, and can be discarded by nobody.
+        !claims && may && one.document === null
           ? act(OPS.discardItems, {
               ...{ key: one.item, label: "screen.inbox.discard", tone: "quiet" },
               args: ({ reason }) => ({ items: [one.item], reason }),
@@ -389,7 +389,7 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
             })
           : null,
       ),
-      opened === at && !one.fileStayed ? filingSent(view, one, about.edition, claims) : null,
+      opened === at && !one.fileStayed ? filingSent(view, one, claims) : null,
       opened === aside ? settingAside(view, one) : null,
     ),
   });
@@ -397,14 +397,10 @@ function sentRow(view: DocketView, one: Sent, about: NonNullable<ReturnType<type
 
 /** What was sent to this case's docket and waits for a member, those who claim standing first. */
 export function sentHere(view: DocketView): View {
-  const { claiming, sending, claims } = view.readings;
-  const reads = [asked(claiming), asked(sending)];
-  const all = reads.flatMap((one) => valueIn(one)?.items ?? []);
-  const here = all.flatMap((one) => {
-    const about = aboutIn(one);
-    return about?.case === caseIdOf(view) ? [{ one, about }] : [];
-  });
-  const isWhole = reads.every((one) => valueIn(one)?.next === null) && all.every((one) => aboutIn(one) !== null);
+  const { claims } = view.readings;
+  const read = asked(view.readings.sent);
+  const { items: here, next } = valueIn(read) ?? { items: [], next: null };
+  const { sentOn } = view.memory;
   const set = valueIn(asked(claims));
   return section(
     "screen.docket.sent",
@@ -413,13 +409,13 @@ export function sentHere(view: DocketView): View {
       here.length > 0 && mayFile(view)
         ? courtOver(view, OPS.fileSubmission, OPS.discardItems, ...(owns(view) === true ? [OPS.setClaimAside] : []))
         : null,
-      ...reads.map((one) => unreadSaid(one)),
+      unreadSaid(read),
       here.length > 0
-        ? layout("sheet", ...here.map(({ one, about }) => sentRow(view, one, about)))
-        : isWhole
+        ? layout("sheet", ...here.map((one) => sentRow(view, one)))
+        : read.is === "read" && next === null && sentOn.length === 0
           ? note("screen.docket.sent-none")
           : null,
-      reads.every(({ is }) => is === "read") && !isWhole ? small(said("screen.docket.sent-more")) : null,
+      turning("sent", sentOn, next, (to) => view.remember({ sentOn: to })),
       isUnread(asked(claims)) ? unreadSaid(asked(claims)) : null,
       set === null || set.items.length === 0
         ? null

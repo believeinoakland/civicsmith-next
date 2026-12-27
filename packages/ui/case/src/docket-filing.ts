@@ -43,7 +43,7 @@ import {
   statedIn,
 } from "./docket-seen.ts";
 import { preparing, publicReason, reasonGiven } from "./docket-sign.ts";
-import { beginsAs, type Preset, stated, statingForm } from "./docket-stating.ts";
+import { beginsAs, beginsKept, type Preset, stated, statingForm } from "./docket-stating.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -207,7 +207,9 @@ export function filingShown(view: DocketView, one: Filing): View {
     ),
     section(
       "screen.docket.stated",
-      states !== null ? says(states) : one.removed === null ? gap("withheld") : removedSaid(one),
+      states !== null
+        ? says(states)
+        : layout("stack", one.removed === null ? gap("withheld") : removedSaid(one), keptSaid(one)),
     ),
     one.bars.length === 0
       ? null
@@ -233,6 +235,23 @@ const removedSaid = ({ removed }: Filing): View => {
   const gone = removed as unknown as { readonly by: string; readonly at: string } | null;
   return layout("stack", expunged, gone === null ? null : small(byAndWhen(gone.by, gone.at)));
 };
+
+/** What is known of it still where its words are gone or are told to nobody. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const keptSaid = ({ edition, kept, kind }: Filing): View =>
+  facts([
+    ["screen.docket.edition", editionSaid(edition)],
+    ...(kept === null
+      ? []
+      : ([
+          ["screen.docket.from", said(codeWord("public-docket", kept.who))],
+          [kind === "response" ? "screen.docket.received" : "screen.docket.made-public", day(kept.received)],
+          ["screen.docket.contests", yes(kept.contests)],
+          ["screen.docket.where", said(codeWord("docket", kept.goes))],
+        ] as const)),
+  ]);
+/** Whether the redacted copy that stood in its document's place was removed, so that it is stated anew on another. */
+const wantsCopy = ({ document, bars }: Filing): boolean => document === null && bars.includes("document_gone");
 
 /** Everything done with it, the first first. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -321,9 +340,12 @@ const opening = (view: DocketView, one: Filing, at: "restate" | "decline" | "bac
         open: isHere ? null : at,
         // Opened over another reading of it, it is another form, which begins with what stands then.
         restating:
-          isHere || at !== "restate" || states === null
+          isHere || at !== "restate"
             ? null
-            : { form: `restate-${one.seen}`, states, seen: one.seen },
+            : {
+                ...{ form: `restate-${one.seen}`, edition: one.edition, seen: one.seen },
+                begins: states === null ? beginsKept(one) : beginsAs(states),
+              },
       });
     },
   });
@@ -332,14 +354,15 @@ const opening = (view: DocketView, one: Filing, at: "restate" | "decline" | "bac
 /** Stating it anew, over how it stood when the member read it. The form holds what it stated then, and says so where it
  *  was changed since. */
 // canon:343836 — A write over a stale base is never silently applied
-function restating(view: DocketView, one: Filing, { form: at, states, seen }: Restating): View {
-  const { chosen, starts } = beginsAs(states);
+function restating(view: DocketView, one: Filing, { form: at, begins, edition, seen }: Restating): View {
+  const { chosen, starts } = begins;
+  const takesCopy = one.document !== null || wantsCopy(one);
   const preset: Preset = {
-    ...{ at, case: states.case, kind: one.kind, picks: false, rests: one.document !== null },
+    ...{ at, case: one.case, kind: one.kind, picks: false, rests: takesCopy },
     // What was sent stays on the edition it was sent about.
-    ...(one.item !== null && { edition: states.edition }),
+    ...(one.item !== null && { edition }),
     // The choices stand as they were stated, there to be seen, until the member makes others.
-    ...{ chosen: { ...chosen, edition: String(states.edition) }, starts, told: true },
+    ...{ chosen: { ...chosen, edition: String(edition) }, starts, told: true },
   };
   const [why, copy] = [`${formOf(view, at)}-why`, `${formOf(view, at)}-copy`];
   const restated = view.memory.restating;
@@ -348,9 +371,14 @@ function restating(view: DocketView, one: Filing, { form: at, states, seen }: Re
       ? null
       : movedSince(() => view.remember({ restating: { ...restated, seen: one.seen } }), "screen.docket.filing-moved"),
     statingForm(view, preset),
-    one.document === null
+    !takesCopy
       ? null
-      : field({ name: copy, label: "screen.docket.copy", help: "screen.docket.copy-help", takes: "line" }),
+      : field({
+          name: copy,
+          label: wantsCopy(one) ? "screen.docket.copy-wanted" : "screen.docket.copy",
+          help: "screen.docket.copy-help",
+          takes: "line",
+        }),
     field({ name: why, label: "screen.docket.restate-why", takes: "lines", ownWords: true, most: 2000 }),
     layout(
       "acts",
@@ -360,9 +388,11 @@ function restating(view: DocketView, one: Filing, { form: at, states, seen }: Re
           const next = stated(view, preset, given);
           if ("missing" in next) return next;
           if (given.typed(why).trim() === "") return missing("screen.docket.restate-why-needed");
+          const its = takesCopy ? orNull(given.typed(copy)) : null;
+          if (its === null && wantsCopy(one)) return missing("screen.docket.copy-needed");
           return {
             ...{ filing: one.filing, seen, states: next, why: given.typed(why).trim() },
-            copy: one.document === null ? null : orNull(given.typed(copy)),
+            copy: its,
           } as unknown as Taken<"restateFiling">;
         },
         ...told(view, OPS.restateFiling),
@@ -478,7 +508,7 @@ export function workOn(view: DocketView, one: Filing): View | null {
   const mayTakeBack = isOpen(one) && may && (mine || (one.by === me?.member && !one.owed));
   // A response its sender took back is told of by an entry where the docket owes it.
   const mayDecline = one.stands.is === "to_place" && mine && !(one.owed && one.withdrawn !== null);
-  const mayRestate = isOpen(one) && may && states !== null;
+  const mayRestate = isOpen(one) && may;
   if (!may && !mine) return null;
   return section(
     "screen.docket.work",
@@ -494,6 +524,7 @@ export function workOn(view: DocketView, one: Filing): View | null {
       one.stands.is === "placing" ? note("screen.docket.placing-say") : null,
       one.stands.is === "record_only" && mine ? note("screen.docket.record-only-say") : null,
       gone && isOpen(one) ? note("screen.docket.gone-say") : null,
+      wantsCopy(one) && isOpen(one) ? note("screen.docket.copy-gone") : null,
       layout(
         "acts",
         mayRestate ? opening(view, one, "restate") : null,
