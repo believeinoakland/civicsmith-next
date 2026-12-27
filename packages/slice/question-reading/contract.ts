@@ -128,6 +128,7 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { Time } from "@civicsmith/substrate-time";
 import { chainOf as chainOfImpl } from "./src/chain.ts";
 import {
   drawingsOf as drawingsOfImpl,
@@ -223,6 +224,7 @@ export type QuestionReadingStart = {
   readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
+  readonly time: Time;
   readonly analysis: Analysis;
   readonly fence: ProjectFence;
   readonly position: PositionReader;
@@ -649,10 +651,12 @@ export type LegCondition = {
  *
  *  `removed` is what the call is told went, with a passage of a letter removed since, of what the leg is read by, and the
  *  day: of a passage, what its document names or is connected by, a mention that a member chose among them; of a law,
- *  anything held of it or stated beside it; of an occurrence, the event that set it running and whether its source is in
- *  force; of a calculation, whether its threshold was in force or its target binds, and the standing of its figures; and
- *  of a derived connection, what the documents at its ends name. The leg is then read by what is left. Each owner says who is told (`RemovedNote` of
- *  `kernel/passages`); it is empty for anybody else. It is one call's: no write keeps it, and no chain or case has it. */
+ *  anything held of it or stated beside it; of an occurrence, its duty, what set it running and what met it; of a
+ *  calculation, whether its threshold was in force or its target binds, and the standing of its figures; and of a
+ *  derived connection, what a document at either end names, or the event and the duty or power that stand there. Of a
+ *  duty that is its words, whether they are in force and whether they bind. The leg is then read by what is left. Each
+ *  owner says who is told (`RemovedNote` of `kernel/passages`); it is empty for anybody else. It is one call's: no
+ *  write keeps it, and no chain or case has it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:cz5tcg — Leg
 // canon:bxd3z6 — Every ungraded leg is named

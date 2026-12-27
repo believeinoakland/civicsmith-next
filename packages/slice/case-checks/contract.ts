@@ -1230,7 +1230,7 @@ export type CaseMoved = {
  *  again. Four don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
- *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or held irreconcilable
+ *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it.

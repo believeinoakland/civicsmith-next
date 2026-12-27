@@ -10558,6 +10558,9 @@ importers:
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       '@civicsmith/clock':
         specifier: workspace:*
@@ -10610,9 +10613,6 @@ importers:
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
@@ -15443,9 +15443,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
-      '@civicsmith/ui-feed':
-        specifier: workspace:*
-        version: link:../feed
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -17959,6 +17956,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../packages/substrate/organisations
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../packages/substrate/time
     devDependencies:
       typescript:
         specifier: 7.1.2

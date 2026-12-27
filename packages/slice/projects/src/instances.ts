@@ -54,7 +54,13 @@ function isWeakly({ grade, stages }: Instance, wanted: GradeLetter | null): bool
   return grade.letter === null ? null : grade.letter > wanted;
 }
 
-async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: Instance): Promise<InstanceJudged> {
+async function judged(
+  state: State,
+  ctx: CallContext,
+  need: FlowNeed,
+  instance: Instance,
+  isNoted: boolean,
+): Promise<InstanceJudged> {
   const lacks: StageReading[] = [];
   const discharged: StageReading[] = [];
   const noneExists: Answered[] = [];
@@ -75,7 +81,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
     else lacks.push(stage);
   }
   const isWeak = isWeakly(instance, need.letter);
-  const amount = need.amount === null ? null : await amountRead(state, ctx, instance, need.amount);
+  const amount = need.amount === null ? null : await amountRead(state, ctx, instance, need.amount, isNoted);
   const isShort = lacks.length > 0 || isWeak === true;
   const isOpen = isUntold || isWeak === null || amount?.fits === null;
   return {
@@ -108,13 +114,14 @@ type Notes = C.InstanceRead["removed"];
 /** The instances of a need, each as it stands for the call; whether there are more than one reading takes; and every id
  *  this was read from, with what went of what they are judged by, those of the instances left out by their amount
  *  among them. `tells` is of the reader's eyes: one whom a published case let in hears of no letter that would tell of a
- *  source, on a stage neither. */
+ *  source, on a stage neither. `isNoted` is whether anybody is told what went of an amount, which is asked apart. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export async function instancesRead(
   state: State,
   ctx: CallContext,
   need: FlowNeed,
-  tells: Eyes["tells"] = () => true,
+  tells: Eyes["tells"],
+  isNoted: boolean,
 ): Promise<{
   readonly instances: readonly InstanceJudged[];
   readonly cut: boolean;
@@ -126,7 +133,7 @@ export async function instancesRead(
   const read: InstanceJudged[] = [];
   for (const { stages, ...instance } of instances) {
     const told = stages.map((stage) => ({ ...stage, removed: toldOf(stage.removed) }));
-    const one = await judged(state, ctx, need, { ...instance, stages: told });
+    const one = await judged(state, ctx, need, { ...instance, stages: told }, isNoted);
     read.push({ ...one, read: { ...one.read, removed: toldOf(one.read.removed) } });
   }
   return {

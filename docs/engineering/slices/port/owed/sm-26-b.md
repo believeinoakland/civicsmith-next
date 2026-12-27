@@ -11,7 +11,5 @@
 
 ## Must act
 
-- `slice/action-keeping` `KindShown`, `ActionBrief`, `ActionHeld`, `ActionOutline`, `kindNow` -> `ui/action`: show `label` in place of a kind's key.
-- `slice/action-keeping` `LawForOffice`, `kindForOffice` -> `ui/action`: show how current a law offered is, by `bases`.
-- `slice/action-keeping` * -> none: comments.
-- `slice/action` `KindOffered`, `actionKinds` -> `ui/action`: the same two.
+- `slice/action-keeping` `KindShown`, `ActionBrief`, `ActionOutline` -> `ui/action`: show `label` in place of a kind's key, on what `slice/action` hands on too.
+- `slice/action-keeping` `LawForOffice` -> `ui/action`: show how current a law offered is, by `bases`.

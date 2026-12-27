@@ -1,6 +1,6 @@
 # Asking each thing once
 
-*Proposed by the discussion session; not decided by Bob, but for the aim, which is his (27 December 2026, on `q53y30t9f`): "q53y30t9f says that when ending an escalation, to check that everything still holds, Civicsmith asks its database some 59,000 questions. Really? If that scale of work is necessary, then we need to make sure that the process is optimized to not repeat checks unnecessarily." Written from the code on `main` at `9bcca260c`; nothing was run or measured for it. Paths are under `packages/slice/`.*
+*Decided by the discussion session (item [993](../../../../harvest/rulings/993.md)), on Bob's words, and for him to overturn. The aim is his (27 December 2026, on `q53y30t9f`): "q53y30t9f says that when ending an escalation, to check that everything still holds, Civicsmith asks its database some 59,000 questions. Really? If that scale of work is necessary, then we need to make sure that the process is optimized to not repeat checks unnecessarily." Written from the code on `main` at `9bcca260c`; nothing was run or measured for it. Paths are under `packages/slice/`.*
 
 **In short:** that scale isn't necessary; some 2,000 to 5,000 would do. The rest is the same few determinations worked out again, about fifty times in one ending. Each is to be worked out once, and again only if something was written since.
 
@@ -24,7 +24,7 @@
 | All is checked again within the write (`escalation/src/acts.ts:74`, `pursuing.ts:105`) | Another member may have changed something | Only if something was written since | `kernel/store`, `kernel/ops` |
 | A case's parts and checks ask for the same calculation (`case-checks/src/calculations.ts:59`, `:144`, `office.ts:152`, `seen.ts:111`) | Each asks for itself | Kept with the case being put together | `case-checks` |
 
-## What I recommend
+## What is built
 
 1. **`kernel/store` says whether anything was written since a moment.** It counts in memory, so asking costs no statement. The rows of `commitsOf` don't serve, since some writes leave none.
 2. **`kernel/ops` gives each call one place for what was worked out in it,** which goes with the call that every package is already handed. Its one rule: any write since, by anybody, empties it.
@@ -58,10 +58,10 @@ That is one place for every act that checks and then checks again as it writes. 
 | 4. `action-keeping`, 5. `escalation` | None | 3 |
 | 6. `case-checks` | None | 2 |
 
-- **All can be done beside the main chain,** and nothing waits for it. I'd have it done before the trial installation.
-- **No package is cut first.** The three contracts that grow have room (93,683, 55,823 and 90,987 bytes of 100,000).
+- **Jobs 1 and 2 go to Port B #6 now,** beside the main chain. **Jobs 3 to 6 go into the rebuild of [`civicsmith-states-breach.md`](civicsmith-states-breach.md)**, right after `slice/filings` (item [995](../../../../harvest/rulings/995.md)): 3 with its job 3, 4 and 5 with its job 8, 6 with its job 6, so that each package is opened once. All of it before the trial installation.
+- **For jobs 1 and 2 no package is cut first:** both contracts have room (93,683 and 55,823 bytes of 100,000).
 - **Its price in `ci`:** nearly 150 packages rest on the first two, so their tests run again. Those two are best merged together.
-- **One measurement, for Bob's approval:** the statements of three acts, before and after, on the same test records. Targets: ending an escalation at most 6,000, reading one 2,000, judging a case 1,000 (7,900 today, some 97% repeats).
+- **One measurement,** read as approved by Bob, for him to overturn: the statements of three acts, before and after, on the same test records. Targets: ending an escalation at most 6,000, reading one 2,000, judging a case 1,000 (7,900 today, some 97% repeats).
 
 ## What is not known
 

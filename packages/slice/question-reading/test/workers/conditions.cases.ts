@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { type DetermineAuthorityArgs, determineAuthority } from "@civicsmith/kernel-provenance";
 import type { LegTarget } from "@civicsmith/slice-basis";
@@ -10,7 +11,14 @@ import { createCalculation } from "@civicsmith/substrate-analysis";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { declareObligation, matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import {
+  declareObligation,
+  matchOccurrence,
+  OBLIGATIONS_PACKAGE,
+  obligationKinds,
+  occurrencesOf,
+  reviseObligation,
+} from "@civicsmith/substrate-obligations";
 import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEventFound } from "@civicsmith/substrate-time";
@@ -567,9 +575,18 @@ export const Cases = casesObject({
     await t.done("ann", matchOccurrence, { ...met, reason: "It is that posting." });
     const { id } = await t.asked("Was the lease posted?");
     const leg = await t.cited(id, t.cites(target));
-    const told = async () => (await t.shown(id, leg)).removed;
-    assert.deepEqual(await told(), []);
+    t.w.clock.advance(1000);
+    const { metBy } = obligationKinds(t.w.obligations);
+    const ask = { node: obligation, kinds: [metBy], at: at(t.w.clock.now()), after: null, limit: 10 } as const;
+    const ann = await t.w.as("ann");
+    const { items } = value(neighbours(t.w.dimensions, ann, OBLIGATIONS_PACKAGE.name, ask as never));
+    const [one = assert.fail("nothing is derived of it")] = items;
+    const { from, to, id: name, derivation } = one;
+    const by = { kind: "derived_connection", id: name, relationship: metBy, from, to, ...derivation };
+    const derived = await t.cited(id, t.cites(by as never));
+    const told = async () => [(await t.shown(id, leg)).removed, (await t.shown(id, derived)).removed];
+    assert.deepEqual(await told(), [[], []]);
     const note = await t.passageGone(letter);
-    assert.deepEqual(await told(), [note]);
+    assert.deepEqual(await told(), [[note], [note]]);
   },
 });

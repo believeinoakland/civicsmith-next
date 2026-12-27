@@ -96,11 +96,12 @@ export function evidenceReadIn(state: ContradictionState, row: Row): readonly Id
   );
   return [...new Set([...from, ...its.map((one) => String(one.document))])].map(idOf);
 }
-/** The candidates a difference of which something shows that is one of some things, or that one of them states. */
+/** The candidates a difference of which something shows that is one of some things, or that one of them states. A fact
+ *  alone names nothing in a column of its own (`keepEvidence`), so each half goes by the index on that. */
 export const shownByAny = (state: ContradictionState, things: readonly string[]): readonly string[] =>
   state
     .rows(
-      sql`WITH of (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named IN (SELECT id FROM of) OR json_extract(shown, '$.fact.a.from') IN (SELECT id FROM of) OR json_extract(shown, '$.fact.b.from') IN (SELECT id FROM of) ORDER BY candidate`,
+      sql`WITH of (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT candidate FROM ${EVIDENCE} WHERE named IN (SELECT id FROM of) UNION SELECT candidate FROM ${EVIDENCE} WHERE named IS NULL AND (json_extract(shown, '$.fact.a.from') IN (SELECT id FROM of) OR json_extract(shown, '$.fact.b.from') IN (SELECT id FROM of)) ORDER BY candidate`,
     )
     .map((row) => String(row.candidate));
 /** Whether what showed a difference went, given its row with when it was given (`at`). A passage of a document expunged

@@ -963,6 +963,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       organisations,
       norms,
       obligations,
+      time,
       analysis,
       fence,
       position,

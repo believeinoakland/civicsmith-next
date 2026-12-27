@@ -2,7 +2,7 @@
 
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { ArrivalUnclear, FilingShown, FilingStated } from "@civicsmith/slice-docket";
-import type { ResponseSuggestion, SenderClaims } from "@civicsmith/slice-docket-inbox";
+import type { ResponseSuggestion } from "@civicsmith/slice-docket-inbox";
 import type { DeletionAsked, ListingAsked, Placed, WithdrawalAsked } from "@civicsmith/slice-docket-signing";
 import {
   type Address,
@@ -43,7 +43,7 @@ type Held = Answer<"heldDocument">;
 type Standing = Answer<"projectStanding">;
 export type CaseOf = Beside<Answer<"readCase">, Standing>;
 export type Filing = Answer<"readFiling">;
-export type Sent = Answer<"inboxItem">;
+export type Sent = Answer<"sentToCase">["items"][number];
 export type Suggested = Answer<"openSuggestedResponses">[number];
 
 export type Reads = {
@@ -60,9 +60,8 @@ export type Reads = {
   readonly granted?: Answer<"standingOf">;
   readonly numbers?: Answer<"numbersSaid">;
   readonly claims?: Answer<"claimsSetAside">;
-  /** What somebody outside sent to any docket and waits: who claims standing, and anybody else. */
-  readonly claiming?: Answer<"inbox">;
-  readonly sending?: Answer<"inbox">;
+  /** What somebody outside sent to this docket and waits. */
+  readonly sent?: Answer<"sentToCase">;
   readonly suggested?: Beside<Answer<"openSuggestedResponses">, Held>;
   /** Where the address is of one thing filed: it, with its document; and its case. */
   readonly filing?: Beside<Filing, Held>;
@@ -71,6 +70,8 @@ export type Reads = {
   readonly filingCase?: Beside<Filing, CaseOf>;
   readonly filingTold?: Beside<Filing, Answer<"subjectsOf">>;
   readonly filingGrants?: Beside<Filing, Answer<"standingOf">>;
+  /** What was listed as received on its case, in place of which a response may be sent. */
+  readonly filingReceived?: Beside<Filing, Answer<"filings">>;
   /** Asked only while they are wanted: documents to file; by which arrival one came; an edition to delete from; an entry
    *  as it would be published; and what a deletion would do. */
   readonly found?: Answer<"search">;
@@ -86,12 +87,23 @@ export type Doing = { readonly at: string; readonly asked: ListingAsked | Withdr
 export type Chosen = Readonly<Partial<Record<string, string>>>;
 /** A document chosen in a form, by its id and its name. */
 type Picked = { readonly id: string; readonly name: string };
-/** A filing being stated anew: how it was as the member began, in the form named so; and which reading of it they save
- *  over, the same until they go on from what somebody else made of it. */
-export type Restating = { readonly form: string; readonly states: FilingStated; readonly seen: string };
+/** The choices and the words that stand in a form to begin with. */
+export type Begins = {
+  readonly chosen: Chosen;
+  readonly starts: Partial<Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note", string>>;
+};
+/** A filing being stated anew: what stood in the form named so as the member began, and the edition it was about; and
+ *  which reading of it they save over, the same until they go on from what somebody else made of it. */
+export type Restating = {
+  readonly form: string;
+  readonly begins: Begins;
+  readonly edition: number;
+  readonly seen: string;
+};
 export type Memory = {
   readonly docketOn: Turned;
   readonly filedOn: Turned;
+  readonly sentOn: Turned;
   readonly placedOn: Turned;
   readonly owesOn: Turned;
   readonly movedOn: Turned;
@@ -121,7 +133,7 @@ export type Memory = {
   readonly done: Done;
 };
 export const NOTHING: Memory = {
-  ...{ docketOn: [], filedOn: [], placedOn: [], owesOn: [], movedOn: [] },
+  ...{ docketOn: [], filedOn: [], sentOn: [], placedOn: [], owesOn: [], movedOn: [] },
   ...{
     open: null,
     doing: null,
@@ -171,10 +183,6 @@ const documentsAsked = (all: readonly (string | null)[]) =>
 /** Everything of one case. What only its owners are told is asked all the same, since who asks is known only then. */
 const ofCase = (id: string, memory: Memory): Partial<{ readonly [K in keyof Reads]: Ask<NonNullable<Reads[K]>> }> => {
   const page = { case: id, limit: MOST };
-  const waits = (kind: string) =>
-    refreshed(
-      look(OPS.inbox, { ...{ kind, status: "new", order: "received", descending: true }, after: null, limit: MOST }),
-    );
   return {
     page: withStanding(id),
     docket: each(
@@ -198,8 +206,7 @@ const ofCase = (id: string, memory: Memory): Partial<{ readonly [K in keyof Read
     granted: look(OPS.standingOf, { ...page, after: null }),
     numbers: look(OPS.numbersSaid, { after: null, limit: MOST }),
     claims: look(OPS.claimsSetAside, { ...page, after: null }),
-    claiming: waits("docket_response"),
-    sending: waits("docket_submission"),
+    sent: refreshed(look(OPS.sentToCase, { ...page, after: pageAt(memory.sentOn) })),
     suggested: each(refreshed(look(OPS.openSuggestedResponses, { request: null, after: null, limit: MOST })), (all) =>
       documentsAsked(
         all
@@ -214,22 +221,17 @@ const ofCase = (id: string, memory: Memory): Partial<{ readonly [K in keyof Read
 /** One thing filed. */
 const ofFiling = (filing: string): Partial<{ readonly [K in keyof Reads]: Ask<NonNullable<Reads[K]>> }> => {
   const it = refreshed(look(OPS.readFiling, { filing }));
-  const states = (one: Filing) => statedIn(one);
   return {
     filing: each(it, ({ document, lookWith }) => documentsAsked([document, ...lookWith])),
     filingStanding: each(it, ({ project }) => [refreshed(look(OPS.projectStanding, { project }))]),
-    filingCase: each(it, (one) => {
-      const its = states(one);
-      return its === null ? [] : [withStanding(its.case)];
-    }),
-    filingTold: each(it, (one) => {
-      const its = states(one);
-      return its === null ? [] : [look(OPS.subjectsOf, { case: its.case, edition: its.edition })];
-    }),
-    filingGrants: each(it, (one) => {
-      const its = states(one);
-      return its === null ? [] : [look(OPS.standingOf, { case: its.case, after: null, limit: MOST })];
-    }),
+    filingCase: each(it, (one) => [withStanding(one.case)]),
+    filingTold: each(it, (one) => [look(OPS.subjectsOf, { case: one.case, edition: one.edition })]),
+    filingGrants: each(it, (one) => [look(OPS.standingOf, { case: one.case, after: null, limit: MOST })]),
+    filingReceived: each(it, (one) =>
+      one.kind === "response"
+        ? [look(OPS.filings, { case: one.case, stands: "received", after: null, limit: MOST })]
+        : [],
+    ),
   };
 };
 
@@ -264,7 +266,7 @@ export function caseIn({ address, readings }: DocketView): Reading<CaseOf> {
 }
 export const caseIdOf = (view: DocketView): string =>
   isFiling(view.address.subject)
-    ? (valueIn(caseIn(view))?.given.edition.case ?? "")
+    ? (valueIn(asked(view.readings.filing))?.given.case ?? "")
     : ((view.address.subject ?? "") as string);
 /** Where the reader stands in the case's project. */
 const standingIn = (view: DocketView): { readonly readings: { readonly standing: Reading<Standing> } } => {
@@ -331,20 +333,8 @@ export const itemNamed = (item: string): View =>
 export const toNextEdition = (view: DocketView): View | null =>
   seesProject(view) ? way(at("case", projectOf(view)), "screen.docket.next-go") : null;
 
-// ---- what was sent, and what was suggested ----
+// ---- what was suggested ----
 
-/** What something sent is about, in the terms of `slice/docket-inbox`: the case, the edition and who its sender says
- *  they are; `null` where that can't be read. */
-export function aboutIn({ about }: Sent): { case: string; edition: number; as: SenderClaims } | null {
-  try {
-    const its = JSON.parse(about ?? "null") as Partial<{ case: string; edition: number; as: SenderClaims }> | null;
-    return typeof its?.case === "string" && typeof its.edition === "number" && its.as !== undefined
-      ? { case: its.case, edition: its.edition, as: its.as }
-      : null;
-  } catch {
-    return null;
-  }
-}
 export const suggestionOf = ({ proposal }: Suggested): ResponseSuggestion => proposal as unknown as ResponseSuggestion;
 export const documentsBeside = (reading: Reading<Beside<unknown, Held>> | undefined) => valueIn(reading)?.each ?? [];
 /** A name by itself, as its giver wrote it. */
