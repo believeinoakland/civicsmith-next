@@ -325,8 +325,9 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
   );
   // A document whose text isn't the one listed, isn't here or couldn't be gone through bears out nothing.
   const unread = new Set<string>(
-    [check, ...check.findings].flatMap(({ differs, missing }) =>
-      [...differs, ...missing].flatMap((one) => {
+    [check, ...check.findings].flatMap((of) =>
+      [...of.differs, ...of.missing, ...("unconfirmed" in of ? of.unconfirmed : [])].flatMap((one) => {
+        if (one.code === "answer_text_not_searched") return one.why === "not_carried" ? [one.material] : [];
         const path = one.code === "manifest_departs" ? one.fault.path : "path" in one ? one.path : null;
         const entry = path === null ? null : readCaseFilePath(path);
         return entry !== null && entry.is === "extracted_text" ? [entry.material] : [];

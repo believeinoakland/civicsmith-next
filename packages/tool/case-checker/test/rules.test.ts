@@ -131,6 +131,11 @@ test("the program prints as Civicsmith's only what came out the same, and of no 
   const pages = { contract: PAGES.contract.map((page) => page.replace("72,000", "27,000")) };
   const unshown = await printed(ruled([STATED], {}, pages));
   assert.ok(unshown.some((line) => line.startsWith("<rule.none 1.1> - <rule.case_states")));
+  // Nor from one of which the case says that no text is carried.
+  const doc = ruled();
+  const materials = doc.materials.map((one) => (one.sha256 === SHAS.contract ? { ...one, text: null } : one));
+  const bare = await printed({ ...doc, materials });
+  assert.ok(bare.some((line) => line.startsWith("<rule.none 1.1> - <rule.case_states")));
   // Nor from a document whose text isn't in the file.
   const gone = await printed(ruled(), {
     files: (files) => void files.delete(`materials/${SHAS.contract}/extracted-text.json`),

@@ -198,6 +198,19 @@ test("where a text is cut into units hides nothing, and makes no honest answer f
   };
   assert.deepEqual(heading("10"), []);
   assert.deepEqual(heading("24"), both);
+  // A day that can't be told, by itself or where two units meet, leaves a calendar read in part, and minutes that name
+  // one are of the day they are held for only where it may be that.
+  const sittings = [differs("calendar", "approved_first"), differs("calendar", "named_in_order")];
+  for (const more of [["FEBRUARY", "24"], ["24 and", "28 February 2026"], ["10 and 24 February 2026"]])
+    assert.deepEqual(searched(ruled(), { calendar: [...PAGES.calendar, ...more] }), sittings, more[0]);
+  const of = (...minutes: readonly string[]) => {
+    const held = [{ ...look().held[0], of: { ...look().held[0]?.of, marks: [] } }];
+    const looks = told.answers.map((one) => ({ ...one, looks: one.looks.map((l) => ({ ...l, held })) }));
+    return searched(ruled([altered({ answers: looks })]), { minutes });
+  };
+  for (const day of ["10 February", "February 2026", "Feb. 10"]) assert.deepEqual(of(`Minutes, ${day}`), [], day);
+  assert.deepEqual(of("Minutes, FEBRUARY", "10"), []);
+  for (const day of ["10 March", "March 2026", "Mar. 10"]) assert.deepEqual(of(`Minutes, ${day}`), both, day);
   // White space at a unit's end is no part of what stands there.
   const cells = ["Contract price ", " £72,000. "];
   const elsewhere = [read("contract", 4, "Contract price"), read("contract", 5, "£72,000.")];
@@ -224,6 +237,20 @@ test("a text too long to be gone through is told as that, and nothing is found f
     const text = textOf([...PAGES[one], long]);
     assert.deepEqual(checkAnswerWords(doc, partsOf(doc), SHAS[one], text), { faults: [], searched: "too_long" }, one);
   }
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("what is carried as a document's text and is none hides nothing", () => {
+  const leftOut = [{ question: "over_limit", document: SHAS.minutes, why: "says_nothing", checked: false }];
+  const held = [{ ...look().held[0], of: { ...look().held[0]?.of, marks: [] } }];
+  const answers = told.answers.map((one) => ({ ...one, looks: one.looks.map((l) => ({ ...l, held })) }));
+  const faults = (over: object) => {
+    const doc = ruled([altered(over)]);
+    return checkAnswerWords(doc, partsOf(doc), SHAS.minutes, "{}").faults.map(without);
+  };
+  assert.deepEqual(faults({ answers }), [differs("minutes", "approved_first"), differs("minutes", "named_in_order")]);
+  const alone = { answers: told.answers.slice(0, 1), leftOut };
+  assert.deepEqual(faults(alone), [differs("minutes", "over_limit")]);
 });
 
 const amount = (over: object) =>

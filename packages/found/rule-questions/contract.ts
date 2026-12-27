@@ -750,8 +750,8 @@ export const wholeSentences: (
 ) => { readonly start: number; readonly end: number } = wholeSentencesImpl;
 
 /** Takes a text, and the place by whose language it is read, and returns each day that stands in it, by offset, in the
- *  order of the text; `null` for one that can't be told, as without its year, without its day ("March 2026") or by an
- *  hour of another zone. A list of a record's days in which one can't be told was read only in `part`. By it a
+ *  order of the text; `null` for one that can't be told, as without its year, without its day ("March 2026"), without
+ *  its month, which the next one has ("10 and 24 February 2026"), or by an hour of another zone. A list of a record's days in which one can't be told was read only in `part`. By it a
  *  checker reads the days of the act (`ReadBy.act`) again in the words of the documents that give them. */
 export const daysIn: (
   text: string,

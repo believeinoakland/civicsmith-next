@@ -33,6 +33,8 @@ const ASKED = 2 ** 24;
 const PLACES = 2 ** 12;
 /** A year by itself, as a calendar names its own. */
 const YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/g;
+/** About how long the words for one day are, in characters. */
+const LINE = 2 ** 5;
 /** What stands between two units asked together. */
 const BREAK = "\n";
 
@@ -56,14 +58,34 @@ function spacedAt(text: string): readonly number[] {
 /** The most of a text's end, from the beginning of a word on, in which a term doesn't stand; and the most of a text's
  *  beginning. One that stands there whole says nothing of whether another runs over to the next. */
 function after(end: string, term: string): string {
-  let rest = end;
-  while (termStands(rest, term)) rest = /\s/.test(rest) ? rest.slice(rest.search(/\s/) + 1) : "";
-  return rest;
+  return termStands(end, term)
+    ? longest(
+        words(end).map(({ start }) => end.slice(start)),
+        term,
+      )
+    : end;
 }
 function before(start: string, term: string): string {
-  let rest = start;
-  while (termStands(rest, term)) rest = rest.slice(0, Math.max(0, rest.search(/\s\S*$/)));
-  return rest;
+  return termStands(start, term)
+    ? longest(
+        words(start)
+          .map(({ end }) => start.slice(0, end))
+          .reverse(),
+        term,
+      )
+    : start;
+}
+const words = (text: string): readonly Span[] =>
+  [...text.matchAll(/\S+/g)].map(({ index, 0: word }) => ({ start: index, end: index + word.length }));
+/** The first of these in which a term doesn't stand, each being a part of the one before it, looked for by halves. */
+function longest(texts: readonly string[], term: string): string {
+  let [low, high] = [0, texts.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (termStands(texts[middle] as string, term)) low = middle + 1;
+    else high = middle;
+  }
+  return texts[low] ?? "";
 }
 
 /** One document's text, asked for what stands in it. */
@@ -164,6 +186,8 @@ class Asked {
       }
       found.push(stretch);
       at = beside.text.indexOf(sought, at + 1);
+      // Of words that stand at more places than are looked for, nobody can say which they don't give.
+      if (at >= 0 && found.length === PLACES) this.#may(Number.POSITIVE_INFINITY);
     }
     return found;
   }
@@ -306,45 +330,57 @@ class Asked {
   }
 
   /** The days that the text names, each once; for one that can't be told, its words. */
-  days = (place: Jurisdiction, key: string): readonly (string | { readonly words: string })[] | null =>
+  days = (place: Jurisdiction, key: string): readonly DayRead[] | null =>
     this.#once(`days ${key}`, this.#joined.length, () => {
       const all = this.#units.flatMap(({ text }) =>
         daysIn(text, place).map(({ start, end, day }) => day ?? { words: text.slice(start, end) }),
       );
       return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()];
     });
-  /** The days that run over two units and can be told, each once. One that would take a part of a day that stands in a
-   *  unit is none: in "2", "March 10, 2026" the number is a row's. */
-  daysAcross = (place: Jurisdiction, key: string): readonly string[] =>
+  /** The days that the text names only where its units are joined, each once; for one that can't be told, its words. One
+   *  that would take a part of a day that stands in a unit is none: in "2", "March 10, 2026" the number is a row's. */
+  daysAcross = (place: Jurisdiction, key: string): readonly DayRead[] =>
     this.#once(`across ${key}`, 2 * this.#joined.length, () => {
-      const within = this.#units.flatMap(({ text }, unit) =>
-        daysIn(text, place).map(({ start }) => start + (this.#offsets[unit] as number)),
-      );
-      let next = 0;
-      const all = daysIn(this.#joined, place).flatMap(({ start, end, day }) => {
-        while (next < within.length && (within[next] as number) < start) next++;
-        const isWithin = next < within.length && (within[next] as number) < end;
-        return day !== null && !isWithin && this.#joined.slice(start, end).includes(BREAK) ? [day] : [];
+      const within = this.#units.flatMap(({ text }, unit) => {
+        const from = this.#offsets[unit] as number;
+        return daysIn(text, place).map(({ start, end }) => ({ start: from + start, end: from + end }));
       });
-      return [...new Set(all)];
+      let next = 0;
+      const all = daysIn(this.#joined, place).flatMap(({ start, end, day }): readonly DayRead[] => {
+        while (next < within.length && (within[next] as Span).end <= start) next++;
+        const isWithin = next < within.length && (within[next] as Span).start < end;
+        return isWithin ? [] : [day ?? { words: this.#joined.slice(start, end) }];
+      });
+      return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()];
     }) ?? [];
 
   /** Whether the text names a day, or one that can't be told and may be that. */
   names = (day: string, place: Jurisdiction, key: string): boolean | null => {
-    const within = this.days(place, key)?.some((one) =>
-      typeof one === "string" ? one === day : mayBe(one.words, day),
-    );
-    if (within !== false) return within ?? null;
-    return this.daysAcross(place, key).includes(day) || (this.isCutShort ? null : false);
+    const all = this.days(place, key);
+    if (all === null) return null;
+    const isIt = (one: DayRead): boolean => (typeof one === "string" ? one === day : mayBe(one.words, day, place));
+    // What is asked of a day that can't be told is no longer than a line, and is asked again for each day.
+    return this.#once(`names ${key} ${day}`, all.length * LINE, () => {
+      if (all.some(isIt) || this.daysAcross(place, key).some(isIt)) return true;
+      return this.isCutShort ? null : false;
+    });
   };
 }
 
+/** A day that a text names, or the words of one that can't be told. */
+type DayRead = string | { readonly words: string };
 /** A sum of money as it stands in a text: the amount, `null` where none can be told, and its words. */
 type Sum = { readonly figure: Parameters<typeof sameSum>[0] | null; readonly words: string };
 
-/** Whether words for a day that can't be told may be for this one: no number in them says otherwise. */
-function mayBe(words: string, day: string): boolean {
+/** Whether words for a day that can't be told may be for this one: with the year or the date that they lack they are
+ *  read as it, or, where they can't be read so either, no number in them says otherwise. */
+function mayBe(words: string, day: string, place: Jurisdiction): boolean {
   const [year, , date] = day.split("-").map(Number);
+  for (const whole of [words, `${words} ${year}`, `${words}, ${year}`, `${date} ${words}`]) {
+    const [read, ...more] = daysIn(whole, place);
+    if (read === undefined || read.day === null || more.length > 0) continue;
+    if (read.start === 0 && read.end === whole.length) return read.day === day;
+  }
   const numbers = (words.match(/\d+/g) ?? []).map(Number);
   const [years, others] = [numbers.filter((one) => one > 999), numbers.filter((one) => one <= 999)];
   return (
@@ -448,7 +484,8 @@ function isListOtherwise(
         .days(place, sha256)
         ?.some((one) => (typeof one === "string" ? !told.has(one) : through === "whole"));
       if (isMore === true) return true;
-      if (through === "whole" && asked.daysAcross(place, sha256).some((one) => !told.has(one))) return true;
+      const isToldNot = (one: DayRead): boolean => typeof one !== "string" || !told.has(one);
+      if (through === "whole" && asked.daysAcross(place, sha256).some(isToldNot)) return true;
       if (year === null) return false;
       const naming = asked.years(place, sha256);
       const given = asked.given(year);
@@ -520,6 +557,8 @@ export function checkAnswerWords(
   const listed = listsOf(document).materials.get(material);
   const units = extractedText === null ? null : readUnits(extractedText);
   const asked = units === null ? null : new Asked(units);
+  /** Whether what is carried as its text is none, in which nothing can be looked for. */
+  const isNoText = extractedText !== null && units === null;
   const row = listed?.travels.as === "register_extract" ? listed : null;
   const isRow = row !== null && extractedText === null;
   const faults = new Map<string, StatedFault>();
@@ -528,7 +567,7 @@ export function checkAnswerWords(
   const isElsewhere = (read: Read): boolean => {
     isGiven = true;
     if (isRow) return !isInRow(row, read);
-    return extractedText !== null && (asked === null || asked.stands(read) === false);
+    return isNoText || (asked !== null && asked.stands(read) === false);
   };
   for (const { of: rule, determination, rule: at } of rulesOf(document)) {
     const tell = (check: "answer_words_differ" | "rule_words_differ", question: string | null): void => {
@@ -564,14 +603,18 @@ export function checkAnswerWords(
           isRecordOtherwise(asked, material, answer, list, by.place.sha256, place));
       if (isWrong || isOtherwise) tell("answer_words_differ", answer.question);
       // A document held in which nothing names the act gives no words, and what it was searched for is told all the same.
-      if (answer.looks.some(({ held }) => held.some(({ of }) => of.document === material))) isGiven = true;
+      if (answer.looks.some(({ held }) => held.some(({ of }) => of.document === material))) {
+        isGiven = true;
+        if (isNoText) tell("answer_words_differ", answer.question);
+      }
     }
     if (list === undefined || place === undefined) continue;
     for (const one of rule.leftOut) {
       if (one.document !== material || one.why !== "says_nothing" || isOfRecord(list, one.question)) continue;
       // Of one whose text can't be searched it is told that it wasn't.
       isGiven = true;
-      if (asked !== null && isLeftOutWrongly(asked, one, list, read, place)) tell("answer_words_differ", one.question);
+      if (isNoText || (asked !== null && isLeftOutWrongly(asked, one, list, read, place)))
+        tell("answer_words_differ", one.question);
     }
   }
   const searched: AnswerTextSearched =

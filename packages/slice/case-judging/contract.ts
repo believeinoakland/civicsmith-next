@@ -630,7 +630,8 @@ export type StatedCheck =
    *  question that a record can answer; and
    *  of a document of one act alone, where what a question asks stands (`standsIn`); of a document of a record, where a
    *  term stands (`termStands`), or words that the list itself has it searched by; or a passage laid was cut out of its
-   *  sentence (`wholeSentences`); or a document held for a day of a record names no such day. A text is asked unit by unit, and joined: a place that runs over two units, which nothing
+   *  sentence (`wholeSentences`); or a document held for a day of a record names no such day, one that can't be told
+   *  being that day only where its words may be for it; or what is carried as its text is no such text. A text is asked unit by unit, and joined: a place that runs over two units, which nothing
    *  laid holds whole, in a document said to be read whole, is one not given. */
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
