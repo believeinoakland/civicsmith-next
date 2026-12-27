@@ -68,7 +68,8 @@ export type Release = {
  *    workers' among them.
  *  - `FETCH_APPETITE`, how many requests a minute the team is willing to send one host.
  *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `ARCHIVE_WORKER`, `PDF_WORKER`, `OCR_WORKER`,
- *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names), `AI_TESTER` and `AGENT`, the
+ *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names; with `KEYHOLDER_ADDRESS`, its own
+ *    public `https` origin, without which no page can send it a key), `AI_TESTER` and `AGENT`, the
  *    assistant's worker, which is bound in turn to this program's `AssistantDesk` (`MainProgram`).
  *  - `AI`, the hosting platform's AI, with `SEARCH_GATEWAY`, the name of the gateway set as `slice/web-search`'s
  *    `SEARCH_GATEWAY` says. `FEDERATED_ACCOUNTS`, a JSON list of `slice/ai-accounts`' `FederatedAccount`.
@@ -101,6 +102,7 @@ export type Installed = {
   readonly OCR_WORKER?: OcrBinding;
   readonly SHEET_WORKER?: SheetWorkerBinding;
   readonly KEYHOLDER?: KeyholderBinding & ProgramsBinding;
+  readonly KEYHOLDER_ADDRESS?: string;
   readonly AI_TESTER?: TesterBinding;
   readonly AGENT?: AgentBinding;
   readonly AI?: HostingSearch;
@@ -173,7 +175,8 @@ export type MainProgram = {
  *  interface's own files are given all the same: they hold nothing of the record.
  *
  *  **The interface's files** are answered with a policy by which a page runs and is styled by this address's own files
- *  alone and holds no script or style itself, stands in no other site's page, sends no form and changes no base address;
+ *  alone and holds no script or style itself, stands in no other site's page, sends a form to the keyholder alone, by
+ *  which a member gives it a key, and changes no base address;
  *  and with no framing, HTTPS alone for a year, no guessing of types and no referrer.
  *
  *  **After a request** it heals the alarm, and once more some seconds later, so that work an act left for another

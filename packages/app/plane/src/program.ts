@@ -200,10 +200,19 @@ function isObjects({ pathname, search }: URL): boolean {
   return asked.ok && (asked.value.form === "data" || !drawn.includes(asked.value.target.at));
 }
 
+/** Where a page may send a form: to the keyholder, which a member gives a key, a token or a code by one, and which sends
+ *  the browser back here, a step some browsers hold to the same rule; nowhere, in a copy that has none. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+function formsGo({ KEYHOLDER, KEYHOLDER_ADDRESS: at }: Installed): string {
+  const isKnown = KEYHOLDER !== undefined && at !== undefined && URL.canParse(at);
+  const { protocol, origin } = isKnown ? new URL(at) : { protocol: "", origin: "" };
+  return protocol === "https:" ? `form-action 'self' ${origin}` : "form-action 'none'";
+}
+
 /** What every one of the interface's files carries: a page runs and is styled by this address's own files alone, which it
- *  names and never holds in itself; it stands in no other site's page and sends no form away; and it is reached only
- *  over HTTPS from then on. What a page shows of a file it was given is drawn in place from this address, or from what the
- *  page holds itself (`blob:`). */
+ *  names and never holds in itself; it stands in no other site's page, and sends a form only where `formsGo` says; and it
+ *  is reached only over HTTPS from then on. What a page shows of a file it was given is drawn in place from this address,
+ *  or from what the page holds itself (`blob:`). */
 // canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
 const PAGE_GUARDS = {
   "content-security-policy": [
@@ -215,7 +224,6 @@ const PAGE_GUARDS = {
     "media-src 'self' blob:",
     "connect-src 'self'",
     "frame-src 'self'",
-    "form-action 'none'",
     "base-uri 'none'",
     "frame-ancestors 'none'",
   ].join("; "),
@@ -227,9 +235,10 @@ const PAGE_GUARDS = {
 } as const;
 
 /** One of the interface's files, as the platform holds it, with what a browser is to hold it to. */
-function guarded(file: Response, path: string): Response {
+function guarded(file: Response, path: string, env: Installed): Response {
   const said = new Response(file.body, file);
   for (const [name, value] of Object.entries(PAGE_GUARDS)) said.headers.set(name, value);
+  said.headers.set("content-security-policy", `${PAGE_GUARDS["content-security-policy"]}; ${formsGo(env)}`);
   // The browser tool hands its copy over through the window that opened this page, a link the guard would cut. The
   // interface leaves this page by loading the next one whole, which cuts it then (`ui/shell`).
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
@@ -244,7 +253,7 @@ export const mainProgram = (release: Release): MainProgram => ({
       // Pages are the interface's files, which ask this program for what they show.
       const asked = new URL(request.url);
       if (env.ASSETS !== undefined && !isObjects(asked))
-        return guarded(await env.ASSETS.fetch(request), asked.pathname);
+        return guarded(await env.ASSETS.fetch(request), asked.pathname, env);
       const object = objectOf(env);
       if (object === null) return refused("not_started");
       const headers = new Headers(request.headers);

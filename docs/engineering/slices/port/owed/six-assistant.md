@@ -11,6 +11,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, with nobody there and what it fills: the five consumers, `standingReading`, exploring with F10 and T10 (`finds`, `setFindAside`), `translator`, `transcriber`, `testConnection`, the slots of others, and the rest of `ntjhppxat` (a wait that ends with its credential). The walk of every table is in its tests.
 - `slice/assistant`, the route: `mayHandOver` of `slice/contradiction-acts` (`n2e3yhpgx`), asked before anything of a request is kept, by `AssistantStart.mayHandOver`.
 - `app/plane`: `startAssistant`, last of the slices; its tools (`src/tools.ts`), 143 in all and 127 at most in one part; the kinds of work, fields and acts (`src/assisting.ts`); every slot of `six-assistant-contracts.md` but `registerProposalsCited`, which no package fills yet; `AssistantDesk`; `accountsForWork`; its readings, and its feed of removals under a hold. `ADAPTERS` of `fleet/agent` are given to `slice/ai-catalog` where the worker is bound, so AIs are offered from then on. `suggestHeldCapture` is a tool. A reply starts runs now, and a proposal is kept with its instructions (`six-plan-replies.md`).
+- `app/plane`: a page may send a form to the keyholder, whose address the installation gives as `KEYHOLDER_ADDRESS` (`n7wwzdh0k`), so that a member can give it a key.
 - `edge/words`: the acts, items, refusals, codes and facts of `slice/assistant`, and the names of three facts. `slice/restore`: its list of what is kept.
 
 ## Owed by others
@@ -20,6 +21,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `substrate/analysis` `openAnalysisProposals` (notice raised): it answers the assistant nothing, so what a run sent there before a stop can't be found. Until then `proposeToAnalysis` is no tool, nor are its three kinds of work taken, and the assistant proposes no recipe, column type, table structure or explanation of lint.
 - Each package that receives proposals: a reader for `registerProposalsCited`. Until then its share reads as not known.
 - `slice/counsel-packets`, with `app/plane` once it stands: `assemblePacket`'s words as a field a draft may be made for, and `proposeTheory` with its work as `propose_for_filing`.
+- `dist`, whoever writes an installation: `KEYHOLDER_ADDRESS`, the keyholder's own public origin (its setting `address`), beside `KEYHOLDER`. Without it no page can send a key.
 - `ui/ai`: the panel, "Help me write this", and every page `OWED.md` lists; `dist`: the worker bound to `AssistantDesk`, and the program to it as `AGENT`.
 - `found/ai-gate`: items that test how pairs are judged and respects named. Until then `measuredAtJudging` answers `null`.
 

@@ -918,6 +918,17 @@ export const Cases = casesObject({
       for (const held of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'"])
         assert.ok(policy.split("; ").includes(held), held);
       assert.doesNotMatch(policy, /unsafe|https?:|\*/u);
+      // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+      const formsOf = async (more: object) => {
+        const page = await worker.fetch(new Request(`${HOME}/`), { ...installed, ...more });
+        const said = page.headers.get("content-security-policy") ?? "";
+        return said.split("; ").filter((part) => part.startsWith("form-action"));
+      };
+      const keys = { KEYHOLDER_ADDRESS: "https://keys.example.org/give" };
+      assert.deepEqual(await formsOf(keys), ["form-action 'none'"]);
+      assert.deepEqual(await formsOf({ ...keys, KEYHOLDER: { fetch: async () => new Response() } }), [
+        "form-action 'self' https://keys.example.org",
+      ]);
       assert.deepEqual(
         ["content-type", "x-content-type-options", "x-frame-options", "referrer-policy"].map((name) =>
           headers.get(name),
