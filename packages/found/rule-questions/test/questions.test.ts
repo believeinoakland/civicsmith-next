@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
-import { daysIn, standsIn } from "../contract.ts";
+import { daysIn, sameSum, standsIn, sumsIn } from "../contract.ts";
 import {
   answer,
   asking,
@@ -57,6 +57,39 @@ test("an amount against a limit", () => {
   assert.equal(reads(list, { laid: [sum("$72,000")] }, { act }), "act_undated");
   assert.equal(reads(list, { laid: [sum("$90,000")] }, { act }), "yes");
   assert.equal(reads(list, { laid: [sum("$90,000")] }, { act: null }), "act_undated");
+});
+
+test("every other sum of money in a document from which an amount is laid is answered for", () => {
+  const text =
+    "Total price: $48,000. A deposit of $5,000 is paid at once, and the $5,000.00 is kept. The price in all is $90,000.";
+  const [price, ...others] = sumsIn(text, place).map((s) => text.slice(s.start, s.end));
+  assert.deepEqual([price, ...others], ["$48,000", "$5,000", "$5,000.00", "$90,000"]);
+  const by = (said: Record<string, string>, more: Partial<rq.Laid> = {}) => {
+    const each = [price as string, ...others].map((one) => ({ read: read(one), said: said[one] ?? null }));
+    return reads(amount(), { laid: [sum("$48,000", { sums: { each, through: "whole" }, ...more })] });
+  };
+  assert.equal(by({}), "sum_unanswered");
+  assert.equal(by({ "$5,000": "the deposit" }), "sum_unanswered");
+  assert.equal(by({ "$90,000": "another lot" }), "sum_unanswered");
+  assert.equal(by({ "$5,000": "the deposit", "$90,000": " " }), "sum_unanswered");
+  assert.equal(
+    by({ "$5,000": "the deposit", "$90,000": "another lot" }),
+    "no",
+    "one said once is said wherever it stands",
+  );
+  assert.equal(by({}, { sums: null }), "read_in_part");
+  const unread = [{ read: read("$3.4567"), said: "another lot" }];
+  assert.equal(
+    by({}, { sums: { each: unread, through: "whole" } }),
+    "sum_unanswered",
+    "what can't be read is no answer",
+  );
+  const written = sumsIn("Ninety thousand dollars, and then $3.4567.", place).map(({ figure }) => figure);
+  assert.equal(written.length, 2);
+  assert.equal(written[0] && "value" in written[0] ? written[0].value : null, "90000");
+  assert.equal(written[1], null);
+  const [a, b] = sumsIn("$5,000 and $5,000.00", place).map(({ figure }) => figure as NonNullable<typeof figure>);
+  assert.equal(a && b && sameSum(a, b), true);
 });
 
 test("one passage doesn't speak for a contract, whoever laid which", () => {

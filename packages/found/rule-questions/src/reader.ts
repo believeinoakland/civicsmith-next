@@ -32,6 +32,8 @@ export type Reader = {
   readonly days: (text: string, own: Own) => readonly Value<Day>[];
   /** The days on which something was done, none taken for one that only bounds it ("posted before 3 March 2026"). */
   readonly daysOfDeed: (text: string, own: Own) => readonly Value<Day>[];
+  /** Every amount of money that stands in a text, whatever is said of it. */
+  readonly amounts: (text: string) => readonly Value<Figure>[];
   /** Every day that stands in a text, whatever is said of it. */
   readonly dates: (text: string) => readonly Value<Day>[];
   /** The same, with what looks like a day and gives none, as "2 March": its value is `null`. */
@@ -184,6 +186,7 @@ export function readerOf(place: Jurisdiction): Reader {
     held,
     sentences,
     known,
+    amounts,
     dates,
     daysSeen,
     figures: (text, own) => called(text, amounts, dates, own, "figure", figureKey),
