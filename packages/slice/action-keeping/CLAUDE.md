@@ -80,4 +80,4 @@ A read writes nothing, so it may join anybody's open transaction: the secret of 
 
 ## Dependencies
 
-`slice/aspirations`, `case-facts`, `determinations`, `docket`, `find`, `guides`, `inquiry`, `project-stances`, `projects`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `obligations`, `organisations`, `policies`, `time`; `intake/capture`, `withholding`; `found/civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `ops`, `record`, `store`, `work`. No third-party dependency.
+`slice/aspirations`, `case-facts`, `determinations`, `docket`, `find`, `guides`, `inquiry`, `project-stances`, `projects`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `obligations`, `organisations`, `policies`, `time`; `intake/capture`, `withholding`; `found/civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `instance`, `ops`, `passages`, `record`, `store`, `work`. No third-party dependency.

@@ -754,7 +754,8 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       (view.records_laws || []).filter((l: Raw) => own(l, "binds")).map((l: Raw) => [l.name, l.binds.levels]),
     );
     for (const [kind, given] of byKind) {
-      const e: Raw = { kind, label: [...new Set(given.map((g: Raw) => g.k.label))].join("; ") };
+      const labels = [...new Set(given.map((g: Raw) => g.k.label))];
+      const e: Raw = { kind, label: labels.join("; "), labels };
       const laws = [...new Set(given.flatMap((g: Raw) => g.k.laws || []))];
       // Laws that bind no body in common can't all be this kind's, and none is chosen.
       if (apart(laws.flatMap((l: Raw) => (binding.has(l) ? [binding.get(l)] : []))))
