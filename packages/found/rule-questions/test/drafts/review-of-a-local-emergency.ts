@@ -66,7 +66,13 @@ const inMinutes = (from: rq.DayFrom, keeper: readonly string[]) =>
   everyMeeting(MINUTES, {
     from,
     keeper: { by: CLERK, words: keeper },
-    ...ownWords("emergency", "the emergency", ["emergency"], "Report on the local emergency, received.", "emergency"),
+    ...ownWords(
+      "emergency",
+      "the emergency",
+      ["emergency", "proclamation", "proclaimed", "8630"],
+      "Report on the local emergency, received.",
+      "emergency",
+    ),
   });
 const reviewedBy = (question: string, asks: string, from: string) =>
   asked(
@@ -94,7 +100,13 @@ const reviewedBy = (question: string, asks: string, from: string) =>
     ],
   );
 
-const s1 = suspension("8630", "government code", ["review of the local emergency"], sixtyFrom("began"));
+/** Due on the sixtieth day; from a ratification, which comes within seven days, no later than some days after that. */
+const s1 = suspension(
+  "8630",
+  "government code",
+  ["8550", "local emergency", "local emergencies"],
+  either(sixtyFrom("began"), ...daysAfter(71, dayOf("began"), CITED).slice(0, 1)),
+);
 const ordinary = {
   proclaimed: "yes",
   by_official: "no",

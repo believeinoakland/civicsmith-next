@@ -69,6 +69,13 @@ const LETTERS = [
   "exempt",
   "enclosed",
   "attached",
+  "documents",
+  "available",
+  "portal",
+  "website",
+  "link",
+  "denied",
+  "withheld",
 ];
 const inTheFile = (from: rq.DayFrom, elsewise: readonly string[], words: readonly string[]) =>
   oneFile(FILE, {
@@ -146,7 +153,7 @@ const list = (
   stood: rq.LawText["stood"],
   basis: string,
 ): rq.RuleList => {
-  const s1 = suspension("7922.535", "government code", ["Public Records Act"], LAST);
+  const s1 = suspension("7922.535", "government code", ["Public Records Act", "7920.000"], either(LAST, LONGEST));
   return {
     ...NOT_YET_READ,
     list: id,

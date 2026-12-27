@@ -37,7 +37,7 @@ const WEBSITE = "agenda_website";
 const PLACE_AND_SITE =
   "shall be posted in a location that is freely accessible to members of the public and on the local agency’s internet website, if the local agency has one";
 const AGENDA = plain("agenda", "the agenda as posted", ["agenda"]);
-const s1 = suspension("54954.2", "government code", ["Brown Act"], back(3, "days"));
+const s1 = suspension("54954.2", "government code", ["Brown Act", "54950", "open meetings"], back(3, "days"));
 
 const questions: rq.RuleQuestion[] = [
   // 1.1

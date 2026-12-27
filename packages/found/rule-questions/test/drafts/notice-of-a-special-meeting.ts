@@ -8,6 +8,7 @@ import {
   asked,
   back,
   done,
+  either,
   hasWebsite,
   is,
   law,
@@ -37,7 +38,12 @@ import { EMERGENCY_MEETING, SPECIAL_MEETING } from "./texts.ts";
 const EMERGENCY = "emergency_meeting";
 const NOTICE = plain("notice", "the call and notice as posted", ["notice"]);
 const AGENDA = plain("agenda", "the agenda", ["agenda"]);
-const s1 = suspension("54956", "government code", ["Brown Act"], back(1, "days"));
+const s1 = suspension(
+  "54956",
+  "government code",
+  ["Brown Act", "54950", "open meetings"],
+  either(back(1, "days"), ACT),
+);
 const ONLINE = "posting a notice on the local agency’s internet website, if the local agency has one";
 const NOT_ONLINE = ["the notice was not posted on the website", "the notice was never posted on the website"];
 

@@ -4,11 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { combine, type JsonValue, ruleList } from "@civicsmith/found-jurisdictions";
 import * as rq from "../contract.ts";
+import * as budget from "./drafts/a-school-districts-budget.ts";
 import * as agenda from "./drafts/agenda-of-a-regular-meeting.ts";
 import * as records from "./drafts/answer-to-a-records-request.ts";
 import * as comment from "./drafts/comment-on-a-grand-jurys-report.ts";
+import * as vacancies from "./drafts/hearing-on-job-vacancies.ts";
 import * as special from "./drafts/notice-of-a-special-meeting.ts";
 import * as review from "./drafts/review-of-a-local-emergency.ts";
+import * as statement from "./drafts/statement-on-taking-office.ts";
 import { answer, laid, read, work } from "./support.ts";
 
 const made = combine(["oakland-alameda" as never]);
@@ -313,10 +316,114 @@ test("5. the comment on a grand jury's report", () => {
   );
   assert.equal(of(none), "not_followed");
   // Only the day of publication is known.
-  assert.deepEqual(of(says("submitted", "publication", "Filed 29 June 2026"), response("25 September 2026")), [
-    "commented_in_90",
-  ]);
+  const published = says("submitted", "publication", "Filed 29 June 2026");
+  assert.deepEqual(of(published, response("25 September 2026")), ["commented_in_90", "suspended"]);
   assert.equal(of(none, says("final_report", "report", "Request for Documents")), "asked_nothing");
+});
+
+test("6. the statement on taking office", () => {
+  const list = statement.statementOnTakingOffice2027;
+  const title = "Certificate of Election as Member of the City Council";
+  /** One file that lists the statements, with the person's name and the office's as the papers of the act give them. */
+  const listing = (question: string, as: string, named: string[] = []) => {
+    const one = file(question, as, "2027-03-31", named);
+    const terms = [
+      { term: "person", read: read("Ada Example") },
+      { term: "office", read: read("City Council") },
+    ];
+    return { ...one, looks: one.looks.map((l) => ({ ...l, terms })) };
+  };
+  const person = [
+    says("office", "certificate", title),
+    says("state_officer", "certificate", title),
+    says("subject_to_confirmation", "founding_law", "Elected by the voters of the city"),
+    says("assumed", "oath", "Took the oath of office on 4 January 2027"),
+    says("same_office_before", "certificate", "Item 4: newly elected"),
+    listing("filed", "commissions_record"),
+    listing("filed_with_the_clerk", "clerks_list"),
+    listing("yearly_filed_before", "commissions_record"),
+    notSuspended,
+  ];
+  const of = (...answers: rq.AnswerGiven[]) =>
+    stated(list, "2027-01-04", [...person.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
+  assert.deepEqual(of(says("filed", "commissions_record", "Assuming office statement filed 29 January 2027")), [
+    "the_rest",
+  ]);
+  assert.equal(of(), "not_followed");
+  const yearly = (day: string) =>
+    ["yearly_filed_before", "yearly_filed_in_60_days"].map((q) =>
+      says(q, "commissions_record", `Annual statement filed ${day}`),
+    );
+  assert.equal(of(...yearly("1 December 2026")), "asked_nothing");
+  assert.deepEqual(of(...yearly("1 April 2026")), ["yearly_filed_in_60_days"]);
+  // On paper with the clerk, in time.
+  const withClerk = says("filed_with_the_clerk", "clerks_list", "Assuming office statement filed 29 January 2027");
+  assert.deepEqual(of(withClerk), ["paper_counts", "the_rest"]);
+  assert.deepEqual(of(says("office", "certificate", "Certificate of Election as City Auditor")), ["office"]);
+  assert.deepEqual(of(says("same_office_before", "certificate", "Item 4: re-elected")), ["second_term"]);
+});
+
+test("7. the hearing on job vacancies", () => {
+  const list = vacancies.hearingOnJobVacancies;
+  const year = "The fiscal year began on 1 July 2026.";
+  const meetings = ["2026-07-07", "2026-10-06", "2027-02-02", "2027-05-04", "2027-06-22"];
+  const none = (items: Record<string, string> = {}) =>
+    minutes("presented", "2026-06-01", "2027-06-30", meetings, items);
+  const act = [
+    says("public_agency", "founding_law", "The city is a chartered city."),
+    ...["year_began", "year_holds_the_budget"].map((q) => says(q, "resolution", year)),
+    says("budget_adopted", "resolution", "On 22 June 2027 the two-year budget is adopted."),
+    says("whole_budget", "resolution", "Resolution: Two-year budget"),
+    notSuspended,
+  ];
+  const of = (...answers: rq.AnswerGiven[]) =>
+    stated(list, "2027-06-22", [...act.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
+  const heard = (day: string) =>
+    says(
+      "presented",
+      "approved_minutes",
+      `On ${day} the public hearing on vacancies, recruitment and retention was held.`,
+    );
+  assert.equal(of(heard("4 May 2027")), "followed");
+  assert.equal(of(none()), "not_followed");
+  // Received and filed on the consent calendar: nothing shows a public hearing, and it isn't passed over.
+  assert.deepEqual(of(none({ "2027-05-04": "Report on vacancies, received and filed." })), [
+    "year_began",
+    "another_hearing",
+    "presented",
+  ]);
+  // On the day of the budget itself, whichever came first; and a hearing of the fiscal year before.
+  assert.deepEqual(of(heard("22 June 2027")), ["year_began", "another_hearing", "presented"]);
+  assert.deepEqual(of(heard("5 May 2026")), ["another_hearing"]);
+  assert.equal(
+    of(none(), says("public_agency", "founding_law", "The district is a school district.")),
+    "asked_nothing",
+  );
+});
+
+test("8. a school district's budget", () => {
+  const list = budget.aSchoolDistrictsBudget;
+  const heard = "On 9 June 2027 the public hearing on the budget was held.";
+  const act = [
+    says("district_board", "list_of_districts", "Governing Board of the Unified School District"),
+    says("hearing", "approved_minutes", heard),
+    says("hearing_first", "approved_minutes", heard),
+    says("adopted", "resolution", "On 23 June 2027 the budget is adopted."),
+    says("agenda_posted", "posting_declaration", "The agenda was posted on 4 June 2027."),
+    notSuspended,
+  ];
+  const of = (...answers: rq.AnswerGiven[]) =>
+    stated(list, "2027-06-23", [...act.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
+  const received = (day: string) => says("filed", "countys_receipt", `Budget received ${day}`);
+  const left = ["by_1_july", "place_of_inspection", "conducted_so", "the_rest"];
+  assert.deepEqual(of(received("25 June 2027")), left);
+  // Received on 30 June: it may be the second time, until the county's superintendent says that none came before.
+  assert.ok(of(received("30 June 2027")).includes("filed"));
+  const none = keeper("filed", "superintendents_answer", "No budget was received by 28 June 2027.", "2027-07-06");
+  assert.equal(of(none), "not_followed");
+  assert.equal(of(none, says("district_board", "list_of_districts", "Charter School")), "asked_nothing");
+  const never = minutes("hearing_first", "2026-06-01", "2027-06-30", ["2026-09-08", "2027-06-09"]);
+  assert.equal(of(received("25 June 2027"), never), "not_followed");
 });
 
 /** By the order of a list's questions. */
