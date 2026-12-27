@@ -32,6 +32,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type {
   Actor,
   Clock,
@@ -160,10 +161,16 @@ export const startImportLens: (
 // ---- the slot a higher package fills ----
 
 /** What one of a project's own questions comes to as the project reads it, under its own lens: its claim, `null` where
- *  the project has not concluded it; and its strength. */
+ *  the project has not concluded it; its strength; and what the caller is told went of all that strength is read
+ *  through (`removed`), which is told to that one call and kept nowhere. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-export type OwnReading = { readonly claim: string | null; readonly strength: FrozenStrength };
+export type OwnReading = {
+  readonly claim: string | null;
+  readonly strength: FrozenStrength;
+  readonly removed: readonly RemovedNote[];
+};
 /** What the package that keeps projects offers: `bar`, a project's declared bar, or with `null` the team's default,
  *  `null` where there is none and `undetermined` where it can't be told; and `reading`, a question as a project reads
  *  it, or `null` where the project does not draw on it. Each is asked under the call's context, of a project the caller
@@ -457,19 +464,22 @@ export type LensesCompared =
   | OwnLensUnreadable;
 
 /** One finding of the source beside one of the project's own that answers the same claim: the question, its claim, or
- *  `null` where it is not concluded, and its strength as the project reads it, or that it can't be told; who paired
- *  them and when; on which axes the two strengths part, or that this can't be told because one is not graded there; and
- *  on which they part still once the source's finding is weighed under the project's lens. Where the last is empty the
- *  difference is one of lens; where it is not, the two differ in evidence or analysis, which is a question of whether
- *  the work can be reproduced and not one of judgment. */
+ *  `null` where it is not concluded, and its strength as the project reads it, or that it can't be told, with what the
+ *  caller is told went of what that is read through (`removed` of `OwnReading`); who paired them and when; on which
+ *  axes the two strengths part, or that this can't be told because one is not graded there; and on which they part
+ *  still once the source's finding is weighed under the project's lens. Where the last is empty the difference is one
+ *  of lens; where it is not, the two differ in evidence or analysis, which is a question of whether the work can be
+ *  reproduced and not one of judgment. */
 // canon:jkcfra — How regrade and rerun work
 // canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
 // canon:a51ta6 — Each team keeps its own accepted body of work
 // canon:ba6par — The partner team
+// canon:tnxf4b — The removal of cited material is never silent
 export type Paired = {
   readonly question: QuestionId;
   readonly claim: string | null;
   readonly own: FrozenStrength | "undetermined";
+  readonly removed: readonly RemovedNote[];
   readonly by: Actor;
   readonly at: Instant;
   readonly parts: readonly Axis[] | "undetermined";

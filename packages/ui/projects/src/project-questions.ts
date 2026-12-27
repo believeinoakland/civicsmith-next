@@ -25,7 +25,7 @@ import {
 import { choosing } from "./looking.ts";
 import { nowNaming, whomIn } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { courtBefore, line, orNull, sentences, turning, wordsOf } from "./parts.ts";
+import { courtBefore, line, orNull, sentences, turning, wentFrom, wordsOf } from "./parts.ts";
 import { foundIn, from, isIn, openIt, type ProjectView, projectOf, questionNamed } from "./project-seen.ts";
 import { strengthOf } from "./strength.ts";
 import { takingUp } from "./taking-up.ts";
@@ -66,14 +66,15 @@ const forAndAgainst = ({ supports, cutsAgainst }: Evidence["reading"]): View =>
     ),
   );
 
-const questionRow = (project: string, bar: Bar, one: Evidence): View =>
+const questionRow = (view: ProjectView, one: Evidence): View =>
   row({
     key: one.question,
     mark: withIcon("question"),
     words: questionNamed(one.question, one.words),
-    end: openIt(from("question", project, one.question)),
+    end: openIt(from("question", projectOf(view.address), one.question)),
     says: together(
-      strengthOf(one.reading, bar),
+      strengthOf(one.reading, barNow(view)),
+      wentFrom(view, one.reading.removed),
       forAndAgainst(one.reading),
       one.reading.withheld ? layout("small", said("screen.project.rests-on-unseen")) : null,
       stands(one),
@@ -84,12 +85,12 @@ const questionRow = (project: string, bar: Bar, one: Evidence): View =>
 const barNow = ({ readings: { bar } }: ProjectView): Bar => (bar.is === "read" ? (bar.value.bar?.bar ?? null) : null);
 
 const listed = (view: ProjectView): View => {
-  const { address, memory, readings, remember } = view;
+  const { memory, readings, remember } = view;
   return state(readings.evidence, ({ items, next, withheld, sourceWithheld }) =>
     together(
       items.length === 0
         ? layout("note", said(withheld ? "screen.projects.some-withheld" : "screen.project.questions-none"))
-        : layout("sheet", ...items.map((one) => questionRow(projectOf(address), barNow(view), one))),
+        : layout("sheet", ...items.map((one) => questionRow(view, one))),
       items.length > 0 && (withheld || sourceWithheld) ? layout("small", said("screen.projects.some-withheld")) : null,
       turning("evidence", memory.evidenceOn, next, (evidenceOn) => remember({ evidenceOn })),
     ),

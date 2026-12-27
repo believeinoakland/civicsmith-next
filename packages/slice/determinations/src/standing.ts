@@ -7,7 +7,7 @@ import { bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { eventDateHeld, eventMovesGone, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { type BodiesPin, bodiesPinned, readSince, unsteadyBodies } from "./bodies.ts";
+import { type BodiesPin, bodiesPinned, unsteadyBodies } from "./bodies.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { changesSince, type Force, forceOf, ownOf } from "./forces.ts";
@@ -163,8 +163,8 @@ function changesAt(
 /** Everything that was done since a look to what a refusal of a norm would turn on, each change once (`changesAt`). What
  *  was done to another version of its instrument counts only where the norm itself may have been out of force, or
  *  overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
- *  (`boundThroughout`). That is done too by each act since by which the office, or a body that the norm was recorded
- *  for, came to be read as another (`bodies.ts`), which no feed tells.
+ *  (`boundThroughout`). That is done too by each act since by which a body that the norm was recorded for came to be
+ *  read as the office, or ceased to (`bodies.ts`), which no feed tells; and by no other correction of the office.
  *  Most of the time nothing was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export function normMovedSince(
@@ -180,12 +180,8 @@ export function normMovedSince(
     bindings: since(state, "bindings", stood.mark),
     dates: since(state, "dates", stood.mark),
   };
-  const read = isBreach(norm) ? readSince(state, act.office, stood.offices.act) : [];
   const bodies = isBreach(norm) ? unsteadyBodies(state, act.office, norm.norm, stood.offices) : [];
-  const corrected = new Set([
-    ...read.map((one) => one.act),
-    ...bodies.flatMap(({ binds, acts }) => (binds ? acts : [])),
-  ]);
+  const corrected = new Set(bodies.flatMap(({ binds, turns }) => (binds ? turns : [])));
   if (corrected.size === 0 && Object.values(feeds).every(({ any }) => !any)) return [];
   const answers = [stood.named, now === null ? null : namingOf(now)].filter((one) => one !== null);
   const day = actDay(state, act.event);
