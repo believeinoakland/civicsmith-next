@@ -17792,6 +17792,9 @@ importers:
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../slice/content
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find

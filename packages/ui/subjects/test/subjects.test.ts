@@ -8,6 +8,7 @@ import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
+import * as determinations from "@civicsmith/slice-determinations";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
@@ -238,6 +239,7 @@ test("each op is asked for by its own name", () => {
     ...personActs,
     ...text,
     ...content,
+    ...determinations,
     ...authority,
     ...law,
     ...policies,
