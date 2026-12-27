@@ -20,9 +20,12 @@
 // Rule: what is kept inside the team. A member may declare a standard whose text is kept inside the team from a
 // document that is a register's file, or that keeps its rows. Its rows are then given to nobody but a member, signed in
 // or away, and the scheduler's own call: `keptFrom` of `intake/text` says which, by a row's place in the document that
-// keeps it, and by the whole of the document that its file came as. An answer that leaves something out says so by
-// `membersOnly`, and one that this leaves empty is refused as `not_a_session`. What the assistant is refused until the
-// assisted part has come (`AssistedWaits`) it is refused first.
+// keeps it; and all rows that were read from a file, where it was declared from any document that has that file, from what
+// that one came out of, or from a redacted copy of either (`filesRead`). Another kept file with rows of it, and a file
+// beside it in an archive or a page, keep none of its rows. So it stays once such a document is expunged, before the file
+// was read or after, on the terms that `keptFrom` says. An answer
+// that leaves something out says so by `membersOnly`, and one that this leaves empty is refused as `not_a_session`. What
+// the assistant is refused until the assisted part has come (`AssistedWaits`) it is refused first.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { When } from "@civicsmith/found-civil-time";
@@ -35,7 +38,7 @@ import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing } from "@civicsmith/intake-review";
-import type { TextKeeping } from "@civicsmith/intake-text";
+import type { FilesRead, TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -103,6 +106,7 @@ import type {
 import type { PositionMalformed, ReasonMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import { ROWS_ANSWER_MAX as ROWS_ANSWER_MAXImpl, STRETCH_ROWS_MAX as STRETCH_ROWS_MAXImpl } from "./src/bounds.ts";
+import { filesRead as filesReadImpl } from "./src/carriers.ts";
 import {
   arrivingRow as arrivingRowImpl,
   filterFor as filterForImpl,
@@ -1519,6 +1523,11 @@ export const keptFileOf: (
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export const rowPlaces: (registers: Registers) => RowPlaces = rowPlacesImpl;
+
+/** Takes the handle, and returns what `intake/text` asks, by its `registerRegisterFiles`, of the files that rows were
+ *  read from: which documents each was read from, and which keep rows of it, a copy in a kept file's place among them. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const filesRead: (registers: Registers) => FilesRead = filesReadImpl;
 
 /** Takes the handle, the call's context and at most `REGISTERS_PAGE_MAX` rows, and returns each in the order asked, or
  *  `null` for one not held, removed or held from use, as many from the first as `ROWS_ANSWER_MAX` holds and one at

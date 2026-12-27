@@ -14,6 +14,7 @@ import { carryLook, endRunLooks } from "@civicsmith/slice-looks";
 import { showMembers } from "@civicsmith/slice-run-web";
 import { recordProduct, recordRunLook, runLeft } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
+import { givesBack } from "./calls.ts";
 import { ASSISTANT_PACKAGE, RUN_KIND } from "./declare.ts";
 import { endsAsFound } from "./entering.ts";
 import { closesOpenings } from "./openings.ts";
@@ -104,7 +105,7 @@ const TELL: { readonly [W in Owed]: Tell } = {
     return dropped.ok || dropped.code === "worker_absent";
   },
   async room(state, _run, of) {
-    state.given.accounts.end(of as UseHoldId);
+    givesBack(state, of as UseHoldId);
     return true;
   },
   async proposals(state, run) {

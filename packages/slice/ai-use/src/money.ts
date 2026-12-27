@@ -10,6 +10,7 @@ import {
   parseDecimal,
 } from "@civicsmith/found-calc";
 import type { Metered, Money, PriceLine } from "@civicsmith/slice-ai-catalog";
+import type { Unit } from "./amounts.ts";
 import { type Read, record } from "./shapes.ts";
 
 export type { Decimal };
@@ -156,6 +157,17 @@ export function mostAt(prices: readonly PriceLine[] | null, sent: number, curren
     searchesFor: (amount: Decimal): number => (search === undefined ? 0 : boughtBy(search, amount)),
     searching: (searches: number): Decimal => (search === undefined ? ZERO : priced(search, searches)),
   };
+}
+
+/** A call may go out with a statement before it, which is answered too. */
+const ANSWERS = 2;
+/** Whether what is left of a limit bears sending so many tokens and an answer. Where it isn't known how many, or nothing
+ *  prices them, anything left does. */
+export function bears(prices: readonly PriceLine[] | null, sent: number, left: Decimal, unit: Unit): boolean {
+  if (sent === 0 || unit === "calls") return isAbove(left, ZERO);
+  if (unit === "tokens") return atLeast(left, decimal(sent + ANSWERS));
+  const at = mostAt(prices, sent, unit.currency);
+  return at === null ? isAbove(left, ZERO) : at.writesFor(lessOrZero(left, at.reading)) >= ANSWERS;
 }
 
 /** How many whole units an amount buys: without end of what costs nothing. */

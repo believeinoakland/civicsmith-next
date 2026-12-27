@@ -133,17 +133,35 @@ async function beginsAgain(
   ctx: CallContext,
   held: Held,
   { n, work }: AtWork,
-  chosenAgain: boolean,
+  chosenAgain: boolean | { readonly reads: number },
   writes: (tx: Transaction) => void = () => undefined,
 ): Promise<void> {
   const moved = state.transact(ctx, (tx): Outcome<Run, NotSo> => {
     if (stillAt(state, held, work.step) === null) return refuse("not_so");
     writes(tx);
     const begun = move(state, tx, n, { event: "begun_again" });
-    if (chosenAgain) runIn(tx, sql`UPDATE ${WORK} SET chosen_again = 1 WHERE n = ${n}`);
+    if (typeof chosenAgain === "object") runIn(tx, sql`UPDATE ${WORK} SET reads = ${chosenAgain.reads} WHERE n = ${n}`);
+    else if (chosenAgain) runIn(tx, sql`UPDATE ${WORK} SET chosen_again = 1 WHERE n = ${n}`);
     return begun;
   });
   if (moved.ok) await carryOn(state, n, ctx);
+}
+
+/** What is left of a step's room doesn't bear its next call: what it didn't use is given back, and the step is chosen for
+ *  again by what that call sends, so that an account whose limit leaves too little is passed or refuses as one at its
+ *  limit, and nothing waits but for room that others hold. Where an account was chosen by that already and nothing was
+ *  taken of its room since, it is the run that has too little left. */
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+export async function hasNoRoom(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  run: AtWork,
+  { reads, tookSome }: { readonly reads: number; readonly tookSome: boolean },
+): Promise<void> {
+  if (tookSome || reads > (run.work.reads ?? 0)) return beginsAgain(state, ctx, held, run, { reads });
+  const { step, stepName } = run.work;
+  return comes(state, ctx, held, step, { end: { why: "bound", bound: "tokens", at: stepName ?? "compose" } });
 }
 
 /** The account a step was given no longer serves it: it is chosen again, once; and where that brought no account that

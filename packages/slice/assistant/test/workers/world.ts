@@ -52,7 +52,7 @@ import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kin
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { actor, at, world as begin, HOUR, id, starter, value, type Who } from "@civicsmith/world";
+import { actor, at, world as begin, HOUR, id, starter, value, type Who, type World } from "@civicsmith/world";
 import { capturingOf, gatheringOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
@@ -70,6 +70,13 @@ import {
   runsUnderLens,
   startAssistant,
 } from "../../contract.ts";
+
+/** What a caller has in place of this world's stand-ins: the accounts, over the same world, and what asks an AI. */
+export type InPlace = {
+  readonly accounts?: (w: World) => AccountsForWork;
+  readonly agent?: Agent;
+};
+const inPlace = new WeakMap<object, InPlace>();
 
 /** The team's credentials for runs, by their contract: a run each, its live bearer, and whether either is over. */
 const credentialsOf = starter("the credentials of runs", (w) => {
@@ -222,6 +229,8 @@ const accountsOf = starter("the accounts", (w) => {
     /** The money a step's room has, and the most that a call may write by what is left of its room; none at zero. */
     money: null as Chosen["room"]["money"],
     bears: Number.POSITIVE_INFINITY,
+    /** Whether a call told of is taken. */
+    counts: true,
   };
   const weighed: { readonly room: Chosen["room"]; readonly made: readonly CallHeld[] }[] = [];
   const counted: CallMade[] = [];
@@ -306,6 +315,7 @@ const accountsOf = starter("the accounts", (w) => {
           : { ok: false, code: "hold_absent" };
     },
     count: (made) => {
+      if (!now.counts) return { ok: false, code: "arguments_malformed" };
       counted.push(made);
       return { ok: true, value: { stopped: false, otherModel: false } };
     },
@@ -320,6 +330,13 @@ const accountsOf = starter("the accounts", (w) => {
       return { ok: true, value: true };
     },
   };
+  const stood = inPlace.get(w)?.accounts?.(w);
+  const given = {
+    ...{ now, line, estimate, chosen, held, ended, told, counted, troubles, presented, weighed, explored },
+    accounts: stood ?? (accounts as AccountsForWork),
+  };
+  // Those that are in its place provide their own ops.
+  if (stood !== undefined) return given;
   value(
     provideOp(
       w.holds(AI_USE_PACKAGE).ops,
@@ -341,21 +358,7 @@ const accountsOf = starter("the accounts", (w) => {
       null,
     ),
   );
-  return {
-    accounts: accounts as AccountsForWork,
-    now,
-    line,
-    estimate,
-    chosen,
-    held,
-    ended,
-    told,
-    counted,
-    troubles,
-    presented,
-    weighed,
-    explored,
-  };
+  return given;
 });
 
 /** What is told of a call that was answered. */
@@ -507,7 +510,8 @@ const TOOLS: readonly ToolGiven[] = [
 export const assistantOf = starter("slice-assistant", (w) => {
   const own = w.holds(ASSISTANT_PACKAGE);
   const credentials = credentialsOf(w);
-  const { worker, agent } = workerOf(w);
+  const { worker, agent: standIn } = workerOf(w);
+  const agent = inPlace.get(w)?.agent ?? standIn;
   const paying = accountsOf(w);
   /** What the team or a project keeps from AI; who has suggestions on; and what stands in whose work, by its id. */
   const now = {
@@ -600,8 +604,9 @@ export const assistantOf = starter("slice-assistant", (w) => {
   return { assistant, start, credentials, worker, paying, now };
 });
 
-export function world(state: DurableObjectState, env: CasesEnv) {
+export function world(state: DurableObjectState, env: CasesEnv, others: InPlace = {}) {
   const w = begin(state, env);
+  inPlace.set(w, others);
   // The same object, by which every starter knows what it started.
   return Object.assign(w, assistantOf(w));
 }

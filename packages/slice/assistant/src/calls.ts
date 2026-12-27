@@ -98,6 +98,20 @@ function meteredOf({ metered, searched }: CallTold): { readonly [F in Figure]: n
   };
 }
 
+/** What an account is told of a call: what its contract names and nothing more. One it would not count would be bounded
+ *  by none of its limits, so that is a fault, and never passed over. */
+const counts = (state: State, made: CallMade): void => void must(state.given.accounts.count(made), "what a call took");
+/** Gives back what a step's room has left, unless a call of it may still be under way. What that takes isn't known yet,
+ *  so its room is held until it is told of, or lapses. */
+// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+export function givesBack(state: State, hold: UseHoldId): void {
+  const since = new Date(state.now() - UNDER_WAY).toISOString();
+  const out = state.rows(
+    sql`SELECT id FROM ${CALLED} WHERE hold = ${hold} AND state = 'left' AND at > ${since} LIMIT 1`,
+  );
+  if (out.length === 0) state.given.accounts.end(hold);
+}
+
 /** Counts a call that was told of, whether its run is live or over: to the run's bounds and to its account, each once
  *  for each thing said. `null` where leave was never given for one of that id. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
@@ -107,7 +121,17 @@ export function tells(state: State, call: CallTold): Called | null {
   if (leave === null) return null;
   const now = state.instant();
   const run = leave.n === null ? null : runAt(state, leave.n);
-  let toldOfTrouble = false;
+  const { hold } = leave;
+  const { connecting, metered, answeredBy, ended, charged, opening, trouble } = call;
+  // The account is told first: were it told after, a stop between would leave nothing by which to tell it again.
+  counts(state, {
+    ...{ hold, call: call.call, connecting, at: call.at as Instant, metered },
+    ...{ cost: call.cost as CallMade["cost"], answeredBy, ended, charged, opening },
+  });
+  // Told again, it would stand anew against what a call answered since has cleared.
+  const toldOfTrouble = calledAs(state, call.call)?.trouble === true;
+  if (trouble !== null && !toldOfTrouble && trouble.what !== "too_long" && trouble.what !== "form_refused")
+    state.given.accounts.trouble(hold, connecting, trouble as ProviderTrouble);
   state.transact(null, (tx) => {
     // The statement before a call goes out by the call's own leave, and is counted once it is known to have gone.
     if (call.call !== leave.id && calledAs(state, call.call) === null)
@@ -117,7 +141,6 @@ export function tells(state: State, call: CallTold): Called | null {
       );
     const kept = calledAs(state, call.call);
     if (kept === null) return accept(true);
-    toldOfTrouble = kept.trouble;
     if (kept.id !== leave.id && kept.state === "left" && run !== null) spend(tx, run, kept.answer, "calls", 1);
     const metered = meteredOf(call);
     const stated = [...kept.stated];
@@ -135,20 +158,8 @@ export function tells(state: State, call: CallTold): Called | null {
     );
     return accept(true);
   });
-  const { accounts } = state.given;
-  const { hold } = leave;
-  // An account takes what its contract names and nothing more, so what else was told of the call is left out. One it
-  // would not count would be bounded by none of its limits, so that is a fault, and never passed over.
-  const { connecting, metered, answeredBy, ended, charged, opening } = call;
-  const made: CallMade = {
-    ...{ hold, call: call.call, connecting, at: call.at as Instant, metered },
-    ...{ cost: call.cost as CallMade["cost"], answeredBy, ended, charged, opening },
-  };
-  must(accounts.count(made), "what a call took");
-  const { trouble } = call;
-  // Told again, it would stand anew against what a call answered since has cleared.
-  if (trouble !== null && !toldOfTrouble && trouble.what !== "too_long" && trouble.what !== "form_refused")
-    accounts.trouble(hold, call.connecting, trouble as ProviderTrouble);
+  // A run that has moved on from the step waited for this alone before it gave the room back.
+  if (leave.n !== null && runAt(state, leave.n)?.work?.hold !== hold) givesBack(state, hold);
   return calledAs(state, call.call);
 }
 /** Keeps the searches an AI made by itself in a call, with what they brought while the run may still have it. */
@@ -181,10 +192,28 @@ export function silentFrom(state: State, run: Pick<Run, "n" | "work">): number |
   const left = orNothing(last?.at, asText);
   return Math.max(Date.parse(heard) + SILENT_AFTER, left === null ? 0 : Date.parse(left) + UNDER_WAY);
 }
-/** Has each call that nobody told of within an hour stand as made, with what was held for it. */
-export const giveUpUntold = (state: State): void =>
-  void state.transact(null, (tx) => {
-    const before = new Date(state.now() - UNTOLD_AFTER).toISOString();
-    runIn(tx, sql`UPDATE ${CALLED} SET state = 'untold' WHERE state = 'left' AND at < ${before}`);
-    return accept(true);
-  });
+/** Has each call that nobody told of within an hour stand as made, with what was held for it, and its account told that
+ *  what it took isn't known. */
+// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+export function giveUpUntold(state: State): void {
+  const before = new Date(state.now() - UNTOLD_AFTER).toISOString();
+  const metered = {
+    input: null,
+    output: null,
+    cache_read: null,
+    cache_write: null,
+    cache_write_long: null,
+    search: null,
+  };
+  for (const row of state.rows(sql`SELECT * FROM ${CALLED} WHERE state = 'left' AND at < ${before}`)) {
+    const { id, hold, connecting } = calledFrom(row);
+    counts(state, {
+      ...{ hold, call: id, connecting, at: asText(row.at) as Instant, metered, cost: null, answeredBy: null },
+      ...{ ended: "failed", charged: "not_said", opening: null },
+    });
+    state.transact(null, (tx) => {
+      runIn(tx, sql`UPDATE ${CALLED} SET state = 'untold' WHERE id = ${id} AND state = 'left'`);
+      return accept(true);
+    });
+  }
+}

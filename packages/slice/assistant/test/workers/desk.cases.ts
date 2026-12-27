@@ -10,7 +10,7 @@ import { actor, at, DAY, HOUR, id, MINUTE, SCHEDULER, TIPS } from "@civicsmith/w
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { ASSISTANT_PACKAGE, attendRun, directRunLogin, readRun, runMandate, stopRun } from "../../contract.ts";
-import { silentFrom } from "../../src/calls.ts";
+import { calledAs, giveUpUntold, silentFrom } from "../../src/calls.ts";
 import { move } from "../../src/moves.ts";
 import { holdOpening } from "../../src/openings.ts";
 import { carryOn } from "../../src/owed.ts";
@@ -130,7 +130,7 @@ export const Cases = casesObject({
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   "a call takes no more than its account says its step's room bears, in money too, and where that is nothing none goes out":
     async (state, env) => {
-      const { w, desk, begin, kept, held, ordered, spent } = driver(state, env);
+      const { w, desk, begin, kept, held, ordered, spent, ends } = driver(state, env);
       await w.ready();
       w.paying.now.money = { amount: "0.01", currency: "USD" };
       const run = await begin();
@@ -145,11 +145,48 @@ export const Cases = casesObject({
       const { room, made } = w.paying.weighed.at(-1) ?? assert.fail("nothing was weighed");
       assert.deepEqual(room.money, w.paying.now.money);
       assert.deepEqual(made, [{ call: "call-1", reads: 100, writes: 700, searches: 0 }]);
-      // It is chosen again once, and then waits.
+      // The step is chosen for again by what that call sends, and what of the room was taken is known by then.
       assert.deepEqual([spent(run).calls, kept(run).work?.state], [1, "working"]);
       const anew = await ordered(run);
       assert.deepEqual(await desk.leave(held(run), { id: "call-3", step: anew.step, sends: 300 }), { halt: true });
-      assert.deepEqual(kept(run).work?.wait, { for: "until", until: null });
+      assert.equal(w.paying.chosen.at(-1)?.reads, 100);
+      // Its limits bear that call and it doesn't fit all the same: the run has too little left itself.
+      assert.deepEqual(ends(run), { why: "bound", bound: "tokens", at: "plan" });
+    },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+  "a call whose telling fails, comes late or never comes still counts to its account, and its room is held till then":
+    async (state, env) => {
+      const { w, own, desk, begin, held, ordered } = driver(state, env);
+      await w.ready();
+      const out = async (name: string) => {
+        const run = await begin();
+        const { step } = await ordered(run);
+        await desk.leave(held(run), { id: name, step, sends: 30 });
+        return { run, step, before: held(run) };
+      };
+      // Refused by its account, it is told again whole, its trouble too.
+      const first = await out("call-1");
+      const broke = { ...call("call-1"), ended: "failed", trouble: { what: "no_credit" } } as const;
+      w.paying.now.counts = false;
+      await assert.rejects(desk.told(first.before, first.step, broke));
+      w.paying.now.counts = true;
+      await desk.told(first.before, first.step, broke);
+      assert.deepEqual([w.paying.counted.length, w.paying.troubles], [1, ["no_credit"]]);
+
+      const { run } = await out("call-2");
+      const hold = calledAs(own, "call-2")?.hold ?? assert.fail("no leave was kept");
+      await w.done("ann", stopRun, { run });
+      assert.ok(w.paying.held.has(hold));
+      assert.deepEqual(await desk.toldLater(call("call-2", { input: 7, output: 1 })), { known: true });
+      assert.ok(!w.paying.held.has(hold));
+
+      await out("call-3");
+      w.clock.advance(HOUR + MINUTE);
+      giveUpUntold(own);
+      const { call: untold, metered } = w.paying.counted.at(-1) ?? assert.fail("nothing was counted");
+      assert.deepEqual([untold, metered.input, metered.output], ["call-3", null, null]);
     },
 
   // canon:50n2r8 — Keep-away binds every account

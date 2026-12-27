@@ -1143,11 +1143,15 @@ export const bringJournal: (
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const PROJECT_JOURNAL_TEAM_TEXTS: readonly TeamText[] = PROJECT_JOURNAL_TEAM_TEXTSImpl;
+/** What an item of the projects' lane is (`TimelineItem.kind`): `project_concluded`, a conclusion that stands;
+ *  `project_conclusion_over`, one that the project has since taken back or replaced; `project_milestone`, a milestone. */
+export type ProjectsLaneKind = "project_concluded" | "project_conclusion_over" | "project_milestone";
 /** Takes the handle, and returns the projects' lane of the timeline (`substrate/time`'s `registerTimelineSource`): for
  *  entities, each conclusion on a question about one of them, one taken back or replaced since among them, and each
  *  milestone of a project about one, on its day, among what the team did, for a call that the gate lets read the
  *  project and that may see the question. The conclusions are those of `stancesNow` of `slice/project-stances`
- *  (`StanceNow.everConcluded`). A milestone's day is never beside a public body's own. */
+ *  (`StanceNow.everConcluded`). A milestone's day is never beside a public body's own. Each item's `kind` is a
+ *  `ProjectsLaneKind`, and its `source` is `projects`, the name the root registers the lane under. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:d36gem — A milestone, like every date of the team's own, is never a finding about government
 export const projectsTimeline: (journal: ProjectJournal) => TimelineSource = projectsTimelineImpl;

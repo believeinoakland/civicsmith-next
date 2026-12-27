@@ -29,12 +29,14 @@ type At = {
   readonly agreed: readonly AccountOwner[];
   readonly instead: UseAsked["instead"];
   readonly room: Pick<Bounds, "tokens" | "calls">;
+  /** What the step must at least send, where a call of it told. */
+  readonly reads?: number;
 };
 
 /** What a run's step needs an account for. One that began at a reply is paid for by the account of the action's
  *  project, whatever project it is over, and is asked for as that use. */
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
-export function useAsked(run: Payable, { act, present, agreed, instead, room }: At): UseAsked {
+export function useAsked(run: Payable, { act, present, agreed, instead, room, reads = 0 }: At): UseAsked {
   const { part } = run;
   if (part === "explore") throw new TypeError("assistant: a run that explores is chosen for by its account");
   return {
@@ -54,6 +56,7 @@ export function useAsked(run: Payable, { act, present, agreed, instead, room }: 
     agreed,
     instead,
     room: { tokens: room.tokens, calls: room.calls },
+    reads,
   };
 }
 /** A run's steps for one estimate, the room of each its share of what the run may take in all. */
@@ -85,11 +88,12 @@ type ExploreCode = Extract<Awaited<ReturnType<AccountsForWork["chooseToExplore"]
 export async function choosesToExplore(
   state: State,
   ctx: CallContext,
-  { question, account, act, room }: { readonly question: string; readonly account: string } & Pick<At, "act" | "room">,
+  given: { readonly question: string; readonly account: string } & Pick<At, "act" | "room" | "reads">,
 ): Promise<
   | { readonly ok: true; readonly chosen: Chosen }
   | { readonly ok: false; readonly code: ExploreCode; readonly detail: ChooseDetail }
 > {
+  const { question, account, act, room, reads = 0 } = given;
   const explorer = explorerOf(state, question, account);
   if (explorer === null) return { ok: false, code: "use_switched_off", detail: {} };
   const answered = await state.given.accounts.chooseToExplore(ctx, {
@@ -99,6 +103,7 @@ export async function choosesToExplore(
     asker: explorer.asker,
     project: explorer.project,
     room: { tokens: room.tokens, calls: room.calls },
+    reads,
   });
   if (answered.ok) return { ok: true, chosen: answered.value };
   const { code, until } = answered;
@@ -117,8 +122,8 @@ export async function tried(state: State, ctx: CallContext, asked: UseAsked): Pr
   return { ok: true, chosen: answered.value };
 }
 const refusedBy = (refusal: { readonly code: ChooseCode } & ChooseDetail): Choice => {
-  const { code, account, payer, limit, until, next, recipient, notOffered, ruledOut } = refusal;
-  const stated = { account, payer, limit, until, next, recipient, notOffered, ruledOut };
+  const { code, account, payer, limit, until, leaves, next, recipient, notOffered, ruledOut } = refusal;
+  const stated = { account, payer, limit, until, leaves, next, recipient, notOffered, ruledOut };
   return {
     ok: false,
     code,
@@ -228,6 +233,7 @@ export async function chooses(
       account: said(work.picked ?? undefined, "the account a run explores on"),
       act: said(act, "the act an answer is charged under"),
       room: { tokens: Math.max(left.tokens, 0), calls: Math.max(left.calls, 0) },
+      reads: work.reads ?? 0,
     });
     if (chosen.ok) return { chosen: chosen.chosen };
     const { code, detail } = chosen;
@@ -243,6 +249,7 @@ export async function chooses(
         agreed: work.agreed,
         instead,
         room: { tokens: Math.max(left.tokens, 0), calls: Math.max(left.calls, 0) },
+        reads: work.reads ?? 0,
       },
     );
   let asked = ask(work.picked);

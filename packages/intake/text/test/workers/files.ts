@@ -59,12 +59,12 @@ function crcOf(bytes: Uint8Array): number {
 }
 const little = (value: number, size: number): number[] =>
   Array.from({ length: size }, (_, n) => Math.floor(value / 256 ** n) % 256);
-/** A ZIP of parts that are stored as they are. */
-export function zipOf(parts: Readonly<Record<string, string>>): Uint8Array {
+/** A ZIP of parts that are stored as they are, another one among them. */
+export function zipOf(parts: Readonly<Record<string, string | Uint8Array>>): Uint8Array {
   const out: number[] = [];
   const directory: number[] = [];
   for (const [part, text] of Object.entries(parts)) {
-    const [bytes, name] = [bytesOf(text), bytesOf(part)];
+    const [bytes, name] = [typeof text === "string" ? bytesOf(text) : text, bytesOf(part)];
     const sizes = [...little(bytes.length, 4), ...little(bytes.length, 4), ...little(name.length, 2), ...little(0, 2)];
     const same = [...little(20, 2), ...little(0, 8), ...little(crcOf(bytes), 4), ...sizes];
     directory.push(...little(0x02014b50, 4), ...little(20, 2), ...same, ...little(0, 10), ...little(out.length, 4));

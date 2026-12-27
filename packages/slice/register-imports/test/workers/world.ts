@@ -53,6 +53,7 @@ import {
 import {
   arrivingRow,
   type FileToPlace,
+  filesRead,
   filterFor,
   keepRows,
   markRows,
@@ -523,7 +524,7 @@ const started = starter("slice-registers", (w) => {
   // As the composition root does: a kept file is never read into the text of the record, and its rows can be cited.
   const places = rowPlaces(registers);
   value(registerRowPlaces(contents(w).contents, places));
-  value(registerRegisterFiles(contents(w).text, places.holds));
+  value(registerRegisterFiles(contents(w).text, places.holds, filesRead(registers)));
   const mine = w.holds(REGISTER_IMPORTS_PACKAGE);
   const importing = value(
     startRegisterImports({

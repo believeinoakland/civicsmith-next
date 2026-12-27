@@ -123,7 +123,8 @@ import {
 export const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope> = REEVALUATION_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Re-evaluations, the causes they closed, and when each cause was first
- *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it.
+ *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it;
+ *  so do, to administrators alone, the names drawn for the causes that end in `_unseen`, each with the instant it is of.
  *  Which questions rest on what, when each was last looked at, the feeds and how far the consumer has read never leave.
  *  None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -135,8 +136,9 @@ export type Reevaluating = Branded<object, "Reevaluating">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, for reading, the scheduler,
  *  and items, bound with `REEVALUATION_ITEMS`; the handles of the packages that say what moved and what it means; the
- *  public docket, by which an edition says how it stands; authority's readers; the kinds of lawful demand; the clock
- *  and the randomness. */
+ *  public docket, by which an edition says how it stands; authority's readers; the kinds of lawful demand; the context
+ *  that sees the whole record, by which a published finding is read as everybody is given it; the clock and the
+ *  randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ReevaluationStart = {
   readonly store: PackageStore;
@@ -163,6 +165,7 @@ export type ReevaluationStart = {
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKinds: DemandKindReader;
+  readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -263,9 +266,11 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 
 /** The id of a cause, opaque: the same move of the same thing under the same question has the same id at every reading,
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
- *  version or a role, so that one move reached by three legs is one cause. For a strength, each fall is counted as
- *  `reevaluation-moves` meets it, and so is each time a side was found wrong, for who is told no instant of it
- *  (`found_wrong_unseen`); one that came and went between two of its looks isn't known. */
+ *  version or a role, so that one move reached by three legs is one cause; and it is the same whoever asks, since whether
+ *  a call is told of a cause is judged by what it may see, and the id never is. For a strength, each fall is counted by
+ *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks
+ *  isn't known. Of the two causes that end in `_unseen` the move is a name drawn at random for it, so that by its id
+ *  nobody finds, by trying, when or how often a conflict began whose other side they may not see. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseId = Branded<string, "CauseId">;
 

@@ -241,6 +241,7 @@ import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
+  exploringAccounts,
   type FederatedAccount,
   gatewayKeys,
   startAiAccounts,
@@ -539,7 +540,7 @@ import {
   startRegisterImports,
 } from "@civicsmith/slice-register-imports";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
-import { REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { filesRead, REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
@@ -787,6 +788,7 @@ import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import {
   assistantReaders,
   DRAFTED,
+  explorersOf,
   handOverJudge,
   knownIds,
   OFFERED,
@@ -2515,8 +2517,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       takes: WORK_TAKEN,
       drafts: DRAFTED,
       offers: OFFERED,
-      // No package tells yet which accounts explore, or who switched that on.
-      explorers: () => [],
+      explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
       // The profiles may be chosen anew at any time.
       contacts: {
         in: (text) => contactFinder(profiles.view()).in(text),
@@ -2678,7 +2679,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerCited(contents, citedReader(reading)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
-  kept(registerRegisterFiles(text, rowsAt.holds));
+  kept(registerRegisterFiles(text, rowsAt.holds, filesRead(registers)));
   registerKeptTexts(text, () => keptTexts(norms));
   registerKeptReader(entities, (ctx) => keptFrom(text, ctx));
   kept(registerInterestSource(readings, interestSource(bringingIn)));

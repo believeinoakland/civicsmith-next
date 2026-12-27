@@ -11,7 +11,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { ChooseCode, Chosen, ProviderTrouble, UseAsked } from "@civicsmith/slice-ai-use";
 import type * as C from "../contract.ts";
-import { asHeld, calledAs, keepLeave, tells, tokensIn } from "./calls.ts";
+import { asHeld, calledAs, givesBack, keepLeave, tells, tokensIn } from "./calls.ts";
 import { act } from "./declare.ts";
 import { parseAccount } from "./parsing.ts";
 import { unavailable } from "./quote.ts";
@@ -36,6 +36,13 @@ type Asking = {
   readonly messages: readonly Message[];
   readonly answer: JsonValue | null;
   readonly present: boolean;
+};
+/** What a call sends: in bytes, and in the tokens held for it. */
+const weighs = ({ told, messages }: Pick<Asking, "told" | "messages">) => {
+  const words = [told, ...messages.flatMap((one) => (one.kind === "picture" ? [] : [one.text]))].map(bytesOf);
+  const pictures = messages.flatMap((one) => (one.kind === "picture" ? [one.bytes.length] : []));
+  const sum = (of: readonly number[]) => of.reduce((all, one) => all + one, 0);
+  return { sends: sum([...words, ...pictures]), reads: sum(words.map(tokensIn)) + pictures.length * PICTURE_TOKENS };
 };
 /** What one call came to: what its AI wrote, whole; or a code, with what went wrong at its provider where that did. */
 type Said =
@@ -67,14 +74,7 @@ async function asks(
   const allowed = await accounts.credential(ctx, chosen.hold, asking.present);
   if (!allowed.ok) return failed(allowed.code);
   const { presents, connecting, opening } = allowed.value;
-  const sends = asking.messages.reduce(
-    (sum, one) => sum + (one.kind === "picture" ? one.png.length : bytesOf(one.text)),
-    bytesOf(asking.told),
-  );
-  const reads = asking.messages.reduce(
-    (sum, one) => sum + (one.kind === "picture" ? PICTURE_TOKENS : tokensIn(bytesOf(one.text))),
-    tokensIn(bytesOf(asking.told)),
-  );
+  const { sends, reads } = weighs(asking);
   const fitting = accounts.fits(
     chosen.hold,
     chosen.room,
@@ -199,6 +199,15 @@ export const translator: typeof C.translator = (assistant) => {
     if (kept !== null) return refuse(kept);
     const absent = await unavailable(state);
     if (absent !== null) return refuse(foreign(absent.code));
+    const asking: Asking = {
+      told: TRANSLATES,
+      messages: [
+        { kind: "words", text: to },
+        { kind: "words", text: words },
+      ],
+      answer: TRANSLATED,
+      present: true,
+    };
     const choice = await choosesNamed(
       state,
       ctx,
@@ -208,27 +217,20 @@ export const translator: typeof C.translator = (assistant) => {
         // It is made in its member's own call, so they are there.
         ...{ present: true, agreed: [], instead: null },
         room: { tokens: PART_BOUNDS.draft.usual.tokens, calls: 2 },
+        reads: weighs(asking).reads,
       },
       account,
     );
     if (!choice.ok) return refuse(foreign(choice.code));
     try {
-      const said = await asks(state, ctx, choice.chosen, {
-        told: TRANSLATES,
-        messages: [
-          { kind: "words", text: to },
-          { kind: "words", text: words },
-        ],
-        answer: TRANSLATED,
-        present: true,
-      });
+      const said = await asks(state, ctx, choice.chosen, asking);
       if (!said.ok) return refuse(foreign(said.code));
       const translated = readTranslated(said.text);
       if (translated === null) return refuse(foreign("unreadable"));
       const { aiName, model } = choice.chosen;
       return accept({ ...translated, model: aiName, version: said.model ?? model });
     } finally {
-      state.given.accounts.end(choice.chosen.hold);
+      givesBack(state, choice.chosen.hold);
     }
   };
 };
@@ -239,12 +241,14 @@ type Transcription = { readonly document: Id<string>; readonly pages: readonly n
   readonly project: Id<string> | null;
   readonly account: string;
 };
-/** What each page needs an account for: a picture sent and a page written, in a call that the statement may go before. */
+/** What each page needs an account for: a picture sent and a page written, in a call that the statement may go before.
+ *  All of them must be able to be sent, since nothing is kept where one can't be. */
 const paged = (state: State, member: Actor, { project }: Transcription, pages: number, present: boolean): UseAsked => ({
   ...{ for: member, act: state.drawn(), part: "transcribe", use: "transcribe" },
   project: project as UseAsked["project"],
   ...{ present, agreed: [], instead: null },
   room: { tokens: pages * (PICTURE_TOKENS + MOST_WRITTEN), calls: pages + 1 },
+  reads: pages * (PICTURE_TOKENS + tokensIn(bytesOf(instructionsFor("transcribe", "transcribe")))),
 });
 /** Codes that pass by themselves, so that trying again may succeed. */
 const PASSES: readonly string[] = [
@@ -292,11 +296,9 @@ export const transcriber: typeof C.transcriber = (assistant) => {
         const made: string[] = [];
         let version: string | null = null;
         for (const { page, bytes, mediaType } of pictures) {
-          // An AI is sent a page's picture as a PNG and in no other form.
-          if (mediaType !== "image/png") return refused("form_refused");
           const asking = {
             told: instructionsFor("transcribe", "transcribe"),
-            messages: [{ kind: "picture", png: bytes }],
+            messages: [{ kind: "picture", bytes, mediaType }],
             answer: null,
             present: false,
           } as const;
@@ -310,7 +312,7 @@ export const transcriber: typeof C.transcriber = (assistant) => {
         }
         return accept({ model: chosen.aiName, version: version ?? chosen.model, pages });
       } finally {
-        accounts.end(chosen.hold);
+        givesBack(state, chosen.hold);
       }
     },
   };
@@ -362,6 +364,6 @@ export async function tests(state: State, ctx: CallContext, { account }: { reado
       trouble: said.ok ? null : said.trouble,
     });
   } finally {
-    state.given.accounts.end(hold);
+    givesBack(state, hold);
   }
 }

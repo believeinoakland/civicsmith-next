@@ -290,6 +290,10 @@ export const READ_AS: Readonly<
     plans: ["MatterShown", "PlanListed"],
     "action-keeping": ["OptionTo", "PutByAct"],
   },
+  "slice/project-journal": {
+    // Said under `projects`, the source that each item of the lane names.
+    projects: ["ProjectsLaneKind"],
+  },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
     refusal: [

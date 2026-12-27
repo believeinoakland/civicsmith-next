@@ -50,7 +50,7 @@ const said = (messages: readonly Message[]): JsonValue => ({
     .map((message): JsonValue => {
       if (message.kind === "words") return { type: "text", text: message.text };
       if (message.kind === "result") return { type: "tool_result", tool_use_id: message.call, content: message.text };
-      return { type: "image", source: { type: "base64", media_type: "image/png", data: base64(message.png) } };
+      return { type: "image", source: { type: "base64", media_type: message.mediaType, data: base64(message.bytes) } };
     }),
 });
 

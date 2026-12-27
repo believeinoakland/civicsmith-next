@@ -18,11 +18,13 @@ import { registerRoute, type WorkKernel } from "@civicsmith/kernel-work";
 import { createAction } from "@civicsmith/slice-action";
 import { ACTION_WORK, askAboutAction } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
+import type { AccountExploring } from "@civicsmith/slice-ai-accounts";
 import {
   type Assistant,
   type AssistantStart,
   assistantGate,
   assistantRoute,
+  type ExploringAccount,
   measuredAtJudging,
   measuredFalseAlarms,
   replyRuns,
@@ -71,7 +73,7 @@ import {
 } from "@civicsmith/slice-filings";
 import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
-import { openQuestion, setWait } from "@civicsmith/slice-inquiry";
+import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
 import { type Looks, recordLead, registerAuthority } from "@civicsmith/slice-looks";
 import { plantRequest, watchDocument } from "@civicsmith/slice-operations";
 import { askForOptions, PLAN_WORK, type PlanReplies, registerReplyRuns } from "@civicsmith/slice-plan-replies";
@@ -79,6 +81,7 @@ import { openPlan, type Plans, planAt, planReader, saveReport, writeOption } fro
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
+import { type HeldQuestions, heldQuestion } from "@civicsmith/slice-question-keeping";
 import { askForRegisters, REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { type Renditions, registerTranslator } from "@civicsmith/slice-renditions";
 import type { DraftField, WorkTaken } from "@civicsmith/slice-run-kinds";
@@ -234,6 +237,34 @@ export function knownIds({ record, whole, withholding, plans, actions, filings, 
       }
       return late;
     },
+  };
+}
+
+/** The accounts that may explore a question: the team's any, a project's one that the project draws on, and a member's own
+ *  only what that member asked. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+export function explorersOf(given: {
+  readonly exploring: () => readonly AccountExploring[];
+  readonly held: HeldQuestions;
+  readonly inquiries: Inquiries;
+  readonly whole: () => CallContext;
+}): AssistantStart["explorers"] {
+  return (question) => {
+    const accounts = given.exploring();
+    if (accounts.length === 0) return [];
+    const found = heldQuestion(given.held, given.whole(), question);
+    if (!found.ok) return [];
+    const asker = found.value.askedBy;
+    const drawing = new Set<string>(projectsDrawing(given.inquiries, question).map(({ project }) => project));
+    return accounts.flatMap(({ account, owner, setBy }): readonly ExploringAccount[] => {
+      if (owner.kind === "member")
+        return asker === owner.member ? [{ account, for: { member: owner.member }, project: null, asker }] : [];
+      const project = owner.kind === "project" ? owner.project : null;
+      return project === null || drawing.has(project)
+        ? [{ account, for: { team: true, switchedOnBy: setBy }, project, asker }]
+        : [];
+    });
   };
 }
 

@@ -10,7 +10,7 @@ import { type Run, runKept } from "../../src/runs.ts";
 import { spentBy } from "../../src/spent.ts";
 import { State } from "../../src/state.ts";
 import { PROPOSAL } from "../../src/tables.ts";
-import { world } from "./world.ts";
+import { type InPlace, world } from "./world.ts";
 
 export const PAID = "The board paid $5,000 for the audit.";
 export const READS = "guides_in_force";
@@ -33,8 +33,8 @@ export const GUIDE = {
 /** A question raised of a document, by the tool that takes one. */
 export const asksOf = (about: string) => ({ tool: "surface_question", takes: JSON.stringify({ about }) });
 
-export function driver(state: DurableObjectState, env: CasesEnv) {
-  const w = world(state, env);
+export function driver(state: DurableObjectState, env: CasesEnv, others: InPlace = {}) {
+  const w = world(state, env, others);
   const own = State.of(w.assistant);
   const desk = assistantDesk(w.assistant);
   const begin = async (over: Partial<AssistantAsked> = {}, who = "ann"): Promise<string> => {
