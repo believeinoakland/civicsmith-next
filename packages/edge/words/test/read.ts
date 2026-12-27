@@ -437,10 +437,6 @@ export const READ_AS: Readonly<
     refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
   },
-  "tool/case-checker": {
-    refusal: ["FileAltered"],
-    "case-checker.difference.why": ["SignatureFault", "TimestampFault"],
-  },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],
   },

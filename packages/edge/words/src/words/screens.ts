@@ -11362,7 +11362,7 @@ export const SCREEN_WORDS = {
   "screen.case.knows-unsafe": { en: "That it isn't safe to say" },
   "screen.case.knows-words": { en: "How the source came to learn it" },
   "screen.case.knows-help": {
-    en: "Ask whoever knows the source first. The case prints these words, so nothing in them may tell who the source is.",
+    en: "Ask the member who is in touch with the source first. The case prints these words, so nothing in them may tell who the source is.",
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
   "screen.case.own-matter": { en: "Nothing in this case is about a private person" },
