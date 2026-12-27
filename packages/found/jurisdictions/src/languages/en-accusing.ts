@@ -9,10 +9,10 @@
 //
 // What this misses: whatever says it with none of these words ("the mayor ignored the council", "went behind the
 // board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by its name
-// alone ("ignored Measure A"), a rule named further off or across a comma, a misspelling, and words
-// of wrong that name no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: a denial, a
-// question or a condition in the same words ("did not violate", "how can this be done without violating the Act?"), a
-// private person's or a thing's failing ("the tenant failed to pay", "the pump failed to start"), and a report of what
+// alone ("ignored Measure A"), a rule named further off or across a comma, a misspelling, and words of wrong that name
+// no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: a denial, a question or a
+// condition in the same words ("did not violate", "how can this be done without violating the Act?"), a private person's
+// or a thing's failing ("the tenant failed to pay", "the pump failed to start"), and a report of what
 // somebody else said that isn't set in quotation marks. Each can be reworded, or quoted.
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
@@ -54,7 +54,7 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   word(R`(?:law|rule)[\s-]?break(?:ing|ers?)`),
   // "the rule was ignored".
   word(
-    R`${RULE}\s+(?:(?:that|which)\s+)?(?:is|are|${WAS})\s+${ADVERBS}(?:ignored|disregarded|disobeyed|defied|bypassed|circumvented|evaded|skirted)`,
+    R`${RULE}\s+(?:(?:that|which)\s+)?(?:(?:is|are|was|were)(?:\s+being)?|${WAS})\s+${ADVERBS}(?:ignored|disregarded|disobeyed|defied|bypassed|circumvented|evaded|skirted)`,
   ),
   // "failed to post", "failure to answer", "neglected to ask"; but not what a vote or a motion fails to get, a court's
   // "failure to appear", nor people who don't come to agree.
@@ -72,12 +72,13 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   word(R`non-?\s?conform(?:ance|ity)`),
   word(R`refus(?:e|es|ed|ing|als?)\s+to\s+(?:comply|obey|(?:follow|observe|honou?r|respect)\s+${APART}${RULE})`),
   // "did not follow its own policy", "is not following the law", "hasn't met the standard", "without following the
-  // procedure"; a board that did not meet, staff who did not follow up, and a chair who can't keep order are none.
+  // procedure"; a board that did not meet, staff who did not follow up, a chair who can't keep order, and an office that
+  // kept no copy are none.
   word(
-    R`(?:${DENIED}\s+${ADVERBS}(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep(?!\s+order\b)|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed|(?:follow|obey|observ|respect|honou?r|uphold|satisfy|fulfill|meet|keep|heed)ing)|without\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
+    R`(?:${DENIED}\s+${ADVERBS}(?!ke(?:ep|pt|eping)\s+(?:order|(?:an?|any|the|its|their)\s+(?:cop(?:y|ies)|records?))\b)(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed|(?:follow|obey|observ|respect|honou?r|uphold|satisfy|fulfill|meet|keep|heed)ing)|(?:without|not)\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
   ),
   word(
-    R`(?:${DENIED}\s+${ADVERBS}(?:abided?|abiding|adhered?|adhering|conform(?:ed|ing)?|ke(?:ep|pt)|keeping)\s+(?:by|to|with)|without\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
+    R`(?:${DENIED}\s+${ADVERBS}(?:abided?|abiding|adhered?|adhering|conform(?:ed|ing)?|ke(?:ep|pt)|keeping)\s+(?:by|to|with)|(?:without|not)\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
   ),
   // "not in accordance with the charter", "inconsistent with state law".
   word(

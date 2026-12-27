@@ -24,6 +24,7 @@
 // | what puts it in force, makes it bind the office or overrides it, on the act's day | the same: shown not in force, or not to bind, it reads `asked_nothing`; not known, `undetermined` | the same |
 // | a release corrects its list | the same, by the new version, in every copy alike | the same |
 // | a list ships for a norm that had none | reads by it for the first time, every question not known until something is laid | the same |
+// | what the office is part of on the act's day | reads by the list then found, or by none | the same |
 // | any of these, and the outcome is the one it had | no history | `answered`, of the first alone |
 //
 // An outcome is noted by each act here and at the consumer's next firing. One that came and went between two of these
@@ -106,6 +107,13 @@
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`: `binds` is a yes; a benchmark is a
 // no only by a record which shows that the norm doesn't reach the office; one by a member's declaration alone, and
 // undetermined, are not known, with that reason. How the act compares is stated beside it (`compares`).
+//
+// Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
+// issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
+// read in a corrected one's place with each body it is part of, by the lines `part_of` that hold on the act's day, at
+// any remove, each by its name and its `seededOffice`. A list names one place's records, so for an office held without
+// the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
+// them, as documents are (rule: for whom an answer counts); one whose days don't tell is not taken.
 //
 // Rule: asked once. In one call each of these is worked out once and handed on, and again only if anything was written
 // since: how the norm stood; what counts; how each question reads; the outcome. What this call may see and what is so
@@ -244,7 +252,7 @@ export type NormAnswers = Branded<object, "NormAnswers">;
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** What norm-answers registers with the scheduler. It reads what moved of the norms, whom they bind, the events, the
+/** What norm-answers registers with the scheduler. It reads what moved of the norms, whom they bind, what the offices are part of, the events, the
  *  documents, their limits, their texts and what members checked of these, the offices, the corrections of a calendar,
  *  which lists a release shipped or corrected, and which documents went or came to be tied to an act; works out anew
  *  each norm that this may move; and writes the history, the noting and the feed's entry together, by how things stand
@@ -331,12 +339,14 @@ export type NormNotInForce = "norm_not_in_force";
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export type ListRef = { readonly list: string; readonly version: number; readonly sha256: Sha256Hex };
 /** Why Civicsmith states no outcome of a norm: it has no list (`no_list`); it has one for that citation, tied to
- *  `other_wording` than the text held; it has one for these very words and the citation held isn't that one's
- *  (`other_citation`), which is told so that the citation can be mended; the norm's own words are not held, or can't be
+ *  `other_wording` than the text held; it has one for these very words, and none that names the records of this
+ *  office, or the record doesn't tell that it does (`other_body`), or the citation held isn't that one's
+ *  (`other_citation`), each told so that what is held can be mended; the norm's own words are not held, or can't be
  *  read now (`words_unread`); another norm overrode it that day and the list doesn't name that one (`overridden`); or
  *  something that counts is `withheld` from the call. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
-export type NotStated = "no_list" | "other_wording" | "other_citation" | "words_unread" | "overridden" | "withheld";
+export type NotStated =
+  "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
 /** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, and the last day
  *  that each record it rests on reaches; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
