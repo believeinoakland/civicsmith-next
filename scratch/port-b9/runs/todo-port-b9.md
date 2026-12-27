@@ -30,3 +30,7 @@
 - 1105 landed? see land-1105.log
 - 1106 READ, sound; lands last (after Arch's word, assistant, ui/ai)
 - 1108 = the assistant (draft); closes list in aide-pr's report -> runs/ids-1108.txt; aide-last (reads 1e9085b83) STARTED; panel-land (join, `later`, PR draft) STARTED
+- 15:00 1104 on main. Order after 8a, each on Arch's word: 1014, 3b-4, 1108, 8c, 10a, ui/ai, 10b, 1106. aide-last also merges main into 1108. thntxt: Arch does it
+- 1110 = the panel?
+- panel = 1110 draft 51224d9c5; closes n5p8nhefa,ncskeafaj,nm4b11g1f; before landing: merge main (with 1108) in. I read its small diff myself
+- I READ 1110's last changes (stopped.ts, parts.ts, contract): sound. At landing the description's 'no second reader' sentence is changed

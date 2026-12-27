@@ -1,3 +1,4 @@
+Landed-ready: draft opened, HEAD 51224d9c5; after 1108 is on main: merge main in, ready, merge.
 # NOW (27 December 2026, 14:55 UTC, Port B #9): the landing, after the assistant
 claude/sm-b9-panel at 6b09c7ecb; read blind (../b9-panel/read-new.md) and by a second pair of eyes (read-second.md), all mended. Its reading is over. In this order:
 1. Once claude/sm-b9-aide is on main, merge main in (with that branch it conflicts in one file, packages/app/plane/src/tools.ts: the assistant's text is taken).
