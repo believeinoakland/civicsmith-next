@@ -26,11 +26,42 @@ export type Rest = { readonly picture: boolean };
 const NAME_CHARS = 256;
 const AHEAD = 1024;
 const NAME = new RegExp(`[A-Za-z][A-Za-z0-9:-]{0,${NAME_CHARS - 1}}`, "y");
-const QUOTE_OR_END = /[>"']/g;
 /** What of a tag is read, so that a picture written in one is not held. */
 export const TAG: number = readBounds.reading.page_tag.standard;
 
 const rawEnd = (name: string): RegExp => new RegExp(`</${name}[ \\t\\n\\f\\r\\v]*>`, "gi");
+
+/** Where in a tag a scan stands, as a browser has it: in its name; before an attribute, in one's name or past that;
+ * after its `=`; in a value with no quotes, or in one of these quotes; or in a declaration, which any `>` ends. */
+type Within = "tag" | "space" | "name" | "named" | "equals" | "value" | '"' | "'" | "declaration";
+
+/** Goes on in a tag from `from`: `to` is the first place after its `>`, or -1 where it does not end here. A quote begins
+ * a quoted value only as the first of a value; anywhere else it is a character of a name, or of a value with none. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+function tagTo(marks: string, from: number, within: Within): { readonly to: number; readonly within: Within } {
+  let at = within;
+  for (let i = from; i < marks.length; i++) {
+    if (at === '"' || at === "'") {
+      i = marks.indexOf(at, i);
+      if (i < 0) break;
+      at = "space";
+      continue;
+    }
+    const c = marks.charCodeAt(i);
+    if (c === 0x3e /* > */) return { to: i + 1, within: at };
+    if (at === "declaration") continue;
+    if (c === 0x20 || (c >= 0x09 && c <= 0x0d && c !== 0x0b)) {
+      if (at === "name") at = "named";
+      else if (at !== "named" && at !== "equals") at = "space";
+    } else if (at === "equals") at = c === 0x22 ? '"' : c === 0x27 ? "'" : "value";
+    else if (at === "value") continue;
+    else if (c === 0x2f /* / */) at = "space";
+    else if (at === "tag") continue;
+    else if (c === 0x3d /* = */ && at !== "space") at = "equals";
+    else at = "name";
+  }
+  return { to: -1, within: at };
+}
 
 /** Where a part of a text ends that goes on after `limit`, all before it being text. */
 export function textEnd(marks: string, limit: number): number {
@@ -44,7 +75,7 @@ export function textEnd(marks: string, limit: number): number {
 /** A token longer than the window it begins in, gone over without being held. */
 type Going =
   /** `seen` is the last characters gone over, in which a picture may begin, and `picture` whether one did before. */
-  | { readonly in: "tag"; readonly from: number; readonly tag: string; quote: string; seen: string; picture: boolean }
+  | { readonly in: "tag"; readonly from: number; readonly tag: string; within: Within; seen: string; picture: boolean }
   /** `name` is the element's, empty for a comment. `closing` is set where all but the `>` of its end tag was seen. */
   | { readonly in: "gap"; readonly from: number; readonly name: string; readonly end: RegExp; closing: boolean };
 
@@ -111,7 +142,7 @@ export class Scan {
           return this.kept(marks, token.from, going);
         }
         const going: Going = {
-          ...{ in: "tag", from: window.at, tag: marks.slice(0, TAG), quote: token.quote },
+          ...{ in: "tag", from: window.at, tag: marks.slice(0, TAG), within: token.within },
           ...{ seen: "", picture: false },
         };
         this.going = going;
@@ -146,30 +177,23 @@ export class Scan {
           return { is: "gap", name: "", end: new RegExp(closes, "g"), from, to: end < 0 ? -1 : end + 3 };
         }
       const end = marks.indexOf(">", at + 2);
-      return { is: "declaration", name: "", from: at, to: end < 0 ? -1 : end + 1, quote: "" };
+      return { is: "declaration", name: "", from: at, to: end < 0 ? -1 : end + 1, within: "declaration" };
     }
     const closing = second === 0x2f; /* / */
     NAME.lastIndex = at + (closing ? 2 : 1);
     const name = NAME.exec(marks)?.[0].toLowerCase();
     if (name === undefined) return null;
     const from = NAME.lastIndex;
-    let p = from;
-    for (;;) {
-      QUOTE_OR_END.lastIndex = p;
-      const mark = QUOTE_OR_END.exec(marks);
-      if (mark === null) return { is: closing ? "end" : "start", name, from, to: -1, quote: "" };
-      if (mark[0] === ">") return this.tag(marks, closing, name, from, mark.index + 1);
-      const close = marks.indexOf(mark[0], mark.index + 1);
-      if (close < 0) return { is: closing ? "end" : "start", name, from, to: -1, quote: mark[0] };
-      p = close + 1;
-    }
+    const { to, within } = tagTo(marks, from, "tag");
+    if (to < 0) return { is: closing ? "end" : "start", name, from, to, within };
+    return this.tag(marks, closing, name, from, to, within);
   }
 
   // A tag whose end is known; a raw element is one gap with all it holds.
-  private tag(marks: string, closing: boolean, name: string, from: number, to: number): Token {
-    if (closing) return { is: "end", name, from, to, quote: "" };
+  private tag(marks: string, closing: boolean, name: string, from: number, to: number, within: Within): Token {
+    if (closing) return { is: "end", name, from, to, within };
     const closed = marks.charCodeAt(to - 2) === 0x2f && to - 2 >= from;
-    if (!this.opensRaw(name, closed)) return { is: "start", name, from, to, quote: "" };
+    if (!this.opensRaw(name, closed)) return { is: "start", name, from, to, within };
     const end = rawEnd(name);
     end.lastIndex = to;
     const found = end.exec(marks);
@@ -286,25 +310,14 @@ export class Scan {
       else if (end < 0) this.endHead(window.at + n);
       return to;
     }
-    for (let p = i; p < n; ) {
-      if (going.quote !== "") {
-        const close = marks.indexOf(going.quote, p);
-        if (close < 0) break;
-        going.quote = "";
-        p = close + 1;
-      }
-      QUOTE_OR_END.lastIndex = p;
-      const mark = QUOTE_OR_END.exec(marks);
-      if (mark === null) break;
-      p = mark.index + 1;
-      if (mark[0] === ">") {
-        this.going = null;
-        this.passed(going, marks.slice(i, p), true);
-        this.longTag(going, marks.charCodeAt(p - 2) === 0x2f, window.at + p);
-        return p;
-      }
-      going.quote = mark[0];
+    const { to, within } = tagTo(marks, i, going.within);
+    if (to >= 0) {
+      this.going = null;
+      this.passed(going, marks.slice(i, to), true);
+      this.longTag(going, marks.charCodeAt(to - 2) === 0x2f, window.at + to);
+      return to;
     }
+    going.within = within;
     this.passed(going, marks.slice(i), false);
     if (last) {
       this.going = null;
@@ -346,7 +359,8 @@ type Token =
       readonly name: string;
       readonly from: number;
       readonly to: number;
-      readonly quote: string;
+      /** Where in the tag its reading ended. */
+      readonly within: Within;
     };
 
 /** Goes over a page from one place to another, each the start of a token. False when the source did not give its

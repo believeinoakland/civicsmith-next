@@ -225,16 +225,22 @@ export class Scanner {
   }
 }
 
-// The `>` that ends the tag at `from`, outside quotes and within the tag limit, or -1.
+// The `>` that ends the tag at `from`, outside quotes and within the tag limit, or -1. Quotes are a value's right after
+// its `=` alone: one too many, in a damaged part, would take the words after the tag for the tag's own.
 function tagEnd(xml: string, from: number): number {
   const limit = Math.min(xml.length, from + TAG_MAX + 1);
   let quote = 0;
+  // Whether nothing but white space stands since a `=`.
+  let equals = false;
   for (let i = from + 1; i < limit; i++) {
     const c = xml.charCodeAt(i);
     if (quote !== 0) {
       if (c === quote) quote = 0;
-    } else if (c === 34 || c === 39) quote = c;
-    else if (c === 62) return i;
+      continue;
+    }
+    if (c === 62) return i;
+    if (equals && (c === 34 || c === 39)) quote = c;
+    equals = c === 61 || (equals && isSpace(c));
   }
   return -1;
 }
