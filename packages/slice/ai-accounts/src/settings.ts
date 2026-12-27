@@ -50,6 +50,10 @@ export function putSetting<K extends keyof Settings>(
 export const wantsSuggestions = (state: AiState, member: Actor): boolean =>
   setting(state, { kind: "member", member }, "suggestions")?.value === true;
 
+/** Where an owner's changes are kept, and by which key. */
+const changesOn = (of: C.AccountOwner): { readonly table: TableDeclaration; readonly owner: string } =>
+  of.kind === "project" ? { table: PROJECT_CHANGE, owner: of.project } : { table: CHANGE, owner: keyOf(of) };
+
 /** Records one change to an owner's AI, never with a secret. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 export function putChange(
@@ -61,8 +65,7 @@ export function putChange(
   account: C.AiAccountId | null,
   set: JsonValue,
 ): void {
-  const { table, owner } =
-    of.kind === "project" ? { table: PROJECT_CHANGE, owner: of.project } : { table: CHANGE, owner: keyOf(of) };
+  const { table, owner } = changesOn(of);
   put.add(table, {
     change: state.draw("change"),
     owner,
@@ -72,6 +75,16 @@ export function putChange(
     account,
     set_to: JSON.stringify(set),
   });
+}
+
+/** The member who last set whether an owner's account explores, or `null` where a purge took the record of it. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export function exploringSetBy(state: AiState, of: C.AccountOwner, account: C.AiAccountId): Actor | null {
+  const { table, owner } = changesOn(of);
+  const row = state.row(
+    sql`SELECT made_by FROM ${table} WHERE owner = ${owner} AND account = ${account} AND what = ${"exploring_set"} ORDER BY write_order DESC LIMIT 1`,
+  );
+  return row === null ? null : (row.made_by as Actor);
 }
 
 /** The last change of a page: when it was made, which package holds it, and its name there. */
@@ -94,8 +107,7 @@ function ownAfter(
   { at, holder, name }: Last | { readonly at: null; readonly holder: null; readonly name: null },
   limit: number,
 ): readonly Placed[] | null {
-  const { table, owner } =
-    of.kind === "project" ? { table: PROJECT_CHANGE, owner: of.project } : { table: CHANGE, owner: keyOf(of) };
+  const { table, owner } = changesOn(of);
   // Of one instant this package's come first, so after one of the catalog's only those made before are left.
   let before = 0;
   if (holder === "accounts") {

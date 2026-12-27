@@ -243,8 +243,8 @@ export const Cases = casesObject({
     };
     const told = async (who: Who) => {
       const [need] = (await progress(w, who)).needs;
-      const ofNeed = need?.needs === "flow" ? need.amountRemoved : null;
-      return [ofNeed, (await instances(w, who)).map(({ amount, amountRemoved }) => [amount?.total, amountRemoved])];
+      const ofNeed = need?.needs === "flow" ? need.removed : null;
+      return [ofNeed, (await instances(w, who)).map(({ amount, removed }) => [amount?.total, removed])];
     };
     const act = await set("40", null);
     assert.deepEqual(await told("ann"), [[], [["110", []]]]);

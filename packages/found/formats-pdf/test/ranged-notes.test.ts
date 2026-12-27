@@ -40,15 +40,16 @@ test("the same file cut at 70 percent: the open and two range calls each carry x
   assert.deepEqual(notesOf(opened), want);
   const first = await opened.range({ from: 0, count: 10 });
   const second = await opened.range({ from: 10, count: 10 });
-  assert.deepEqual(notesOf(first), want);
+  // It breaks off within an object, so whether that is all there is can't be told.
+  assert.deepEqual(notesOf(first), [...want, "links-unread"]);
   assert.deepEqual(notesOf(second), want, "the first range did not clear what the second carries");
   for (const { notes } of [opened, first, second])
     assert.deepEqual(
-      notes.map((n: any) => n.textLost),
+      notes.slice(0, 3).map((n: any) => n.textLost),
       [false, true, true],
       "the pages that were lost are said to be lost wherever the notes are carried",
     );
-  assert.deepEqual(notesOf(await readPdfRange(cut, { from: 0, count: 10 })), want);
+  assert.deepEqual(notesOf(await readPdfRange(cut, { from: 0, count: 10 })), [...want, "links-unread"]);
   /* the open's own answer is not changed by the ranges that follow it */
   assert.deepEqual(notesOf(opened), want);
 });

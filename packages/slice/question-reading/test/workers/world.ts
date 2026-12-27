@@ -83,7 +83,12 @@ import { calculationsOutside } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import type { CaptureRead } from "@civicsmith/substrate-datasets";
-import { ENTITIES_PACKAGE, registerEntitiesExpunged, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import {
+  ENTITIES_PACKAGE,
+  registerEntitiesExpunged,
+  registerPassageJudge,
+  startEntities,
+} from "@civicsmith/substrate-entities";
 import {
   factsOutside,
   MONEY_PACKAGE,
@@ -427,7 +432,13 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       },
     ),
   );
-  value(registerEntitiesExpunged(entities, schedulerOf(ENTITIES_PACKAGE), corpus(ENTITIES_PACKAGE)));
+  value(
+    registerEntitiesExpunged(
+      entities,
+      schedulerOf(ENTITIES_PACKAGE),
+      value(bindRecordPackage(record, scopes.meaning, ENTITIES_PACKAGE, [])),
+    ),
+  );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
   const requests: WorkRequest[] = [];

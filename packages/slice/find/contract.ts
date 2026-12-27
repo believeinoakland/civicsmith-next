@@ -769,12 +769,19 @@ export type LaneAnswer =
  *  asked; `unread`, whether something that the call may see, an item of the team's or what is held of a document,
  *  changed and is not in the answer, which happens only where much that it may see changed at once; `at`, when it was
  *  answered, as of which every "now" in it holds; and `zone`, the zone days were read in, `null` where none is held, a
- *  condition on a day then being undetermined. */
+ *  condition on a day then being undetermined.
+ *
+ *  To a caller that is no member nothing is given or counted that only a text kept inside the team would find: a norm
+ *  that holds such a text, a connection through an entity that is named at an end only there, and, by its words, a money
+ *  fact or a piece of content. No answer says that one was left out, since that would tell what such a text holds; what
+ *  the ops tell a model says it of every ask, whether or not there is any. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
 // canon:ec0aqr — When a member widens to the whole record, the answer says that they did
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type AskRead = {
   readonly read: { readonly warnings: readonly AsData<QueryWarning>[]; readonly sort: AsData<QuerySort> | null };
   readonly joined: "all" | "any";

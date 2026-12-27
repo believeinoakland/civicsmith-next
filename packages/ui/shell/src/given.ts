@@ -71,6 +71,8 @@ export class GivenHere {
   readonly #middles = new WeakMap<Element, string>();
   /** What the member asked to be brought to, once it is drawn. */
   #sought: string | null = null;
+  /** The row that is lit, to which the member was brought. */
+  #lit: Element | null = null;
 
   /** Takes what draws the screen again, and what is told each time the member gives something. */
   constructor(redraw: () => void, changed: () => void) {
@@ -80,7 +82,7 @@ export class GivenHere {
 
   /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the
    *  file chosen in it, a picture wider than its place stands at its middle, and the member is brought to what they asked
-   *  for. */
+   *  for, and to a row as it is lit. */
   settle(within: ParentNode, window: Window & typeof globalThis): void {
     for (const [name, file] of this.#files) {
       const input = within.querySelector<HTMLInputElement>(`#${window.CSS.escape(`field-${name}`)}`);
@@ -90,6 +92,9 @@ export class GivenHere {
       input.files = held.files;
     }
     this.center(within);
+    const lit = within.querySelector(".cs-row[aria-current]");
+    if (lit !== this.#lit) lit?.scrollIntoView({ block: "nearest" });
+    this.#lit = lit;
     if (this.#sought === null) return;
     const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(
       (one) => one.dataset.item === this.#sought,

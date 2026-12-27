@@ -1,0 +1,33 @@
+{
+  "name": "@civicsmith/ui-ai",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/fleet-keyholder": "workspace:*",
+    "@civicsmith/fleet-provider-programs": "workspace:*",
+    "@civicsmith/found-ai-gate": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-instance": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/slice-ai-accounts": "workspace:*",
+    "@civicsmith/slice-ai-catalog": "workspace:*",
+    "@civicsmith/slice-ai-use": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
+    "@civicsmith/slice-web-search": "workspace:*",
+    "@civicsmith/ui-assets": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

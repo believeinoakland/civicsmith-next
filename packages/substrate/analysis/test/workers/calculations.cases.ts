@@ -244,7 +244,8 @@ export const Cases = casesObject({
     const page1 = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 });
     assert.deepEqual(page1.items, []);
     const made = await wrote(w, createCalculation, asked);
-    assert.deepEqual(trial, { results: made.results, target: null, grade: made.grade, passagesUndetermined: [] });
+    const { results, grade } = made;
+    assert.deepEqual(trial, { results, target: null, figuresRemoved: [], grade, passagesUndetermined: [] });
   },
 
   // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined

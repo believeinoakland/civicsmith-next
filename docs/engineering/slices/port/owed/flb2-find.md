@@ -32,3 +32,4 @@ What `flb2-x` leaves to the three users of `referencesIn` (`5cajqx`), and the ap
 - `slice/contradiction-acts` `proposeJudgment` -> none: a member is answered as before, and no package sends the assistant's yet.
 - `slice/contradiction-acts` `mayHandOver` -> `slice/assistant`: it builds the route by which the assistant takes a request. As one of `JUDGMENT_WORK` or `RECOMMENDATION_WORK` is handed to it (`take`), ask `mayHandOver` with the call given and what the request asks, and refuse the request where it says no, before anything of it is told to the assistant or kept for it.
 - `slice/find` `DocumentField`, `countValues`, `FoundInThis`, `FoundAs` -> none: a member is answered as before.
+- `slice/find` `AskRead` -> none: its comment says now what was so already of a caller that is no member, and a member is answered as before.

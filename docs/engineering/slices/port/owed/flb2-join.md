@@ -15,9 +15,7 @@ What [`flb2-k.md`](flb2-k.md), [`flb2-p1.md`](flb2-p1.md), [`flb2-p1w.md`](flb2-
 
 Each drops a note that it is given, so that what is built on the older answer says nothing (`tnxf4b`). None shows before `app/plane` calls `registerSentLetters`.
 
-- `substrate/analysis`: a threshold's in-force answer, and the standing of the figures counted.
-- `substrate/calendar`: `InForce` has no room for what went of a rule's in-force answer (`basisUndetermined` of `src/progressions.ts`).
-- `substrate/calendar`: what went from the event whose day a due date is counted from (`Event.removed`).
+- Nothing is left here: `claude/sm-b4-h1` and `claude/sm-b4-h2`, joined below, mended them ([`flb2-h1.md`](flb2-h1.md), [`flb2-h2.md`](flb2-h2.md)). What the slices owe stands under "Must act".
 
 ## Must act
 

@@ -8,6 +8,7 @@
   "include": ["contract.ts", "src"],
   "references": [
     { "path": "../../edge/words" },
+    { "path": "../../fleet/keyholder" },
     { "path": "../../kernel/authority" },
     { "path": "../../kernel/credentials" },
     { "path": "../../kernel/grammar" },

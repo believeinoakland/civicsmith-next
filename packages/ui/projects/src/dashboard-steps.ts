@@ -264,12 +264,12 @@ function actsOf(view: DashboardView, project: string, item: Item): View | null {
     );
   if (leads(OPS.agreeOwner) && who !== null && summary.code === "owner_proposed")
     return act(OPS.agreeOwner, {
-      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...{ on: project, key, reason: "asked", args: ({ reason }) => ({ project, member: who, reason }) },
       ...after(OPS.agreeOwner),
     });
   if (leads(OPS.voteOwnerRemoval) && who !== null && summary.code === "owner_removal")
     return act(OPS.voteOwnerRemoval, {
-      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...{ on: project, key, reason: "asked", args: ({ reason }) => ({ project, member: who, reason }) },
       ...after(OPS.voteOwnerRemoval),
     });
   if (leads(OPS.takeUpQuestion) && subject.kind === "question") return takingUp(view, subject.id);

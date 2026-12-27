@@ -17,7 +17,6 @@ Stands on [`flb2-k.md`](flb2-k.md) and [`flb2-p1.md`](flb2-p1.md), and lands wit
 
 ## Owed by others
 
-- `substrate/calendar`: the slot `registerInForceResolver` is typed as in, out or undetermined, with no room for what went, so what a stage or a deadline rests on may read in force with nothing told. `inForceResolver` of `substrate/norms` answers it as `removed` now; calendar's type and what it reads there still leave it out.
 - `ui/subjects`: the pages of a law, a standard, a policy and a judgment say `Norm.removed`, a bound's `removed` and the in-force answer's, by the sentence that `edge/words` holds (`screen.subject.removed-from-letter`).
 
 - `ui/subjects`: the Timeline and the page of an event say `Event.removed` and `Event.participantsRemoved`, and the page of a letter's dates says `datesRemoved` beside `datedFactsFor`, by the same sentence.
@@ -51,10 +50,9 @@ Stands on [`flb2-k.md`](flb2-k.md) and [`flb2-p1.md`](flb2-p1.md), and lands wit
 - `substrate/time` * -> none: `timeExpungedUnderHold` is new, and `app/plane` registers it here; comments; and a dated fact, an attestation or an event read in a letter's old file is answered as one that is held no more.
 
 - `substrate/norms` `InForceAnswer` -> `slice/determinations`: it makes an answer of its own (`forceOver` and its neighbour, and `untold`, of `src/norms.ts`): give it the `removed` of the answers it is made from, and make the field required in the contract with it. `substrate/obligations` does so here (`unread` of `src/held.ts`).
-- `substrate/norms` `InForceAnswer`, `inForce`, `versionInForce` -> `substrate/law`, `substrate/analysis`, `slice/determinations`, `slice/following`, `slice/success-records`: an answer may have `removed`: something that bore on whether the norm was in force went with a letter's old file. Never keep it, digest it or compare by it, for it is one call's. Hand it on beside whatever is judged by the answer (a binding answer, a provision read, a figure's threshold; what a determination or a case is prepared from), in the sight of whoever reads it, so that nobody builds on "in force" untold; of two days' answers made one, that of either.
+- `substrate/norms` `InForceAnswer`, `inForce`, `versionInForce` -> `slice/determinations`, `slice/following`, `slice/success-records`: an answer may have `removed`: something that bore on whether the norm was in force went with a letter's old file. Never keep it, digest it or compare by it, for it is one call's. Hand it on beside whatever is judged by the answer (a binding answer, a provision read, a figure's threshold; what a determination or a case is prepared from), in the sight of whoever reads it, so that nobody builds on "in force" untold; of two days' answers made one, that of either.
 - `substrate/norms` `portionOf`, `Norm` -> none: in `substrate/obligations` a duty under a portion that went stays as adopted, since its sight rests on the norm and on what it cites, and its in-force answer tells what went from the norm.
 - `substrate/norms` `NormChanged`, `normsChangedAfter` -> `slice/determinations`: a document in `expunged` may be held still, being a letter whose file gave way; say of that one that something read in it was removed, and not that the document was.
 - `substrate/norms` `Norm`, `PeriodBound` -> `ui/subjects`: show `removed`, as above.
-- `substrate/norms` `inForceResolver` -> `substrate/calendar`: its answer has `removed`; take it into `InForceResolver`, and hand it on with what a stage or a deadline is judged by.
 - `substrate/norms` `DeclarationGiven` -> none: a bound not stated is given as before, though one read has `removed` always.
 - `substrate/norms` * -> none: comments, and two things more that a read may say, which every package that passes a norm on passes on with it.

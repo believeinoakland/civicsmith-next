@@ -8,6 +8,7 @@ import { PROJECTS_PAGE_MAX, readingOf } from "@civicsmith/slice-project-stances"
 import { adoptedInto } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { type NeedHeld, namedByGap, namedByNeed } from "./acts.ts";
+import { oneEach } from "./amounts.ts";
 import { type Eyes, eyesOf } from "./eyes.ts";
 import { type InstanceJudged, instancesRead, isFlow, shareRead } from "./instances.ts";
 import { needsHeld, objectiveHeld } from "./objective.ts";
@@ -108,7 +109,7 @@ function gapsIn(need: NeedHeld & { readonly needs: "flow" }, { read, isWeak, fro
 }
 async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
   const { key, progression, of, through, ofKind, amount, share } = need;
-  const { instances, cut, from, amountRemoved } = await instancesRead(state, ctx, need);
+  const { instances, cut, from, removed } = await instancesRead(state, ctx, need);
   const stands = shareRead(
     instances.map(({ read }) => read.state),
     share,
@@ -124,7 +125,7 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
   // Where more are held than were read, that none is asked for can't be told.
   const isNone = instances.length === 0 && !cut;
   return {
-    progress: { key, needs: "flow", ...stands, amountRemoved },
+    progress: { key, needs: "flow", ...stands, removed },
     gaps: isNone ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
     from: [of, ...from],
   };
@@ -227,7 +228,9 @@ export async function gapsRun(state: State, ctx: CallContext, asked: { readonly 
   const page = inPlaces(eyes, placed, asked, /^\d\d:\S+$/);
   if (!page.ok) return page;
   const adopted = asked.after === null ? await adoptedFor(eyes) : null;
-  return accept({ progress: progress.state, gaps: page.value, adopted });
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = oneEach(progress.needs.flatMap((need) => (need.needs === "flow" ? need.removed : [])));
+  return accept({ progress: progress.state, gaps: page.value, adopted, removed });
 }
 /** Where a gap stands among them: by the needs the reader sees, in their order, then by whose it is. */
 export function gapPlace({ needs }: C.Progress, { gap, nth }: GapFound): string {

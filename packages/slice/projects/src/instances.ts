@@ -87,7 +87,10 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
       letter: instance.grade?.letter ?? null,
       weakest: instance.weakest,
       amount: amount?.amount ?? null,
-      amountRemoved: amount?.removed ?? [],
+      removed: oneEach([
+        ...instance.stages.flatMap(({ stage, removed }) => (need.stages.includes(stage) ? removed : [])),
+        ...(amount?.removed ?? []),
+      ]),
     },
     isWeak: isWeak === true,
     isAsked: amount?.fits !== false,
@@ -101,7 +104,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
 }
 
 /** The instances of a need, each as it stands for the call; whether there are more than one reading takes; and every id
- *  this was read from, with what went of what an amount was judged by, those of the instances left out by their amount
+ *  this was read from, with what went of what they are judged by, those of the instances left out by their amount
  *  among them. */
 export async function instancesRead(
   state: State,
@@ -111,7 +114,7 @@ export async function instancesRead(
   readonly instances: readonly InstanceJudged[];
   readonly cut: boolean;
   readonly from: readonly Id<string>[];
-  readonly amountRemoved: C.InstanceRead["amountRemoved"];
+  readonly removed: C.InstanceRead["removed"];
 }> {
   const { instances, cut } = await flowRead(state, ctx, need);
   const read: InstanceJudged[] = [];
@@ -120,7 +123,7 @@ export async function instancesRead(
     instances: read.filter(({ isAsked }) => isAsked),
     cut,
     from: read.flatMap(({ from }) => from),
-    amountRemoved: oneEach(read.flatMap((one) => one.read.amountRemoved)),
+    removed: oneEach(read.flatMap((one) => one.read.removed)),
   };
 }
 
