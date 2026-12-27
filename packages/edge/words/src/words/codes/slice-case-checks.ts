@@ -84,6 +84,8 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   credit_asked: "Somebody has to be asked again how the case names them.",
   photo_check: "A member has to look at this photo and mark what is to be covered.",
   home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
+  sold_text_check:
+    "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
   cover: "What is to be covered in this document can't be.",
   copy: "The copy of this document is still being made.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
@@ -132,7 +134,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
   passages_only:
-    "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document.",
+    "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   search_left_out:
     "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
   cause_not_established:

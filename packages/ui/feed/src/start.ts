@@ -14,6 +14,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { setItemsAsideRun, takeBackRun } from "./aside.ts";
 import * as D from "./declare.ts";
+import { markDoneRun, takeBackDoneRun } from "./done.ts";
 import {
   askForCheckRun,
   checksOfRun,
@@ -102,6 +103,8 @@ export const startFeed: typeof C.startFeed = (start) => {
     provide(D.endSnooze, PARSE.endSnooze, endSnoozeRun),
     provide(D.lookedAtCase, PARSE.lookedAtCase, lookedAtCaseRun),
     provide(D.whatIQuieted, PARSE.none, whatIQuietedRun),
+    provide(D.markItemsDone, PARSE.markItemsDone, markDoneRun),
+    provide(D.takeBackDone, PARSE.takeBackDone, takeBackDoneRun),
     provide(D.setItemsAside, PARSE.setItemsAside, setItemsAsideRun),
     provide(D.takeBackSettingAside, PARSE.takeBackSettingAside, takeBackRun),
     provide(D.readTask, PARSE.task, readTaskRun),

@@ -216,6 +216,8 @@ async function walkContent(
   let spreadsheet = false;
   let malformed = false;
   let changes = 0;
+  // The objects written in the markup itself.
+  let within = 0;
   let misplaced = 0;
   let styleName: string | null = null;
   let sheet: Sheet | null = null;
@@ -495,7 +497,9 @@ async function walkContent(
           return;
         case "draw:object":
         case "draw:object-ole": {
-          const drawn = memberOf(attr(all, "href") ?? "").replace(/\/+$/, "");
+          const href = attr(all, "href");
+          if (href === null) within++;
+          const drawn = memberOf(href ?? "").replace(/\/+$/, "");
           if (sheet === null || drawn === "" || objects.has(drawn)) return;
           taken.keep(drawn);
           objects.set(drawn, { sheet, at: here(sheet), hidden: shape?.hidden === true });
@@ -590,6 +594,7 @@ async function walkContent(
   if (taken.refusal !== null) return taken.refusal;
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", true, { part, count: misplaced }));
+  if (within > 0) notes.push(unread("part-not-opened", true, { part, count: within }));
   if (changes > 0) notes.push(unread("part-not-opened", true, { part, count: changes }));
   notes.push(...stating("picture-unread", true, pictures.first, pictures.count));
   const parts = hidden.flatMap(({ sheet: { name }, own, runs }) =>

@@ -1280,9 +1280,7 @@ export type VersionInForce = {
  *  read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
  *  too leaves the answer as it is, where `inForce` is undetermined. A text kept inside the team is read as `inForce`
  *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:7twzkr — The in-force read writes nothing
 export const versionInForce: (
   norms: Norms,
   ctx: CallContext,
@@ -1337,7 +1335,6 @@ export type Measure =
   { readonly measure: true } | { readonly measure: false; readonly why: "text_not_held" | "text_unread" };
 
 /** Takes the handle, the context and a norm, and answers whether it is a measure. */
-// canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
 export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Measure, NormUnknown> =
   reads.isMeasure;
 
@@ -1402,20 +1399,22 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
  *  `text` of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that,
  *  an archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
  *  text or somewhat less lies in the other's (`likeness`, of a text not known to be free and of some 200 letters or
- *  more, to the scheduler's call alone; what is declared free there isn't counted); or both were served at one
+ *  more, to the scheduler's call alone; what a free norm's text has too isn't counted); or both were served at one
  *  `address`. The last two only may be the norm's text, and the last isn't told of what a free norm names whole. Where
  *  the document it was declared from is gone, `undetermined` is all that is said of any other: it is one of these; or
  *  nothing kept of the norm's text can be read, which is said of all but what a free norm names whole, until a norm of
  *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
  *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
  *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
- *  passages, which can't be told of one that is gone. */
+ *  passages, which can't be told of one that is gone. `whole`, to the scheduler's call alone: whether what is
+ *  read there has nearly all of the norm's text but for what is free; `false` below half; `null` between, of passages,
+ *  by address or origin alone, and once its document is gone. Of a free norm: whether it names all of this. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly by: "document" | "text" | "likeness" | "address" | "undetermined";
   readonly kept: boolean | null;
   readonly stands: boolean;
+  readonly whole: boolean | null;
 };
 
 /** Takes the handle, the context, and documents or files by their digests, and answers every norm whose text each
@@ -1423,13 +1422,29 @@ export type TextIn = Pick<Norm, "id" | "kind"> & {
  *  of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a secret that goes with
  *  them in the team's own copy; no read answers either. In that call `slice/case-checks` alone asks, and tells nobody
  *  that a file matches one expunged. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const normsByDocument: (
   norms: Norms,
   ctx: CallContext,
   asked: readonly string[],
 ) => ReadonlyMap<string, readonly TextIn[]> = kept.normsByDocument;
+
+/** What documents add to others of a text that may be kept inside the team: how many of its runs; `whole`, as `TextIn`
+ *  has it, of all together; whether they bring that to nearly all; and which others have some. */
+export type TextShared = Pick<TextIn, "whole"> & {
+  readonly adds: number;
+  readonly brings: boolean;
+  readonly among: readonly string[];
+};
+
+/** Reads the texts once for a turn: `told` as `normsByDocument`, and what those `going` add to those `out`, by norm. */
+export const textsTogether: (
+  norms: Norms,
+  ctx: CallContext,
+) => {
+  readonly told: (asked: readonly string[]) => ReturnType<typeof normsByDocument>;
+  readonly together: (out: readonly string[], going: readonly string[]) => ReadonlyMap<NormId, TextShared>;
+} = kept.textsTogether;
 
 /** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
  *  drawn from; which reading of a document stands; what it says itself at a place, or in all for `null`, in pieces and
@@ -1567,13 +1582,18 @@ export type NormsPosition = Branded<number, "NormsPosition">;
  *  document it cites is expunged or its file gives way, with what it is and every norm it names, the one it is about
  *  first. `expunged` holds that document, else nothing. Of an override and a relation, withdrawn or not, `on` is the
  *  norm and portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them:
- *  whether it bears on when that norm is in force, or on whom it binds. */
+ *  whether it bears on when that norm is in force, or on whom it binds. `kept` is as in `TextIn`, of a purged norm too;
+ *  `false` where no text is held. */
 export type NormChanged = {
   readonly position: NormsPosition;
   readonly at: Instant;
   readonly expunged: readonly Id<string>[];
 } & (
-  | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" | "expunged" }
+  | {
+      readonly norm: NormId;
+      readonly kept: boolean | null;
+      readonly did: "declared" | "superseded" | "released" | "expunged";
+    }
   | ({
       readonly fact: FactId;
       readonly norms: readonly NormId[];

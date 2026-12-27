@@ -936,6 +936,13 @@ export const ITEMS = {
       from_request: "{member} asked.",
     },
   },
+  project_invited: {
+    name: "You are invited to a project",
+    says: {
+      invited: "{by} invited you to join {project}.",
+      from_invitation: "{by} invited you.",
+    },
+  },
   ballot_open: {
     name: "A vote waits for you",
     says: {
