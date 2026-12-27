@@ -104,7 +104,7 @@ export const reviseConsequence: typeof C.reviseConsequence = act("revise_consequ
 export const stateAddressed: typeof C.stateAddressed = act("state_addressed", PARSE.state, "reasoned");
 export const consequencesOf: typeof C.consequencesOf = look("consequences_of", PARSE.read, {
   purpose:
-    "Reads what the breaches found by one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right.",
+    "Reads what the breaches found by one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right. `removed` names a letter from which something said of a figure's standing was removed, and the day: say so, and that the answer is what is left.",
   args: {
     type: "object",
     description: "Which determination.",
