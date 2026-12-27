@@ -142,7 +142,7 @@ const headOf = (state: State, { inUse }: Standing, row: Row): C.VersionHead => (
   script: String(row.script) as C.ScriptId,
   version: Number(row.version),
   beginning: beginningOf(state, row),
-  began: row.began === null ? null : (JSON.parse(String(row.began)) as C.MachineBeginning),
+  began: row.began === null ? null : (JSON.parse(String(row.began)) as C.WordsBeginning),
   by: String(row.by_actor) as C.VersionHead["by"],
   at: String(row.at) as C.VersionHead["at"],
   used: Number(row.version) === inUse ? "now" : Number(row.used) === 1 ? "once" : "never",

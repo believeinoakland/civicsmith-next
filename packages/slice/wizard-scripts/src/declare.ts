@@ -212,7 +212,9 @@ const step = shapes.record("One step.", {
   what: said("What the step is, in one line."),
   why: said("Why the step is needed, in one line. It never says what to conclude."),
   draft: shapes.orNull(
-    said("Words offered to the member as a labeled draft, beside an act that can simply be taken back; else null."),
+    said(
+      "Words offered to the member as a labeled draft, for a field in which an act has them describe something, such as a note or a question; never a reason or a judgment. Else null.",
+    ),
   ),
   trip: shapes.orNull(said("The id of a wizard the step may start as a side trip, or null.")),
 });

@@ -1,5 +1,7 @@
 // The tables. What happened stands in append-only tables, words apart from it, so that words can be removed for good
-// and what was done stays. Every script is the whole team's, so no row belongs to a bundle and no read applies a sight.
+// and what was done stays. Every script is the whole team's, so no row of one belongs to a bundle and no read of one
+// applies a sight. A proposal of a run over a project is that project's thinking: its rows are the project's, and a purge
+// of the project takes them.
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -74,6 +76,20 @@ export const FINISHED = table(
   (t) => [sql`CREATE TABLE ${t} (wizard TEXT PRIMARY KEY, times INTEGER NOT NULL)`],
   { mode: "mutable" },
 );
+/** The script each request started from, where it did: a proposal that answers the request was written from its words. A
+ *  row is taken back where the request reached nobody. */
+export const ASKED = table("asked", (t) => [sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, script TEXT NOT NULL)`], {
+  mode: "mutable",
+});
+/** The scripts that a version taken up from a proposal may say the words of: the one it was proposed for and the one its
+ *  request started from, where they are others. Kept beside the version, since the proposal goes with its project. */
+export const SOURCE = table(
+  "source",
+  (t) => [
+    sql`CREATE TABLE ${t} (script TEXT NOT NULL, version INTEGER NOT NULL, source TEXT NOT NULL, PRIMARY KEY (script, version, source))`,
+  ],
+  { key: ["script", "version", "source"] },
+);
 /** One row a proposed script: the request it answers, the script it would be a new version of, whether a machine
  *  proposed it, and the project of the run it came from, each `null` where there is none. */
 export const PROPOSAL = table(
@@ -81,25 +97,27 @@ export const PROPOSAL = table(
   (t) => [
     sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, request TEXT, script TEXT, project TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
-  { key: ["proposal"] },
+  { key: ["proposal"], bundleColumn: "project" },
 );
 /** What each proposal would have a script say, as canonical JSON. */
 export const PROPOSED = table(
   "proposed",
-  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, body TEXT NOT NULL)`],
-  { key: ["proposal"] },
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, body TEXT NOT NULL)`],
+  { key: ["proposal"], bundleColumn: "project" },
 );
 /** One row a proposal decided: the script it became, or `null` where it was set aside. A proposal is open while it has
  *  its text and no row here. */
 export const DECISION = table(
   "decision",
-  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, script TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`],
-  { key: ["proposal"] },
+  (t) => [
+    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, script TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+  { key: ["proposal"], bundleColumn: "project" },
 );
 export const ASIDE_REASON = table(
   "aside_reason",
-  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, reason TEXT NOT NULL)`],
-  { key: ["proposal"] },
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT, reason TEXT NOT NULL)`],
+  { key: ["proposal"], bundleColumn: "project" },
 );
 /** The removals that went on under a litigation hold, or while none could be asked of, each once, and never of what. */
 export const UNDER_HOLD = table(
@@ -111,5 +129,13 @@ export const UNDER_HOLD = table(
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze(
-  [VERSION, BODY, ACT, REASON, STANDING, FINISHED].concat([PROPOSAL, PROPOSED, DECISION, ASIDE_REASON, UNDER_HOLD]),
+  [VERSION, BODY, ACT, REASON, STANDING, FINISHED].concat([
+    ASKED,
+    SOURCE,
+    PROPOSAL,
+    PROPOSED,
+    DECISION,
+    ASIDE_REASON,
+    UNDER_HOLD,
+  ]),
 );

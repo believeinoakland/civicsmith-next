@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { SCRIPT_ID } from "./declare.ts";
 import { cleaned, drafted, usable, within } from "./judge.ts";
 import { restand } from "./standing.ts";
-import { actRefused, add, bodyOf, hasVersion, runIn, type Standing, type State, standingOf } from "./state.ts";
+import { actRefused, add, bodyOf, hasVersion, runIn, type Standing, type State, shipped, standingOf } from "./state.ts";
 import { ACT, BODY, REASON, VERSION } from "./tables.ts";
 import { accept, must, refuse, refuseStep, SCRIPT_LIMITS, textOf } from "./values.ts";
 
@@ -38,12 +38,13 @@ export const foresee =
 
 // ---- what a script lets be done ----
 
-type Unready = ReturnType<typeof actRefused> | C.ScriptUnknown | C.ScriptNotApproved | C.ScriptRetired;
-/** Why a script may not be worked on: revised, or recorded anew. */
-export function notWorkedOn(state: State, ctx: CallContext, script: string): NonNullable<Unready> | null {
+/** Why a script may not be given away. A retired one may still be given a new version, or one whose steps name what is
+ *  gone could never be used again. */
+export function notShared(state: State, ctx: CallContext, script: string) {
   const refused = notApproved(state, ctx, script);
   return refused ?? (standingOf(state, script)?.retired === true ? "script_retired" : null);
 }
+/** Why a script may not be worked on: given a new version, copied or used. */
 // canon:qb6wyp — A shared script is approved by the importing team before use
 export function notApproved(state: State, ctx: CallContext, script: string) {
   const refused = actRefused(state, ctx);
@@ -76,7 +77,7 @@ type Beginning = {
   readonly of?: string | null;
   readonly ofVersion?: number;
   readonly ofDigest?: string;
-  readonly began?: C.MachineBeginning | null;
+  readonly began?: C.WordsBeginning | null;
 };
 /** Notes an act, and has the script's standing worked out again; the act's number. */
 export function note(
@@ -151,7 +152,7 @@ function walked(
 export const recordAct: Act<ArgsOf<typeof C.recordScript>, Written, CodesOf<typeof C.recordScript>> = {
   standing: null,
   judge(state, ctx, { script, name, steps }) {
-    const refused = script === null ? actRefused(state, ctx) : notWorkedOn(state, ctx, script);
+    const refused = script === null ? actRefused(state, ctx) : notApproved(state, ctx, script);
     if (refused !== null) return refuse(refused);
     const recorded = walked(steps);
     if (!recorded.ok) return recorded;
@@ -165,10 +166,28 @@ export const recordAct: Act<ArgsOf<typeof C.recordScript>, Written, CodesOf<type
   },
 };
 
+/** How the words of a new version began that is written from another: as that one's did, and as edited where it says
+ *  something else. */
+// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+function beganFrom(
+  state: State,
+  script: string,
+  version: number,
+  before: C.ScriptBody,
+  now: C.ScriptBody,
+): C.WordsBeginning | null {
+  const [row] = state.rows(sql`SELECT began FROM ${VERSION} WHERE script = ${script} AND version = ${version}`);
+  if (row === undefined || row.began === null) return null;
+  const began = JSON.parse(String(row.began)) as C.WordsBeginning;
+  if (canonicalJson(before) === canonicalJson(now)) return began;
+  if ("draft" in began) return { draft: { ...began.draft, edited: true } };
+  return began.uptake === "as_proposed" ? { ...began, uptake: "edited" } : began;
+}
+
 export const reviseAct: Act<ArgsOf<typeof C.reviseScript>, Written, CodesOf<typeof C.reviseScript>> = {
-  standing: notWorkedOn,
+  standing: notApproved,
   judge(state, ctx, { script, version, body: given, mark }) {
-    const refused = notWorkedOn(state, ctx, script);
+    const refused = notApproved(state, ctx, script);
     if (refused !== null) return refuse(refused);
     const one = held(state, script);
     const original = words(state, one, version);
@@ -183,7 +202,7 @@ export const reviseAct: Act<ArgsOf<typeof C.reviseScript>, Written, CodesOf<type
       write(state, tx, ctx, one, body.value, {
         how: "revised",
         ofVersion: version,
-        began: mark === null ? null : { draft: mark },
+        began: mark === null ? beganFrom(state, one.script, version, original.value, body.value) : { draft: mark },
       }),
     );
   },
@@ -196,11 +215,13 @@ function originalOf(
   from: C.CopiedFrom,
 ): Outcome<Original, CodesOf<typeof C.copyScript>, OffendingItems> {
   if ("wizard" in from) {
-    if (!state.given.library().includes(from.wizard)) return refuse("wizard_unknown");
+    const digest = shipped(state, from.wizard);
+    if (digest === null) return refuse("wizard_unknown");
+    // Else steps that nobody recorded would come in as Civicsmith's.
+    if (digestOf(from.body) !== digest) return refuse("wizard_text_differs");
     const body = cleaned(from.body);
     if (!body.ok) return body;
-    // Of the text as the interface gave it, so that it is the digest anybody takes of what was shipped.
-    const beginning = { how: "copied_from_civicsmith", of: from.wizard, ofDigest: digestOf(from.body) } as const;
+    const beginning = { how: "copied_from_civicsmith", of: from.wizard, ofDigest: digest } as const;
     return accept({ body: body.value, beginning });
   }
   const refused = notApproved(state, ctx, from.script);
@@ -217,11 +238,14 @@ export const copyAct: Act<ArgsOf<typeof C.copyScript>, Written, CodesOf<typeof C
     if (refused !== null) return refuse(refused);
     const original = originalOf(state, ctx, from);
     if (!original.ok) return original;
-    const { beginning } = original.value;
     const body = name === null ? accept(original.value.body) : cleaned({ ...original.value.body, name });
     if (!body.ok) return body;
     const judged = drafted(state, ctx, body.value, null);
-    return judged.ok ? accept((tx) => write(state, tx, ctx, null, body.value, beginning)) : judged;
+    if (!judged.ok) return judged;
+    const { beginning, body: before } = original.value;
+    const { of, ofVersion } = beginning;
+    const began = !of || !ofVersion ? null : beganFrom(state, of, ofVersion, before, body.value);
+    return accept((tx) => write(state, tx, ctx, null, body.value, { ...beginning, began }));
   },
 };
 

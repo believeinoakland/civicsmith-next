@@ -9,17 +9,18 @@ import {
   askForWork,
   judgeUptake,
   newProposalId,
+  newRequestId,
   type OpenProposal,
   type ProposalSetAside,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { type Act, type ArgsOf, type CodesOf, held, notApproved, notWorkedOn, words, write } from "./acts.ts";
+import { type Act, type ArgsOf, type CodesOf, held, notApproved, words, write } from "./acts.ts";
 import { SCRIPT_WORK } from "./declare.ts";
-import { cleaned, drafted, within } from "./judge.ts";
-import { actRefused, add, type State, standingOf } from "./state.ts";
-import { ASIDE_REASON, DECISION, PROPOSAL, PROPOSED } from "./tables.ts";
-import { accept, must, refuse, refuseStep, SCRIPT_LIMITS, textOf } from "./values.ts";
+import { cleaned, drafted, usable, within } from "./judge.ts";
+import { actRefused, add, runIn, type State, standingOf } from "./state.ts";
+import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE } from "./tables.ts";
+import { accept, must, refuse, SCRIPT_LIMITS, textOf } from "./values.ts";
 
 // ---- asking ----
 
@@ -51,8 +52,21 @@ export async function askRun(
 ): Promise<Outcome<{ readonly request: string }, AskCode, OffendingItems>> {
   const asked = judgeAsk(state, ctx, args);
   if (!asked.ok) return asked;
-  const taken = await askForWork(state.given.work, ctx, SCRIPT_WORK[0], asked.value, null);
+  const { from } = asked.value;
+  const id = newRequestId(state.given.work);
+  // Before the request goes out, so that no proposal answers one whose start isn't known.
+  if (from !== null)
+    state.transact(ctx, (tx) => {
+      runIn(tx, sql`INSERT INTO ${ASKED} (request, script) VALUES (${id}, ${from.script})`);
+      return accept(true);
+    });
+  const taken = await askForWork(state.given.work, ctx, SCRIPT_WORK[0], asked.value, null, id);
   if (taken.ok) return taken;
+  if (from !== null)
+    state.transact(ctx, (tx) => {
+      runIn(tx, sql`DELETE FROM ${ASKED} WHERE request = ${id}`);
+      return accept(true);
+    });
   const { code } = taken;
   if (code === "kind_not_asked") throw new TypeError("wizard-scripts: its own kind of work isn't bound");
   return refuse(code);
@@ -79,6 +93,13 @@ const kept = (row: Row): Kept => ({
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const isSeen = ({ sight }: CallContext, { project }: Row): boolean =>
   project === null || sight.projects === "all" || sight.projects.some((one) => one === project);
+/** The project whose thinking a proposal is, or `null`. */
+export const projectOf = ({ row }: Kept): string | null => (row.project === null ? null : String(row.project));
+/** The scripts a proposal may say the words of: the one it is for, and the one its request started from. */
+export function sourcesOf(state: State, { row }: Kept): ReadonlySet<string> {
+  const from = state.rows(sql`SELECT script FROM ${ASKED} WHERE request = ${row.request ?? null}`);
+  return new Set([row, ...from].flatMap(({ script }) => (script === null ? [] : [String(script)])));
+}
 /** The only way from a proposal's id, as somebody names it, to the proposal, decided or not. */
 export function proposalSeen(state: State, ctx: CallContext, id: string): Kept | null {
   const [row] = state.rows(
@@ -105,23 +126,22 @@ export async function proposeRun(
     if (proposal.script !== null && into === null) return refuse("script_unknown");
     const body = cleaned(proposal.body);
     if (!body.ok) return body;
-    const screens = new Set(state.given.screens());
-    for (const [at, { screen, what, why }] of body.value.steps.entries()) {
-      if (!screens.has(screen)) return refuseStep("screen_unknown", at + 1);
-      if (what === null || why === null) return refuseStep("step_unexplained", at + 1);
-    }
+    const sound = usable(state, null, body.value, into?.script ?? null);
+    // With no acts to judge by, none is found missing.
+    if (!sound.ok) return sound as typeof sound & { readonly code: Exclude<C.ScriptFaultCode, C.ActUnknown> };
     const id = newProposalId(state.given.work);
     const over = ctx.run?.context;
+    const project = over?.kind === "project" ? over.item : null;
     add(tx, PROPOSAL, {
       proposal: id,
       request,
       script: into?.script ?? null,
-      project: over?.kind === "project" ? over.item : null,
+      project,
       machine: ctx.class === "assistant" ? 1 : 0,
       by_actor: ctx.caller,
       at: state.instant(),
     });
-    add(tx, PROPOSED, { proposal: id, body: canonicalJson(body.value) });
+    add(tx, PROPOSED, { proposal: id, project, body: canonicalJson(body.value) });
     return accept({ proposal: id });
   });
 }
@@ -158,9 +178,9 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
 
 // ---- deciding ----
 
-const decide = (state: State, tx: Transaction, ctx: CallContext, proposal: string, script: string | null) => {
+const decide = (state: State, tx: Transaction, ctx: CallContext, one: Kept, script: string | null) => {
   const at = state.instant();
-  add(tx, DECISION, { proposal, script, by_actor: ctx.caller, at });
+  add(tx, DECISION, { proposal: one.id, project: projectOf(one), script, by_actor: ctx.caller, at });
   return at;
 };
 
@@ -178,7 +198,7 @@ export const acceptAct: Act<
     if (one === null) return refuse("proposal_unknown");
     const taken = must(judgeUptake(SCRIPT_WORK[0], args.taken), "taking up a kind that vouches for nothing");
     const content = "content" in taken ? taken.content : one.proposal;
-    const barred = content.script === null ? null : notWorkedOn(state, ctx, content.script);
+    const barred = content.script === null ? null : notApproved(state, ctx, content.script);
     if (barred !== null) return refuse(barred);
     const into = content.script === null ? null : held(state, content.script);
     const body = cleaned(content.body);
@@ -188,9 +208,11 @@ export const acceptAct: Act<
     const sound = drafted(state, ctx, body.value, into?.script ?? null);
     if (!sound.ok) return sound;
     return accept((tx) => {
-      const began = { proposal: one.id, uptake: taken.uptake };
+      const began = { proposal: one.id, machine: Number(one.row.machine) === 1, uptake: taken.uptake };
       const written = write(state, tx, ctx, into, body.value, { how: "proposed", began });
-      decide(state, tx, ctx, one.id, written.script);
+      for (const source of sourcesOf(state, one))
+        if (source !== written.script) add(tx, SOURCE, { ...written, source });
+      decide(state, tx, ctx, one, written.script);
       return written;
     });
   },
@@ -211,8 +233,8 @@ export const setAsideAct: Act<
     if (!said.ok) return said;
     const reason = said.value;
     return accept((tx) => {
-      const at = decide(state, tx, ctx, one.id, null);
-      if (reason !== null) add(tx, ASIDE_REASON, { proposal: one.id, reason });
+      const at = decide(state, tx, ctx, one, null);
+      if (reason !== null) add(tx, ASIDE_REASON, { proposal: one.id, project: projectOf(one), reason });
       return { proposal: one.id, by: ctx.caller, at, reason };
     });
   },

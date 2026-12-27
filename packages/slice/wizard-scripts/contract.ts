@@ -17,18 +17,18 @@
 //  | `retired`  | offered to nobody, and still read         | a version used: `in_use`; approved, where it never was:  |
 //  |            |                                           | `draft`                                                  |
 //
-// A new version changes no state. A script that another team shared is revised, recorded anew, copied and used only
-// once it is approved.
+// A new version changes no state, a retired script's included. A script that another team shared is revised, recorded
+// anew, copied and used only once it is approved.
 //
 // Rule: what refuses a script. A script is judged when a version is written, when it is put in use and when it is read,
-// by what exists at that moment: the screens of the interface (`ScreensReader`) and the ops a member's own session is
-// admitted to (`ActsReader`). Its faults are the codes of `ScriptFaultCode`, each with the step it is in. No version is
+// by what exists at that moment: the screens of the interface (`ScreensReader`), the ops a member's own session is
+// admitted to (`ActsReader`) and which of them take a draft (`DraftedReader`). Its faults are the codes of `ScriptFaultCode`, each with the step it is in. No version is
 // ever written with one, but for a step's missing words (`step_unexplained`), which a recording has yet to be given and
 // which refuse only putting it in use. An act refused for a fault names, as the fact `step`, the first step at fault,
 // counted from 1; it never repeats what the step held.
 //
 // Rule: a broken script. One whose version in use has a fault now, since a later release took a screen or an act away
-// or made an act weigh more. It is offered to nobody while it has one, stays in use, and is offered again by itself
+// or made an act weigh more or take no draft. It is offered to nobody while it has one, stays in use, and is offered again by itself
 // once it has none; the member who put it in use is told (`SCRIPT_ITEMS`). A side trip to a wizard that is no longer
 // offered is no such fault: the guide passes over it (`tripsGone`).
 
@@ -137,7 +137,8 @@ export type WizardRef = ScriptId | LibraryWizardId;
 
 /** One step: the screen it is on, by its id; the act it leads to, by its op's name, or `null` where the member only
  *  looks; what the step is and why it is needed, each `null` until said; the words offered to the member there as a
- *  labeled draft, or `null`; and the wizard it may start as a side trip, to come back to this step, or `null`. */
+ *  labeled draft, for the field of the act that describes something and never for a reason, or `null`; and the wizard it
+ *  may start as a side trip, to come back to this step, or `null`. */
 // canon:41emm8 — The wizard opens the surface that owns each step, never a copy, and says what, why and how it serves
 // canon:2t76ny — A wizard step may start another wizard and return to the step it left
 export type Step = {
@@ -185,8 +186,8 @@ export type ActUnknown = "act_unknown";
 /** The step doesn't say what it is, or why it is needed. */
 export type StepUnexplained = "step_unexplained";
 /** The step would put words in the member's mouth where the member alone must judge: it offers a draft beside an act
- *  that can't simply be taken back (one of a rung above `reversible`), whose reason or judgment is the member's own, or
- *  beside no act, where nothing says what the words would be for. What a script says is otherwise its author's, and is
+ *  that takes none (`DraftedReader`), or that can't simply be taken back (one of a rung above `reversible`, or whose
+ *  effect is outside the team), or beside no act, where nothing says what the words would be for. What a script says is otherwise its author's, and is
  *  shown as theirs: no code can read whether a sentence tells a member what to conclude. */
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
@@ -219,24 +220,27 @@ export type ScriptBeginning =
   | { readonly how: "copied_from_civicsmith"; readonly wizard: LibraryWizardId; readonly digest: Sha256Hex | null }
   | { readonly how: "taken_in"; readonly team: TeamSlug | null }
   | { readonly how: "proposed" };
-/** How a version's words began, where a machine wrote them first: a held proposal, and how the member took it up; or
- *  a draft placed in a field, and whether it was edited. */
+/** How a version's words began, where the member who wrote it didn't write them first: as a held proposal, with whether
+ *  a machine proposed it and how it was taken up; or as a machine's draft placed in a field, with whether it was edited.
+ *  A revision or a copy of a version whose words began so says the same of its own, as edited (`edited`) once its text
+ *  is another; where a revision began as a draft itself, it says that draft. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
-export type MachineBeginning =
-  { readonly proposal: WorkProposalId; readonly uptake: Uptake<JsonValue>["uptake"] } | { readonly draft: DraftMark };
+export type WordsBeginning =
+  | { readonly proposal: WorkProposalId; readonly machine: boolean; readonly uptake: Uptake<JsonValue>["uptake"] }
+  | { readonly draft: DraftMark };
 /** Where a script stands (rule: how a script stands). */
 // canon:ka5293 — A team's script is versioned and retired, never deleted; no person approves or widens it, and every change is recorded
 // canon:qb6wyp — A shared script is approved by the importing team before use
 export type ScriptState = "awaiting" | "draft" | "in_use" | "retired";
 /** A version without its text: the script; its number, from 1; where it came from; how its words began, `null` where
- *  no machine wrote them first; who wrote it or brought it in, and when; and whether it is in use, was in use once, or
+ *  they began as neither a proposal nor a draft that this team knows of (another team's file says nothing of it); who wrote it or brought it in, and when; and whether it is in use, was in use once, or
  *  never was. */
 export type VersionHead = {
   readonly script: ScriptId;
   readonly version: number;
   readonly beginning: ScriptBeginning;
-  readonly began: MachineBeginning | null;
+  readonly began: WordsBeginning | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly used: "now" | "once" | "never";
@@ -314,8 +318,17 @@ export type ScreensReader = () => readonly string[];
 /** Every op the call's context is admitted to, as `kernel/ops`' `offered` answers it. It is asked only for a
  *  member's own session, never for the assistant's class, to which no act is offered. */
 export type ActsReader = (ctx: CallContext) => readonly OpDescription[];
-/** The ids of Civicsmith's own scripts that this release offers, none while it ships none. */
-export type LibraryReader = () => readonly string[];
+/** The names of the acts that take a labeled draft: each has a field in which a member describes something, as a note, a
+ *  request or a question, and none that asks for the member's reason or judgment. An act that isn't among them takes no
+ *  draft, whatever it weighs. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+// canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
+export type DraftedReader = () => readonly string[];
+/** One of Civicsmith's own scripts as this release ships it: its id, and the SHA-256 of its text's canonical JSON as a
+ *  `ScriptBody`. */
+export type LibraryWizard = { readonly wizard: string; readonly digest: Sha256Hex };
+/** Civicsmith's own scripts that this release offers, none while it ships none. */
+export type LibraryReader = () => readonly LibraryWizard[];
 /** The team's recorded slug, or `null` while none is recorded. */
 export type TeamReader = () => TeamSlug | null;
 /** What it is given at startup: its store handle; its holds on ops, on work, bound with `SCRIPT_WORK`, and on items,
@@ -328,6 +341,7 @@ export type WizardScriptsStart = {
   readonly items: ItemHold;
   readonly screens: ScreensReader;
   readonly acts: ActsReader;
+  readonly drafted: DraftedReader;
   readonly library: LibraryReader;
   readonly team: TeamReader;
   readonly contribute: ContributeReader;
@@ -373,7 +387,8 @@ export type ScriptWordsGone = "script_words_gone";
 export type ScriptNotApproved = "script_not_approved";
 /** The script is retired. */
 export type ScriptRetired = "script_retired";
-/** Nothing of Civicsmith's own has the id. */
+/** No wizard of that id is there to copy or to finish: none of Civicsmith's own has it, nor, for one finished, a script of
+ *  the team's in use. */
 export type WizardUnknown = "wizard_unknown";
 /** A reason, or what is asked for, is blank, is past its limit or holds a character no text can keep. */
 export type TextMalformed = "text_malformed";
@@ -394,14 +409,7 @@ type Written = { readonly script: ScriptId; readonly version: number };
 export const recordScript: Op<
   { readonly script: string | null; readonly name: string; readonly steps: readonly RecordedStep[] },
   Written,
-  | ActRefused
-  | ScriptUnknown
-  | ScriptNotApproved
-  | ScriptRetired
-  | ScriptMalformed
-  | RecordingCarriesMore
-  | ScreenUnknown
-  | ActUnknown,
+  ActRefused | ScriptUnknown | ScriptNotApproved | ScriptMalformed | RecordingCarriesMore | ScreenUnknown | ActUnknown,
   "authored"
 > = recordScriptImpl;
 /** A step of the revision is on a screen and at an act that the version revised doesn't have, or has fewer times. */
@@ -426,7 +434,6 @@ export const reviseScript: Op<
   | DraftMarkMalformed
   | ScriptUnknown
   | ScriptNotApproved
-  | ScriptRetired
   | VersionUnknown
   | ScriptWordsGone
   | ScriptMalformed
@@ -438,6 +445,8 @@ export const reviseScript: Op<
  *  with its text as the interface shipped it, since none is held here. */
 export type CopiedFrom =
   { readonly script: string; readonly version: number } | { readonly wizard: string; readonly body: ScriptBody };
+/** What is given as the text of one of Civicsmith's scripts isn't the text this release ships under that id. */
+export type WizardTextDiffers = "wizard_text_differs";
 /** Takes what is copied and a name, or `null` for the original's, and keeps the copy as the first version of a new
  *  script, a draft, that says where it came from, so that a change of the original shows (`ScriptBeginning`). The
  *  original stays as it is. Admitted to a member's session. */
@@ -449,6 +458,7 @@ export const copyScript: Op<
   | ActRefused
   | ScriptUnknown
   | WizardUnknown
+  | WizardTextDiffers
   | ScriptNotApproved
   | VersionUnknown
   | ScriptWordsGone
@@ -471,8 +481,8 @@ export const useScript: Op<
   "authored"
 > = useScriptImpl;
 /** Takes a script and the member's reason, and retires it: it is offered to nobody, and each version is still read.
- *  To put a version in use takes that back; one that never had all its words is gone on with by a copy. Admitted to a
- *  member's session. */
+ *  To put a version in use takes that back. Where none can be used as it stands, because its words are missing or a step
+ *  names what is no longer there, a new version is written first, as of any script. Admitted to a member's session. */
 // canon:ka5293 — A team's script is versioned and retired, never deleted; no person approves or widens it, and every change is recorded
 export const retireScript: Op<
   { readonly script: string; readonly reason: string },
@@ -542,7 +552,8 @@ export const scriptHistory: Op<
 // ---- between teams ----
 
 /** A script as a file to give away: its text, canonical JSON, and the digest of that text. It holds what the version
- *  says and the team's slug where one is recorded; it names no member, and carries no reason, id or history. A side trip
+ *  says, the team's slug where one is recorded, and a digest of the two, by which a change made to it later is found
+ *  when it is taken in, though not who made the file; it names no member, and carries no reason, id or history. A side trip
  *  to another script of the team's is left out, since it would lead nowhere elsewhere. */
 export type ScriptFile = { readonly file: string; readonly digest: Sha256Hex };
 /** Takes a script, one of its versions and the member's reason, which stays with the team, records the sharing, and
@@ -563,8 +574,12 @@ export const shareScript: Op<
   | ScriptFaultCode,
   "authored"
 > = shareScriptImpl;
-/** The text is not a script's file as `shareScript` writes one, or is past its limit. */
+/** The text is not JSON that holds what a file of `shareScript`'s holds, or is past its limit. How that JSON is spaced
+ *  or ordered doesn't matter. */
 export type ScriptFileUnreadable = "script_file_unreadable";
+/** What the file says isn't what it was given away with, by the digest it carries. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+export type ScriptFileAltered = "script_file_altered";
 /** Takes another team's file, and keeps the script as this team's first version of it, `awaiting`: read by every
  *  member, and offered to nobody until a member approves it and puts it in use. A file whose text is held already, from
  *  another team and awaiting, answers the script held and writes nothing (`already`). Admitted to a member's session. */
@@ -574,7 +589,7 @@ export type ScriptFileUnreadable = "script_file_unreadable";
 export const takeInScript: Op<
   { readonly file: string },
   Written & { readonly already: boolean },
-  ActRefused | ScriptFileUnreadable | ScriptMalformed | ScriptFaultCode,
+  ActRefused | ScriptFileUnreadable | ScriptFileAltered | ScriptMalformed | ScriptFaultCode,
   "authored"
 > = takeInScriptImpl;
 /** The script is the team's own, or is approved already. */
@@ -593,8 +608,9 @@ export const approveScript: Op<
 // ---- how often one is finished ----
 
 /** Takes a wizard that the member has walked to its end, and adds one to how many times it was finished: a script of
- *  the team's in use, or one of Civicsmith's. Only the count is kept: not who finished, nor when, and nothing is kept of
- *  one that was left. Any member may walk a wizard, so it asks for no capability. Admitted to a member's session. */
+ *  the team's in use, or one of Civicsmith's. Only the count is kept with the wizard: nothing says who finished it, or
+ *  when. That this package wrote something at that instant stands in the store, as of every write, and neither which
+ *  wizard nor whose act it was. Nothing is kept of one that was left. Any member may walk a wizard, so it asks for no capability. Admitted to a member's session. */
 // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
 // canon:mrj45g — Wizards are on the main roads and never gates; leaving one at any step is a non-event
 export const finishWizard: Op<
@@ -647,8 +663,8 @@ export const askForScript: Op<
   "authored"
 > = askForScriptImpl;
 /** Receives a proposed script, and holds it apart under an id of its own, labeled, until a member's act decides. It
- *  is no script: nothing offers it as a wizard. Its acts are judged only once a member takes it up, since none is
- *  offered to the assistant's class. One sent in a run over a project keeps that project, and is seen, taken up, set
+ *  is no script: nothing offers it as a wizard. It is refused for any fault but that an act isn't there or weighs too much
+ *  for a draft, which are judged only once a member takes it up, since no act is offered to the assistant's class. One sent in a run over a project keeps that project, and is seen, taken up, set
  *  aside or removed only by whoever sees it. Admitted to a member's session and to the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -656,7 +672,7 @@ export const askForScript: Op<
 export const proposeScript: Op<
   Proposed<ScriptProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | ScriptUnknown | ScriptMalformed | ScreenUnknown | StepUnexplained,
+  ArgumentsMalformed | ScriptUnknown | ScriptMalformed | Exclude<ScriptFaultCode, ActUnknown>,
   "propose"
 > = proposeScriptImpl;
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a
@@ -685,7 +701,6 @@ export const acceptScriptProposal: Op<
   | ProposalUnknown
   | ScriptUnknown
   | ScriptNotApproved
-  | ScriptRetired
   | ScriptMalformed
   | StepNotRecorded
   | Exclude<ScriptFaultCode, StepUnexplained>,
@@ -718,10 +733,11 @@ export type TextHeld = Written | { readonly proposal: WorkProposalId };
  *  them. The rows that say who did what, and when, stay. A script whose version in use is so removed is a draft from
  *  then on. A proposal, decided or not, is open no more once it is so removed. Each text is kept apart, so the answer
  *  names every other one still held that may say the same: of this script, and of whatever is tied to it, at any
- *  distance, as a copy, as what it was copied from, or as a proposal for it or that became it. It names none for a
+ *  distance, as a copy, as what it was copied from, or as a proposal for it, made on a request that started from it, or
+ *  that became it. It names none for a
  *  reason, and leaves out a proposal the caller may not see. A file already given away is beyond reach, and so is what
- *  a request for a script said. While a litigation hold stands, or it can't be told, the confidential ground
- *  is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
+ *  a request for a script said. While a litigation hold stands, on the team's record or, for a proposal kept to a project, on that
+ *  project, or it can't be told, the confidential ground is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
  *  asks for the password, and can never be undone. Admitted to a member's session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

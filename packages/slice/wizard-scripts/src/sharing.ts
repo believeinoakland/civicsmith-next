@@ -1,22 +1,26 @@
 // Between teams: a script given away as a file, another team's taken in, and the approval that makes it this team's.
-import { canonicalJson, parseTeamSlug, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Outcome, parseTeamSlug, type Sha256Hex, type TeamSlug } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Act, type ArgsOf, type CodesOf, digestOfText, held, note, notWorkedOn, words, write } from "./acts.ts";
+import { type Act, type ArgsOf, type CodesOf, digestOfText, held, note, notShared, words, write } from "./acts.ts";
 import { cleaned, usable } from "./judge.ts";
 import { actRefused, add, bodyOf, type State, standingOf } from "./state.ts";
 import { BODY, REASON, STANDING } from "./tables.ts";
-import { accept, body, fields, refuse, SCRIPT_LIMITS, textOf } from "./values.ts";
+import { accept, body, fields, orNull, refuse, SCRIPT_LIMITS, text, textOf } from "./values.ts";
 
 /** What a file says it is, so that no other JSON is read as one. */
 const FORM = "civicsmith.wizard-script.1";
-type Filed = { readonly form: string; readonly team: TeamSlug | null; readonly script: C.ScriptBody };
+type Said = { readonly form: string; readonly team: TeamSlug | null; readonly script: C.ScriptBody };
+/** A file: what it says, and the digest of that. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
+type Filed = Said & { readonly digest: Sha256Hex };
+const digestOfSaid = ({ form, team, script }: Said) => digestOfText(canonicalJson({ form, team, script }));
 
 export const shareAct: Act<ArgsOf<typeof C.shareScript>, C.ScriptFile, CodesOf<typeof C.shareScript>> = {
-  standing: notWorkedOn,
+  standing: notShared,
   judge(state, ctx, { script, version, reason }) {
-    const refused = notWorkedOn(state, ctx, script);
+    const refused = notShared(state, ctx, script);
     if (refused !== null) return refuse(refused);
     const one = held(state, script);
     const said = textOf(reason, SCRIPT_LIMITS.reason, true);
@@ -29,33 +33,36 @@ export const shareAct: Act<ArgsOf<typeof C.shareScript>, C.ScriptFile, CodesOf<t
     return accept((tx) => {
       const n = note(state, tx, ctx, one.script, "shared", version);
       add(tx, REASON, { script: one.script, n, reason: why });
-      const library = new Set(state.given.library());
+      const library = new Set(state.given.library().map(({ wizard }) => wizard));
       const steps = original.value.steps.map((step) => ({
         ...step,
         trip: step.trip !== null && library.has(step.trip) ? step.trip : null,
       }));
-      const filed: Filed = { form: FORM, team: state.given.team(), script: { name: original.value.name, steps } };
+      const says: Said = { form: FORM, team: state.given.team(), script: { name: original.value.name, steps } };
+      const filed: Filed = { ...says, digest: digestOfSaid(says) };
       const file = canonicalJson(filed);
       return { file, digest: digestOfText(file) };
     });
   },
 };
 
-const isFiled = fields({ form: (value) => value === FORM, team: () => true, script: body });
-/** What a file holds, or `null` where it is none of ours. */
-function readFile(file: string): Filed | null {
-  if (file.length > SCRIPT_LIMITS.file) return null;
+const isFiled = fields({ form: (value) => value === FORM, team: orNull(text), script: body, digest: text });
+/** What a file holds, or why it can't be taken in. */
+function readFile(file: string): Outcome<Said, C.ScriptFileUnreadable | C.ScriptFileAltered> {
+  const unreadable = refuse("script_file_unreadable");
+  if (file.length > SCRIPT_LIMITS.file) return unreadable;
   let found: unknown;
   try {
     found = JSON.parse(file);
   } catch {
-    return null;
+    return unreadable;
   }
-  if (!isFiled(found)) return null;
-  const { form, team, script } = found as Filed;
-  if (team === null) return { form, team, script };
+  if (!isFiled(found)) return unreadable;
+  const { form, team, script, digest } = found as Filed;
+  if (digestOfSaid({ form, team, script }) !== digest) return refuse("script_file_altered");
+  if (team === null) return accept({ form, team, script });
   const slug = parseTeamSlug(team);
-  return slug.ok ? { form, team: slug.value, script } : null;
+  return slug.ok ? accept({ form, team: slug.value, script }) : unreadable;
 }
 
 export const takeInAct: Act<
@@ -68,8 +75,8 @@ export const takeInAct: Act<
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const filed = readFile(file);
-    if (filed === null) return refuse("script_file_unreadable");
-    const taken = cleaned(filed.script);
+    if (!filed.ok) return filed;
+    const taken = cleaned(filed.value.script);
     if (!taken.ok) return taken;
     // The texts themselves are compared, since a digest kept for it would outlive the text it is of.
     const [same] = state.rows(
@@ -80,7 +87,7 @@ export const takeInAct: Act<
     const judged = usable(state, ctx, taken.value, null);
     if (!judged.ok) return judged;
     return accept((tx) => ({
-      ...write(state, tx, ctx, null, taken.value, { how: "taken_in", of: filed.team }),
+      ...write(state, tx, ctx, null, taken.value, { how: "taken_in", of: filed.value.team }),
       already: false,
     }));
   },

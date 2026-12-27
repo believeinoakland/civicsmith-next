@@ -2320,6 +2320,10 @@ export const REFUSALS = {
   ],
   screen_unknown: ["A step is on a screen that Civicsmith doesn't have.", "Leave that step out, or record it again."],
   script_approved: ["This script is your team's own, or was approved already.", "Put it in use when it is ready."],
+  script_file_altered: [
+    "What this file says was changed after it was shared.",
+    "Ask the other team for the file again.",
+  ],
   script_file_unreadable: [
     "This file is not a wizard script shared from Civicsmith, or is too large.",
     "Ask the other team for the file again.",
@@ -2332,14 +2336,14 @@ export const REFUSALS = {
     "Another team shared this script, and nobody on your team has approved it yet.",
     "Read it, and approve it if it suits your team.",
   ],
-  script_retired: ["This script is retired.", "Put a version of it in use again, or copy it."],
+  script_retired: ["This script is retired.", "Put a version of it in use again first."],
   script_unknown: ["Your team has no such script.", "Go back to the list of wizards."],
   script_words_gone: [
     "What this version said was removed for good.",
     "Choose another version, or record the walk again.",
   ],
   step_concludes: [
-    "A step offers words where the member alone has to judge: beside an act that asks for their reason or can't simply be taken back, or beside none.",
+    "A step offers words where the member alone has to judge: beside an act that takes no draft or can't simply be taken back, or beside none.",
     "Take those words out of the step.",
   ],
   step_not_recorded: [
@@ -2350,6 +2354,10 @@ export const REFUSALS = {
   trip_never_returns: ["A side trip leads back to this same script, so it would never end.", "Choose another wizard."],
   trip_unknown: ["A step leads to a wizard that isn't offered.", "Choose one in use, or leave the side trip out."],
   version_in_use: ["This version is in use already.", "There is nothing more to do."],
+  wizard_text_differs: [
+    "This isn't the text of the wizard as Civicsmith has it now.",
+    "Reload the page, and copy the wizard again.",
+  ],
   wizard_unknown: ["There is no such wizard to use.", "Go back to the list of wizards."],
   not_accepted: ["Your team has not accepted this finding.", "Accept it first, with what it rests on."],
   acceptance_absent: [

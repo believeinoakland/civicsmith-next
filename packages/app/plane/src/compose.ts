@@ -752,6 +752,7 @@ import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
+import { DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { officeFinder } from "./offices.ts";
@@ -2395,6 +2396,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(WIZARD_SCRIPTS_PACKAGE, SCRIPT_ITEMS),
       screens: () => SCREENS,
       acts: (ctx) => offered(ops, ctx),
+      drafted: () => DRAFTED,
       // Civicsmith's own scripts come with the interface, which has none yet.
       library: () => [],
       team,

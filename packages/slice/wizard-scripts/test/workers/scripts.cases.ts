@@ -31,7 +31,20 @@ import {
   WIZARD_SCRIPTS_PACKAGE,
   wizardScriptsRebuild,
 } from "../../contract.ts";
-import { bodyOf, interfaceOf, REASONED, read, scriptsOf, step, TAKEN_BACK, used, worded, world } from "./world.ts";
+import {
+  bodyOf,
+  DRAFTLESS,
+  interfaceOf,
+  REASONED,
+  read,
+  SHIPPED,
+  scriptsOf,
+  step,
+  TAKEN_BACK,
+  used,
+  worded,
+  world,
+} from "./world.ts";
 
 type World = ReturnType<typeof world>;
 const shown = async (w: World, show: ScriptsShown | null) =>
@@ -138,6 +151,7 @@ export const Cases = casesObject({
       { screen: "home", act: null },
       { screen: "add", act: TAKEN_BACK },
       { screen: "question", act: REASONED },
+      { screen: "question", act: DRAFTLESS },
     ];
     const { script } = await w.done("ann", recordScript, { script: null, name: "Three steps", steps });
     const [home, add, question] = [step("home"), step("add", { act: TAKEN_BACK }), step("question", { act: REASONED })];
@@ -147,9 +161,10 @@ export const Cases = casesObject({
 
     assert.deepEqual(await revise(home, step("document")), refusal(2, "step_not_recorded"));
     assert.deepEqual(await revise(home, home), refusal(2, "step_not_recorded"));
-    // A draft beside an act that asks for a reason, or beside none, would speak for the member.
+    // A draft beside an act that takes none or weighs more, or beside no act, would speak for the member.
     const draft = "The Board broke its own rule.";
     assert.deepEqual(await revise(add, { ...question, draft }), refusal(2, "step_concludes"));
+    assert.deepEqual(await revise(step("question", { act: DRAFTLESS, draft })), refusal(1, "step_concludes"));
     assert.deepEqual(await revise({ ...home, draft }), refusal(1, "step_concludes"));
     assert.deepEqual(await revise(home, { ...add, trip: "no-such-wizard" }), refusal(2, "trip_unknown"));
     assert.deepEqual(await revise(home, { ...add, trip: script }), refusal(2, "trip_never_returns"));
@@ -203,6 +218,15 @@ export const Cases = casesObject({
       assert.deepEqual((await gone())[0]?.tripsGone, []);
       await w.done("ann", retireScript, { script: aside, reason: "It is part of another." });
       assert.deepEqual((await gone())[0]?.tripsGone, [1]);
+
+      // Retired itself, it can be used no more as it stands, and is gone on with by a new version.
+      await w.done("ann", retireScript, { script, reason: "The other is retired." });
+      assert.equal(await w.refused("ann", useScript, { script, version: 2 }), "trip_unknown");
+      const without = bodyOf("Check a claim", step("question"), step("home"));
+      const next = await w.done("ann", reviseScript, { script, version: 2, body: without, mark: null });
+      assert.equal((await read(w, script)).state, "retired");
+      await w.done("ann", useScript, next);
+      assert.equal((await gone())[0]?.version, 3);
     },
 
   // canon:ka5293 — A team's script is versioned and retired, never deleted; no person approves or widens it, and every change is recorded
@@ -220,8 +244,7 @@ export const Cases = casesObject({
     const after = await read(w, copy.script);
     assert.deepEqual([after.beginning, after.body?.steps], [{ ...from, newer: 3 }, [step("question")]]);
 
-    const shipped = bodyOf("Publication ceremony", step("home"));
-    const taken = { wizard: "publication-ceremony", body: shipped };
+    const taken = { wizard: "publication-ceremony", body: SHIPPED };
     const ours = await read(w, (await w.done("bo", copyScript, { from: taken, name: null })).script);
     assert.deepEqual(ours.beginning, {
       how: "copied_from_civicsmith",
@@ -232,6 +255,8 @@ export const Cases = casesObject({
       await w.refused("bo", copyScript, { from: { ...taken, wizard: "never-shipped" }, name: null }),
       "wizard_unknown",
     );
+    const other = { ...taken, body: bodyOf("Publication ceremony", step("home"), step("question")) };
+    assert.equal(await w.refused("bo", copyScript, { from: other, name: null }), "wizard_text_differs");
   },
 
   "lists go from the script begun last, page by page, and a position nobody gave is refused": async (state, env) => {
@@ -274,7 +299,7 @@ export const Cases = casesObject({
       published.map(({ op, refusals: found }) => [op.name, found.map(({ code }) => code)]),
     );
     assert.deepEqual(refusals, {
-      [reviseScript.description.name]: ["script_retired"],
+      [reviseScript.description.name]: [],
       [useScript.description.name]: [],
       [retireScript.description.name]: ["script_retired"],
       [approveScript.description.name]: ["script_approved"],
@@ -313,8 +338,10 @@ export const Cases = casesObject({
       await w.done("bo", useScript, one);
       for (const wrong of ["{}", file.replace("script.1", "script.2"), "Dear team"])
         assert.equal(await w.refused("bo", takeInScript, { file: wrong }), "script_file_unreadable");
-      const lost = file.replace('"document"', '"nowhere"').replace('"home"', '"nowhere"');
-      assert.equal(await w.refused("bo", takeInScript, { file: lost }), "screen_unknown");
+      const altered = file.replace("Check a claim", "Check no claim");
+      assert.equal(await w.refused("bo", takeInScript, { file: altered }), "script_file_altered");
+      interfaceOf(w).screens = ["home"];
+      assert.equal(await w.refused("bo", takeInScript, { file }), "screen_unknown");
     },
 
   // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
@@ -368,6 +395,16 @@ export const Cases = casesObject({
     const better = { script: first.script, body: bodyOf("Check any claim", step("question"), step("document")) };
     const wordless = { ...better, body: bodyOf("Check any claim", step("question", { why: null })) };
     assert.equal(await w.refused(ai, proposeScript, { request, proposal: wordless }), "step_unexplained");
+    // What needs no knowledge of the acts is told to whoever proposes.
+    for (const [wrong, code] of [
+      [{ draft: "The Board erred." }, "step_concludes"],
+      [{ act: DRAFTLESS, draft: "The Board erred." }, "step_concludes"],
+      [{ trip: "no-such-wizard" }, "trip_unknown"],
+      [{ trip: first.script }, "trip_never_returns"],
+    ] as const) {
+      const sent = { ...better, body: bodyOf("Check any claim", step("question", wrong)) };
+      assert.equal(await w.refused(ai, proposeScript, { request, proposal: sent }), code);
+    }
     const { proposal } = await w.done(ai, proposeScript, { request, proposal: better });
     const { proposal: other } = await w.done(ai, proposeScript, {
       request: null,
@@ -388,7 +425,7 @@ export const Cases = casesObject({
     const taken = await w.done("cy", acceptScriptProposal, edited(bodyOf("Check any claim", step("document"))));
     const kept = await read(w, taken.script, taken.version);
     assert.deepEqual([kept.version, kept.used, kept.beginning, kept.by], [3, "never", { how: "proposed" }, "cy"]);
-    assert.deepEqual(kept.began, { proposal, uptake: "edited" });
+    assert.deepEqual(kept.began, { proposal, machine: true, uptake: "edited" });
     await w.done("cy", setAsideScriptProposal, { proposal: other, reason: null });
     assert.deepEqual(await open(null), []);
     for (const id of [proposal, other])
@@ -396,6 +433,24 @@ export const Cases = casesObject({
         await w.refused("cy", acceptScriptProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
       );
+  },
+
+  // canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+  "a version written from one that began as a proposal says so too, and as edited once it says something else": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const ai = { ai: "bo", over: { kind: "record" } } as const;
+    const body = bodyOf("Find a rule", step("document"));
+    const { proposal } = await w.done(ai, proposeScript, { request: null, proposal: { script: null, body } });
+    const first = await w.done("ann", acceptScriptProposal, { proposal, taken: { uptake: "as_proposed" } });
+    const began = async ({ script, version }: typeof first) => (await read(w, script, version)).began;
+    const copy = await w.done("bo", copyScript, { from: first, name: null });
+    assert.deepEqual(await began(copy), { proposal, machine: true, uptake: "as_proposed" });
+    const reworded = bodyOf("Find a rule", step("document", { why: "The words decide" }));
+    const next = await w.done("bo", reviseScript, { ...copy, body: reworded, mark: null });
+    assert.deepEqual(await began(next), { proposal, machine: true, uptake: "edited" });
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -418,6 +473,17 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", setAsideScriptProposal, { proposal, reason: null }), "proposal_unknown");
     const ground = { ground: "confidential" } as const;
     assert.equal(await w.refused("bo", expungeScriptWords, { item: { proposal }, ground }), "proposal_unknown");
+    // The hold is asked of the project alone, and the words are its rows.
+    const { proposal: another } = await propose(MINE, "Concealed");
+    await w.done("ann", expungeScriptWords, { item: { proposal: another }, ground });
+    // canon:a19qth — Purge clears declared tables only, and names the store it clears
+    await w.done("ann", setAsideScriptProposal, { proposal, reason: "Buried" });
+    await w.purge(MINE);
+    assert.deepEqual(
+      ["Hidden", "Concealed", "Buried", proposal].map((said) => w.keeps(WIZARD_SCRIPTS_PACKAGE, said)),
+      [[], [], [], []],
+    );
+    assert.deepEqual(await open("bo"), ["Shared"]);
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -461,6 +527,22 @@ export const Cases = casesObject({
       // What stands is worked out from what happened alone, as after a copy is put back.
       assert.equal(wizardScriptsRebuild(scriptsOf(w)).rebuild(null), null);
       assert.equal((await read(w, script)).state, "draft");
+    },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "words that went into another script by way of a request are named, though the proposal went with its project":
+    async (state, env) => {
+      const w = world(state, env);
+      const from = await used(w, bodyOf("Check a claim", step("question")));
+      const proposal = { script: null, body: bodyOf("Check it quickly", step("question")) };
+      const asked = async () => (await w.done("ann", askForScript, { wish: "Shorter", from })).request;
+      const first = await w.done(aiIn(MINE), proposeScript, { request: await asked(), proposal });
+      const became = await w.done("ann", acceptScriptProposal, { ...first, taken: { uptake: "as_proposed" } });
+      await w.purge(MINE);
+      const open = await w.done(aiIn(TIPS), proposeScript, { request: await asked(), proposal });
+      const item = { script: from.script, version: null };
+      const gone = await w.done("ann", expungeScriptWords, { item, ground: { ground: "confidential" } });
+      assert.deepEqual(gone.stillHeld, [became, open]);
     },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

@@ -2,7 +2,7 @@
 // outlives a request. And the ways to a script's rows, which every act and read goes by.
 
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import { type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type Outcome, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   append,
@@ -86,6 +86,10 @@ export function standingOf(state: State, asked: string): Standing | null {
 // canon:ka5293 — A team's script is versioned and retired, never deleted; no person approves or widens it, and every change is recorded
 export const stateOf = ({ approved, retired, inUse }: Standing): C.ScriptState =>
   retired ? "retired" : inUse !== null ? "in_use" : approved ? "draft" : "awaiting";
+
+/** The digest of one of Civicsmith's own scripts as this release ships it, or `null` where it ships none by that id. */
+export const shipped = (state: State, wizard: string): Sha256Hex | null =>
+  state.given.library().find((one) => one.wizard === wizard)?.digest ?? null;
 
 /** What a version says; `null` where its text was removed for good. */
 export function bodyOf(state: State, script: string, version: number): C.ScriptBody | null {

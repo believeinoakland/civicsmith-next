@@ -1,29 +1,47 @@
 // Removing words for good: the text of a version or of all, a reason, or a proposal's. The rows that say who did what,
 // and when, stay, and so does the store's tombstone.
 
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, HoldAnswer, Row, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
 import { askHold, expunge, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArgsOf, note } from "./acts.ts";
-import { proposalSeen } from "./proposals.ts";
+import { projectOf, proposalSeen } from "./proposals.ts";
 import { actRefused, hasVersion, runIn, State, standingOf } from "./state.ts";
-import { ACT, ASIDE_REASON, BODY, DECISION, PROPOSAL, PROPOSED, REASON, UNDER_HOLD, VERSION } from "./tables.ts";
+import {
+  ACT,
+  ASIDE_REASON,
+  ASKED,
+  BODY,
+  DECISION,
+  PROPOSAL,
+  PROPOSED,
+  REASON,
+  SOURCE,
+  UNDER_HOLD,
+  VERSION,
+} from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
 /** One row to remove: a version's text, a reason or a proposal's words. */
 type Piece = { readonly table: TableDeclaration; readonly key: Row };
+/** What an item names: its rows, and the project they are of, or `null`. */
+type Named = { readonly pieces: readonly Piece[]; readonly project: string | null };
 type Tied = { readonly scripts: ReadonlySet<string>; readonly proposals: ReadonlySet<string> };
 
 // ---- what holds the words ----
 
-/** The rows an item names, some of which may be gone already; or why it names none. */
+/** What an item names, some of its rows gone already, it may be; or why it names none. */
 function piecesOf(state: State, ctx: CallContext, item: C.ScriptWordsItem) {
   if ("proposal" in item) {
     const one = proposalSeen(state, ctx, item.proposal);
     if (one === null) return refuse("proposal_unknown");
     const key = { proposal: one.id };
-    return accept<readonly Piece[]>([PROPOSED, ASIDE_REASON].map((table) => ({ table, key })));
+    return accept<Named>({
+      pieces: [PROPOSED, ASIDE_REASON].map((table) => ({ table, key })),
+      project: projectOf(one),
+    });
   }
   const one = standingOf(state, item.script);
   if (one === null) return refuse("script_unknown");
@@ -31,12 +49,15 @@ function piecesOf(state: State, ctx: CallContext, item: C.ScriptWordsItem) {
   if ("act" in item) {
     const found = state.rows(sql`SELECT n FROM ${ACT} WHERE script = ${script} AND n = ${item.act}`);
     if (found.length === 0) return refuse("act_absent");
-    return accept<readonly Piece[]>([{ table: REASON, key: { script, n: item.act } }]);
+    return accept<Named>({ pieces: [{ table: REASON, key: { script, n: item.act } }], project: null });
   }
   const { version } = item;
   if (version !== null && !hasVersion(one, version)) return refuse("version_unknown");
   const versions = version === null ? Array.from({ length: newest }, (_, at) => at + 1) : [version];
-  return accept<readonly Piece[]>(versions.map((one) => ({ table: BODY, key: { script, version: one } })));
+  return accept<Named>({
+    pieces: versions.map((one) => ({ table: BODY, key: { script, version: one } })),
+    project: null,
+  });
 }
 
 /** Every script and proposal that a copy or a proposal ties to the one given, however far. */
@@ -51,13 +72,15 @@ function tiedTo(tx: Transaction, start: string): Tied {
   };
   for (const { script, of_name } of runIn(tx, sql`SELECT script, of_name FROM ${VERSION} WHERE how = 'copied'`))
     tie(String(script), String(of_name));
+  for (const { script, source } of runIn(tx, sql`SELECT script, source FROM ${SOURCE}`))
+    tie(String(script), String(source));
   const proposals = new Set<string>();
-  for (const { proposal, script, became } of runIn(
+  for (const { proposal, script, asked, became } of runIn(
     tx,
-    sql`SELECT p.proposal, p.script, d.script AS became FROM ${PROPOSAL} p LEFT JOIN ${DECISION} d ON d.proposal = p.proposal`,
+    sql`SELECT p.proposal, p.script, a.script AS asked, d.script AS became FROM ${PROPOSAL} p LEFT JOIN ${ASKED} a ON a.request = p.request LEFT JOIN ${DECISION} d ON d.proposal = p.proposal`,
   )) {
     proposals.add(String(proposal));
-    for (const one of [script, became]) if (one !== null) tie(String(proposal), String(one));
+    for (const one of [script, asked, became]) if (one !== null) tie(String(proposal), String(one));
   }
   const met = new Set([start]);
   // A set is walked past what is added to it on the way.
@@ -101,22 +124,26 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const judge = () => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    const pieces = piecesOf(state, ctx, item);
-    if (!pieces.ok) return pieces;
+    const named = piecesOf(state, ctx, item);
+    if (!named.ok) return named;
     return ground.ground === "lawful_demand" && !state.given.demandKind(ground.demandKind)
       ? refuse("demand_kind_unlisted")
-      : pieces;
+      : named;
   };
   const first = judge();
   if (!first.ok) return first;
-  // A script belongs to no project, so any hold in the team covers it, and a proposal's words may be a script's.
+  // A script belongs to no project, so any hold in the team covers it; a proposal may be of one.
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  return askHold(state.given.store, { form: "whole" }, (hold) =>
+  const { project } = first.value;
+  const over =
+    project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project as Id<string> } as const);
+  return askHold(state.given.store, over, (hold) =>
     state.transact(ctx, (tx) => {
-      const pieces = judge();
-      if (!pieces.ok) return pieces;
+      const named = judge();
+      if (!named.ok) return named;
+      const { pieces } = named.value;
       let removed = 0;
-      for (const piece of pieces.value) {
+      for (const piece of pieces) {
         const done = remove(tx, piece, ground, ctx.caller, hold);
         if (!done.ok) return done;
         if (!done.value) continue;
@@ -130,7 +157,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
           tx,
           sql`INSERT INTO ${UNDER_HOLD} (ground, by_actor, at, hold) VALUES (${ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
         );
-      const start = "proposal" in item ? item.proposal : "act" in item ? null : String(pieces.value[0]?.key.script);
+      const start = "proposal" in item ? item.proposal : "act" in item ? null : String(pieces[0]?.key.script);
       return accept({
         expunged: true as const,
         stillHeld: start === null ? [] : stillHeld(state, tx, ctx, start),

@@ -1,5 +1,6 @@
 // The world of this package's tests: the package alone over the kernel, with what the composition root would tell it of
 // the interface: the screens, the acts and Civicsmith's own scripts, which a case may change as a release would.
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import { offered } from "@civicsmith/kernel-ops";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
@@ -19,12 +20,22 @@ import {
  *  back, one that asks for a reason, and a look. */
 export const TAKEN_BACK = "copy_wizard_script";
 export const REASONED = "retire_wizard_script";
+/** Another that is simply taken back, and takes no draft. */
+export const DRAFTLESS = "use_wizard_script";
+
+/** A script of Civicsmith's own, as the release ships it. */
+export const SHIPPED: ScriptBody = {
+  name: "Publication ceremony",
+  steps: [{ screen: "home", act: null, what: "Look here first", why: "It all starts here", draft: null, trip: null }],
+};
 
 export const interfaceOf = starter("the interface", () => ({
   screens: ["home", "add", "document", "question"] as readonly string[],
   /** Names of ops that a later release took away. */
   gone: [] as readonly string[],
-  library: ["publication-ceremony"] as readonly string[],
+  /** The heavier one is named too, so that its weight alone bars a draft beside it. */
+  drafted: [TAKEN_BACK, REASONED] as readonly string[],
+  library: [{ wizard: "publication-ceremony", digest: sha256(canonicalJson(SHIPPED)) }],
 }));
 
 export const scriptsOf = starter("wizard-scripts", (w) => {
@@ -38,6 +49,7 @@ export const scriptsOf = starter("wizard-scripts", (w) => {
       items: own.items(SCRIPT_ITEMS),
       screens: () => there.screens,
       acts: (ctx) => offered(w.ops, ctx).filter(({ name }) => !there.gone.includes(name)),
+      drafted: () => there.drafted,
       library: () => there.library,
       team: w.team,
       contribute: w.authority.contribute,

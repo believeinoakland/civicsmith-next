@@ -3,13 +3,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { timesOf } from "./reads.ts";
-import { runIn, type State, standingOf } from "./state.ts";
+import { runIn, type State, shipped, standingOf } from "./state.ts";
 import { FINISHED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** The one name a wizard is counted under, or `null` where no wizard has it. */
 const named = (state: State, wizard: string): C.WizardRef | null => {
-  if (state.given.library().includes(wizard)) return wizard as C.LibraryWizardId;
+  if (shipped(state, wizard) !== null) return wizard as C.LibraryWizardId;
   return standingOf(state, wizard)?.script ?? null;
 };
 

@@ -3,33 +3,47 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, OpDescription } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
-import { bodyOf, type State, standingOf } from "./state.ts";
+import { bodyOf, type State, shipped, standingOf } from "./state.ts";
 import { accept, refuse, refuseStep, SCRIPT_LIMITS, sizeOf, textOf } from "./values.ts";
 
-/** The screens and the acts there are, as one call finds them. */
-export type Known = { readonly screens: ReadonlySet<string>; readonly acts: ReadonlyMap<string, OpDescription> };
-export const known = (state: State, ctx: CallContext): Known => ({
+/** The screens and the acts there are, as one call finds them, and which acts take a draft. `acts` is `null` for a
+ *  proposal, whose sender may be a class that is offered none: whatever turns on them is then left unjudged. */
+export type Known = {
+  readonly screens: ReadonlySet<string>;
+  readonly acts: ReadonlyMap<string, OpDescription> | null;
+  readonly drafted: ReadonlySet<string>;
+};
+export const known = (state: State, ctx: CallContext | null): Known => ({
   screens: new Set(state.given.screens()),
-  acts: new Map(state.given.acts(ctx).map((one) => [one.name as string, one])),
+  acts: ctx === null ? null : new Map(state.given.acts(ctx).map((one) => [one.name as string, one])),
+  drafted: new Set(state.given.drafted()),
 });
 
-/** Whether a draft may stand beside an act: only where the member could simply take back what they did with it. An
- *  act of a heavier rung asks for a reason or a judgment, which is never put in a member's mouth. */
+/** Whether a member could simply take back what an act did. */
+const isLight = ({ weight }: OpDescription): boolean =>
+  weight !== null && (weight.rung === null || weight.rung === "reversible") && !weight.effectOutside;
+/** Whether a draft beside an act would speak for the member. Its weight alone doesn't tell: an act that is simply taken
+ *  back may still ask for the member's reason. */
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
-const takesDraft = (act: OpDescription | undefined): boolean =>
-  act !== undefined && (act.weight === null || act.weight.rung === null || act.weight.rung === "reversible");
+function speaksFor({ acts, drafted }: Known, act: string | null): boolean {
+  if (act === null) return true;
+  const one = acts?.get(act);
+  // An act that isn't there is refused as unknown.
+  if (acts !== null && one === undefined) return false;
+  return !drafted.has(act) || (one !== undefined && !isLight(one));
+}
 
 /** The faults of the steps themselves, whatever becomes of their side trips. */
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
-function ownFaults({ screens, acts }: Known, { steps }: C.ScriptBody): readonly C.ScriptFault[] {
+function ownFaults(there: Known, { steps }: C.ScriptBody): readonly C.ScriptFault[] {
+  const { screens, acts } = there;
   return steps.flatMap(({ screen, act, what, why, draft }, at) => {
     const found: C.ScriptFaultCode[] = [];
     if (!screens.has(screen)) found.push("screen_unknown");
-    if (act !== null && !acts.has(act)) found.push("act_unknown");
+    if (act !== null && acts?.has(act) === false) found.push("act_unknown");
     if (what === null || why === null) found.push("step_unexplained");
-    // An act that isn't there has no weight to judge a draft by, and is refused as unknown.
-    if (draft !== null && (act === null || (acts.has(act) && !takesDraft(acts.get(act))))) found.push("step_concludes");
+    if (draft !== null && speaksFor(there, act)) found.push("step_concludes");
     return found.map((code) => ({ code, step: at + 1 }));
   });
 }
@@ -40,7 +54,7 @@ function inUse(state: State, script: string): C.ScriptBody | null {
   return one === null || one.inUse === null ? null : bodyOf(state, one.script, one.inUse);
 }
 const isOffered = (state: State, there: Known, wizard: string): boolean => {
-  if (state.given.library().includes(wizard)) return true;
+  if (shipped(state, wizard) !== null) return true;
   const body = inUse(state, wizard);
   return body !== null && ownFaults(there, body).length === 0;
 };
@@ -88,9 +102,10 @@ export function drafted(
   const fault = faultsOf(state, known(state, ctx), body, self).find(({ code }) => code !== "step_unexplained");
   return fault === undefined ? accept(true) : refuseStep(fault.code as Drafted, fault.step);
 }
+/** Refuses a script by its first fault; `ctx` is `null` for a proposal, whose acts are judged later. */
 export function usable(
   state: State,
-  ctx: CallContext,
+  ctx: CallContext | null,
   body: C.ScriptBody,
   self: string | null,
 ): Outcome<true, C.ScriptFaultCode, OffendingItems> {
