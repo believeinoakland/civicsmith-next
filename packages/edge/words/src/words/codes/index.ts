@@ -25,6 +25,7 @@ import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
+import { ruleQuestions } from "./found-rule-questions.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -324,6 +325,7 @@ export const VOCABULARIES = {
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
   "row-changes": rowChanges,
+  "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,

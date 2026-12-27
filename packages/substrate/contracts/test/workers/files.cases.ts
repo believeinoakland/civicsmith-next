@@ -1,7 +1,7 @@
 // The contract bundle's own files, read through the record: each given only to a call that sees everything it names,
 // while contracts' own reads leave out the same names one by one.
 import assert from "node:assert/strict";
-import { findIn, neighbours } from "@civicsmith/kernel-dimension";
+import { findIn, neighbours, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { bundleHistory, heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -208,6 +208,8 @@ export const Cases = casesObject({
         const { terms, period, joinsRemoved } = value(await act(w, readContract, { contract: made }, ctx));
         const at = clauseAt(w.contracts, ctx, { instrument, version, path: "1" } as never);
         const asked = { node: made as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+        const walked = relationshipsRemoved(w.reader, ctx, CONTRACTS_PACKAGE.name, asked);
+        assert.deepEqual(walked, joinsRemoved, "a walk tells it as the contract does");
         const found = findIn(w.reader, ctx, CONTRACTS_PACKAGE.name, {
           ...{ types: null, terms: null, entities: [made], documents: null, fields: [], on: null },
           ...{ order: null, after: null, limit: 10 },

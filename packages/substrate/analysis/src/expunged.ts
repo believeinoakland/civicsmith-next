@@ -28,7 +28,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { dutiesOutside, obligationRests } from "@civicsmith/substrate-obligations";
 import type { Analysis, AnalysisProposal, AnalysisUnderHold } from "../contract.ts";
-import { Beneath, isNoted, keepBehind, keepLimits, keepNames } from "./behind.ts";
+import { Beneath, isNoted, keepBehind, keepLimits, keepNames, readAmong } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
 import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
@@ -141,8 +141,8 @@ const proposalsOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, w
 /** Notes, of documents newly deleted or whose file newly gave way, what can't be told once more has gone: whom each was
  *  limited to, where it stands behind anything here, but not of one that stays, which tells by itself who sees it; and
  *  what went with them unnamed, since an id that is answered to nobody any more doesn't say by which document, as a
- *  duty revised or an event attested after it was counted. Each such id is noted under all of them by which its holder
- *  may have gone, and so whatever rests on it; but not for the sake of a calculation that was stale to everybody
+ *  duty revised or an event attested after it was counted. Each such id is noted under all of them that it may have been
+ *  read in, and so whatever rests on it; but not for the sake of a calculation that was stale to everybody
  *  before, which may have lost it otherwise, as by a purge. */
 function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): void {
   const beneath = new Beneath(state);
@@ -154,8 +154,9 @@ function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
     if (!isLost()) return;
     for (const id of beneath.gone(ctx, holder)) {
       if (isNoted(tx, id)) continue;
-      keepNames(tx, id, documents);
-      for (const document of documents) named.add(document);
+      const readIn = readAmong(state, ctx, id, documents);
+      keepNames(tx, id, readIn);
+      for (const document of readIn) named.add(document);
     }
   };
   for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`))

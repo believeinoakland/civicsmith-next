@@ -1,7 +1,7 @@
 // What norms do with what they read in a letter that stays while its file gives way: hidden at once, told to whoever may
 // see it, removed once no hold keeps it, and read again in the copy.
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readFile } from "@civicsmith/kernel-record";
@@ -136,6 +136,9 @@ export const Cases = casesObject({
       const gone = await reads();
       const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
       const { norm: held, portions, forces, knownThrough } = gone.norm;
+      const walked = (ctx: CallContext) =>
+        relationshipsRemoved(w.reader, ctx, NORMS_PACKAGE.name, { node: law.id, kinds: null });
+      assert.deepEqual([walked(w.ctx.ann), walked(w.ctx.bo)], [removed, []]);
       assert.deepEqual(
         [held.held, held.copy.saysOfItself, held.copy.currentThrough],
         [{ state: "text", text: [other] }, [], null],

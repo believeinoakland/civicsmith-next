@@ -442,6 +442,7 @@ export async function world(
       entities,
       value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)),
       value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, [])),
+      { fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>) },
     ),
   );
   const workKernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });

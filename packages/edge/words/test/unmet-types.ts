@@ -397,6 +397,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LanguageWordsCode",
       "ProfileFaultCode",
       "ProfileId",
+      "RuleListFound",
       "RegisterFileWord",
       "RereadDue",
       "ViewId",
@@ -532,6 +533,39 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "found/row-changes": {
     between_packages: ["NoRows", "RowOver", "RowPlaceMalformed"],
     shape: ["RowForm"],
+  },
+  // What is laid before a rule's questions, and what comes of it, goes to the packages that hold them and state it, whose
+  // own answers a person meets; and a list's form and its faults are for whoever writes one, in this package's tests.
+  "found/rule-questions": {
+    between_packages: [
+      "AnswersMalformed",
+      "Beside",
+      "DocumentLaid",
+      "ListFaultCode",
+      "ListReading",
+      "MethodUnknown",
+      "Needed",
+      "QuestionRead",
+      "ReadBy",
+      "ReadThrough",
+      "RuleOverridden",
+      "Shown",
+      "StoodRead",
+      "Told",
+      "WordsRead",
+    ],
+    names: ["ListForm", "OutcomeMethod", "SayingBlank"],
+    shape: [
+      "DayFrom",
+      "DayTest",
+      "Quoted",
+      "RuleQuestion",
+      "SampleRead",
+      "SettlingInTurn",
+      "Takes",
+      "TextPart",
+      "WorkedExample",
+    ],
   },
   "found/redaction": {
     between_packages: ["LookedAt", "Place", "RedactOptions"],

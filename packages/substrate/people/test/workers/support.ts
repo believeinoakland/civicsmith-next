@@ -415,7 +415,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const ofEntities = value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, []));
-  value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities));
+  value(
+    registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities, {
+      fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>),
+    }),
+  );
   const work = createWork(randomness);
   const time = value(
     startTime({

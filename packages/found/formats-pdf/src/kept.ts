@@ -48,6 +48,14 @@ export class Kept<K, V> {
     if (this.last?.k === k) this.last = null;
   }
 
+  /** Lets go of all. */
+  clear(): void {
+    this.small.clear();
+    this.large.clear();
+    this.last = null;
+    this.smallCost = this.largeCost = 0;
+  }
+
   /** Keeps a small one, and lets go those not asked for the longest. */
   keep(k: K, v: V, cost: number): void {
     this.delete(k);

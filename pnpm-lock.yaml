@@ -741,6 +741,9 @@ importers:
       '@civicsmith/found-row-changes':
         specifier: workspace:*
         version: link:../../found/row-changes
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits
@@ -1764,6 +1767,31 @@ importers:
       '@civicsmith/found-register-files':
         specifier: workspace:*
         version: link:../register-files
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/found/rule-questions:
+    dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../jurisdictions
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../passages
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../recognisers
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -3400,6 +3428,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../passages
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -15747,6 +15778,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store

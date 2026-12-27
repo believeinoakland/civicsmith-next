@@ -2,6 +2,7 @@
 // not changed is written as it was.
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
+import { Room } from "../refusal.ts";
 
 /** One operation. `data` is an inline image's samples, whose operands are its dictionary's. */
 export interface Operation {
@@ -23,15 +24,29 @@ const regular = (c: number): boolean => !WHITE.has(c) && !DELIMITER.has(c);
 const hexOf = (c: number): number =>
   c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1;
 
+/** What the operands of one operation may weigh, and what each weighs beside its bytes. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const OPERANDS_MOST = 16 * 1024 * 1024;
+const OPERAND = 64;
+/** What a byte of a text weighs while the text is read. */
+const TEXT_BYTE = 12;
+
 type Token = { readonly value: PdfValue } | { readonly word: string };
 
 class Reader {
   at = 0;
   readonly d: Uint8Array;
-  private readonly remarks: Span[];
-  constructor(d: Uint8Array, remarks: Span[]) {
+  private readonly remarks: Span[] | null;
+  private readonly remarked = new Room(OPERANDS_MOST);
+  private room = new Room(OPERANDS_MOST);
+  constructor(d: Uint8Array, remarks: Span[] | null) {
     this.d = d;
     this.remarks = remarks;
+  }
+
+  /** Begins another operation. */
+  next(): void {
+    this.room = new Room(OPERANDS_MOST);
   }
 
   /** Passes white space and comments; answers whether anything is left. */
@@ -43,6 +58,8 @@ class Reader {
       else if (c === 37) {
         const from = this.at;
         while (this.at < d.length && d[this.at] !== 10 && d[this.at] !== 13) this.at++;
+        if (this.remarks === null) continue;
+        this.remarked.take(OPERAND);
         this.remarks.push({ from, to: this.at });
       } else return true;
     }
@@ -53,6 +70,7 @@ class Reader {
   token(depth = 0): Token {
     const { d } = this;
     const c = d[this.at]!;
+    this.room.take(OPERAND);
     if (c === 47) return { value: { t: "name", v: this.name() } };
     if (c === 40) return { value: { t: "str", raw: this.literal(), v: "" } };
     if (c === 60 && d[this.at + 1] !== 60) return { value: { t: "str", raw: this.hex(), v: "" } };
@@ -108,7 +126,9 @@ class Reader {
     const digits: number[] = [];
     for (this.at++; this.at < d.length && d[this.at] !== 62; this.at++) {
       const h = hexOf(d[this.at]!);
-      if (h >= 0) digits.push(h);
+      if (h < 0) continue;
+      this.room.take(TEXT_BYTE);
+      digits.push(h);
     }
     this.at++;
     if (digits.length % 2) digits.push(0);
@@ -137,6 +157,7 @@ class Reader {
           continue;
         } else c = ({ 110: 10, 114: 13, 116: 9, 98: 8, 102: 12 } as Record<number, number>)[c] ?? c;
       }
+      this.room.take(TEXT_BYTE);
       out.push(c);
     }
     return Uint8Array.from(out);
@@ -159,9 +180,9 @@ class Reader {
   }
 }
 
-/** The operations of a content stream, in order, its remarks added to `remarks` as they are passed. Operands no operator
+/** The operations of a content stream, in order, its remarks added to `remarks`, if given, as they are passed. Operands no operator
  *  follows end it as an operation of no name. */
-export function* operations(d: Uint8Array, remarks: Span[] = []): Generator<Operation> {
+export function* operations(d: Uint8Array, remarks: Span[] | null = null): Generator<Operation> {
   const r = new Reader(d, remarks);
   let args: PdfValue[] = [];
   let from = -1;
@@ -184,6 +205,7 @@ export function* operations(d: Uint8Array, remarks: Span[] = []): Generator<Oper
     } else yield { op: t.word, args, from, to: r.at };
     args = [];
     from = -1;
+    r.next();
   }
   if (args.length) yield { op: "", args, from, to: d.length };
 }

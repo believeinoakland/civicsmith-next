@@ -1054,6 +1054,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       kept(bindSchedulerPackage(bound.schedulerNow(), ENTITIES_PACKAGE)),
       entitiesRecord,
+      randomness,
     ),
   );
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));

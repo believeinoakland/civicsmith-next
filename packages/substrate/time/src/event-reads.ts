@@ -43,7 +43,7 @@ import {
   standing,
 } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { sentRemoved } from "./removed.ts";
+import { atRemoved, listRemoved, oneEach, sentRemoved } from "./removed.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, DATED_FACT, EVENT, RELATION } from "./tables.ts";
@@ -201,7 +201,12 @@ export async function eventsForRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Page<Event> & { readonly from: string | null; readonly to: string | null; readonly asOf: Instant },
+  Page<Event> & {
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
+  },
   "arguments_malformed" | "entity_unknown" | "vocabulary_unknown" | "date_malformed" | "position_malformed"
 > {
   const args = parseEventsFor(given);
@@ -231,6 +236,7 @@ export async function eventsForRun(
     from: range.from,
     to: range.to,
     asOf: state.now(),
+    removed: after === null ? listRemoved(state, ctx, entity, kinds, null) : [],
   });
 }
 
@@ -332,7 +338,8 @@ export async function whoWasSentRun(
   });
 }
 
-/** The roles in which an entity states or communicates. */
+/** The kinds of event by which an entity states or communicates, and the roles in which it does. */
+const STATED_KINDS: readonly EventKind[] = ["statement", "communication"];
 const STATING_ROLES: readonly string[] = ["speaker", "sender", "author", "actor"];
 
 /** An entity's statements and communications, in the order of their whens, within the days asked: those naming it in
@@ -350,6 +357,7 @@ export async function statementsOfRun(
     readonly from: string | null;
     readonly to: string | null;
     readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
   },
   "arguments_malformed" | "entity_unknown" | "date_malformed"
 > {
@@ -361,7 +369,7 @@ export async function statementsOfRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
-  const linked = linkedEvents(state, ctx, entity, ["statement", "communication"], STATING_ROLES, stretchOf(range));
+  const linked = linkedEvents(state, ctx, entity, STATED_KINDS, STATING_ROLES, stretchOf(range));
   const page = placedInOrder(state, ctx, linked)
     .filter((event) => within(event.when, range, zone))
     .slice(0, args.value.limit);
@@ -370,7 +378,8 @@ export async function statementsOfRun(
     ctx,
     page.map((event) => event.id),
   );
-  return accept({ items, from: range.from, to: range.to, asOf: state.now() });
+  const removed = listRemoved(state, ctx, entity, STATED_KINDS, STATING_ROLES);
+  return accept({ items, from: range.from, to: range.to, asOf: state.now(), removed });
 }
 
 /** The order of two events, from their dates each time; where the dates leave it undetermined, a standing `precedes`
@@ -449,7 +458,7 @@ function laneOf(items: readonly TimelineItem[], limit: number): readonly Timelin
 }
 
 /** The timeline over a stated set: the events the set reads in "what they did", with every registered source's items
- *  in their lanes and the sources that refused named; placed items within the days asked, undated ones placed
+ *  in their lanes, the sources that refused named and what the call is told went of either; placed items within the days asked, undated ones placed
  *  nowhere, last. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:v6yft8 — The two lanes are never interleaved as one
@@ -488,12 +497,16 @@ export async function timelineRun(
   const theirs: TimelineItem[] = [...events];
   const ours: TimelineItem[] = [];
   const refused: { source: string; code: ForeignCode }[] = [];
+  const isRead = (id: string) => standing(state, id) !== null || entityHeld(state, ctx, id) !== null;
+  const removed = (over as string[]).filter(isRead).flatMap((id) => atRemoved(state, ctx, id));
   for (const [name, source] of state.slots.sources) {
-    const answered = source(ctx, { over: over as Id<string>[], from: range.from, to: range.to });
+    const ask = { over: over as Id<string>[], from: range.from, to: range.to };
+    const answered = source(ctx, ask);
     if (!answered.ok) {
       refused.push({ source: name, code: answered.code });
       continue;
     }
+    removed.push(...(source.removed?.(ctx, ask) ?? []));
     for (const item of answered.value) {
       if (!inRange((item.when as DateTime | null) ?? null)) continue;
       (item.lane === "what_we_did" ? ours : theirs).push(item);
@@ -507,5 +520,6 @@ export async function timelineRun(
     whatTheyDid: laneOf(theirs, args.value.limit),
     whatWeDid: laneOf(ours, args.value.limit),
     refused,
+    removed: oneEach(removed),
   });
 }

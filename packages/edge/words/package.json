@@ -41,6 +41,7 @@
     "@civicsmith/found-recognisers": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/found-row-changes": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",

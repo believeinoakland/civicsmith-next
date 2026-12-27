@@ -1,5 +1,7 @@
 // Expunging a line, by whom and on what ground, and what the packages above are told of one since expunged.
 import assert from "node:assert/strict";
+import { relationshipsRemoved } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { purge } from "@civicsmith/kernel-store";
@@ -22,6 +24,7 @@ import {
   linesMark,
   linesOf,
   linesRemovedOf,
+  ORGANISATIONS_PACKAGE,
   openOrganisationsProposals,
   organisationsRebuild,
   proceedingLinks,
@@ -298,6 +301,9 @@ export const Cases = casesObject({
     const [day1, day2] = ["2026-12-22", "2026-12-23"];
     assert.deepEqual(await notes(w.ctx.ann), Array(8).fill(day1));
     assert.deepEqual(await notes(w.ctx.bo), [...Array(7).fill(""), day1]);
+    const walked = (ctx: CallContext) =>
+      relationshipsRemoved(w.reader, ctx, ORGANISATIONS_PACKAGE.name, { node: bureau as Id<string>, kinds: null });
+    assert.deepEqual([walked(w.ctx.ann).length, walked(w.ctx.bo).length], [1, 0]);
     refusedWith(await act(w, readLine, { line: old }), "line_unknown");
     assert.deepEqual(lineSeenBy(w.organisations, old as never)?.purged, true);
     moved("the file gave way");
