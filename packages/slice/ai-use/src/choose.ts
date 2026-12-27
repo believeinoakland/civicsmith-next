@@ -29,7 +29,7 @@ import { ASKED_PARTS, ID_MAX, isAtGateway } from "./words.ts";
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
  *  that one cut short does not keep its room for long. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-const HOLD_MS = 30 * 60_000;
+export const HOLD_MS = 30 * 60_000;
 
 /** A piece of work as an account is judged for it. It is counted as the use of its `member`. */
 export type Work = Accounts.WorkToPay & {

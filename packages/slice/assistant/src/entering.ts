@@ -114,7 +114,8 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
   const may = aiMayHave(state, run, [...new Set<Id<string>>(holds.flatMap(({ of }) => of))]);
   const lost = holds.filter(({ of }) => !of.every((document) => may.has(document)));
   if (lost.length === 0 && told.length === turns.length) return false;
-  await beginsAgain(state, ctx, held, run, false, (tx) => {
+  // With less to send, an account is chosen as though nobody had told how much it is.
+  await beginsAgain(state, ctx, held, run, { reads: 0 }, (tx) => {
     for (const { id } of lost) dropWords(tx, run, answer, "used", id);
     if (words !== null && asked !== null && told.length < turns.length)
       putWords(tx, run, run.openedBy === "standing" ? 0 : answer, "asked", {
@@ -133,15 +134,15 @@ async function beginsAgain(
   ctx: CallContext,
   held: Held,
   { n, work }: AtWork,
-  chosenAgain: boolean | { readonly reads: number },
+  why: "chosen_again" | { readonly reads: number },
   writes: (tx: Transaction) => void = () => undefined,
 ): Promise<void> {
   const moved = state.transact(ctx, (tx): Outcome<Run, NotSo> => {
     if (stillAt(state, held, work.step) === null) return refuse("not_so");
     writes(tx);
     const begun = move(state, tx, n, { event: "begun_again" });
-    if (typeof chosenAgain === "object") runIn(tx, sql`UPDATE ${WORK} SET reads = ${chosenAgain.reads} WHERE n = ${n}`);
-    else if (chosenAgain) runIn(tx, sql`UPDATE ${WORK} SET chosen_again = 1 WHERE n = ${n}`);
+    if (why !== "chosen_again") runIn(tx, sql`UPDATE ${WORK} SET reads = ${why.reads} WHERE n = ${n}`);
+    else runIn(tx, sql`UPDATE ${WORK} SET chosen_again = 1 WHERE n = ${n}`);
     return begun;
   });
   if (moved.ok) await carryOn(state, n, ctx);
@@ -174,7 +175,7 @@ export async function choosesAgain(
   run: AtWork,
   why: { readonly code: "unattended_ruled_out" | "no_ai_offered" | "room_taken" } & Pick<ChooseDetail, "ruledOut">,
 ): Promise<void> {
-  if (!run.work.chosenAgain) return beginsAgain(state, ctx, held, run, true);
+  if (!run.work.chosenAgain) return beginsAgain(state, ctx, held, run, "chosen_again");
   const { step } = run.work;
   if (why.code === "room_taken") return comes(state, ctx, held, step, { wait: { for: "until", until: null } });
   if (why.code === "unattended_ruled_out" && mayBeAttended(run))
