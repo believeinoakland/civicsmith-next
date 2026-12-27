@@ -724,7 +724,10 @@ export const portEllery: Profile = {
   locale: { value: "en-GB", basis: "TEST" },
   language: { value: "en", basis: "TEST" },
   // A word its documents print that the shared list does not hold.
-  language_words: { month_abbreviations: [{ pattern: { re: R`Sept\.` }, value: 9, basis: "TEST" }] },
+  language_words: {
+    month_abbreviations: [{ pattern: { re: R`Sept\.` }, value: 9, basis: "TEST" }],
+    currency_signs: [{ pattern: { re: R`£` }, basis: "TEST" }],
+  },
   time_zone: { value: "America/Halifax", status: "researched", basis: "TEST" },
   search_terms: [{ term: "harbour", basis: "TEST" }],
   records_laws: [
@@ -1782,4 +1785,8 @@ export const portEllery: Profile = {
       { word: "harbour", is: "plain", basis: "TEST" },
     ],
   },
+  rule_lists: [
+    { list: "port-ellery-contracts-over-50000", basis: "TEST" },
+    { list: "port-ellery-answers-to-complaints", basis: "TEST" },
+  ],
 };

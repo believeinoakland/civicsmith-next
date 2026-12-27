@@ -331,11 +331,12 @@ export type NormNotInForce = "norm_not_in_force";
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export type ListRef = { readonly list: string; readonly version: number; readonly sha256: Sha256Hex };
 /** Why Civicsmith states no outcome of a norm: it has no list (`no_list`); it has one for that citation, tied to
- *  `other_wording` than the text held; the norm's own words are not held, or can't be read now (`words_unread`);
- *  another norm overrode it that day and the list doesn't name that one (`overridden`); or something that counts is
- *  `withheld` from the call. */
+ *  `other_wording` than the text held; it has one for these very words and the citation held isn't that one's
+ *  (`other_citation`), which is told so that the citation can be mended; the norm's own words are not held, or can't be
+ *  read now (`words_unread`); another norm overrode it that day and the list doesn't name that one (`overridden`); or
+ *  something that counts is `withheld` from the call. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
-export type NotStated = "no_list" | "other_wording" | "words_unread" | "overridden" | "withheld";
+export type NotStated = "no_list" | "other_wording" | "other_citation" | "words_unread" | "overridden" | "withheld";
 /** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, and the last day
  *  that each record it rests on reaches; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
