@@ -1,5 +1,5 @@
-// What the package declares: itself, its bundles' types, and its ops with the parsers their arguments enter by.
-import { profileId, templateBlanks } from "@civicsmith/found-jurisdictions";
+// What the package declares: itself, its bundles' type, and its ops with the parsers their arguments enter by.
+import { templateBlanks } from "@civicsmith/found-jurisdictions";
 import {
   declareIdKind,
   type Heading,
@@ -31,7 +31,6 @@ import {
   proposedShape,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { TEMPLATE_MOVES, type TemplateState } from "./stands.ts";
 import { TABLES } from "./tables.ts";
 import {
   among,
@@ -59,17 +58,13 @@ export const FILINGS_PAGE_MAX = 200 as const;
 export const FILINGS_MAX = Object.freeze({ words: 65_536, cites: 20, signatories: 20 } as const);
 
 export const TEXT_ID: IdKind<"OUTG"> = must(declareIdKind("OUTG", "opaque", null, false), "the id kind of a text");
-export const TEMPLATE_ID: IdKind<"TMPL"> = must(
-  declareIdKind("TMPL", "opaque", null, false),
-  "the id kind of a template",
-);
 
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([TEXT_ID, TEMPLATE_ID]),
+  idKinds: Object.freeze([TEXT_ID]),
   dependsOn: Object.freeze(
     ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "kernel-notice", "kernel-scheduler"]
       .concat("intake-capture", "intake-text")
@@ -77,56 +72,31 @@ export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
       .concat("substrate-organisations", "substrate-time")
       .concat("slice-inquiry", "slice-question-reading", "slice-content", "slice-publication", "slice-public-read")
       .concat("slice-import", "slice-project-stances", "slice-determinations", "slice-breach-effects", "slice-action")
-      .concat("slice-action-dates", "slice-litigation-holds")
+      .concat("slice-action-dates", "slice-litigation-holds", "slice-filing-templates")
       .map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;
 
-// ---- the types of its bundles ----
+// ---- the type of its bundles ----
 
 const heading = (words: string): Heading => must(parseHeading(`## ${words}`), words);
 const typeName = (words: string): ObjectTypeName => must(parseObjectTypeName(words), `the type ${words}`);
 export const SCHEMA_VERSION = 1;
-/** A bundle of each type: its name, its id kind and the sections that hold what a search may find (`bundle.ts`). */
-export const TYPES = Object.freeze({
-  text: { name: typeName("outgoing_text"), kind: TEXT_ID, sections: { words: heading("Words") }, lowest: "prepared" },
-  template: {
-    ...{ name: typeName("filing_template"), kind: TEMPLATE_ID, lowest: "in_use" },
-    sections: { title: heading("Title"), words: heading("Words"), notes: heading("Notes") },
-  },
+/** Its bundles' type: its name, its id kind and the section that holds what a search may find (`bundle.ts`). */
+export const TYPE = Object.freeze({
+  ...{ name: typeName("outgoing_text"), kind: TEXT_ID, sections: { words: heading("Words") }, lowest: "prepared" },
 } as const);
-export type Kept = keyof typeof TYPES;
-const TEMPLATE_STATES = Object.keys(TEMPLATE_MOVES) as readonly TemplateState[];
 // canon:c9dcdt — State and its transitions are legal for the type
 export const FILINGS_TYPES: readonly BundleType[] = Object.freeze([
   must(
-    declareBundleType(TYPES.text.name, TEXT_ID, [
+    declareBundleType(TYPE.name, TEXT_ID, [
       {
         version: SCHEMA_VERSION,
-        headings: Object.values(TYPES.text.sections),
-        machine: { states: ["prepared"], legacyStates: [], transitions: [], retired: [], lowest: TYPES.text.lowest },
+        headings: Object.values(TYPE.sections),
+        machine: { states: ["prepared"], legacyStates: [], transitions: [], retired: [], lowest: TYPE.lowest },
       },
     ]),
     "the type of a text",
-  ),
-  must(
-    declareBundleType(TYPES.template.name, TEMPLATE_ID, [
-      {
-        version: SCHEMA_VERSION,
-        headings: Object.values(TYPES.template.sections),
-        machine: {
-          states: TEMPLATE_STATES,
-          legacyStates: [],
-          // Every move of a template is a member's own act.
-          transitions: TEMPLATE_STATES.flatMap((from) =>
-            Object.values(TEMPLATE_MOVES[from]).map((to) => ({ from, to, binds: true })),
-          ),
-          retired: ["retired"],
-          lowest: TYPES.template.lowest,
-        },
-      },
-    ]),
-    "the type of a template",
   ),
 ]);
 
@@ -139,7 +109,7 @@ const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false 
 /** An act of a member's own session. `neverUndone` is what can't be taken back at all, and says whether it asks for the
  *  password. */
 // canon:6yerxn — A member takes every act that commits the team
-export const act = <A, T extends JsonValue, K extends string>(
+const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
   rung: Rung,
@@ -158,7 +128,7 @@ export const act = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 /** A read. One that admits the assistant says what it is for and what it takes, in words for a model. */
-export const look = <A, T extends JsonValue, K extends string>(
+const look = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
   model: ModelUse | null,
@@ -181,13 +151,6 @@ const propose = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, ProposeNature>(spec), `the op ${name}`);
 };
 
-/** The profiles a template is written for: some, each one that is held. */
-const profilesNamed = (value: unknown): boolean =>
-  Array.isArray(value) && value.length > 0 && value.every((one) => profileId(one) !== null);
-/** What a new template states of itself. A briefing is for no text, so none states a purpose for one. */
-const newTemplate = {
-  ...{ title: text, kind: text, profiles: orNull(profilesNamed) },
-} as const;
 const AUDIENCES = ["the_office", "members", "oversight", "public", "anyone"] as const;
 /** What a text is for (`TextPurpose`). */
 export const textPurpose = either(
@@ -238,26 +201,6 @@ const proposal = fields({
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
-  writeTemplate: parser<ArgsOf<typeof C.writeTemplate>>({
-    of: either(
-      fields({ template: text }),
-      fields({ ...newTemplate, use: among("send"), purpose: orNull(among("action", "account", "chance_to_fix")) }),
-      fields({ ...newTemplate, use: among("brief"), purpose: orNull(among()) }),
-    ),
-    ...{ words: wording, notes: orNull(wording), inUse: flag },
-    from: orNull(either(fields({ template: text, version: number }), fields({ text }))),
-  }),
-  useTemplate: parser<ArgsOf<typeof C.useTemplate>>({ template: text, version: number, inUse: flag }),
-  retireTemplate: parser<ArgsOf<typeof C.retireTemplate>>({ template: text, reason: wording }),
-  reviewTemplate: parser<ArgsOf<typeof C.reviewTemplate>>({
-    ...{ template: text, version: number, asLawyer: flag, whole: flag, looked: wording, says: orNull(wording) },
-    by: either(among("me"), fields({ named: text, of: orNull(text), credential: orNull(text) })),
-    found: among("no_concerns", "concerns", "changes_asked", "comment"),
-  }),
-  templates: parser<ArgsOf<typeof C.templates>>({
-    ...{ kind: orNull(text), retired: flag, after: orNull(text), limit: number },
-  }),
-  readTemplate: parser<ArgsOf<typeof C.readTemplate>>({ template: text }),
   beforePreparing: parser<ArgsOf<typeof C.beforePreparing>>({ action: text, purpose: textPurpose }),
   prepareText: parser<ArgsOf<typeof C.prepareText>>({ action: text, purpose: textPurpose, states: textAsked }),
   reviseText: parser<ArgsOf<typeof C.reviseText>>({ text, seen: text, states: textAsked }),
@@ -296,27 +239,7 @@ export const PARSE = {
   }),
 };
 
-export const writeTemplate: typeof C.writeTemplate = act("write_template", PARSE.writeTemplate, "reversible");
-export const useTemplate: typeof C.useTemplate = act("use_template", PARSE.useTemplate, "reversible");
-export const retireTemplate: typeof C.retireTemplate = act("retire_template", PARSE.retireTemplate, "terminal", {
-  asksPassword: false,
-});
-export const reviewTemplate: typeof C.reviewTemplate = act("review_template", PARSE.reviewTemplate, "reversible");
 const said = shapes.text;
-export const templates: typeof C.templates = look("templates", PARSE.templates, {
-  purpose: "Lists the templates of letters and briefings, the team's and the starter ones, by kind and title.",
-  args: shapes.record("Which templates.", {
-    kind: shapes.orNull(said("The key of the kind of action they are for, or null for every kind.")),
-    retired: shapes.flag("Whether to list the retired ones too."),
-    after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
-    limit: shapes.whole("How many to answer at most.", { least: 1, most: FILINGS_PAGE_MAX }),
-  }),
-});
-export const readTemplate: typeof C.readTemplate = look("read_template", PARSE.readTemplate, {
-  purpose: "Reads one template with every version of it: its words, notes, who wrote and reviewed it, and its sources.",
-  args: shapes.record("Which template.", { template: said("Its id, or a starter one's name.") }),
-});
-
 export const beforePreparing: typeof C.beforePreparing = look("before_preparing", PARSE.beforePreparing, {
   purpose:
     "Shows what the record gives for a text of an action before one is prepared: the templates offered, the blanks and " +

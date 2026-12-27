@@ -92,8 +92,6 @@ export const spelled = (words: string): string => words.normalize("NFC").replace
 export const fingerprintOf = (words: string): ReturnType<typeof sha256> => sha256(spelled(words));
 /** A sentence is named by what this answers of its words: trimmed, its blanks filled. */
 export const sentenceKey = (words: string): string => sha256(spelled(words).trim());
-/** What two titles are compared by. */
-export const titleKey = (title: string): string => spelled(title).trim().replace(/\s+/gu, " ").toLowerCase();
 
 const BLANK = /\{\{([a-z_]+)\}\}/g;
 /** What stands between double braces in words, each once, in its order; which of it names a blank the caller judges, so
@@ -198,8 +196,6 @@ export function holdsPassage(words: string, passage: string): boolean {
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
-declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
-export const textOfUtf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 /** The length of a text in UTF-8. */
 const bytesOf = (words: string): number => utf8(words).length;
 

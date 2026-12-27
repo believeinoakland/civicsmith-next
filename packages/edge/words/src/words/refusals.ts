@@ -51,6 +51,7 @@ import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import type * as Escalation from "@civicsmith/slice-escalation";
 import type * as Export from "@civicsmith/slice-export";
+import type * as FilingTemplates from "@civicsmith/slice-filing-templates";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
 import type * as FollowReadings from "@civicsmith/slice-follow-readings";
@@ -171,6 +172,7 @@ type OfOps =
   | RefusedBy<typeof DocketSigning>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
+  | RefusedBy<typeof FilingTemplates>
   | RefusedBy<typeof Find>
   | RefusedBy<typeof FollowReadings>
   | RefusedBy<typeof Following>
