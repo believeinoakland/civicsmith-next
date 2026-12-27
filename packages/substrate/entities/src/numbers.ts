@@ -1,7 +1,8 @@
-// What a call that asks who holds a number is told went of what said so, read in a letter whose file gave way since. An
-// identifier goes with that file, its number too, so a mark of the number is left (`NUMBER_MARK`): a digest under a
-// secret that goes with the team's own copy, by which whoever asks by the same number finds it again. Whom it named and
-// what days it held are gone with it, so it is told whoever holds the number now, and on whatever day is asked of.
+// What a call that asks who holds a number is told went of what said so, read in a letter whose file gave way since, or
+// in a document that is gone itself. An identifier goes with it, its number too, so a mark of the number is left
+// (`NUMBER_MARK`): a digest under a secret that goes with the team's own copy, by which whoever asks by the same number
+// finds it again. Whom it named and what days it held are gone with it, so it is told whoever holds the number now, and
+// on whatever day is asked of.
 import type { Recognized } from "@civicsmith/found-id-spaces";
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -37,7 +38,7 @@ function secretIn(state: EntitiesState, tx: Transaction): string {
 const markOf = (secret: string, { space, form, normal }: Numbered): string =>
   sha256(canonicalJson([secret, "number", space, form, normal]));
 
-/** Leaves the mark of a number, given the row of the identifier that goes, whose letter stays. */
+/** Leaves the mark of a number, given the row of the identifier that goes, with its letter's file or its document. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function keepNumberMark(state: EntitiesState, tx: Transaction, row: Row): void {
   const mark = markOf(secretIn(state, tx), {
@@ -51,13 +52,8 @@ export function keepNumberMark(state: EntitiesState, tx: Transaction, row: Row):
   );
 }
 
-/** Takes the marks that a letter left, which nobody is told of once it is expunged itself. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const takeNumberMarks = (tx: Transaction, document: string): void =>
-  void runIn(tx, sql`DELETE FROM ${NUMBER_MARK} WHERE document = ${document}`);
-
 /** What the call is told went of what said who holds a number: each identifier that stood until its letter's file gave
- *  way, found by itself or by its mark, so that it is told alike before what was read there is taken and after. */
+ *  way or its document went, found by itself or by its mark, so that it is told alike before what was read there is taken and after. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function numberRemoved(state: EntitiesState, ctx: CallContext, asked: Numbered): readonly RemovedNote[] {
   if (gaveWayIn(state, ctx) === null) return [];

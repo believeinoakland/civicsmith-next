@@ -235,25 +235,29 @@ export const Cases = casesObject({
       const wrote = await t.asked("Who wrote it?", [{ document: letter }]);
       await t.cited(wrote.id, t.cites({ document, place: null }));
       await t.limit(letter, [TIPS]);
+      // The document expunged above was connected to the passage's too, and is told of by itself.
+      const gone = ["document", other];
+      const either = [gone, ["passage", letter]];
       const told = async (who: "ann" | "cy") => {
         const { legs } = (await t.done(who, readQuestion, { question: wrote.id })).basis;
         const strength = await t.done(who, strengthOf, { question: wrote.id, version: null, asPublished: false });
-        return [legs[0]?.through.map((one) => one.why), legs[0]?.removed, strength.removed];
+        const names = (notes: typeof strength.removed = []) => notes.map((one) => [one.went, one.document]).sort();
+        return [legs[0]?.through.map((one) => one.why), names(legs[0]?.removed), names(strength.removed)];
       };
       assert.deepEqual(
         [await told("ann"), await told("cy")],
         [
-          [["established"], [], []],
+          [["established"], [gone], [gone]],
           [[], [], []],
         ],
       );
-      const note = await t.passageGone(letter);
+      await t.passageGone(letter);
       await t.settle();
       await t.done("ann", deriveThrough, { entity: acme, bound: null });
       assert.deepEqual(
         [await told("ann"), await told("cy")],
         [
-          [["none_held"], [note], [note]],
+          [["none_held"], either, either],
           [[], [], []],
         ],
       );

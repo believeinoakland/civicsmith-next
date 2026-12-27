@@ -54,6 +54,7 @@ export const leg = (key: string, over: object = {}) => ({
   conditions: [],
   readInPart: false,
   wordsWider: false,
+  removed: [],
   ...over,
 });
 export const asked = (over: object = {}, legs: readonly object[] = [leg("1")]) => ({
@@ -120,6 +121,7 @@ export const worth = (over: object = {}, axes: object = {}) => ({
   conditions: [],
   exploration: false,
   withheld: false,
+  removed: [],
   ...over,
 });
 export const naming = (given: unknown, each: readonly Reading<never>[] = []) => yes({ given, each });

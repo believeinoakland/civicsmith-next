@@ -103,8 +103,6 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
-  office_answered:
-    "Whether this finding is against a public office has to be answered, or answered again: it hasn't been, or words of the answer were removed for good, or it doesn't say that a rule or a duty applied, or by what the record holds now, the office it names is no public office or body, or what it names as the duty can't be what it had to do. Conclude it again, and answer.",
   cited_again:
     "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
@@ -138,10 +136,6 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   search_left_out:
     "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
-  cause_not_established:
-    "The case says of this finding that its cause is not established, since no cause was given with evidence that shows it.",
-  effect_left_out:
-    "The case leaves out the effect written for this finding, since no evidence was named that shows it.",
   conflict_stated: "The case states this contradiction in the record.",
   conflicts_not_looked_for:
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",
@@ -153,7 +147,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",
   waits_for_publication: "This rests on a finding that isn't published yet, so the case leaves it out.",
   rests_on_what_is_left:
-    "Something that this rests on was read in a letter the team sent, and went with a passage removed from it since. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
+    "Something that this rests on was read in a document that was removed since, or in a letter the team sent from which a passage was removed. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
   method_note: "The method note of this calculation is published word for word.",
   calculation_inputs_moved:
     "Something this calculation was given reads otherwise now. The case states what it came to then.",

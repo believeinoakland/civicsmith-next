@@ -250,6 +250,7 @@ function relying(view: QuestionView, question: Naming<Question>): View {
               "stack",
               own.claim === null ? said("screen.question.claim-removed") : written(`“${own.claim}”`),
               marksBeside(
+                { view, question: id },
                 sides,
                 marks?.each[0],
                 sidesOfConclusion(id, project, drawing?.stands?.version ?? null),

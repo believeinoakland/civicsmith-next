@@ -118,7 +118,6 @@ import type {
   TextMalformed,
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
-import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
@@ -136,7 +135,7 @@ import type { Registers } from "@civicsmith/slice-registers";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
-import type { Entities } from "@civicsmith/substrate-entities";
+import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -212,7 +211,6 @@ export type CaseChecksStart = {
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
-  readonly citing: Citing;
   readonly contradictions: Contradictions;
   readonly importing: Importing;
   readonly registers: Registers;
@@ -475,16 +473,13 @@ export type CaseMoved = {
  *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Four don't say so much:
+ *  again. Three don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it.
- *  - *A norm that the case doesn't name changed, or its binding did:* `untold` where the case states a finding against
- *    an office and one of its documents holds that norm's words, or cites it, since a passage there may be named as what
- *    the office had to do. A duty read there is in no feed asked here.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
@@ -704,6 +699,10 @@ export type StatedInCase = {
   readonly credit: (member: Actor) => Credit;
   readonly moment: (at: Instant) => CaseMoment;
 };
+/** Whether this case states a question's finding in the very text that an edition gave it, by that text's digest:
+ *  `chosen` as one of its findings, of which alone `StatedInCase` tells, `beneath` as one that these rest on, or `null`.
+ *  A standard's binding is no part of that text, so this is known before any leg is measured. */
+export type FindingStatedAs = (question: QuestionId, sha256: Sha256Hex) => "chosen" | "beneath" | null;
 /** What the package that keeps determinations gives a case.
  *  - `read` takes the call's context, a project, the case being made, `null` for one with no edition yet, its findings
  *    and how the case states things, and answers in the case document's own form: every determination of the project
@@ -716,12 +715,18 @@ export type StatedInCase = {
  *    determination. Neither is stated, which is no fault: `waiting` gives each that the call may see, and it stays
  *    carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen` whether it left
  *    out any that the call may not see, which is wanted of the owner as any part out of their sight is.
+ *  - `offices` answers at once whose acts these are, before the case can state a finding whole: of each determination
+ *    that `read` would give for the same call, case and findings, its office, by its id as the determination has it, and
+ *    which questions of the team's own it rests on as this case, or an earlier edition of it, states their findings,
+ *    beneath the case's own too; none, where only an outcome names it and it rests on no such. One that waits, or that
+ *    the call may not see whole, isn't among them. By this a leg on a rule is measured against the office whose act is
+ *    judged there, and a tie to it is disclosed. `null` where it can't be told, when what was determined is unread.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
  *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be
  *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
  *    removed, since a sentence may repeat them; a copy without them stands.
- *  - `removed` answers of each, in the order given, the letters with which something it rests on went, as this call is
+ *  - `removed` answers of each, in the order given, the letters and documents with which something it rests on went, as this call is
  *    told: apart from `read`, since a case is sealed.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
@@ -739,6 +744,8 @@ export type StatedInCase = {
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type DeterminationsForCases = {
   readonly read: (
@@ -756,6 +763,18 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
+  readonly offices: (
+    ctx: CallContext,
+    project: Id<string>,
+    of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+    states: FindingStatedAs,
+  ) =>
+    | readonly {
+        readonly determination: Id<string>;
+        readonly office: EntityId;
+        readonly findings: readonly QuestionId[];
+      }[]
+    | null;
   readonly sees: (ctx: CallContext, project: Id<string>, named: readonly Waiting[]) => readonly boolean[];
   readonly restsOn: (
     project: Id<string>,

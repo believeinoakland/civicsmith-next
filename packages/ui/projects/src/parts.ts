@@ -138,6 +138,15 @@ export const wentFrom = (
     (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
     liking.language,
   );
+/** Of what the work list says went, what no need of the condition says already where it stands on the same page: the list
+ *  tells it of all of them together. */
+export const untoldIn = (
+  work: Reading<Pick<Answer<"readProject">, "progress">>,
+  removed: Parameters<typeof removedSaid>[0],
+): Parameters<typeof removedSaid>[0] => {
+  const told = work.is === "read" ? work.value.progress.needs.flatMap((need) => need.removed) : [];
+  return removed.filter((one) => !told.some(({ document, on }) => document === one.document && on >= one.on));
+};
 /** A place in a document: a page by its number, any other as its reader names it. */
 export const placeOf = ({
   kind,

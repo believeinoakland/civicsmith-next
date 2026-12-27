@@ -239,11 +239,6 @@ export type Wanted =
   /** The record doesn't hold what would overturn a finding of the case, nor that anyone accepted that nothing was named:
    *  nobody said either, or what was said was removed for good. */
   | { readonly want: "falsifier_stated"; readonly finding: QuestionId }
-  /** Whether a finding is against an office was never answered of the version stated though it is due, words of the
-   *  answer were removed for good, or a yes wouldn't be taken now (`judgeOfficeAnswer` of `slice/citing`): who concluded
-   *  it does so again, and answers. */
-  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-  | { readonly want: "office_answered"; readonly finding: QuestionId }
   /** A leg can't stand in the case as it cites its thing: what it quotes can't be shown beside what is covered in its
    *  document, and it cites a whole paragraph, or another passage; or it rests on a connection or an occurrence that the
    *  record derives no more, or a connection that it doesn't derive as of the day the leg names, and cites it as it stands
@@ -475,7 +470,7 @@ export const CHECKED: EachOnce<{
     true
   >;
   readonly chain_incomplete: CheckedLine<
-    ["in_your_sight", "falsifier_stated", "office_answered", "cited_again"],
+    ["in_your_sight", "falsifier_stated", "cited_again"],
     ["preparer_changed"],
     ["now"]
   >;
@@ -657,12 +652,6 @@ export type CaseNotice =
    *  publish, which no finding rests on, or somebody whom a search read out of one. The sentence cites it no more. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   | { readonly notice: "search_left_out"; readonly look: string }
-  /** The case says of a finding against an office that its cause is not established: none was given, or no leg was named
-   *  that shows it. */
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  | { readonly notice: "cause_not_established"; readonly finding: QuestionId }
-  /** The case leaves out the effect written of such a finding, since no leg was named that shows it. */
-  | { readonly notice: "effect_left_out"; readonly finding: QuestionId }
   /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they
    *  may see than was read; and who acknowledged it. Beside a
@@ -721,7 +710,7 @@ export type CaseNotice =
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   | { readonly notice: "waits_for_publication"; readonly what: Waiting }
-  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds: the
+  /** These documents, or a passage of these letters, were removed since, and something read there bore on this, as whether a norm binds: the
    *  case may go by an older answer. It is this call's alone and in no case. No act ends it: on a norm or a duty it may
    *  stand for good. */
   // canon:tnxf4b — The removal of cited material is never silent
@@ -782,7 +771,7 @@ export type DocumentShown = {
   readonly accounts: readonly { readonly words: string; readonly at: Instant; readonly inTheCase: boolean }[];
 };
 
-/** Someone or some body the case concerns, an office a finding is against and a vendor its money facts name included,
+/** Someone or some body the case concerns, an office whose act it sets beside a rule and a vendor its money facts name included,
  *  against whom an owner looks for a tie of their own before saying that they have none undeclared: which, by name;
  *  and whether they declared a tie to it, which the case then discloses at the level they chose. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie

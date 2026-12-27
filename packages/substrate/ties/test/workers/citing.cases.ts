@@ -307,13 +307,15 @@ export const Cases = casesObject({
       await expungeCapture(w, letter, { ground: "unlawful_to_hold" });
       const [{ derivations }] = [derivationsMade(w.ties, null, 100)];
       assert.deepEqual([stepSourcesOf(w.ties, w.ctx.ann, relation), derivations.at(-1)?.strongest], [[], null]);
+      const went = async () =>
+        [
+          value(await act(w, readTheme, { theme, limit: 10 })).removed,
+          value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
+        ].map((notes) => notes.map((one) => [one.went, one.document]));
+      const gone = [[["document", letter]], [["document", letter]]];
+      assert.deepEqual(await went(), gone);
       await fire(w.scheduler);
-      assert.deepEqual(standing(), []);
-      const [placed, ofItem] = [
-        value(await act(w, readTheme, { theme, limit: 10 })).removed,
-        value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
-      ];
-      assert.deepEqual([placed, ofItem], [[], []], "of a letter held no more nobody is told");
+      assert.deepEqual([standing(), await went()], [[], gone], "told alike once it is removed");
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

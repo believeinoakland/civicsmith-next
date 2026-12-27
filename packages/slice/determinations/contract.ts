@@ -568,7 +568,7 @@ export type NormRefused =
  *  each is `null` where what it turns on is withheld. `disagrees` says that the rows the call sees point the other way
  *  from the outcome, and corrects nothing. `changed` tells whoever may see the change that something about whether the
  *  norm applies was changed since the last look, though undone, or moving no answer; never what. `removed` of either
- *  answer names each letter from which something read that bore on it was removed, on any day the act may have been: the
+ *  answer names each document from which something read that bore on it was removed, on any day the act may have been: the
  *  answer is what is left. It is that call's, and no mark or stamp of a determination turns on it. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm

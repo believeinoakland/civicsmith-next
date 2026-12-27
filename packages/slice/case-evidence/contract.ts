@@ -474,8 +474,8 @@ export const materialBehind: (evidencing: Evidencing, material: Id<string>) => r
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
  *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. `removed`, of
- *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since,
- *  and the machine's stands in its place: which letter, and the day (`EndMentions` of `substrate/ties`). It is this call's
+ *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since, or with
+ *  its document, and the machine's stands in its place: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
  *  alone: whoever keeps, publishes, digests or compares the rest leaves it out. What went of a duty or an event its own
  *  package tells. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -620,8 +620,7 @@ export type FileBehind = { readonly sha256: Sha256Hex } & (
  *  - otherwise what it is; the record's own digest, for judging by and never to be stated where `sealed`; the
  *    fingerprint the case states, which is the sealed one (`originalSeal` of `slice/renditions`) wherever a copy that
  *    leaves something out travels, or would, if the document is stated by its fingerprint alone; how it travels
- *    (`carry` there), a copy not made or not to be had included; `archiveWaits`, whether it is an archive that may not
- *    travel only until a file in it was scanned or cut; `limitedUncited`, whether a member limited it to named projects
+ *    (`carry` there), a copy not made or not to be had included; `limitedUncited`, whether a member limited it to named projects
  *    and no finding of the case cites it or rests on it, so that it may not cross; the digest of the text that travels with it, `null`
  *    where none does; the letter of its capture, `null` for an observation or where it can't be told; its source; what
  *    confirms it; what is covered; what an owner left out; how its file was released from a hold; and the files a case
@@ -643,7 +642,6 @@ export type MaterialHere = { readonly material: Id<string> } & (
       readonly stated: Sha256Hex;
       readonly sealed: boolean;
       readonly travels: Carried;
-      readonly archiveWaits: boolean;
       readonly limitedUncited: boolean;
       readonly text: Sha256Hex | null;
       readonly grade: ReceivedLetter | null;

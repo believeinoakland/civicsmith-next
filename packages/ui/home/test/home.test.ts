@@ -818,3 +818,23 @@ test("what else the office must do stands with its law, each place's own where t
   const apart = shows({ extension: each({ days: 14, citation: "§ 3" }, { days: 21, citation: "§ 9" }) });
   assert.ok(apart.says("screen.subject.places-differ"));
 });
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("whoever answers an escalation's next stage is told what went of what it rests on, and of what the stage does", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const proposed = item({
+    kind: "escalation_stage_proposed",
+    subject: { kind: "escalation", id: "ESC-1", title: "Port board" },
+    door: [{ op: { name: "answer_stage" }, on: { kind: "escalation", id: "ESC-1" } }],
+  });
+  const edge = { to: "clock", met: true, days: 40, proposed: true, declined: [], removed: [] };
+  const told = (escalation: object) =>
+    drawn(queue, {
+      memory: { opened: { is: "stage", item: proposed.id, escalation: "ESC-1" } },
+      readings: {
+        feed: page({ items: [proposed] }),
+        stage: yes({ escalation: { stage: "notification", edges: [edge], removed: [], seen: "s", ...escalation } }),
+      },
+    }).keys.filter((key) => key === "screen.subject.removed-from-letter").length;
+  assert.deepEqual([told({}), told({ removed }), told({ edges: [{ ...edge, removed }] })], [0, 1, 1]);
+});

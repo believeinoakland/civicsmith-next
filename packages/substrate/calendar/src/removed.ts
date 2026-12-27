@@ -1,5 +1,5 @@
-// What calendar tells of what it read in a letter whose file gave way since: that a definition's basis went, or a
-// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. What
+// What calendar tells of what it read in a letter whose file gave way since, or in a document that is gone: that a
+// definition's basis went, or a recurrence of a body, and the day; and that a document placed in a stage is gone. `kernel/passages` judges who is told and says it; here is where each is noted. What
 // norms and time tell of what a stage or a due date rests on is handed on where that is read, and kept nowhere.
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -75,22 +75,32 @@ export function keepRecurrenceNote(state: CalendarState, tx: Transaction, row: R
     keepRemovedNote(tx, keeps(state), recurrencesNoted(row.body), [readIn(row.document, row)]);
 }
 
-/** What the call is told went of the events placed in the stages of whatever follows an entity, or of one progression
- *  there, those taken out again too: of each that it is answered no more. */
+/** What the call is told went of an item placed in a stage that it is answered no more, given when it was placed: of an
+ *  event, as time tells it; a document, where it is gone itself, by the row that stays with its id. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function itemRemoved(state: CalendarState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const event = eventIdOf(row.item);
+  if (event !== null) return eventsRemoved(state.time, ctx, { event }, "other");
+  const place = { of: text(row.item) as Id<string>, field: "placed" };
+  return removedNotes(keeps(state), ctx, place, { holds: "several", rests: [readIn(row.item, row)], about: "other" });
+}
+
+/** What the call is told went of the events and documents placed in the stages of whatever follows an entity, or of one
+ *  progression there, those taken out again too: of each that it is answered no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function placedRemoved(
   state: CalendarState,
   ctx: CallContext,
   { entity, progression = null }: { readonly entity: string; readonly progression?: string | null },
 ): readonly RemovedNote[] {
-  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
   const rows = state.rows(
-    sql`SELECT item FROM ${PLACEMENT} WHERE entity = ${entity} AND (${progression} IS NULL OR progression = ${progression}) UNION SELECT item FROM ${TAKEN_OUT} WHERE entity = ${entity} AND progression = ${progression}`,
+    sql`SELECT item, made_at FROM ${PLACEMENT} WHERE entity = ${entity} AND (${progression} IS NULL OR progression = ${progression}) UNION SELECT item, made_at FROM ${TAKEN_OUT} WHERE entity = ${entity} AND progression = ${progression}`,
   );
-  const events = rows.flatMap(({ item }) => eventIdOf(item) ?? []);
-  return oneEach(
-    events.flatMap((event) =>
-      eventListed(state.time, ctx, event) === null ? eventsRemoved(state.time, ctx, { event }, "other") : [],
-    ),
-  );
+  const isAnswered = (item: Id<string>): boolean =>
+    eventIdOf(item) === null
+      ? !gaveWay.has(item) || state.sees(ctx, item)
+      : eventListed(state.time, ctx, item) !== null;
+  return oneEach(rows.flatMap((row) => (isAnswered(text(row.item) as Id<string>) ? [] : itemRemoved(state, ctx, row))));
 }
