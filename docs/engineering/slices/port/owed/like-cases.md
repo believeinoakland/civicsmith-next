@@ -39,7 +39,7 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 3. **The tables:** `substrate/datasets`, `edge/words`, `app/plane`. Closes `n33c4cax9`.
 4. **The measures:** `substrate/like-cases`, `edge/words`, `app/plane`.
 5. **The screens:** `ui/subjects`, `ui/interface`, `edge/words`.
-6. **The case:** `slice/case-facts`, `slice/case-document`, `slice/case-checks`, `ui/published`, `tool/case-checker`; its words with unit 5.
+6. **The case:** `slice/case-facts`, `slice/case-document`, `slice/case-checks`, `ui/published`, `tool/case-checker`; its words with unit 5. With it, what a document tells of private persons listed by race or the like (below): `slice/renditions`, `slice/case-evidence`, `slice/case-judging`, `slice/review-copies` and `ui/case` besides.
 
 1 and 2 may go side by side; the rest in turn. Contracts of 1 and 4 are written and read before any code.
 
@@ -53,4 +53,4 @@ Units 7 to 12, on [the page beside this](held-to.md), follow: a policy holds for
 
 **By Bob** (item [973](../../../../harvest/rulings/973.md)): race, ethnicity, sex, age or the like may be the class, inside the team (`1q03pn`). Outside it they are given only anonymized, as aggregated figures, or both (`wg6dga`). By the session's readings: only where a held, cited document states it of that person (`7cyfr6`), the rest counted as "not stated" (`7xt021`); and outside, under ten as "fewer than ten", with no total beside it from which the number can be worked out (`rh116q`).
 
-**Open, Bob's, before unit 6 is drawn:** `q1f684pdj`, on `vdyj3p`: whether what identifies private persons is covered in the published copy of a document that states their race or the like, such as the city's list of applicants (`vdyj3p`, `rjqgja`, against `wg6dga`; item 973). Recommended: yes, and the column of race stays, so that the figures can still be checked. Nothing in units 1 to 5 waits for it.
+**By Bob too** (item [984](../../../../harvest/rulings/984.md)): in the published copy of a document that lists private persons with their race, ethnicity, sex, age or the like, such as the city's list of applicants, what tells who they are is covered, and the race or the like stays, so that the figures can still be checked (`6mfsp9`). Officials named for what they did stay visible, and a member looks before it goes out. It goes for any case that relies on such a list, not for comparisons alone, and **until it is built a case can be published without it.** A covered copy knows home addresses and telephone numbers only (`HomeDetail`, `slice/case-facts`). What each package adds: the notice `nv1kw2js3`; and `ui/case`, on `main` since, draws the look (`src/case-details.ts`).
