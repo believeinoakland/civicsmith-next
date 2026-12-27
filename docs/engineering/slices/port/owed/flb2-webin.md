@@ -5,7 +5,7 @@ The flaw notice `n7rk0wb7r` (`found/formats`), and the two forms of it found in 
 ## Pull request 965
 
 - `slice/case-checks` (`src/unfree.ts`), as it takes this in:
-  - `holdsFiles`: drop the line that answers `true` for `xml`, and put `if (!active.value.lookedFor) return true;` in the place of the line that answers by `WITHOUT_PARTS`: these formats are looked through now. An active part `unread` (a long run of digits that nothing tells) makes `lookedFor` false, and the file must then wait for a member. Left as it is, the line lets such a page, text, JSON or delimited file go out unasked.
+  - `holdsFiles`: drop the line that answers `true` for `xml`, and put `if (!active.value.lookedFor) return true;` in the place of the line that answers by `WITHOUT_PARTS`: these formats are looked through now. An active part `unread` (a long run of digits that nothing tells, a file in short pieces, a printed one) makes `lookedFor` false, and the file must then wait for a member. Left as it is, the line lets such a page, text, JSON or delimited file go out unasked.
   - `if (WITHOUT_PARTS.has(format)) return false;` after it stays: only a file with parts tells of files by its links.
   - `FILES_WITHIN` stays: `embedded-file` and `object` are the kinds told. A `script-event` is no file.
   - A picture too small to be listed as a file, as a strip cut from a page may be, is stated as `picture-unread` in XML, text, JSON and delimited files too, as it was in a web page. So `isAllText` is false for such a document, and `isUntold` says so before it asks `holdsFiles`: keep that order.
