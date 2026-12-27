@@ -176,9 +176,11 @@ export type UseOf = {
 };
 /** The duty isn't one to count by (rule: by which duty): its source is no policy or commitment (`source`), such as a
  *  law, by which each act is judged by itself; no event sets it running (`trigger`); its events concern another than
- *  the office that owes it (`entity`); a limit isn't read in the policy's own text (`limit`); or it was withdrawn
- *  (`withdrawn`). The refusal tells which (`reason`). */
+ *  the office that owes it (`entity`); a limit isn't read in the policy's own text (`limit`); the policy has no
+ *  published list of questions, so that of no act the evidence can show whether it was followed (`no_list`); or it was
+ *  withdrawn (`withdrawn`). The refusal tells which (`reason`). */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export type DutyNotCounted = "duty_not_counted";
 /** A day is none of the calendar, the last comes before the first, or the last isn't over yet. */
 export type PeriodMalformed = "period_malformed";

@@ -60,7 +60,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 | Rule | Package |
 |---|---|
-| `g8fs3a` no member picks the acts, and what is left out is said | `slice/policy-use` takes them, `slice/use-counts` says it, `slice/case-checks` states it in a case. Its last sentence, that a policy without a published list gets no count, is refused by no contract yet |
+| `g8fs3a` no member picks the acts, and what is left out is said | `slice/policy-use` takes them, `slice/use-counts` says it, `slice/case-checks` states it in a case. A policy without a published list is refused a count there (`duty_not_counted`, `no_list`) |
 | `bze10j` part of a body only where the record shows it | `substrate/norm-binding` |
 | `8g2s0y` once in public; a question to Bob is open on it (`qcg4d7rms`) | `slice/use-counts` (the rule), `slice/case-checks` (judges it), `slice/publication` (`editionsTellingOfPeople`), `slice/policy-use` (`eventsDetermined`) |
 
