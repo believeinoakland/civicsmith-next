@@ -186,7 +186,7 @@ export async function sheet(
     vintage: null,
     focus: null,
   });
-  return { document, ref: { table: key } };
+  return { document, capture: sha256(bytes), ref: { table: key } };
 }
 /** A calculation a member made. */
 export const calculated = async (w: World, given: object): Promise<Id<"CALC">> =>

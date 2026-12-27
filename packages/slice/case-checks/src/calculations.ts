@@ -26,6 +26,7 @@ import {
   type GradeFacts,
   gradeFactsOf,
   type Recompute,
+  readCalculation,
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
@@ -60,6 +61,11 @@ async function calculationStated(
   const facts = gradeFactsOf(analysis, making.ctx, id);
   if (!read.ok || !facts.ok) return null;
   const { calculation, inputs: given, settings: under } = read.value;
+  // What a case is given has nothing of what went, so its owner is told from the calculation as they read it.
+  const seen = await call(making.state.given.ops, making.ctx, readCalculation, { calculation: id });
+  if (!seen.ok) return null;
+  const { targetRemoved = [], figuresRemoved = [] } = seen.value;
+  making.restsOnLeft({ calculation: id }, [...targetRemoved, ...figuresRemoved]);
   const recipe = calculation.recipe as RecipeCalculation["recipe"] | null;
   const over = new Map(given.map((input) => [input.name, overOf(input)]));
   const documents = new Map(facts.value.restsOn().map((one) => [one.name, one.documents]));

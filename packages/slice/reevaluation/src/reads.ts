@@ -16,16 +16,18 @@ import { isDrawnOnBy, isFinding, orderIn, positionAfter, projectRefused } from "
 import { State } from "./state.ts";
 import { unseenMove } from "./unseen.ts";
 import { accept, limitOf, PAGE_MAX, refuse } from "./values.ts";
+import type { Went } from "./went.ts";
 
 /** A look as the call reads it: the one place where what it may not be told of leaves, cause by cause. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export function toldOf({ question, causes, unread }: Look): C.Reevaluation {
+async function toldOf({ question, causes, unread }: Look, went: Went): Promise<C.Reevaluation> {
   const all = new Map<string, C.Unread>();
   for (const one of unread) {
     if (one.of === "edition") all.set(`${one.edition.case}/${one.edition.edition}`, { edition: one.edition });
     else if (one.leg.seen) all.set(one.leg.leg, { leg: one.leg.leg, target: one.leg.target });
   }
-  return { question: question.id, causes: causes.filter(isTold).map(shown), unread: [...all.values()] };
+  const told = await went.beside(causes.filter(isTold).map(shown));
+  return { question: question.id, causes: told, unread: [...all.values()] };
 }
 
 export async function reevaluationOfRun(
@@ -35,10 +37,14 @@ export async function reevaluationOfRun(
 ): Promise<
   Outcome<C.Reevaluation & { readonly closed: readonly C.CauseClosed[] }, "question_unknown" | "question_divided">
 > {
-  const look = await lookAt(new Reading(state, ctx), args.question);
+  const reading = new Reading(state, ctx);
+  const look = await lookAt(reading, args.question);
   if (!look.ok) return look;
   const { question, legs } = look.value;
-  return accept({ ...toldOf(look.value), closed: await closedShown(state, ctx, question.id, legs) });
+  return accept({
+    ...(await toldOf(look.value, reading.went)),
+    closed: await closedShown(state, ctx, question.id, legs),
+  });
 }
 
 /** A look at one version of a question, or at its live basis. */
@@ -50,15 +56,16 @@ async function lookAtOne(reading: Reading, question: string, version: string | n
   return accept(narrowed(look.value, { through: (leg) => leg.version === version, itself }));
 }
 export const causesOn: typeof C.causesOn = async (handle, ctx, question, version) => {
-  const look = await lookAtOne(new Reading(State.of(handle), ctx), question, version);
-  return look.ok ? accept(toldOf(look.value)) : look;
+  const reading = new Reading(State.of(handle), ctx);
+  const look = await lookAtOne(reading, question, version);
+  return look.ok ? accept(await toldOf(look.value, reading.went)) : look;
 };
 export const causesOnEach: typeof C.causesOnEach = async (handle, ctx, questions) => {
   const reading = new Reading(State.of(handle), ctx);
   const each: (C.Reevaluation | null)[] = [];
   for (const question of questions) {
     const look = await lookAtOne(reading, question, null);
-    each.push(look.ok ? toldOf(look.value) : null);
+    each.push(look.ok ? await toldOf(look.value, reading.went) : null);
   }
   return each;
 };
@@ -139,7 +146,7 @@ export async function reevaluationsRun(
     const known = looked.get(id);
     if (known !== undefined) return known;
     const look = findingOf(state, ctx, id, project) === null ? null : await lookAt(reading, id);
-    const found = look === null || !look.ok ? null : toldOf(look.value);
+    const found = look === null || !look.ok ? null : await toldOf(look.value, reading.went);
     const told = found === null || (found.causes.length === 0 && found.unread.length === 0) ? null : found;
     looked.set(id, told);
     return told;
@@ -216,7 +223,7 @@ export async function reachedFromRun(
     if (items.length === most)
       return accept({ items, next: positionAfter(state, list, [items.at(-1)?.question ?? null]) });
     const through = (leg: Look["legs"][number]) => idsOf(leg.target).includes(target);
-    items.push(toldOf(narrowed(look.value, { through, itself: () => false })));
+    items.push(await toldOf(narrowed(look.value, { through, itself: () => false }), reading.went));
   }
   return accept({ items, next: null });
 }

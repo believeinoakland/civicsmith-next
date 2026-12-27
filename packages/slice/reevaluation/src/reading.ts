@@ -42,6 +42,7 @@ import type { State } from "./state.ts";
 import { AXES, fallNow, fallsKept, isWeaker, type KeptFalls, type StrengthRead, strongestOf } from "./strengths.ts";
 import { unseenIdHeld, unseenMove } from "./unseen.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
+import { Went } from "./went.ts";
 
 /** Something that couldn't be read: a leg, by the version it is in; or a published edition, by the version it pins. */
 export type HeldUnread =
@@ -128,12 +129,15 @@ type Moved = Pick<Look, "bases" | "legs" | "closings" | "flag" | "heldBack"> & {
 export class Reading {
   readonly state: State;
   readonly ctx: CallContext;
+  /** What the call is told went of a calculation, for whoever tells it of a cause. */
+  readonly went: Went;
   readonly #moved = new Map<string, Promise<Moved | null>>();
   readonly #going = new Set<string>();
   #acts: ReadonlyMap<string, Instant> | null = null;
   constructor(state: State, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
+    this.went = new Went(state, ctx);
   }
 
   /** What a question's own legs, and the flag on it, tell; `null` for one the call may not see. */
