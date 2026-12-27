@@ -104,9 +104,12 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },
 };
 
+/** Small words that are no letters of a number ("contract not 24-118"). */
+const SMALL =
+  "(?:not|nor|or|if|but|per|till|each|only|with|by|for|from|upon|over|than|less|past|save|when|then|to|on|at|in|of|and|the|is|was|as)";
 /** An act's or a paper's number, a count of votes, an hour, and an item's number at the start of a line. */
 const IDS = whole(
-  String.raw`items\s+\p{N}{1,3}(?:\s*(?:to|through|and|–|-)\s*\p{N}{1,3})+|(?:(?:no|number|item|items|res|ord|cons|cb|file|contract|agreement|resolution|ordinance|order|complaint|request|bill)\.?\s*(?:no\.?\s*)?[:#]?\s*)(?:\p{L}{1,4}[ -]?)?\p{N}[\p{L}\p{N}.-]*|\p{N}{2,}-\p{N}{2,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
+  String.raw`items\s+\p{N}{1,3}(?:\s*(?:to|through|and|–|-)\s*\p{N}{1,3})+|(?:(?:no|number|item|items|res|ord|cons|cb|file|contract|agreement|resolution|ordinance|order|complaint|request|bill)(?!\p{L})\.?\s*(?:no(?!\p{L})\.?\s*)?[:#]?\s*)(?:(?!${SMALL}\s)\p{L}{1,4}[ -]?)?\p{N}[\p{L}\p{N}.-]*|\p{N}{2,}-\p{N}{2,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
 );
 const TALLY = whole(
   String.raw`(?:ayes?|noes?|nays?|yes|no|no\s+votes?|abstain(?:ed)?|abstentions?|absent|excused|recused|present)\s*[:,–—-]?\s*\p{N}{1,3}|\p{N}{1,2}\s*(?:-|–|to)\s*\p{N}{1,2}(?:\s*-\s*\p{N}{1,2})?|\p{N}{1,3}\s+votes?\s+to\s+\p{N}{1,3}|\p{N}{1,2}\s+(?:ayes?|noes?|nays?|absent|excused|recused)`,
@@ -116,6 +119,8 @@ const HOURS =
 /** A day without its year, in an item put off to it. */
 const MONTH = "(?:jan|febr)uary|march|april|may|june|july|august|(?:septem|octo|novem|decem)ber";
 const DAY_ALONE = whole(String.raw`\p{N}{1,2}\s+(?:${MONTH})|(?:${MONTH})\s+\p{N}{1,2}`);
+/** The same, where no year follows. */
+export const DAY_BARE = new RegExp(String.raw`(?:${DAY_ALONE.source})(?!,?\s*\p{N}{4})`, "giu");
 const NUMBERED = /(?:^|[\r\n])[^\S\r\n]*\(?\p{N}{1,3}(?:\.\p{N}{1,3})*[.):]?(?=\s+\p{L})/gu;
 
 /** A run of names: those who moved and voted, and with whom a contract is. The word before it is in small letters, for
@@ -140,7 +145,10 @@ const NO_NAME = whole(
   [
     "not never no nor neither without if unless until pending subject when after before except deny denial reject rejection",
     "withdraw withdrawal withdrawn withheld postpone table continue defer amend rescind veto void lost fail draft proposed",
-    "for to of as was is be been approve adopt award upon per plus",
+    "for to of as was is be been approve adopt award upon per plus on at in only off over held hold next later again",
+    "first second third reading readings introduction condition conditions conditional conditionally contingent provided",
+    "provisional provisionally tentative tentatively preliminary principle concept future tie vote motion item items",
+    "amendment amendments change changes modification modifications revision revisions exception exceptions direction",
   ]
     .flatMap(split)
     .join("|") +
@@ -192,6 +200,27 @@ const LOST = String.raw`(?:was\s+|has\s+)?(?:failed|lost|defeated)|did\s+not\s+(
 const RESULT = whole(String.raw`(?:the\s+)?motion\s+(?:(?<carried>${CARRIED})|(?<lost>${LOST}))`);
 const VERB = whole(String.raw`(?<carried>(?:was\s+|has\s+)?(?:carried|passed|prevailed))|(?<lost>${LOST})`);
 
+/** Words by which somebody asks for a thing, and doesn't move it. */
+const ASKED = /(?<!\p{L})(?:request|letter|answer|respon|notice|repl|complaint)/iu;
+/** A motion for something else, and the number of an act or an item. */
+const FURTHER = whole(String.raw`motions?\s+(?:to|for|of|with|on(?!\s+(?:a\s+)?roll))`, "iu");
+const NUMBER = whole(
+  String.raw`(?:items?|contract|agreement|resolution|ordinance|matter|bill)\s+(?:no\.?\s*)?(\p{N}[\p{L}\p{N}-]*)`,
+);
+/** Put off to another day or meeting: "carried to the meeting of 10 March". */
+const PUT_OFF = /^\s+(?:over\s+)?to(?!\p{L})/iu;
+/** Whether the end told of a motion may be that of another: a further motion stands between the two, or, after the
+ *  sentence of the first, another act's or item's number; or whether it is no end, but tells what was put off. */
+function ofAnother(text: string, moved: Stretch, end: Stretch): boolean {
+  const between = text.slice(moved.end, end.start);
+  const after = text.slice(end.end);
+  if (FURTHER.test(between) || PUT_OFF.test(after)) return true;
+  const stop = /[.;](?=\s)|[\r\n]/u.exec(between)?.index ?? between.length;
+  const first = new Set([...text.slice(0, moved.end + stop).matchAll(NUMBER)].map((m) => m[1]));
+  const later = `${between.slice(stop)}#${/^[^.;\r\n]*/u.exec(after)?.[0]}`;
+  return [...later.matchAll(NUMBER)].some((m) => !first.has(m[1]));
+}
+
 /** What a passage tells of a thing done or carried: each way it does, with the list's phrase; and the stretches that
  *  told it, which are known words. A motion tells it only by its end, and only where the passage says that it was to do
  *  the thing. */
@@ -217,9 +246,14 @@ export function telling(
   const within = (x: Stretch, of: readonly Stretch[]) => of.some((o) => o.start < x.end && x.start < o.end);
   const covers: Stretch[] = [...results];
   const events: Event[] = [...results];
+  // What a letter asked for after somebody moved isn't what was moved.
+  const inMotion = (at: number) => {
+    const before = text.slice(Math.max(0, at - 400), at);
+    return MOTION.test(before) && !ASKED.test(before.split(MOTION).at(-1) as string);
+  };
   const asMoved = (at: number) => {
     const before = MOVED.exec(text.slice(0, at));
-    return before && MOTION.test(text.slice(Math.max(0, at - 400), before.index)) ? before : null;
+    return before && inMotion(before.index) ? before : null;
   };
   let [any, loose] = [false, false];
   for (const h of hits(text, sets)) {
@@ -236,7 +270,7 @@ export function telling(
   const done = new Map(sets.did.map((p) => [folded(p), p]));
   for (const { start, end, m } of all(DOING)) {
     const phrase = done.get(TO_DO.get((m[0].split(/\s+/u)[1] as string).toLowerCase()) as string);
-    if (!phrase || !MOTION.test(text.slice(Math.max(0, start - 400), start))) continue;
+    if (!phrase || !inMotion(start)) continue;
     any = true;
     covers.push({ start, end });
     events.push({ start, end, is: "moved", did: true, phrase });
@@ -250,16 +284,19 @@ export function telling(
     }
   events.sort((a, b) => a.start - b.start);
   const ways: { did: boolean; phrase: string }[] = [];
+  const both = (phrase: string) => ways.push({ did: true, phrase }, { did: false, phrase });
   let moved: Event | null = null;
+  let ended: Event | null = null;
   for (const e of events) {
     if (e.is === "told") ways.push({ did: e.did, phrase: e.phrase });
     else if (e.is === "moved") moved = e;
     else if (moved) {
       // Of a motion not to do it, only that it carried tells anything.
-      if (moved.did || e.did) ways.push({ did: moved.did && e.did, phrase: moved.phrase });
-      else ways.push({ did: true, phrase: moved.phrase }, { did: false, phrase: moved.phrase });
-      moved = null;
-    }
+      if ((moved.did || e.did) && !ofAnother(text, moved, e))
+        ways.push({ did: moved.did && e.did, phrase: moved.phrase });
+      else both(moved.phrase);
+      [moved, ended] = [null, e];
+    } else if (ended && ended.did !== e.did) both(e.phrase);
   }
   return { ways, any, loose: loose && !events.some((e) => e.is === "moved"), covers };
 }
@@ -324,14 +361,65 @@ const SETS = new Map<Purpose, ReadonlySet<string>>(
 /** Known words that together say something else: "voted to have approved"; the motion was withdrawn, and not the act; a
  *  keeper's letter on one item. */
 const UNSURE: Partial<Readonly<Record<Purpose, RegExp>>> = {
-  told: whole(String.raw`to\s+(?:have|has|had|be|was|were|is|are)`, "iu"),
+  told: whole(String.raw`to\s+(?:have|has|had|be|was|were|is|are|vote)`, "iu"),
   kept: whole("items?", "iu"),
+  // The price of one item is a part of what the contract is for.
+  paid: whole(String.raw`items?\s+\p{N}+`, "iu"),
 };
+
+const VERBS = "(?:approved|adopted|passed|carried|awarded|authorized|ratified|enacted)";
+const PAPER = "(?:agenda|notice|letter|request|records?|complaint|response|reply|answer|vote|meeting|date|motion)";
+/** The same as what was carried: a motion only where it is one on something. */
+const SUBJECT = PAPER.replace("|vote", "").replace("|motion", String.raw`|motion(?=\s+(?:on|for|of|with)\s)`);
+const BEFORE_IT = String.raw`(?:(?:the|an?|this|our|your|public|special|regular|city|town|county)\s+)*`;
+const BODY = "(?:city|town|county)";
+/** Known words by which something else was carried than what is asked of ("approved the request for a meeting on it",
+ *  "approved for the agenda"), by a body that the question doesn't speak of, or by which it was put off or passed over. */
+const ELSE: readonly { readonly r: RegExp; readonly verb: "first" | "last"; readonly unless: boolean }[] = [
+  { r: whole(`${VERBS}\\s+(?:for\\s+|on\\s+)?${BEFORE_IT}(?<of>${PAPER})(?!\\s+items?)`), verb: "first", unless: true },
+  {
+    r: new RegExp(
+      String.raw`(?<=(?:^|[\r\n:;,(.–—-])[\s\p{N}.()•*-]*)${BEFORE_IT}(?<of>${SUBJECT})(?!\p{L}|\s+items?)[^.:;]*?\s(?:was|were|is|are|been)\s+(?:duly\s+|unanimously\s+)?${VERBS}(?!\p{L})`,
+      "giu",
+    ),
+    verb: "last",
+    unless: true,
+  },
+  { r: whole(`${VERBS}\\s+by\\s+(?:the\\s+)?(?<of>${BODY})`), verb: "first", unless: true },
+  {
+    r: whole(`(?<of>${BODY})\\s+(?:(?:has|had|have|duly|unanimously)\\s+)*${VERBS}`),
+    verb: "last",
+    unless: true,
+  },
+  { r: whole(String.raw`(?:approved|adopted|passed|carried)\s+(?:over\s+)?to`), verb: "first", unless: false },
+  {
+    r: whole(
+      String.raw`passed\s+on\s+(?:(?:the|this|an?)\s+)?(?:items?|contract|agreement|resolution|ordinance|matter|bill)`,
+    ),
+    verb: "first",
+    unless: false,
+  },
+];
+/** Whether one of these stands in a text, and no longer phrase of the list's own takes it for the thing itself. */
+function saysElse(text: string, own: Own): boolean {
+  const mine = hits(text, { own: own.phrases });
+  return ELSE.some(({ r, verb, unless }) =>
+    [...text.matchAll(r)].some((m) => {
+      if (unless && whole(m.groups?.of as string, "iu").test(own.who)) return false;
+      const end = m.index + m[0].length;
+      return !mine.some((h) =>
+        verb === "first"
+          ? h.start <= m.index && h.end >= end
+          : h.end >= end && h.start < end - (m[0].split(/\s+/u).at(-1) as string).length,
+      );
+    }),
+  );
+}
 
 /** Whether everything that stands in a text is known: what `covers` holds, being the list's phrases, amounts and days;
  *  names, numbers and hours; and the words of the purpose. */
 export function isKnown(text: string, purpose: Purpose, own: Own, covers: readonly Stretch[]): boolean {
-  if (UNSURE[purpose]?.test(text)) return false;
+  if (UNSURE[purpose]?.test(text) || (purpose === "told" && saysElse(text, own))) return false;
   const chars = text.split("");
   const blank = (s: Stretch) => {
     for (let i = s.start; i < s.end; i++) chars[i] = " ";
@@ -382,6 +470,38 @@ export function dayStands(text: string, at: number, own: Own): boolean {
   return hits(before, { own: own.phrases }).some((h) => h.end === end);
 }
 
+/** Words by which a paper is filed, sent or asked for, each with a day of its own. */
+const FILINGS = whole(
+  "received|answered|requested|responded|replied|sent|mailed|emailed|posted|filed|published|delivered|signed",
+);
+const DOC =
+  "(?:notice|letter|request|complaint|response|reply|answer|records?|contract|agreement|resolution|ordinance|bill|item|matter)";
+const DATED = /(?<!\p{L})(?:dated|date)\s*$/iu;
+const CALLED_FOR =
+  /(?<!\p{L})(?:(?:agenda|notice|call)(?!\p{L})[^.;:]*|for\s+(?:[\p{L}]+\s+){0,4})meeting(?:\s+(?:of|on))?\s*$/iu;
+const NAMES_AGENDA =
+  /^[^\S\r\n]+(?:(?:regular|special|city|town|county|council|board)\s+)*(?:agenda|meeting\s+(?:agenda|notice|call|was|were|is))(?!\p{L})/iu;
+const NAMES_PAPER = new RegExp(String.raw`^[^\S\r\n]+(?:(?:regular|special|public)\s+)*${DOC}(?!\p{L})`, "iu");
+/** Whether a day of a sentence can be that on which the question's thing was done, and is no other's: that of a meeting
+ *  which an agenda or a notice calls, the date that a paper bears which was then received or approved, or the day of
+ *  another word of filing ("the notice received on 1 March 2026 was posted"). */
+export function dayOfDeed(text: string, { start, end }: Stretch, own: Own): boolean {
+  if (!dayStands(text, start, own)) return false;
+  const [all, after] = [text.slice(0, start), text.slice(end)];
+  const before = all.replace(/(?:(?<!\p{L})(?:mon|tues|wednes|thurs|fri|satur|sun)day[,\s]*)+$/iu, "");
+  const mine = hits(text, { own: own.phrases });
+  if (CALLED_FOR.test(before) || NAMES_AGENDA.test(after)) return false;
+  if (/(?<!\p{L})(?:the|this|our|your)\s+$/iu.test(before) && NAMES_PAPER.test(after)) return false;
+  if (DATED.test(before) && /\p{L}/u.test(before.replace(DATED, ""))) {
+    const be = /(?<!\p{L})(?:was|were|is|are|been)\s+(?:duly\s+|unanimously\s+)?$/iu;
+    if (mine.some((h) => h.end <= start || be.test(text.slice(0, h.start)) || FILINGS.test(h.phrase))) return false;
+  }
+  const last = [...before.matchAll(new RegExp(FILINGS.source, "giu"))].at(-1);
+  if (!last) return true;
+  const at = last.index + last[0].length;
+  return mine.some((h) => h.end <= start && h.end >= at);
+}
+
 /** What may stand between the words that call an amount or a day so and it. */
 const LINKS: Readonly<Record<"figure" | "day", RegExp>> = {
   figure: new RegExp(
@@ -391,7 +511,12 @@ const LINKS: Readonly<Record<"figure" | "day", RegExp>> = {
   day: /^(?:[^\p{L}\p{N}_…]|(?<!\p{L})(?:by\s+(?:the|this|our)\s+(?:office|department|city|county|town|clerk)|on|was|is|the|date|of|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L}))*$/iu,
 };
 export const links = (gap: string, kind: "figure" | "day"): boolean =>
-  LINKS[kind].test(gap) && !/\.{3,}|:[^:]*:/u.test(gap);
+  LINKS[kind].test(gap) && !/\.{3,}|:[^:]*:/u.test(gap) && !(kind === "figure" && /(?<!\p{L})under\s*$/iu.test(gap));
+/** What a price in a sentence is for, where that is a part of what a contract can be for: goods, or services and work. */
+export const partOf = (text: string): "goods" | "services" | null => {
+  const [goods, services] = [whole("goods", "iu").test(text), whole("services|works?", "iu").test(text)];
+  return goods === services ? null : goods ? "goods" : "services";
+};
 
 /** The few forms of a longer sentence in which a day is told surely, whatever else the sentence speaks of: whoever
  *  answers a request, or keeps a register, seldom writes a sentence of known words alone.
@@ -418,6 +543,16 @@ const TAKEN_BACK = whole(
     "corrected|withdrawn|incomplete|instead|rather|second|first|earlier|previous(?:ly)?|later|erroneously|no",
   "iu",
 );
+/** What stands before such a form and makes it somebody's saying, a question or a guess. "This letter confirms that" does
+ *  not, but another "that" may. */
+const HEARSAY =
+  /(?<!\p{L})(?:whether|if|how|when|please|you|cannot|\p{L}+n['’]?t|unable|assum\p{L}+|suppos\p{L}+|stat(?:es?|ed|ing)|claim\p{L}*|assert\p{L}*|alleg\p{L}*|believ\p{L}+|sa(?:y|ys|id)|writes?|wrote|den(?:y|ies|ied)|disput\p{L}+|doubt\p{L}*|according|ask\p{L}*)(?!\p{L})/iu;
+const THAT = /(?<!\p{L})that\s*$/iu;
+const CONFIRMED = /(?<!\p{L})(?:acknowledg(?:e|es|ing)|confirm(?:s|ing)?)\s+that\s*$/iu;
+const SAID_AFTER =
+  /\?|(?:^|,)\s*(?:as\s+)?(?:you|he|she|they|it\s+is|the\s+\p{L}+)\s+(?:say|state|claim|assert|alleg|believ|said)/iu;
+const plainly = (lead: string, after: string) =>
+  !HEARSAY.test(lead) && (!THAT.test(lead) || CONFIRMED.test(lead)) && !SAID_AFTER.test(after);
 /** Of the days in a sentence, those told by one of these forms, its verb being a word of the question's own; none where
  *  another day stands there otherwise. */
 export function daysTold<D extends Stretch>(text: string, days: readonly D[], own: readonly string[]): readonly D[] {
@@ -430,8 +565,13 @@ export function daysTold<D extends Stretch>(text: string, days: readonly D[], ow
   const [one, ...more] = around;
   if (!one || more.length > 0) return [];
   const told =
-    FORMS.after.some((r) => is(r.exec(one.before))) ||
-    (/(?:^|\s)[Oo]n\s+$/u.test(one.before) && is(FORMS.before.exec(one.after)));
+    FORMS.after.some((r) => {
+      const m = r.exec(one.before);
+      return is(m) && plainly(one.before.slice(0, m?.index), one.after);
+    }) ||
+    (/(?:^|\s)[Oo]n\s+$/u.test(one.before) &&
+      is(FORMS.before.exec(one.after)) &&
+      plainly(one.before.replace(/[Oo]n\s+$/u, ""), one.after));
   return told ? [one.d] : [];
 }
 

@@ -15,7 +15,7 @@ import type {
   ValueRead,
   WordsRead,
 } from "../contract.ts";
-import { type Own, ownOf, type Purpose, telling } from "./known.ts";
+import { type Own, ownOf, type Purpose, partOf, telling } from "./known.ts";
 import { hits, termStands } from "./phrases.ts";
 import { figureKey, type Reader, type Value } from "./reader.ts";
 
@@ -100,13 +100,17 @@ function valued<T>(
   const sentences = read.flatMap((r) => unknown(r.t));
   return { values, unsettled: unsettled || sentences.length > 0, sentences };
 }
-const figuresIn = (texts: readonly string[], own: Own, reader: Reader) =>
-  valued(
+function figuresIn(texts: readonly string[], own: Own, reader: Reader) {
+  const read = valued(
     texts,
     (t) => reader.figures(t, own),
     (t) => unknownIn(t, "paid", own, reader),
     figureKey,
   );
+  // One price for goods and another for services are parts of what is asked, and neither is the whole.
+  const parts = new Set(texts.flatMap((t) => reader.figures(t, own).map((v) => partOf(t.slice(v.start, v.end)))));
+  return { ...read, unsettled: read.unsettled || (parts.has("goods") && parts.has("services")) };
+}
 const daysIn = (texts: readonly string[], own: Own, reader: Reader) =>
   valued(
     texts,

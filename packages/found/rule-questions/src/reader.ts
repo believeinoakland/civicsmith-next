@@ -6,6 +6,7 @@ import { languageWords } from "@civicsmith/found-jurisdictions";
 import { matchersOf } from "@civicsmith/found-recognisers";
 import type { Day } from "../contract.ts";
 import {
+  dayOfDeed,
   dayStands,
   daysTold,
   isKnown,
@@ -175,7 +176,7 @@ export function readerOf(place: Jurisdiction): Reader {
     daysOfDeed: (text, own) =>
       sentences(text, own).flatMap((s) => {
         const said = text.slice(s.start, s.end);
-        return dates(said).map((d) => ({ ...s, value: dayStands(said, d.start, own) ? d.value : null }));
+        return dates(said).map((d) => ({ ...s, value: dayOfDeed(said, d, own) ? d.value : null }));
       }),
     count(text) {
       const seen = new Set<number>();
