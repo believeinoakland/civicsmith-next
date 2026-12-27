@@ -448,7 +448,8 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
   const rule = (key: "screen.published.outcome-breach" | "screen.published.outcome-cured_by", at: typeof one.breach) =>
     layout("small", said({ key, values: { judged: "" } }), ruleCalled(stated, at));
   const broke = rule("screen.published.outcome-breach", one.breach);
-  if (one.is === "harm_addressed") return [broke];
+  if (one.is === "harm_addressed")
+    return one.how === null ? [broke] : [broke, layout("small", said(codeWord("case-document", one.how)))];
   const [first, later] = [one.breach, one.curedBy].map(
     ({ determination }) => facts.determinations?.[determination]?.act.when ?? null,
   );
