@@ -144,7 +144,7 @@ export const openStore: (
  *  number was last asked, by whatever package and in whatever way: in a transaction still open, by an expunging, a purge,
  *  a migration or a page of a copy put back; and wherever what was written was undone. While it is the same, every read
  *  through any package's handle finds what it found. It tells neither what was written nor how much, and a statement
- *  that changed nothing leaves it. It is kept in memory, so asking costs no statement, and it starts anew when the store
+ *  that ran and changed nothing leaves it. It is kept in memory, so asking costs no statement, and it starts anew when the store
  *  is opened: it is compared, never stored. The scheduler's memory and the files, which are only read by waiting for
  *  them, do not count. */
 // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
