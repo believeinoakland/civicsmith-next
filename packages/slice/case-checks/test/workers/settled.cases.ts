@@ -118,7 +118,11 @@ export const Cases = casesObject({
     await gone(leaked);
     const second = look(first.mark);
     assert.deepEqual(second.told, [[], true, false]);
-    await w.done("ann", limitToProjects, { document: open, projects: [TIPS], reason: "It was given in confidence." });
+    await w.done("ann", limitToProjects, {
+      documents: [open],
+      projects: [TIPS],
+      reason: "It was given in confidence.",
+    });
     const third = look(second.mark);
     assert.deepEqual(third.told, [["determination_changed"], true, false]);
     await gone(open);
