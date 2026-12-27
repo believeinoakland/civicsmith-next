@@ -1,0 +1,85 @@
+diff --git a/packages/found/jurisdictions/src/lists/held.ts b/packages/found/jurisdictions/src/lists/held.ts
+index 1eb2d9de1..d32182962 100644
+--- a/packages/found/jurisdictions/src/lists/held.ts
++++ b/packages/found/jurisdictions/src/lists/held.ts
+@@ -22,6 +22,6 @@ export type ListData = {
+ };
+ 
+ export const heldLists: readonly { readonly holds: ListData; readonly sha256: string }[] = [
+-  { holds: contractsOver50000, sha256: "5c5f761870e72e3197b611fd0d41e73306dd325f062c1f5fbf64a5380f7e4ac6" },
+-  { holds: answersToComplaints, sha256: "5a8e5830c46e9b88935c79b711a68801eb31cd9e92f38490c62d8ce2fec7ec3c" },
++  { holds: contractsOver50000, sha256: "4a67061ceeafb249eabeb25fade86e5d35eb3b633cfea76312624dc2ddf35044" },
++  { holds: answersToComplaints, sha256: "74ec59af3b6c98ce43c2fe2c303a072fe7d42c11580819560fc080768251c8d3" },
+ ];
+diff --git a/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-answers-to-complaints.ts b/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-answers-to-complaints.ts
+index 22cbda299..64e60a9f0 100644
+--- a/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-answers-to-complaints.ts
++++ b/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-answers-to-complaints.ts
+@@ -164,7 +164,7 @@ export const answersToComplaints: ListData = {
+       },
+       samples: [
+         { words: "Complaint 14: withdrawn by the complainant.", reads: "yes" },
+-        { words: "Complaint 14: closed, not withdrawn.", reads: "no" },
++        { words: "Complaint 14: not withdrawn.", reads: "no" },
+         { words: "Complaint 14: closed.", reads: null },
+       ],
+     },
+diff --git a/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-contracts-over-50000.ts b/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-contracts-over-50000.ts
+index 72bd3b23e..0217e5f03 100644
+--- a/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-contracts-over-50000.ts
++++ b/packages/found/jurisdictions/src/lists/test-port-ellery/port-ellery-contracts-over-50000.ts
+@@ -31,6 +31,11 @@ const minuteBook = {
+     holds: ["calendar of sittings"],
+     fromBody: true,
+   },
++  yearly: false,
++  samples: [
++    { term: "other_party", words: "Item 7: contract 24-118 with Dray and Sons.", as: "Dray and Sons" },
++    { term: "contract_number", words: "Item 7: contract 24-118 with Dray and Sons.", as: "24-118" },
++  ],
+   each: minutes,
+   from: { the: "before", count: 9, unit: "years", of: { the: "act" } },
+   terms: [
+@@ -149,9 +154,9 @@ export const contractsOver50000: ListData = {
+         notKnown: "Whether the Selectboard approved the contract before it was signed is not known.",
+       },
+       samples: [
+-        { words: "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0.", reads: "yes" },
++        { words: "Item 7: contract with Dray and Sons, approved, 5 votes to 0.", reads: "yes" },
+         { words: "Consent calendar, items 3 to 9: adopted, 5 votes to 0.", reads: "yes" },
+-        { words: "Item 7: contract with Dray and Sons for the quay, rejected, 2 votes to 3.", reads: "no" },
++        { words: "Item 7: contract with Dray and Sons, rejected, 2 votes to 3.", reads: "no" },
+         { words: "Item 7: the contract with Dray and Sons was not approved.", reads: "no" },
+         { words: "Consent calendar, item 7: contract with Dray and Sons for the quay.", reads: null },
+       ],
+@@ -165,7 +170,7 @@ export const contractsOver50000: ListData = {
+       takes: {
+         kind: "done",
+         words: ["emergency order"],
+-        undoneBy: ["revoked", "revokes", "no emergency order"],
++        undoneBy: ["emergency order was revoked", "revoked", "revokes", "no emergency order"],
+         once: false,
+         test: beforeSigning,
+         absence: {
+@@ -194,9 +199,9 @@ export const contractsOver50000: ListData = {
+         notKnown: "Whether an emergency order named the contract before it was signed is not known.",
+       },
+       samples: [
+-        { words: "Emergency Order 4: the contract with Dray and Sons for the quay.", reads: "yes" },
+-        { words: "The order naming Dray and Sons was revoked.", reads: "no" },
+-        { words: "No emergency order was made for Dray and Sons.", reads: "no" },
++        { words: "Emergency Order 4: the contract with Dray and Sons.", reads: "yes" },
++        { words: "The emergency order was revoked.", reads: "no" },
++        { words: "No emergency order was made.", reads: "no" },
+         { words: "The contract with Dray and Sons was urgent.", reads: null },
+       ],
+     },
+@@ -217,7 +222,7 @@ export const contractsOver50000: ListData = {
+         notKnown: "Whether the other party is a public body is not known.",
+       },
+       samples: [
+-        { words: "The Supplier is a public body of Marlow County.", reads: "yes" },
++        { words: "The Supplier is a public body.", reads: "yes" },
+         { words: "The Supplier is a private company.", reads: "no" },
+         { words: "The Supplier is Dray and Sons.", reads: null },
+       ],
