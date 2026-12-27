@@ -1,0 +1,235 @@
+// What members laid, read out of the record into the form in which `found/rule-questions` takes it: the words from the
+// documents as they read now, and nothing of what a member said but which document, which kind and which piece. It says
+// nothing of whether a thing counts here or stands: whoever chooses the rows asks that.
+//
+// Rule: slots. Each document of a thing laid has its place in it: `of` for a passage and the keeper's writing;
+// `listed:<n>` and `held:<n>` for a look, and `term:<key>` for the piece that gives a term. The parts of a slot are
+// `shows`, `day`, `inFavor`, `against`, `present`, `dated` and `mark:<n>`, and of a term `term`.
+import { localDay } from "@civicsmith/found-civil-time";
+import type { Passage } from "@civicsmith/found-passages";
+import {
+  type DocumentLaid,
+  daysIn,
+  type Laid,
+  type RecordLooked,
+  type RuleQuestion,
+  standsIn,
+  termStands,
+  type WordsRead,
+} from "@civicsmith/found-rule-questions";
+import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
+import { contentNamed, earnedBy, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
+import type * as C from "../contract.ts";
+import { type Asks, placesIn, searchedIn, wordsIn } from "./found.ts";
+import type { ListHeld } from "./list.ts";
+import { idOf, type State } from "./state.ts";
+import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
+import { orNullText } from "./values.ts";
+
+type Read = WordsRead<Id<string>>;
+/** A document in a slot, and the pieces given with it, by part. */
+export type Slot = {
+  readonly slot: string;
+  readonly document: string;
+  readonly as: string;
+  readonly day: string | null;
+  readonly gone: string | null;
+  readonly pieces: ReadonlyMap<string, PieceAsked>;
+};
+
+type Part = readonly [string, PieceAsked | null];
+const slotOf = (slot: string, of: C.DocumentAsLaid, day: string | null, parts: readonly Part[]): Slot => ({
+  slot,
+  document: of.document,
+  as: of.as,
+  day,
+  gone: null,
+  pieces: new Map(
+    [...parts, ["dated", of.dated] as const, ...of.marks.map((mark, n) => [`mark:${n}`, mark] as const)].flatMap(
+      ([part, piece]) => (piece === null ? [] : [[part, piece] as const]),
+    ),
+  ),
+});
+/** What a member asks to lay, by slots. */
+export function slotsOf(lays: C.LaidAsked): readonly Slot[] {
+  if (lays.lays === "look")
+    return [
+      ...lays.listed.map((of, n) => slotOf(`listed:${n}`, of, null, [])),
+      ...lays.held.map(({ day, of }, n) => slotOf(`held:${n}`, of, day, [])),
+      ...lays.terms.map(({ term, piece }) =>
+        slotOf(`term:${term}`, { document: piece.document, as: "", marks: [], dated: null }, null, [["term", piece]]),
+      ),
+    ];
+  const { votes } = lays;
+  const counts: readonly Part[] =
+    votes === null
+      ? []
+      : [
+          ["inFavor", votes.inFavor],
+          ["against", votes.against],
+          ["present", votes.present],
+        ];
+  return [slotOf("of", lays.of, null, [["shows", lays.shows], ["day", lays.day], ...counts])];
+}
+/** What was laid, by slots, as it is kept: the pieces of a document that went are gone with it. */
+export function slotsHeld(state: State, laid: string): readonly Slot[] {
+  const pieces = state.rows(sql`SELECT * FROM ${LAID_PIECE} WHERE laid = ${laid} ORDER BY slot, part`);
+  return state.rows(sql`SELECT * FROM ${LAID_DOCUMENT} WHERE laid = ${laid} ORDER BY slot`).map((row) => ({
+    slot: String(row.slot),
+    document: String(row.document),
+    as: String(row.as_kind),
+    day: orNullText(row.day),
+    gone: orNullText(row.gone),
+    pieces: new Map(
+      pieces
+        .filter((one) => one.slot === row.slot)
+        .map((one) => [String(one.part), { document: String(one.document), address: String(one.address) }]),
+    ),
+  }));
+}
+
+// ---- words and documents as they are read ----
+
+/** The words of a piece, `null` where they aren't there whole: the file's own, a machine's, or a machine's that a member
+ *  checked against the page. */
+export function pieceRead(state: State, piece: PieceAsked | undefined): Read | null {
+  if (piece === undefined) return null;
+  const { contents, whole } = state.given;
+  const named = [piece as unknown as PieceNamed];
+  const [held = null] = contentNamed(contents, whole(), named);
+  if (held === null || held.withdrawn || held.text.words === null || !held.text.whole) return null;
+  const passage: Passage<Id<string>> = { document: held.document, extent: held.place };
+  const { words, stretches } = held.text;
+  if (!stretches.some(({ machineRead }) => machineRead)) return { passage, words, text: "own" };
+  const [earned = null] = earnedBy(contents, whole(), named);
+  const isChecked = earned?.capture.some(({ kind }) => kind === "attested_text") === true;
+  return { passage, words, text: isChecked ? "checked" : "machine" };
+}
+/** The one day that a text gives, `null` for none, several or one that can't be told. */
+function oneDay({ place }: ListHeld, words: string | undefined): string | null {
+  const days = [...new Set(words === undefined ? [] : daysIn(words, place).map(({ day }) => day))];
+  return days.length === 1 ? (days[0] ?? null) : null;
+}
+/** The day on which a copy was had, in the zone of the list's place. */
+function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
+  const [facts = null] = documentFacts(state.given.capturing, [idOf(document)]);
+  const day = facts === null ? null : localDay(facts.entered, zone);
+  return typeof day === "string" ? day : null;
+}
+type System = { readonly hosts?: readonly string[]; readonly republishes?: boolean };
+/** Whether a copy was fetched from a system that the profile of the list's place names, and that republishes nobody
+ *  else's records, by the address that served it. One that somebody brought wasn't. */
+function hadFrom(state: State, { place }: ListHeld, document: string): DocumentLaid["had"] {
+  const fetched = transportOf(state.given.capturing, state.given.whole(), idOf(document));
+  const systems = (place.view.systems ?? []) as unknown as readonly System[];
+  const isOwn = (address: string): boolean => {
+    const host = /^https?:\/\/([^/:?#@]+)(?::\d+)?(?:[/?#]|$)/i.exec(address)?.[1]?.toLowerCase();
+    const named = systems.filter(({ hosts }) => host !== undefined && hosts?.includes(host));
+    return named.length > 0 && !named.some(({ republishes }) => republishes === true);
+  };
+  return fetched.ok && fetched.value.some(({ servedFrom }) => isOwn(servedFrom)) ? "from_body" : "otherwise";
+}
+/** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
+ *  none itself. */
+function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean): DocumentLaid<Id<string>> {
+  const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(slot.document));
+  const letter = grade.ok ? grade.value.letter : null;
+  const given = oneDay(held, pieceRead(state, slot.pieces.get("dated"))?.words);
+  return {
+    document: idOf(slot.document),
+    as: slot.as,
+    marks: [...slot.pieces].flatMap(([part, piece]) =>
+      part.startsWith("mark:") ? (pieceRead(state, piece) ?? []) : [],
+    ),
+    copy: letter,
+    had: hadFrom(state, held, slot.document),
+    dated: given ?? (byThen ? hadOn(state, held, slot.document) : null),
+  };
+}
+
+// ---- a passage, and the keeper's writing ----
+
+/** What a question asks of a document of one act alone, as a search. */
+export const asksOf = ({ ref, list, place }: ListHeld, question: string): Asks => ({
+  key: `${ref.sha256} ${question}`,
+  find: (text) => standsIn(list, question, text, place),
+});
+
+/** Something laid as a passage, `null` where its words are not there. A document of one act alone is searched whole; one
+ *  in which something stands only where units are joined was read in part, unless the passage laid holds it. */
+export function passageLaid(
+  state: State,
+  held: ListHeld,
+  question: RuleQuestion,
+  laid: string,
+  slot: Slot,
+): Laid<Id<string>> | null {
+  const at = (part: string): Read | null => pieceRead(state, slot.pieces.get(part));
+  const shows = at("shows");
+  if (shows === null) return null;
+  const kind = question.settledBy.find(({ document }) => document === slot.as);
+  const [inFavor, against] = [at("inFavor"), at("against")];
+  const base = {
+    laid,
+    of: documentLaid(state, held, slot, kind?.gives === "by_then"),
+    shows,
+    day: at("day"),
+    votes: inFavor === null || against === null ? null : { inFavor, against, present: at("present") },
+  };
+  if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null };
+  const asks = asksOf(held, question.question);
+  const found = placesIn(state, slot.document, asks);
+  const elsewhere = found.places.flatMap(([n, start, end]) => {
+    const unit = found.in.units[n];
+    return unit === undefined ? [] : [wordsIn(slot.document, unit, start, end)];
+  });
+  const over = asks.find(shows.words).filter(({ start, end }) => shows.words.slice(start, end).includes("\n"));
+  return { ...base, elsewhere, through: found.joined > over.length ? "part" : found.in.through };
+}
+
+// ---- a look ----
+
+/** A look through a record. The terms are as the act's own documents write them; the days listed, how far a list reaches
+ *  and the items that name the act are found here. A list is taken to begin by the first day it lists and to reach the
+ *  last, and never past the day it was made or, where it gives none, the day its copy was had. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export function lookLaid(
+  state: State,
+  held: ListHeld,
+  looked: string,
+  slots: readonly Slot[],
+): RecordLooked<Id<string>> {
+  const of = (kind: string) => slots.filter(({ slot }) => slot.startsWith(`${kind}:`));
+  const terms = of("term").flatMap(({ slot, pieces }) => {
+    const read = pieceRead(state, pieces.get("term"));
+    return read === null ? [] : [{ term: slot.slice("term:".length), read }];
+  });
+  const listed = of("listed").flatMap((slot) => {
+    const { units, through } = searchedIn(state, slot.document);
+    const document = documentLaid(state, held, slot, false);
+    const days = units.flatMap((unit) =>
+      daysIn(unit.text, held.place).flatMap(({ start, end, day }) =>
+        day === null ? [] : [{ day, read: wordsIn(slot.document, unit, start, end) }],
+      ),
+    );
+    const sorted = days.map(({ day }) => day).sort();
+    const [begins, last, made] = [sorted[0], sorted.at(-1), document.dated ?? hadOn(state, held, slot.document)];
+    if (begins === undefined || last === undefined || made === null) return [];
+    return [{ of: document, through, days, begins, reaches: last < made ? last : made }];
+  });
+  const isNamed = (text: string): boolean => terms.some(({ read }) => termStands(text, read.words));
+  const heldDays = of("held").map((slot) => {
+    const { units, through } = searchedIn(state, slot.document);
+    const named = units.filter(({ text }) => isNamed(text)).map((unit) => wordsIn(slot.document, unit));
+    // A term may run over two units. Which items it names is then not told, so the document was read in part.
+    const joined = units.map(({ text }) => text).join("\n");
+    const isOver = terms.some(
+      ({ read: { words } }) => termStands(joined, words) && !units.some(({ text }) => termStands(text, words)),
+    );
+    const as = documentLaid(state, held, slot, false);
+    return { day: slot.day ?? "", of: as, through: isOver ? ("part" as const) : through, named };
+  });
+  return { looked, listed, held: heldDays, terms };
+}

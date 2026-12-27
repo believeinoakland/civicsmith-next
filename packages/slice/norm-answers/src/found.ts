@@ -55,8 +55,8 @@ export const searchedIn = (state: State, document: string): Searched =>
 type Stretch = { readonly start: number; readonly end: number };
 /** What a text is asked, with the name under which what it finds is kept: a list's digest with a question, or a term. */
 export type Asks = { readonly key: string; readonly find: (text: string) => readonly Stretch[] };
-/** Where it stands: `[unit, start, end]` of each place, and whether one stands only where units are joined. */
-type Places = { readonly places: readonly (readonly [number, number, number])[]; readonly joined: boolean };
+/** Where it stands: `[unit, start, end]` of each place, and how many stand only where units are joined. */
+type Places = { readonly places: readonly (readonly [number, number, number])[]; readonly joined: number };
 
 function search(units: readonly Unit[], { find }: Asks): Places {
   const places = units.flatMap(({ text }, n) => find(text).map(({ start, end }) => [n, start, end] as const));
@@ -78,22 +78,26 @@ function search(units: readonly Unit[], { find }: Asks): Places {
   const over = find(units.map(({ text }) => text).join("\n")).filter(
     ({ start, end }) => unitAt(start) !== unitAt(Math.max(start, end - 1)),
   );
-  return { places, joined: over.length > 0 };
+  return { places, joined: over.length };
 }
 /** What stands in a document of what is asked, as it reads now: kept from the last search of this very reading, or else
  *  searched. */
 export function placesIn(state: State, document: string, asks: Asks): Places & { readonly in: Searched } {
-  const { reading } = searchedIn(state, document);
   const all = searchedIn(state, document);
+  const { reading } = all;
   const row = state.row(
     sql`SELECT places, joined FROM ${FOUND} WHERE document = ${document} AND asks = ${asks.key} AND reading = ${reading}`,
   );
-  if (row !== null) return { places: readAs(row.places), joined: Number(row.joined) === 1, in: all };
+  if (row !== null) return { places: readAs(row.places), joined: Number(row.joined), in: all };
   return { ...search(all.units, asks), in: all };
 }
 /** The row by which what was found is kept, for whoever writes. */
-export const placesRow = (document: string, asks: Asks, { places, joined, in: { reading } }: ReturnType<typeof placesIn>) =>
-  sql`INSERT INTO ${FOUND} (document, asks, reading, places, joined) VALUES (${document}, ${asks.key}, ${reading}, ${written(places)}, ${joined ? 1 : 0}) ON CONFLICT (document, asks) DO UPDATE SET reading = excluded.reading, places = excluded.places, joined = excluded.joined`;
+export const placesRow = (
+  document: string,
+  asks: Asks,
+  { places, joined, in: { reading } }: ReturnType<typeof placesIn>,
+) =>
+  sql`INSERT INTO ${FOUND} (document, asks, reading, places, joined) VALUES (${document}, ${asks.key}, ${reading}, ${written(places)}, ${joined}) ON CONFLICT (document, asks) DO UPDATE SET reading = excluded.reading, places = excluded.places, joined = excluded.joined`;
 
 /** The words of one stretch of a unit, by the place of the unit. */
 export const wordsIn = (document: string, unit: Unit, start = 0, end = unit.text.length): WordsRead<Id<string>> => ({

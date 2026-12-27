@@ -93,7 +93,10 @@ export function actHeld(
   const exact = exactOf(dated);
   if (exact.length === 0 || exact.some(({ unread }) => unread)) return { days: null, shownBy: [], documents };
   const first = exact.map((one) => one.first).sort()[0] as string;
-  const last = exact.map((one) => one.last).sort().at(-1) as string;
+  const last = exact
+    .map((one) => one.last)
+    .sort()
+    .at(-1) as string;
   return { days: { first, last }, shownBy: exact.flatMap(({ shown }) => shown ?? []), documents };
 }
 /** Every day written in an answer. */

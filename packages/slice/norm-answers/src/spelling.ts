@@ -58,9 +58,7 @@ export const spellingsOf = (state: State, { pair, project, event, office, norm, 
       .map(pairIn)
       .filter(
         (one) =>
-          one.portion === portion &&
-          eventNow(state, one.event) === event &&
-          officeNow(state, one.office) === office,
+          one.portion === portion && eventNow(state, one.event) === event && officeNow(state, one.office) === office,
       )
       .map((one) => one.pair),
   ]),

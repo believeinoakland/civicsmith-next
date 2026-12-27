@@ -34,7 +34,7 @@ type Told = C.NormThen;
 // ---- the day of the act ----
 
 /** The zone a day is read in: the team's jurisdiction's, `null` where its profiles state none or don't agree. */
-function zoneOf(state: State): string | null {
+export function zoneOf(state: State): string | null {
   const zone = state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
   return typeof zone?.value === "string" ? zone.value : null;
 }

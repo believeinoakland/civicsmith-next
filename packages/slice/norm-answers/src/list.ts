@@ -1,11 +1,12 @@
 // Which list a norm is read by: the one tied to the norm's own words, as the team holds them, by the active profiles; and
 // how the rule and the list's other laws stood on the day of the act, by what counts in the project.
-import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import { type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { ruleListFor, sameRuleText } from "@civicsmith/found-jurisdictions";
 import type { Passage, PortionPath } from "@civicsmith/found-passages";
 import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith/found-rule-questions";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import {
   adoptionsOf,
   type BindingRead,
@@ -22,14 +23,15 @@ import {
   portionOf,
   versionInForce,
 } from "@civicsmith/substrate-norms";
+import { type Line, lineSeenBy, linesConcerning, seededOffice } from "@civicsmith/substrate-organisations";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { Days } from "./act.ts";
+import { actHeld, type Days } from "./act.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { officeNow, type Pair } from "./spelling.ts";
-import { idOf, type State } from "./state.ts";
-import { idsIn } from "./then.ts";
+import type { State } from "./state.ts";
+import { idsIn, zoneOf } from "./then.ts";
 
 export type ListHeld = {
   readonly ref: C.ListRef;
@@ -47,19 +49,71 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
   if (!held.ok) return null;
   const at = portion === null ? null : portionOf(norms, whole(), norm, portion as PortionPath);
   if (at !== null && !at.ok) return null;
-  const passages = (at === null ? held.value.passages : [at.value.passage]) as unknown as readonly Passage<Id<string>>[];
-  if (passages.length === 0 || !allCount(state, within, project, passages.map(({ document }) => document))) return null;
+  const passages = (at === null ? held.value.passages : [at.value.passage]) as unknown as readonly Passage<
+    Id<string>
+  >[];
+  if (
+    passages.length === 0 ||
+    !allCount(
+      state,
+      within,
+      project,
+      passages.map(({ document }) => document),
+    )
+  )
+    return null;
   const words = passages.map((passage) => textAt(state, passage));
   if (words.some((one) => one === null)) return null;
-  return { words: words.map((one) => one?.words ?? "").join("\n"), citation: held.value.citation };
+  const { citation } = held.value;
+  return {
+    words: words.map((one) => one?.words ?? "").join("\n"),
+    citation: portion === null ? citation : `${citation} ${portion}`,
+  };
+}
+
+type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
+const LINES = 1000;
+/** Whether a line stands on every day the act may have been, by what counts here. One whose days don't tell doesn't. */
+function lineHolds(state: State, within: CallContext | null, project: string, line: Line, days: Days): boolean {
+  const seenBy = lineSeenBy(state.given.organisations, line.id);
+  if (seenBy === null || !allCount(state, within, project, seenBy.documents)) return false;
+  if (!seenBy.events.every((event) => allCount(state, within, project, eventDocuments(state, event)))) return false;
+  const jurisdiction = state.given.jurisdiction();
+  return [days.first, days.last].every(
+    (day) => validAt(line.valid as unknown as Validity, day, { jurisdiction }) === "in",
+  );
+}
+/** The bodies whose records a list may name: the office, as it reads today, and each body it is part of on the act's
+ *  day, at any remove. A project that has no day for the act has the office alone. */
+function bodiesOf(state: State, within: CallContext | null, { project, event, office }: Pair): readonly Body[] {
+  const { entities, organisations, whole } = state.given;
+  const zone = zoneOf(state);
+  const days = zone === null ? null : actHeld(state, within, { project, event }, zone).days;
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  const bodies = new Set<EntityId>([office]);
+  if (days !== null)
+    for (const body of bodies) {
+      const read = linesConcerning(organisations, whole(), body, ["part_of"], "from", null, LINES);
+      for (const line of read.ok ? read.value.lines : [])
+        if (lineHolds(state, within, project, line, days)) bodies.add(line.to.entity);
+    }
+  return [...bodies].flatMap((body) => {
+    const held = entityOf(entities, whole(), body);
+    const seeded = seededOffice(organisations, whole(), body);
+    return held.ok ? [{ name: held.value.label, seeded: seeded === null ? null : seeded.rule }] : [];
+  });
 }
 
 /** The list of a norm, or why it has none that could be read by. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
-export function listOf(state: State, within: CallContext | null, pair: Pair): ListHeld | { readonly none: C.NotStated } {
+export function listOf(
+  state: State,
+  within: CallContext | null,
+  pair: Pair,
+): ListHeld | { readonly none: C.NotStated } {
   const rule = ruleWords(state, within, pair);
   if (rule === null) return { none: "words_unread" };
-  const found = ruleListFor(state.given.view(), rule);
+  const found = ruleListFor(state.given.view(), { ...rule, bodies: bodiesOf(state, within, pair) });
   if (found.found !== "list") return { none: found.found === "none" ? "no_list" : found.found };
   const { list, version, sha256, holds } = found.held;
   const given = state.given.place.shipped((holds as { readonly place: string }).place);
@@ -80,7 +134,7 @@ const documentsOf = (state: State, norm: string): readonly string[] => {
 };
 const eventDocuments = (state: State, event: string): readonly string[] => {
   const read = eventOf(state.given.time, state.given.whole(), event);
-  return read.ok ? idsIn(read.value, "INFO", new Set()).size === 0 ? [] : [...idsIn(read.value, "INFO")] : [];
+  return read.ok ? [...idsIn(read.value, "INFO")] : [];
 };
 /** Whether everything that an answer names rests on documents that count here. */
 const answerCounts = (state: State, within: CallContext | null, project: string, answer: unknown): boolean =>
@@ -103,7 +157,8 @@ function forceOn(state: State, within: CallContext | null, { project, norm, port
 }
 const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   if (answer === null) return NOT_RECORDED;
-  if (answer.answer === "undetermined") return { reads: "not_known", why: Object.keys(answer.reason)[0] ?? "undetermined" };
+  if (answer.answer === "undetermined")
+    return { reads: "not_known", why: Object.keys(answer.reason)[0] ?? "undetermined" };
   const isIt = answer.version === null || answer.version === norm;
   return { reads: answer.answer !== "not_in_force" && isIt ? "yes" : "no" };
 };
@@ -122,7 +177,9 @@ function uncounted(state: State, within: CallContext | null, project: string, le
   return new Set<string>(
     leads.flatMap(({ norm, facts, laws, events }) => {
       const adoptions = adoptionsOf(bindings, whole(), norm);
-      const held = new Map(adoptions.ok ? adoptions.value.map(({ adoption }) => [adoption.id as string, adoption]) : []);
+      const held = new Map(
+        adoptions.ok ? adoptions.value.map(({ adoption }) => [adoption.id as string, adoption]) : [],
+      );
       const lost = facts.filter((fact) => {
         const adoption = held.get(fact);
         return adoption === undefined ? false : !counts([adoption.cites.document]);
@@ -190,4 +247,3 @@ export function standsThen(
     laws,
   };
 }
-export const documentId = idOf;
