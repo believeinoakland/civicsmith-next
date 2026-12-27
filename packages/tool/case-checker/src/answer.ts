@@ -10,10 +10,14 @@ import {
   type CaseFileEntry,
   CHECKS,
   caseFilePath,
+  checkAnswerWords,
   checkCaseDocument,
   checkManifest,
   checkPassage,
+  checkStated,
   readCaseFilePath,
+  type StatedFault,
+  type StatedParts,
 } from "@civicsmith/slice-case-judging";
 import type {
   CalculationCheck,
@@ -24,9 +28,11 @@ import type {
   KeysTaken,
   OpenCaseFile,
   RestsOnEdition,
+  RuleCheck,
   SignatureCheck,
 } from "../contract.ts";
 import type { Done, FileFound, Judged } from "./progress.ts";
+import { byOurs, checkRules, documentsOfRules, foundByOurs } from "./rules.ts";
 import { judgeSignature, signaturesOf } from "./signatures.ts";
 import { strengthsOf } from "./strengths.ts";
 import { CHECKER_VERSIONS } from "./versions.ts";
@@ -75,6 +81,14 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
         tell({ differs: { code: "passage_differs", finding, leg, passage, why } }, whose.finding(finding));
       }
       if (judged.tooMany) to({ missing: { code: "not_checked_here", path, why: "passages_too_many" } });
+      if (judged.answers !== null && material !== undefined) {
+        tellStated(judged.answers.faults, whose, tell);
+        // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+        if (judged.answers.searched === "too_long")
+          to({ missing: { code: "not_checked_here", path, why: "passages_too_many" } });
+        if (judged.answers.searched === "in_part")
+          to({ unconfirmed: { code: "answer_text_not_searched", material: material.sha256, why: "in_part" } });
+      }
       if (material !== undefined) to({ unconfirmed: { code: "text_not_compared", material: material.sha256 } });
     } else if (material !== undefined && judged.is === "picture") {
       if (judged.found === "not_decoded")
@@ -91,6 +105,57 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
   }
 }
 
+// ---- the rules ----
+
+/** Whose each fault of what is stated is: a member's words that accuse are of the finding whose text they are. */
+function tellStated(faults: readonly StatedFault[], whose: Whose, tell: Tell): void {
+  for (const fault of faults) {
+    const { determination, check, at } = fault;
+    const chain = check === "words_accuse" ? /^chain\[(\d+)\]/.exec(at ?? "") : null;
+    const findings =
+      chain !== null
+        ? whose.finding(whose.keyAt(Number(chain[1])))
+        : check === "words_accuse" || determination === null
+          ? []
+          : whose.determination(determination);
+    if (check !== "list_not_ours") tell({ differs: { code: "stated_fails", fault } }, findings);
+  }
+}
+
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+function tellRules(
+  file: OpenCaseFile,
+  files: Files,
+  parts: StatedParts,
+  whose: Whose,
+  tell: Tell,
+): readonly RuleCheck[] {
+  const { document } = file;
+  const faults = checkStated(document, parts);
+  tellStated(faults, whose, tell);
+  const ours = byOurs(document, parts);
+  const { rules, missing } = checkRules(document, parts, [
+    ...(ours === null ? [] : foundByOurs(faults, checkStated(document, ours))),
+    ...[...files.values()].flatMap(({ judged }) => (judged?.is === "text" ? (judged.answers?.byOurs ?? []) : [])),
+  ]);
+  for (const one of missing) tell({ missing: one }, whose.determination(one.at.determination));
+  // A register's row is held to its extract, and a document whose text the case doesn't carry can't be searched.
+  const materials = new Map(document.materials.map((one) => [one.sha256 as string, one]));
+  for (const sha of documentsOfRules(document)) {
+    const material = materials.get(sha);
+    const isCarried = material?.travels.as === "whole" || material?.travels.as === "covered_copy";
+    if (material === undefined || (isCarried && material.text !== null)) continue;
+    const { faults, searched } = checkAnswerWords(document, parts, material.sha256, null);
+    tellStated(faults, whose, tell);
+    if (searched === "not_carried")
+      tell(
+        { unconfirmed: { code: "answer_text_not_searched", material: material.sha256, why: searched } },
+        whose.material(material.sha256),
+      );
+  }
+  return rules;
+}
+
 // ---- the case document ----
 
 function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell): void {
@@ -104,7 +169,7 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
 
   // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
   for (const fault of checkCaseDocument(document)) {
-    const { finding, material, calculation } = fault;
+    const { finding, material, calculation, determination } = fault;
     const findings =
       finding !== null
         ? whose.finding(finding)
@@ -112,7 +177,9 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
           ? whose.material(material)
           : calculation !== null
             ? whose.calculation(calculation)
-            : [];
+            : determination !== null && document.determinations[determination]?.rules !== undefined
+              ? whose.determination(determination)
+              : [];
     tell({ differs: { code: "check_fails", fault } }, findings, calculation === null ? [] : [calculation]);
   }
 
@@ -349,7 +416,12 @@ function calculationOf(calculation: Id<"CALC">, own: Said, ofCase: Said): Calcul
   return { calculation, result, differs, missing, unconfirmed };
 }
 
-export async function answerOf(file: OpenCaseFile, { publishedKeys }: CheckOptions, done: Done): Promise<CaseCheck> {
+export async function answerOf(
+  file: OpenCaseFile,
+  { publishedKeys }: CheckOptions,
+  done: Done,
+  parts: StatedParts,
+): Promise<CaseCheck> {
   const { manifest, document } = file;
   const files: Files = new Map(
     manifest.files.flatMap(({ path }, place) => {
@@ -375,6 +447,7 @@ export async function answerOf(file: OpenCaseFile, { publishedKeys }: CheckOptio
 
   tellFiles(file, files, whose, tell);
   tellDocument(file, files, whose, tell);
+  const rules = tellRules(file, files, parts, whose, tell);
   const signatures = await judgeSignatures(file, files, publishedKeys);
   tellSignatures(file, signatures, publishedKeys, whose, tell);
   for (const [place, { calculation, inputs }] of document.calculations.entries()) {
@@ -405,6 +478,7 @@ export async function answerOf(file: OpenCaseFile, { publishedKeys }: CheckOptio
     calculations: document.calculations.map(({ calculation }) =>
       calculationOf(calculation, ofCalculation.get(calculation) ?? said(), ofCase),
     ),
+    rules,
     otherCopies: [...files].flatMap(([path, { otherCopies }]) => otherCopies.map((given) => ({ path, given }))),
     restsOn: restsOn(document),
     notJudged: CHECKS.record,
