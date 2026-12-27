@@ -5,6 +5,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ArrivalRow, arrivalOf, cutFromCopy, isOwnCopy, type Way } from "./arrivals.ts";
 import { gradeHeld, settled, waysOf, waysOfArrival } from "./grade.ts";
 import { isPublic } from "./holding.ts";
+import type { Came } from "./observed.ts";
 import { nextOf, putChanged, putDue, runIn, type State } from "./state.ts";
 import { ABOVE, ARRIVAL, COURSE } from "./tables.ts";
 
@@ -96,22 +97,24 @@ export function comingAgain(
 
 // ---- from where bytes came ----
 
-/** Keeps that a document's bytes came from another: as a file cut from it, or though no arrival says so. All from which
- *  that one's came, and all that has this one above it, are told at once, so that it stands whatever is removed. */
+/** Keeps that a document's bytes came from another: as a file cut from it, or though no arrival says so, by the way
+ *  `untoldAs`. All from which that one's came, and all that has this one above it, are told at once, so that it stands
+ *  whatever is removed. */
 // canon:d5fzkw — Source and disclosure
-export function putAbove(state: State, tx: Transaction, document: string, source: string, isUntold: boolean): void {
+export function putAbove(state: State, tx: Transaction, document: string, source: string, untoldAs: Came | null): void {
   const flag = ({ untold }: Row): number => Number(untold);
-  const [kept] = state.rows(sql`SELECT untold FROM ${ABOVE} WHERE document = ${document} AND above = ${source}`);
-  if (kept !== undefined && flag(kept) >= Number(isUntold)) return;
+  const isUntold = Number(untoldAs !== null);
+  const [kept] = state.rows(sql`SELECT untold, came FROM ${ABOVE} WHERE document = ${document} AND above = ${source}`);
+  if (kept !== undefined && flag(kept) >= isUntold && (untoldAs === null || kept.came !== null)) return;
   const over = state
     .rows(sql`SELECT above, untold FROM ${ABOVE} WHERE document = ${source}`)
     .map((row) => [String(row.above), flag(row)] as const);
   const under = state.rows(sql`SELECT document FROM ${ABOVE} WHERE above = ${document}`);
   for (const one of [document, ...under.map((row) => String(row.document))])
-    for (const [above, untold] of [[source, Number(isUntold)] as const, ...over])
+    for (const [above, untold] of [[source, isUntold] as const, ...over])
       if (above !== one)
         runIn(
           tx,
-          sql`INSERT INTO ${ABOVE} (document, above, untold) VALUES (${one}, ${above}, ${untold}) ON CONFLICT (document, above) DO UPDATE SET untold = max(untold, excluded.untold)`,
+          sql`INSERT INTO ${ABOVE} (document, above, untold, came) VALUES (${one}, ${above}, ${untold}, ${one === document && above === source ? untoldAs : null}) ON CONFLICT (document, above) DO UPDATE SET untold = max(untold, excluded.untold), came = coalesce(came, excluded.came)`,
         );
 }

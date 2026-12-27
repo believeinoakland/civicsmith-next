@@ -109,6 +109,7 @@ import {
 import * as end from "./src/ending.ts";
 import * as follow from "./src/follows.ts";
 import * as land from "./src/landing.ts";
+import { tiesKept as tiesKeptImpl } from "./src/line.ts";
 import * as passage from "./src/passages.ts";
 import * as picture from "./src/pictures.ts";
 import * as reads from "./src/reading.ts";
@@ -967,36 +968,70 @@ export type KeptTexts = () => ((document: string) => ((place: Extent) => boolean
 export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = start.registerKeptTexts;
 
 /** Takes the handle and the call's context, and returns what tells which words of a document are kept from that call,
- *  since they lie in a text kept inside the team: `null` for a document none of whose are, else a test of a place in it.
- *  Nothing is kept from a member's own session, from a member who is away, or from the scheduler's own call, which
- *  answers nobody: what it keeps is kept, in its turn, from whoever may not read it. It applies no sight, and is good for
- *  that call alone. What was declared from another document of the same bytes is kept in this one too, though the call
- *  may not see that other: it isn't told which of them it was declared from.
+ *  since they lie in a text kept inside the team: `null` for a document none of whose are, else a test of a place in
+ *  it. Nothing is kept from a member's own session, from a member who is away, or from the scheduler's own call, which
+ *  answers nobody: what it keeps is kept, in its turn, from whoever may not read it. It applies no sight, and is good
+ *  for that call alone. What was declared from another document of the same bytes is kept in this one too, though the
+ *  call may not see that other: it isn't told which of them it was declared from, nor that there is another.
  *
- *  It stays so once that other is expunged: in each copy of its file held then, and in one captured later for as long
- *  as one of those is held. What of it is kept is still for what tells of kept texts (`KeptTexts`) to say, of the
- *  expunged document's id. Once an entry holds that id alone and no place in the document, each copy is kept whole, a
- *  place that a correction had opened too, until that says that nothing of the expunged document is kept. In a team's
- *  copy put back such a copy is kept whole, and no correction opens it, since no team's copy tells which document was
- *  expunged. Where no such copy is left as the same file comes again, the file isn't known for what it is, and is read
- *  like any other until the text is declared from it: to know it, the expunged document's digest would have to be kept,
- *  by which whoever has the file could show that the team had held it. A purge of one document tells nothing here, so
+ *  A document is judged with those it was made from and those made from it, up and down the line however long that is
+ *  (`tiesOf` of `intake/capture`). No place in one of these is told to be the same place in another, so where a text was
+ *  declared from one, the others are kept whole.
+ *  - A redacted copy goes by its original, it by the copy, and so do two copies by each other.
+ *  - A page's part, an archive's file and the kept part of a register's file go by what they came out of, and that by
+ *    them. Two that came out of one don't go by each other, each having its own text; but a file of an archive's
+ *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
+ *    same file covered. So it is of a page. Two pages or archives with one file in common don't go by each other.
+ *  - The kept part of a register's file goes too by each document that has that file, and that by it, wherever its rows
+ *    were read from (`FilesRead`).
+ *  With `above` a document is judged by itself and what it came out of alone. A `file` may be asked of by its digest,
+ *  whether or not a document is held with it: it is judged so, by those that have it and what it came out of.
+ *
+ *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put
+ *  back. What the one that went was tied to is kept until no document of its line is held and no text declared from
+ *  one, or a day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file and those it
+ *  named. It is kept of every document expunged, since a text may be declared from it or from its line later. It
+ *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents
+ *  were copies of which or came out of which, those removed as confidential and those that never had to do with a
+ *  standard among them, and test whether a file at hand was one or stood in one. No answer, search, screen, log or
+ *  refusal tells anybody of it, or whether a digest matches, an administrator included; but whoever brings in such a
+ *  file again finds its text kept, and so may tell. Without the key all is kept.
+ *
+ *  What can't be known: that another file has the same text, which came from no document held, as a second download
+ *  with a watermark of its own. It is read like any other until the text is declared from it too.
+ *
+ *  What is kept in a document of the same bytes stays so once that other is expunged: in each copy of its file held
+ *  then, and in one captured later, whatever was held in between. What of it is kept is still for what tells of
+ *  kept texts (`KeptTexts`) to say, of the expunged document's id. Once an entry holds that id alone and no place in
+ *  the document, each copy is kept whole, a place that a correction had opened too, until that says that nothing of
+ *  the expunged document is kept. A document that is the same file, come again, stands in the line of the one expunged: what is
+ *  declared from it is kept in what came of that one, and the other way. A purge of one document tells nothing here, so
  *  what was known by that one alone is known no more.
  *
- *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are of:
- *  what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the page.
+ *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are
+ *  of: what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the
+ *  page.
  *
- *  Whoever writes, in a call, what others read later without asking here, as the document that a search reads, asks with
- *  `anyone`: then what is kept from any caller is kept, whoever's the call is, and the call says only whose sight finds
- *  the documents of the same bytes. */
+ *  Whoever writes what others read later without asking here, as the document that a search reads, asks with `anyone`,
+ *  or without a call: then what is kept from any caller is kept. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const keptFrom: (
   text: TextKeeping,
-  ctx: CallContext,
+  ctx: CallContext | null,
   readBy?: "anyone",
-) => (document: string) => ((place: Extent) => boolean) | null = keptFromImpl;
+) => (of: string | { readonly file: Sha256Hex }, by?: "above") => ((place: Extent) => boolean) | null = keptFromImpl;
+
+/** Takes the handle, and returns when what is kept of expunged documents' lines (`keptFrom`) is next to be looked
+ *  through, a day after the last time, and what does so, in an open transaction of the caller's, which it joins: it
+ *  takes away what is of a line of which no document is held and no text is declared from one. It is `null` where
+ *  nothing is kept so. As a document is expunged its own line is looked at; this is for a norm that is withdrawn or
+ *  corrected later and for a purge, of which nothing is told here. `intake/acquisition` has it done. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const tiesKept: (
+  text: TextKeeping,
+) => { readonly next: Instant; readonly look: (tx: Transaction) => void } | null = tiesKeptImpl;
 
 // ---- the slots that follow a reading ----
 
@@ -1085,6 +1120,17 @@ export const unitsHeld: (
  *  later: it goes by the document's arrivals (`register_part` of `Arrived.came`, `intake/capture`) as well as by its
  *  own rows. */
 export type RegisterFiles = (document: Id<string>) => boolean;
+/** What the same package knows of the files its rows were read from. `of`: the documents a file was read from (`source`)
+ *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each.
+ *  It applies no sight, and no call is told of it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type FilesRead = {
+  readonly of: (
+    documents: readonly string[],
+    files: readonly Sha256Hex[],
+  ) => readonly { readonly file: Sha256Hex; readonly document: string; readonly as: "source" | "kept" }[];
+  readonly files: () => readonly Sha256Hex[];
+};
 
 /** Register files are already registered. */
 export type RegisterFilesRegistered = "register_files_registered";
@@ -1092,11 +1138,12 @@ export type RegisterFilesRegistered = "register_files_registered";
 /** Takes the handle and the reader the package that brings public registers in offers, and registers it; there is one.
  *  A document it holds is never read into the text of the record, and its state says so (`register_rows`). It is asked
  *  at each call, so one that was read before it became such a file gives no text from then on. Until it is registered a
- *  kept file is read as any delimited file is. */
+ *  kept file is read as any delimited file is. Without `read` it goes by what its arrival names alone (`keptFrom`). */
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
 export const registerRegisterFiles: (
   text: TextKeeping,
   holds: RegisterFiles,
+  read?: FilesRead,
 ) => Outcome<true, RegisterFilesRegistered> = start.registerRegisterFiles;
 
 /** That a document's current reading is another than it was: the one before, `null` for a first, and the one now, each
@@ -1160,9 +1207,10 @@ export const readingsAfter: (
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
- *  present. Where a text kept inside the team was declared from it, or it was itself such a copy, the ids of the other
- *  held copies of its file, read or not, are written down first, with its own beside each, so that `keptFrom` keeps the
- *  text in them. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
+ *  present. Written down first is what only the document told of the line it stood in, sealed: what it was made
+ *  from and who has its bytes, by ids and ways, and its file and those it named by their marks, so that `keptFrom`
+ *  answers as before.
+ *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

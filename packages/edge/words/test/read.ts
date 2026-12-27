@@ -282,6 +282,10 @@ export const READ_AS: Readonly<
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
+  "slice/project-journal": {
+    // Said under `projects`, the source that each item of the lane names.
+    projects: ["ProjectsLaneKind"],
+  },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
     refusal: [

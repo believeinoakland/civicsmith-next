@@ -15,6 +15,7 @@ type Met = Codes<
   | Ties.SystemRuleKey
   | At<Ties.MembershipJudgment, "verdict">
   | At<Ties.Placement, "standing">
+  | Ties.TakenOut["ended"]
 >;
 
 export const ties = vocabulary<Met>()({
@@ -36,6 +37,7 @@ export const ties = vocabulary<Met>()({
   file_containment: "One file holds the other",
   confirmed: "Confirmed",
   rejected: "Rejected",
+  withdrawn: "Taken out",
   hunch: "Hunch",
   basis: "Why they are connected",
   reason: "Your reason",
