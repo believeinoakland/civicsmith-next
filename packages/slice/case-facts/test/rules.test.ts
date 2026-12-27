@@ -180,6 +180,16 @@ test("what is needed is what is lacking, and no document that is held", () => {
   const beside = told(state(given("undetermined", besides, { list: chained }))).says;
   assert.ok(beside.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), beside);
   assert.ok(!beside.includes("in more ways than one"), beside);
+  // A day that was read is known, though the one that its own question holds it against isn't.
+  const either = { stands: "before", than: { the: "either", of: [{ the: "question", question: "signed" }] } } as const;
+  const than = { the: "either", of: [...either.than.of, { the: "question", question: "first" }] } as const;
+  const kept = { ...signed, takes: { ...signed.takes, test: { ...either, than: than.of[1] } } };
+  const asks = [amount, first, kept, { ...vote, takes: { ...vote.takes, test: { ...either, than } } }];
+  const day = answer("signed", { laid: [laid("s", "contract", "contract", "March 3, 2026")] });
+  const given2 = [...besides.slice(0, 2), day, told2[2] as (typeof told2)[number]];
+  const known = told(state(given("undetermined", given2, { list: { ...contracts, questions: asks } }))).says;
+  assert.ok(known.includes("isn't known: Was it approved before?"), known);
+  assert.ok(!known.includes("isn't known: When was it signed?"), known);
   const two = answer("signed", {
     laid: [laid("s", "contract", "contract", "March 3, 2026"), laid("t", "copy", "contract", "February 1, 2026")],
   });

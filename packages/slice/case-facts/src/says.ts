@@ -118,6 +118,14 @@ const TOLD_APART: ReadonlySet<NotReadCode> = new Set([
   "words_unknown",
 ] as const);
 
+/** The reasons why a day that was read isn't known to stand as its question asks. */
+const OWN_TEST: ReadonlySet<NotReadCode> = new Set([
+  "act_undated",
+  "against_unknown",
+  "same_day",
+  "calendar_unsettled",
+] as const);
+
 /** That what would answer a question is held, in words that nothing is read from. */
 const unreadWords = ({ asks }: RuleQuestion): string =>
   `A sentence that would answer this holds words that can't be read surely: ${asks}`;
@@ -135,12 +143,13 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     if (question === undefined || read === undefined) return [];
     const days = new Set(read.shown.map(({ day }) => day));
     if (days.size > 1) return [`The day that this is held against is given in two ways: ${question.asks}`];
-    // One day given, and nothing against it.
-    if (days.size === 1 && read.why.length === 0) return [];
+    // A day that a document gives is known, whether or not it stands as its own question asks.
+    const why = question.takes.kind === "day" ? read.why.filter((code) => !OWN_TEST.has(code)) : read.why;
+    if (why.length === 0) return [];
     const said = `The day that this is held against isn't known: ${question.asks}`;
-    if (read.why.includes("words_unknown")) return [said, unreadWords(question)];
+    if (why.includes("words_unknown")) return [said, unreadWords(question)];
     // What was laid for it answers but for something else, so none of its documents is what lacks.
-    if (read.why.length > 0 && read.why.every((code) => TOLD_APART.has(code))) return [said];
+    if (why.every((code) => TOLD_APART.has(code))) return [said];
     const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
     return [`${said} Needed to tell: ${calls}.`];
   });
