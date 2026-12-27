@@ -1,7 +1,9 @@
-// What entities tells of what it read in a letter whose file gave way since: that an identifier of an entity went, a
-// document that concerned it, what a declared relation cites, or a reference of the letter's own, and the day.
-// `kernel/passages` judges who is told and says it; here is where each is noted. An entity may be a person or an
-// organisation whatever its kind says, and a relation joins two of them, so what stands on either is of a party.
+// What entities tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that
+// an identifier of an entity went, a document that concerned it, what a declared relation cites, or a reference of the
+// letter's own, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. An entity
+// may be a person or an organisation whatever its kind says, and a relation joins two of them, so what stands on either
+// is of a party.
+import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -12,16 +14,18 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, type RecordHold } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { DocumentId, EntityId } from "../contract.ts";
+import type { DocumentId, EntityId, RelationKind } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
+import { citedIfSeen } from "./shapes.ts";
 import { type EntitiesState, runIn, type Standing, text, textOrNull } from "./state.ts";
-import { ALIAS, EXPUNGED, REFERENCE, RESOLUTION } from "./tables.ts";
+import { ALIAS, EXPUNGED, REFERENCE, RELATION, RESOLUTION } from "./tables.ts";
 
 /** What each place on an entity, a relation or a letter is called. */
-export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references";
+export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references" | "numbers";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 
 /** When something was read that was held before its time was kept: before any file could give way. */
@@ -53,8 +57,8 @@ export function toldOf(
   return removedNotes({ store, record, tables: EXPUNGED }, ctx, noted(of, field), what);
 }
 
-/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
-function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
+/** The letters of which a file ever gave way and the documents that are gone, as JSON, by which only what rests on them is read; `null` for none. */
+export function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
   const gaveWay = record === null ? null : bundlesGaveWay(record, ctx);
   return gaveWay === null || gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
 }
@@ -85,19 +89,26 @@ export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity:
   return toldOf(state, ctx, entity, "documents", gone(state.standing(), rows));
 }
 
+/** When what was read in a document went: each time, and, where it is gone itself, the last. */
+function goingsOf(record: RecordHold, document: Id<string>) {
+  const each = wentAt(record, document).map((one) => Date.parse(one));
+  return { each, whole: expungedAt(record, document) === null ? undefined : each.at(-1) };
+}
+
 /** Of references that named an entity by an alias, given each with its document, when it was read, and when the alias was
- *  given and withdrawn: those whose file gave way while the alias stood, so that what is told is the same whether the
+ *  given and withdrawn: those whose file or document went while the alias stood, so that what is told is the same whether the
  *  row is kept a while or gone, and whatever comes of the alias after. */
 function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
   const { record } = state;
   if (record === null) return [];
-  const files = new Map<string, readonly number[]>();
+  const files = new Map<string, ReturnType<typeof goingsOf>>();
   return rows.filter(({ document, at, given, withdrawn }) => {
     const id = text(document);
-    const ends = files.get(id) ?? originalsGone(record, id as Id<string>).map((one) => Date.parse(one.at));
+    const ends = files.get(id) ?? goingsOf(record, id as Id<string>);
     files.set(id, ends);
     const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
-    const until = ends.find((one) => read <= one);
+    // What no file took of a document that is gone went with it, though its time be a moment ahead.
+    const until = ends.each.find((one) => read <= one) ?? ends.whole;
     if (until === undefined || Date.parse(text(given)) > until) return false;
     return withdrawn === null || Date.parse(text(withdrawn)) > until;
   });
@@ -130,13 +141,50 @@ export function keepNamingNotes(
     keepNote(state, tx, text(row.entity), "naming", [row]);
 }
 
-/** What the call is told went from the references read in a letter: nothing where any of its words are kept from it. */
+/** What the call is told went from the references read in a letter: nothing where any of its words are kept from it, or
+ *  where the letter is gone itself, and its page with it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function referencesRemoved(state: EntitiesState, ctx: CallContext, document: DocumentId) {
-  if (gaveWayIn(state, ctx) === null || keptIn(state, ctx)(document) !== null) return [];
+  if (gaveWayIn(state, ctx) === null || !state.sees(ctx, document) || keptIn(state, ctx)(document) !== null) return [];
   const rows = state.rows(sql`SELECT DISTINCT document, read_at AS at FROM ${REFERENCE} WHERE document = ${document}`);
   return toldOf(state, ctx, document, "references", rows);
 }
 
-const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
+/** Of rows, those that stand no more, each given with its document and when it was read there. */
+export const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
   rows.filter(({ document, at }) => !stands(text(document), textOrNull(at) as Instant | null));
+
+/** What the call is told went of the relationships at a node: of an entity, the documents that concerned it; of a letter,
+ *  its references; and what the declared relations at it cite; each where its kind is asked. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: EntitiesState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (state.kinds === null) throw new TypeError("entities: its kinds were not registered");
+  if (gaveWayIn(state, ctx) === null) return [];
+  const { declared, resolvesTo } = state.kinds;
+  const isAsked = (name: RelationshipKindName) => kinds === null || kinds.includes(name);
+  const relations = state
+    .rows(
+      sql`SELECT id, kind, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND withdrawn_at IS NULL`,
+    )
+    .filter(({ kind }) => isAsked(declared[text(kind) as RelationKind]));
+  return [
+    ...(isAsked(resolvesTo)
+      ? [
+          ...documentsRemoved(state, ctx, node as string as EntityId),
+          ...referencesRemoved(state, ctx, node as string as DocumentId),
+        ]
+      : []),
+    ...relations.flatMap((row) => citesRemoved(state, ctx, row)),
+  ];
+}
+
+/** What the call is told went from what a declared relation cites, given its row. */
+export function citesRemoved(state: EntitiesState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const cited = citedIfSeen(row.cites, () => true);
+  const rests = cited === null ? [] : [{ document: cited.document, at: text(row.made_at) }];
+  return toldOf(state, ctx, text(row.id), "cites", rests);
+}

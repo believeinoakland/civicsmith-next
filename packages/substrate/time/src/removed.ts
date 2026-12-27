@@ -1,8 +1,9 @@
-// What time tells of what it read in a letter whose file gave way since: that something read there went from an event,
-// from who took part in it, or from the letter's own dates, and the day. `kernel/passages` judges who is told, and says it.
-// An attestation stays with its documents and its time once the words are taken out (`expunged.ts`), so it is handed over
-// itself; a dated fact goes, and leaves a mark.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+// What time tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that
+// something read there went from an event, from who took part in it, or from the letter's own dates, and the day.
+// `kernel/passages` judges who is told, and says it. An attestation stays with its documents and its time once the
+// words are taken out (`expunged.ts`), so it is handed over itself; a dated fact goes, and leaves a mark.
+import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -13,9 +14,10 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Event, EventId, EventsAsked } from "../contract.ts";
+import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
+import { ROLES } from "./declare.ts";
 import { attestedOnce, kindSeen, standing } from "./events.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -51,12 +53,16 @@ function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly Read
   return row.itself === 1 ? [read, ...both] : both;
 }
 
-/** Whether any of it was read in a file that gave way, which of most events nothing was. */
+/** Whether any of it was read in a file that gave way or in a document that is gone, which of most events nothing was. */
 function anyWent(state: TimeState, gaveWay: ReadonlySet<Id<string>>, rests: readonly ReadThen[]): boolean {
   const read = rests.flatMap(({ readIn, at }) =>
     readIn.filter((document) => gaveWay.has(document)).map((document) => ({ document, made_at: at })),
   );
-  return state.standing(read).length < read.length;
+  // Whatever was read in a document went with it at the latest, though the record dates by its files alone.
+  const isGone = [...new Set(read.map(({ document }) => document))].some(
+    (document) => expungedAt(state.record, document) !== null,
+  );
+  return isGone || state.standing(read).length < read.length;
 }
 
 const told = (
@@ -132,7 +138,12 @@ export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId):
 
 /** What the events asked of were read in: what attests one, by which it is held and has its day; what says of those of a
  *  kind that they concern an entity; or what says of others how they stand to one, each seen with that other. */
-function askedRead(state: TimeState, ctx: CallContext, asked: EventsAsked): readonly ReadThen[] {
+function askedRead(
+  state: TimeState,
+  ctx: CallContext,
+  asked: EventsAsked,
+  gaveWay: ReadonlySet<Id<string>>,
+): readonly ReadThen[] {
   if ("event" in asked)
     return state
       .rows(
@@ -141,18 +152,35 @@ function askedRead(state: TimeState, ctx: CallContext, asked: EventsAsked): read
       .map(readBy);
   if ("concerning" in asked) {
     const { concerning, kind } = asked;
-    return state
-      .rows(
-        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event FROM (SELECT event, attestation FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form = 'dated_fact'`,
-      )
-      .filter((row) => kindSeen(state, ctx, text(row.event) as EventId) === kind)
-      .map(readBy);
+    return concerningRead(state, ctx, concerning, kind === null ? null : [kind], null, gaveWay);
   }
   return state
     .rows(
       sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside, 0 AS itself FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row));
+}
+
+/** What says of the events of the kinds given, `null` for any, that they concern an entity, or that it took part in them,
+ *  in one of the roles where some are given, `null` among them for a concern: of these only what was read in a letter that gave way or a document that is gone, since a body may
+ *  have thousands and the rest tells nothing. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function concerningRead(
+  state: TimeState,
+  ctx: CallContext,
+  concerning: string,
+  kinds: readonly EventKind[] | null,
+  roles: readonly (string | null)[] | null,
+  gaveWay: ReadonlySet<Id<string>>,
+): readonly ReadThen[] {
+  const letters = canonicalJson([...gaveWay]);
+  return state
+    .rows(
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event, l.role FROM (SELECT event, attestation, NULL AS role FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation, role FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form = 'dated_fact' AND (a.fact_from IN (SELECT value FROM json_each(${letters})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${letters})))`,
+    )
+    .filter(({ role }) => roles === null || roles.includes(textOrNull(role)))
+    .filter((row) => kinds === null || kinds.includes(kindSeen(state, ctx, text(row.event) as EventId)))
+    .map(readBy);
 }
 
 /** What the call is told went of events, one that nobody is answered any more among them. */
@@ -166,10 +194,85 @@ export function eventsRemoved(
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return [];
-  const read = askedRead(state, ctx, asked).filter(({ readIn }) => readIn.length > 0);
-  if (!anyWent(state, gaveWay, read)) return [];
   const of = "event" in asked ? asked.event : "to" in asked ? asked.to : asked.concerning;
-  return told(state, ctx, of, "events", about, read);
+  return goneOf(state, ctx, of, about, gaveWay, askedRead(state, ctx, asked, gaveWay));
+}
+
+const goneOf = (
+  state: TimeState,
+  ctx: CallContext,
+  of: string,
+  about: NotedField["about"],
+  gaveWay: ReadonlySet<Id<string>>,
+  read: readonly ReadThen[],
+): readonly RemovedNote[] => {
+  const rests = read.filter(({ readIn }) => readIn.length > 0);
+  return anyWent(state, gaveWay, rests) ? told(state, ctx, of, "events", about, rests) : [];
+};
+
+/** What the call is told went from the list of an entity's events, of the kinds asked, or of those it had one of some
+ *  roles in; on whatever days, since an event that nobody is answered any more gives none. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function listRemoved(
+  state: TimeState,
+  ctx: CallContext,
+  entity: string,
+  kinds: readonly EventKind[] | null,
+  roles: readonly (string | null)[] | null,
+): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
+  return goneOf(state, ctx, entity, "party", gaveWay, concerningRead(state, ctx, entity, kinds, roles, gaveWay));
+}
+
+/** What the call is told went of what stands at an event or an entity, given its id, as a list or a walk reads it: of an
+ *  event, what `eventRemoved` tells of it, and what else is held within it or said to concern it; of an entity, its
+ *  events. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function atRemoved(state: TimeState, ctx: CallContext, id: string): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const event = standing(state, id);
+  if (event === null) return listRemoved(state, ctx, id, null, null);
+  const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event);
+  const inside = state
+    .rows(
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside, 0 AS itself FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
+    )
+    .flatMap((row) => readBeside(state, ctx, row));
+  return oneEach([
+    ...removed,
+    ...parts,
+    ...goneOf(state, ctx, event, "other", bundlesGaveWay(state.record, ctx), inside),
+    ...listRemoved(state, ctx, event, null, null),
+  ]);
+}
+
+/** What the call is told went of the relationships at a node, of the kinds a walk asks. An event's relationships but for
+ *  who took part are told of together, since what attested one may have attested any of them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: TimeState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const { roles: names, concerns } = state.names();
+  const roles = ROLES.filter((role) => kinds?.includes(names[role]) ?? true);
+  // More is asked than who took part: what events concern, or how they stand to one another.
+  if (kinds === null || kinds.length > roles.length) {
+    if (standing(state, node) !== null || kinds === null) return atRemoved(state, ctx, node);
+    return listRemoved(state, ctx, node, null, kinds.includes(concerns) ? [...roles, null] : roles);
+  }
+  const event = standing(state, node);
+  return event === null ? listRemoved(state, ctx, node, null, roles) : participantsRemoved(state, ctx, event, roles);
+}
+
+/** Each letter once, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
 // ---- a document's dates ----
@@ -186,7 +289,7 @@ const factRead = ({ document, made_at }: Row): ReadThen => ({
  *  a date of another. An event that it alone attested has no place of its own left to tell it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function datesRemoved(state: TimeState, ctx: CallContext, document: string): readonly RemovedNote[] {
-  // Where its file never gave way, none of this went by that, and no mark was left.
+  // Where its file never gave way, none of this went by that, and no mark was left. One gone itself is asked of by nobody.
   if (!bundlesGaveWay(state.record, ctx).has(document as Id<string>)) return [];
   const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
   const stating = state.rows(

@@ -16,6 +16,7 @@ import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from 
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
+import { type CounselPackets, packetsExpungedUnderHold } from "@civicsmith/slice-counsel-packets";
 import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
@@ -45,6 +46,7 @@ import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding"
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
 import { scriptWordsExpungedUnderHold } from "@civicsmith/slice-wizard-scripts";
 import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
+import { analysisProposalsExpungedUnderHold } from "@civicsmith/substrate-analysis-proposals";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
 import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
@@ -182,6 +184,7 @@ export type HoldFeedsGiven = {
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
   readonly datasets: First<typeof datasetsExpungedUnderHold>;
   readonly analysis: First<typeof analysisExpungedUnderHold>;
+  readonly analysisProposals: First<typeof analysisProposalsExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
   readonly citing: First<typeof questionsExpungedUnderHold>;
   readonly publication: Publication;
@@ -216,6 +219,7 @@ export type HoldFeedsGiven = {
   readonly escalations: Escalations;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly packets: CounselPackets;
 };
 
 /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
@@ -244,6 +248,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
   "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
   "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
+  "substrate/analysis-proposals": source(analysisProposalsExpungedUnderHold, given.analysisProposals),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
   "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
   "slice/publication": publishedSource(given.publication),
@@ -278,4 +283,5 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
+  "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
 });

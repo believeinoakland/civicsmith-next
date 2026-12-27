@@ -3,7 +3,7 @@
 // parts stand in files of their own, in the order of the drawing.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-check-forms";
 import {
   called,
   heading,
@@ -115,7 +115,6 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
   acceptance_words: "strength",
   in_your_sight: "strength",
   falsifier_stated: "strength",
-  office_answered: "strength",
   cited_again: "strength",
   calculation_stated: "strength",
   readable: "what",

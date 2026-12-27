@@ -17,7 +17,7 @@ export const imagePixelsMax = (): number => boundOf("image", "pixels");
 export const imageRowStrideMax = (): number => boundOf("image", "row_stride");
 
 /** The kinds of stream held to a ceiling of their own. */
-export type StreamKind = "page_content" | "object_stream" | "cmap" | "embedded_file";
+export type StreamKind = "page_content" | "picture_stream" | "object_stream" | "cmap" | "embedded_file";
 
 // The structural ceilings, read once: several are compared at every step of a walk.
 

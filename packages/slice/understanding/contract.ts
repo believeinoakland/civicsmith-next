@@ -932,7 +932,7 @@ export type NoticedSource =
 /** One thing a check found: what it is about, `null` where its source names no one thing, as an interest check and a
  *  pattern over many facts; what it was worked out from; when it was found as it stands, which the four sources of the
  *  substrate say, `null` where a registered source does not; and `removed`, what the call is told went, with a passage
- *  of a letter removed since, of what it is found by, each letter once with the day: of something overdue, what set the
+ *  of a letter, or a document, removed since, of what it is found by, each once with the day: of something overdue, what set the
  *  occurrence running, what met it and whether its source is in force; and of an interest check's result, as its source
  *  tells it. So it may be found by what is left. It is made for the call at each read, is no part of what is kept with a
  *  decision or of whether more was found since, and is empty for anybody else and where nothing went. */

@@ -19,7 +19,7 @@ import {
   registerFocusReader,
 } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
-import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type {
   ClauseRef,
@@ -60,6 +60,7 @@ import {
   periodOfRun,
   readContractRun,
 } from "./reads.ts";
+import { joinsRemoved } from "./removed.ts";
 import { ContractsState } from "./state.ts";
 import { HUB_BOUND, joinSubcontractRun, neighboursOf, withdrawSubcontractRun } from "./subcontracts.ts";
 
@@ -112,6 +113,7 @@ export function startContracts(
       if (state.subcontractOf === null) throw new TypeError("contracts: subcontract_of was not registered");
       return neighboursOf(state, state.subcontractOf, ctx, ask);
     },
+    removed: (ctx, { node }) => joinsRemoved(state, ctx, node as string as EntityId),
     find: contractsFind(state),
   });
   if (!registered.ok)

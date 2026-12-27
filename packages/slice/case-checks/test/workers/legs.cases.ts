@@ -8,6 +8,7 @@ import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { stateTableData } from "@civicsmith/substrate-datasets";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
+import { declareBenchmark } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
@@ -18,7 +19,7 @@ import {
   occurrencesOf,
   withdrawObligation,
 } from "@civicsmith/substrate-obligations";
-import { recordLine } from "@civicsmith/substrate-organisations";
+import { confirmOffices, correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -181,7 +182,7 @@ export const Cases = casesObject({
         text: null,
         heldIn: [materials[0]?.sha256],
       });
-      assert.deepEqual([binding.answer, binding.body], ["benchmark", "Port of Port Ellery"]);
+      assert.deepEqual([binding.answer, binding.body], ["undetermined", "Port of Port Ellery"]);
       assert.match(binding.because, /^as of \d{4}-\d\d-\d\d, nothing in the team's record puts this in force for it$/);
       const [material] = materials;
       assert.deepEqual(
@@ -190,6 +191,36 @@ export const Cases = casesObject({
       );
       // Its passages are quoted, so somebody looks through it first as through any other.
       assert.ok(wants(await composed(w, await drafted(w, [question], []))).includes("home_details_check"));
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "a case is void once an office that its rule names is found to be the one measured, for which the rule then counts":
+    async (state, env) => {
+      const w = world(state, env);
+      const [port, other] = [await portOf(w), await portOf(w, "Pier Office")];
+      const { document, norm } = await normOf(w, {});
+      await w.done("ann", declareBenchmark, { norm, body: other, reason: "Others follow it." });
+      await w.pass(SECOND);
+      const answer = (of: C.CaseComposed) =>
+        (of.evidence.facts.chain?.[0]?.legs[0] as Leg<"standard">).standard.binding.answer;
+      const question = await finding(w, [{ target: { kind: "standard", norm, portion: null } } as never], {
+        about: [{ entity: port }] as never,
+      });
+      const draft = await drafted(w, [question], [document]);
+      const made = await composed(w, draft);
+      const causes = () => C.whatMoved(checksOf(w), kept(made), null).causes;
+      assert.deepEqual([answer(made), causes()], ["undetermined", []]);
+      await w.done("ann", correctOffice, { office: other, to: port });
+      const now = await composed(w, draft);
+      assert.deepEqual([answer(now), causes()], ["benchmark", ["finding_moved"]]);
+      const since = () => C.whatMoved(checksOf(w), kept(now), null).causes;
+      const pier = await portOf(w, "Quay Office");
+      await w.done("ann", correctOffice, { office: pier, to: await portOf(w, "Lock Office") });
+      assert.deepEqual(since(), [], "an office that the rule isn't recorded for");
+      await w.done("ann", confirmOffices, { offices: [other] });
+      await w.done("ann", correctOffice, { office: other, to: port });
+      assert.deepEqual(since(), ["finding_moved"], "it was another for a while");
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -514,6 +545,8 @@ export const Cases = casesObject({
         said: { standing, resolution: null, sourceDate: null },
       });
       const visit = await inspectedOn(w, bill, port, "2026-03-02");
+      // Another visit is known by the letter alone, so it goes with it.
+      await inspectedOn(w, letter, port, "2026-03-05");
       const dated = { passage: place(letter, 1), kind: "meeting", value: day("2026-03-02"), method: "read" };
       const { id: datedFact } = await w.done("ann", askForDate, dated as never);
       const attestation = { datedFact, passage: null };
@@ -554,8 +587,10 @@ export const Cases = casesObject({
       };
       const told = await read();
       const met = { finding: question, leg: 3 };
-      const rest = [{ finding: question, leg: 0 }, met, { calculation }, { event: visit }, { determination: "DTM-1" }];
-      rest.push({ determination: "DTM-2" });
+      const rest = [
+        ...[{ finding: question, leg: 0 }, met, { calculation }, { timelineOf: port }, { event: visit }],
+        ...[{ determination: "DTM-1" }, { determination: "DTM-2" }],
+      ];
       assert.deepEqual(told.what, [rest[0], { finding: question, leg: 1 }, ...rest.slice(1)]);
       // Once a member chose again nothing is told of the connection, and what the case says and seals of it is the same.
       await chosen(connection, 0);

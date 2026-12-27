@@ -2799,6 +2799,9 @@ export const SCREEN_WORDS = {
   "screen.question.accepted-by": { en: "accepted by" },
   "screen.question.account-by": { en: "what {member} saw" },
   "screen.question.account-of": { en: "What a member saw, told by" },
+  "screen.question.accuses": {
+    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+  },
   "screen.question.acts-stay": { en: "each act stays on the record" },
   "screen.question.add-document": { en: "Add a document" },
   "screen.question.adopt": { en: "Cite it there instead" },
@@ -2998,7 +3001,9 @@ export const SCREEN_WORDS = {
     en: "One that a member accepted, or one you wrote yourself: concluding on yours accepts it too.",
   },
   "screen.question.conclude-reading-needed": { en: "Choose the reading you conclude on first." },
-  "screen.question.conclude-takes": { en: "These words become the answer, as they stand:" },
+  "screen.question.conclude-takes": {
+    en: "An answer says what happened and what shows it, not whether a rule was followed or broken. These words become the answer, as they stand:",
+  },
   "screen.question.concluded": { en: "Concluded" },
   "screen.question.concluded-by": { en: "Concluded by" },
   "screen.question.concluded-here-means": {
@@ -3266,25 +3271,6 @@ export const SCREEN_WORDS = {
   "screen.question.nothing-cited": { en: "Nothing is cited yet, so there is nothing to grade." },
   "screen.question.nothing-overturns": { en: "Nothing was named that would change it. Accepted by" },
   "screen.question.notices-unread": { en: "Whether you were told of a newer copy could not be read:" },
-  "screen.question.office": { en: "Office" },
-  "screen.question.office-cause-help": { en: "Why it came about, on one line." },
-  "screen.question.office-cause-needed": { en: "Write the cause, or tick that it is not established: one of the two." },
-  "screen.question.office-cause-none": { en: "Not established" },
-  "screen.question.office-cause-shown-help": {
-    en: "If nothing here shows the cause, a published case says that it is not established.",
-  },
-  "screen.question.office-cause-unshown": { en: "(nothing cited shows it)" },
-  "screen.question.office-from": { en: "From" },
-  "screen.question.office-offer": { en: "Say that this is a finding against an office" },
-  "screen.question.office-rule-not-binding": {
-    en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
-  },
-  "screen.question.office-said-no": { en: "Whoever concluded this said that it is not a finding against an office." },
-  "screen.question.office-said-yes": { en: "A finding against an office" },
-  "screen.question.office-withheld": {
-    en: "What was answered about an office is withheld, since it names something you may not see. That doesn't mean the answer was no.",
-    protected: true,
-  },
   "screen.question.on-ground": { en: "on this ground:" },
   "screen.question.on-the-claim": { en: "on what the reading says" },
   "screen.question.one-set": { en: "Your answer also needs this set of reasons:" },
@@ -3454,6 +3440,11 @@ export const SCREEN_WORDS = {
     en: "The grades count something you may not see, so they can be lower than what is shown here.",
     protected: true,
   },
+  "screen.question.reword": { en: "Write another reading from this one" },
+  "screen.question.reword-means": {
+    en: "Shows this reading and, under Readings, a form with all of it but those words, for you to say what happened instead.",
+  },
+  "screen.question.reword-needed": { en: "Say what happened wherever “…” stands first." },
   "screen.question.reworded": { en: "in other words" },
   "screen.question.rule-card": { en: "A law, a policy, a standard or a decision. It opens on a page of its own." },
   "screen.question.rule-words-not-held": { en: "because your team doesn't hold the words of that part" },
@@ -4590,6 +4581,9 @@ export const SCREEN_WORDS = {
   "screen.contradiction.a-conclusion": { en: "What a project concluded" },
   "screen.contradiction.a-rule": { en: "A rule in the record" },
   "screen.contradiction.accept": { en: "Take what is recommended" },
+  "screen.contradiction.accuses": {
+    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+  },
   "screen.contradiction.an-amount": { en: "An amount in the record" },
   "screen.contradiction.around": { en: "Ask it around" },
   "screen.contradiction.around-help": {
@@ -4716,52 +4710,6 @@ export const SCREEN_WORDS = {
   "screen.contradiction.nothing-shows": {
     en: "This version cites nothing, so nothing in it can show how they differ.",
   },
-  "screen.contradiction.office-act": { en: "What was done" },
-  "screen.contradiction.office-action": { en: "Action recommended" },
-  "screen.contradiction.office-action-help": { en: "What the office should do. Name an act, never a policy." },
-  "screen.contradiction.office-action-needed": { en: "Say what the office should do first." },
-  "screen.contradiction.office-another": { en: "Another office or public body" },
-  "screen.contradiction.office-applied": { en: "Whether it applied" },
-  "screen.contradiction.office-applied-yes": { en: "Each rule and duty I ticked applied to what the office did" },
-  "screen.contradiction.office-ask": { en: "Is this a finding against an office?" },
-  "screen.contradiction.office-ask-help": {
-    en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, conclude only what happened, as a fact against nobody, and say no.",
-  },
-  "screen.contradiction.office-bears": { en: "What bears on whether the rule applied" },
-  "screen.contradiction.office-cause": { en: "Cause" },
-  "screen.contradiction.office-cause-help": {
-    en: "Why it came about, on one line. Leave it empty if the cause is not established.",
-  },
-  "screen.contradiction.office-cause-shown": { en: "What shows the cause" },
-  "screen.contradiction.office-did": { en: "What shows what the office did" },
-  "screen.contradiction.office-did-needed": { en: "Tick what shows what the office did first." },
-  "screen.contradiction.office-duty": { en: "What shows what the office had to do" },
-  "screen.contradiction.office-duty-help": {
-    en: "A rule or a duty that applied to what the office did. A rule on contracts over $50,000 didn't apply to one of $48,000.",
-  },
-  "screen.contradiction.office-duty-needed": {
-    en: "Tick a rule or a duty first, and that it applied to what the office did. If none applied, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
-  },
-  "screen.contradiction.office-effect": { en: "Effect" },
-  "screen.contradiction.office-effect-help": { en: "What came of it, on one line. You can leave it empty." },
-  "screen.contradiction.office-effect-shown": { en: "What shows the effect" },
-  "screen.contradiction.office-needed": { en: "Say whether this is a finding against an office first." },
-  "screen.contradiction.office-no": { en: "No" },
-  "screen.contradiction.office-no-passage": { en: "From a table's row, or a member's own words" },
-  "screen.contradiction.office-none-found": {
-    en: "No office was found in what this rests on. Find the one you mean by its name.",
-  },
-  "screen.contradiction.office-one-needed": { en: "You named two offices. Name one." },
-  "screen.contradiction.office-rule": { en: "What had to be done" },
-  "screen.contradiction.office-shown-needed": {
-    en: "You ticked what shows a cause or an effect. Write it too, or take the tick off.",
-  },
-  "screen.contradiction.office-untold": {
-    en: "Some of what bears on this could not be told, so more may stand in the record than is shown here.",
-  },
-  "screen.contradiction.office-which": { en: "Which office" },
-  "screen.contradiction.office-which-needed": { en: "Name the office first." },
-  "screen.contradiction.office-yes": { en: "Yes" },
   "screen.contradiction.or": { en: "Or" },
   "screen.contradiction.passage-shows": { en: "A passage that shows it" },
   "screen.contradiction.projects": { en: "The projects" },
@@ -4791,6 +4739,9 @@ export const SCREEN_WORDS = {
   "screen.contradiction.response-help": { en: "It reaches the other projects as you word it." },
   "screen.contradiction.response-needed": { en: "Write your answer first." },
   "screen.contradiction.responses": { en: "Answers" },
+  "screen.contradiction.reword": {
+    en: "On the question's own page you can write another version from it, saying what happened instead. Accept that, and conclude it here:",
+  },
   "screen.contradiction.said-to": { en: "{member} said that the two do contradict each other, on" },
   "screen.contradiction.says": {
     en: "Two things your team holds that may not agree. Both are shown as they are written. Nothing here changes either one.",
@@ -8200,7 +8151,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
   "screen.calculation.take-suggestion": { en: "Take this suggestion" },
   "screen.calculation.take-suggestion-means": { en: "Fills it in above. You can still change it." },
-  "screen.calculation.target-benchmark": { en: "a comparison only: the target doesn't bind this body" },
+  "screen.calculation.target-benchmark": {
+    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+  },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
   "screen.calculation.test-eq": { en: "is" },
@@ -8346,7 +8299,10 @@ export const SCREEN_WORDS = {
   "screen.due-date.falls-due": { en: "Due" },
   "screen.due-date.falls-more": { en: "More times to come within two years: {count}" },
   "screen.due-date.falls-none": {
-    en: "No time it falls due was found, up to two years from now. Nothing that starts it is held.",
+    en: "No time it falls due was found, up to two years from now. Nothing that starts it is held, or what it rests on wasn't in force then.",
+  },
+  "screen.due-date.force-beside": {
+    en: "It isn't known whether what this rests on was in force on the day that counts,",
   },
   "screen.due-date.force-untold": { en: "because it can't be told whether it was in force" },
   "screen.due-date.from-day": { en: "The day that starts it" },
@@ -8368,6 +8324,9 @@ export const SCREEN_WORDS = {
   },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
+  "screen.due-date.not-owed": {
+    en: "On these days what the duty rests on wasn't in force, so nothing was owed. What was recorded then stays.",
+  },
   "screen.due-date.not-read": { en: "because a date it is counted from can't be read" },
   "screen.due-date.nothing-kept": {
     en: "This is only worked out, and nothing was recorded. A due date is held with what it belongs to, such as a duty, and is shown there with these steps.",
@@ -8955,6 +8914,9 @@ export const SCREEN_WORDS = {
   "screen.subject.places-none": { en: "Your team has chosen no place, so there is nothing to choose from here." },
   "screen.subject.proceeding-of": { en: "Its parties, register and orders" },
   "screen.subject.removed-from-letter": { en: "Something read from this letter was removed on {day}." },
+  "screen.subject.removed-with-document": {
+    en: "Something read in a document that was removed on {day} is gone from here.",
+  },
   "screen.subject.reported": { en: "What the office reported about it" },
   "screen.subject.reported-another": { en: "Quote another answer" },
   "screen.subject.reported-another-means": {
@@ -9218,6 +9180,9 @@ export const SCREEN_WORDS = {
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
   "screen.standard.began": { en: "It began" },
+  "screen.standard.benchmark-declared": {
+    en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
+  },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
@@ -12536,6 +12501,27 @@ export const SCREEN_WORDS = {
   "screen.imported-case.lacks-more": {
     en: "Only the first are listed here. All of them are shown where you accept findings.",
   },
+  "screen.imported-case.laid": { en: "The edition as its publisher laid it out" },
+  "screen.imported-case.laid-as-said": { en: "Nothing that could be checked differs from what the case says." },
+  "screen.imported-case.laid-checked": { en: "It was last checked here on" },
+  "screen.imported-case.laid-close": { en: "Close the edition" },
+  "screen.imported-case.laid-differs": {
+    en: 'Something in it is not as the case says. See it under each finding and under "How it was checked".',
+  },
+  "screen.imported-case.laid-missing": {
+    en: 'Some of it could not be checked. See "How it was checked".',
+  },
+  "screen.imported-case.laid-open": { en: "Read the edition" },
+  "screen.imported-case.laid-open-means": { en: "Shows it here, drawn from the facts the case states." },
+  "screen.imported-case.laid-removed": {
+    en: "Your team removed a document of this edition. The edition still names it, and what it quotes from it stays.",
+  },
+  "screen.imported-case.laid-removed-unlooked": {
+    en: "Not all of its documents were looked at for this. The list below says of each whether your team removed it.",
+  },
+  "screen.imported-case.laid-says": {
+    en: "This is not your team's work. Everything in the frame is what the case itself says.",
+  },
   "screen.imported-case.last-whole": { en: "Last read to its end on" },
   "screen.imported-case.lede-list": {
     en: "Cases other teams published that your team brought in to check. Each opens read-only, with how each finding recreated.",
@@ -12605,6 +12591,11 @@ export const SCREEN_WORDS = {
   "screen.imported-case.read-on": { en: "Its docket was read on" },
   "screen.imported-case.read-only": { en: "read-only" },
   "screen.imported-case.read-whole": { en: "That team's docket was last read to its end on" },
+  "screen.imported-case.reason": { en: "Reason {n}" },
+  "screen.imported-case.reason-more": { en: "Only the first of its documents are listed here. All are listed below." },
+  "screen.imported-case.reasons-means": { en: "Lists the reasons the case gives for this finding." },
+  "screen.imported-case.reasons-none": { en: "The case gives no reason for it." },
+  "screen.imported-case.reasons-says": { en: "These are the reasons the case itself gives. They are not your team's." },
   "screen.imported-case.redo": { en: "Do this work again in a project of yours" },
   "screen.imported-case.redo-means": {
     en: "A rerun: your own project answers the same questions from its own reading of the evidence, and the two are set side by side.",

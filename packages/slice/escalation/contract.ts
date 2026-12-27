@@ -161,18 +161,21 @@ import type {
 import type { ActionDates, ClockHeld, ClockId, OutwardActSource } from "@civicsmith/slice-action-dates";
 import type {
   AllAddressed,
+  BreachEffects,
   BreachRestored,
-  BreachStands,
   ConsequenceId,
+  DeterminationUnsettled,
+  NotABreach,
+} from "@civicsmith/slice-breach-effects";
+import type {
+  BreachStands,
   CureShown,
   DeterminationHeld,
   DeterminationId,
   DeterminationSuperseded,
   Determinations,
   DeterminationUnknown,
-  DeterminationUnsettled,
   NormShown,
-  NotABreach,
 } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
@@ -291,6 +294,7 @@ export type EscalationStart = {
   readonly actions: Actions;
   readonly dates: ActionDates;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly organisations: Organisations;
   readonly entities: Entities;
   readonly time: Time;
@@ -379,9 +383,12 @@ export type NotToEscalate =
  *  labeled its work: the draft's id, given back as the mark of a reason that began as this; the act, its event `null`
  *  where the call may not see it; the norms broken; each action resting on a determination of the line that the call
  *  may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did; and
- *  the cures that stand, each by the determination of the curing act. That an action or a cure is out of the call's
+ *  the cures that stand, each by the determination of the curing act. `removed` tells, in this member's own sight, what
+ *  went of when the act was, of whether a norm broken was in force and binds the office, or of a calculation of what was
+ *  done, a passage of a letter, or a document, removed since; nothing keeps it. That an action or a cure is out of the call's
  *  sight is told by nothing (rule: what is withheld). It weighs nothing, and is no reason until a member sends it, as
  *  offered or edited, as their own. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
@@ -397,6 +404,7 @@ export type OpeningFacts = {
   }[];
   readonly consequences: readonly ConsequenceId[];
   readonly cures: readonly Pick<CureShown, "cure" | "norm" | "portion" | "by">[];
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
 };
 /** Takes a determination, and answers every code by which opening an escalation of it, or declining to, would be
@@ -531,7 +539,7 @@ export type Attached = {
 /** Takes an attachment as it would be made, but for its reason, and answers every code it would be refused with; how
  *  the office addressed stands to the purpose, or `null`; the offices the record says oversee the one that acted, each
  *  with its line, but for a line that the call may not see; whether anything is withheld; and, as `removed`, what the
- *  call is told went of the lines at the office that acted, with a passage of a letter removed since, and the day
+ *  call is told went of the lines at the office that acted, with a passage of a letter, or a document, removed since, and the day
  *  (`LinesConcerning` of `substrate/organisations`), so that who oversees it, or that nobody does, is what is left. It
  *  is empty for anybody else, and no attachment keeps it. It chooses none. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -751,7 +759,7 @@ export type ExitShown = {
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export type ComplianceNotRestored = "compliance_not_restored";
 /** To end it as restored: what the breach did is not all put right: a part is not, is undetermined or unproven, or none
- *  is recorded; a fact says which (`consequences`, a code of `AllAddressed` of `slice/determinations`). A team that
+ *  is recorded; a fact says which (`consequences`, a code of `AllAddressed` of `slice/breach-effects`). A team that
  *  finds no harm records a part that measures zero. It is never asked of "no breach". */
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export type ConsequencesNotAddressed = "consequences_not_addressed";
@@ -763,7 +771,7 @@ export type BreachNotCleared = "breach_not_cleared";
 /** Takes an escalation, open or suspended at whatever stage, how it read, which ending the member means and why, and
  *  ends it for good. `restored` asks that every norm pursued be shown complied with again and that what the breach did
  *  read as put right; `no_breach` asks for the new judgment alone, and nothing of the consequences (`ExitShown`). Both
- *  are judged once more in the transaction that ends it (`breachEnded` of `slice/determinations`, given the
+ *  are judged once more in the transaction that ends it (`breachEnded` of `slice/breach-effects`, given the
  *  determination it was opened on and the member's own context), and where that says otherwise than the member's
  *  reading did, it is `escalation_moved`. What showed each norm restored, or who judged anew, is kept with it from then
  *  on. Rung: terminal; it asks for no password. */
@@ -828,11 +836,12 @@ export type EscalationListed = {
  *  may see and whether it is the one in force; the replies that wait to be judged; what ending it wants, and of one
  *  ended as restored what showed it then, `null` for one ended with "no breach", where nothing was put right; the
  *  actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition,
- *  one that the call may not see being left out with nothing to tell of it; whether anything is withheld; and how it
- *  read.
+ *  one that the call may not see being left out with nothing to tell of it; what went of when the act was and of what the
+ *  norms pursued rest on, as in `OpeningFacts`; whether anything is withheld; and how it read.
  *
  *  Once `response_evaluation` is entered again no evaluation is in force until a member evaluates (rule: the evaluation
  *  in force), and the page says that the new reply waits. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:q91sqq — The seven stages, and what the protocol shows at any stage
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
@@ -853,6 +862,7 @@ export type EscalationShown = EscalationListed & {
   readonly unjudged: readonly EntryId[];
   readonly exit: ExitShown | null;
   readonly context: readonly ActionId[];
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
   readonly seen: EscalationSeen;
 };

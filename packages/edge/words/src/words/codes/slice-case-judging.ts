@@ -10,6 +10,7 @@ type Met = Codes<
   | CaseJudging.SentenceFactNotCited
   | CaseJudging.SentenceContradicted
   | CaseJudging.RecordCheck
+  | CaseJudging.StatedCheck
   | At<CaseJudging.CheckFault, "part">
   | CaseJudging.HourToldBy
   | At<CaseJudging.CaseFileEntry, "is">
@@ -53,9 +54,9 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     extract_differs: "Rows from a register, or the file they come from, are not stated as they must be.",
     standard_text_carried: "The case carries the text of a standard that must be paid for.",
     standard_passage_unrelied: "The case quotes a standard where nothing rests on it.",
-    benchmark_called_violation: "The case says that a rule was broken when the rule does not bind.",
+    benchmark_called_violation: "The case says that a rule was broken, and nothing in it shows that the rule binds.",
     office_finding_unsupported:
-      "A finding about an office does not show enough for what it says, or gives as its duty a rule that doesn't bind it. Conclude it again and name what shows each part. A policy or standard that doesn't bind the office can't be what it had to do, unless it is recorded that the office adopted it or that a law imposes it. If no rule or duty applied, conclude only what happened, as a fact against nobody, and say that it isn't a finding against an office.",
+      "A finding about an office does not show enough for what it says, or gives as its duty a rule held only as a benchmark for it. Conclude it again and name what shows each part. A policy or standard that your team holds only as a benchmark for the office can't be what it had to do. If it does bind the office, first record what makes it so, such as that the office adopted it. If no rule or duty applied, conclude only what happened, as a fact against nobody, and say that it isn't a finding against an office.",
     calculation_incomplete: "A calculation can't be followed from the case alone.",
     custody_incomplete: "It isn't said how a document reached the team.",
     withheld_source_unexplained: "A source is not named, and the case doesn't say so.",
@@ -133,6 +134,14 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     container: "An archive a file came in",
     calculation_input: "A figure a calculation uses",
     workbook: "A workbook",
+    rule_list: "The questions a rule was worked out by",
+    place_profile: "The calendar and language of a place",
+    rule_words_differ: "The rule's words are not those its questions are about, or not where the case says.",
+    answer_words_differ:
+      "A document doesn't say what the case quotes, or says something else that the case leaves out.",
+    list_not_ours: "The questions the rule was worked out by are not any that Civicsmith published.",
+    words_accuse:
+      "A member's own words say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence. Write what was done instead, without saying whether it kept to a rule, or quote the document that says so.",
     passage_text_not_carried: "The case does not carry the text this passage stands in.",
   },
   ELSEWHERE,

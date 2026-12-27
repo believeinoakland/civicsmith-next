@@ -123,6 +123,7 @@ import {
   publishedFileSize,
   readPublishedFile,
   readyEdition,
+  ruleFiles,
   type SignedEdition,
   startPublication,
   verifyEdition,
@@ -483,12 +484,14 @@ export type World = {
   };
 };
 
-/** The published record over the case's own object; `part` makes the parts of a case file smaller than they are. */
+/** The published record over the case's own object; `part` makes the parts of a case file smaller than they are, and
+ *  `shipped` gives the lists and profiles of another release. */
 export async function world(
   state: DurableObjectState,
   env: CasesEnv,
   bucket: unknown = env.FILES,
   part: CasePart = CASE_PART,
+  shipped: typeof ruleFiles = ruleFiles,
 ): Promise<World> {
   const clock = keepTime(Date.UTC(2026, 11, 21, 9, 30));
   const now: World["now"] = {
@@ -592,7 +595,11 @@ export async function world(
     projects,
     begun: (question) => now.begun.get(question) ?? null,
   };
-  const publication = value(part === CASE_PART ? startPublication(given) : startWith(given, part));
+  const publication = value(
+    part === CASE_PART && shipped === ruleFiles
+      ? startPublication(given)
+      : startWith(given, { part, ruleFiles: shipped }),
+  );
   await startScheduler(scheduler);
   const ctx = value(await admitCaller(ops, "ana"));
   const stranger = value(await admitCaller(ops, undefined));

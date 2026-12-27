@@ -13,6 +13,11 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
+import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -26,7 +31,7 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
+import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import {
   FILINGS_ITEMS,
@@ -42,6 +47,16 @@ import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 export const givenOf = starter("what a test gives", (): { stake: string | null; unread: boolean } => ({
   ...{ stake: null, unread: false },
 }));
+export const templatesOf = starter("slice-filing-templates", (w) => {
+  const own = w.holds(FILING_TEMPLATES_PACKAGE);
+  return value(
+    startFilingTemplates({
+      ...{ store: own.store, ops: own.ops, record: own.record(FILING_TEMPLATES_TYPES), actions: actionsOf(w) },
+      ...{ profiles: () => w.jurisdiction(), contribute: w.authority.contribute },
+      ...{ jurisdiction: () => w.jurisdiction() as never, whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
@@ -54,10 +69,12 @@ export const filingsOf = starter("slice-filings", (w) => {
       record: own.record(FILINGS_TYPES),
       work: own.work([FILINGS_WORK]),
       items: own.items(FILINGS_ITEMS),
+      templates: templatesOf(w),
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),

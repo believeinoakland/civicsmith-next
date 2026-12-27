@@ -1,7 +1,9 @@
 // Proposals: held apart under their own ids, labeled with their proposer and whether machine work, never read as what
 // they propose; taken up by a member's own act with their own reason, at most once; and read only by a viewer who may
 // fully see the project and every passage and norm a proposal names.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { normsIn, roleKinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -64,6 +66,21 @@ const accept = (w: World, held: { readonly proposal: string }, over: Record<stri
   );
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is made for that project, though it says otherwise": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const held = value(await propose(w, 1, proposedNorm(captured(w)), w.ctx.inRun));
+    const listed = async (project: string | null, ctx: CallContext) =>
+      value(await act(w, proposals, { project, state: "open", after: null, limit: 9 }, ctx)).items.map(({ id }) => id);
+    assert.deepEqual(
+      [await listed(PROJECT_A, w.ctx.ann), await listed(PROJECT_A, w.ctx.bo), await listed(null, w.ctx.bo)],
+      [[held.proposal], [], []],
+    );
+    refusedWith(await act(w, readProposal, { proposal: held.proposal }, w.ctx.bo), "proposal_unknown");
+  },
+
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:b3280c — The machine proposes laws with their captured text, and never states the law

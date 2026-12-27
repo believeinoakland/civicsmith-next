@@ -1,13 +1,8 @@
 // Whether anything a case is given moved, though it was undone, and though nobody noted it yet.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import {
-  determine,
-  endCure,
-  expungeFromDeterminations,
-  readDetermination,
-  supersede,
-} from "@civicsmith/slice-determinations";
+import { endCure } from "@civicsmith/slice-breach-effects";
+import { expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { askForDate } from "@civicsmith/substrate-time";
@@ -72,8 +67,20 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false], "the statement it was carried on is no more the latest");
     await w.done("ann", endCure, { cure, why: says("The vote was void.") });
     assert.deepEqual([moved(), moved()], [true, false]);
-    const by = await its.asked("compliant");
-    await w.done("ann", supersede, { determination: its.id, by, reason: says("The minutes were found.") });
+    await its.determined("compliant", its.act, its.findings, { inPlaceOf: its.id });
+    assert.deepEqual([moved(), moved()], [true, false]);
+  },
+
+  "a determination made between the two times a case asks is told as moved": async (state, env) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { moved, offices, read } = caseOf(w, its.found);
+    // As a case is made: where everything stands, whose acts are judged, and what was determined.
+    moved();
+    const named = (await offices())?.map(({ determination }) => determination);
+    const by = await its.determined("compliant");
+    const stated = (await read())?.determinations.map(({ determination }) => determination);
+    assert.deepEqual([named, stated], [[its.id], [its.id, by]]);
     assert.deepEqual([moved(), moved()], [true, false]);
   },
 
@@ -90,16 +97,12 @@ export const Cases = casesObject({
         last = now?.next ?? null;
         return now?.expunged;
       };
-      const cause = { says: says("The clerk was away."), shownBy: [{ piece: its.minutes }] };
-      const { determination } = await w.done("ann", determine, {
-        project: TIPS,
-        ...{ ...(await its.asked("noncompliant")), cause },
-      });
+      const cause = { says: says("The clerk was away.") };
+      const determination = await its.determined("noncompliant", its.act, its.findings, { cause });
       const act = (await w.done("ann", readDetermination, { determination })).determination.cause?.says.act;
       words.push({ determination });
       assert.equal(gone(), false);
-      const by = await its.asked("compliant");
-      await w.done("ann", supersede, { determination, by, reason: says("The minutes were found.") });
+      await its.determined("compliant", its.act, its.findings, { inPlaceOf: determination });
       assert.equal(gone(), false);
       const ground = { ground: "unlawful_to_hold" } as const;
       const reason = "It named a witness.";
@@ -126,8 +129,7 @@ export const Cases = casesObject({
         movedAfter: (_project, after) => ({ moved: [], next: after }),
       };
       const held = [{ from: "held", preparation, finding: its.found.question }] as const;
-      const anew = await its.asked("noncompliant", its.act, held);
-      await w.done("ann", supersede, { determination: its.id, by: anew, reason: says("It is to be stated anew.") });
+      await its.determined("noncompliant", its.act, held, { inPlaceOf: its.id });
       assert.equal(gone(), false);
       await w.done("ann", expungeFromSuccessRecords, { acts: [carried], ground, reason });
       assert.deepEqual([gone(), gone()], [true, false], "its breach waits by now for a held case");

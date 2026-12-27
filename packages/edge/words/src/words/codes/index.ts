@@ -25,6 +25,7 @@ import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
+import { ruleQuestions } from "./found-rule-questions.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -128,15 +129,16 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
-import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
 import { casePreparation } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
-import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
+import { citing, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -147,6 +149,7 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
+import { counselPackets } from "./slice-counsel-packets.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
@@ -164,6 +167,7 @@ import {
 } from "./slice-docket-signing.ts";
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
+import { filingTemplates } from "./slice-filing-templates.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
   find,
@@ -207,6 +211,7 @@ import { inquiry } from "./slice-inquiry.ts";
 import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
+import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
 import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
@@ -264,6 +269,7 @@ import {
   wizardScriptsUsed,
 } from "./slice-wizard-scripts.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { datasets } from "./substrate-datasets.ts";
@@ -322,6 +328,7 @@ export const VOCABULARIES = {
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
   "row-changes": rowChanges,
+  "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -432,12 +439,16 @@ export const VOCABULARIES = {
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
+  "breach-effects": breachEffects,
+  "norm-answers": normAnswers,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
   export: exported,
+  "counsel-packets": counselPackets,
+  "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
@@ -491,10 +502,9 @@ export const VOCABULARIES = {
   "question-reading": questionReading,
   "question-reading.question-act.did": questionReadingQuestionActDid,
   citing,
+  "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
-  "basis.office-answer-part": basisOfficeAnswerPart,
-  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -556,6 +566,7 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  "analysis-proposals": analysisProposals,
   datasets,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,

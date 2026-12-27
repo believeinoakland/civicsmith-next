@@ -1,18 +1,22 @@
 // What the document alone can tell of its determinations and outcomes: that each says what it must, rests on something,
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
+import type { NotReadCode, Told } from "@civicsmith/found-rule-questions";
 import {
   type CaseDetermination,
   type CaseDocument,
   type CaseOutcome,
+  type CaseRule,
   type Cite,
   cureStands,
   fellShort,
   type JudgedRef,
   type SaidAndShown,
   type ShownBy,
+  statesNotFollowed,
 } from "@civicsmith/slice-case-document";
 import type { AcceptedWork } from "@civicsmith/slice-case-facts";
+import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
 type Resolves = (cite: Cite) => boolean;
@@ -49,7 +53,7 @@ const breachesOf = (one: CaseOutcome): readonly JudgedRef[] =>
   one.is === "success" ? [] : one.is === "cure" ? [one.breach, one.curedBy] : [one.breach];
 
 /** Every word a determination may not leave out. */
-const wordsOf = ({ act, rests, norms }: CaseDetermination): readonly string[] => [
+const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly string[] => [
   act.what,
   act.office,
   ...act.actedBy,
@@ -59,7 +63,12 @@ const wordsOf = ({ act, rests, norms }: CaseDetermination): readonly string[] =>
     const { accepted, stake } = on;
     return [on.finding, on.claim, accepted.team, ...(typeof stake === "string" ? [] : [stake.says])];
   }),
-  ...norms.flatMap(({ title, citedAs, portion, inForce, binding }) => [
+  ...rules.flatMap((rule) => [
+    ...(rule.words === null ? [] : [rule.words]),
+    ...("none" in rule && rule.none === "overridden" ? rule.overriddenBy : []),
+    ...rule.rows.map(({ requires }) => requires),
+  ]),
+  ...[...norms, ...rules].flatMap(({ title, citedAs, portion, inForce, binding }) => [
     title,
     citedAs,
     ...(portion === null ? [] : [portion]),
@@ -68,6 +77,27 @@ const wordsOf = ({ act, rests, norms }: CaseDetermination): readonly string[] =>
     binding.because,
   ]),
 ];
+
+/** Whether a rule tells what it must: of one with an outcome, each question once, and only such answered or left out
+ *  of; of one without, what it asks beside what was done, or that no outcome is stated here and nothing more. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
+  if (hasOutcome(rule)) {
+    const told = new Set(rule.questions.map(({ question }) => question));
+    return (
+      told.size === rule.questions.length &&
+      repeated(rule.answers.map(({ question }) => question)).size === 0 &&
+      repeated(rule.leftOut.map((one) => JSON.stringify([one.question, one.document]))).size === 0 &&
+      [...rule.answers, ...rule.leftOut].every(({ question }) => told.has(question))
+    );
+  }
+  return (
+    (rule.none !== "overridden" || rule.overriddenBy.length > 0) &&
+    (rule.none === "not_stated" || rule.rows.length > 0) &&
+    rule.rows.every(({ did }) => did === null || isStated(did, resolves))
+  );
+}
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
@@ -78,9 +108,10 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
   const named = new Set(doc.outcomes.flatMap(breachesOf).map(({ determination }) => determination));
   const again = repeated(doc.determinations.map(({ determination }) => determination));
   return [...doc.determinations.entries()].flatMap(([place, one]) => {
-    const { rests, norms, cause } = one;
+    const { rests, norms, rules = [], cause, effect = null } = one;
+    const isCaused = (said: SaidAndShown): boolean => isStated(said, resolves) && said.shownBy.some(isCarried);
     const own = rests.flatMap((on) => (on.from === "this_case" ? [on.finding] : []));
-    const norm = repeated(norms.map((judged) => JSON.stringify([judged.norm, judged.portion])));
+    const norm = repeated([...norms, ...rules].map((judged) => JSON.stringify([judged.norm, judged.portion])));
     const sound =
       !again.has(place) &&
       rests.length > 0 &&
@@ -89,21 +120,52 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
       rests.every((on) => on.from !== "published" || on.case !== doc.case || on.edition < doc.edition) &&
       (own.length > 0 || rests.some((on) => on.from === "published" && on.case === doc.case) || named.has(place)) &&
       rests.every((on) => on.from !== "accepted" || isAcceptanceTold(on.accepted)) &&
-      norms.length > 0 &&
+      norms.length + rules.length > 0 &&
       norm.size === 0 &&
       !wordsOf(one).some(blank) &&
       norms.every(({ asked, done }) => isStated(asked, resolves) && (done === null || isStated(done, resolves))) &&
-      (cause === "not_established" || (isStated(cause, resolves) && cause.shownBy.some(isCarried)));
+      rules.every((rule) => isRuleTold(rule, resolves)) &&
+      (cause === "not_established" || isCaused(cause)) &&
+      (effect === null || isCaused(effect));
     return sound ? [] : [place];
   });
+}
+
+/** The reasons that no case gives, since each tells of something it keeps back. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+const UNTOLD: ReadonlySet<NotReadCode> = new Set(["held_unread", "evidence_removed"] as const);
+
+/** Whether a rule says no more than it may: nothing of what is kept back, and of how it stood the same twice. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+function isRuleSound(rule: CaseRule): boolean {
+  if (!hasOutcome(rule)) return true;
+  const { list, stands, worked, says, inForce, binding } = rule;
+  const isTold = ({ reads }: Told, answer: string, yes: string, no: string): boolean =>
+    reads === "yes" ? answer === yes : reads === "no" ? answer === no : answer !== yes && answer !== no;
+  const why = [
+    ...worked.reads.flatMap((one) => [...one.why, ...one.gave.map((gave) => gave.why)]),
+    ...(worked.states.is === "undetermined" ? worked.states.missing.flatMap((one) => one.why) : []),
+  ];
+  return (
+    worked.list === list.list &&
+    worked.version === list.version &&
+    isTold(stands.inForce, inForce.answer, "in_force", "not_in_force") &&
+    // That a member declared a benchmark isn't that the rule doesn't bind, so of one either may stand.
+    (isTold(stands.binds, binding.answer, "binds", "benchmark") ||
+      (stands.binds.reads === "not_known" && binding.answer === "benchmark")) &&
+    !why.some((code) => UNTOLD.has(code)) &&
+    !blank(says)
+  );
 }
 
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const overstatedDeterminations = ({ determinations }: CaseDocument): readonly number[] =>
-  [...determinations.entries()].flatMap(([place, { norms, cause }]) =>
-    (cause === "not_established" || fellShort(norms)) &&
+  [...determinations.entries()].flatMap(([place, { norms, rules = [], cause, effect = null }]) =>
+    // Beside a rule of which none is stated, a cause or an effect would tell that there was an outcome.
+    ((cause === "not_established" && effect === null) || fellShort(norms) || statesNotFollowed(rules)) &&
+    rules.every(isRuleSound) &&
     norms.every(({ outcome, binding, done, questions }) => {
       const isUnclear = outcome === "unclear";
       return (
@@ -127,19 +189,28 @@ const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
     const made = doc.determinations[determination];
-    const by = made?.norms[norm];
-    return made === undefined || by === undefined ? null : { office: made.act.office, ...by };
+    if (made === undefined) return null;
+    const rule = made.rules?.[norm];
+    const by = made.norms[norm];
+    const reads = rule !== undefined && hasOutcome(rule) ? rule.worked.states.is : null;
+    const one =
+      rule !== undefined
+        ? { isBreach: reads === "not_followed", isKept: reads === "followed", ...rule }
+        : by === undefined
+          ? null
+          : { isBreach: by.outcome === "noncompliant", isKept: by.outcome === "compliant", ...by };
+    return one === null ? null : { office: made.act.office, ...one };
   };
   if (blank(one.says) || !isShown(one.shownBy, resolves)) return false;
   if (one.is === "success") return !isOwnActsAlone(one.shownBy);
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
   const breach = judged(one.breach);
-  if (breach?.outcome !== "noncompliant") return false;
+  if (breach?.isBreach !== true) return false;
   if (one.is === "harm_addressed") return true;
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   const cure = judged(one.curedBy);
   return (
-    cure?.outcome === "compliant" &&
+    cure?.isKept === true &&
     one.curedBy.determination !== one.breach.determination &&
     cure.norm === breach.norm &&
     cure.portion === breach.portion &&
@@ -178,8 +249,12 @@ export function wordedIn({ determinations, outcomes }: CaseDocument): readonly W
     return act === undefined ? [] : [act.what, act.office, ...act.actedBy];
   };
   return [
-    ...determinations.flatMap(({ norms, cause }, determination) =>
+    ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>
       [
+        ...rules.flatMap(({ rows, title, citedAs }) =>
+          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs] }])),
+        ),
+        ...(effect === null ? [] : [{ one: effect, beside: [] }]),
         ...norms.flatMap(({ asked, done, title, citedAs }) =>
           [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs] })),
         ),

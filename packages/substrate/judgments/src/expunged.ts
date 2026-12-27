@@ -1,10 +1,10 @@
 // What judgments does once a document is expunged, or stays while its file gives way, by the consumer that
 // `kernel/passages` makes (`whenExpunged`): the caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
 // the description, which a member read there. In a document that a call may not see, all three are answered as none
-// already, and nothing rests on them; read in a file that gave way, they are hidden from everybody from the moment it
+// already; read in a file that gave way, they are hidden from everybody from the moment it
 // did (`src/proceedings.ts`). A number or a description that the version before says too, from a source that stays, is
-// noted as such (`restated`), so that whoever may see that source reads it on. A version made since is of the copy and stays; whoever may see that document
-// is told that something read there went, from that moment and once it is removed alike. What a judgment read from the document stands in the core, which
+// noted as such (`restated`), so that whoever may see that source reads it on. A version made since is of the copy and stays. Whoever may see that document,
+// or could as it went itself, is told that something read there went, from that moment and once it is removed alike. What a judgment read from the document stands in the core, which
 // takes it out.
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -42,7 +42,7 @@ const goesWith = (went: DocumentWent | FileWent, row: Row): boolean =>
   (went.went === "document" || Date.parse(String(row.made_at)) <= Date.parse(went.until));
 
 /** Adds each version again under its own key without its caption, its number and its description, in the place it was
- *  written in; and of a file, the mark by which that is told. */
+ *  written in; and leaves the mark by which that is told. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeCaptions(state: JudgmentsState, tx: Transaction, went: ExpungedDocument): void {
@@ -52,10 +52,8 @@ function takeCaptions(state: JudgmentsState, tx: Transaction, went: ExpungedDocu
     const { proceeding, version } = held;
     const same = restatedIn(runIn(tx, versionsUpTo(proceeding as Id<string>, Number(version))));
     const restated = same.length === 0 ? null : canonicalJson(same);
-    if (went.went === "file") {
-      const caption = JSON.parse(String(held.caption)) as CitedPassage;
-      keepRemovedNote(tx, state.keepsNotes(), captionNoted(held), [captionRead(held, caption)]);
-    }
+    const caption = JSON.parse(String(held.caption)) as CitedPassage;
+    keepRemovedNote(tx, state.keepsNotes(), captionNoted(held), [captionRead(held, caption)]);
     must(expunge(tx, FACET, { proceeding, version } as Row, ground, by, hold), "an expunging of a facet's version");
     must(
       append(tx, FACET, { ...row, ...GONE, restated, place: placeOf(held) }),

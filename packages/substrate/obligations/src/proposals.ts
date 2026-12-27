@@ -149,6 +149,9 @@ const documentsOf = (held: ObligationsProposal): readonly string[] => passagesOf
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: ObligationsState, ctx: CallContext, row: Row): Promise<boolean> {
   const held = json<ObligationsProposal>(row.proposal);
+  // Made in a run over a project, its words may tell of that project, whatever focus they name.
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  if (row.project !== null && !seesProject(ctx, text(row.project))) return false;
   // What a decided one proposed goes with a document it cites that is expunged, or with a file of it that gave way.
   if (!("fields" in held)) return false;
   const read = await judged(state, ctx, held);
@@ -169,6 +172,12 @@ const asSeen = (ctx: CallContext, held: ObligationsProposal): ObligationsProposa
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
+/** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
+ *  project; `null` for a run over none, and for a member's own call. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const projectOfRun = (ctx: CallContext): string | null =>
+  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as its
  *  proposer's, until a member takes it up. */
@@ -221,7 +230,7 @@ export async function proposeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.nowOf([...documentsOf(proposal), ...documents])}, ${canonicalJson(behind as unknown as JsonValue)})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, project, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${projectOfRun(ctx)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.nowOf([...documentsOf(proposal), ...documents])}, ${canonicalJson(behind as unknown as JsonValue)})`,
     );
     return accept({ proposal: id });
   });
@@ -240,7 +249,7 @@ export async function openObligationsProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    const [row] = state.rows(sql`SELECT seq, proposal, behind, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
     if (row === undefined || !(await seen(state, ctx, row))) return refuse("position_malformed");
     position = Number(row.seq);
   }
@@ -342,7 +351,9 @@ export async function setAsideObligationsProposalRun(
   // The reason's length is `kernel/work`'s to judge, whose parser counts it by code points.
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", tells(field("reason")));
-  const [row] = state.rows(sql`SELECT proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(
+    sql`SELECT proposal, behind, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+  );
   if (row === undefined || !(await seen(state, ctx, row))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

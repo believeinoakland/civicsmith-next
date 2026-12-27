@@ -11,7 +11,7 @@ import {
   type Sha256Hex,
   sha256,
 } from "@civicsmith/kernel-grammar";
-import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { againstOfficePlaces, type CaseDocument } from "@civicsmith/slice-case-document";
 import {
   type CaseUnknown,
   DOCKET_FORMAT,
@@ -70,7 +70,15 @@ import { casesLacking, laterMissing } from "./later.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { addressOf } from "./paths.ts";
 import { openingOf, openingsOf } from "./seals.ts";
-import { documentsTaken, editionShown, findingOf, firstReliedOn, openings, partStatement } from "./shown.ts";
+import {
+  documentsTaken,
+  editionShown,
+  findingOf,
+  firstReliedOn,
+  listsCorrected,
+  openings,
+  partStatement,
+} from "./shown.ts";
 import { fromUtf8, utf8Length } from "./text.ts";
 
 export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
@@ -232,6 +240,7 @@ export function casePage(
   const found = publishedEdition(kernel.start.publication, { case: of, edition: asked ?? newest });
   if (!found.ok) return found;
   const edition = found.value;
+  const { document } = edition.document;
   return accept({
     ...headOf(kernel, { at: "case", case: of, edition: edition.edition }),
     at: "case",
@@ -241,7 +250,9 @@ export function casePage(
     // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
     removed: removedOf(kernel, edition),
     laterMissing: laterMissing(kernel, of),
-    findings: openings(edition.document.document),
+    listsCorrected: listsCorrected(document),
+    findings: openings(document),
+    againstOffice: againstOfficePlaces(document),
     signatures: signaturesShown(kernel, edition),
     matterStake: matterStakeOf(kernel, edition.project),
     editions: editionsListed(kernel, of),

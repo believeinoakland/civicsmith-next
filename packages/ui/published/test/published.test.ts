@@ -252,7 +252,9 @@ function paged(document: { readonly text: string }, over: object = {}, published
     at: "case",
     asked: "newest",
     edition,
+    listsCorrected: [],
     findings: [opening()],
+    againstOffice: [],
     signatures: [],
     matterStake: "stake_none",
     editions: [{ edition: 2, document: edition.sha256, publishedAt: AT_ONCE, standing: STANDING }],
@@ -282,6 +284,7 @@ function copied(over: object = {}) {
     acknowledged: false,
     comments: [],
     told: "may_be_published_by_name",
+    againstOffice: [],
     copy: {
       edition: "first",
       statement: { stamp: "p", sentences: left_out, exclusions: [] },
@@ -653,6 +656,204 @@ test("a determination that an act fell short of nothing says nothing of a cause"
   };
   assert.ok(judged("noncompliant").includes("screen.published.cause-not-established"));
   assert.ok(!judged("compliant").includes("screen.published.cause-not-established"));
+});
+
+const MINUTES = shaOf("the minutes");
+const SAYS = "The contract is for $72,000. The documents show that the rule was not followed.";
+const NAMED = {
+  norm: "LAW-2026-0001-contracts",
+  title: "Contracts",
+  citedAs: "Code, section 12",
+  portion: null,
+  words: "No contract over $50,000 is signed before the council approves it.",
+  heldIn: [],
+  inForce: { answer: "in_force", because: "its own text" },
+  binding: { answer: "binds", body: "the city", because: "it is the city's own law" },
+  rows: [],
+};
+/** A rule that a case states an outcome of, a passage laid before one question and a record looked through for another. */
+const ruled = (over: object = {}) => {
+  const read = (words: string, text = "own") => ({
+    passage: { document: LETTER, extent: { kind: "pdf-page", ref: "p. 3", page: 2 } },
+    words,
+    text,
+  });
+  const of = (as: string) => ({ document: LETTER, as, marks: [], copy: "B", had: "otherwise", dated: "2026-03-03" });
+  const question = (key: string, asks: string, record: string | null = null) => ({
+    question: key,
+    asks,
+    quotes: ["contract over $50,000"],
+    kinds: [{ document: "contract", calls: "the signed contract" }],
+    record,
+    ways: [],
+  });
+  const reads = (key: string, is: string) => ({ question: key, reads: is, shown: [], gave: [], outranked: [] });
+  const look = {
+    looked: "looked-1",
+    listed: [
+      {
+        of: of("contract"),
+        through: "whole",
+        days: [{ day: "2026-02-24", read: read("meets on the 24th") }],
+        year: null,
+        begins: "2026-01-01",
+        reaches: "2026-03-31",
+      },
+    ],
+    held: [],
+    terms: [{ term: "number", read: read("24-118") }],
+  };
+  const laid = {
+    laid: "laid-1",
+    of: of("contract"),
+    shows: read("not to exceed $72,000", "machine"),
+    day: null,
+    votes: null,
+    elsewhere: [],
+    through: "whole",
+    sums: { each: [{ read: read("$90,000"), said: "The price of another contract" }], through: "whole" },
+  };
+  return {
+    ...NAMED,
+    list: { list: "contracts", version: 1, sha256: shaOf("the list") },
+    questions: [
+      question("amount", "Is it over $50,000?"),
+      question("vote", "Did the council approve it?", "the approved minutes"),
+      question("notice", "Was notice given?"),
+    ],
+    answers: [
+      { question: "amount", laid: [laid], looks: [], keeper: [] },
+      { question: "vote", laid: [], looks: [look], keeper: [] },
+    ],
+    leftOut: [{ question: "vote", document: MINUTES, why: "another_act", says: "it is on another berth" }],
+    by: {
+      place: { profile: "port-ellery", sha256: shaOf("the place") },
+      corrected: [],
+      level: "city",
+      act: { first: "2026-03-03", last: "2026-03-03" },
+      actShownBy: [read("signed on March 3, 2026")],
+      dated: [],
+    },
+    worked: { states: { is: "not_followed" }, reads: [reads("amount", "yes"), reads("vote", "no")] },
+    says: SAYS,
+    ...over,
+  };
+};
+const acted = (rules: readonly object[] | undefined, over: object = {}) => ({
+  determination: "DETR-2026-2k7m2p9qa3xtn6bw",
+  act: { what: "The signing of the lease", office: "Port Board", when: null, actedBy: ["Pat Doe"] },
+  rests: [{ from: "this_case", finding: "lease" }],
+  norms: [],
+  ...(rules !== undefined && { rules }),
+  cause: "not_established",
+  effect: null,
+  by: ANA,
+  at: AT_ONCE,
+  ...over,
+});
+const RULE_KEY = /^screen\.published\.(?:act|rule|against|list-corrected)/;
+
+// canon:bas156 — Published case
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:nh6ewp — The published form of an obligation-against-act finding
+test("a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding", () => {
+  const { againstOffice: _, ...found } = stated().chain[0] as unknown as Record<string, unknown>;
+  const facts = { chain: [{ ...found, againstOffice: null }], determinations: [acted([ruled()])] };
+  const over = { againstOffice: [{ finding: "lease", at: { determination: 0, norm: 0 }, as: "had_to_follow" }] };
+  const value = paged(bare(facts), over);
+  const { keys, text } = page(value);
+  for (const key of [
+    "against-had_to_follow",
+    "against-cause_not_established",
+    "rule-see",
+    "rule-acted_by",
+    "rule-read_by_machine",
+    "rule-looked_not_held",
+    "rule-nothing_laid",
+    "rule-source_unnamed",
+    "rule-sum_said",
+    "rule-left_out-another_act",
+    "rule-teams_word",
+    "rule-effect_not_stated",
+    "rule-rests",
+  ])
+    assert.ok(keys.includes(`screen.published.${key}`), key);
+  assert.equal(text.split(SAYS).length - 1, 2, "at the finding and at the rule, and the signed text is left out here");
+  assert.ok(text.includes(fileAt(shaOf("the list"))) && text.includes(fileAt(shaOf("cleaned"))));
+  const printed = page(value, { printing: true });
+  assert.ok(!printed.text.includes('"details"') && printed.keys.includes("screen.published.rule-teams_word"));
+  // With only findings of a strength shown the form stands whole, and nothing leads to a rule that isn't there.
+  const part = page(value, { floor: { capture: "C", connection: "C" } });
+  assert.ok(part.text.includes(SAYS));
+  for (const key of ["rule-see", "rule-at", "act", "rule-of_rules"])
+    assert.ok(!part.keys.includes(`screen.published.${key}`), key);
+});
+
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("a rule of which nothing is stated says so by its fixed word, and one that is not stated tells nothing more", () => {
+  const of = (none: string, over: object = {}) =>
+    page(paged(bare({ determinations: [acted([{ ...NAMED, none, ...over }])] }))).keys.filter((key) =>
+      RULE_KEY.test(key),
+    );
+  const row = { requires: "a vote", did: null };
+  for (const [none, over] of [
+    ["no_list", { rows: [row] }],
+    ["other_wording", {}],
+    ["other_body", {}],
+    ["other_citation", {}],
+    ["overridden", { overriddenBy: ["Charter, section 3"] }],
+  ] as const)
+    assert.ok(of(none, over).includes(`screen.published.rule-none-${none}`), none);
+  assert.deepEqual(
+    of("not_stated").map((key) => key.replace("screen.published.", "")),
+    [
+      "acts",
+      "rule-of_rules",
+      "act",
+      "rule-acted_by",
+      "rule",
+      "rule-none-not_stated",
+      "rule-words",
+      "rule-force-in_force",
+      "rule-binding-binds",
+      "rule-set_by",
+    ],
+  );
+});
+
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+test("a list corrected since is told beside the edition, at its rule and above, and one that isn't is told of nowhere", () => {
+  const listsCorrected = [{ list: "contracts", version: 1, by: 3, why: ["It counted the day of the act."] }];
+  const other = { list: "notice", version: 1, sha256: shaOf("another list") };
+  const text = bare({ determinations: [acted([ruled(), ruled({ list: other })])] });
+  const count = (over: object, memory: object = {}) =>
+    page(paged(text, over), memory).keys.filter((key) => key === "screen.published.list-corrected").length;
+  assert.equal(count({ listsCorrected }), 2);
+  assert.equal(count({ listsCorrected }, { floor: { capture: "C", connection: "C" } }), 1);
+  assert.equal(count({}), 0);
+});
+
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:krxpqp — A review copy, from outside
+test("a draft whose rules aren't worked out says that they aren't drawn, covers a statement wherever it stands, and leads to no file", () => {
+  const secret = reviewSecret({ project: "PROJ-1", grant: "GRANT-1", secret: "a/b" });
+  const review = (determinations: unknown, againstOffice: readonly object[] = []) => {
+    const { copy } = copied({ determinations });
+    return drawn(reviewCopy, { address: { secret }, readings: { copy: yes({ ...copy, againstOffice }) } });
+  };
+  for (const none of [null, [acted(undefined)]]) {
+    const { keys } = review(none);
+    assert.ok(keys.includes("screen.published.rule-not-drawn"));
+    assert.ok(!keys.some((key) => key.startsWith("screen.published.rule-none")));
+  }
+  const covered = "The contract is of ▮▮▮.";
+  const place = { finding: "lease", at: { determination: 0, norm: 0 }, as: "had_to_follow" };
+  const { keys, text } = review([acted([ruled({ says: covered })])], [place]);
+  assert.ok(!keys.includes("screen.published.rule-not-drawn"));
+  const above = text.slice(0, text.indexOf("screen.review-outside.all-fields"));
+  assert.equal(above.split(covered).length - 1, 2);
+  assert.ok(!text.includes("/public/files/"));
 });
 
 // canon:7xjzw9 — A published child names its parent and its siblings

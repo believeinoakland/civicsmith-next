@@ -1,9 +1,11 @@
 // What moved for a prepared case since it was composed or last dealt with, answered at once and asked of no caller. It
 // goes by what the case keeps of what it rests on (`pins.ts`): the feeds from where they stood, each thing's mark, and
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
-// (`checked.ts`), which `VOIDED` holds every one to.
+// (`slice/case-check-forms`), which `VOIDED` holds every one to.
+
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { type CHECKED, FORESEEN_VOIDS, type MovedCause } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill } from "@civicsmith/slice-case-evidence";
@@ -13,15 +15,13 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
-import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
+import { lastOfficeAct, officeReadings, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import { FORESEEN_VOIDS } from "./checked.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
-import { foresee } from "./foreseen.ts";
+import { type Foreseen, foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { maySeeAll, versionHeld } from "./seen.ts";
@@ -32,10 +32,10 @@ import { personStood, stakesMark } from "./team.ts";
 import { bearsOnText, textsMark } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
-type Checked = keyof typeof C.CHECKED;
+type Checked = keyof typeof CHECKED;
 /** Something that moved: the check it voids, `null` where no check can be asked of the text any more; the cause; where
  *  in the case it is; and what the published record would refuse it for. */
-export type Movement = Found & { readonly check: Checked | null; readonly cause: C.MovedCause };
+export type Movement = Found & { readonly check: Checked | null; readonly cause: MovedCause };
 /** A case as it is looked at: one prepared, or one composed and about to be recorded. */
 export type Looked = Pick<C.CaseKept, "draft" | "opens" | "evidencePins"> & {
   readonly pins: Pins;
@@ -55,6 +55,7 @@ export type Look = {
   readonly refused: readonly Found[];
   /** Whether the published record was asked everything (`Foreseen`). */
   readonly foreseen: boolean;
+  readonly stated: Foreseen["stated"];
 };
 /** How far everything was dealt with: each feed's position, and each mark that the case couldn't be given as it was
  *  composed, or that couldn't be told since, as it stood then. */
@@ -81,16 +82,16 @@ class Looking {
     this.#keyOf = new Map(pins.findings.map(({ question, key }) => [question, key]));
     this.#stated = new Map(document.materials.map((one) => [one.document, one.sha256]));
   }
-  move(check: Checked | null, cause: C.MovedCause, at: Found = {}): void {
+  move(check: Checked | null, cause: MovedCause, at: Found = {}): void {
     this.movements.push({ ...at, check, cause });
   }
   /** Something that moved for a finding, by its question. */
-  moveOf(check: Checked, cause: C.MovedCause, question: string): void {
+  moveOf(check: Checked, cause: MovedCause, question: string): void {
     this.findings.add(question);
     this.move(check, cause, { finding: this.#keyOf.get(question) ?? null });
   }
   /** Something that moved for a document or an observation, whatever finding rests on it. */
-  moveAt(check: Checked, cause: C.MovedCause, material: string | null): void {
+  moveAt(check: Checked, cause: MovedCause, material: string | null): void {
     this.move(check, cause, { material: this.#stated.get(material) ?? null });
   }
   /** Asks one thing; what throws can't be told. */
@@ -198,11 +199,10 @@ const TOLD: Told = {
     const isNamed = named.some((norm) => pins.norms.includes(norm));
     const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
     if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
-    looking.untold ||= isTexts === null || (!isNamed && mayBeDuty(state, named, pins));
+    looking.untold ||= isTexts === null;
   },
-  bindings: (looking, { pins }, { norms }, state) => {
+  bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
-    else looking.untold ||= mayBeDuty(state, norms, pins);
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -250,23 +250,12 @@ const TOLD: Told = {
     looking.moveAt(check, cause, material);
   },
 };
-/** Whether one of these norms, which the case doesn't name, may be what an office had to do by a passage alone: it states
- *  a finding against one, and a document of it holds that norm's words, or the passage that cites it. Whether it binds
- *  the office is judged as the case is composed again. */
-// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function mayBeDuty({ given }: State, norms: readonly NormId[], { findings, materials }: Pins): boolean {
-  if (findings.every(({ office }) => office === null)) return false;
-  return norms.some((norm) => {
-    const documents = normDocuments(given.norms, given.whole(), norm);
-    return !documents.ok || documents.value.some((one) => materials.some(({ material }) => material === one));
-  });
-}
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],
   cover: ["home_details_unchecked", "copy_lapsed"],
   left_out: ["copy_outdated", "copy_lapsed"],
   how_they_know: ["withheld_source_unexplained", "source_lapsed"],
-} as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
+} as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** A conflict that the case states is a cause. So is a duty that isn't resolved, or any held irreconcilable, where one of
  *  its sides is one that a finding of the case holds; one resolved otherwise is stated in no case. Where a side stands
@@ -321,7 +310,7 @@ const isOfNorm = (side: string, norm: string): boolean => {
 // ---- the marks, and how things stand now ----
 
 /** What each thing that `evidenceStill` tells is to a case. */
-export const LAPSED: Readonly<Record<EvidenceLapsed, readonly [Checked, C.MovedCause]>> = {
+export const LAPSED: Readonly<Record<EvidenceLapsed, readonly [Checked, MovedCause]>> = {
   consent_lacking: ["source_not_consented", "source_lapsed"],
   withdrawal_waits: ["withdrawal_waiting", "source_lapsed"],
   source_changed: ["withheld_source_misstated", "source_lapsed"],
@@ -345,7 +334,7 @@ const ACKNOWLEDGED_AS = {
   conflict: ["contradiction_undisclosed", "conflict_moved"],
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
-} as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
+} as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
 function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Looked, after: number): void {
@@ -468,13 +457,25 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
-  // An office corrected since, or whose correction was taken back, is another than the case names.
-  for (const { named, read } of pins.offices) {
-    const now = looking.ask(() => officeReadAs(given.organisations, named as EntityId), null);
-    if (now === null || now === read) continue;
-    const against = pins.findings.filter(({ office }) => office === read);
-    if (against.length === 0) looking.move("finding_moved", "finding_moved");
-    for (const { question } of against) looking.moveOf("finding_moved", "finding_moved", question);
+  // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
+  // since; and one that was the body measured for a part of the time bore on whether a standard binds it.
+  const isCorrected = looking.ask(() => lastOfficeAct(given.organisations) !== pins.officeAct, true);
+  const readings = (office: string): readonly string[] =>
+    looking.ask(() => {
+      const all = officeReadings(given.organisations, office as EntityId);
+      return all.slice(all.findLastIndex(({ act }) => act <= pins.officeAct)).map((one) => one.office);
+    }, []);
+  const bore = ({ body, by }: Pins["measured"][number]): boolean =>
+    by.some((one) => {
+      const read = readings(one);
+      return read.length > 1 && read.includes(body);
+    });
+  if (isCorrected && pins.measured.some(bore)) looking.move("finding_moved", "finding_moved");
+  for (const { named, read } of isCorrected ? pins.offices : []) {
+    if (readings(named).length < 2) continue;
+    const on = pins.findings.filter(({ offices }) => offices.includes(read));
+    if (on.length === 0) looking.move("finding_moved", "finding_moved");
+    for (const { question } of on) looking.moveOf("finding_moved", "finding_moved", question);
   }
   const texts = looking.ask(() => textsMark(state, pins), null);
   if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");
@@ -513,7 +514,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     () => foresee({ state, document, reached: pins.materials, statedAs: () => null, signer: by }, of.text, of.isNew),
     null,
   );
-  if (foreseen?.unread != null) looking.move(null, "check_fails");
+  // What it states of its rules or in its members' words may be refused by a later release alone, which no feed tells.
+  if (foreseen?.unread != null || (foreseen?.stated ?? []).length > 0) looking.move(null, "check_fails");
   for (const refused of foreseen?.refused ?? []) {
     const cause = refused.why === undefined ? null : FORESEEN_VOIDS[refused.why];
     if (cause === null) {
@@ -542,6 +544,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     mark: asJson(mark) as C.MovedMark,
     refused: looking.refused,
     foreseen: foreseen?.foreseen === true,
+    stated: foreseen?.stated ?? [],
   };
 }
 /** Reads a feed on from a position; one that throws is told as untold, and is read from there again. */

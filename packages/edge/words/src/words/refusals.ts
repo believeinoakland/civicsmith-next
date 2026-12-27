@@ -34,6 +34,7 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
@@ -50,6 +51,7 @@ import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import type * as Escalation from "@civicsmith/slice-escalation";
 import type * as Export from "@civicsmith/slice-export";
+import type * as FilingTemplates from "@civicsmith/slice-filing-templates";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
 import type * as FollowReadings from "@civicsmith/slice-follow-readings";
@@ -63,6 +65,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
+import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
@@ -89,6 +92,7 @@ import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as AnalysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
 import type * as Datasets from "@civicsmith/substrate-datasets";
@@ -156,6 +160,8 @@ type OfOps =
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
+  | RefusedBy<typeof BreachEffects>
+  | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
@@ -167,6 +173,7 @@ type OfOps =
   | RefusedBy<typeof DocketSigning>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
+  | RefusedBy<typeof FilingTemplates>
   | RefusedBy<typeof Find>
   | RefusedBy<typeof FollowReadings>
   | RefusedBy<typeof Following>
@@ -203,6 +210,7 @@ type OfOps =
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
+  | RefusedBy<typeof AnalysisProposals>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
   | RefusedBy<typeof Datasets>
@@ -1289,22 +1297,6 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
-  office_answer_malformed: [
-    "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
-    "Name the office, a rule or a duty that applied, at least one thing that shows what the office did, and the action you recommend, each text on one line.",
-  ],
-  office_answer_missing: [
-    "It isn't said whether this is a finding against an office.",
-    "Say yes or no. If yes, name the office, a rule or a duty that applied, and what the office did.",
-  ],
-  office_duty_unnamed: [
-    "This finds fault with an office, and names no rule or duty that applied to what the office did.",
-    "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
-  ],
-  office_duty_benchmark: [
-    "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
-  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",
@@ -1474,6 +1466,10 @@ export const REFUSALS = {
   case_checks_failed: [
     "The text of the case fails a check that any reader can make of it.",
     "Settle what is named here, then prepare it again.",
+  ],
+  rule_files_outdated: [
+    "Civicsmith has corrected the questions or the calendar by which this case says what the evidence shows of a rule.",
+    "Prepare it again. It then goes by the corrected ones.",
   ],
   thinking_judged_since: [
     "This case opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
@@ -1701,8 +1697,8 @@ export const REFUSALS = {
     "Settle with the rule whether it binds the office, or find the outcome unclear.",
   ],
   norm_not_binding: [
-    "This rule doesn't bind the office: the office can fall short of it, and can't break it.",
-    "Choose a rule that binds the office, or find another outcome.",
+    "A member declared this rule a benchmark for the office, and nothing recorded says that it binds it: the office can be compared with it, and can't be found to break it.",
+    "If it does bind the office, first record what makes it so. Or choose a rule that binds it, or find another outcome.",
   ],
   norm_not_in_force: [
     "This rule was not in force on the day of the act.",
@@ -1721,6 +1717,32 @@ export const REFUSALS = {
     "This passage doesn't name that person, as the document is read now.",
     "Choose the passage that names them, or say first whom the name in it means.",
   ],
+  not_for_this_project: [
+    "This document can't be used in this project: it is limited to others.",
+    "Have it opened to this project first, or use another.",
+  ],
+  laid_malformed: [
+    "This isn't what the question asks for: a kind of document it doesn't name, or a day, a count or a search that is missing or not wanted.",
+    "Check what the question takes.",
+  ],
+  laid_already: ["This was brought to the question already.", "There is nothing more to do."],
+  nothing_to_leave_out: [
+    "There is nothing there to leave out, or it was left out already.",
+    "Reload the page to see what counts.",
+  ],
+  reads_there: [
+    "It can't be left out for this reason: the document itself says otherwise.",
+    "Bring it to the question as what it is. If it records another event, split that off first.",
+  ],
+  no_such_sum: [
+    "No such other sum of money stands in that document before this question, or none was named.",
+    "Reload the page to see the sums that still need a word from you.",
+  ],
+  words_accuse: [
+    "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
+    "Say what happened, or place Civicsmith's own statement.",
+  ],
+  nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",
     "Reopen it, or ask another.",
@@ -2224,12 +2246,12 @@ export const REFUSALS = {
     "Choose what it is about, and check what is in it. For another action or project, make a new packet.",
   ],
   packet_moved: [
-    "Another version of the packet was made since the one you read.",
+    "Since you read the packet, another version was made, or words of it were removed.",
     "Read it again as it now stands, then decide.",
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
-    "The packet holds something you can't see, so you can't take it out.",
+    "The packet holds something you can't see, or has to disclose it, so you can't take it out.",
     "Ask a member who can see it.",
   ],
   risk_unstated: [
@@ -2450,6 +2472,10 @@ export const REFUSALS = {
   ],
   circle_found: ["This question would end up resting on itself.", "Remove one of the steps named here."],
   claim_missing: ["This version makes no statement.", "Write what it says."],
+  reasons_withheld: [
+    "This reading rests on something you can't see, which keeps you from concluding on it.",
+    "On the question's own page, write another reading from it: yours leaves out what you can't see. Or ask a member who can see all of it.",
+  ],
   concluded_elsewhere: [
     "This question is answered by settling the contradiction or the matter it came from.",
     "Open that instead.",
@@ -3840,6 +3866,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "counsel-packets": {
+    words_accuse: [
+      "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
+      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
+    ],
+  },
   action: {
     claim_unknown: [
       "This claim is not one of the questions that the action rests on or carries further.",
@@ -3867,6 +3899,12 @@ export const OWNERS_REFUSALS = {
     ],
   },
   analysis: {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "analysis-proposals": {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
@@ -4033,12 +4071,22 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
-  determinations: {
+  "breach-effects": {
     day_malformed: [
       "That is not a day in the calendar, the last day comes before the first, or it lies ahead.",
       "Check both days. One that isn't known may be left open.",
     ],
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "norm-answers": {
+    nothing_asked: [
+      "This rule has no list of questions here that could be answered now, or no such question.",
+      "Open the rule to see what is asked and why.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  determinations: {
     not_a_contradiction: [
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
       "Name what is required and what was done yourself.",
@@ -4249,6 +4297,7 @@ export const OWNERS_REFUSALS = {
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
+  "analysis-proposals": OwnRefusals<typeof AnalysisProposals>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
@@ -4261,7 +4310,10 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  "counsel-packets": OwnRefusals<typeof Packets>;
+  "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
+  "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;

@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { NS_RATIFY } from "@civicsmith/found-signatures";
-import type { CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { EditionRefusal } from "@civicsmith/slice-publication";
 import {
   act,
@@ -367,7 +367,6 @@ const WANTS: Readonly<Record<CaseWant["want"], true>> = {
   acceptance_words: true,
   in_your_sight: true,
   falsifier_stated: true,
-  office_answered: true,
   cited_again: true,
   calculation_stated: true,
   readable: true,

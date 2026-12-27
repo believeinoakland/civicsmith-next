@@ -68,6 +68,7 @@ import {
   picture as pictureImpl,
   quiet as quietImpl,
   row as rowImpl,
+  sealedPage as sealedPageImpl,
   section as sectionImpl,
   strong as strongImpl,
   subsection as subsectionImpl,
@@ -318,9 +319,12 @@ export type RowParts = {
 /** A row of a list. */
 export const row: (given: RowParts) => View = rowImpl;
 /** Lights a row up among its neighbors, as the one the member asked to be shown, and brings it into view as it is lit. At
- *  most one row of a screen is lit at a time. */
+ *  most one row of a screen is lit at a time. With `brings`, the keyboard's place goes to the row as well, for a press
+ *  that leads there and isn't pressed again to put the light out: whoever goes by keyboard, or hears the page, goes on
+ *  from the row and not from the button. */
 // canon:vcecev — Question
-export const lit: (given: View) => View = litImpl;
+// canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+export const lit: (given: View, options?: { readonly brings?: "keyboard" }) => View = litImpl;
 
 /** Whether a part of a long task has to be done first, is done, or may be left; or comes `later`, once another is done:
  *  it is then only named, and doesn't open. */
@@ -391,6 +395,12 @@ export const placeRows: (places: readonly { readonly place: Place; readonly to: 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */
 export const picture: (address: string, says: Phrase, options?: { readonly small?: true }) => View = pictureImpl;
+
+/** Shows, in a frame of its own, a page the program gives (`fileAddress`) that isn't this team's, such as another team's
+ *  published edition, with what it is in words. Nothing in it runs, loads or leads anywhere. The screen says around it whose
+ *  it is, since the page says it only in its own words. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export const sealedPage: (address: string, says: Phrase) => View = sealedPageImpl;
 
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
@@ -512,12 +522,18 @@ export const outward: View = outwardImpl;
  *  is `"expunged"`). */
 export const expunged: View = expungedImpl;
 
-/** What an answer tells of something read in a letter that went with a passage removed from it: which letter, and the
- *  day, `YYYY-MM-DD` (`RemovedNote` of `kernel/passages`). */
-export type RemovedFrom = { readonly document: string; readonly on: string };
+/** What an answer tells of something read in a document that went: with a passage removed from a letter that stays, or
+ *  with the document itself, which is gone; which document; and the day, `YYYY-MM-DD` (`RemovedNote` of
+ *  `kernel/passages`). */
+export type RemovedFrom = {
+  readonly went: "passage" | "document";
+  readonly document: string;
+  readonly on: string;
+};
 /** Says beside whatever may lack it that something read in a letter was removed, never what: a line for each letter,
  *  with the last of its days in the member's language, leading to `letterAt` of it, or nowhere where that is `null`,
- *  which is on the letter's own page. Notes of several answers may be given together. It is `null` where there is none,
+ *  which is on the letter's own page; and of documents that are gone one line, however many went, with the last of
+ *  their days, leading nowhere, since no page is left of one. Notes of several answers may be given together. It is `null` where there is none,
  *  and an answer that gives notes is never drawn without them. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const removedSaid: (

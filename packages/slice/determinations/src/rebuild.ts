@@ -4,7 +4,7 @@ import type * as C from "../contract.ts";
 import { forgetHeard, oweWhole } from "./consumer.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { runIn, State } from "./state.ts";
-import { CURE_TOLD, IN_COPY, NOTED, TABLES } from "./tables.ts";
+import { IN_COPY, NOTED, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
 
 /** The files and texts of the bundles are the record's rows, and it says what they name. */
@@ -29,7 +29,7 @@ export const determinationsRebuild: typeof C.determinationsRebuild = (handle) =>
     tables: [],
     rebuild: () => {
       state.transact(null, (tx) => {
-        for (const table of [NOTED, IN_COPY, CURE_TOLD]) runIn(tx, sql`DELETE FROM ${table}`);
+        for (const table of [NOTED, IN_COPY]) runIn(tx, sql`DELETE FROM ${table}`);
         forgetHeard(tx);
         return accept(oweWhole(tx));
       });

@@ -1,5 +1,6 @@
-// The words of `slice/case-checks`'s codes.
+// The words of the codes of `slice/case-checks`, and of `slice/case-check-forms`, in which what its checks find is told.
 
+import type * as CheckForms from "@civicsmith/slice-case-check-forms";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
@@ -7,13 +8,13 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 type Met = Codes<
   | CaseChecks.LateDisclosureCode
   | At<CaseChecks.CaseJudged, "foreseen">
-  | At<CaseChecks.CaseWant, "for">
-  | At<CaseChecks.CaseWant, "stated">
-  | At<CaseChecks.CaseNotice, "stated">
-  | At<CaseChecks.CaseNotice, "stands">
-  | At<CaseChecks.CaseNotice, "why">
-  | At<Extract<CaseChecks.CaseWant, { readonly want: "calculation_stated" }>, "why">
-  | CaseChecks.OnlyAReader["in"]
+  | At<CheckForms.CaseWant, "for">
+  | At<CheckForms.CaseWant, "stated">
+  | At<CheckForms.CaseNotice, "stated">
+  | At<CheckForms.CaseNotice, "stands">
+  | At<CheckForms.CaseNotice, "why">
+  | At<Extract<CheckForms.CaseWant, { readonly want: "calculation_stated" }>, "why">
+  | CheckForms.OnlyAReader["in"]
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -55,7 +56,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
 );
 
 /** Why a case that was prepared doesn't stand as it did. */
-export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
+export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   preparer_changed: "Whoever prepared it is no owner of the project any more, or can't see all that it rests on.",
   counsel_matter: "The project, or a finding, has become a counsel matter.",
   finding_moved: "A finding has changed, or the project doesn't conclude it any more.",
@@ -79,7 +80,7 @@ export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
 });
 
 /** What a case needs before it can be prepared. */
-export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>()({
+export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
   photo_check: "A member has to look at this photo and mark what is to be covered.",
@@ -102,8 +103,6 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
-  office_answered:
-    "Whether this finding is against a public office has to be answered, or answered again: it hasn't been, or words of the answer were removed for good, or it doesn't say that a rule or a duty applied, or by what the record holds now, the office it names is no public office or body, or what it names as the duty doesn't bind it. Conclude it again, and answer.",
   cited_again:
     "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
@@ -114,7 +113,7 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
 });
 
 /** What an owner is shown before they prepare a case, and before they sign it. */
-export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "notice">>>()({
+export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
   source_shown: "The case tells this of a source, for good.",
@@ -137,10 +136,6 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
     "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   search_left_out:
     "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
-  cause_not_established:
-    "The case says of this finding that its cause is not established, since no cause was given with evidence that shows it.",
-  effect_left_out:
-    "The case leaves out the effect written for this finding, since no evidence was named that shows it.",
   conflict_stated: "The case states this contradiction in the record.",
   conflicts_not_looked_for:
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",
@@ -152,7 +147,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",
   waits_for_publication: "This rests on a finding that isn't published yet, so the case leaves it out.",
   rests_on_what_is_left:
-    "Something that this rests on was read in a letter the team sent, and went with a passage removed from it since. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
+    "Something that this rests on was read in a document that was removed since, or in a letter the team sent from which a passage was removed. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
   method_note: "The method note of this calculation is published word for word.",
   calculation_inputs_moved:
     "Something this calculation was given reads otherwise now. The case states what it came to then.",

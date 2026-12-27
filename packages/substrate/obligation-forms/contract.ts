@@ -268,7 +268,8 @@ export type DateMalformed = "date_malformed";
 // ---- occurrences ----
 
 /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
- *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`). */
+ *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`); and, in a
+ *  recorded change alone, its source being found not to have been in force on the day that set it off. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:tkkqcg — State, of an occurrence
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
@@ -341,7 +342,8 @@ export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESIm
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
  *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
  *  Never rewritten by a later capture, correction or rule change. Its derivation never says that something went (a
- *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. */
+ *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. Whoever may
+ *  not see what its source's in-force answer rested on is told by its derivation what they read of the source themselves. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
@@ -356,7 +358,8 @@ export type Transition = {
   readonly by: Actor;
 };
 
-/** The derivation an occurrence is shown with, a met one too: the source's in-force answer, the trigger's date, the
+/** The derivation an occurrence is shown with, a met one too: the source's in-force answer on the day that set it off
+ *  (`Occurrence`), or as of the read where no such day is known, the trigger's date, the
  *  due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it,
  *  and, for a date stated and not counted, whose it is), the level searched for a match, and the evidence sources
  *  read. */
@@ -378,8 +381,15 @@ export type Derivation = {
  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
  *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
- *  trigger; and `matchRemoved` what went of an event or a payment matched to it, without which an earlier match governs,
- *  or none, so that it may be met no more, or on another day. No recorded change has either. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
+ *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
+ *
+ *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
+ *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it
+ *  sets off none; and what ends after that day takes back nothing it set off. Where that isn't known the occurrence stands as
+ *  its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+ *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
+ *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence

@@ -1,4 +1,4 @@
-// What datasets tells of what it read in a letter whose file gave way since: that what a document said of how settled a
+// What datasets tells of what it read in a letter whose file gave way since, or in a document that is gone: that what a document said of how settled a
 // table's data is went, or a table read of a letter, and the day. `kernel/passages` judges who is told and says it. Every
 // row stays with its document and its time once what was read is taken out of it, so the rows themselves are handed over
 // and no mark is kept.

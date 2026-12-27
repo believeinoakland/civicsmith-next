@@ -16,6 +16,7 @@ import {
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { AgainstOfficePlace } from "@civicsmith/slice-case-document";
 import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import {
   type EditionRef,
@@ -31,6 +32,7 @@ import type {
   EditionShown,
   FindingOpening,
   LaterMissing,
+  ListCorrected,
   MatterStake,
   PageHead,
   PublicFormatUnknown,
@@ -336,6 +338,13 @@ const opening = object<FindingOpening>({
   against,
 });
 
+const listCorrected = object<ListCorrected>({ list: text, version: ordinal, by: ordinal, why: list(text) });
+const againstOffice = object<AgainstOfficePlace>({
+  finding: text,
+  at: object<AgainstOfficePlace["at"]>({ determination: count, norm: count }),
+  as: oneOf({ had_to_follow: true, compared_with: true }),
+});
+
 const signedStatement = object<SignedStatement>({
   over: textOr(word("case"), (value, at) =>
     (has(value, "finding") ? object({ finding: text }) : object({ material: digest }))(value, at),
@@ -369,7 +378,9 @@ const caseFields = object<PulledCase>(
     documentsTaken: list(object<DocumentTaken>({ at: count, deleted: entryRef })),
     removed: orNull(removed),
     laterMissing,
+    listsCorrected: list(listCorrected),
     findings: list(opening),
+    againstOffice: list(againstOffice),
     signatures: list(signedStatement),
     matterStake,
     editions: editionsListed,
@@ -379,6 +390,8 @@ const caseFields = object<PulledCase>(
   "documentsTaken",
   "removed",
   "laterMissing",
+  "listsCorrected",
+  "againstOffice",
 );
 
 const same = (one: unknown, other: unknown): boolean =>

@@ -113,6 +113,7 @@ import {
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
+  correctedDays as correctedDaysImpl,
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
@@ -381,8 +382,9 @@ export type Definition = {
 };
 
 /** A definition as a call reads it: with what it is told went from the basis (`removedNotes` of `kernel/passages`): that
- *  something read in a letter was removed, and the day, for whoever may see that letter, the basis itself being
- *  `withheld`; empty for anybody else, and wherever nothing went. A version declared since says nothing of it. */
+ *  something read in a letter was removed, or the document it was read in, and the day, for whoever may see that letter
+ *  or could see that document, the basis itself being `withheld`; empty for anybody else, and wherever nothing went. A
+ *  version declared since says nothing of it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type DefinitionRead = Definition & { readonly removed: readonly RemovedNote[] };
 
@@ -477,8 +479,8 @@ export type StageUndetermined =
  *  `removed` tells whoever may see a letter that something read there was removed, and the day, by which the stage might
  *  read otherwise: of an event that stands in it, or stood till it went, or that it is timed from (`Event.removed` of `substrate/time`), as a
  *  later day, or that it was canceled; or of whether the norm that the definition's basis names was in force, where that
- *  was asked. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing
- *  went; of an event that the letter alone attested, only the letter's own dates tell. */
+ *  was asked. So it tells whoever could see a document that is gone, of what was read there, and of the document itself
+ *  where it stood in the stage. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
@@ -627,9 +629,11 @@ export type StagePlacing = {
 
 /** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
  *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
- *  out, and nothing says so, a position included. */
+ *  out, and nothing says so, a position included; but one of an event that went with a letter's file or with a
+ *  document, or of a document that is gone, is told of, on the first page, by `removed`, to a call that could see it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export const placingsIn: Op<
   {
     readonly progression: string;
@@ -637,7 +641,7 @@ export const placingsIn: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<StagePlacing>,
+  Page<StagePlacing> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | ProgressionUnknown | EntityUnknown | PositionMalformed,
   "look"
 > = placingsInImpl;
@@ -995,6 +999,15 @@ export const actOnLocalFact: Op<
 export const localFact: Op<{ readonly path: string }, LocalFact, ArgumentsMalformed | FactUnknown, "look"> =
   localFactImpl;
 
+/** Takes the handle, a profile's id and two days, and returns each day from the one to the other, both among them, on
+ *  which a member's correction makes this copy's calendar say otherwise than that profile does: of a year's holidays,
+ *  each day that one of the two holds and the other doesn't; of a zone or an office's hours, every day. It is for
+ *  whoever counts on a profile as it was shipped, as what Civicsmith states of a norm is counted, and may count over no
+ *  such day. It answers at once. Internal: it applies no sight; a local fact is everybody's. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export const correctedDays: (calendar: Calendar, profile: string, from: string, to: string) => readonly string[] =
+  correctedDaysImpl;
+
 /** What a read over live deadlines read them from: how many sources are registered, and each that refused with its
  *  code. With none registered, no deadline is live to calendar, which the read says rather than answering "none
  *  due". */
@@ -1124,10 +1137,11 @@ export type MeetingSight = "own" | "team";
  *  its instances can't name them all, those never put off being named first. A meeting that an instance names as put off
  *  from its day is not among them, since it is that meeting, held later.
  *
- *  `removed` says that a recurrence of the body was read in a letter and removed since, and the day, so that what is
- *  expected here may lack something; it stays once one is read again. It is told in the caller's own sight, to whoever
- *  may see that letter, and since it stands on an organisation, of what went as confidential only to whoever could see
- *  the document removed too (`removedNotes` of `kernel/passages`, `about` a `party`). It is empty for anybody else,
+ *  `removed` says that a recurrence of the body was read in a letter and removed since, or in a document that is gone,
+ *  and the day, so that what is expected here may lack something; it stays once one is read again. It is told in the
+ *  caller's own sight, to whoever may see that letter or could see that document, and since it stands on an organisation,
+ *  of what went from a letter as confidential only to whoever could see the document removed too (`removedNotes` of
+ *  `kernel/passages`, `about` a `party`). It is empty for anybody else,
  *  wherever none went, and always in the whole team's sight, which can't tell what every member may know of it: a reader
  *  that shows a member what it read there asks for this in that member's own sight. */
 // canon:tnxf4b — The removal of cited material is never silent

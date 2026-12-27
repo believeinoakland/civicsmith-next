@@ -24,6 +24,7 @@ export const CHECKER = {
   "differs.key_not_published": "The key that signed {over} is not among those the team publishes: {key}",
   "differs.key_signs_nothing": "The case file lists a key that signs nothing in it: {key}",
   "differs.check_fails": "A check of the case fails: {why}",
+  "differs.stated_fails": "What the case says does not hold: {why}",
   "differs.passage_differs":
     "A passage under the finding {finding} (reason {leg}, passage {passage}) is not as the case says: {why}",
   "differs.picture_differs": "The picture {material} is not as the case says: {why}",
@@ -70,6 +71,11 @@ export const CHECKER = {
   "calculation.results": "its result differs at {at}",
   "calculation.binding": "a cell of the workbook is not as its source says: {sheet}, {cell}",
   "calculation.stated_otherwise": "it comes to the same result, and the case says that it does not",
+  "missing.rule_list_not_known":
+    "Determination {determination}, rule {rule}: this program doesn't have the list of questions it was worked out by ({list}, version {version}). Somebody changed it, or it is newer than this program. Don't take what the case says of this rule for Civicsmith's until a newer program has that list.",
+  "missing.rule_not_worked_out": "Determination {determination}, rule {rule} could not be worked out again here: {why}",
+  "missing.rule_calendar_differs":
+    "Determination {determination}, rule {rule}: by the calendar of {place} that this program holds, the rule comes out otherwise than by the one in the case file. That one was changed by somebody or corrected since, or this program is the older, or has none of that place.",
   "missing.key_not_published":
     "The key that signed {over} is not among those the team publishes. The list you gave may be older than the case: {key}",
   "missing.file_missing":
@@ -106,6 +112,8 @@ export const CHECKER = {
     "The calculation {calculation} comes to another result, as the case itself says: {why}",
   "unconfirmed.timestamp_authority_not_checked": "It was not checked who gave the timestamp of {material}.",
   "unconfirmed.earlier_timestamp_left_out": "The case says that an earlier timestamp of {material} was left out.",
+  "unconfirmed.answer_text_not_searched":
+    "Not everything the case says of a rule from {material} was looked for in it: {why}",
   "unconfirmed.archive_not_visited": "The copy of {material} in a web archive was not visited.",
   "not_recomputed.input_not_carried": "the case does not carry a figure it uses",
   "not_recomputed.workbook": "it is a workbook",
@@ -188,6 +196,47 @@ export const CHECKER = {
   "engine.period_unstated": "it does not say which column holds the period each row is for",
   "supplied.source-unreadable": "{file} can't be read, so it was not used.",
   "supplied.matches_nothing": "{file} is no file the case is missing, so it was not used.",
+  "stated.determination_overstated":
+    "what is said of a rule in determination {determination} (rule {rule}) is not what its questions and the evidence in the case give, or a day is stated that the words shown don't give",
+  "stated.rule_words_differ":
+    "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand",
+  "stated.answer_words_differ":
+    "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
+  "stated.list_not_ours":
+    "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
+  "stated.words_accuse":
+    "a member's own words say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
+  "rule.reads.followed": "the rule was followed",
+  "rule.reads.not_followed": "the rule was not followed",
+  "rule.reads.asked_nothing": "the rule asked nothing of this act",
+  "rule.reads.undetermined": "the evidence can't tell whether the rule was followed",
+  "rule.reads.no_measure": "the rule's words give nothing to measure this by",
+  "rule.none": "Determination {determination}, rule {rule}:",
+  "rule.case_states": "The case says this, and this program can't confirm it as Civicsmith's: {says}",
+  "rule.agrees": "Worked out again here, from the case file alone, it comes out the same: {reads}.",
+  "rule.differs": "Worked out again here, from the case file alone, it does not come out as the case says: {reads}.",
+  "rule.not_worked_out": "It could not be worked out again here.",
+  "rule.list.current": "Its list of questions is the newest that this program has.",
+  "rule.list.corrected": "Its list of questions was corrected since, up to version {version}.",
+  "rule.list.not_known": "This program does not have its list of questions.",
+  "rule.list.correction": "Version {version} says: {why}",
+  "rule.list.touches": "That may change what comes out here.",
+  "rule.limit.rule_stood":
+    "On every rule above, this is the team's word and not shown by the file: that the rule stood as said, bound the office, which belonged that day to the body whose records are asked for, and was not set aside by another; and the days for which the team corrects the calendar.",
+  "rule.limit.about_the_act":
+    "So is this: that each document is about this act and of the kind said, and that each one left out is not.",
+  "rule.limit.days_as_read":
+    "And this: that a day found in the words shown is the day meant; that a document held for a day of a record is that day's; that a record's list of days has no more, where the case carries no text of it; and that a sum of money said to be another one is.",
+  "rule.limit.read_through":
+    "And this: how much of each document was read, and that a member checked the words a machine read.",
+  "rule.limit.had_as_said":
+    "And this: that a copy came from the body itself, or that an unnamed source's document is genuine, where the case says so.",
+  "rule.limit.nothing_else_held":
+    "And this: that the team holds nothing else by which a question would come out otherwise.",
+  "rule_not_worked_out.list_not_read": "its list of questions is in a form this program doesn't read",
+  "rule_not_worked_out.place_not_read": "the calendar of its place is in a form this program doesn't read",
+  "answer_text_not_searched.not_carried": "the case does not carry its text",
+  "answer_text_not_searched.in_part": "part of its text is covered",
   "seal.holds":
     "{file}: the opened seal agrees with the case. Week {week}, part {part} of {parts}, {lines} lines. Its timestamp says {states}.",
   "seal.timestamp_differs": "{file}: the timestamp is not over this week's list, or gives another time.",
@@ -283,9 +332,10 @@ export const CHECKER = {
   "check.extract_differs": "Rows from a register, or the file they come from, are not stated as they must be.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
-  "check.benchmark_called_violation": "The case says that a rule was broken when the rule does not bind.",
+  "check.benchmark_called_violation":
+    "The case says that a rule was broken, and nothing in it shows that the rule binds.",
   "check.office_finding_unsupported":
-    "A finding about an office does not show enough for what it says, or gives as its duty a rule that doesn't bind it.",
+    "A finding about an office does not show enough for what it says, or gives as its duty a rule held only as a benchmark for it.",
   "check.calculation_incomplete": "A calculation can't be followed from the case alone.",
   "check.custody_incomplete": "It isn't said how a document reached the team.",
   "check.withheld_source_unexplained": "A source is not named, and the case doesn't say so.",

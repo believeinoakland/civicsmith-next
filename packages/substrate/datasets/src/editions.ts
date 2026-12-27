@@ -1,4 +1,5 @@
-// The editions of a dataset that a call is told went, read in a letter whose file gave way since. A declaration loses its
+// The editions of a dataset that a call is told went, read in a letter whose file gave way since or in a document that is
+// gone. A declaration loses its
 // vintage with what else was read there, and with it the key by which its edition was found, so a mark of the key is left
 // (`EDITION_MARK`): a digest under a secret that goes with the team's own copy, by which whoever asks by the same key
 // finds it again. What days the edition was of is gone with it, so it is told on whatever day is asked of.
@@ -32,21 +33,12 @@ function secretIn(state: DatasetsState, tx: Transaction): string {
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 const markOf = (secret: string, vintage: string): string => sha256(canonicalJson([secret, "vintage", vintage]));
 
-/** Leaves the mark of each declaration named, whose vintage is about to be taken, where only a file of its letter went;
- *  once the letter itself goes nobody is told, and the marks left before go too. */
+/** Leaves the mark of each declaration named, whose vintage is about to be taken, with a file of its letter
+ *  or with the document itself. One left before stays, though the letter goes later. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function keepEditionMarks(
-  state: DatasetsState,
-  tx: Transaction,
-  went: "document" | "file",
-  declarations: readonly number[],
-): void {
+export function keepEditionMarks(state: DatasetsState, tx: Transaction, declarations: readonly number[]): void {
   const named = canonicalJson(declarations as JsonValue);
-  if (went === "document") {
-    runIn(tx, sql`DELETE FROM ${EDITION_MARK} WHERE declaration IN (SELECT value FROM json_each(${named}))`);
-    return;
-  }
   const keyed = runIn(
     tx,
     sql`SELECT seq, vintage_key FROM ${DATA_TABLE} WHERE vintage_key IS NOT NULL AND seq IN (SELECT value FROM json_each(${named}))`,
@@ -60,15 +52,9 @@ export function keepEditionMarks(
     );
 }
 
-/** Whether a mark is left of any of these declarations. */
-export const areMarked = (state: DatasetsState, declarations: readonly number[]): boolean =>
-  state.rows(
-    sql`SELECT 1 AS held FROM ${EDITION_MARK} WHERE declaration IN (SELECT value FROM json_each(${canonicalJson(declarations as JsonValue)})) LIMIT 1`,
-  ).length > 0;
-
 /** What the call is told went of the editions of these vintage keys, whichever days they were of: each declaration that it
- *  would see but for its letter's file, found by its key or by its mark, so that it is told alike before what was read
- *  there is taken and after. Only those of a letter whose file gave way are read, since the others tell nothing. */
+ *  would see but for its letter's file, or but for its document's going, found by its key or by its mark, so that it is told alike before what was read
+ *  there is taken and after. Only those of a document of which something went are read, since the others tell nothing. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function editionsRemoved(

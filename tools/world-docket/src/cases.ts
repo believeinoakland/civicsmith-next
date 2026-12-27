@@ -6,6 +6,7 @@ import { type Id, instantAt, type Sha256Hex, sha256, type TeamSlug } from "@civi
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
+  type CaseDetermination,
   type CaseDocument,
   CHECKS_VERSION,
   chainFacts,
@@ -59,6 +60,8 @@ export type About = {
   readonly members?: readonly string[];
   readonly title?: string;
   readonly people?: readonly string[];
+  /** The offices of the determinations it states, one of an act each. */
+  readonly determined?: readonly string[];
   readonly whatChanged?: readonly string[];
   readonly over?: (made: CaseDocument) => Partial<CaseDocument>;
 };
@@ -148,6 +151,35 @@ const officeOf = (office: string) => ({
   recommendation: null,
 });
 
+/** That an act of an office fell short of a rule, on the case's first finding. */
+const determination = (
+  office: string,
+  place: number,
+  finding: string,
+  at: CaseDetermination["at"],
+): CaseDetermination => ({
+  determination: `DETR-2026-${place + 2}k7m2p9qa3xtn6bw` as Id<"DETR">,
+  act: { what: "It signed the lease", office, when: null, actedBy: [] },
+  rests: [{ from: "this_case", finding }],
+  norms: [
+    {
+      norm: "STD-2026-2k7m2p9qa3xtn6bw" as Id<string>,
+      title: "Port rules",
+      citedAs: "Port rules, section 4",
+      portion: "section 4",
+      inForce: { answer: "in_force", because: "It was adopted in 2019 and never repealed." },
+      binding: { answer: "binds", body: office, because: "The rules name it." },
+      outcome: "noncompliant",
+      asked: { says: "Every lease is put to a vote.", shownBy: [{ notCarried: true }] },
+      done: { says: "No vote was held.", shownBy: [{ to: "leg", finding, leg: 0 }] },
+      questions: [],
+    },
+  ],
+  cause: "not_established",
+  by: ANN,
+  at,
+});
+
 function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
   const at = instantOf(w);
   const { edition, previous } = nextEdition(w.publication, of);
@@ -225,7 +257,7 @@ function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
     },
     timeline: { theyDid: [], weDid: [] },
     actions: [],
-    determinations: [],
+    determinations: (about.determined ?? []).map((office, place) => determination(office, place, first.key, at)),
     outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],

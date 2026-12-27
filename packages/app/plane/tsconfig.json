@@ -206,7 +206,13 @@
       "path": "../../slice/contradiction-acts"
     },
     {
+      "path": "../../slice/breach-effects"
+    },
+    {
       "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/norm-answers"
     },
     {
       "path": "../../slice/escalation"
@@ -341,6 +347,9 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/analysis-proposals"
+    },
+    {
       "path": "../../substrate/calendar"
     },
     {
@@ -408,6 +417,12 @@
     },
     {
       "path": "../../ui/feed"
+    },
+    {
+      "path": "../../slice/counsel-packets"
+    },
+    {
+      "path": "../../slice/filing-templates"
     },
     {
       "path": "../../slice/filings"

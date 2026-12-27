@@ -392,10 +392,10 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
  *  a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
- *  the document placed; any other is left out whole. Ties dates nothing in the world, so a search over days answers
- *  every record that otherwise matches as undetermined in them. One look reads at most 2,000 of the records the call
- *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in an
- *  order asked for, only the records looked at are ordered. */
+ *  the document placed, and of a proposal where it stands for the call (`Placement`); any other is left out whole. Ties
+ *  dates nothing in the world, so a search over days answers every record that otherwise matches as undetermined in
+ *  them. One look reads at most 2,000 of the records the call may see, and says so where that cut it; in the owner's own
+ *  order the next page takes up where it stopped, and in an order asked for, only the records looked at are ordered. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
@@ -598,7 +598,7 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again; but one read in a file of the letter that gave way is gone for good, as
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way, or in a document since gone, is gone for good, as
  *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
@@ -806,7 +806,11 @@ export type Theme = {
 /** A placement in a theme: its target (a document, or a passage of one), whether it is membership (a member's act,
  *  graded as any connection is, walked as `theme_member`) or a hunch (a machine's proposal, ungraded, shown apart and
  *  never membership, never walked), the handle of whoever placed or proposed it, its note, when, and
- *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there). */
+ *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there for them). At
+ *  one target one placement stands for a call: the membership; or where there is none the first hunch it may be told of,
+ *  since one that the assistant proposed in a run over a project is told only to a call that sees that project, until a
+ *  member takes it up. To any other call it is as one never made. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type Placement = {
@@ -874,9 +878,11 @@ export type ThemeAsk = { readonly theme: string };
 export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
- *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
- *  already, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
- *  proposed in the theme again, or each run would bring it back; a member may still place it. */
+ *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
+ *  call, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
+ *  proposed in the theme again, or each run would bring it back; a member may still place it. The assistant's is of the
+ *  project its run is over, or of none, and one of a project, set aside, bars that project's runs alone. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
@@ -889,7 +895,8 @@ export const proposeForTheme: Op<
 export type ProposalAside = "proposal_set_aside";
 
 /** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected;
- *  or it is of something the caller may not see. */
+ *  or a membership stands at its target, or an earlier hunch; or it is of something the caller may not see, or be told
+ *  of. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
@@ -947,8 +954,8 @@ export const themes: Op<
 /** Takes a theme and a limit (at most 2,000), and answers it with its memberships, its hunches and what was taken out,
  *  each apart and never mixed. The first two are in the order placed; what was taken out is the newest first, and has
  *  each time that one target was. Each list is bounded by the limit: `truncated` says whether memberships or hunches were
- *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see is left
- *  out uncounted, and no part of the answer tells of it. `removed`
+ *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see, or a
+ *  hunch it may not be told of, is left out uncounted, and no part of the answer tells of it. `removed`
  *  tells of the memberships and of what was taken out, whatever the limit (`Removed` of `substrate/entities`); a hunch that
  *  nobody took up or rejected goes untold. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -1079,8 +1086,8 @@ export type Overlap = {
 };
 
 /** Takes two people and a moment, walks one hop from each over the registered overlap kinds through traverse, and
- *  answers every overlap, with every hub met named by its measured size and not walked. Derived on read; never
- *  stored. */
+ *  answers every overlap, with every hub met named by its measured size and not walked; and `removed`, what the walks tell went, by
+ *  which an overlap may be missing. Derived on read; never stored. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const overlaps: Op<
@@ -1092,7 +1099,7 @@ export const overlaps: Op<
       readonly kind: RelationshipKindName;
       readonly setSize: number;
     }[];
-  },
+  } & Removed,
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = overlapsImpl;

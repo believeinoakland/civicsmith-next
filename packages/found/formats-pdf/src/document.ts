@@ -3,7 +3,7 @@
 // every object stream, then the page tree from the catalog the newest trailer names. A chain that does not validate is
 // not used at all and the scan stands, noted. Streams are held to their kind's ceiling before they are held.
 
-import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
+import type { PdfDictMap, PdfDocument, PdfRevision, PdfStream, Sha256Hex } from "../contract.ts";
 import {
   getBound,
   INDEX_RUNS_MAX,
@@ -31,6 +31,7 @@ import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filter
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
 import { ObjectTable, replacedStream, WORK_SPENT, weightOf } from "./object-table.ts";
+import { Revision } from "./revision.ts";
 import { Sha256 } from "./sha256.ts";
 import type { Slicer } from "./text.ts";
 import {
@@ -624,7 +625,7 @@ export class PdfDoc implements PdfDocument {
         return { data: null };
       }
     }
-    const sk: StreamKind = k === "image" ? "page_content" : k;
+    const sk: StreamKind = k === "image" ? "picture_stream" : k;
     const bound = cap ?? getBound(sk);
     // A stream is stopped the moment it passes the cap, so the size counted is at least the bound and one.
     const over = (size: number): Decode => {
@@ -1216,50 +1217,51 @@ export class PdfDoc implements PdfDocument {
     return r && "value" in r && isStream(r.value) ? this.dataOf(r.value) : [];
   }
 
-  objects(): PdfObjects | null {
-    try {
-      const trailers = this.trailers();
-      const trailer = trailers[trailers.length - 1];
-      if (!trailer) return null;
-      const found: { num: number; gen: number; value: PdfValue | PdfStream }[] = [];
-      const missing = new Map<number, { num: number; gen: number }>();
-      const queue: { n: number; g: number }[] = [];
-      const done = new Uint8Array(this.objs.size);
-      // Iterative, so a deep or cyclic file cannot exhaust the stack.
-      const refsIn = (v: Obj | undefined): void => {
-        for (const stack: (Obj | undefined)[] = [v]; stack.length; ) {
-          const x = stack.pop();
-          if (x === null || x === undefined || typeof x !== "object") continue;
-          if (x.t === "ref") queue.push({ n: x.n, g: x.g });
-          else if (x.t === "arr") for (const it of x.items) stack.push(it);
-          else if (x.t === "dict" || x.t === "stream")
-            for (const it of Object.values(x.t === "dict" ? x.map : x.dict)) stack.push(it);
-        }
-      };
-      refsIn({ t: "dict", map: trailer });
-      for (let i = 0; i < queue.length; i++) {
-        const { n, g } = queue[i]!;
-        const row = this.objs.row(n);
-        if (row >= 0 ? done[row] : missing.has(n)) continue;
-        const value = this.resolve({ t: "ref", n, g });
-        if (value === null) {
-          missing.set(n, { num: n, gen: g });
-          if (row >= 0) done[row] = 1;
-        } else {
-          done[row] = 1;
-          found.push({ num: n, gen: this.objs.gen(n) ?? 0, value });
-        }
-        // A cycle of bare references still names its members.
-        refsIn(this.objs.get(n));
+  /** The numbers of the objects there are that `from` leads to, in the order they are come to; `onLost` is told of each
+   *  reference to one that isn't there or is nothing, and `onFound` of the others' values. No value is held. */
+  reachedFrom(from: Obj, onFound: (num: number, value: Obj) => void, onLost: (num: number, gen: number) => void): void {
+    const queue: number[] = [];
+    const gens: number[] = [];
+    const queued = new Uint8Array(this.objs.size);
+    // Iterative, so a deep or cyclic file cannot exhaust the stack.
+    const refsIn = (v: Obj | undefined): void => {
+      for (const stack: (Obj | undefined)[] = [v]; stack.length; ) {
+        const x = stack.pop();
+        if (x === null || x === undefined || typeof x !== "object") continue;
+        if (x.t === "ref") {
+          const row = this.objs.row(x.n);
+          if (row < 0) onLost(x.n, x.g);
+          else if (!queued[row]) {
+            queued[row] = 1;
+            queue.push(x.n);
+            gens.push(x.g);
+          }
+        } else if (x.t === "arr") for (const it of x.items) stack.push(it);
+        else if (x.t === "dict" || x.t === "stream")
+          for (const it of Object.values(x.t === "dict" ? x.map : x.dict)) stack.push(it);
       }
-      return {
-        trailer,
-        objects: found.sort((a, b) => a.num - b.num),
-        unresolved: [...missing.values()].sort((a, b) => a.num - b.num),
-      };
-    } catch {
-      return null;
+    };
+    refsIn(from);
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i]!;
+      const value = this.resolve({ t: "ref", n, g: gens[i]! });
+      if (value === null) onLost(n, gens[i]!);
+      else onFound(n, value);
+      // A cycle of bare references still names its members.
+      refsIn(this.objs.get(n));
     }
+  }
+
+  /** Lets go of what was parsed and decoded and is kept to be asked for again: it is then read anew. */
+  release(): void {
+    this.objs.release();
+    this.inners.clear();
+    this.known.innerBytesHeld = 0;
+  }
+
+  revision(): PdfRevision | null {
+    const trailer = this.trailers().at(-1);
+    return trailer ? new Revision(this.within(), trailer) : null;
   }
 }
 

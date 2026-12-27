@@ -1,5 +1,7 @@
 // Expunging a line, by whom and on what ground, and what the packages above are told of one since expunged.
 import assert from "node:assert/strict";
+import { relationshipsRemoved } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { purge } from "@civicsmith/kernel-store";
@@ -22,6 +24,7 @@ import {
   linesMark,
   linesOf,
   linesRemovedOf,
+  ORGANISATIONS_PACKAGE,
   openOrganisationsProposals,
   organisationsRebuild,
   proceedingLinks,
@@ -268,7 +271,11 @@ export const Cases = casesObject({
         await looked<unknown, Removed, string>(w, sectorRemoved, { entity: bureau }, ctx),
         await looked<unknown, Removed, string>(w, proceedingLinks, { proceeding: first }, ctx),
       ];
-      return told.map(({ removed }) => removed.map((one) => (one.document === letter ? one.on : "another")).join());
+      return told.map(({ removed }) =>
+        removed
+          .map((one) => (one.document !== letter ? "another" : one.went === "document" ? `gone ${one.on}` : one.on))
+          .join(),
+      );
     };
     const UNTOLD = Array(8).fill("");
     const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
@@ -298,6 +305,9 @@ export const Cases = casesObject({
     const [day1, day2] = ["2026-12-22", "2026-12-23"];
     assert.deepEqual(await notes(w.ctx.ann), Array(8).fill(day1));
     assert.deepEqual(await notes(w.ctx.bo), [...Array(7).fill(""), day1]);
+    const walked = (ctx: CallContext) =>
+      relationshipsRemoved(w.reader, ctx, ORGANISATIONS_PACKAGE.name, { node: bureau as Id<string>, kinds: null });
+    assert.deepEqual([walked(w.ctx.ann).length, walked(w.ctx.bo).length], [1, 0]);
     refusedWith(await act(w, readLine, { line: old }), "line_unknown");
     assert.deepEqual(lineSeenBy(w.organisations, old as never)?.purged, true);
     moved("the file gave way");
@@ -353,9 +363,13 @@ export const Cases = casesObject({
     await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
     assert.deepEqual(await shown(), HIDDEN);
     assert.deepEqual(lineSeenBy(w.organisations, last as never)?.purged, true);
+    const ends = async () => [await notes(w.ctx.ann), await notes(w.ctx.bo)];
+    const end = await ends();
+    const all = Array(8).fill(`gone ${day2}`);
+    assert.deepEqual(end, [all, all]);
     await fireOnce(w);
     assert.deepEqual(standing(title, "Last Clerk"), []);
-    assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
+    assert.deepEqual(await ends(), end);
     assert.deepEqual(await removed(pat), ["unlawful_to_hold"], "of the line that was read in the file as it stood");
     assert.deepEqual(await removed(bureau), []);
     moved("the last lines went");
@@ -474,6 +488,35 @@ export const Cases = casesObject({
       assert.deepEqual(await told(), [0, went, null, went]);
       await fireOnce(w);
       assert.deepEqual(await told(), [0, went, null, went]);
+      await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+      const whole = [{ went: "document", document: letter, on: "2026-12-22" }];
+      assert.deepEqual(await told(), [0, whole, null, whole]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "who holds an office is told by a line recorded after one went with a letter's file, though the letter itself goes later":
+    async (s) => {
+      const w = await world(s);
+      const [letter, gone] = [document(w), document(w)];
+      const { pat, office } = await post(w, { basis: { passage: onPage(letter) } });
+      const told = async () => {
+        const lines = { kinds: null, direction: "both", withdrawn: false, after: null, limit: 9 };
+        const of = await looked(w, linesOf, { entity: pat, ...lines });
+        const { holder, removed } = await looked<unknown, HolderAt, string>(w, holderAt, { office, at: "2024-06-01" });
+        return [of.removed.map((one) => one.went), holder, removed.map((one) => one.went)];
+      };
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      w.clock.advance(86_400_000);
+      await w.givesWay(letter, gone);
+      assert.deepEqual(await told(), [["passage"], null, ["passage"]]);
+      w.clock.advance(1000);
+      await line(w, pat, office, { basis: { passage: onPage(document(w)) } });
+      assert.deepEqual(await told(), [["passage"], pat, []]);
+      w.clock.advance(86_400_000);
+      await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+      assert.deepEqual(await told(), [["document"], pat, []]);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [["document"], pat, []]);
     },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

@@ -11,7 +11,6 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
-import type { OfficePart } from "@civicsmith/slice-case-facts";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
 import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
@@ -71,7 +70,8 @@ function readsAs(state: State, project: string, from: Quoted): Sha256Hex | null 
     return one == null ? null : as([one.text, one.readInPart, one.stale]);
   }
   const read = passageText(given.text, given.whole(), from.document, from.extent);
-  return read.ok ? as(read.value.parts) : null;
+  // How legible its page was is no part of how it reads, and a copy drawn before that was told still stands.
+  return read.ok ? as(read.value.parts.map(({ legibility: _, ...part }) => part)) : null;
 }
 /** What a copy rests on, as `stands` is given it back: no words, and of each quoted only the mark of how it read. No
  *  team's copy brings it: what is put back is drawn anew. */
@@ -165,17 +165,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
         from.set(JSON.stringify([finding.key, at]), heldIn.map(String));
         return legCut(leg, unlooked, cut);
       });
-      const isUnlooked = (at: number) =>
-        from.get(JSON.stringify([finding.key, at]))?.some((one) => unlooked.has(one)) === true;
-      const sideCut = (side: OfficePart) => (side.legs.some(isUnlooked) ? { ...side, says: cut(side.says) } : side);
-      const { againstOffice: against } = finding;
-      if (against === null) return { ...finding, legs };
-      const { criteria, condition } = against;
-      const sides = {
-        criteria: sideCut(criteria),
-        condition: sideCut(condition),
-      };
-      return { ...finding, legs, againstOffice: { ...against, ...sides } };
+      return { ...finding, legs };
     }) ?? null;
   const contradictions =
     facts.contradictions?.map((one) => ({

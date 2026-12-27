@@ -151,8 +151,9 @@ import { startContradiction as startContradictionImpl } from "./src/start.ts";
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope> = CONTRADICTION_PACKAGEImpl;
 /** What this package's rows name, for an export. What is kept of a candidate, and which questions are still to be
- *  handed back, go with a copy of either kind, the run it came from to administrators only; the feed below, how far
- *  others were read and what is still to be removed never leave. None is a source's. */
+ *  handed back, go with a copy of either kind; the run it came from, and what is told where a document that is gone took
+ *  a conflict, to administrators only; the feed below, how far others were read and what is still to be removed never
+ *  leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CONTRADICTION_READINGS: OwnerReadings = CONTRADICTION_READINGSImpl;
 
@@ -234,7 +235,7 @@ export type RegistrationRefused = "registration_refused";
  *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words are its, with every reason,
  *  quotation, recommendation, asking and response on it, since any may repeat it; and it from what shows a difference;
  *  leaving a tombstone for each table, all in one transaction. Nobody is answered any of it from the
- *  moment the thing is gone, since both sides must be there to be seen. Where it was confidential and a litigation hold
+ *  moment the thing is gone; a member who saw both sides is told so at one that stands. Where it was confidential and a litigation hold
  *  stands by then, the removal waits for its release. A document taken out of use, or an observation only withdrawn,
  *  removes nothing: its candidates stay, the side held no longer.
  *
@@ -686,7 +687,7 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  see it; why it was dismissed, by whom and when; the recommendations open on it; what the record holds that bears on
  *  each respect; the projects a duty waits for that the caller may learn of, which says nothing of any other; for each
  *  of the caller's own projects that may ask the others to resolve it, how that asking stands; what the call is told
- *  went that was read in a letter (`removed`; `removedNotes` of `kernel/passages`); and whether a member's
+ *  went of what was read (`removed`; `removedNotes` of `kernel/passages`); and whether a member's
  *  first act on it opens it to everybody who sees both sides (`firstActOpens`), so that a screen says so first.
  *
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
@@ -862,7 +863,8 @@ export const MARKED_MAX: 200 = MARKED_MAXImpl;
 export type SidesOver = "sides_over";
 /** The marks of one side: at most 20, those a duty makes first; whether there are more; and `membersOnly`, as
  *  `CandidateShown` says, of a side in such a document, which has none for a caller that is no member. `removed` is what
- *  went of the conflicts marked, and of any a passage that went may have rested on, left out where nothing did. */
+ *  went of the conflicts marked, of any a passage that went may have rested on, and, for a member, of any mark that went
+ *  with a document; left out where nothing did. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type SideMarks = {
   readonly marks: readonly SideMark[];

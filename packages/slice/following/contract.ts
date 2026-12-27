@@ -721,7 +721,7 @@ export type PolicyUnknown = "policy_unknown";
  *  call may see is held in force from a day between the two, `null` where a date needed is not stated. One the call may
  *  not see answers exactly as one not held. Neither text is changed.
  *
- *  `removed` names each letter from which something read was removed that bore on `heldChange`, as `Norm` and
+ *  `removed` names each document from which something read was removed that bore on `heldChange`, as `Norm` and
  *  `InForceAnswer` of `substrate/norms` tell it: where no change is held, what said of one may have gone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
@@ -791,8 +791,9 @@ export const askForFollow: Op<
 > = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
- *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run is over,
+ *  or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeFollow: Op<

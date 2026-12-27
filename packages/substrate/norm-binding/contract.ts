@@ -14,6 +14,13 @@
 // applied, and each answer is worked out as if it were not held. The same holds for everybody of one that was read in a
 // document since deleted, or in a file of it that has given way since to a copy without a passage (`readBefore` of
 // `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other.
+//
+// Rule: one body. An office that an administrator corrected and the one read in its place are one body, as are two that
+// read as the same one (`readAs` of `NormBindingStart`). What was issued by, adopted by, imposed on or declared of any of
+// them counts for all, whichever is asked about, for as long as the correction stands. Nothing recorded is changed: an
+// adoption, an imposition or a declaration goes on naming the body it was recorded for, where it is listed and in the
+// feed, which tells of no correction. No correction is hidden from anybody, so an answer that rests on one tells nothing
+// that its reader couldn't learn; what the call may not see (the rule before this) is no more seen under another id.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -94,7 +101,6 @@ import type {
   SupersessionRefused,
   TextMalformed,
   TextNotHeld,
-  Unbound,
   Withdrawal,
 } from "@civicsmith/substrate-norms";
 import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
@@ -103,6 +109,7 @@ import {
   bindingTurnsOn as bindingTurnsOnImpl,
   binds as bindsImpl,
   bindsWithout as bindsWithoutImpl,
+  bodiesBound as bodiesBoundImpl,
 } from "./src/binding.ts";
 import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
 import {
@@ -166,7 +173,10 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, NormsProposal> = NORMS_WORK_KI
 export type NormBindings = Branded<object, "NormBindings">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
- *  `NORMS_WORK_KIND`); the handles of norms, entities and time; and the clock. */
+ *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `readAs`, which answers at once the body to read in a
+ *  body's place, itself for one never corrected (rule: one body), bound by the composition root to `officeReadAs` of
+ *  `substrate/organisations`; and the clock. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export type NormBindingStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -175,6 +185,7 @@ export type NormBindingStart = {
   readonly norms: Norms;
   readonly entities: Entities;
   readonly time: Time;
+  readonly readAs: (body: EntityId) => EntityId;
   readonly clock: Clock;
 };
 
@@ -232,9 +243,17 @@ export type Commitment = {
   readonly cites: CitedPassage;
 };
 
+/** The commitments made to a norm, and `removed`, what the call is told went with a letter's file or a document: of one that is listed
+ *  no more, or of the clause of one that is. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type CommitmentsRead = {
+  readonly commitments: readonly Commitment[];
+  readonly removed: readonly RemovedNote[];
+};
+
 /** The read of commitments made to a norm under contracts, which `substrate/obligations` offers: takes the call's
  *  context and a norm, and answers them as the call's sight allows, or refuses with obligations' own code. */
-export type CommitmentsReader = (ctx: CallContext, norm: NormId) => Outcome<readonly Commitment[], ForeignCode>;
+export type CommitmentsReader = (ctx: CallContext, norm: NormId) => Outcome<CommitmentsRead, ForeignCode>;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
  *  `substrate/obligations`' read; this package never imports obligations. Until it is filled, `whomItBinds` answers its
@@ -279,8 +298,8 @@ export type AdoptingActRefused = "adopting_act_refused";
 export type AdoptionGiven = Pick<Adoption, "act" | "cites" | "from">;
 
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
- *  norm), the adopting act, its passage, the start, the kind's detail and a reason, and records the adoption, as the
- *  caller's act. */
+ *  norm, and refused where it is given and isn't that one (rule: one body)), the adopting act, its passage, the start,
+ *  the kind's detail and a reason, and records the adoption, as the caller's act. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
@@ -362,7 +381,8 @@ export const recordImposition: Op<
 > = recordImpositionImpl;
 
 /** A member's declaration that a norm is a benchmark for a body: its id, the norm, the body, the member, the instant,
- *  the reason, and its withdrawal or `null`. It never makes a norm bind. */
+ *  the reason, and its withdrawal or `null`. It lets the norm be compared against, and settles nothing about whether it
+ *  binds: it never makes it bind, nor shows that it doesn't. */
 // canon:1ghqrf — Benchmark
 // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
 // canon:6b43aw — A benchmark is held, shown and publishable, and the comparison is a fact, not a position on policy
@@ -386,9 +406,9 @@ export const declareBenchmark: Op<
 > = declareBenchmarkImpl;
 
 /** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition, a
- *  benchmark declaration, or the kind's default when nothing puts it in force. An incorporating norm carries, as
+ *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
  *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions and
- *  incorporations; and never a benchmark or a kind's default, by which nothing incorporated comes to bind, so that it
+ *  incorporations; and never a benchmark or `kindDefault`, by which nothing incorporated comes to bind, so that it
  *  may be empty. It carries that where the answer, read from its beginning, first names it; named again, as where two
  *  ways or a circle lead to it, it carries `null`, and so does the norm asked about, whose basis is the answer's own.
  *  So an answer names no relation twice. Nothing the call may not see is named, at any depth (the head's rule). */
@@ -404,15 +424,21 @@ export type BindingBasis =
     }
   | { readonly imposition: BindingFactId }
   | { readonly benchmark: BindingFactId }
-  | { readonly kindDefault: Unbound };
+  | { readonly kindDefault: "undetermined" };
 
-/** Why a binding answer is undetermined: nothing records whether the law binds the body; a date or an adoption needed
- *  to decide is undetermined; or the norm was not in force on the date in a way that can be told. */
+/** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
+ *  kind, as where it had ended by then or an adoption starts later, which `restsOn` still names; a date or an adoption
+ *  needed to decide is undetermined; or it can't be told whether the norm was in force on the date. */
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 export type BindingUndetermined =
   "not_recorded" | "date_undetermined" | "adoption_undetermined" | "in_force_undetermined";
 
 /** Whether a norm binds a body on a date: binds, benchmark ("not binding on" the body) or undetermined, each naming
- *  what it rests on. Computed from the record on every read, never stored and never taken from a proposal. */
+ *  what it rests on. A benchmark rests on a member's declaration alone, which `restsOn` names, and never on nothing
+ *  being recorded: that is undetermined. The declaration lets the difference be shown and doesn't settle whether the
+ *  norm binds the body, so a label that rests on one says so, and whoever states an outcome takes it for undetermined.
+ *  Computed from the record on every read, never stored and never taken from a proposal. */
 // canon:g6tgnw — Binds
 // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -425,11 +451,11 @@ export type Binding =
 /** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
  *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that
  *  an adoption or an imposition of the norm, or, where it doesn't bind by a ground of its own, of one that leads to
- *  it, was read in a letter a passage of which was removed since, and the day. It is told till a later adoption or
+ *  it, was read in a letter a passage of which was removed since, or in a document that was, and the day. It is told till a later adoption or
  *  imposition of that same norm for the body, which the call may see, stands. Since it is asked of a body, what went
  *  as confidential is told only to whoever could see the document that was removed too. And that something which bore
  *  on whether the norm, one that leads to it or a law that imposes one of them was in force went so, as
- *  `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, since it is of a law. Each letter is
+ *  `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, or could see the document, since it is of a law. Each is
  *  named once, with the last day. It is empty for anybody else,
  *  and wherever nothing went; what is answered as the premise of something else is handed on with it. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -443,10 +469,11 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
  *  that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer,
  *  however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts
  *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
- *  (the head's rule). Read by obligations, the slices and the layers. */
+ *  (the head's rule). An office that was corrected and the one read in its place are answered alike (rule: one body).
+ *  Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const binds: (
   bindings: NormBindings,
@@ -464,10 +491,12 @@ export const bindsAt: Op<
 > = bindsAtImpl;
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
- *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. What the call
- *  may not see is neither listed nor counted (the head's rule). `adoptionsRemoved` and `impositionsRemoved` tell whoever
- *  may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
- *  day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom it was about. */
+ *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. Each names the
+ *  body it was recorded for, though that office was corrected since (rule: one body). What the call may not see is
+ *  neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they are read,
+ *  `commitmentsRemoved` tell whoever may see a letter, or could see a document since gone, that something read in it went
+ *  from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom
+ *  it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
@@ -478,6 +507,7 @@ export type WhomItBinds = {
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
   readonly adoptionsRemoved: readonly RemovedNote[];
   readonly impositionsRemoved: readonly RemovedNote[];
+  readonly commitmentsRemoved: readonly RemovedNote[];
 };
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,
@@ -490,15 +520,16 @@ export type AdoptionHeld = {
   readonly start: { readonly first: string | null; readonly last: string | null } | null;
 };
 
-/** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the
- *  head's rule), oldest first, each with its start as `binds` reads it, for the layers' own reads (standards' edition
- *  in force). That one went is told by `binds` of that norm for the body (`BindingRead`), which whoever takes its place in
- *  the list as a premise asks and hands on. */
+/** Takes the handle, the call's context, a norm and, where one body's alone are asked for, that body (rule: one body);
+ *  and answers its standing adoptions as `whomItBinds` lists them (the head's rule), oldest first, each with its start
+ *  as `binds` reads it, for the layers' own reads (standards' edition in force). That one went is told by `binds` of that
+ *  norm for the body (`BindingRead`), which whoever takes its place in the list as a premise asks and hands on. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 export const adoptionsOf: (
   bindings: NormBindings,
   ctx: CallContext,
   norm: NormId,
+  body?: EntityId,
 ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
 
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
@@ -513,12 +544,13 @@ export type BindingTurnsOn = {
   readonly events: readonly EventId[];
 };
 
-/** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, since an office that was
- *  corrected has other ids; and answers at once what it turns on whether the norm binds that body, on any date and
- *  whatever `binds` answers now: the norm first, then every one that leads to it by incorporations, however far, each
- *  once, by the adoptions and impositions that stand. For a package that keeps an answer and has to know that it may
- *  have been another for a while. The head's rule holds, so it is asked for what is so with a context that sees the
- *  whole record, as the scheduler's own calls do. */
+/** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, which is asked of the body
+ *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and
+ *  answers at once what it turns on whether the norm binds that body, on any date and whatever `binds` answers now: the
+ *  norm first, then every one that leads to it by incorporations, however far, each once, by the adoptions and
+ *  impositions that stand. For a package that keeps an answer and has to know that it may have been another for a while.
+ *  The head's rule holds, so it is asked for what is so with a context that sees the whole record, as the scheduler's own
+ *  calls do. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export const bindingTurnsOn: (
   bindings: NormBindings,
@@ -527,9 +559,25 @@ export const bindingTurnsOn: (
   isBody: (body: EntityId) => boolean,
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
 
+/** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
+ *  force for it, and not by a benchmark alone. */
+export type BodyBound = { readonly body: EntityId; readonly binds: boolean };
+
+/** Takes the handle, the call's context and a norm, and answers at once, each once, every body on whose account `binds`
+ *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, whom each of these was
+ *  adopted by or imposed on, and for whom the norm itself was declared a benchmark. For a package that keeps an answer:
+ *  once one of them is corrected to the body asked about, or a correction of it is taken back, the answer may be another
+ *  (rule: one body), which no feed here tells. The head's rule holds. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const bodiesBound: (
+  bindings: NormBindings,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly BodyBound[], NormUnknown> = bodiesBoundImpl;
+
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption
- *  or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to
- *  the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
+ *  or an imposition; an event, with each adoption that starts at it or was made by it; a law or a norm that leads to
+ *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (
@@ -640,7 +688,9 @@ export type ProposalText = "why";
  *  a passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
  *  the proposal's own. An event that a proposal names, its detail's included, and the caller may not see is refused
  *  `event_unknown`. A `why`, or a relation's reason, that a member gives and that begins with a web address is
- *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. */
+ *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. Whatever the assistant
+ *  proposes in a run over a project is made for that project, and in any other for none. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<

@@ -219,7 +219,7 @@ export function zip(members: readonly Member[]): Uint8Array {
 
 // ---- the evidence ----
 
-const extent = (value: unknown): Extent => {
+export const extent = (value: unknown): Extent => {
   const read = readExtent(value);
   assert.ok(read.ok);
   return read.extent;
@@ -233,8 +233,8 @@ export const target = <K extends CaseLeg["target"]["kind"]>(value: { kind: K } &
 
 /** Bytes by their digest, whichever file of the case they are. */
 export type Store = Map<Sha256Hex, Uint8Array>;
-const evidence: Store = new Map();
-const keep = (bytes: Uint8Array | string): Sha256Hex => {
+export const evidence: Store = new Map();
+export const keep = (bytes: Uint8Array | string): Sha256Hex => {
   const held = typeof bytes === "string" ? utf8(bytes) : bytes;
   const sha = digest(held);
   evidence.set(sha, held);
@@ -939,6 +939,11 @@ export async function pack(document: CaseDocument, packing: Packing = {}): Promi
       for (const { sha256: readings } of one.settings.identifiers)
         if (readings !== null) put({ is: "calculation_input", sha256: readings }, readings);
   }
+  for (const rule of document.determinations.flatMap(({ rules = [] }) => rules))
+    if (!("none" in rule)) {
+      put({ is: "rule_list", sha256: rule.list.sha256 }, rule.list.sha256);
+      put({ is: "place_profile", sha256: rule.by.place.sha256 }, rule.by.place.sha256);
+    }
   const keys = packing.keys ?? [...signing];
   files.set(at({ is: "complete_edition" }), utf8(writeCompleteEdition(document, digest(text), keys, "Harbor Watch")));
   await packing.files?.(files);

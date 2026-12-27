@@ -110,6 +110,7 @@ import {
   standardAt,
   type Turned,
   tableAt,
+  wentIn,
 } from "./parts.ts";
 
 const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account", "standing"];
@@ -606,28 +607,31 @@ function drawsOver(view: CalculationView, is: Calculation, frames: Frames): View
 const overThis = ({ readings, memory, remember, liking }: CalculationView): View =>
   section(
     "screen.calculation.over",
-    state(
-      atTimes(readings.over) ?? { is: "waiting" },
-      ({ items, next }) =>
-        together(
-          layout(
-            "sheet",
-            ...items.map((one) =>
-              row({
-                key: one.id,
-                mark: withIcon("finding"),
-                words: strong(link(calculationAt(one.id), written(one.question))),
-                end: resultSaid(one),
-                beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
-              }),
+    together(
+      wentIn(atTimes(readings.over), ({ removed }) => removed, liking.language),
+      state(
+        atTimes(readings.over) ?? { is: "waiting" },
+        ({ items, next }) =>
+          together(
+            layout(
+              "sheet",
+              ...items.map((one) =>
+                row({
+                  key: one.id,
+                  mark: withIcon("finding"),
+                  words: strong(link(calculationAt(one.id), written(one.question))),
+                  end: resultSaid(one),
+                  beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
+                }),
+              ),
             ),
+            pager("over", memory.turnedOver, next, (turnedOver) => remember({ turnedOver })),
           ),
-          pager("over", memory.turnedOver, next, (turnedOver) => remember({ turnedOver })),
-        ),
-      {
-        none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
-        empty: note("screen.calculation.over-none"),
-      },
+        {
+          none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
+          empty: note("screen.calculation.over-none"),
+        },
+      ),
     ),
   );
 

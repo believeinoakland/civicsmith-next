@@ -104,6 +104,18 @@ function isBlank(d: Uint8Array, w: number, bits: number, boxes: readonly Box[]):
 const CODED = /^(?:DCTDecode|DCT|JPXDecode|CCITTFaxDecode|CCF|JBIG2Decode)$/;
 const NOT_KEPT = ["Metadata", "Alternates", "OPI", "PieceInfo", "LastModified", "Thumb"];
 
+/** Whether a picture's last filter, by its name, is a coding of points. */
+export const isCoded = (filter: string): boolean => CODED.test(filter);
+
+/** What a picture's points come to in bytes, uncoded, or null where that can't be told. */
+export function bytesIn(g: Graph, s: Stream): number | null {
+  const [w, h] = [g.number(s.dict.Width), g.number(s.dict.Height)];
+  const mask = g.get(s.dict.ImageMask) === true;
+  const [comps, bits] = [samplesOf(g, s), mask ? 1 : g.number(s.dict.BitsPerComponent)];
+  if (w === null || h === null || w < 1 || h < 1 || comps === null || bits === null) return null;
+  return Math.ceil((w * bits * comps) / 8) * h;
+}
+
 interface Shape {
   readonly w: number;
   readonly h: number;

@@ -4,6 +4,8 @@ import { type Place, redactFile } from "../contract.ts";
 import { bytesOf, cells, copied, MARK, para, refused, textOf, utf8 } from "./support.ts";
 
 const as = (declaredType: string) => ({ declaredType });
+/** What stands in a web page's copy for a comment. */
+const NONE = "<!---->";
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("a plain text loses the characters named and keeps every other, its line ends included", async () => {
@@ -66,7 +68,7 @@ test("a web page loses a name in its text, its title, its attributes, its commen
   assert.doesNotMatch(now, /gonz|maria/i);
   assert.match(now, new RegExp(`We heard <a href="#">${MARK}`));
   assert.match(now, /<h1>Hearing notes<\/h1>.*on 4&nbsp;May.*Second &amp; last\./s);
-  assert.deepEqual([...r.leftOut].sort(), ["hidden_words", "links"]);
+  assert.deepEqual([...r.leftOut].sort(), ["active_content", "hidden_words", "links", "program_data"]);
 });
 
 test("a name in a page's menu, which has no place to be marked by, refuses the copy", async () => {
@@ -112,6 +114,18 @@ test("a name broken by an escape, an address's codes or a tag refuses the copy",
     ['"Ana Lopez"\n\n"Ana\\nLopez"', "application/json", "still_hidden/null"],
     ['"Ana Lopez"\n\n"https://x.org/?q=Ana%4C%6Fpez"', "application/json", "still_shown/null"],
     ["<a>Ana Lopez</a>\n\n<b><c>Ana</c><d>Lopez</d></b>", "application/xml", "still_hidden/null"],
+    ["<a>Ana Lopez</a>\n\n<b>Ana <![CDATA[Lopez]]></b>", "application/xml", "still_hidden/null"],
+    ["<a>Ana Lopez</a>\n\n<b>Ana &lt;b&gt;Lopez</b>", "application/xml", "still_hidden/null"],
+    ['<!DOCTYPE a [<!ENTITY l "Lopez">]><a>Ana Lopez</a>\n\n<b>Ana &l;</b>', "application/xml", "still_hidden/null"],
+    ['<a>Ana Lopez</a>\n\n<b>Ana<!-- x > y --> <i t="a>b"/>Lopez</b>', "application/xml", "still_hidden/null"],
+    ["Ana Lopez\n\nWritten: Ana=20Lopez", "text/plain", "still_hidden/null"],
+    ["Ana Lopez\n\n?by=Ana%u0020Lopez", "text/plain", "still_hidden/null"],
+    [`Ana Lopez\n\n/files/${b64("Ana Lopez")}/last`, "text/plain", "still_hidden/null"],
+    ['"Ana Lopez"\n\n"Ana <b>L</b>opez"', "application/json", "still_hidden/null"],
+    ['"Ana Lopez"\n\n"Ana\\\\u0020L&oacute;pez"', "application/json", "still_hidden/null"],
+    [`"Ana Lopez"\n\n"data:text/plain;base64,${b64("Ana Lopez")}"`, "application/json", "still_hidden/null"],
+    ['"Ana Lopez"\n\n"data:image/png;base64,iVBORw0KGgo="', "application/json", "part_unread/null"],
+    ["FN:Ana Lopez\n\nN;ENCODING=QUOTED-PRINTABLE:Ana=20Lop=\nez", "text/vcard", "still_hidden/null"],
   ];
   for (const [file, type, detail] of files) {
     const at = file.indexOf("Ana");
@@ -132,7 +146,73 @@ test("a web page of many scripts is read in one pass", async () => {
   // Read again for each script, this page would be gone over 60,000 times: minutes, where one pass takes under a second.
   const web = `<html><body><main><p>We heard Maria Gonzalez on 4 May.</p>${"<script>x</script>".repeat(60_000)}</main></body></html>`;
   const r = copied(await redactFile(utf8(web), [para(0, [9, 23])], as("text/html")));
-  assert.equal(r.bytes.length, web.length - "Maria Gonzalez".length + 3 * MARK.length);
+  assert.equal(r.bytes.length, web.length - "Maria Gonzalez".length + 3 * MARK.length - 60_000);
+});
+
+const b64 = (s: string): string => Buffer.from(s).toString("base64");
+const heard = "<p>We heard Maria Gonzalez on 4 May.</p>";
+const body = (more: string): Uint8Array => utf8(`<html><head></head><body><main>${heard}${more}</main></body></html>`);
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("a web page's copy holds only what the page shows, whatever way the rest is written", async () => {
+  const [plain, broken] = ["Maria Gonzalez", "Maria <b>Gonzalez</b>"];
+  const rest: readonly (readonly [string, string, string])[] = [
+    [`<!-- <p>${broken}</p> -->`, NONE, "program_data"],
+    [`<! ${plain} >`, NONE, "program_data"],
+    [`<template><p>${broken}</p></template>`, "<template></template>", "program_data"],
+    ["<script>x = String.fromCharCode(77, 97)</script>", "<script></script>", "active_content"],
+    [`<p onclick="tell(77, 97)">x</p>`, "<p >x</p>", "active_content"],
+    [`<iframe srcdoc="Maria&amp;nbsp;Gonzalez"></iframe>`, "<iframe ></iframe>", "attached_files"],
+    [`<a href="data:text/plain;base64,${b64(plain)}">x</a>`, "<a >x</a>", "attached_files"],
+    ['<img src="data:image/png;base64,iVBORw0KGgo=" alt="x">', '<img  alt="x">', "attached_files"],
+    [
+      "<style>p{color:red;background:url(data:image/gif;base64,R0lG)}</style>",
+      "<style>p{color:red;background:url()}</style>",
+      "attached_files",
+    ],
+    ["<style>p::after{content:'\\4d aria Gonzalez'}</style>", "<style></style>", "hidden_words"],
+    [`<div data-maria-gonzalez="1" class="a">x</div>`, '<div  class="a">x</div>', "program_data"],
+    ['<img alt=Maria Gonzalez width="4">', '<img alt=Maria  width="4">', "program_data"],
+    ["<img alt=Maria&#32;Gonzalez class='a b'>", "<img  class='a b'>", "hidden_words"],
+    [`<i id="u_${b64(plain)}">x</i>`, '<i id="">x</i>', "hidden_words"],
+    ['<a href="data:x,words">x</a>', "<a >x</a>", "attached_files"],
+    [`<img src="/p?s=${"aB3".repeat(90)}">`, "<img >", "attached_files"],
+    // A quote inside a value that began with none is a character of it, and the tag ends at the next `>`.
+    ['<i a=b="c>d words">x</i>', '<i >d words">x</i>', "program_data"],
+    ['<meta charset="utf-8" name="author" content="A">', '<meta charset="utf-8"  >', "program_data"],
+    [`<script>a = "</scripts> b"</script>`, "<script></script>", "active_content"],
+    [
+      "<template><p>a</p><template>b</template><p>c</p></template>",
+      "<template></template><p>c</p></template>",
+      "program_data",
+    ],
+    [`<div>x</div title="${plain}">`, "<div>x</div>", ""],
+    ["<maria-gonzalez>x</maria-gonzalez>", "<x-x>x</x-x>", "hidden_words"],
+    ['<input type="hidden" name="s" value="TWFy">', '<input type="hidden" name="s" >', "program_data"],
+    [`<meta name="author" content="${plain}">`, "<meta>", "program_data"],
+  ];
+  for (const [had, has, told] of rest) {
+    const r = copied(await redactFile(body(had), [para(0, [9, 23])], as("text/html")));
+    assert.equal(textOf(r.bytes), textOf(body(has)).replace(plain, MARK), had);
+    assert.deepEqual(r.leftOut, told === "" ? [] : [told], had);
+  }
+});
+
+test("an XML's copy names its own encoding, and is given whatever the file's was", async () => {
+  const xml = (encoding: string, name: string) =>
+    `<?xml version="1.0" encoding="${encoding}"?>\n<a>\n  <b>${name}</b>\n</a>\n`;
+  for (const encoding of ["utf-8", "iso-8859-1"]) {
+    const at = [para(2, [3, 17])];
+    const r = copied(await redactFile(utf8(xml(encoding, "Maria Gonzalez")), at, as("application/xml")));
+    assert.equal(textOf(r.bytes).replace("\ufeff", ""), xml("UTF-8", MARK));
+  }
+});
+
+test("a page's text that names it in digits or codes of any kind refuses the copy", async () => {
+  for (const again of [b64("By Maria Gonzalez"), "Maria%2520Gonzalez", "Maria&amp;amp;nbsp;Gonzalez"]) {
+    const no = await redactFile(body(`<p>Seen: ${again}</p>`), [para(0, [9, 23])], as("text/html"));
+    assert.equal(refused(no), "removal_unproven/still_hidden/null", again);
+  }
 });
 
 const table = 'name,phone,note\n"Marsh, Peter",510-555-0147,"he said ""no"""\nLee,,x\n';
@@ -152,6 +232,13 @@ test("a cell's words in another cell are named by that cell", async () => {
     no.shownAt.map((e) => e.kind === "sheet-cell" && e.cell),
     ["A4"],
   );
+});
+
+test("a cell that writes a removed one with escapes or references refuses the copy", async () => {
+  for (const again of ["Peter\\u0020Marsh", "Peter&#32;Marsh", "<i>P</i>eter Marsh"]) {
+    const no = await redactFile(utf8(`a,b\nPeter Marsh,1\nx,${again}\n`), [cells("csv", "A2")], as("text/csv"));
+    assert.equal(refused(no), "removal_unproven/still_hidden/null", again);
+  }
 });
 
 test("a copy that does not read back as the file did is not given", async () => {

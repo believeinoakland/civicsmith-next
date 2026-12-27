@@ -47,6 +47,7 @@ import {
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
+  registerWriteCount,
   type Sight,
 } from "@civicsmith/kernel-ops";
 import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
@@ -80,6 +81,7 @@ import {
   parseStoreName,
   type Randomness,
   registerHoldCheck,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
@@ -118,6 +120,7 @@ import {
   lineReader,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest as registerOrganisationsHypothesisTest,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
@@ -277,6 +280,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
   const aboveStore = bound(ABOVE);
   const ops = createOps<string, string>(clock);
+  value(registerWriteCount(ops, () => writesSoFar(store)));
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   const above = holdOf(ABOVE);
   /** What is true now, which a case may change. */
@@ -845,6 +849,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     entities,
     time,
     jurisdiction,
+    readAs: (body) => officeReadAs(organisations, body),
     clock,
   });
   const laws = value(registerLayer(norms, LAW));

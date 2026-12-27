@@ -22,6 +22,7 @@ type Met = Codes<
   | At<CaseDocument.DeterminedOn, "stake">
   | At<CaseDocument.NormJudged, "inForce.answer">
   | At<CaseDocument.NormJudged, "outcome">
+  | At<CaseDocument.AgainstOfficeStated, "criteria.as">
   | At<CaseDocument.CaseOutcome, "is">
   | At<CaseDocument.CaseOutcome, "how">
   | At<CaseDocument.BiasManifest, "sets.scope">
@@ -59,6 +60,8 @@ const ELSEWHERE = {
 export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
+    had_to_follow: "What the office had to follow",
+    compared_with: "What the office is only compared with",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",
@@ -124,7 +127,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     unclear: "Unclear",
     success: "What was asked for was done.",
     harm_addressed: "The harm was addressed.",
-    cure: "The breach was put right.",
+    cure: "The rule was followed later.",
     remedied: "Remedied",
     mitigated: "Made less",
     compensated: "Compensated",

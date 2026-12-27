@@ -17,12 +17,14 @@ const LIBRARIES = [
   "intake/addresses",
   "slice/answer-check",
   "slice/basis",
+  "slice/case-check-forms",
   "slice/case-document",
   "slice/case-facts",
   "slice/case-judging",
   "slice/run-kinds",
   "slice/seal-format",
   "substrate/obligation-forms",
+  "substrate/organisation-forms",
 ];
 
 /** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */

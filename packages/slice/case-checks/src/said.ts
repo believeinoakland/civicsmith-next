@@ -1,6 +1,5 @@
 // The words a case gives in its own voice for what the record holds as a code: they are values of the document, in
 // English as all of it is, and are signed with it. Each says what the record holds and no more; none names anybody.
-import type { Figure, UndeterminedCode } from "@civicsmith/found-calc";
 import type { Receipt } from "@civicsmith/kernel-provenance";
 import type { StandardAccess } from "@civicsmith/slice-case-facts";
 import type { WordsAbsent } from "@civicsmith/slice-content";
@@ -67,8 +66,8 @@ export const BINDING_NOW = {
   benchmark: "a member of the team set this down as a benchmark for it",
   kindDefault: "nothing in the team's record puts this in force for it",
 } as const;
-export const BINDING_UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
-  not_recorded: "nothing in the team's record says whether it does",
+/** Why it is undetermined whether something binds a body; that nothing recorded says so stands in the basis itself. */
+export const BINDING_UNTOLD: Readonly<Record<Exclude<BindingUndetermined, "not_recorded">, string>> = {
   date_undetermined: "a date that would settle it isn't known",
   adoption_undetermined: "whether it was adopted isn't settled",
   in_force_undetermined: "whether this was in force isn't settled",
@@ -76,10 +75,15 @@ export const BINDING_UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
 /** Of what binds the body, if not on the day the case is prepared. */
 export const BINDING_ANOTHER_DAY =
   "it isn't in force for it on that day, but may have been on the day of what was done";
-/** Where no one body can be told as the one measured. */
+/** Where no one body can be told as the one measured: by the question alone, or by it and the determinations. */
 export const BODY_UNTOLD = {
   body: "the body measured against it",
   because: "the question is not about one body alone, so which one is meant isn't told",
+} as const;
+export const BODIES_SEVERAL = {
+  body: "the body measured against it",
+  because:
+    "this case sets acts of more than one body beside a rule on this finding, and the question is not about one of them alone, so which one is meant isn't told",
 } as const;
 
 /** A connection derived from two documents that name one thing. */
@@ -96,9 +100,6 @@ export const DUTY_OF: Readonly<Record<Modality, (whose: string, act: string) => 
   prohibition: (whose, act) => `the prohibition on ${whose} (${act})`,
   power: (whose, act) => `the power of ${whose} (${act})`,
 };
-/** To whom one occurrence of a duty is owed, and when it fell due, said after the duty. */
-export const DUE = (owedTo: string | null, day: string | null): string =>
-  `${owedTo === null ? "" : `, owed to ${owedTo}`}, due${day === null ? UNDATED : ` ${day}`}`;
 /** What is said of a duty or a power that a member withdrew. */
 export const WITHDRAWN = "since withdrawn from the team's record";
 export const MATCHED = {
@@ -196,61 +197,6 @@ const ENTRIES: Readonly<Record<EntryBody["kind"], string>> = {
   standing_withdrawn: "that somebody's standing to respond ended",
   take_back: "that an earlier entry is taken back",
 };
-
-/** What one side of a finding against an office says, where no words of a document stand for it: a document cited whole,
- *  and what a calculation came to. A title's own double marks are made single, so that it stands whole between ours. */
-export const AS_A_WHOLE = (title: string): string => `The document "${title.replace(/"/g, "'")}", as a whole.`;
-export const ANSWERS = {
-  lower: "It is lower.",
-  equal: "It is equal.",
-  higher: "It is higher.",
-  undetermined: (why: UndeterminedCode) => `That is undetermined: ${UNDETERMINED[why]}.`,
-  workbook: "What the cells of its workbook give is stated with the calculation.",
-  rows: (rows: number) => `A table of ${rows} ${rows === 1 ? "row" : "rows"}.`,
-} as const;
-/** Why a calculation came to nothing that can be told. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const UNDETERMINED: Readonly<Record<UndeterminedCode, string>> = {
-  division_by_zero: "it would be divided by zero",
-  divisor_spans_zero: "it would be divided by what may be zero",
-  approximate_unsettled: "an approximate figure doesn't settle it",
-  readings_overlap: "the two figures may be the same",
-  cell_empty: "a cell it needs is empty",
-  cell_mistyped: "a cell it needs can't be read as what its column holds",
-  locale_ambiguous: "a number it needs can be read in two ways",
-  condition_undecided: "whether a row counts can't be told",
-  range_unordered: "a range it needs can't be put in order",
-  time_undetermined: "its dates can't be counted or compared",
-  resolver_absent: "nothing tells which identifiers are the same",
-  identifier_unresolved: "an identifier it needs isn't known",
-  crosswalk_unmatched: "something it needs has no counterpart in the list it goes by",
-  total_undetermined: "a part of the total is undetermined",
-  input_undetermined: "something it is worked out from is undetermined",
-};
-/** What qualifies what a calculation came to, said after it. */
-// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
-export const QUALIFIED = {
-  undetermined: (rows: number) =>
-    rows === 1
-      ? "1 row could not be counted, and is set apart."
-      : `${rows} rows could not be counted, and are set apart.`,
-  outOfView: (inputs: number) =>
-    inputs === 1 ? "1 thing it was given is out of view." : `${inputs} things it was given are out of view.`,
-  withdrawn: (facts: number) =>
-    facts === 1
-      ? "1 amount it was given was withdrawn, and isn't counted."
-      : `${facts} amounts it was given were withdrawn, and aren't counted.`,
-  transfers: "It includes transfers between funds.",
-  moreCells: "Its workbook has other results too, which aren't stated.",
-  unread: "Not all that its workbook works out could be read.",
-} as const;
-/** A figure in digits, with what it is counted in. */
-export function figureSaid(figure: Figure): string {
-  const digits =
-    "low" in figure ? `${figure.low} to ${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
-  const isAbout = figure.precision === "approximate" || ("low" in figure && figure.approximate === true);
-  return [`${isAbout ? "about " : ""}${digits}`, figure.unit, figure.currency].filter((one) => one != null).join(" ");
-}
 
 /** What came of a search. */
 export const FOUND: Readonly<Record<LookState, string>> = {

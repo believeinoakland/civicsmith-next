@@ -1,7 +1,8 @@
-// What organisations tells of what it read in a letter whose file gave way since: that a line went, at each of its ends
-// and at the office it says the holder of, or what an organisation's sector rested on, and the day. `kernel/passages`
-// judges who is told and says it; here is where each is noted. A line joins people and organisations, and so stands on a
-// party; a link from one proceeding to another stands on neither. (`removed.ts` tells of a line that somebody expunged.)
+// What organisations tells of what it read in a letter whose file gave way since, or in a document that is gone itself:
+// that a line went, at each of its ends and at the office it says the holder of, or what an organisation's sector
+// rested on, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. A line joins
+// people and organisations, and so stands on a party; a link from one proceeding to another stands on neither.
+// (`removed.ts` tells of a line that somebody expunged.)
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -12,8 +13,9 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Event, eventsRemoved } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
@@ -24,8 +26,9 @@ import { json, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { EXPUNGED, LINE, LINE_WITHDRAWAL, SECTOR } from "./tables.ts";
 
-/** What each place on an entity is called: every line at it, the links of a proceeding, an office's holder, a sector. */
-type Noted = "lines" | "links" | "holder" | "sector";
+/** What each place on an entity is called: every line at it, the links of a proceeding, an office's holder and what went of
+ *  that since, a sector. */
+type Noted = "lines" | "links" | "holder" | "since" | "sector";
 const noted = (of: unknown, field: Noted): NotePlace => ({ of: text(of) as Id<string>, field });
 
 /** Besides its document, what a line is seen by is the events that bound it, one gone since by what attested it. */
@@ -68,23 +71,29 @@ function goneAt(
   isOf: (row: Row) => boolean = () => true,
 ): readonly RemovedNote[] {
   if (noneGaveWay(state, ctx)) return [];
-  const stands = state.standing();
-  const rows = state
-    .rows(
-      sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND coalesce(document, from_event, to_event) IS NOT NULL AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL})`,
-    )
-    .filter(isOf);
-  const [standing, gone] = [
-    rows.filter((row) => lineStands(row, stands)),
-    rows.filter((row) => !lineStands(row, stands)),
-  ];
+  const { standing, gone } = linesApart(state, entity, isOf);
   return oneEach([
     ...toldOf(state, ctx, entity, field, gone.flatMap(lineRead)),
     ...standing.flatMap((row) => boundsGone(state, ctx, row, aboutOf(field))),
   ]);
 }
 
-/** Whether no file ever gave way: then nothing went by that, and no list is looked through for it. */
+/** An entity's lines that something may have gone of, withdrawn ones apart, of those that a place tells of: those that
+ *  stand, and those that went. */
+function linesApart(state: OrgState, entity: string, isOf: (row: Row) => boolean) {
+  const stands = state.standing();
+  const rows = state
+    .rows(
+      sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND coalesce(document, from_event, to_event) IS NOT NULL AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL})`,
+    )
+    .filter(isOf);
+  return {
+    standing: rows.filter((row) => lineStands(row, stands)),
+    gone: rows.filter((row) => !lineStands(row, stands)),
+  };
+}
+
+/** Whether no file ever gave way and no document went: then nothing went by that, and no list is looked through for it. */
 const noneGaveWay = (state: OrgState, ctx: CallContext): boolean => bundlesGaveWay(state.record, ctx).size === 0;
 
 /** What the call is told went from the lines at an entity, whatever their kind. */
@@ -92,7 +101,7 @@ export const linesGone = (state: OrgState, ctx: CallContext, entity: string): re
   goneAt(state, ctx, entity, "lines");
 
 /** Each letter once, by its id, with the last day told of it. */
-function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   const told = new Map<string, RemovedNote>();
   for (const one of notes) {
     const held = told.get(one.document);
@@ -125,24 +134,45 @@ const isLink = (row: Row): boolean => PROCEEDING_LINKS.some((kind) => kind === r
 export const linksGone = (state: OrgState, ctx: CallContext, proceeding: string): readonly RemovedNote[] =>
   goneAt(state, ctx, proceeding, "links", isLink);
 
+/** When a thing read went: the first time that something it was read in did, by a file or itself. */
+const wentFirst = ({ record }: OrgState, { readIn, at }: ReadThen): number =>
+  Math.min(
+    ...readIn.map((document) => {
+      const each = wentAt(record, document).map((one) => Date.parse(one));
+      const whole = expungedAt(record, document) === null ? Number.POSITIVE_INFINITY : (each.at(-1) ?? 0);
+      return each.find((one) => Date.parse(at) <= one) ?? whole;
+    }),
+  );
+
 /** What the call is told went from what an office's holder is told by, given the lines that now cover the date asked: until
- *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. */
+ *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. A line is
+ *  judged by when it went itself, since its letter may go later, whose day alone is told then; of an event that bounded
+ *  one nothing says when it was read, so it is judged by the day told. */
 export function holderGone(
   state: OrgState,
   ctx: CallContext,
   office: string,
   covering: readonly Line[],
 ): readonly RemovedNote[] {
-  const told = goneAt(state, ctx, office, "holder", (row) => row.kind === "holds" && row.to_entity === office);
-  // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
-  const last = Math.max(
-    ...told.flatMap(({ document, on }) =>
-      originalsGone(state.record, document)
-        .filter((one) => one.at.slice(0, 10) <= on)
-        .map((one) => Date.parse(one.at)),
-    ),
-  );
-  return covering.some((line) => Date.parse(line.at) > last) ? [] : told;
+  const isHolds = (row: Row): boolean => row.kind === "holds" && row.to_entity === office;
+  if (covering.length === 0) return goneAt(state, ctx, office, "holder", isHolds);
+  if (noneGaveWay(state, ctx)) return [];
+  const last = Math.max(...covering.map(({ at }) => Date.parse(at)));
+  const { standing, gone } = linesApart(state, office, isHolds);
+  const marked = state
+    .rows(sql`SELECT read_in, seen_by, until FROM ${EXPUNGED.notes} WHERE of = ${office} AND field = 'holder'`)
+    .map((row): ReadThen => ({ readIn: json(row.read_in), seenBy: json(row.seen_by), at: text(row.until) as Instant }));
+  const since = [...gone.flatMap(lineRead), ...marked].filter((one) => wentFirst(state, one) >= last);
+  return oneEach([
+    // A place that no mark is left on, since those of the holder's would tell of what went before too.
+    ...toldOf(state, ctx, office, "since", since),
+    ...standing
+      .flatMap((row) => boundsGone(state, ctx, row, "party"))
+      // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
+      .filter(({ document, on }) =>
+        wentAt(state.record, document).some((one) => one.slice(0, 10) <= on && Date.parse(one) >= last),
+      ),
+  ]);
 }
 
 /** Marks that a line goes, given its row: one withdrawn was missed by nobody. */

@@ -90,6 +90,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type {
+  AgainstOfficePlace,
   CaseDocument,
   Cite,
   DisclosedContradiction,
@@ -128,7 +129,7 @@ import type {
   WordsPlace,
 } from "@civicsmith/slice-case-drafts";
 import type { Credit, HowTheyKnow, Material } from "@civicsmith/slice-case-facts";
-import type { CheckFault, DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
+import type { CheckFault, DocumentCheck, RecordCheck, StatedCheck } from "@civicsmith/slice-case-judging";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
@@ -289,7 +290,7 @@ export const startReviewCopies: (
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
-export type MissingCheck = DocumentCheck | RecordCheck | "not_factual" | "not_publishable";
+export type MissingCheck = DocumentCheck | RecordCheck | StatedCheck | "not_factual" | "not_publishable";
 
 /** Who may be told that something is missing: whoever reads the copy; the members who have joined the project; or its
  *  owners alone, where why would tell of a person, a source or a tie. */
@@ -718,14 +719,19 @@ export type LinkUnknown = "link_unknown";
  *  theirs that a member recorded; and whether their acknowledgment of the statement as it now stands was recorded. It
  *  says nothing of other readers, of members or of who acknowledged the statement, and that the comments of others are
  *  left out it says to every reader alike, whether or not there are any. Nor does it say what became of something they
- *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. */
+ *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. `againstOffice` is
+ *  where what Civicsmith states against an office stands in the evidence shown, by the finding (`againstOfficePlaces` of
+ *  `slice/case-document`), its words being those that stand there, as covered as they are; none where the evidence
+ *  doesn't hold the findings or what is stated of rules. */
 // canon:krxpqp — A review copy, from outside
 // canon:bf2v5e — Read and comment on a review copy
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export type CopyForReader = {
   readonly recipient: ReaderName;
   readonly lastDay: string | null;
   readonly copy: ReviewCopy;
+  readonly againstOffice: readonly AgainstOfficePlace[];
   readonly comments: readonly { readonly text: string; readonly on: DraftPart | null; readonly at: Instant }[];
   readonly acknowledged: boolean;
   readonly leftOut: "comments_by_others";

@@ -1,10 +1,11 @@
 // The contract of `substrate/analysis`: the analysis dimension, what is computed. It holds the numbers a finding can
 // rest on: calculations, one kind of record object with two engines, a recipe in `found/calc`'s closed grammar or a
-// member's workbook keyed by its captured file, with what a recompute, lint and members found of a workbook; and what
-// the assistant proposes. The tables, frozen sets and draws a calculation is computed over are `substrate/datasets`':
-// how one stands is asked there at each read, and nothing there asks what a calculation says. It fills one slot below
-// it, obligations' measured evidence. It reads and writes file formats through `found/formats`. Team-wide, in the
-// meaning scope, each record naming the project it was made in as its focus.
+// member's workbook keyed by its captured file, with what a recompute, lint and members found of a workbook. What is
+// proposed in the dimension is `substrate/analysis-proposals`', above it. The tables, frozen sets and draws a
+// calculation is computed over are `substrate/datasets`': how one stands is asked there at each read, and nothing there
+// asks what a calculation says. It fills one slot below it, obligations' measured evidence. It reads and writes file
+// formats through `found/formats`. Team-wide, in the meaning scope, each record naming the project it was made in as
+// its focus.
 //
 // Rule: which figures a calculation counts. What a member chose of it stands in the terms (`FiguresChosen`), for each
 // calculation by itself; a team or a project sets none.
@@ -63,10 +64,12 @@ import type {
   CallContext,
   DryRunMismatch,
   ForeignCode,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
   PackageOps,
+  RecordShape,
 } from "@civicsmith/kernel-ops";
 import type { DespiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
@@ -78,24 +81,12 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Transaction,
 } from "@civicsmith/kernel-store";
-import type {
-  Acceptance,
-  OpenProposal,
-  OpenProposalsAsked,
-  OwnWordsRequired,
-  ProposalSetAside,
-  Proposed,
-  SettingAside,
-  WorkHold,
-  WorkKind,
-  WorkProposalId,
-} from "@civicsmith/kernel-work";
 import type {
   ArgumentsMalformed,
   CaptureReader,
   CaptureUnknown,
-  Column,
   Datasets,
   DateMalformed,
   DocumentNotInUse,
@@ -107,13 +98,9 @@ import type {
   KeptReader,
   NotAMember,
   PortRefused,
-  SchemaRefused,
   SetKey,
   SlotClosed,
-  SourceExtent,
   TableKey,
-  TableOver,
-  TableSaid,
   TableUnknown,
   TextMalformed,
   VocabularyUnknown,
@@ -139,6 +126,7 @@ import type {
 } from "@civicsmith/substrate-obligations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
+import * as above from "./src/above.ts";
 import * as core from "./src/declare.ts";
 import * as expunged from "./src/expunged.ts";
 import * as handle from "./src/handle.ts";
@@ -211,10 +199,9 @@ export type SheetEngine = {
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = core.ANALYSIS_PACKAGE;
 
-/** What analysis' rows name, for an export, stated for each table: the captured files its workbooks were read from and
- *  its proposals of a table's structure name; and no text or history. None holds what a source gave of itself, so every
- *  table travels in both kinds of a team's copy. The composition root registers it with the package that exports the
- *  record. */
+/** What analysis' rows name, for an export, stated for each table: the captured files its workbooks were read from; and
+ *  no text or history. None holds what a source gave of itself, so every table travels in both kinds of a team's copy.
+ *  The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
@@ -223,8 +210,8 @@ export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
  *  below are filled. */
 export type Analysis = Branded<object, "Analysis">;
 
-/** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record, the
- *  scheduler and work; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
+/** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record and the
+ *  scheduler; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
  *  binds, and policies; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
  *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
@@ -237,7 +224,6 @@ export type AnalysisStart = {
   readonly dimension: DimensionHold;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
-  readonly work: WorkHold;
   readonly datasets: Datasets;
   readonly time: Time;
   readonly money: Money;
@@ -295,16 +281,6 @@ export const analysisExpungedUnderHold: (
 ) => { readonly expunged: readonly DespiteHold<AnalysisUnderHold>[]; readonly next: AnalysisUnderHold | null } =
   expunged.analysisExpungedUnderHold;
 
-/** The three kinds of work analysis asks for, each received by `proposeToAnalysis`: a recipe for a member's question, a
- *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
- *  authored statement. The composition root binds them to `kernel/work` with analysis's hold. */
-// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
-export const ANALYSIS_WORK_KINDS: readonly [
-  WorkKind<JsonValue, AnalysisProposal>,
-  WorkKind<JsonValue, AnalysisProposal>,
-  WorkKind<JsonValue, AnalysisProposal>,
-] = core.ANALYSIS_WORK_KINDS;
-
 // ---- the slots analysis declares ----
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
@@ -323,25 +299,12 @@ export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) 
 export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) => boolean) => Outcome<true, SlotClosed> =
   handle.registerAccountTest;
 
-/** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
- *  who never chose. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-export type SuggestionsReader = (member: Actor) => boolean;
-
-/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/ai-accounts`' `suggestionsReader`, where a member's one switch for every kind of suggestion is kept. It is
- *  asked at each call and its answer never kept; until it is filled, every member's suggestions are off. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-// canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
-export const registerSuggestionsReader: (analysis: Analysis, reader: SuggestionsReader) => Outcome<true, SlotClosed> =
-  handle.registerSuggestionsReader;
-
 // ---- what analysis offers the slots of lower packages ----
 
 /** Takes the handle, and answers the source `substrate/obligations`' `registerOccurrenceEvidence` is filled with,
  *  under the name `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
  *  date its terms state it measures, its grade and whether it is stale; one with any input the call may not see is
- *  answered as absent. */
+ *  absent; and in `removed`, what went (`Staled`). */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
@@ -678,7 +641,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
- *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
  *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
  *
@@ -949,6 +912,9 @@ export const readCalculation: Op<
   "look"
 > = core.readCalculation;
 
+/** `removed`, on the first page, is what went of the whole list, as `Staled` has it. */
+export type CalculationPage = Page<Calculation> & Pick<Staled, "removed">;
+
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
  *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
  *  position is one the read answered, and tells nothing of what was withheld. */
@@ -960,7 +926,7 @@ export const calculationsOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Calculation>,
+  CalculationPage,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = core.calculationsOf;
@@ -1148,8 +1114,7 @@ export type CalculationForCase = {
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
- *  make it again. Read by the slice that prepares a
- *  case. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
+ *  make it again. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
  *  words quoted, asks first what is kept from it (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fp4kz9 — What the case file holds
@@ -1160,14 +1125,13 @@ export const calculationForCase: (
   id: unknown,
 ) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = handle.calculationForCase;
 
-/** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
- *  only by `staleSince`. */
+/** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. */
 // canon:m3nb22 — A count is a disclosure
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a letter's old file, `removed` tells of the letter; it is empty for others. */
+ *  are. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;
@@ -1182,8 +1146,7 @@ export type Staled = {
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
- *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
- *  within its range. Stored results do not change. */
+ *  the one given where nothing it may see was marked since. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
@@ -1194,8 +1157,8 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = handle.staleSince;
-/** Takes a calculation, and answers what the call is told went of it, each letter once: as `Calculation` tells
- *  it, or `staleSince` of one that went. */
+/** Takes a calculation, and answers what the call is told went of it: as `Calculation` tells it, or `staleSince` of
+ *  one that went. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: string) => readonly RemovedNote[] =
   handle.calculationRemoved;
@@ -1511,153 +1474,134 @@ export const recordSecondCheck: Op<
   "authored"
 > = core.recordSecondCheck;
 
-// ---- what the assistant proposes ----
+// ---- what `substrate/analysis-proposals` asks ----
 
-/** What the assistant proposes in analysis, labeled as its own until a member adopts it: a recipe for a member's
- *  question, with the kind, terms, period and inputs the calculation would take, a table's column types, a table's
- *  structure (its extent and header; and, where a document tells it, what `substrate/datasets` holds as said of the
- *  table's data, with the passage that states how settled it is), or an explanation of a lint finding. It carries no
- *  figure of its own: a recipe is evaluated only when a member creates the calculation. A longer period in its terms is
- *  a suggestion, always `accepted`, which it is once a member takes the proposal up; one `asked` for is refused. */
-// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+/** The kinds of lint finding, in the order above. */
+export const LINT_KINDS: readonly LintKind[] = core.LINT_KINDS;
+
+/** What a model is told of a recipe that it proposes, in the form `judgeRecipe` takes: no input of it is a figure, and
+ *  a longer period in its terms is one that a member accepts with it. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
-// canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
-export type AnalysisProposal =
-  | {
-      readonly recipe: {
-        readonly question: string;
-        readonly kind: CalculationKind;
-        readonly terms: TermsGiven;
-        readonly period: AsJson<DateTime>;
-        readonly inputs: readonly { readonly name: string; readonly ref: InputRef }[];
-        readonly recipe: AsJson<Recipe>;
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+export const RECIPE_SHAPE: RecordShape = core.RECIPE_SHAPE;
+
+/** A recipe for a member's question, as what is proposed states it: `createCalculation`'s arguments but the threshold,
+ *  the note, the evidence and the focus. */
+export type RecipeFor = Pick<Calculation, "question" | "period"> & {
+  readonly kind: CalculationKind;
+  readonly terms: TermsGiven;
+  readonly inputs: readonly Pick<Input, "name" | "ref">[];
+  readonly recipe: AsJson<Recipe>;
+};
+
+/** A recipe judged without being made: its inputs; the names of those that the call may not see as they now stand
+ *  (`unseen`); its terms, or `null` where these, its question, kind or period, or the recipe's own form is not what
+ *  `createCalculation` takes; and what stands behind its inputs, by the names it is noted under (`standsBehind`), read
+ *  only when it is asked for, in the same turn. */
+export type RecipeJudged = {
+  readonly inputs: RecipeFor["inputs"];
+  readonly unseen: readonly string[];
+  readonly terms: Terms | null;
+  readonly behind: () => readonly string[];
+};
+
+/** Takes the handle, the call's context and a recipe from outside, with every part of `RecipeFor` and no other, and
+ *  judges it: refused only where a part is missing or its inputs can't be read. Nothing is computed or written, and
+ *  whether it can be worked out is judged when a calculation is made of it. */
+export const judgeRecipe: (
+  analysis: Analysis,
+  ctx: CallContext,
+  recipe: unknown,
+) => Outcome<RecipeJudged, ArgumentsMalformed> = above.judgeRecipe;
+
+/** Takes the handle, the call's context, a workbook and the name of a sheet of it, as it is held or as the file has it,
+ *  and answers the name it is held under (`addWorkbook`), or `null` where the workbook has no such sheet. */
+export const sheetHeldAs: (
+  analysis: Analysis,
+  ctx: CallContext,
+  at: { readonly calculation: string; readonly sheet: string },
+) => Promise<Outcome<string | null, WorkbookUnknown>> = above.sheetHeldAs;
+
+/** What a package above has done here as a member takes up what it holds proposed. What it makes: a calculation of a
+ *  recipe, under that note on its method, with no threshold, evidence or focus; or a note against a finding of lint.
+ *  `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up,
+ *  given the transaction and the calculation made, `null` for a note. */
+export type AnalysisTaking<C extends string> = {
+  readonly makes:
+    | { readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>; readonly methodNote: string }
+    | {
+        readonly noted: {
+          readonly calculation: string;
+          readonly kind: string;
+          readonly sheet: string;
+          readonly cell: string;
+          readonly note: string;
+        };
       };
-    }
-  | { readonly types: { readonly table: TableKey; readonly columns: readonly Column[] } }
-  | {
-      readonly structure: {
-        readonly capture: Sha256Hex;
-        readonly extent: SourceExtent;
-        readonly header: readonly string[];
-        readonly said?: TableSaid | null;
-      };
-    }
-  | {
-      readonly lint: {
-        readonly calculation: CalculationId;
-        readonly kind: LintKind;
-        readonly sheet: string;
-        readonly cell: string;
-        readonly words: string;
-      };
-    };
+  readonly open: () => C | null;
+  readonly mark: (tx: Transaction, made: CalculationId | null) => Outcome<true, C>;
+};
 
-/** The calling member has not switched the assistant's suggestions on for their own account, or nothing can say that
- *  they have. */
-export type SuggestionsOff = "suggestions_off";
+/** Takes the handle, the call's context and what is being taken up, and does it as the caller's own act, as
+ *  `createCalculation` or `noteLint` does and refuses, with the caller's mark in the same transaction. `open` is asked
+ *  in the turn that writes, once all is judged. `mark` is run last in the transaction, which its package joins with its
+ *  own store handle: where it refuses or throws, nothing stands, and what it refused with is the answer. */
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
+export const takeUpInAnalysis: <C extends string>(
+  analysis: Analysis,
+  ctx: CallContext,
+  taking: AnalysisTaking<C>,
+) => Promise<
+  Outcome<
+    { readonly made: CalculationId | null },
+    | C
+    | ArgumentsMalformed
+    | NotAMember
+    | TextMalformed
+    | ContactInText
+    | VocabularyUnknown
+    | DateMalformed
+    | InputUnknown
+    | PassageUnknown
+    | DocumentNotInUse
+    | PassagesUnreadable
+    | RecipeRefused
+    | ThresholdRefused
+    | PopulationMissing
+    | RankingRefused
+    | FiguresWait
+    | ChoiceUnknown
+    | EvidenceRefused
+    | FocusRefused
+    | WorkbookUnknown
+    | FindingUnknown
+    | HypothesisCited
+    | HypothesesUnreadable,
+    OffendingItems
+  >
+> = above.takeUpInAnalysis;
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. A member's own call is refused while their suggestions are off, and what they send only
- *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
- *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
- *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
- *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
- *  telephone number or a street address in them, nothing is held. A proposed table's
- *  headings, and the name of its sheet, are held without them, as `substrate/datasets` holds a table's; taken up as
- *  proposed, that name is of the one sheet that this is left of, and where several are, the member takes it up with the
- *  name edited as the file has it. The sheet of a finding of lint is given by the name its workbook holds it under, or by
- *  the file's own, and is held under the first. */
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export const proposeToAnalysis: Op<
-  Proposed<AnalysisProposal>,
-  { readonly proposal: WorkProposalId },
-  | ArgumentsMalformed
-  | TextMalformed
-  | ContactInText
-  | SuggestionsOff
-  | TableUnknown
-  | CaptureUnknown
-  | PassageUnknown
-  | DocumentNotInUse
-  | WorkbookUnknown,
-  "propose"
-> = core.proposeToAnalysis;
+/** Of documents that went, or whose file gave way: those that stand behind some names; and each id behind these that
+ *  the call is answered no more and nobody noted yet (`lost`), with those of the documents that it may have been read
+ *  in, all of them where that can't be told. */
+export type StandsBehind = {
+  readonly documents: readonly Id<string>[];
+  readonly lost: readonly { readonly id: Id<string>; readonly readIn: readonly Id<string>[] }[];
+};
 
-/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
- *  one that names anything the call may not see is neither listed nor counted. Answers none to a caller who is not a
- *  member with their own suggestions on, and one a member sent only to that member. */
-// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export const openAnalysisProposals: Op<
-  OpenProposalsAsked,
-  Page<OpenProposal<AnalysisProposal>>,
-  ArgumentsMalformed | PositionMalformed,
-  "look"
-> = core.openAnalysisProposals;
-
-/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the
- *  caller's own suggestions are off, or another member sent it. */
-export type ProposalUnknown = "proposal_unknown";
-
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
- *  `createCalculation`, a table's types or structure by `declareTable` of `substrate/datasets`, an explanation of lint
- *  by `noteLint`), refused with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The
- *  member's reason is kept with the uptake, and is the method note of a calculation it makes. The assistant never
- *  accepts. Rung: reasoned, the heaviest of the acts it performs. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
-// canon:1jm62j — The assistant never accepts; every write it makes is a proposal
-export const acceptAnalysisProposal: Op<
-  Acceptance<AnalysisProposal> & { readonly reason: string },
-  { readonly made: CalculationId | TableKey | null },
-  | ArgumentsMalformed
-  | OwnWordsRequired
-  | ProposalUnknown
-  | NotAMember
-  | TextMalformed
-  | ContactInText
-  | VocabularyUnknown
-  | DateMalformed
-  | InputUnknown
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | RecipeRefused
-  | ThresholdRefused
-  | PopulationMissing
-  | RankingRefused
-  | FiguresWait
-  | ChoiceUnknown
-  | EvidenceRefused
-  | CaptureUnknown
-  | SchemaRefused
-  | TableOver
-  | PortRefused
-  | WorkbookUnknown
-  | FindingUnknown
-  | FocusRefused
-  | HypothesisCited
-  | HypothesesUnreadable,
-  "authored"
-> = core.acceptAnalysisProposal;
-
-/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
- *  who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see, or where the caller could not take it up, their suggestions being
- *  off or it being another member's. */
-// canon:3c03sk — Proposal
-// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-export const setAsideAnalysisProposal: Op<
-  SettingAside,
-  ProposalSetAside,
-  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
-  "authored"
-> = core.setAsideAnalysisProposal;
+/** Takes the handle, the call's context and what the caller noted of an id that was `lost`, and returns the reader of
+ *  what stands behind names that the caller keeps, for one pass over what it holds. A name is a document's id, a
+ *  table's stand-in, or one that `RecipeJudged` answered; each table, set, draw and calculation is followed as it now
+ *  stands, through what is noted here too. For a package above that follows what is expunged: it asks before this one
+ *  removes anything, by its phase, and notes what is lost, since no package tells later what that rested on. Internal:
+ *  it applies no sight. */
+// canon:2fvj3r — Expunging
+export const standsBehind: (
+  analysis: Analysis,
+  ctx: CallContext,
+  noted: (id: string) => readonly string[],
+) => (names: readonly string[], documents: readonly Id<string>[]) => StandsBehind = above.standsBehind;
 
 // ---- limiting a document afterward ----
 
@@ -1671,8 +1615,8 @@ export const setAsideAnalysisProposal: Op<
  *  occurrence of an obligation that stays. How a table, a set or a draw stands is asked of `datasetsOutside` of
  *  `substrate/datasets`. One made in a hidden project among them is seen by nobody outside, and counts for nothing.
  *
- *  Not told: tables, sets, draws and ingests, of which `datasetsResting` of `substrate/datasets` tells; and a proposal
- *  nobody has taken up. It answers `null` where how something it rests on stands can't be told. The composition root
+ *  Not told: tables, sets, draws and ingests, of which `datasetsResting` of `substrate/datasets` tells. It answers
+ *  `null` where how something it rests on stands can't be told. The composition root
  *  gives it `kernel/authority`'s `hiddenReader` and `kernel/passages`' `standsOutside` over the packages whose rows a
  *  calculation may name, gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
  *  among `WithholdingStart.resting`. */

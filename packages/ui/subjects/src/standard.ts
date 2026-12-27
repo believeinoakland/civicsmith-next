@@ -704,7 +704,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
           (body) => said({ key: codeWord("norms", "benchmark"), values: { body } }),
           "screen.standard.benchmark-for",
         ),
-        null,
+        said("screen.standard.benchmark-declared"),
         is.by,
         is.at,
         is.reason,
@@ -751,7 +751,10 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
     "screen.standard.whom",
     together(
       note("screen.standard.whom-says"),
-      removedSaid([...whom.adoptionsRemoved, ...whom.impositionsRemoved], view.liking.language),
+      removedSaid(
+        [...whom.adoptionsRemoved, ...whom.impositionsRemoved, ...whom.commitmentsRemoved],
+        view.liking.language,
+      ),
       known.length + byItself.length === 0 ? null : layout("sheet", ...byItself, ...known),
       // That a law takes it in is a link, read apart: until it is read, nobody can say that nothing binds.
       links === undefined || links.is === "waiting"

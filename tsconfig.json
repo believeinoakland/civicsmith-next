@@ -17,6 +17,9 @@
       "path": "packages/found/row-changes/test"
     },
     {
+      "path": "packages/found/rule-questions/test"
+    },
+    {
       "path": "packages/found/register-files/test"
     },
     {
@@ -143,6 +146,9 @@
       "path": "packages/substrate/money-sums"
     },
     {
+      "path": "packages/substrate/organisation-forms"
+    },
+    {
       "path": "packages/substrate/organisations/test"
     },
     {
@@ -174,6 +180,9 @@
     },
     {
       "path": "packages/substrate/analysis/test"
+    },
+    {
+      "path": "packages/substrate/analysis-proposals/test"
     },
     {
       "path": "packages/substrate/datasets"
@@ -452,6 +461,9 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/breach-effects/test"
+    },
+    {
       "path": "packages/slice/success-records/test"
     },
     {
@@ -482,6 +494,9 @@
       "path": "packages/slice/case-evidence/test"
     },
     {
+      "path": "packages/slice/case-check-forms/test"
+    },
+    {
       "path": "packages/slice/case-checks/test"
     },
     {
@@ -489,6 +504,9 @@
     },
     {
       "path": "packages/slice/case-signing/test"
+    },
+    {
+      "path": "packages/slice/filing-templates/test"
     },
     {
       "path": "packages/slice/filings/test"

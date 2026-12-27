@@ -2,7 +2,7 @@
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { endCure, reviseConsequence, supersede } from "@civicsmith/slice-determinations";
+import { endCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -157,8 +157,7 @@ export const Cases = casesObject({
     );
 
     // A judgment that the rule was kept takes the place of the one that found it broken.
-    const by = await its.asked("compliant");
-    await w.done("ann", supersede, { determination: its.id, by, reason: says("The minutes were found.") });
+    await its.determined("compliant", its.act, its.findings, { inPlaceOf: its.id });
     assert.deepEqual(
       [await holds(w, its), await why(w, its, addressed)],
       [[false, false, false, false], "nothing_to_carry"],

@@ -85,7 +85,6 @@ import type {
   LetterNotOnAxis,
   LetterWithoutReferent,
   LoweredBy,
-  OfficeKept,
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
@@ -129,7 +128,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
-import { chainOf as chainOfImpl } from "./src/chain.ts";
+import { chainOf as chainOfImpl, chainTold as chainToldImpl } from "./src/chain.ts";
 import {
   drawingsOf as drawingsOfImpl,
   hunchesToClear as hunchesToClearImpl,
@@ -177,6 +176,7 @@ import {
   basisRead as basisReadImpl,
   conclusionRead as conclusionReadImpl,
 } from "./src/strength.ts";
+import { wordsCited as wordsCitedImpl } from "./src/words-cited.ts";
 
 // ---- binding ----
 
@@ -649,7 +649,7 @@ export type LegCondition = {
  *  it are those of a wider place, which no reader may take as the passage's own. A leg that counts for nothing is here
  *  like any other. No leg names who marked a passage, nor whose source or account is withheld.
  *
- *  `removed` is what the call is told went, with a passage of a letter removed since, of what the leg is read by, and the
+ *  `removed` is what the call is told went, with a passage of a letter, or a document, removed since, of what the leg is read by, and the
  *  day: of a passage, what its document names or is connected by, a mention that a member chose among them; of a law,
  *  anything held of it or stated beside it; of an occurrence, its duty, what set it running and what met it; of a
  *  calculation, whether its threshold was in force or its target binds, and the standing of its figures; and of a
@@ -851,11 +851,9 @@ export const whatIf: Op<
 // ---- a question's own conclusion ----
 
 /** A question's own conclusion as it is read: as it was made (`ConclusionMade` of `slice/question-keeping`), and,
- *  worked out at each reading, what has become of what its legs name, of those the caller may see; and its answer on an
- *  office, `withheld` whole where a leg it names is withheld from the caller. */
+ *  worked out at each reading, what has become of what its legs name, of those the caller may see. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export type OwnConclusion = Omit<ConclusionMade, "againstOffice"> & {
-  readonly againstOffice: OfficeKept | "withheld";
+export type OwnConclusion = ConclusionMade & {
   readonly conditions: readonly { readonly leg: LegKey; readonly conditions: readonly LegCondition[] }[];
 };
 
@@ -889,6 +887,21 @@ export const conclusionRead: (
   ctx: CallContext,
   question: HeldQuestion,
 ) => Promise<OwnConclusion> = conclusionReadImpl;
+
+/** Takes the handle, the call's context and what legs name, and returns, at once, the words of others that these legs
+ *  give, each text by itself, in the order of the legs: of a passage of a document its words, as they are shown with the
+ *  piece (`contentNamed` of `slice/content`); of a portion of a law, policy or standard the document's own words there.
+ *  They are the texts a case quotes of the same legs. Nothing comes of any other: a document or a standard named whole,
+ *  which a case quotes nothing of; a passage whose words aren't held or are kept from the call; a member's own account,
+ *  which nobody else says; an occurrence, a calculation, a connection, a question, or another case. Nor is it told that
+ *  one was passed over. */
+// canon:gmhdxy — Everything a conclusion rests on must be presentable
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const wordsCited: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  targets: readonly LegTarget[],
+) => readonly string[] = wordsCitedImpl;
 
 /** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
@@ -1212,6 +1225,23 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+/** A chain, and beside it what the call is told went of all it was read through, asked for only by whoever tells it: as
+ *  `StrengthShown.removed` says it, less every leg that the asker keeps from its own reader (`keeps`, by what the leg
+ *  names) and what that leg alone leads to. No chain has it, since cases are made from chains: it is one call's, and
+ *  whoever is given it keeps it nowhere. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type ChainTold = {
+  readonly chain: Chain;
+  readonly removed: (keeps: (target: LegTarget) => boolean) => Promise<readonly RemovedNote[]>;
+};
+/** As `chainOf`, for whoever shows a member a strength worked out from the chain: a project's reading of a question. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const chainTold: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  asked: ChainAsked,
+) => Promise<Outcome<ChainTold, QuestionUnknown | VersionUnknown>> = chainToldImpl;
 
 /** Takes a chain and a question in it, and answers each axis of that question as `strengthOf` answers the team's
  *  (`StrengthShown.axes`), from the facts and the `seen` that the chain given has: for a project, which puts its own lens

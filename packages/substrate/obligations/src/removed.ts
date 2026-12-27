@@ -1,7 +1,9 @@
-// What obligations tells of what it read in a letter whose file gave way since: that something went from the places of a
-// duty that stays, from why it was proposed, from its recorded changes, or from the duties of an entity, and the day.
+// What obligations tells of what it read in a letter whose file gave way since, or in a document that is expunged whole:
+// that something went from the places of a duty that stays, from why it was proposed, from its recorded changes, or from
+// the duties of an entity, and the day.
 // `kernel/passages` judges who is told and says it; here is what each rests on and where it is noted. A version keeps its
 // documents and its instant once the places are taken out; of what loses them, or goes whole, a mark is kept as it does.
+import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -13,24 +15,25 @@ import {
   readBefore,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { factOf } from "@civicsmith/substrate-money";
+import { factOf, factsWent } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
-import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
+import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
-import { matchedRemoved, oneEach } from "./matched.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyHeldFor } from "./held.ts";
+import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { itemOf } from "./named.ts";
-import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
+import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
-import type { ObligationsState } from "./state.ts";
+import { type ObligationsState, seesProject } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
-/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+/** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
+ *  is read; `null` for none. */
 function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | null {
   const gaveWay = bundlesGaveWay(record, ctx);
   return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
@@ -38,20 +41,25 @@ function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | nul
 
 const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids)].map((id) => id as Id<string>);
 
+/** Whether the call sees a document, or could as it went. */
+const sawDocument = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+  state.sees(ctx, id) || expungedSeen(state.record, ctx, id) !== null;
 /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
- *  attestation of it still: it may have gone with the very file that is told of. */
+ *  attestation of it still, or could as they went: it may have gone with the very file or document that is told of. */
 const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
   eventOf(state.time, ctx, id).ok ||
-  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => sawDocument(state, ctx, one)));
 
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
  *  answers it, and all else by the record. */
 function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): boolean {
   if (id.startsWith("EVT-")) return sawEvent(state, ctx, id);
   if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as string as NormId).ok;
-  if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
+  // A fact gone since was seen where it is told that it went, so that it silences nothing else that did.
+  if (id.startsWith("MNY-"))
+    return factOf(state.money, ctx, id).ok || factsWent(state.money, ctx, { together: [id] }).length > 0;
   if (id.startsWith("ENT-")) return judgeMatter(state, ctx, { proceeding: id as never }) === null;
-  return state.sees(ctx, id);
+  return seesProject(ctx, id) || state.sees(ctx, id);
 }
 
 /** What else than a thing with an id of its own it takes to see a recorded change: an item, as its trigger source answers
@@ -102,7 +110,8 @@ export function passagesRemoved(state: ObligationsState, ctx: CallContext, held:
 
 const whyNoted = (obligation: unknown): NotePlace => ({ of: text(obligation) as Id<string>, field: "why" });
 /** What why an obligation was proposed was read in: the document that the proposal was read from, by which alone it is
- *  seen, and each other of which something that the proposal rests on stands no more. Nothing where no such reason is
+ *  seen, and each other of which something that the proposal rests on stands no more; and the project whose words they
+ *  are, where they are one's. Nothing where no such reason is
  *  held, or the proposal's words were taken out. */
 function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
   if (row.proposed_why === null) return [];
@@ -115,7 +124,8 @@ function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
   const at = text(held.made_at) as Instant;
   const documents = [...passagesOf(proposed), ...behindOf(held)].map(({ document }) => document);
   const gone = documents.filter((one) => !state.standsIn(one, at));
-  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: [], at }];
+  const project = whyHeldFor(state, row);
+  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: project === null ? [] : asIds([project]), at }];
 }
 
 /** What the call is told went from why an obligation was proposed. */
@@ -139,7 +149,7 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
   field: "occurrences",
 });
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
- *  dated by, the calculation that counted, what the in-force answer names, and what set the occurrence running: an item
+ *  dated by, the calculation that counted, what the in-force answer names and turned on where only whoever sees that is told, and what set the occurrence running: an item
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
  *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. */
 function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
@@ -147,6 +157,8 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
   const { triggerSource, concerning = null, match, evidence, dated, ...rests } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
+  const force = forceOf(row);
+  const turnedOn = force?.to === "seers" ? force : null;
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   return {
     readIn: asIds(documents.filter((one) => !texts.has(one))),
@@ -156,7 +168,9 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
       ...(match?.payment ?? []),
       ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(evidence === null ? [] : [evidence.calculation]),
-      ...idsIn(sourceInForce),
+      ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []),
+      ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one)),
+      ...(turnedOn?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
       ...(trigger.kind === "source"
         ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]
@@ -168,7 +182,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
  *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
- *  matched to them, or paid them with, without which one is met no more. */
+ *  matched to them, or paid them with, and the calculations that measured them, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
   const letters = gaveWayIn(state, ctx);
@@ -184,6 +198,10 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
   const meeting = state
     .rows(sql`SELECT DISTINCT event, payment FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
     .flatMap((match) => matchedRemoved(state, ctx, match));
+  const measuring = [...state.slots.evidence.values()].flatMap((source) => {
+    const read = source(ctx, { obligation: text(row.id) as ObligationId, occurrence: null });
+    return read.ok ? read.value.removed : [];
+  });
   const texts = textsOf(row);
   const rests = state
     .rows(
@@ -194,6 +212,7 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
     ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
     ...starting,
     ...meeting,
+    ...measuring,
   ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
@@ -202,12 +221,13 @@ export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Ro
 
 // ---- on the lists of an entity ----
 
-/** Each place an entity has in the obligations listed, which is also the column it stands in. */
-const LISTED_BY = ["obligor", "obligee", "enforcer"] as const satisfies readonly Place[];
+/** Each place an entity has in the obligations listed, or a norm that they commit to, which is also the column it stands
+ *  in. */
+const LISTED_BY = ["obligor", "obligee", "enforcer", "commits_to"] as const satisfies readonly (Place | "commits_to")[];
 
 /** What an obligation was read in, version by version, and what else it takes to see it, as `seenHeld` judges: every
- *  norm, document, clause, money fact and proceeding of each of its versions. Only a version read in a file that gave way
- *  is given, since the others tell nothing in a list; and none where a version's words were taken out, or where nobody
+ *  norm, document, clause, money fact and proceeding of each of its versions. Only a version read in a file that gave
+ *  way, or in a document that is gone, is given, since the others tell nothing in a list; and none where a version's words were taken out, or where nobody
  *  finds its clause any more. A fact counts by the documents it was read from. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly ReadThen[] {
@@ -226,7 +246,10 @@ function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly
     const stated = facts.flatMap((one) => (one.version === version ? [one.document] : []));
     return { readIn: asIds([...cited, ...stated].filter((one) => !texts.has(one))), at };
   });
-  const gone = read.filter(({ readIn, at }) => readIn.some((one) => readBefore(state.record, one, at)));
+  // What was read in a document that is gone went with it, whatever its time, which may be a moment ahead of the clock.
+  const went = (one: Id<string>, at: Instant) =>
+    readBefore(state.record, one, at) || expungedAt(state.record, one) !== null;
+  const gone = read.filter(({ readIn, at }) => readIn.some((one) => went(one, at)));
   if (gone.length === 0) return [];
   const texted = textsGone(state, row);
   const needs = versions.flatMap(({ fields, at }): readonly (string | null)[] => {
@@ -243,15 +266,15 @@ function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly
   return gone.map((one) => ({ ...one, seenBy: all }));
 }
 
-/** What the call is told went from the obligations that an entity owes, is owed or enforces: one that stood, whatever its
- *  modality. The note stands on an office, an organisation or a person, so of what went as confidential only whoever
+/** What the call is told went from the obligations that an entity owes, is owed or enforces, or that commit somebody to a
+ *  norm: one that stood, whatever its modality. The note stands on an office, an organisation or a person, so of what went as confidential only whoever
  *  could see the document removed is told. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function listRemoved(
   state: ObligationsState,
   ctx: CallContext,
-  as: Place,
+  as: (typeof LISTED_BY)[number],
   entity: string,
   rows: readonly Row[],
 ): readonly RemovedNote[] {
@@ -269,6 +292,46 @@ export function listRemoved(
   const rests = listed.filter(({ id }) => resting.has(text(id))).flatMap((row) => dutyRead(state, ctx, row));
   const place = { of: entity as Id<string>, field: as };
   return removedNotes(keeps(state), ctx, place, { holds: "several", rests, about: "party" });
+}
+/** What the call is told went of the relationships at a node: of a duty it sees, the events that met it and those by
+ *  which a power was used; of whoever owes duties or is owed them, those duties; each where its kind is asked. Whether one that
+ *  somebody bore was a duty or a power is known to nobody any more, so it is told of either. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: ObligationsState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (gaveWayIn(state, ctx) === null) return [];
+  const { owes, holdsPower, owedTo, metBy, usedIn } = state.names();
+  const isAsked = (...names: readonly RelationshipKindName[]) =>
+    kinds === null || names.some((one) => kinds.includes(one));
+  if (node.startsWith("DUT-")) {
+    if (seenHeld(state, ctx, node) === null) return [];
+    const met = isAsked(metBy)
+      ? state.rows(
+          sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence)`,
+        )
+      : [];
+    return [
+      ...met.flatMap((row) => matchedRemoved(state, ctx, row)),
+      ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),
+    ];
+  }
+  const rows = state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE obligor = ${node} OR obligee = ${node}`);
+  const places = [
+    ...(isAsked(owes, holdsPower) ? (["obligor"] as const) : []),
+    ...(isAsked(owedTo) ? (["obligee"] as const) : []),
+  ];
+  return places.flatMap((as) =>
+    listRemoved(
+      state,
+      ctx,
+      as,
+      node,
+      rows.filter((row) => row[as] === node),
+    ),
+  );
 }
 /** Marks that the obligations named go from the lists of whoever their current version names, before anything of them is
  *  taken out; one withdrawn was missed by nobody. */

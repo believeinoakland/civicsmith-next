@@ -8,8 +8,8 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
-import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
 import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
@@ -203,7 +203,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
 };
 const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
   ...apart(showing, kept),
-  ...curesShown(showing.eyes, kept),
+  ...(showing.eyes.state.effects?.cures(showing.eyes.ctx, kept.determination) ?? { curedBy: [], cures: [] }),
 });
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
 /** What has to be waited for is asked first, and all the rest is then read as it stands at one moment. */
@@ -268,8 +268,10 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   };
   const ofFacts = [...factsTold("bindings"), ...factsTold("benchmarks")];
   const incorporations = since(state, "incorporations", stood.mark);
-  const count = moved.size + ofFacts.length + incorporations.of(bound).length;
-  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone)))];
+  // Every office read in the place of this one is told of beside this (`markOf`).
+  const corrected = new Set(unsteadyBodies(state, kept.office, one.norm, stood.offices).flatMap(({ acts }) => acts));
+  const count = moved.size + ofFacts.length + incorporations.of(bound).length + corrected.size;
+  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone))), [...corrected]];
   return count > 1 && told.some((places) => places.length > 0) ? told : [];
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
@@ -365,7 +367,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since. `removed` names a letter from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
+      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

@@ -3,15 +3,17 @@ import assert from "node:assert/strict";
 import { layOutReply } from "@civicsmith/slice-action";
 import { declareProgression } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, TIPS } from "@civicsmith/world";
+import { aiIn, TIPS, type Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   type ActionProposal,
   acceptForAction,
+  actionHistory,
   askAboutAction,
   beforeStarting,
   clocks,
+  expungeFromAction,
   openActionProposals,
   proposeForAction,
   recordReceived,
@@ -50,7 +52,7 @@ export const Cases = casesObject({
         })
       ).action;
     const why = "The harbour is the city's.";
-    const laws = [{ level: "city", citation: "Harbour Ordinance 4", norm }] as const;
+    const laws = [{ level: "city", citation: "P.E.B.L. § 21", norm }] as const;
     const before = await shown(w, action);
     const first = await propose({ action, propose: "laws", laws: laws as never, why }, request);
     const [open] = await w.done("ann", openActionProposals, { ...OPEN, request });
@@ -61,7 +63,7 @@ export const Cases = casesObject({
     const aside = { proposal: first as never, reason: null };
     assert.equal(await w.refused("cy", setActionProposalAside, aside), "proposal_unknown");
 
-    const edited = { action, propose: "laws", laws: [{ ...laws[0], citation: "Harbour Ordinance 4, s. 2" }], why };
+    const edited = { action, propose: "laws", laws: [{ ...laws[0], citation: "P.E.B.L. § 21, s. 2" }], why };
     const listed = await accept(first, { uptake: "edited", content: edited }, "It is the one on leases.");
     const [law] = listed.laws;
     assert.deepEqual(
@@ -99,6 +101,46 @@ export const Cases = casesObject({
       ["Ask again", "machine", false, "ann"],
     );
     assert.deepEqual(await w.done("ann", openActionProposals, OPEN), []);
+  },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is told to those who see that project alone": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office } = await oneOfEach(w);
+    const action = await opened(w, office, { project: null });
+    const why = "What we look into names a fine.";
+    const sent = { request: null, proposal: { action, propose: "tier", tier: "file_with_caution", why } } as const;
+    const proposal = (await w.done(AI, proposeForAction, sent)).proposal ?? assert.fail();
+    const own = (await w.done("cy", proposeForAction, sent)).proposal ?? assert.fail();
+    const told = async (who: Who, after: typeof proposal | null = null) =>
+      (await w.done(who, openActionProposals, { ...OPEN, after })).map(({ id }) => id);
+    assert.deepEqual([await told("bo"), await told("cy")], [[proposal, own], [own]]);
+    // Named by whoever isn't told of it, it is as one never held.
+    assert.deepEqual([await told("cy", proposal), await told("bo", proposal)], [[own], [own]]);
+    const { seen } = await shown(w, action);
+    const taken = { proposal, taken: AS_PROPOSED, seen, reason: words("A fine may follow.") };
+    assert.equal(await w.refused("cy", acceptForAction, taken), "proposal_unknown");
+    assert.equal(await w.refused("cy", setActionProposalAside, { proposal, reason: null }), "proposal_unknown");
+    const gone = {
+      what: [{ proposal }],
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It may not be held.",
+    } as const;
+    assert.equal(await w.refused("cy", expungeFromAction, gone), "nothing_there");
+    assert.equal((await w.done("bo", acceptForAction, taken)).action.tier.stated, "file_with_caution");
+
+    // That one was removed is told to the same alone, and no place skipped in the next act's id tells of it.
+    const next = (await w.done(AI, proposeForAction, sent)).proposal ?? assert.fail();
+    await w.done("bo", expungeFromAction, { ...gone, what: [{ proposal: next }] });
+    await w.done("bo", expungeFromAction, { ...gone, what: [{ proposal: own }] });
+    const removed = async (who: Who) =>
+      (await w.done(who, actionHistory, { action, after: null, limit: 50 })).items
+        .filter(({ did }) => did === "expunged")
+        .map(({ act }) => act.split(".")[1]);
+    assert.deepEqual([await removed("bo"), await removed("cy")], [["00000001", "00000001"], ["00000001"]]);
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

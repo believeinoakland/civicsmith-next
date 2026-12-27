@@ -63,7 +63,7 @@ export type Standards = Branded<object, "Standards">;
 export type RegistrationRefused = "registration_refused";
 
 /** Takes standards' ops hold, the core's handle and that of `substrate/norm-binding`; registers with the core the
- *  kind `standard` (a benchmark for a body nothing puts it in force for; never imposing; never restrictable; its text
+ *  kind `standard` (whether it binds a body that nothing recorded puts it in force for is undetermined; never imposing; never restrictable; its text
  *  kept inside the team when its access is reading room or paywalled), the role `incorporates` from a statute,
  *  regulation or ordinance to a standard, and its detail validators (below); provides every op below; and returns the
  *  handle, or refuses. Called once, at startup, after `startNormBinding` and before `openNorms`. */
@@ -265,7 +265,7 @@ export type EditionInForce =
       readonly adoptions: readonly BindingFactId[];
     };
 
-/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a letter was
+/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a document was
  *  removed, and the day, which told whether one of the editions the call may see binds the body (`BindingRead`), as its
  *  adoption: so an older edition may be answered, or none, for want of what went. It is told to whom `binds` tells it, is
  *  this call's alone, and is empty for anybody else and wherever nothing went. */
@@ -274,7 +274,8 @@ export type EditionRead = EditionInForce & { readonly removed: readonly RemovedN
 
 /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and
  *  answers which edition was in force for that body then, from the body's adoptions of every edition held under that
- *  designation; writes nothing. An adoption whose act, or an edition, is a
+ *  designation; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
+ *  that name in `substrate/norm-binding`'s contract), so an adoption by either is. An adoption whose act, or an edition, is a
  *  norm the call may not see is neither read, named nor counted (the core's `NormUnknown`). */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
 export const editionInForce: Op<

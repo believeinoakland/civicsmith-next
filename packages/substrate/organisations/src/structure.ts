@@ -4,6 +4,7 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { AsJson, EntityId, Page, Removed } from "@civicsmith/substrate-entities";
 import type { HolderAt, Line, LineKind, ProceedingParties, Staffing, Structure } from "../contract.ts";
 import {
@@ -19,7 +20,7 @@ import {
   STRUCTURE_KINDS,
 } from "./declare.ts";
 import { bare, entityAt, isTie, lineRow, linesAt, lineView } from "./lines.ts";
-import { holderGone, linesGone, linesGoneAt, linksGone } from "./notes.ts";
+import { holderGone, linesGone, linesGoneAt, linksGone, oneEach } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { pageLimit } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
@@ -299,10 +300,14 @@ export async function staffingAtRun(
     }
   }
   const rosters: Staffing["rosters"][number][] = [];
+  const gone: RemovedNote[] = [];
   for (const [source, read] of state.slots.rosters) {
     const answer = read(ctx, { organisation: organisation.id, units, at });
     if (!answer.ok) rosters.push({ source, refused: answer.code as ForeignCode });
-    else for (const roster of answer.value) rosters.push({ source, ...roster });
+    else {
+      for (const roster of answer.value.rosters) rosters.push({ source, ...roster });
+      gone.push(...answer.value.removed);
+    }
   }
   return accept({
     organisation: organisation.id,
@@ -313,6 +318,6 @@ export async function staffingAtRun(
     rosters,
     rostersRead: state.slots.rosters.size > 0,
     truncated,
-    removed: linesGoneAt(state, ctx, units),
+    removed: oneEach([...linesGoneAt(state, ctx, units), ...gone]),
   });
 }

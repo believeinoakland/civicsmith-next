@@ -1592,7 +1592,8 @@ export type AuthorityHop = {
  *  and graded, with the level searched; where none is held it says so, never "unauthorized". A walk cut by a bound
  *  says which: `nodes` where it stopped at the node bound, `fanout` or `hub` where an event's set was left unwalked
  *  (past the fan-out bound, or too common to walk) while the rest was walked, `depth` where its last level was left
- *  unexpanded; where several met it, the first of these. */
+ *  unexpanded; where several met it, the first of these. `removed` is what the call is told went of the chains' events,
+ *  or of what said that one authorizes another. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 // canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
@@ -1605,6 +1606,7 @@ export type AuthorityChain = {
     readonly cut: "depth" | "fanout" | "hub" | "nodes" | null;
   }[];
   readonly level: SearchLevel;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes a fact, and answers its chain of authority, walking upward the `authorizes` relations `substrate/time` holds
@@ -1618,8 +1620,7 @@ export const authorityChain: Op<{ readonly fact: string }, AuthorityChain, Argum
  *  moment within the accounting period followed, and a depth (or `null` for traverse's default), and answers
  *  traverse's `walk` over the flow kind alone, as of that moment: money's preset of the one exploration, each hop a
  *  money fact cited and graded. The flow kind's only read is money's own, which refuses
- *  nothing and pages consistently, so a walk refused with a foreign code or as nonconforming is a defect and throws:
- *  neither is among its codes. */
+ *  nothing, so a walk refused with a foreign code or as nonconforming is a defect and throws. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 export const followFlow: Op<
@@ -1692,9 +1693,9 @@ export type MoneyProposal =
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. An inclusion's reason that a member gives here, or in an edit of a proposal they take up,
- *  is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
+ *  labeled, until a member's act decides; the same sent twice is held twice. The assistant's is told only to a call
+ *  that sees the project its run is over. An inclusion's reason that a member gives here, or in an edit of a proposal
+ *  they take up, is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,

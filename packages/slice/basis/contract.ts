@@ -1,8 +1,8 @@
 // The contract of `slice/basis`: what a claim rests on, as data, and the one arithmetic that says what it is worth.
 // The eight kinds of leg and their form; roles, axes and grounds; a version of a basis and its composition; how they
-// are written in a question's document, read back and checked; the forms of a falsifier and of the answer whether a
-// conclusion is a finding against an office; whether grounds share an origin, and which legs are independent evidence;
-// and the versioned grading method, with the recompute a stranger's checker runs over the facts a case file states.
+// are written in a question's document, read back and checked; the form of a falsifier; whether grounds share an origin,
+// and which legs are independent evidence; and the versioned grading method, with the recompute a stranger's checker runs
+// over the facts a case file states.
 // Pure: no storage, no clock, no words. A package that holds the record resolves each leg against it and hands the facts
 // in; the method here is the only place they are combined, so a grade recomputes the same with no store.
 
@@ -31,7 +31,6 @@ import {
   gradeChain as gradeChainImpl,
   gradeFinding as gradeFindingImpl,
 } from "./src/grading.ts";
-import { OFFICE_TEXT_MAX as OFFICE_TEXT_MAXImpl, readOfficeAnswer as readOfficeAnswerImpl } from "./src/office.ts";
 import { independenceOf as independenceOfImpl, independentLegs as independentLegsImpl } from "./src/origins.ts";
 import { readLegTarget as readLegTargetImpl } from "./src/targets.ts";
 import { AXES as AXESImpl } from "./src/values.ts";
@@ -190,64 +189,6 @@ export type FalsifierMalformed = "falsifier_malformed";
 export const readFalsifier: (
   value: unknown,
 ) => Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed | FalsifierMalformed> = readFalsifierImpl;
-
-// ---- whether a conclusion is a finding against an office ----
-
-/** One part of a finding against an office in the member's own words, and the legs that show it, by key; no leg where
- *  nothing shows it. `W` is a text as its keeper gives it: bare, or with who wrote it and whether it is gone. */
-// canon:nh6ewp — The published form of an obligation-against-act finding
-export type OfficeSaid<W = string> = { readonly says: W; readonly legs: readonly string[] };
-/** What the member who concludes answers when asked whether the conclusion is a finding against an office: no; or yes,
- *  with the office, by its id; the legs that say what it had to do, each a rule or a duty that it is measured against;
- *  whether the member says that each of these applied to what it did; the legs that say what it did, at least one; the
- *  cause and the effect, each `null` where it is left out; and the action recommended, which is an act and never a
- *  policy. A yes with no leg for what it had to do, or with one that didn't apply, is read here, and its keeper takes
- *  none. A leg is named by its key, as whoever keeps the version names it, and is one of the version concluded on. Who
- *  answered, and when, is said by the conclusion that it belongs to. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:nh6ewp — The published form of an obligation-against-act finding
-// canon:wbsmnh — A finding against an office names what the office is measured against
-// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-export type OfficeAnswer<W = string> =
-  | { readonly against: false }
-  | {
-      readonly against: true;
-      readonly office: Id<"ENT">;
-      readonly duty: readonly string[];
-      readonly applied: boolean;
-      readonly did: readonly string[];
-      readonly cause: OfficeSaid<W> | null;
-      readonly effect: OfficeSaid<W> | null;
-      readonly action: W;
-    };
-/** What a conclusion keeps of it: the answer; `null`, where nothing was to be asked; or `not_asked`, where it was
- *  concluded before this was asked at all. That is never read as a no. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export type OfficeKept<W = string> = OfficeAnswer<W> | "not_asked" | null;
-/** The longest text of such an answer, in characters. */
-export const OFFICE_TEXT_MAX: 2000 = OFFICE_TEXT_MAXImpl;
-/** Neither yes nor no is answered. */
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-export type OfficeAnswerMissing = "office_answer_missing";
-/** The answer is a yes or a no with a part that isn't of its form: no office; nothing said of whether what it had to do
- *  applied, which is told as `duty`; no leg for what it did; a leg named twice in one part; a text that is
- *  blank, longer than `OFFICE_TEXT_MAX` or on more than one line; or a field it has not. */
-export type OfficeAnswerMalformed = "office_answer_malformed";
-/** The parts of a yes. */
-export type OfficeAnswerPart = "office" | "duty" | "did" | "cause" | "effect" | "action";
-/** Takes a value from outside, an act's argument, and returns it as such an answer, its texts without the space around
- *  them; or refuses it, naming of a malformed one the `part` at fault, `null` where it is a field that it has not, and
- *  the `size` of a text that is too long, else `null`. That the legs are of a version, and that the office is one, is
- *  its keeper's to judge. Never throws. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:nh6ewp — The published form of an obligation-against-act finding
-export const readOfficeAnswer: (
-  value: unknown,
-) => Outcome<
-  OfficeAnswer,
-  OfficeAnswerMissing | OfficeAnswerMalformed,
-  { readonly part: OfficeAnswerPart | null; readonly size: number | null }
-> = readOfficeAnswerImpl;
 
 // ---- a basis and its versions ----
 

@@ -11,7 +11,6 @@ import {
   gradeFinding,
   type LegFacts,
   type LegReading,
-  type OfficeKept,
   readQuestionBasis,
   type SetReading,
   type Strength,
@@ -259,18 +258,12 @@ export const basisRead: typeof C.basisRead = async (reading, ctx, question, aske
   const read = await chainRead(state, ctx, { ...FOR_THE_TEAM, question, basis, version, stands: NO_STANCES });
   const structure = structureOf(question, basis);
   const gone = new Gone(state, ctx);
-  const removed = await goneIn(state, ctx, read.walked, gone);
+  const removed = await goneIn(state, ctx, read.walked, { gone });
   return {
     basis: await basisShown(state, ctx, question, read.walked, basis, gone),
     strength: strengthShown(read, { question: question.id, version, structure, exploration: false, removed }),
   };
 };
-
-/** The legs that an answer on an office names. */
-const officeLegs = (kept: OfficeKept): readonly string[] =>
-  kept === null || kept === "not_asked" || !kept.against
-    ? []
-    : [...kept.duty, ...kept.did, ...(kept.cause?.legs ?? []), ...(kept.effect?.legs ?? [])];
 
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const conclusionRead: typeof C.conclusionRead = async (reading, ctx, question) => {
@@ -287,7 +280,5 @@ export const conclusionRead: typeof C.conclusionRead = async (reading, ctx, ques
     const told = seen[place] ? conditionsTold(state, ctx, raised) : [];
     return told.length === 0 ? [] : [{ leg: held.leg, conditions: told }];
   });
-  const shown = new Set<string>(basis.legs.flatMap((held, place) => (seen[place] ? [held.leg] : [])));
-  const isTold = officeLegs(conclusion.againstOffice).every((leg) => shown.has(leg));
-  return { ...conclusion, againstOffice: isTold ? conclusion.againstOffice : "withheld", conditions };
+  return { ...conclusion, conditions };
 };

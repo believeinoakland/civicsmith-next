@@ -23,6 +23,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { MeaningScope, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import {
   DEPTH_DEFAULT as DEPTH_DEFAULTImpl,
@@ -161,13 +162,16 @@ export type Truncation = {
  *  hunch kind asked by name being left out for want of an inquiry, so that its absence is undetermined
  *  (`null`); where none was found, the level it was looked for at (the record's meaning, as of the moment, to the
  *  depth) and never more; the hubs met; the truncation, or `null`; the nodes at the depth that were not expanded, of
- *  which nothing further is said; how many nodes were visited, as the call's sight allows; and the moment and depth
- *  walked. A hop the call's sight withholds is not walked, and nothing in the answer counts or reveals it: traverse
+ *  which nothing further is said; how many nodes were visited, as the call's sight allows; the moment and depth
+ *  walked; and `removed`, what the call is told went of the relationships at the nodes it walked on from, with a letter's
+ *  file that gave way or a document since gone, each once with the last day: so that a path may be missing, and never where, nor which hop.
+ *  It is one call's: nobody keeps it. A hop the call's sight withholds is not walked, and nothing in the answer counts or reveals it: traverse
  *  passes the call's context to each owner unchanged and adds nothing of its own, so withholding a relationship, the
  *  content it cites and its share of a hub's set size is each owner's read's duty, as `kernel/dimension` states it. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:b5a5re — The read writes nothing, asserts nothing, ranks nothing, and logs no one's exploring
 // canon:r6qz6p — A statement of absence names the search level it was found at
+// canon:tnxf4b — The removal of cited material is never silent
 export type Walked = {
   readonly paths: readonly Path[];
   readonly reached: boolean | null;
@@ -178,6 +182,7 @@ export type Walked = {
   readonly visited: number;
   readonly at: Instant;
   readonly depth: number;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** The walk asks for a depth outside 1 to `DEPTH_MAX`. */

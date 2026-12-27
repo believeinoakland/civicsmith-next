@@ -56,7 +56,7 @@ const look = <A, T extends JsonValue, K extends string>(
 const { orNull, record, text: said } = shapes;
 export const suggestOffices: typeof C.suggestOffices = look("suggest_offices", PARSE.suggestOffices, {
   purpose:
-    "Lists the offices that the record says keep something or answer for it today, each with the line that says so. They are suggestions: a member chooses whom an action speaks to. `removed` names a letter from which something was removed that said who keeps or answers for what, and the day: say so, and that the offices are what is left.",
+    "Lists the offices that the record says keep something or answer for it today, each with the line that says so. They are suggestions: a member chooses whom an action speaks to. `removed` names a document from which something was removed that said who keeps or answers for what, and the day: say so, and that the offices are what is left.",
   args: record("What to ask about.", { about: said("The id of an entity, or of another thing in the record.") }),
 });
 export const actionKinds: typeof C.actionKinds = look("action_kinds", PARSE.actionKinds, {

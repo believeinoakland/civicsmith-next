@@ -2,8 +2,10 @@
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
 // no name and no source, and no digest of a file but what only the project's secret reads, since it leaves with the
 // team's record and stays once a document is expunged. Only this package reads it.
+
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import type { ConflictStated, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -26,8 +28,8 @@ export type FindingPin = {
   readonly key: string;
   readonly opens: Opens;
   readonly origins: string | null;
-  /** The office that it is a finding against, as it is read (`offices`), `null` for none. */
-  readonly office: string | null;
+  /** The offices whose acts the case's determinations on it are of, as they are read (`Pins.offices`). */
+  readonly offices: readonly string[];
 };
 export type MaterialPin = {
   readonly material: string;
@@ -54,7 +56,8 @@ export type Grounds = {
   readonly mark: Sha256Hex;
 };
 export type Pins = {
-  readonly form: 1;
+  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do. */
+  readonly form: 3;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -78,7 +81,7 @@ export type Pins = {
     readonly candidate: string;
     readonly finding: string;
     readonly act: number | null;
-    readonly stated: C.ConflictStated;
+    readonly stated: ConflictStated;
     readonly unseen: boolean;
     readonly readInPart: boolean;
   }[];
@@ -97,10 +100,17 @@ export type Pins = {
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
     readonly mark: Sha256Hex | null;
   }[];
-  /** Each body or office it names from the record, and each that a standard it states was issued by, adopted by or
-   *  imposed on, with the one read in its place (`readAs` of `making.ts`): itself, but for an office that an
-   *  administrator corrected. */
+  /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
+   *  for an office that an administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
+  /** Each body measured against a standard it states, as it is read, with those on whose account that may bind it
+   *  (`bodiesBound`). */
+  readonly measured: readonly { readonly body: string; readonly by: readonly string[] }[];
+  /** The place of the last act on any office by then (`lastOfficeAct`). */
+  readonly officeAct: number;
+  /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
+   *  that couldn't be told, when whom the case concerns isn't either. */
+  readonly concerned: readonly string[] | null;
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */
@@ -145,7 +155,7 @@ export type Pins = {
     readonly looks: readonly string[];
     readonly undetermined: readonly string[];
     readonly ended: readonly string[];
-    readonly waiting: readonly C.Waiting[];
+    readonly waiting: readonly Waiting[];
   };
 };
 
@@ -153,5 +163,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 1 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 3 ? (value as unknown as Pins) : null;
 }

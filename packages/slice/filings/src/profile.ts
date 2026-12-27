@@ -2,7 +2,7 @@
 // holds it as `found/jurisdictions` validated it, and a fact that its profiles disagree on isn't in it.
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { GradeLetter } from "@civicsmith/kernel-dimension";
-import { kindsIn } from "./starters.ts";
+import { kindsIn } from "./view.ts";
 
 /** A grade as a profile states what a venue makes of it; `coattested`, where it is said, is whether another party's copy
  *  has to bear the piece out. */

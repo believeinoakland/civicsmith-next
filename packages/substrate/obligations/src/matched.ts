@@ -1,14 +1,15 @@
 // What a call is told went of what was matched to an occurrence: the event, or the money facts of a payment, read in a
-// letter whose file gave way since. A match keeps their ids, so each is asked of its own package by them.
+// letter whose file gave way since, or in a document that is gone. A match keeps their ids, so each is asked of its own package by them.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
-import type { Row } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsWent } from "@civicsmith/substrate-money";
 import { eventsRemoved } from "@civicsmith/substrate-time";
 import { json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { USE_LINK } from "./tables.ts";
 
 /** Each letter once, by its id, with the last day told of it. */
 export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
@@ -26,6 +27,17 @@ export function matchedRemoved(
 ): readonly RemovedNote[] {
   if (event !== null) return eventsRemoved(time, ctx, { event: text(event) as Id<string> }, "other");
   return payment === null ? [] : factsWent(money, ctx, { together: json<readonly Id<string>[]>(payment) });
+}
+
+/** What the call is told went of the events linked to a power as uses of it, by the latest act on each. A link keeps the
+ *  event's id, whatever became of the event. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function usesRemoved(state: ObligationsState, ctx: CallContext, power: string): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const linked = state.rows(
+    sql`SELECT event FROM ${USE_LINK} a WHERE obligation = ${power} AND linked = 1 AND seq = (SELECT max(b.seq) FROM ${USE_LINK} b WHERE b.obligation = a.obligation AND b.event = a.event)`,
+  );
+  return oneEach(linked.flatMap((one) => matchedRemoved(state, ctx, one)));
 }
 
 /** What the call is told went of what an occurrence was matched to, given the match that governs for it and each later

@@ -49,6 +49,7 @@ import {
   type Turned,
   themeNamed,
   turning,
+  wentFrom,
 } from "./parts.ts";
 
 type One = Answer<"readTheme">;
@@ -99,6 +100,10 @@ const asks = ({ subject }: Address, { words, turned }: Memory) => ({
 const declaredBy = ({ declarerHandle, at }: One["theme"]): View =>
   line(said({ key: "screen.themes.declared-by", values: { member: declarerHandle } }), moment(at));
 const testOf = ({ test }: One["theme"]): View => together(said("screen.themes.belongs"), space, written(test));
+
+/** That something read in a letter that stood in a theme went, once the theme is read. */
+const wentIn = (view: ThemesView, read: Reading<One> | undefined): View | null =>
+  read?.is === "read" ? wentFrom(view, read.value.removed) : null;
 
 // ---- every theme ----
 
@@ -190,7 +195,7 @@ function every(view: ThemesView): View {
                       key: theme.id,
                       mark: withIcon("connection"),
                       words: together(themeNamed(theme), paragraph(testOf(theme))),
-                      beneath: line(countsOf(read[at]), declaredBy(theme)),
+                      beneath: together(line(countsOf(read[at]), declaredBy(theme)), wentIn(view, read[at])),
                     }),
                   ),
                 ),
@@ -276,43 +281,46 @@ const takenOutRow = (
   });
 
 const oneTheme = (view: ThemesView): View =>
-  state(asked(view.readings.one), ({ given: { theme, members, hunches, truncated, takenOut }, each: documents }) =>
-    together(
-      heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
-      layout("small", declaredBy(theme)),
-      layout("note", said("screen.themes.gathers"), space, said("screen.themes.never")),
-      hunches.length > 0 || members.some(({ byHandle }) => byHandle === view.me?.member)
-        ? courtBeforeAny(asked(view.readings.court), OPS.withdrawFromTheme.name)
-        : null,
-      section(
-        "screen.themes.placed-in-it",
-        members.length === 0
-          ? layout("note", said("screen.find.theme-empty"))
-          : layout("sheet", ...members.map((one, at) => placed(view, one, at, documents))),
-        { means: "screen.themes.placed-in-it-means" },
+  state(
+    asked(view.readings.one),
+    ({ given: { theme, members, hunches, truncated, takenOut, removed }, each: documents }) =>
+      together(
+        heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
+        layout("small", declaredBy(theme)),
+        layout("note", said("screen.themes.gathers"), space, said("screen.themes.never")),
+        hunches.length > 0 || members.some(({ byHandle }) => byHandle === view.me?.member)
+          ? courtBeforeAny(asked(view.readings.court), OPS.withdrawFromTheme.name)
+          : null,
+        wentFrom(view, removed),
+        section(
+          "screen.themes.placed-in-it",
+          members.length === 0
+            ? layout("note", said("screen.find.theme-empty"))
+            : layout("sheet", ...members.map((one, at) => placed(view, one, at, documents))),
+          { means: "screen.themes.placed-in-it-means" },
+        ),
+        hunches.length === 0
+          ? null
+          : section(
+              "screen.themes.not-placed",
+              together(
+                layout("note", said("screen.themes.hunch-is")),
+                layout("sheet", ...hunches.map((one, at) => placed(view, one, at, documents))),
+              ),
+            ),
+        truncated ? layout("small", said("screen.find.theme-cut")) : null,
+        takenOut.placements.length === 0
+          ? null
+          : section(
+              "screen.themes.taken-out",
+              together(
+                layout("sheet", ...takenOut.placements.map((one, at) => takenOutRow(one, at, documents))),
+                takenOut.truncated ? layout("small", said("screen.themes.taken-out-cut")) : null,
+              ),
+              { means: "screen.themes.taken-out-means" },
+            ),
+        layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
       ),
-      hunches.length === 0
-        ? null
-        : section(
-            "screen.themes.not-placed",
-            together(
-              layout("note", said("screen.themes.hunch-is")),
-              layout("sheet", ...hunches.map((one, at) => placed(view, one, at, documents))),
-            ),
-          ),
-      truncated ? layout("small", said("screen.find.theme-cut")) : null,
-      takenOut.placements.length === 0
-        ? null
-        : section(
-            "screen.themes.taken-out",
-            together(
-              layout("sheet", ...takenOut.placements.map((one, at) => takenOutRow(one, at, documents))),
-              takenOut.truncated ? layout("small", said("screen.themes.taken-out-cut")) : null,
-            ),
-            { means: "screen.themes.taken-out-means" },
-          ),
-      layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
-    ),
   );
 
 // canon:s58h2s — Themes

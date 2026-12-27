@@ -11,7 +11,7 @@ const named = (exportClass: string) =>
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 test("the run a candidate came from travels for administrators alone, and what is still to be removed never", () => {
-  assert.deepEqual(named("administrators_only").sort(), ["passage_key", "run"]);
+  assert.deepEqual(named("administrators_only").sort(), ["passage_key", "run", "stood"]);
   assert.deepEqual(named("never").sort(), [
     "changed",
     "deletions_read",

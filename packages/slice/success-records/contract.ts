@@ -4,8 +4,8 @@
 // case's next edition, where it waits until an edition states it. And here a case is given what the team determined,
 // and what came of it, in the case's own form.
 //
-// It judges no act of an office: determinations, the harm of a breach and its cures are `slice/determinations`', read
-// through its contract. A success record is no consequence, needs no determination and rates nothing. A case is
+// It judges no act of an office: determinations are `slice/determinations`', and the harm of a breach and its cures
+// `slice/breach-effects`', read through their contracts. A success record is no consequence, needs no determination and rates nothing. A case is
 // composed and checked by `slice/case-checks`, prepared by `slice/case-preparation` and signed by `slice/case-signing`.
 // It lives in the meaning scope. No record is ever edited: a later one takes its place, with a reason, and the earlier
 // stays readable.
@@ -76,14 +76,17 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
-import type { Contents } from "@civicsmith/slice-content";
 import type {
   AlreadyRevised,
+  BreachEffects,
   ConsequenceId,
   ConsequenceUnknown,
   CureUnknown,
   DayMalformed,
+} from "@civicsmith/slice-breach-effects";
+import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
+import type { Contents } from "@civicsmith/slice-content";
+import type {
   DemandKindUnlisted,
   DeterminationActId,
   DeterminationId,
@@ -182,6 +185,7 @@ export type SuccessRecordsStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
@@ -205,7 +209,7 @@ export type SuccessRecordsStart = {
 export type RegistrationRefused = "registration_refused";
 /** Takes what this package is given; registers with the record its type, the check that only its own acts write its
  *  bundles, and the project each names as the reader of its focus; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup, after `slice/determinations` and `slice/case-checks`.
+ *  refuses. Called once by the composition root, at startup, after `slice/breach-effects` and `slice/case-checks`.
  *
  *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
  *  who holds contribute and has joined the record's project. None admits a caller with no credential. */
@@ -465,7 +469,7 @@ export const outcomesPublished: (
   as: EditionRef,
 ) => Outcome<true, CarriedUnknown | EditionUnknown> = outcomesPublishedImpl;
 /** What whoever prepares a case is told beside it. `removed` takes the call's context, the case's project and what the case
- *  states or is to state, and answers of each, in the order given, the letters from which something was removed that bore
+ *  states or is to state, and answers of each, in the order given, the documents from which something was removed that bore
  *  on when an act was, on whether a norm judged was in force and binds the office, or on a calculation of what was done:
  *  what is said of these is what is left. It is empty where nothing went, and for one the call isn't told of whole. It stands apart from what a case is
  *  given (`read`), since that is sealed and published, and this is one call's. */

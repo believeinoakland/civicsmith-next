@@ -106,8 +106,18 @@ export async function askRun(state: State, ctx: CallContext, asked: C.FollowWork
   return { ...sent, code };
 }
 
+/** A proposal as it is held: the assistant's is for the project its run is over, by the run and never by what it says,
+ *  since its words may tell of that project; a member's own is as they say. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: C.FollowProposal): C.FollowProposal {
+  if (ctx.class !== "assistant") return sent;
+  return { ...sent, project: ctx.run?.context.kind === "project" ? ctx.run.context.item : null };
+}
+
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-export async function proposeRun(state: State, ctx: CallContext, { request, proposal }: Proposed<C.FollowProposal>) {
+export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.FollowProposal>) {
+  const { request } = sent;
+  const proposal = heldFor(ctx, sent.proposal);
   const malformed = wordsRefused(proposal.why);
   if (malformed !== null) return malformed;
   const isByName = await asksByName(state, ctx, proposal.subject);
