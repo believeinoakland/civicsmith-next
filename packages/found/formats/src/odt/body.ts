@@ -16,6 +16,7 @@ import {
   type Missed,
   type Paragraph,
   Piece,
+  repeated,
   unsigned,
   Walk,
 } from "../odf/walk.ts";
@@ -57,11 +58,6 @@ const SHAPES: ReadonlySet<string> = new Set([
  * its paragraph whatever else hangs there. */
 const CITED_FIRST: ReadonlySet<string> = new Set(["text:note", "office:annotation", "draw:text-box"]);
 
-// A repeat as a file states it; one it states wrongly is one.
-const repeated = (value: string | null): number => {
-  const n = value !== null && /^\d{1,15}$/.test(value.trim()) ? Number(value) : 1;
-  return n > 0 ? n : 1;
-};
 // A figure repeats have carried past what a number holds exactly is no figure.
 const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : null);
 

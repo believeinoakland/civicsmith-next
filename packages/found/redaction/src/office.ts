@@ -300,7 +300,7 @@ export async function redactOffice(
     if (extent.kind === "document" || extent.kind === "sheet-range") throw noPlace("place_kind", index);
     let found = stretchesOf(original, extent);
     if (!found.length) throw noPlace("place_absent", index);
-    if (chars) found = narrowed(found, chars, original.pieces, index);
+    if (chars) found = narrowed(found, chars, original.pieces, extent, index);
     for (const s of found) {
       const piece = original.pieces[s.piece]!;
       passages.add(index, piece.text.slice(s.from, s.to));
@@ -404,10 +404,15 @@ function narrowed(
   found: readonly Stretch[],
   [from, to]: readonly [number, number],
   pieces: readonly Piece[],
+  extent: Extent,
   index: number,
 ): Stretch[] {
-  const s = found[0]!;
-  if (found.length > 1) throw noPlace("place_kind", index);
+  // A slide's extent covers all that hangs on the slide, and its characters are those of its own words.
+  const named = canonicalExtent(extent);
+  const isOwn = ({ piece }: Stretch) => pieces[piece]?.runs.some(({ place }) => canonicalExtent(place) === named);
+  const own = found.length > 1 ? found.filter(isOwn) : found;
+  const s = own[0];
+  if (s === undefined || own.length > 1) throw noPlace("place_kind", index);
   if (s.from + to > s.to) throw noPlace("place_absent", index);
   if (pieces[s.piece]!.text.slice(s.from + from, s.from + to).trim() === "") throw noPlace("place_empty", index);
   return [{ piece: s.piece, from: s.from + from, to: s.from + to }];
