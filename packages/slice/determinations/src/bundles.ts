@@ -174,9 +174,7 @@ export function determinationDocument(
   // undetermined reads that it wasn't followed, and rests on nothing that is kept from any of them. A search would else tell
   // of a breach that isn't there, or of one that its reader is told only is withheld.
   const held = heldFor(state, stated, stated.norms, null);
-  const isBreached = stated.norms.some(
-    ({ norm }, at) => isBroken(held[at]?.reads) && held[at]?.toldToAll === true && isOpen(norm),
-  );
+  const isBreached = held.some((one) => isBroken(one?.reads) && one?.toldToAll === true);
   const causeAt = isBreached && !isUndetermined ? (said?.("cause") ?? null) : null;
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const isKept = notesKept(state, state.given.whole(), "anyone");

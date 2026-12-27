@@ -117,7 +117,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     return {
       reads,
       wasBroken: reads === BROKEN || wasBroken(state, pair),
-      toldToAll: tellsProject(state, pair.project, bearingOnAny(working)),
+      toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
       mark: markOf(state, working),
     };
   });

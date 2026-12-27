@@ -252,8 +252,9 @@ function determinationsOf(state: State, of: NormAnswersChanged["of"]): readonly 
     .filter((kept) => sameAct(state, kept, of) && kept.norms.some((one) => normKey(one.norm, one.portion) === name));
 }
 /** Tells each determination of an act what happened before one norm of it, once, with the note that an outcome moved; and
- *  asks once for each line whether a cure of it stands otherwise now. The document that a search reads is written anew,
- *  since the words of a cause stand there only while a norm reads that it wasn't followed. */
+ *  asks once for each line whether a cure of it stands otherwise now. The document that a search reads is written anew
+ *  where a cause was said, though no outcome moved: its words stand there only while a norm reads that it wasn't followed
+ *  and whoever sees the project may be told so, which a paper laid since may end. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:rmtktn — The consequences of a change are written before the record of the change
 function tellAnswers(state: State, tx: Transaction, { of, did, had, by, at }: NormAnswersChanged): void {
@@ -261,7 +262,7 @@ function tellAnswers(state: State, tx: Transaction, { of, did, had, by, at }: No
   for (const kept of determinationsOf(state, of)) {
     const { determination } = kept;
     lines.set(kept.line, lineOf(state, kept.line).at(-1)?.determination ?? determination);
-    if (did === "restated") renewBundle(state, tx, null, determination);
+    if (kept.cause !== null) renewBundle(state, tx, null, determination);
     if (supersededBy(state, determination) !== null) continue;
     const look = latestLook(state, determination);
     if (did === "restated" && at >= look.at)
