@@ -142,6 +142,10 @@ test("where a project reads another grade than the team, what sets each is given
   const left = ofProject({ ...own, axes: { ...axes, capture: none, connection: none } });
   assert.ok(left.says("screen.question.carries-nothing") && !ofProject(own).says("screen.question.carries-nothing"));
   assert.ok(!ofProject(own).says("screen.question.project-reads-otherwise"));
+  // It may read another version beneath than the team does, and what went of that is said too.
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-20" }];
+  assert.ok(ofProject({ ...own, reading: { ...own.reading, removed } }).says("screen.subject.removed-with-document"));
+  assert.ok(!ofProject(own).says("screen.subject.removed-with-document"));
 });
 
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream

@@ -322,8 +322,8 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
           phrase: againstBar(view, shown),
           weakest: held.length === 0 ? said("screen.question.no-weakest") : held.map(({ says }) => paragraph(says)),
         }),
-        // Of everything the strength was read through, beneath what is cited too; each thing cited says its own.
-        wentFrom(view, id, read.removed),
+        // Of everything either strength was read through, beneath what is cited too; each thing cited says its own.
+        wentFrom(view, id, [...read.removed, ...(own === null ? [] : own.removed)]),
         layout("small", said("screen.question.two-grades")),
         ...held.map(({ says }) => layout("small", says)),
         ...AXES.map((axis) => unratedOn(shown, here, axis, id)),

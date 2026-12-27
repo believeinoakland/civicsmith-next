@@ -13,6 +13,7 @@ import type { DataTold, DocumentTold, Lane } from "../contract.ts";
 import type { Call } from "./call.ts";
 import { type Fragment, fragment } from "./gate.ts";
 import { type Narrowed, type NarrowedFrom, narrowedBy, restingOn } from "./narrowing.ts";
+import { idsAsked } from "./offices.ts";
 import type { FieldAsked } from "./plan.ts";
 import { DOCUMENT_TYPE, type DocumentHeld, documentFrom, type ItemHeld, isDocumentId } from "./reading.ts";
 import { type TextStands, textStands } from "./standing.ts";
@@ -214,7 +215,7 @@ export class DocumentFacts {
 
   #stands({ on, name }: FieldAsked, id: Id<string>): Stands {
     if (on === null) return false;
-    if (name === "about" && on.is === "=") return this.concerns(id, String(on.value));
+    if (name === "about" && on.is === "=") return this.concerns(id, idsAsked(on));
     return conditionStands(this.holding(name, id), on, this.#call.zone);
   }
 
@@ -315,18 +316,18 @@ export class DocumentFacts {
     return held === null && isInPart ? UNTOLD : held;
   }
 
-  /** Whether a document names or concerns an entity: a reference in it resolves to it, or is written as one of the
-   *  names it holds. Undetermined where none does and a text of the document is kept from the call. */
+  /** Whether a document names or concerns one of some entities: a reference in it resolves to it, or is written as one
+   *  of the names it holds. Undetermined where none does and a text of the document is kept from the call. */
   // canon:8ghvb1 — Undetermined is a first-class answer
-  concerns(id: Id<string>, entity: string): Stands {
-    if (!isDocumentId(id)) return this.#observations.of(id)?.about.some((one) => one === entity) ?? false;
-    const names = this.#call.namesOf(entity);
-    if (names === null) return false;
+  concerns(id: Id<string>, entities: readonly string[]): Stands {
+    if (!isDocumentId(id)) return this.#observations.of(id)?.about.some((one) => entities.includes(one)) ?? false;
+    const names = entities.flatMap((one) => this.#call.namesOf(one) ?? []);
+    if (names.length === 0) return false;
     const { given, isInPart } = this.references(id);
     const isNamed = given.some((one) => {
-      if ("entity" in one && one.entity === entity) return true;
+      if ("entity" in one && entities.includes(one.entity)) return true;
       const { text, name } = one.reference;
-      return [text, name].some((said) => said !== null && names.has(wordsOf(said).join(" ")));
+      return [text, name].some((said) => said !== null && names.some((of) => of.has(wordsOf(said).join(" "))));
     });
     return isNamed || (isInPart ? "undetermined" : false);
   }

@@ -151,6 +151,7 @@ export const stance = (over: object = {}, against: object = { stands: "short", o
       against,
       applied: [],
       idle: [],
+      removed: [] as readonly object[],
     },
     axes: worth().axes,
     lookAgain: { causes: [], unread: [], withheld: false, stamp: "l" },

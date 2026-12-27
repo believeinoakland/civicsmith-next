@@ -99,6 +99,13 @@ export const Cases = casesObject({
       at("2023-01-01"),
       "editionAt trims the designation as the op does",
     );
+    // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+    const renamed = await entity(w);
+    const ofRenamed = { designation: "MHS 101", body: renamed, date: "2025-01-01" };
+    assert.equal(value(editionAt(w.standards, w.ctx.ann, ofRenamed)).answer, "undetermined");
+    w.corrected.set(board, renamed);
+    const both = [value(editionAt(w.standards, w.ctx.ann, ofRenamed)), at("2025-01-01")];
+    assert.deepEqual(both, [byNorm, byNorm], "what an office adopted counts for the one it was corrected to");
     // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
     await wrote(w, withdrawBinding, { fact: later.id, reason: "Recorded against the wrong board." });
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");

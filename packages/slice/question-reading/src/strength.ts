@@ -259,7 +259,7 @@ export const basisRead: typeof C.basisRead = async (reading, ctx, question, aske
   const read = await chainRead(state, ctx, { ...FOR_THE_TEAM, question, basis, version, stands: NO_STANCES });
   const structure = structureOf(question, basis);
   const gone = new Gone(state, ctx);
-  const removed = await goneIn(state, ctx, read.walked, gone);
+  const removed = await goneIn(state, ctx, read.walked, { gone });
   return {
     basis: await basisShown(state, ctx, question, read.walked, basis, gone),
     strength: strengthShown(read, { question: question.id, version, structure, exploration: false, removed }),

@@ -101,6 +101,7 @@ import {
   lineReader,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest as registerOrganisationsHypothesisTest,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
@@ -785,6 +786,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, fam
     entities,
     time,
     jurisdiction,
+    readAs: (body) => officeReadAs(organisations, body),
     clock,
   });
   const laws = value(registerLayer(norms, LAW));

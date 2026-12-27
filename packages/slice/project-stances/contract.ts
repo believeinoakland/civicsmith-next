@@ -57,6 +57,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, CascadeEvent, RecordHold, ReevaluationFlag } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -1003,7 +1004,10 @@ export const applyInProject: Op<
  *  the project's own stance taken on each question beneath, and its lens applied, which counts everything it rests on,
  *  whoever reads it; how that stands to the bar; how many legs support the claim and how many cut against it, of those
  *  the caller may see; the statements applied that count; those that count for nothing, since the version read has no
- *  such leg (`idle`); and whether something it rests on is withheld from the caller, or could not be read. */
+ *  such leg (`idle`); whether something it rests on is withheld from the caller, or could not be read; and what the
+ *  caller is told went of all it was read through (`removed`, as `StrengthShown` of `slice/question-reading` has it),
+ *  less what would tell of a source that a published case withholds from them. That is one call's, and kept nowhere. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:xndp3h — Strength is derived, never stated
@@ -1018,6 +1022,7 @@ export type ProjectReading = {
   readonly idle: readonly AppliedInProject[];
   readonly withheld: boolean;
   readonly whole: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 /** Takes a project, states or `null` for every one but `left`, a position (or `null`) and a limit, and answers its
  *  questions, the last changed first. */

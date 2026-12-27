@@ -717,6 +717,7 @@ import {
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   officeReadAs,
+  officesReadAlike,
   registerHypothesisTest as organisationsHypotheses,
   registerPositionReader as organisationsPositions,
   overlapKinds,
@@ -1519,6 +1520,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
+      readAs: (body) => officeReadAs(organisations, body),
     }),
   );
   kept(bindingsFollowExpunged(bindings, bindingsHolds.scheduler));
@@ -2242,6 +2244,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       acquiring,
       contents,
       entities,
+      readAlike: (entity) => officesReadAlike(organisations, entity),
     }),
   );
   const { journal, joining: journalJoining } = kept(

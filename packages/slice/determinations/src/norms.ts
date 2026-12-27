@@ -312,6 +312,7 @@ export function boundThroughout(
     readonly force: (norm: NormId) => boolean;
     readonly incorporation: (relation: string) => boolean;
     readonly event: (event: string) => boolean;
+    readonly bodies: readonly string[];
   },
 ): boolean {
   const { bindings, norms, whole } = state.given;
@@ -320,6 +321,7 @@ export function boundThroughout(
     ...now.by.flatMap(({ facts }) => facts).filter((fact) => !were.has(fact)),
     ...now.by.flatMap(({ events }) => events).filter(isMoved.event),
     ...now.by.flatMap((lead) => [lead.norm, ...lead.laws]).filter((one) => one !== norm && isMoved.force(one)),
+    ...isMoved.bodies,
   ]);
   const body = officeNow(state, office);
   const isInForce = (one: NormId, date: string): boolean => {

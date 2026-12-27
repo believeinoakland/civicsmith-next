@@ -103,6 +103,7 @@ export async function readingUnder(
         (!chain.seen ||
           [...chain.findings.values()].some((one) => one.legs.some(({ target }) => reader.tellsOf(target))))),
     whole: chain?.whole === true,
+    removed: await reader.removed(question, version),
   };
 }
 

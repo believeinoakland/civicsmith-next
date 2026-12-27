@@ -24,7 +24,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byAndWhen, choicesOf, joined, line, sentences, space, turning } from "./parts.ts";
+import { asked, byAndWhen, choicesOf, joined, line, sentences, space, turning, wentFrom } from "./parts.ts";
 import { isIn, type ProjectView, questionKnown } from "./project-seen.ts";
 
 type Compared = Answer<"readRerun">;
@@ -83,6 +83,7 @@ function pairs(view: ProjectView, rerun: string, isLive: boolean, { finding, pai
         one.claim === null ? questionKnown(view, one.question) : written(one.claim),
         one.claim === null ? layout("small", said("screen.project.rerun-unconcluded")) : null,
         layout("small", strengthShown(one.own, said("screen.project.rerun-as-ours"))),
+        wentFrom(view, one.removed),
         layout("small", sentences(parting(one), byAndWhen(one))),
         isLive
           ? act(OPS.pairFinding, {
