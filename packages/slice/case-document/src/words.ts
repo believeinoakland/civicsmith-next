@@ -69,7 +69,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.earlier_versions": "earlier saved versions of the file",
   "copy.left_out.file_details": "details of the file or of a picture in it",
   "copy.left_out.program_data": "data a program keeps for itself",
-  "copy.left_out.attached_files": "files attached to it",
+  "copy.left_out.attached_files": "files attached to it, or carried in it as a saved web page's pictures are",
   "copy.left_out.active_content": "scripts and other actions",
   "copy.left_out.signatures": "digital signatures",
   "copy.left_out.thumbnails": "small pictures of its pages",
