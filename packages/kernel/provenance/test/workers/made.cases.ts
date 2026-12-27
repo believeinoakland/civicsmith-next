@@ -1,5 +1,5 @@
 // Captures made from another the team holds: a page's part filed on its own, whose fetch is its page's, and a redacted
-// copy, which tells of its original only its digest and what was removed.
+// copy, which tells of its original only what was removed, and its digest to whoever may see it.
 import assert from "node:assert/strict";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -217,7 +217,7 @@ export const Cases = casesObject({
 
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
-  "a redacted copy opened to the team states its original's digest, who made it and what was removed, and no more":
+  "a redacted copy opened to the team states who made it and what was removed, its original's digest to who sees that, and no more":
     async (s) => {
       const w = await world(s);
       const original = capture(w, digest("letter"), uploaded("a source in confidence"), { restrictedTo: [ANNS] });
@@ -247,10 +247,13 @@ export const Cases = casesObject({
             binding,
           },
         ]);
+        assert.deepEqual(receipt.madeFrom, [{ said: "digest", sha256: digest("letter") }]);
         const toBo = receiptsOf(w.provenance, w.ctx.bo, digest(made));
-        assert.deepEqual(toBo, [receipt]);
+        const evidence = JSON.stringify({ kind: "redacted_copy", made, made_by: "ann", removed });
+        const hops = receipt.hops.map((hop) => ({ ...hop, evidence }));
+        assert.deepEqual(toBo, [{ ...receipt, hops, madeFrom: [{ said: "not_told" }] }]);
         const told = JSON.stringify(toBo);
-        for (const word of ["confidence", "council meeting", original.document, "page 2"])
+        for (const word of ["confidence", "council meeting", original.document, digest("letter"), "page 2"])
           assert.ok(!told.includes(word));
         assert.equal(value(weightOf(w.provenance, w.ctx.bo, digest(made), [])).chainIntegrity.length, 1);
       }

@@ -51,7 +51,8 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name")
 
 /** The register: one row for each home of a byte sequence, keyed by its digest and the document that is the home. A
  *  home limited to projects names the member who brought the bytes in, as each such member has a home of their own; a
- *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. */
+ *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. `covered` is 1 where a
+ *  stand-in, the digest of no file, took the capture's place (`coverFile`), and `null` else. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
@@ -73,6 +74,7 @@ export const REGISTER = table(
         sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
       ],
     },
+    { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN covered INTEGER`] },
   ],
 );
 
@@ -93,13 +95,13 @@ export const PARTS = table(
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
  *  for reading), the address of the document it captures (`null` for one held in hand, and once it was cut back, when the
  *  hops state the shorter one), how many containers it lies inside, and the
- *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
- *  third step, or cut from what such a row holds, lists fewer than its depth), and the document of the page whose fetch
- *  it states, for a page's part and what was cut from one (`null` for none, and in a row written before the fourth
- *  step), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside
- *  none, and in a row written before the fifth step), and the number of the receipt whose giver it repeats, the first
- *  of its containers' that repeats none (`null` for the same, and in a row written before the sixth step), by which a
- *  giver put back finds the files cut before it came, whatever was removed in between. So that it can be exported, it
+ *  documents of those containers, as a JSON list from the innermost out (or `null` for none), and the document of the page whose fetch
+ *  it states, for a page's part and what was cut from one (`null` for none), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside
+ *  none), and the number of the receipt whose giver it repeats, the first
+ *  of its containers' that repeats none (`null` for the same), by which a
+ *  giver put back finds the files cut before it came, whatever was removed in between, and the documents it was made
+ *  from, as a JSON list from the innermost out: its containers, and what the outermost, or it itself, is a redacted copy
+ *  of, came with as a page's part, or was kept from as rows of a register (empty for none). The hops state no digest of theirs: each is in `SOURCE_DIGEST`. So that it can be exported, it
  *  says that a giver, the words on a record made or obtained in person, or a directing act is withheld and never
  *  which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
@@ -134,6 +136,7 @@ export const RECEIPTS = table(
         sql`CREATE INDEX ${t}_by_giver ON ${t} (giver_receipt)`,
       ],
     },
+    { step: 7, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made_from TEXT`] },
   ],
 );
 
@@ -168,6 +171,24 @@ export const DIRECTIONS = table(
     ]),
     { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN varied TEXT`] },
   ],
+);
+
+/** The digest of each document that a receipt says its capture was made from, by the receipt's number and that document's
+ *  place among them (`made_from`). A row is that other document's, and goes with it: by its purge, its expunging, or the
+ *  giving way of that file. It leaves no tombstone, which would travel, and tell of a document removed as confidential
+ *  that something was made from it. The receipt says still which document it was, and the record what became of that. An
+ *  export carries it for administrators only, since the digest is of a document that the receipt's readers may not see. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const SOURCE_DIGEST = table(
+  "source_digest",
+  "administrators_only",
+  ["receipt", "nth"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (receipt INTEGER NOT NULL, nth INTEGER NOT NULL, document TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (receipt, nth))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ]),
+  "mutable",
 );
 
 // The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches. It travels, for
@@ -267,6 +288,7 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze
     RECEIPTS,
     GIVERS,
     DIRECTIONS,
+    SOURCE_DIGEST,
     RECEIPT_COUNT,
     DETERMINATIONS,
     RAISED,

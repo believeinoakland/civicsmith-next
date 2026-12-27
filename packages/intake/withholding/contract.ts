@@ -429,8 +429,10 @@ export type NothingWent = "nothing_went";
  *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops:
  *  while a litigation hold covers the document, or can't be asked, and all of them were confidential, nothing is changed
  *  and the caller asks again later; on another ground it goes, and `expungedUnderHold` tells of it. Nobody else is told.
- *  It answers the documents that may hold the passage, or that digest, still, as `PassageRemoved` does: a file cut from
- *  the letter, or a redacted copy of it, says in its own receipt what it came of, until it goes by an act of its own.
+ *  It answers the documents that may hold the passage still, as `PassageRemoved` does: a file cut from the letter, or a
+ *  redacted copy of it, is a document of its own. The digest that such a one's receipt had of the letter goes in the same
+ *  commit, by the letter's hold, and the receipt says that this file went, and the day (`SourceStated` of
+ *  `kernel/provenance`).
  *
  *  Asked for again, it changes nothing. It is for good: a sending recorded anew brings no plain digest back, and whether a
  *  file that somebody shows is the one that came is then told by bringing it in. Further passages go as before. That
