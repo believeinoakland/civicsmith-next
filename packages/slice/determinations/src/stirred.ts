@@ -10,15 +10,7 @@ import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { flagEvents, flagsTold, isOfTime } from "./flags.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
-import {
-  type ConsequenceKept,
-  consequenceKept,
-  type DeterminationKept,
-  figuresPinned,
-  latestLook,
-  restsAt,
-  stoodOf,
-} from "./kept.ts";
+import { type DeterminationKept, figuresPinned, latestLook, restsAt, stoodOf } from "./kept.ts";
 import { actDay } from "./norms.ts";
 import {
   type CausesRead,
@@ -31,7 +23,7 @@ import {
 import { unnoted } from "./removed.ts";
 import { goneIn } from "./shown.ts";
 import { findingKey } from "./spelling.ts";
-import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
+import { eventReads, normThenWhole, pinIn, standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
 
@@ -104,10 +96,7 @@ export const stirredShown: StirredShown = (eyes, kept, under) => {
   if (figuresMoved(eyes, kept.determination)) told.add("figure_moved");
   // The one event that a determination cites is the act's own.
   for (const one of flagsTold(eyes, kept.determination)) told.add(isOfTime(one) ? "event_moved" : "flagged");
-  for (const { consequence } of harmReadUnder(state, kept)) {
-    if (figuresMoved(eyes, consequence)) told.add("figure_moved");
-    if (flagsTold(eyes, consequence).length > 0) told.add("flagged");
-  }
+  for (const one of state.effects?.stirred(eyes.ctx, kept.determination) ?? []) told.add(one);
   return ORDER.filter((one) => told.has(one));
 };
 
@@ -145,34 +134,15 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
     namesOf(flagsTold(eyes, kept.determination)),
   ];
 }
-/** Of one part of its harm: that something is flagged under it, each thing by itself, that a figure is not what it was,
- *  and that a piece is told to be gone. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
- *  the new one takes over what others are still to be told of. */
-function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
-  const { state } = eyes;
-  const { consequence } = part;
-  const firstOf = (one: ConsequenceKept): ConsequenceKept => {
-    const before = one.replaces === null ? null : consequenceKept(state, one.replaces);
-    return before === null ? one : firstOf(before);
-  };
-  const first = firstOf(part).consequence;
-  const moved = figuresPinned(state, consequence).flatMap(({ name, from, pin }) => {
-    const now = figurePin(state, from);
-    return now === pin ? [] : [["figure", first, name, now]];
-  });
-  const told = new Set(namesOf(flagsTold(eyes, consequence)));
-  const flags = namesOf(flagEvents(state, consequence));
-  const pieces = piecesTold(eyes, consequence).map((piece) => ["piece", first, piece]);
-  return [...moved, ...pieces, ...flags.map((name) => ["flag", first, name, told.has(name)])];
-}
 const SHORT = 24;
 // canon:343836 — A write over a stale base is never silently applied
 export const seenOf: SeenOf = (eyes, kept, under) => {
   const { state } = eyes;
-  const stamp = (what: unknown): string => state.sealed(kept.determination, json(what)).slice(0, SHORT);
-  const harm = harmReadUnder(state, kept).flatMap((part) => partNow(eyes, part));
+  const sealed = (what: string): string => state.sealed(kept.determination, what).slice(0, SHORT);
+  const stamp = (what: unknown): string => sealed(json(what));
+  const harm = state.effects?.moved(eyes.ctx, kept.determination) ?? [];
   const told = [...under].map(([question, causes]) => [question, [...causes].sort()]).sort();
-  return [stamp(ownNow(eyes, kept)), stamp(told), ...harm.map(stamp).sort()].join(".") as C.DeterminationSeen;
+  return [stamp(ownNow(eyes, kept)), stamp(told), ...harm.map(sealed).sort()].join(".") as C.DeterminationSeen;
 };
 /** A stamp holds where its own part reads the same and nothing stands of the harm now that didn't then. So a part that
  *  was revised since moves nothing, though what had moved under it was in the stamp. */

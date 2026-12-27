@@ -1,16 +1,10 @@
 // What a later act cured: what may be linked as a cure, whether it stands, to whom it shows, and what it restores.
 import assert from "node:assert/strict";
+import { DETERMINATIONS_PACKAGE, determine } from "@civicsmith/slice-determinations";
 import { relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import {
-  breachEnded,
-  DETERMINATIONS_PACKAGE,
-  determine,
-  endCure,
-  linkCure,
-  recordConsequence,
-} from "../../contract.ts";
+import { breachEnded, endCure, linkCure, recordConsequence } from "../../contract.ts";
 import {
   adopts,
   begun,
@@ -25,7 +19,7 @@ import {
   seenBy,
   stating,
 } from "./support.ts";
-import { determinationsOf, world } from "./world.ts";
+import { breachEffectsOf, world } from "./world.ts";
 
 /** A breach, and what a later act of the same office is determined by. */
 async function broken(w: World) {
@@ -38,7 +32,7 @@ async function broken(w: World) {
 const linking = (its: { readonly norm: string }, breach: string, by: string) =>
   ({ breach, norm: its.norm, portion: null, by, why: says("The vote was held.") }) as const;
 const restoredBy = async (w: World, id: string, who: Who = "ann") =>
-  breachEnded(determinationsOf(w), await w.as(who), id as never)?.restored.map(({ by }) => by);
+  breachEnded(breachEffectsOf(w), await w.as(who), id as never)?.restored.map(({ by }) => by);
 const cures = async (w: World, id: string, who: Who = "ann") =>
   (await seenBy(w, id, who)).curedBy.map(({ cure, stands }) => [cure, stands]);
 

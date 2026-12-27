@@ -1,6 +1,7 @@
 // What a breach did, as it is read: each part of the harm, whether it came of the act, what the assessed parts come to,
 // and whether all of it was put right. Everything about the harm of a breach is worked out here, by one body: under a
 // call's eyes for what is shown, and under those of the whole record for what is so.
+
 import {
   addDecimals,
   compareDecimals,
@@ -10,16 +11,15 @@ import {
   parseDecimal,
 } from "@civicsmith/found-calc";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import type * as D from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
-import { figureName, figureNow } from "./figures.ts";
-import { flagsTold } from "./flags.ts";
-import { type ConsequenceKept, determinationKept, figuresPinned, lineOf, replacedBy, statementsOn } from "./kept.ts";
-import { breachReadUnder } from "./standing.ts";
+import { type ConsequenceKept, figuresPinned, replacedBy, statementsOn } from "./kept.ts";
+import { breachReadUnder, lineOf } from "./line.ts";
+import { figureName, figureNow, figuresMoved, flagsTold, piecesShown } from "./moved.ts";
 import { idOf, type State } from "./state.ts";
-import { figuresMoved, piecesShown } from "./stirred.ts";
 import { must, readAs } from "./values.ts";
 import { actKept, reasonedBy, writtenThere } from "./words.ts";
 
@@ -58,7 +58,7 @@ function extentShown(showing: Showing, { consequence, extent, act }: Consequence
     return { state: "assessed", least, most, how: writtenThere(eyes, act, "how"), restsOn: showing.evidence(restsOn) };
   }
   const stood = figuresPinned(eyes.state, consequence).find(({ from }) => figureName(from) === figureName(extent.from));
-  if (stood === undefined) throw new TypeError("determinations: a figure of which nothing was pinned");
+  if (stood === undefined) throw new TypeError("breach-effects: a figure of which nothing was pinned");
   const { figure } = must(figureNow(eyes, extent.from, stood.pin), "a figure that was named before");
   if (figure.from === null) showing.leaveOut();
   return { state: "computed", ...figure };
@@ -146,10 +146,8 @@ const measureShown = (eyes: Eyes, { measure, act }: ConsequenceKept): C.Measure 
     : (measure as C.Measure);
 
 /** The determination a part is read under: the last of its line that finds its breach. */
-export function partReadUnder(state: State, part: ConsequenceKept): C.DeterminationId {
-  const recorded = determinationKept(state, part.determination);
-  if (recorded === null) throw new TypeError("determinations: a part of no determination");
-  return breachReadUnder(lineOf(state, recorded.line), part)?.determination ?? part.determination;
+export function partReadUnder(state: State, part: ConsequenceKept): D.DeterminationId {
+  return breachReadUnder(lineOf(state, part.determination), part)?.determination ?? part.determination;
 }
 /** What moved or was flagged under a part since it was recorded, or since the determination it is read under was looked
  *  at again. Of one that was replaced nothing is told: no look at it could ever end that. */
@@ -175,7 +173,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   const { state } = eyes;
   const showing = eyes.showing();
   const made = actKept(state, part.act);
-  if (made === null) throw new TypeError("determinations: a part no act made");
+  if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
   const extent = extentShown(showing, part);
   const read = {
