@@ -3,6 +3,7 @@
 S=/tmp/claude-0/s/126628363155/scratchpad. The repository is believeinoakland/civicsmith-next; you work in the worktree your prompt names, on its branch, and in no other. This is Bob's approved plan, and merging what is finished has his standing word (the coordinator merges, you don't, unless your prompt says so).
 - Read docs/engineering/substrate/workflows/BUILDERS.md rules 6, 7, 10, 11, 12, 13 and the first two paragraphs of $S/p18/runs/later.md.
 - The canon: `node tools/canon/cli/canon.mjs show <key>`, `notices <package>`, `outline --for`, `item` (run `npm ci` in tools/canon of your worktree first if it fails).
+- `pnpm typecheck` whole runs the machine out of memory: `--concurrency=2`, or by folder.
 - Tests: only what your code changes, one test file at a time while you work, `pnpm check <folders>` for the changed packages once at the end (it waits its turn). What is on main passed ci: never run it again to confirm. A test is added only where it proves something nothing else does. No extra check, report or measurement.
 - Before you push, also: `pnpm exec biome check --write <changed files>`, and `pnpm check packages/edge/words` wherever a contract has a new type (it lists every type of codes, one between packages alone too: test/unmet-types.ts).
 - If you change a behavior behind an unchanged contract item, run the tests of the packages that use that item. New codes in a contract: also edge/words. Before you push: `canon package-keys --check --since origin/main`.

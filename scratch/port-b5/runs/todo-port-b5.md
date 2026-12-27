@@ -41,3 +41,9 @@
   3 after slice/case-signing is on main: nq2tprmth (review-copies); n5d9tr7mw+n0tw934wq (docket-inbox, docket) one unit
   4 njmnczmqp (renditions `unheaded`: goes with the screen where a case's documents are looked through; tell Arch if no built package is it)
   also nv0f7djw4 (formats-pdf). Port #25 has nwf3867d3, ne4qycd8t, n58czv8kk
+- 03:35 case-signing (991) on main: nq2tprmth, n5d9tr7mw, n0tw934wq free. 935 holds the main chain: FIRST. Port #25 takes none_cited out of seven packages
+- rows DONE: 992 DRAFT 79283ddde; needs one blind reading (against main side by side: figures lost), then ready+land, closes nv1vmzgtd,n45qf3qcc,nq7gh8sab. New nch41e74t (slice/registers RowVersion): nobody's -> tell Arch at next message
+- votes (ncaq60bhb,n7wcn40w6,n8dgbjncf) STARTED on sm-b5-votes
+- 930 worker DONE 3fd79fb8a pushed (letter_as_sent). Question to Bob on xr88q9 raised (Do you agree). 992 blind reading STARTED -> read992.md. NEXT: when sm-b5-mb is joined: merge into sm-23-g, last short reading, land
+- 03:45 935 WHOLE again at 6f3ccb3da pushed (mb+main in); last short reading STARTED -> read935c.md; ci watched. Description still to be written (small-join, h1, h2, b5-wh, b5-join, b5-mend-a, b5-930, b5-mend-b pr.md). New flaw n0rwsrgd4 (datasets tableValidOn): mine, before registerSentLetters
+- 935 description written and set (p19/b5-935/mk.py makes it). Close list stands under Notices there

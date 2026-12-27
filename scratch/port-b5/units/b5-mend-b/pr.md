@@ -10,4 +10,5 @@ Decided:
 - On a line, a claim, an adoption's binding and a money fact the note is of a party, so of what went as confidential only whoever could see the removed document is told. On a contract's events, a stage and an occurrence whoever sees the letter is told. *Tradeoff:* others see a contract's sum change with nothing said.
 - The note on a line is given wherever anything that attested its event went, since the note doesn't say what. *Tradeoff:* it stands too where the day did not move.
 - A flow's check carries what its stages tell. *Tradeoff:* also where only an event's place went, or a norm behind the flow.
-- `table_valid_on` says nothing: a mark would have to keep the edition's key, which is the letter's word. `tables_removed` of the letter tells it. *Tradeoff:* an older edition may answer without a note.
+- `table_valid_on` still says nothing of an edition that went: flaw `n0rwsrgd4` on `tableValidOn`, to be mended before `registerSentLetters` is called.
+- Every note asks `bundlesGaveWay` first. A document expunged whole is told of by none of them, as on main (`nedtcxjvg`).
