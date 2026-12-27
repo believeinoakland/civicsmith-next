@@ -184,12 +184,21 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
 }
 
 const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
-/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". */
-function ofOneDay(text: string, days: readonly { readonly start: number; readonly end: number }[]): boolean {
+/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". Of the
+ *  words known here, "by" and "to" alone reach over the days before. Any other day is taken as a meeting's, as in "took no
+ *  vote on it (3 March 2026)", but for the writing's own, set apart as a letter's date is. */
+function ofOneDay(
+  text: string,
+  days: readonly { readonly value: Day | null; readonly start: number; readonly end: number }[],
+  dated: Day,
+): boolean {
   let rest = text;
   for (const d of days) {
     const before = text.slice(0, d.start).replace(new RegExp(String.raw`${WEEKDAY}[,\s]*$`, "iu"), "");
-    if (/(?<!\p{L})on\s*(?:the\s+)?$/iu.test(before) || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
+    if (!/(?<!\p{L})(?:by|to)\s+(?:the\s+)?$/iu.test(before)) {
+      if (d.value !== dated || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
+      if (/(?<!\p{L})(?:on|of|at|in|for|with|the|this|that)\s*$/iu.test(before)) return true;
+    }
     rest = rest.slice(0, before.length) + " ".repeat(d.end - before.length) + rest.slice(d.end);
   }
   return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest);
@@ -226,13 +235,21 @@ export function silenceOf(a: Asked): Silence {
         off = "other_day";
         aside = true;
       }
-      // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others.
+      // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others. Of a last
+      // day that may be several, it is held against the latest, since the thing may have been done in time after an
+      // earlier one. A sentence with two days speaks of those between, and not of any before the first.
       else {
         const all = a.reader.daysSeen(k.shows.words);
         const days = all.map((d) => d.value);
         if (days.includes(null)) off = "day_unsettled";
-        else if (ofOneDay(k.shows.words, all)) off = "other_day";
-        else if (until.ok && days.some((d) => (d as Day) < (until.days[0] as Day))) off = "other_day";
+        else if (ofOneDay(k.shows.words, all, k.of.dated)) off = "other_day";
+        else if (days.some((d) => (d as Day) < last)) off = "other_day";
+        else if (
+          a.reader
+            .sentences(k.shows.words, own)
+            .some((s) => new Set(all.filter((d) => s.start <= d.start && d.end <= s.end).map((d) => d.value)).size > 1)
+        )
+          off = "other_day";
       }
     }
     if (off) gave.push({ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] });
