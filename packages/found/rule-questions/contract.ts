@@ -73,17 +73,19 @@
 // - words that are the file's own, or that a member checked against the page. What a machine read off an image counts
 //   for nothing until checked, since a digit misread changes an outcome; nor is a record silent whose pages were so read.
 //
+// A letter beyond that changes nothing: teams hold copies of one document under different letters.
+//
 // Rule: what was laid and gives no reading isn't passed over, since it may say otherwise. While it stands, and is of a kind
 // that counts no less than the one that governs, the question is not known, with why; only leaving it out, which every
 // reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
 // `not_from_body`), and a day that isn't the one asked for (`other_day`).
 //
-// A letter beyond that changes nothing: teams hold copies of one document under different letters.
-//
 // Rule: several documents. The first kind in `settledBy` that gives a reading governs; what a later kind gives is
 // `outranked`, and shown. A later kind by itself answers only where the list says so (`alone`): else the question is not
-// known, and what is missing is the better document, since that one might say otherwise and another team may hold it. Within one kind, by the question's `several`: `each` is tried, or the `last`
-// alone of those dated no later than the act, by the documents' own dates, and for a thing done or voted by its days. A thing shown done by a passage of a record undoes that record's silence.
+// known, and what is missing is the better document, since that one might say otherwise and another team may hold it.
+// Within one kind, by the question's `several`: `each` is tried, or the `last` alone of those dated no later than the act,
+// by the documents' own dates, and for a thing done or voted by its days (or, with a `test`, of those that stand so). A
+// thing shown done by a passage of a record undoes that record's silence.
 //
 // Rule: versions. What the steps, a reading or the canonical form of a list does is fixed by `OutcomeMethod` and
 // `ListForm`. A change that could move an outcome is a new version, a change beneath in what is read of an amount or a
@@ -115,8 +117,8 @@ export type Day = string;
 /** The text of a law a list rests on: how it is cited, its title, and its words, whole. `printings` are the same words
  *  as they are printed elsewhere with a heading, a number or a note of history about them: each holds `text` whole, and
  *  what else it holds is no part of the rule. `stood` is the first and the last day on which this wording is known to
- *  have been in force, each `null` where that isn't known, which then settles nothing (`RuleStands`). `basis` is where and on what day the text was read, in a
- *  profile's form. */
+ *  have been in force, each `null` where that isn't known, which then settles nothing (`RuleStands`). `basis` is where and on
+ *  what day the text was read, in a profile's form. */
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 export type LawText = {
   readonly citation: string;

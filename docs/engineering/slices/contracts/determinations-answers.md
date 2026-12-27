@@ -6,20 +6,20 @@
 
 Each with what it costs. Where the canon settles it, the entry is named; where not, this paper does, technically, and two are for Bob (§9).
 
-1. **Who gives the yes or the no.** Nobody. A member lays a passage before a question and says two things only: that it is about this act, and what kind of document it is. The amount, the day or the words are read from the passage (`readLaid`). The assistant finds passages; one counts once a member lays it (`n6hchy`). *Cost:* a plain fact that no document says in the list's own words stays not known, though every reader would see it.
-2. **Who may lay or leave out.** Any member who holds contribute and has joined the project, as for every other act there; no second member is asked, since what is read doesn't rest on trust in them. Leaving out takes a reason of a closed list, and it stands in the case. *Cost:* a member can leave a document out wrongly until somebody looks; every reader of the case sees that they did.
-3. **What nobody cited** (`m8t6ry`). A document that the record itself ties to the act, and that nobody has laid or left out for a question that takes such a document, makes the question not known (`unread`): one that attests the event, or whose passage was laid before the same question for the same act and rule in another project that this one's members can all read. *Cost:* some reading before an outcome appears. *What remains:* a document in the record that nothing ties to the act isn't noticed, but by the assistant or a search.
-4. **Sight inside the team.** An outcome is worked out once for its project, by what every member who joined it may see; never by each reader's own sight, or one determination would state two things. A reader who may see the determination and not one of the documents that count is told that something is withheld, and neither how that question reads nor the outcome, since either would tell what the document says. What is limited to other projects, or laid in a hidden one, counts for nothing here and nothing says so (`yw3b6b`, `m3nb22`). *Cost:* two projects of one team, one hidden, can show different outcomes, and nobody is warned. It goes to Bob (§9, first).
-5. **What the case can't publish** (`m8t6ry`). The outcome is worked out twice: from all that counts, and from what may be published. It is stated only where every question reads alike in both. Else the case states none, the members who may see the document are told why, and the published page says only that Civicsmith states no outcome there. *Cost:* a reader isn't told the reason, since the reason could point to a source. To Bob (§9, second).
-6. **What is later expunged.** Its passage, its reading and all words from it go. If each question reads the same without it, nothing changes. If not, the question is not known until a document that counts no less is laid after that day (`removed`): so nobody gains an outcome by an expunging. What is kept is that something was removed, and the day. *Cost:* an honest expunging silences a question that the remaining documents could answer. A signed edition stays as it was signed. The same holds while a document is held out of use, and ends with that.
+1. **Who gives the yes or the no.** Nobody. A member lays a passage before a question and says two things only: that it is about this act, and what kind of document it is. The amount, the day or the words are read from the passage (`readLaid`), and a document of this act alone is searched whole for whatever else it gives (`standsIn`), so that laying one clause and not the other changes nothing. The assistant finds passages; one counts once a member lays it (`n6hchy`). *Cost:* a plain fact that no document says in the list's own words stays not known, though every reader would see it.
+2. **Who may lay or leave out.** Any member who holds contribute and has joined the project, as for every other act there; no second member is asked, since what is read doesn't rest on trust in them. Leaving out takes a reason of a closed list, and it stands in the case. Two of the three reasons the copy checks itself; that a document is about another act is the member's word, open to every reader. Nobody can leave one out as wrong: which of two documents counts is the list's to say, by naming the kind that corrects another, and else both are tried (`1c4vfe`). *Cost:* a plain mistake in a document leaves the outcome undetermined until its author corrects it in writing. And a member can leave a document out wrongly until somebody looks; every reader of the case sees that they did.
+3. **What nobody cited** (`m8t6ry`). A document that the record itself ties to the act, and that nobody has laid or left out for a question that takes such a document, makes the question not known (`unread`): one that attests the event, or whose passage was laid before the same question for the same act and rule in another project of the team whose documents count here (§3, H: for whom an answer counts). *Cost:* some reading before an outcome appears. *What remains:* a document in the record that nothing ties to the act isn't noticed, but by the assistant or a search.
+4. **Sight inside the team.** An outcome is worked out once for its project, by what every member who joined it may see; never by each reader's own sight, or one determination would state two things. A reader who may see the determination and not one of the documents that count is told that something is withheld, and neither how that question reads, nor the outcome, nor one it had, since each would tell what the document says. What is limited to other projects, or laid in a hidden one, counts for nothing here and nothing says so (`yw3b6b`, `m3nb22`). That may yet change by Bob's answer (`qkm4h3vs8`), so it is written once for builders, in the rule "for whom an answer counts" (§3, H), and built as one function that all else asks. *Cost:* two projects of one team, one hidden, can show different outcomes, and nobody is warned. It goes to Bob (§9, first).
+5. **What the case can't publish** (`m8t6ry`). The outcome is worked out twice: from all that counts, and from what may be published. It is stated only where every question reads alike in both, by the same ways and for the same reasons, and where nothing before a question was removed for good, or left out as being about another act, that the case couldn't show. Else the case states none, the members who may see the document are told why, and the published page says only that Civicsmith states no outcome there. *Cost:* a reader isn't told the reason, since the reason could point to a source. To Bob (§9, second).
+6. **What is later expunged.** Its passage, its reading and all words from it go. If each question reads the same without it, nothing changes. If not, the question is not known (`removed`) until a document that counts no less is laid, whose copy came to the team after that day: so nobody gains an outcome by an expunging, nor by laying again what was there. What is kept is that something was removed, and the day. *Cost:* an honest expunging silences a question that the remaining documents could answer. A signed edition stays as it was signed. The same holds while a document is held out of use, or no longer counts here after it was laid here, and ends with that.
 7. **A rule amended.** The act's day picks the wording in force (`substrate/norms`), and the wording picks the list, by its words alone. So an amended rule has no list until one ships, and acts of the earlier days keep theirs. Where the team holds only the old text, the list's own days (`stood`) keep it from being used for a later act. *Cost:* a change of one word silences the rule until a release.
 8. **A list corrected.** Each determination by it is worked out anew at once, in every copy alike, and marked (`rk77wf`). The outcome it had stays in its history with the list's version. A signed case keeps the list it was signed with; the page and the checker say that a later version corrects it, and how.
 9. **Another team's case.** Its outcome is never taken over (`h7kqz5`). Its documents count once a member here lays a passage of one, as any other; its answers are shown beside ours (`setBeside`), and until that comparison is built nothing says that they differ. The copy's letter is the one their edition states. *Cost:* work that they did is done again, passage by passage.
 10. **Nobody is said to have made the outcome.** `Stated` has no member's name and no assistant's. Who laid what is shown to members, and in a case as each chose to be credited.
-11. **A benchmark somebody declared.** Then the outcome is undetermined, with the difference beside it (`compares`), and not "it asked nothing": another team may hold the adoption that this one lacks (`mc3h9x`, `fn3v54`). Only a record that shows the rule doesn't reach the office gives "it asked nothing".
+11. **A benchmark somebody declared.** A declaration settles nothing about whether the rule binds (`jkdhqp`). So the outcome is undetermined, with the difference beside it (`compares`), and not "it asked nothing", unless the rule asked nothing of the act either way: another team may hold the adoption that this one lacks (`mc3h9x`, `fn3v54`). Only a record that shows the rule doesn't reach the office gives "it asked nothing".
 12. **A lesser document alone.** A staff report says $48,000, and nobody holds the signed contract, which says $72,000. The question isn't answered unless the list says that such a report does alone (`alone`). *Cost:* more questions wait for the better document.
 
-**Two teams, the same outcome.** The table at the head of `found/rule-questions` says for each kind what could make two teams differ and what prevents it. Two ways stay open: a document that one lacks and that undoes another's, and a passage laid as being about this act that is about another. Both are visible in the published case.
+**Two teams, the same outcome.** The table at the head of `found/rule-questions` says for each kind what could make two teams differ and what prevents it. Two ways stay open: a document that one lacks and that undoes another's; and what only a member says, that a document is about this act or about another. Both are visible in the published case.
 
 ## 2. `slice/determinations`: what goes, what stays
 
@@ -83,32 +83,35 @@ Each block replaces what its title names. Imports from `@civicsmith/found-rule-q
 // Rule: for whom an answer counts. What is laid is held by project, event, office, norm and portion, and so is one for
 // every determination made there of the same act, one that takes another's place among them. The outcome is worked out
 // in the eyes of the project: a document counts that every member may see, or that is limited to projects of which this
-// is one. So it is one outcome, whoever reads. A call that may not see a document that counts is told `withheld`, and
-// neither how that question reads nor the outcome of that norm. What is limited to other projects, or was laid in a
-// project that not every member of this one may read, counts for nothing here, and nothing says so.
+// is one. So it is one outcome, whoever reads, and nobody's joining or leaving moves it. A call that may not see a document
+// that counts is told `withheld`, and neither how that question reads, nor the outcome of that norm, nor one it had, nor
+// the document's id; nor is it sent a To-do about it. What is limited to other projects, or was laid in a hidden
+// project, counts for nothing here, and nothing says so. This rule alone says what of one project counts in another and
+// what is told of it; one function holds it (`countsHere`), and every other rule asks that.
 //
 // Rule: what was laid.
 //
 // | A thing laid | Counts | Moved on by | Comes to |
 // |---|---|---|---|
 // | stands | yes | `leaveOut` | left out, for good, readable with who, when and why; the same may be laid again, as another |
-// | its document is held out of use, or gave way to a copy without the passage | no; its question is `evidence_removed` where it reads otherwise without it | the document's release | stands |
-// | its document was expunged or purged, or the act's own words were | no, for good; the question likewise, until a document of a kind that counts no less is laid after that day | nothing | its id, its day and that it was removed |
+// | its document is held out of use, no longer counts here, or gave way to a copy without the passage | no; its question is `evidence_removed` where it reads otherwise without it | the document's release, or its counting here again | stands |
+// | its document was expunged or purged, or the act's own words were | no, for good; the question likewise, until a document of a kind that counts no less is laid, its copy had after that day | nothing | its id, its day and that it was removed |
 //
 // A document tied to the act (it attests the event; or a passage of it was laid before the same question, for the same
-// act and norm, in another project that every member of this one may read) that nobody laid or left out here is `unread`,
+// act and norm, in another project, and counts here) that nobody laid or left out here is `unread`,
 // for each question whose list names a kind of document it may be, until one or the other is done.
 ```
 
 ### B. `DeterminationsStart`: one field more
 
 ```ts
-/** The place whose lists, calendar and language are read, as shipped, by the active profiles; and the days for which the
- *  team holds a correction of its calendar, which no outcome is counted over. */
+/** The place a list names, by its profile's id: its calendar, zone and language as shipped, that profile alone and never
+ *  the team's active ones joined; `null` for one not held. And the days of it for which the team holds a correction of
+ *  the calendar, which no outcome is counted over. */
 // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
 export type PlaceGiven = {
-  readonly shipped: () => Jurisdiction;
-  readonly corrected: (from: string, to: string) => readonly string[];
+  readonly shipped: (place: string) => Jurisdiction | null;
+  readonly corrected: (place: string, from: string, to: string) => readonly string[];
 };
 ```
 
@@ -178,8 +181,9 @@ export type OutcomeHad = {
 
 /** One norm of a determination as it is read. `reads` is its outcome now: what `shows` states, `undetermined` while
  *  the determination is (`Standing`), or `null` where none is stated. `called` is the same in the three words by which a
- *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, else unclear. `had` are the
- *  outcomes before, the newest first. `inForce` and `binds` are the norm's own answers for the act's date, read anew
+ *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`; and
+ *  `null` for any other, of which none of the three is true. `had` are the outcomes before, the newest first, and none
+ *  while what counts is withheld. `inForce` and `binds` are the norm's own answers for the act's date, read anew
  *  (rule: the day of the act), an undetermined one with its reason; each is `null` where what it turns on is withheld.
  *  `questions` holds an entry for each question of the list, in its order; `asked`, the team's questions that members
  *  opened for what is missing. `changed` tells whoever may see the change that something about whether the norm applies
@@ -192,7 +196,7 @@ export type NormShown = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly reads: OutcomeKind | null;
-  readonly called: "compliant" | "noncompliant" | "unclear";
+  readonly called: "compliant" | "noncompliant" | "unclear" | null;
   readonly shows: Shows;
   readonly had: readonly OutcomeHad[];
   readonly inForce: AsJson<InForceAnswer> | null;
@@ -228,8 +232,9 @@ export type DocumentAsLaid = {
 /** What is laid before a question, unchecked: a `passage`, with the piece that gives the day a thing was done, and those
  *  that give a vote's counts, `null` where the list asks for none; a `look` through a record, with the documents that
  *  list its days, the document held for each, and the pieces of the act's own documents that give its terms; or what
- *  the record's `keeper` wrote. For a look the copy itself finds each item in which a term stands (`termStands`), and
- *  the days listed; the member names documents alone. */
+ *  the record's `keeper` wrote. For a look the copy itself finds each item in which a term stands (`termStands`),
+ *  the days listed, how far each document was read and the last day its list reaches; and for a passage, every other
+ *  place in a document of one act alone (`standsIn`). The member names documents and pieces, and is told what was found. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type LaidAsked =
   | {
@@ -237,7 +242,11 @@ export type LaidAsked =
       readonly of: DocumentAsLaid;
       readonly shows: PieceAsked;
       readonly day: PieceAsked | null;
-      readonly votes: { readonly inFavor: PieceAsked; readonly against: PieceAsked } | null;
+      readonly votes: {
+        readonly inFavor: PieceAsked;
+        readonly against: PieceAsked;
+        readonly present: PieceAsked | null;
+      } | null;
     }
   | {
       readonly lays: "look";
@@ -259,10 +268,11 @@ export type LaidShown = {
   readonly drafted: DraftMark | null;
   readonly brought: ImportedFindingRef["imported"] | null;
 };
-/** Why something is left out of a question: it is about `another_act`; it is no document of the kind it was laid as, or of
- *  any that the question names (`other_kind`); it `says_nothing` of what is asked; or it was shown to be wrong
- *  (`shown_wrong`), which needs evidence. That it speaks against what the team thinks is none of them. */
-export type LeftOutWhy = "another_act" | "other_kind" | "says_nothing" | "shown_wrong";
+/** Why something is left out of a question: it is about `another_act`, which is the member's word; it is no document of
+ *  the kind it was laid as, or of any that the question names (`other_kind`); or it `says_nothing` of what is asked. That
+ *  it is wrong, or speaks against what the team thinks, is none of them: the list alone says which document counts. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+export type LeftOutWhy = "another_act" | "other_kind" | "says_nothing";
 /** Something left out of a question, as it is read: what was laid, or the document that nobody laid; why, in the code and
  *  the member's words; and what shows it. A case states each with the outcome. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -276,7 +286,7 @@ export type LeftOut = {
 };
 /** One question of a norm's list as it is read: its key and what it asks; how it reads, `null` where something that counts
  *  is withheld; what was laid, and what was left out; the documents that bear on it by the record and that nobody laid
- *  or left out; and whether something laid was removed for good, with the last day that was. */
+ *  or left out, where one that the call may not see is no entry, there or in `leftOut`, and sets `withheld`; and whether something laid was removed for good, with the last day that was. */
 export type QuestionShown = {
   readonly question: string;
   readonly asks: string;
@@ -298,7 +308,8 @@ export type LaidAlready = "laid_already";
 type AnswerRefused = ActRefused | DeterminationUnknown | DeterminationSuperseded | NothingAsked;
 
 /** Takes a question of a norm and what would be laid before it, and answers what would be read there and what the norm
- *  would then read, or why nothing. It writes nothing. */
+ *  would then read, or why nothing. `outcome` is `null` too where something that counts is withheld from the call, so that
+ *  nobody learns by trying what such a document says. It writes nothing. */
 export declare const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
@@ -322,10 +333,11 @@ export declare const lay: Op<
 /** Nothing of that id stands before the question, or no such document bears on it, for the call; or it was left out
  *  already. */
 export type NothingToLeaveOut = "nothing_to_leave_out";
-/** Something is said to be wrong and nothing shows it. */
-export type WrongUnshown = "wrong_unshown";
-/** Takes a question of a norm, something laid before it or a document that bears on it, why, and what shows it, and
- *  leaves it out: it counts no more there, and stays readable with this. Rung: reasoned. */
+/** It is left out as `other_kind` or `says_nothing`, and the copy finds otherwise: the document holds the words that one
+ *  of a kind the question names must hold, or what the question asks stands in it (`readLaid`, `standsIn`). It is laid. */
+export type ReadsThere = "reads_there";
+/** Takes a question of a norm, something laid before it or a document that bears on it, why, and what shows it, none
+ *  where nothing does, and leaves it out: it counts no more there, and stays readable with this. Rung: reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const leaveOut: Op<
   QuestionOfNorm & {
@@ -335,7 +347,7 @@ export declare const leaveOut: Op<
     readonly shownBy: readonly EvidenceAsked[];
   },
   { readonly determination: DeterminationShown },
-  AnswerRefused | NothingToLeaveOut | WrongUnshown | WordsAccuse | EvidenceRefused | TooMany,
+  AnswerRefused | NothingToLeaveOut | ReadsThere | WordsAccuse | EvidenceRefused | TooMany,
   "authored"
 >;
 /** Nothing is missing there now. */
@@ -462,7 +474,7 @@ export type Stirred =
   | "held_unread";
 ```
 
-`DeterminationListed.norms` is `Pick<NormShown, "norm" | "portion" | "reads" | "called">`. `determinations` lists by `reads: OutcomeKind | "not_stated" | null` in place of `outcome`, by how each norm reads now; its comment loses "an outcome as the member found it". Where a norm's outcome is withheld from the call, it is listed by none.
+`DeterminationListed.norms` is `Pick<NormShown, "norm" | "portion" | "reads" | "called">`. `determinations` lists by `reads: OutcomeKind | "not_stated" | null` in place of `outcome`, by how each norm reads now; its comment loses "an outcome as the member found it". Where a norm's outcome is withheld from the call, it is listed by none of them, `not_stated` neither.
 
 ### C. "the comparison prepared before it"
 
@@ -525,7 +537,9 @@ export type NoStatement = "no_statement";
 /** Takes the handle, the call's context, a determination, one norm of it, and which documents may go where the statement
  *  is to stand, `null` for a place inside the team; and returns the statement. With such a reader it is worked out from
  *  those documents alone, and refused as `not_publishable` unless every question of the list reads as it does from all
- *  that counts: so nothing that speaks otherwise is passed over in silence. It answers at once. */
+ *  that counts, by the same ways and for the same reasons; and where something before any question was removed for good,
+ *  or a document left out as `another_act` may not go. So nothing that speaks otherwise is passed over in silence, and
+ *  no published answer tells that something was removed or is held back. It answers at once. */
 export declare const statementOf: (
   determinations: Determinations,
   ctx: CallContext,
@@ -572,7 +586,7 @@ export declare const determinationsHeld: (
 | `determination_norms` | as today, without the member's outcome; with the list, version and outcome last noted, which are the consumer's to compare and are never answered from | with the record | nothing in it |
 | `answers_laid` | id; project, event, office, norm, portion, question; what was laid, by pieces and documents; who, when; the finding of the assistant's; whose case brought the document | with the record, marked with its project | the pieces and documents of a document that went; its row stays with its day |
 | `answers_left_out` | id; the same key; what, why, the act that holds the words, the evidence; who, when | the same | the words, by their act; the evidence with its document |
-| `answers_removed` | the same key; the day; whether the question reads the same without it, as told when it went; the place in the list's order of the kind that went | the same | nothing in it: no document, no kind by name, no reading |
+| `answers_removed` | the same key; the day; whether the question reads the same without it, as told when it went; whether it was removed, or counts here no longer; the place in the list's order of the kind that went | the same | nothing in it: no document, no kind by name, no reading |
 | `outcomes_had` | determination, norm, portion; outcome; list and version; from, until; what moved it | the same | nothing in it |
 | `missing_asked` | determination, norm, portion; what it needs; the question | the same | nothing in it |
 
@@ -586,7 +600,7 @@ No reading, outcome or sentence is stored but in `outcomes_had`: each is worked 
 
 | Who | How |
 |---|---|
-| the member who began the determination or last looked, by the rule of today's To-do | a To-do, `outcome_moved`, naming the determination; gone once they open it. Not for a change that this member made |
+| the member who began the determination or last looked, by the rule of today's To-do, where nothing that counts is withheld from them | a To-do, `outcome_moved`, naming the determination; gone once they open it. Not for a change that this member made |
 | `slice/breach-effects` | the feed. Harm and cures stay where they are and can be read; no act on the breach is taken while the norm doesn't read `not_followed`; a cure stands only while the later act reads `followed` |
 | `slice/action-keeping`, `slice/action` | the feed. A draft with the statement shows that it moved and can't be approved before the new one is placed; what was sent stays as sent, and shows what the statement is now |
 | `slice/escalation` | the feed. Nothing further is proposed where no norm reads `not_followed`; ending with "no breach" names which answer changed, by which document and since when (`kx7enk`), from `had` and the feed |
@@ -596,7 +610,7 @@ No reading, outcome or sentence is stored but in `outcomes_had`: each is worked 
 
 **An answer corrected** is one thing left out and another laid. Both stay readable. **A list corrected** comes with a release: on its first firing the consumer takes each determination whose noted version isn't the shipped one, a batch at a time; a read doesn't wait for it, and answers by the new list at once. An administrator learns of the release as of any change in a shipped layer (`e9s7mm`).
 
-**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a norm not in force on the act's day can't be named (as today); no outcome can be given or changed by hand; rows can't be written for a norm with a list; accusing words in a cause, a note or a reason are refused; something said to be shown wrong needs evidence; at most 40 things laid before one question; an outcome isn't stated while a document tied to the act is unread; none is stated to somebody who may not see a document it rests on.
+**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a norm not in force on the act's day can't be named (as today); no outcome can be given or changed by hand; rows can't be written for a norm with a list; accusing words in a cause, a note or a reason are refused; no document can be left out as wrong, nor as saying nothing where the copy reads in it what is asked; at most 40 things laid before one question; an outcome isn't stated while a document tied to the act is unread; none is stated to somebody who may not see a document it rests on.
 
 ## 6. `substrate/norm-binding`
 
@@ -618,12 +632,14 @@ export type BindingUndetermined =
 | Of a policy, a commitment or a standard, on a day | Today | Then |
 |---|---|---|
 | something recorded puts it in force for the body | binds | binds |
-| nothing recorded, and a member declared it a benchmark | benchmark, by the declaration | the same |
+| nothing recorded, and a member declared it a benchmark | benchmark, by the declaration | the same, and whoever shows the label says that a declaration is what it rests on |
 | nothing recorded, nothing declared | benchmark, by the kind's default | undetermined, `not_recorded` |
 | nothing recorded, and it was not in force that day | benchmark | undetermined, `not_recorded` |
 | a record shows that it doesn't reach the body (unit 7 of [`held-to.md`](../port/owed/held-to.md)) | not held yet | benchmark, by that record |
 
 **What `slice/determinations` hands to `workOut`** (`RuleStands.binds`): binds is yes; a benchmark by a record that shows it is no; a benchmark by a declaration alone, and undetermined, are not known.
+
+**`RuleStands` and `ReadBy` besides.** `inForce` is the norm's own answer for the act's days, not known where it reads otherwise on one of them. `act` holds the first and the last day that the event's attestations by documents give, of those that count here: every one of them, and not the one that governs (`chooseGoverning` of `substrate/time`), since which governs is a member's choice; one that rests on no document gives no day. Each is a day of the zone of the list's place (`teamTime` with its `zones`), not of the team's. The head's rule on the day of the act stays for a norm that has no list.
 
 *What it costs:* members meet "it isn't known whether this binds the office" where they met "not binding on", most often for standards nobody took on. They declare the benchmark once, and the difference is stated then as now. The kinds' own registration (`KindRegistration.unbound`, `substrate/norms`) is left unread; it comes out when that package is next opened, with a notice until then. The tests of the four layers of law assert today's default and change with it.
 
@@ -631,15 +647,16 @@ export type BindingUndetermined =
 
 Take these as they stand. A package that needs another name asks here first.
 
-**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `Saying`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
+**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `Saying`, `standsIn`, `termStands`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
 
 **The published form,** which `slice/case-facts` holds and all below take from there:
 
 ```ts
 /** What a case states of one rule and one act, with all that a stranger needs to work it out again: the rule as cited; the
  *  list, which travels in the case file whole under its digest; the method; how the rule stood that day, which is the
- *  team's copy's word; the answers, each document by its digest; what was left out, and why; by what days were counted;
- *  what was worked out; the last day each record reaches; and `says`, Civicsmith's sentences whole. Or that none is
+ *  team's copy's word; the answers, each document by its digest; what was left out, and why; by what days were counted, the
+ *  place's profile travelling whole under its digest as the list does, since a later release may correct a holiday, and
+ *  the passages that give the act's days; what was worked out; the last day each record reaches; and `says`, Civicsmith's sentences whole. Or that none is
  *  stated: for want of a published list; since the text held is another wording, or another rule overrode it; or
  *  `not_stated`, of which a case says no more. */
 export type RuleStated = {
@@ -657,14 +674,15 @@ export type RuleStated = {
       readonly leftOut: readonly {
         readonly question: string;
         readonly document: Sha256Hex | null;
-        readonly why: "another_act" | "other_kind" | "says_nothing" | "shown_wrong";
+        readonly why: "another_act" | "other_kind" | "says_nothing";
         readonly says: string;
       }[];
       readonly by: {
-        readonly place: string;
+        readonly place: { readonly profile: string; readonly sha256: Sha256Hex };
         readonly corrected: readonly string[];
         readonly level: ReadBy["level"];
         readonly act: ReadBy["act"];
+        readonly actShownBy: readonly WordsRead<Sha256Hex>[];
       };
       readonly worked: Worked;
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
@@ -674,31 +692,39 @@ export type RuleStated = {
 );
 /** Takes a list, what was worked out, and the act and the office in words, and returns the whole of what Civicsmith says:
  *  the sentences of the list with their blanks filled, what is missing or was shown two ways, how the act compares with
- *  a rule that doesn't bind or isn't known to, the last day of each record, and the outcome's own sentence. It is the one
+ *  a rule that doesn't bind or isn't known to, the last day of each record, how many documents were left out as being
+ *  about another act (`leftOut`), and the outcome's own sentence. It is the one
  *  place where an outcome is worded, so a letter, a case and a page say the same. Its words are versioned with the
  *  checks. */
 export declare const civicsmithSays: (
   list: RuleList,
   worked: Worked,
-  act: { readonly what: string; readonly office: string; readonly reaches: readonly { readonly record: string; readonly to: string }[] },
+  act: {
+    readonly what: string;
+    readonly office: string;
+    readonly reaches: readonly { readonly record: string; readonly to: string }[];
+    readonly leftOut: number;
+  },
 ) => string;
 ```
 
 | Package | Takes from the core | Its own change |
 |---|---|---|
 | `slice/case-facts` | `RuleList`, `Worked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `Saying` | Holds `RuleStated` and `civicsmithSays`. `AgainstOffice` is filled from it: criteria, condition and `says`; cause and effect, each a claim or "not established"; the recommendation a proposed action |
-| `slice/case-document` | `RuleStated`, `OutcomeKind` | `NormJudged` becomes `RuleStated`, with `asked` and `done` kept for one that states `none`. `CaseDetermination.by` names who set the act beside the norms, never whose outcome it is. `fellShort`: any `not_followed`. A list goes into the case file as a part, `lists/<sha256>.json` |
-| `slice/case-judging` | `workOut`, `readList`, `accusingWords`, `termStands`, `ruleListKnown` | `determination_overstated`: what is stated isn't what `workOut` gives from the answers, or `says` isn't `civicsmithSays`. New checks: `words_accuse`; `rule_words_differ`, the rule's words in its document aren't the list's (`sameRuleText`); `answer_words_differ`, an answer's words aren't in the document's text; `list_not_ours`. `office_criteria_missing` goes by `RuleStated` |
-| `tool/case-checker` | the same, and `ruleListKnown` | Works each outcome out again and says so. It says of each list `current`, `corrected` (by which, and what changed) or `not_known`; and that how the rule stood, and that nothing else was held, are the team's word |
+| `slice/case-document` | `RuleStated`, `OutcomeKind` | `NormJudged` becomes `RuleStated`, with `asked` and `done` kept for one that states `none`. `CaseDetermination.by` names who set the act beside the norms, never whose outcome it is. `fellShort`: any `not_followed`. A list goes into the case file as a part, `lists/<sha256>.json`, and the profile of its place as another, `places/<sha256>.json` |
+| `slice/case-judging` | `workOut`, `readList`, `accusingWords`, `termStands`, `standsIn`, `ruleListKnown` | `determination_overstated`: what is stated isn't what `workOut` gives from the answers, or `says` isn't `civicsmithSays`. New checks: `words_accuse`; `rule_words_differ`, the rule's words in its document aren't the list's (`sameRuleText`); `answer_words_differ`, an answer's words aren't in the document's text, or the text holds a place that `standsIn` or `termStands` finds and the answer doesn't give; `list_not_ours`. `office_finding_unsupported` goes by `RuleStated` |
+| `tool/case-checker` | the same, and `ruleListKnown` | Works each outcome out again and says so. It says of each list `current`, `corrected` (by which, and what changed) or `not_known`; and that how the rule stood, the office's level, that each document is about this act, or about another where it was left out, and that nothing else was held, are the team's word. Where part of a document is covered it says that the whole couldn't be searched |
 | `slice/case-checks` | `statementOf` with `mayGo` from what the case may carry, `statementStands` | `determination_misstated` by the mark. What stands in the way of a statement is told to owners who may see it. The question whether a conclusion is against an office, unanswered, is no fault any more |
 | `slice/success-records` | `Statement`, `NormShown.reads` | `determinationsForCases` gives `RuleStated`. A cure is an act that reads `followed` |
 | `slice/breach-effects` | `BreachStands`, `determinationsHeld`, the feed | Acts on a breach need `not_followed` now; the harm says when the breach no longer reads so |
-| `slice/basis` | nothing | `OfficeAnswer`, `OfficeKept`, `readOfficeAnswer` and their codes come out |
+| `slice/basis` | nothing | `OfficeAnswer`, `OfficeKept`, `readOfficeAnswer` and their codes come out, last (12b) |
 | `slice/citing` | `accusingWords` | `againstOffice`, the finder's part in it and `office_*` come out; a conclusion with accusing words is refused, `words_accuse` |
 | `slice/action-keeping` | `Statement`, `StatementMark`, `statementStands`, `determinationsSeen` | An action carries statements, each by determination, norm, portion and mark; `OverrideGround`, `OverrideShown` and the disclosure `override` come out; `claimStands` answers `stands`, `moved` or `gone` |
 | `slice/action` | the same | `claims_breach` becomes `states`: which statements it carries. `BreachUngrounded` and the grounds come out |
 | `slice/escalation` | `BreachStands`, `OutcomeHad`, `determinationsHeld` | Opens on `not_followed`; "no breach" is refused while a norm pursued reads `not_followed`, and names what changed |
 | `slice/filings` | `civicsmithSays`, `Statement`, `accusingWords` | A block that is a statement goes in whole, can't be edited, and is marked Civicsmith's; approving is refused by `words_accuse`, or while a mark `moved`. Its own list of assertion words comes out |
+| `slice/project-stances`, `slice/contradiction-acts`, `slice/question-keeping`, `slice/question-reading`, `ui/document` | nothing | The answer on an office is no more asked, kept or shown (§8, 7b) |
+| `slice/action-dates` | nothing | Its word for `claims_breach` becomes one for `states` |
 | `slice/counsel-packets`, `slice/plans`, `slice/litigation-holds` | `NormShown.reads`, `RuleStated` | Read the outcome; no other change |
 | `ui/matter` | all of `slice/determinations`' acts, `ruleListsOf` | For each norm: its questions, what each reads and why, what is unread, *Lay a passage*, *Leave out*, *Ask for it*; the outcome and its sentence. No control for an outcome |
 | `ui/case`, `ui/published` | `RuleStated` | The sentence, marked Civicsmith's; under it the questions, the passages, what was left out, the records and their last days |
@@ -716,21 +742,29 @@ By the design's eleven jobs, divided where one would change more than five packa
 | 1b. The lists' data and lookup | `found/jurisdictions`: the last section, `rule_lists` in `validate`, the kind of language word `accusing_words`, and **two lists for the place of tests, Port Ellery**, which every test above needs | the same; its lists are held to `readList` once 1a is there |
 | 2. The cut | `slice/determinations`, `slice/breach-effects` (Port B #6) | its own |
 | 3a. Not recorded is not known | `substrate/norm-binding`, and the tests of `substrate/policies`, `substrate/standards`, `substrate/judgments` | nothing |
-| 3b. The answers | `slice/determinations`, `slice/breach-effects`, `tools/world-actions` | 1a, 1b, 2, 3a; jobs 1 and 2 of the repeats |
-| 4a. The published form | `slice/case-facts`, `slice/case-document` | 1a; not 3b |
-| 4b. Its checks and the checker | `slice/case-judging`, `tool/case-checker` | 1b, 4a |
+| 3b. The answers | `slice/determinations`, `slice/breach-effects`, `tools/world-actions`, `edge/words` | 1a, 1b, 2, 3a; jobs 1 and 2 of the repeats |
+| 4a. The published form, `NormJudged` standing beside it | `slice/case-facts`, `slice/case-document`, `edge/words` | 1a; not 3b |
+| 4b. Its checks and the checker | `slice/case-judging`, `tool/case-checker`, `edge/words` | 1b, 4a |
 | 5. The cut of `case-checks` (Port B #6) | `slice/case-checks` and what it is cut into | its own |
-| 6. What a case is held to | `slice/case-checks`, `slice/success-records` | 3b, 4b, 5 |
-| 7. Claims | `slice/basis`, `slice/citing`, `ui/question` | 1a, 4b |
-| 8. Actions and escalation | `slice/action-keeping`, `slice/action`, `slice/escalation` | 3b |
-| 9. Filings | `slice/filings` | 4a, 8 |
-| 10. Screens and words | `ui/matter`, `ui/case`, `ui/published`, `edge/words`, `app/plane` | 6, 7, 8, 9 |
+| 6. What a case is held to | `slice/case-checks`, `slice/success-records`, `edge/words` | 3b, 4b, 5 |
+| 7a. Claims: nobody is asked | `slice/citing`, `ui/question`, `ui/document`, `edge/words` | 1a, 4b |
+| 7b. The answer leaves what is kept and read | `slice/project-stances`, `slice/contradiction-acts`, `slice/question-keeping`, `slice/question-reading`, `edge/words` | 6, 7a |
+| 8. Actions and escalation | `slice/action-keeping`, `slice/action`, `slice/action-dates`, `slice/escalation`, `edge/words` | 3b |
+| 9. Filings | `slice/filings`, `edge/words` | 4a, 8 |
+| 10. Screens and words | `ui/matter`, `ui/case`, `ui/published`, `edge/words`, `app/plane` | 6, 7a, 8, 9 |
 | 11. The lists | data of `found/jurisdictions` | 1a, 1b; for each list its second reader |
-| 12. The bridge comes out | `slice/determinations`, `slice/breach-effects` | 6, 8, 9, 10 |
+| 12a. The bridge comes out | `slice/determinations`, `slice/breach-effects`, `slice/case-document`, `slice/action-keeping`, `slice/action` | 6, 8, 9, 10 |
+| 12b. The answer's names come out | `slice/basis`, `slice/citing`, `slice/project-stances`, `slice/contradiction-acts`, and `tools/` worlds that still pass it, in a second pull request where that is more than five | 7b, 10 |
 
-**The bridge.** Unit 3b changes what six packages read, more than a unit may change. So until unit 12 `slice/determinations` also keeps the names they compile against: `NormOutcome` with its three words, and on each `NormShown` the fields `outcome` and `determined`, both answering as `called` does (`outcome` still `undetermined` while the determination is); the new outcome is `reads`, so the two never meet under one name. `determine` doesn't stay: `tools/world-actions` makes the live determination of their tests by laying evidence for a list of Port Ellery. `slice/basis` in unit 7 and `slice/case-document` in 4a have the same need, and settle it by their order: 4b still reads the answer that 7 takes out.
+**The bridge.** Unit 3b changes what six packages read, more than a unit may change. So until unit 12a `slice/determinations` also keeps the names they compile against: `NormOutcome` with its three words, and on each `NormShown` the fields `outcome` and `determined`, both answering as `called` does, `unclear` where that is `null` (`outcome` still `undetermined` while the determination is); the new outcome is `reads`, so the two never meet under one name. `determine` doesn't stay: `tools/world-actions` makes the live determination of their tests by laying evidence for a list of Port Ellery. Three more have the same need, each read by packages of a later unit:
 
-**What can start now.** Code: 1a, 1b and 3a, beside 2 and 5. Contracts, all at once by §7: 4a with 4b, 6 with what 5 leaves, 7, 8, 9, 10. **Then** 4a; then 3b and 4b; then 7 and 8; then 6 and 9; 10; 12. 11 goes on beside all, from the day 1a is there.
+- `slice/case-document` keeps `NormJudged` from 4a until 12a, since `slice/case-judging`, `slice/case-checks` and `slice/success-records` read it; a determination carries one or the other.
+- The answer on an office (`OfficeAnswer`, `OfficeKept` of `slice/basis`) is held or passed on by four packages more than the design names: `slice/project-stances`, `slice/contradiction-acts`, `slice/question-keeping` and `slice/question-reading`; and `ui/document` asks for it. So 7a makes `slice/citing` ask nobody and take only `null`; 7b takes it out of what is kept and read, the two acts still taking `againstOffice` or its lack and reading neither; 12b takes the names out.
+- `slice/action` and `slice/action-keeping` keep `claimStands`, `BreachUngrounded` and the mark `claims_breach` from 8 until 12a, since `slice/filings` compiles against them until 9.
+
+`edge/words` holds a word for each code and doesn't compile without it: each unit that adds or drops a code changes it, and it counts in the table.
+
+**What can start now.** Code: 1a, 1b and 3a, beside 2 and 5. Contracts, all at once by §7: 4a with 4b, 6 with what 5 leaves, 7, 8, 9, 10. **Then** 4a; then 3b and 4b; then 7a and 8; then 6 and 9; then 7b and 10; 12a and 12b. 11 goes on beside all, from the day 1a is there.
 
 **The tests worth writing first:** the six steps of the outcome, each way a thing may be unknown; each kind of question against the samples of a list; every order of laying gives the same; nothing laid by a hidden project moves an outcome, a count or a page; an expunging never gives an outcome; one list, one set of documents, in a copy and in the checker, give the same sentence.
 
@@ -738,11 +772,6 @@ By the design's eleven jobs, divided where one would change more than five packa
 
 **For Bob,** decided here by recommendation, their text with the coordinator: what one project says when a hidden or limited document of the same team shows otherwise (§1, 4); and what a published case says where Civicsmith can state no outcome because something can't be published (§1, 5).
 
-**For the canon,** none of them in the way of a build:
+**Settled in the canon since,** and followed here: "no measure" only where nothing else that matters is missing (`0bwqpp`); a norm shown not in force that day is refused as it is named, and stays, reading `asked_nothing`, where that is shown only later (`k1g17w`); a declaration doesn't settle whether a norm binds (`jkdhqp`, `fn3v54`). The entry of `found/rule-questions` is `v0b54y`.
 
-- A key for `found/rule-questions`; without it `canon package-keys` can't fill its list. It implements `mc3h9x`, `0bwqpp`, `g7b99s`, `1c4vfe` and `bcw5xd`.
-- `0bwqpp` ends "and the outcome is undetermined" where the words need a judgment, and `c4nwjv` gives that case an outcome of its own, "No measure". This paper goes by `c4nwjv`.
-- `k1g17w` refuses a norm not in force, and `e2accy` says that it asked nothing. Read here together: it is refused as it is named, and reads `asked_nothing` where that comes out later.
-- `jkdhqp` counts a declared benchmark as a benchmark, and `fn3v54` then states the difference alone. Here the outcome beside it is undetermined, so that two teams don't contradict each other (§1, 11).
-
-**What this form can't ask,** and a later form may: a limit that several contracts reach together; a rule with more than sixteen questions; an order within one day; a rule that turns on how many times something was done, which is a calculation (`rq3rct`).
+**What this form can't ask,** and a later form may: a limit that several contracts reach together; a rule with more than sixteen questions; an order within one day; which of two documents is wrong, but by the kind of document that corrects it; a rule that turns on how many times something was done, which is a calculation (`rq3rct`). A rule with a part that a document could answer and this form can't ask gets no list: "no measure" would be untrue of it.
