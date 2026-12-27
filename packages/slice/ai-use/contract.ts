@@ -388,8 +388,9 @@ export type UseHoldId = Branded<string, "UseHoldId">;
 
 /** How much a step may take: tokens, all that are sent and answered; calls; and, in what `choose` answers, the money,
  *  `null` where no limit in money stands on the account. A step makes no call past any of them, so it can pass one only
- *  by what its last call took. That may be much: a provider's own program, some sign-ins and some doors for a key take
- *  no limit on how long one answer is, and at others the limit leaves out what the AI reasons (`KeyDoor.forms`). */
+ *  by what its last call took, and `fits` says before each how much that one may take. That may be much: a provider's
+ *  own program, some sign-ins and some doors for a key take no limit on how long one answer is, and at others the
+ *  limit leaves out what the AI reasons (`KeyDoor.forms`). */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export type Room = { readonly tokens: number; readonly calls: number; readonly money: Money | null };
 
@@ -590,6 +591,24 @@ export type ActEstimate = {
     ChooseDetail,
     "ruledOut"
   >)[];
+};
+
+/** One call a step has made or has under way: its id; the tokens it read and wrote and the searches its AI made, each as
+ *  it was stated or, until then, the most it had leave for. */
+export type CallHeld = {
+  readonly call: string;
+  readonly reads: number;
+  readonly writes: number;
+  readonly searches: number;
+};
+
+/** What a step's next call would take: the tokens it sends; the most its AI is to write, and to search by itself; and
+ *  whether it goes out with a statement (`CallAllowed.opening`), which is a call of its own with as long an answer. */
+export type CallWanted = {
+  readonly reads: number;
+  readonly writes: number;
+  readonly searches: number;
+  readonly opens: boolean;
 };
 
 /** What one call goes out with: what the account presents; `connecting`, the number of the connecting that is, which is
@@ -837,6 +856,25 @@ export type AccountsForWork = {
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   readonly trouble: (hold: UseHoldId, connecting: number, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
+
+  /** Takes an open hold, the room `choose` answered with it, every call its step has made or has under way, and what the
+   *  next would take; and answers the most that one may write, one token or more, and search. That one and the calls
+   *  before it together stay within each of the room's three. It refuses `room_taken` where no call is left, or where
+   *  what is left does not bear the reading and a token written. It holds nothing: the room is the step's already.
+   *
+   *  In money, where the room has any, a call counts as what it was stated or priced at (`count`), and until then as
+   *  the most it could cost: what it reads at the dearest price of a token read, and what it writes and searches at
+   *  theirs, a long request's where it is one. Searches get at most half of what the reading leaves, and none where
+   *  nothing states their price. Where nothing prices what the AI reads or writes, a call goes only once the cost of
+   *  every one before it was told and leaves some of the money, and what it then takes is not bounded in money. */
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  readonly fits: (
+    hold: UseHoldId,
+    room: Room,
+    made: readonly CallHeld[],
+    wanted: CallWanted,
+  ) => Outcome<Pick<CallWanted, "writes" | "searches">, HoldAbsent | RoomTaken>;
 
   /** Takes a hold and ends it, giving back the room it did not use. One ended or lapsed already changes nothing, and
    *  calls still count to it. */

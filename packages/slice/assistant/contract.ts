@@ -1283,7 +1283,8 @@ export const ASSISTANT_ITEMS: readonly [
  *  found, and a step whose AI was already given it is begun anew without it.
  *
  *  Before each call it asks the bounds, then what the account presents, which it hands on for that call and keeps
- *  nowhere; it keeps the call's id with the account it is charged to. What a call took is counted before anything else
+ *  nowhere, and how much the call may take with all its step has made and has under way (`fits` of `slice/ai-use`),
+ *  in money too: where the room doesn't bear it, nothing goes out and the step is chosen again; it keeps the call's id with the account it is charged to. What a call took is counted before anything else
  *  is judged, whether the run is live or over, and again once more is known of it; one that `askOnce` made is counted
  *  alike. The cost of a run is what `slice/ai-use` has of its act, and is never added up here.
  *

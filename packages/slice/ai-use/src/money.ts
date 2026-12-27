@@ -129,6 +129,46 @@ export function costBy(prices: readonly PriceLine[] | null, use: MeteredUse): Mo
   return moneyOf(sum, currency);
 }
 
+/** What may be metered of what is sent. */
+const READ: readonly Metered[] = Object.freeze(["input", "cache_read", "cache_write", "cache_write_long"]);
+
+/** What a call takes, before it is known how it was metered. */
+type Takes = { readonly reads: number; readonly writes: number; readonly searches: number };
+/** What calls that send so much cost at the most: each token read at the dearest price of one, and one token written or
+ *  one search, `null` where nothing prices searches; `null` in all where nothing prices what is read or written. */
+export function mostAt(prices: readonly PriceLine[] | null, sent: number, currency: string) {
+  const lineOf = (metered: Metered) => lineFor(prices ?? [], metered, sent);
+  const [written, search] = [lineOf("output"), lineOf("search")];
+  const isRead = lineOf("input") !== undefined;
+  const isOther = (prices ?? []).some((line) => line.price.currency !== currency);
+  if (written === undefined || !isRead || isOther) return null;
+  const reading = READ.map(lineOf)
+    .flatMap((line) => (line === undefined ? [] : [priced(line, sent)]))
+    .reduce(most, ZERO);
+  return {
+    reading,
+    /** What a call of that many tokens sent costs in all; `null` where it searched and nothing prices that. */
+    whole: ({ writes, searches }: Omit<Takes, "reads">): Decimal | null =>
+      searches > 0 && search === undefined
+        ? null
+        : plus(reading, priced(written, writes), search === undefined ? ZERO : priced(search, searches)),
+    writesFor: (amount: Decimal): number => boughtBy(written, amount),
+    searchesFor: (amount: Decimal): number => (search === undefined ? 0 : boughtBy(search, amount)),
+    searching: (searches: number): Decimal => (search === undefined ? ZERO : priced(search, searches)),
+  };
+}
+
+/** How many whole units an amount buys: without end of what costs nothing. */
+function boughtBy(line: PriceLine, amount: Decimal): number {
+  const price = decimal(line.price.amount);
+  if (!isAbove(price, ZERO)) return Number.POSITIVE_INFINITY;
+  const units = divide(figure(decimalText(product(amount, line.units))), figure(decimalText(price)), {
+    places: PLACES,
+    mode: "half_up",
+  });
+  return Math.floor(Number(plain(valueOf(units))));
+}
+
 /** The most a number of tokens could cost: every one at the dearest price a token has, with a search at each call where
  *  searches are priced; `null` with no price of a token. */
 export function mostFor(prices: readonly PriceLine[] | null, tokens: number, calls: number): Money | null {

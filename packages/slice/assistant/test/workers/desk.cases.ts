@@ -119,6 +119,31 @@ export const Cases = casesObject({
       assert.deepEqual([w.paying.counted.length, spent(other).tokens], [counted + 1, 8]);
     },
 
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a call takes no more than its account says its step's room bears, in money too, and where that is nothing none goes out":
+    async (state, env) => {
+      const { w, desk, begin, kept, held, ordered, spent } = driver(state, env);
+      await w.ready();
+      w.paying.now.money = { amount: "0.01", currency: "USD" };
+      const run = await begin();
+      const { step } = await ordered(run);
+      w.paying.now.bears = 700;
+      const asks = (name: string) => desk.leave(held(run), { id: name, step, sends: 300 });
+      const first = await asks("call-1");
+      assert.ok("presents" in first && first.mostWritten === 700);
+      assert.equal(spent(run).tokens, 800);
+      w.paying.now.bears = 0;
+      assert.deepEqual(await asks("call-2"), { halt: true });
+      const { room, made } = w.paying.weighed.at(-1) ?? assert.fail("nothing was weighed");
+      assert.deepEqual(room.money, w.paying.now.money);
+      assert.deepEqual(made, [{ call: "call-1", reads: 100, writes: 700, searches: 0 }]);
+      // It is chosen again once, and then waits.
+      assert.deepEqual([spent(run).calls, kept(run).work?.state], [1, "working"]);
+      const anew = await ordered(run);
+      assert.deepEqual(await desk.leave(held(run), { id: "call-3", step: anew.step, sends: 300 }), { halt: true });
+      assert.deepEqual(kept(run).work?.wait, { for: "until", until: null });
+    },
+
   // canon:50n2r8 — Keep-away binds every account
   // canon:hjk254 — The assistant never reads material under a keep-away limit
   // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively

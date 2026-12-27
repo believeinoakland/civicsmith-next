@@ -90,10 +90,13 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `app/plane`: 112 ops that only look are given of some 400 that admit the assistant, so that no part has more than 128 tools. That is the fewest found as the providers' documents were read on 27 December 2026: [Google's](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/function-calling) and [Mistral's](https://docs.mistral.ai/resources/known-limitations) say 128 a request; [OpenAI's](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), [DeepSeek's](https://api-docs.deepseek.com/api/create-chat-completion) and [Anthropic's](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) state none for tools given outright. No other was read. Left out are counts, histories, what serves a member's form, and what answers the assistant nothing.
 - `app/plane`: the parts of the kinds of work: what is read out of a document is `extract`; versions and hypotheses are `investigate`; follows, standing requests, registers and guides are `ask`; steps, comparisons, options, actions, texts and pairs are `check`; a case's draft is `case_account`.
 - `app/plane`, contract: `MainProgram` gains `AssistantDesk`, a plain object with `fetch`, which the platform binds as it binds a class; and `Installed` gains `AGENT`.
+- `slice/ai-use`, contract: `AccountsForWork` gains `fits`, which says before each call how much it may write and search by what is left of its step's room, in tokens, calls and money. Until now the money left was answered and nothing kept a step to it. The price and what each call cost are `slice/ai-use`'s, so it weighs, and `slice/assistant` tells it of the calls. Searches get at most half of the money that a call's reading leaves. _Tradeoff:_ near a limit in money an answer may be cut short, or the run wait.
+- `slice/assistant`: the pages of one transcription share one room, each weighed with those before it.
 
 ## Must act
 
 - `slice/run-kinds` `ToolGiven`, `ProposedAs` -> none: `slice/assistant` and `app/plane` are its only users, and both are brought into step here.
 - `app/plane` `Installed`, `MainProgram`, `mainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here, and both new bindings may be left out.
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
+- `slice/ai-use` `Room`, `AccountsForWork` (`fits`, new) -> none: `slice/assistant` is the only user of what a call may take, and asks it here.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.

@@ -19,7 +19,7 @@ import { searchBy } from "@civicsmith/slice-run-web";
 import { recordProduct } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { tellable } from "./asking.ts";
-import { calledAs, callsIn, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
+import { asHeld, calledAs, callsIn, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
 import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
@@ -169,7 +169,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     },
     named: chosen.ai,
     searches: searchesBy(state, run, chosen),
-    room: { tokens: chosen.room.tokens, calls: chosen.room.calls },
+    room: chosen.room,
   };
   const given = state.transact(ctx, (tx) => {
     const now = stillAt(state, held, step);
@@ -296,9 +296,7 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
       return HALT;
     }
   }
-  const made = callsIn(state, run, call.step).filter(({ id }) => id !== call.id);
-  const roomLeft = asks.room.tokens - made.reduce((sum, one) => sum + one.tokens_in + one.tokens_out, 0) - reads;
-  if (hold === null || made.length >= asks.room.calls || roomLeft <= 0) {
+  if (hold === null) {
     await choosesAgain(state, ctx, held, run, { code: "room_taken" });
     return HALT;
   }
@@ -325,13 +323,26 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
   }
   const { presents, connecting, opening } = allowed.value;
   const leaves = before === null ? left.tokens - reads : Math.max(before.tokens_out, 1);
-  const mostWritten = Math.max(1, Math.min(MOST_WRITTEN, leaves, roomLeft));
-  const mostSearches =
+  const wantsSearches =
     before !== null
       ? before.searches
       : asks.searches === "own" && run.work.stepName === "look"
         ? Math.max(left.web, 0)
         : 0;
+  // Weighed with nothing awaited before it is kept, so that two calls at once don't each take the last of the room.
+  const fitting = state.given.accounts.fits(
+    hold,
+    asks.room,
+    callsIn(state, run, call.step)
+      .filter(({ id }) => id !== call.id)
+      .map(asHeld),
+    { reads, writes: Math.min(MOST_WRITTEN, leaves), searches: wantsSearches, opens: opening !== null },
+  );
+  if (!fitting.ok) {
+    await choosesAgain(state, ctx, held, run, { code: "room_taken" });
+    return HALT;
+  }
+  const { writes: mostWritten, searches: mostSearches } = fitting.value;
   const kept = state.transact(ctx, (tx) => {
     const now = stillAt(state, held, call.step);
     if (now === null) return refuse("not_so");

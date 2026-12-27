@@ -11,7 +11,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { ChooseCode, Chosen, ProviderTrouble, UseAsked } from "@civicsmith/slice-ai-use";
 import type * as C from "../contract.ts";
-import { keepLeave, tells, tokensIn } from "./calls.ts";
+import { asHeld, calledAs, keepLeave, tells, tokensIn } from "./calls.ts";
 import { act } from "./declare.ts";
 import { parseAccount } from "./parsing.ts";
 import { unavailable } from "./quote.ts";
@@ -52,9 +52,16 @@ const TROUBLES: { readonly [W in ProviderTrouble["what"] | "too_long" | "form_re
 };
 
 /** Asks an AI one thing on the account chosen: what it presents is handed on for the call and kept nowhere, and the call
- *  is counted from its leave, with all that is told of it. */
+ *  is counted from its leave, with all that is told of it. `made` has the ids of the calls made before it in the same
+ *  room, and takes those of this one. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-async function asks(state: State, ctx: CallContext, chosen: Chosen, asking: Asking): Promise<Said> {
+async function asks(
+  state: State,
+  ctx: CallContext,
+  chosen: Chosen,
+  asking: Asking,
+  made: string[] = [],
+): Promise<Said> {
   const { accounts, agent } = state.given;
   const failed = (code: string, trouble: ProviderTrouble | null = null): Said => ({ ok: false, code, trouble });
   const allowed = await accounts.credential(ctx, chosen.hold, asking.present);
@@ -68,9 +75,16 @@ async function asks(state: State, ctx: CallContext, chosen: Chosen, asking: Aski
     (sum, one) => sum + (one.kind === "picture" ? PICTURE_TOKENS : tokensIn(bytesOf(one.text))),
     tokensIn(bytesOf(asking.told)),
   );
-  const mostWritten = Math.min(MOST_WRITTEN, chosen.room.tokens - reads);
-  if (mostWritten <= 0) return failed("room_taken");
+  const fitting = accounts.fits(
+    chosen.hold,
+    chosen.room,
+    made.flatMap((one) => calledAs(state, one) ?? []).map(asHeld),
+    { reads, writes: MOST_WRITTEN, searches: 0, opens: opening !== null },
+  );
+  if (!fitting.ok) return failed("room_taken");
+  const mostWritten = fitting.value.writes;
   const id = state.drawn();
+  made.push(id);
   state.transact(null, (tx) =>
     accept(
       keepLeave(tx, null, state.instant(), {
@@ -103,7 +117,10 @@ async function asks(state: State, ctx: CallContext, chosen: Chosen, asking: Aski
   // An answer lost on the way is had by asking again under the same id, for which no AI is asked twice.
   if (!answered.ok && answered.code === "worker_unreachable") answered = await agent.askOnce(ask);
   if (!answered.ok) return failed("assistant_unavailable");
-  for (const call of answered.calls) tells(state, call);
+  for (const call of answered.calls) {
+    tells(state, call);
+    if (call.call !== id) made.push(call.call);
+  }
   const { answer } = answered;
   if ("what" in answer) {
     const { what } = answer;
@@ -272,16 +289,18 @@ export const transcriber: typeof C.transcriber = (assistant) => {
       const { chosen } = choice;
       try {
         const pages: { page: number; text: string }[] = [];
+        const made: string[] = [];
         let version: string | null = null;
         for (const { page, bytes, mediaType } of pictures) {
           // An AI is sent a page's picture as a PNG and in no other form.
           if (mediaType !== "image/png") return refused("form_refused");
-          const said = await asks(state, ctx, chosen, {
+          const asking = {
             told: instructionsFor("transcribe", "transcribe"),
             messages: [{ kind: "picture", png: bytes }],
             answer: null,
             present: false,
-          });
+          } as const;
+          const said = await asks(state, ctx, chosen, asking, made);
           if (!said.ok) return refused(said.code);
           const named = said.model ?? chosen.model;
           // What one model read at one version is not mixed with another's: the pages left are asked for again.

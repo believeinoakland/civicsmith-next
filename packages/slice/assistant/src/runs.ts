@@ -9,7 +9,7 @@ import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { AiId } from "@civicsmith/slice-ai-catalog";
-import type { UseHoldId } from "@civicsmith/slice-ai-use";
+import type { Chosen, UseHoldId } from "@civicsmith/slice-ai-use";
 import type { LensStamp } from "@civicsmith/slice-bias";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { gate } from "@civicsmith/slice-project-stances";
@@ -87,7 +87,7 @@ export type Asks = {
   readonly ai: AiAsked;
   readonly named: AiId;
   readonly searches: "own" | "system" | "none";
-  readonly room: { readonly tokens: number; readonly calls: number };
+  readonly room: Chosen["room"];
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =

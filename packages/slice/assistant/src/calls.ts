@@ -4,7 +4,7 @@ import { type Bound, CALL_MINUTES, type CallTold, type CallToldNow, type OwnSear
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AiId } from "@civicsmith/slice-ai-catalog";
-import type { CallMade, ProviderTrouble, UseHoldId } from "@civicsmith/slice-ai-use";
+import type { CallHeld, CallMade, ProviderTrouble, UseHoldId } from "@civicsmith/slice-ai-use";
 import { ownSearches } from "@civicsmith/slice-run-web";
 import { type Run, runAt } from "./runs.ts";
 import { spend } from "./spent.ts";
@@ -59,6 +59,10 @@ export const calledAs = (state: State, id: string): Called | null => {
   const [row] = state.rows(sql`SELECT * FROM ${CALLED} WHERE id = ${id}`);
   return row === undefined ? null : calledFrom(row);
 };
+/** A call as its account weighs what it may have taken. */
+export const asHeld = ({ id, tokens_in, tokens_out, searches }: Called): CallHeld => ({
+  ...{ call: id, reads: tokens_in, writes: tokens_out, searches },
+});
 /** The calls made in a step so far. */
 export const callsIn = (state: State, run: Pick<Run, "n">, step: string): readonly Called[] =>
   state.rows(sql`SELECT * FROM ${CALLED} WHERE n = ${run.n} AND step = ${step} ORDER BY rowid`).map(calledFrom);

@@ -406,6 +406,9 @@ export const Cases = casesObject({
         value: { model: "one", version: "one-1", pages: [1, 2].map((page) => ({ page, text: "The board paid." })) },
       });
       assert.deepEqual([w.worker.asked.length, w.paying.counted.length], [3, 3]);
+      // The pages share one room.
+      const [first] = w.paying.weighed.at(-1)?.made ?? [];
+      assert.deepEqual([first?.call, first?.reads, first?.writes], [w.worker.asked[1]?.call, 10, 5]);
 
       assert.deepEqual(await w.done("ann", testConnection, { account: "AIACCT-team" }), {
         ...{ answered: true, answeredBy: "one-1", trouble: null },

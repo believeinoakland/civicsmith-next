@@ -35,6 +35,7 @@ import type { AiId, Estimate, Recipient } from "@civicsmith/slice-ai-catalog";
 import {
   type AccountsForWork,
   AI_USE_PACKAGE,
+  type CallHeld,
   type CallMade,
   type ChooseCode,
   type ChooseDetail,
@@ -218,7 +219,11 @@ const accountsOf = starter("the accounts", (w) => {
     presentsNothing: null as string | null,
     /** Why an account explores nothing now, by the code of `chooseToExplore`. */
     explores: null as string | null,
+    /** The money a step's room has, and the most that a call may write by what is left of its room; none at zero. */
+    money: null as Chosen["room"]["money"],
+    bears: Number.POSITIVE_INFINITY,
   };
+  const weighed: { readonly room: Chosen["room"]; readonly made: readonly CallHeld[] }[] = [];
   const counted: CallMade[] = [];
   const troubles: string[] = [];
   const chosen: UseAsked[] = [];
@@ -246,7 +251,7 @@ const accountsOf = starter("the accounts", (w) => {
       endUser: null,
       partLimits: [],
       falseAlarms: now.falseAlarms,
-      room: { ...room, money: null },
+      room: { ...room, money: now.money },
       lapses: at(w.clock.now() + HOUR),
       movedFrom: null,
     };
@@ -265,6 +270,7 @@ const accountsOf = starter("the accounts", (w) => {
     | "credential"
     | "count"
     | "trouble"
+    | "fits"
   > = {
     choose: async (_ctx, asked) => {
       chosen.push(asked);
@@ -302,6 +308,12 @@ const accountsOf = starter("the accounts", (w) => {
     count: (made) => {
       counted.push(made);
       return { ok: true, value: { stopped: false, otherModel: false } };
+    },
+    fits: (_hold, room, made, { writes, searches }) => {
+      weighed.push({ room, made });
+      return now.bears === 0
+        ? { ok: false, code: "room_taken" }
+        : { ok: true, value: { writes: Math.min(writes, now.bears), searches } };
     },
     trouble: (_hold, _connecting, { what }) => {
       troubles.push(what);
@@ -341,6 +353,7 @@ const accountsOf = starter("the accounts", (w) => {
     counted,
     troubles,
     presented,
+    weighed,
     explored,
   };
 });
