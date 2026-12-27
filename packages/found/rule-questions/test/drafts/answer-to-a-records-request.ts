@@ -49,11 +49,12 @@ const counted = (days: number, businessDays: number) =>
     amended: { from: "2027-01-01", amount: businessDays, count: "business", business_days: "unstated" },
   });
 /** The last day. A request that came after office hours may count from the next open day, and no paper that this form
- *  reads tells its hour: so the days are tried from both, the next open day being four days on at most. */
-const LAST = either(...counted(10, 10), ...counted(14, 11));
-/** The last day with the longest extension, 14 days more, tried in the same ways; a holiday may move the first last day
- *  by up to four days, and the second again. */
-const LONGEST = either(...counted(24, 24), ...counted(32, 25));
+ *  reads tells its hour: so the days are tried from both. By the text of 2026 the next open day is twelve days on at most,
+ *  as from the evening of 23 December where an office is closed over the holidays until Monday 4 January. */
+const LAST = either(...counted(10, 10), ...counted(22, 11));
+/** The last day with the longest extension, 14 days more, tried in the same ways; days closed may move the first last day
+ *  too, by the four of a long weekend after such an evening, or by twelve where it falls on one of those days itself. */
+const LONGEST = either(...counted(24, 24), ...counted(40, 25));
 
 /** Each letter of the agency in the file names one of these, so none is passed over: one that isn't made whole of known
  *  words leaves the silence not known. */
@@ -396,7 +397,7 @@ const list = (
       },
     ],
     disputed:
-      "Which days are business days; which text governs a request pending on 1 January 2027; whether a request to inspect starts the days; whether a clarified request starts them anew; whether a determination made in time but told late meets (a); whether § 8571 reaches this section.",
+      "Which days are business days; which text governs a request pending on 1 January 2027; whether a request to inspect starts the days; whether a clarified request starts them anew, and what one taken back or left unclear asks; whether a determination made in time but told late meets (a); whether § 8571 reaches this section.",
   };
 };
 
