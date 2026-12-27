@@ -409,6 +409,12 @@ export const Cases = casesObject({
       open = [{ sent, as: { proposal: "WP-1" } }];
       await next.again();
       assert.deepEqual([made, proposals(next.run)], [2, ["held"]]);
+      // Nor can it be told whose one is while another run was cut off too: neither says that it made it.
+      const [one, other] = [await cutOff(), await cutOff()];
+      open = [{ sent, as: { proposal: "WP-9" } }];
+      await one.again();
+      await other.again();
+      assert.deepEqual([made, proposals(one.run), proposals(other.run)], [2, ["not_known"], ["not_known"]]);
       const unasked = await cutOff();
       open = null;
       await unasked.again();

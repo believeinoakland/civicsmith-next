@@ -107,8 +107,8 @@
 // goes on, so that none goes out after it ended. One that a stop left so is looked for among its owner's open ones
 // (`ToolGiven` of `slice/run-kinds`), and the same content of this run is taken for it; one not found was never held,
 // and is sent again. After an end it is looked for before the run is closed, and one not found is given up. Where it
-// can't be looked for any more, its credential over or its words expunged, it is told as sent and not known to be
-// held (`RunMade`).
+// can't be looked for any more, its credential over or its words expunged, or can't be told from another run's, it is told
+// as sent and not known to be held (`RunMade`).
 //
 // Rule: what is held of a run's words. They stand in one table, by the answer they led to, and in no other row, item,
 // log, error, position or id.
@@ -708,8 +708,8 @@ export type RunStanding =
 export type UseBound = Extract<Bound, "calls" | "tokens" | "sent">;
 
 /** What a run came to, and nothing else of it: what it raised or proposed, where each is held, by the op that holds it
- *  and as what, once the holder has answered that, or `not_known` where that could no longer be asked (rule:
- *  proposing). What became of it since is its holder's to say. */
+ *  and as what, once the holder has answered that, or `not_known` where that could no longer be asked, or
+ *  whose it is can't be told (rule: proposing). What became of it since is its holder's to say. */
 export type RunMade = { readonly by: OpName; readonly as: ProposedAs | "not_known" };
 
 /** A run as whoever may see it is shown it (rule: whose a run is): its id; the member it is for, whom a label names

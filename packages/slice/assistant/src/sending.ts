@@ -73,7 +73,7 @@ function comesTo(
 }
 
 /** `unlisted`: its owner lists none, since given the same again it makes no second; `unasked`: it can't be told now. */
-type Found = { readonly as: ProposedAs } | "none" | "unlisted" | "unasked";
+type Found = { readonly as: ProposedAs | "not_known" } | "none" | "unlisted" | "unasked";
 /** Looks among the open ones of its owner for a proposal of this run's that may have gone out. `caller` is as whom the
  *  run proposes, by which an owner says whose each is. */
 async function looksFor(
@@ -86,18 +86,24 @@ async function looksFor(
   if (tool === null || !proposes(tool) || run.run === null) return "unasked";
   if (tool.proposes.open === null) return "unlisted";
   const { op, args, same } = tool.proposes.open;
-  // Where its owner doesn't say whose one is, it is another run's if it was answered to that one.
-  const isOurs = (id: string, by: string | null): boolean =>
-    by === null
-      ? state.rows(sql`SELECT id FROM ${PROPOSAL} WHERE held_id = ${id} AND n != ${run.n} LIMIT 1`).length === 0
-      : by === caller;
+  // Where its owner doesn't say whose one is, it is another run's if it was answered to that one; and nobody can say
+  // while another run has one by the same op of which it isn't known what it came to.
+  let isTold = true;
+  const isOurs = (id: string, by: string | null): boolean => {
+    if (by !== null) return by === caller;
+    if (state.rows(sql`SELECT id FROM ${PROPOSAL} WHERE held_id = ${id} AND n != ${run.n} LIMIT 1`).length > 0)
+      return false;
+    const doubtful = sql`SELECT id FROM ${PROPOSAL} WHERE op = ${sent.tool} AND state IN ('sending', 'not_known') AND n != ${run.n} LIMIT 1`;
+    if (state.rows(doubtful).length > 0) isTold = false;
+    return true;
+  };
   let asked: JsonValue | null = args(sent.takes, run.run);
   // Some owners list the oldest first, so one just sent may stand on the last of many pages.
   while (asked !== null) {
     const answered = await state.given.door({ op: nameOfOp(op), args: asked, credential: bearer });
     if (!answered.ok) return "unasked";
     const found = same(answered.value, sent.takes, run.run, isOurs);
-    if (found !== null) return found;
+    if (found !== null) return isTold ? found : { as: "not_known" };
     asked = nextOf(asked, answered.value);
   }
   return "none";
