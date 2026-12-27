@@ -1102,7 +1102,8 @@ export const weigh: (
 ) => Promise<Outcome<WeighedToPublish, FilingUnknown | DocumentUnknown>> = weighImpl;
 
 /** What keeps something from being published now:
- *  - `bar`: of an owner's own document, those about a document the team adds;
+ *  - `bar`: something of the filing or its document (`PlacingBar`); of an owner's own document, one of the bars about a
+ *    document the team adds;
  *  - `unlawful`: the document, or one of the same bytes, was deleted from an edition or an entry as unlawful to hold,
  *    and no owner has let it in again (`unlawfulOver` of `slice/public-docket`): the entry that deleted it. That it is
  *    of this document is told to members alone;
