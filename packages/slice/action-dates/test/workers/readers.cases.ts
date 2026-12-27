@@ -221,7 +221,11 @@ export const Cases = casesObject({
     assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, expunged: false, next });
     assert.ok(within.length > 0 && within.every((one) => one === null));
     // Nothing held says whether two changes of the risk changed it and changed it back.
-    for (const tier of ["file_with_caution", "undetermined"] as const) await changed(w, action, { set: "tier", tier });
+    for (const tier of ["file_with_caution", "undetermined"] as const) {
+      await rested(state);
+      await changed(w, action, { set: "tier", tier });
+    }
+    await rested(state);
     assert.equal(movedAfter(TIPS, OF, next), null);
   },
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
@@ -251,6 +255,10 @@ export const Cases = casesObject({
       // Taken off and put back: that it was another between is not held, so nobody can say that nothing moved.
       for (const states of [[], [of]]) await carries(states);
       assert.equal(movedAfter(TIPS, OF, moved.next), null);
+      // What a purge took is told to nobody, and the action was sent with what it said all the same.
+      await w.purge(String(one.norm));
+      await rested(state);
+      assert.deepEqual(await told(), [["act"], "file_with_caution"]);
     },
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "that a release changed what the profile says, and another changed it back, can't be taken as nothing": async (

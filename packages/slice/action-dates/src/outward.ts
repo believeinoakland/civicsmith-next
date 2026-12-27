@@ -21,6 +21,7 @@ import {
   mayGoOut,
   placeOf,
   type Resolution,
+  statementsCarried,
 } from "@civicsmith/slice-action";
 import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
 import { gate } from "@civicsmith/slice-project-stances";
@@ -96,9 +97,13 @@ function deedsIn(eyes: Eyes, action: ActionId): readonly ActionDeed[] {
   }
 }
 /** Whether an action tells of a breach: it carries Civicsmith's statement that a norm was not followed, whatever that reads
- *  since. What a member says of it tells nothing. */
+ *  since. What a member says of it tells nothing. What a purge cleared is withheld from every reader, this one too, so
+ *  where something is, what the action keeps of its statements is asked. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
-const tellsOfBreach = ({ states }: ActionHeld): boolean => states.some(({ gave }) => gave === "not_followed");
+function tellsOfBreach({ state, ctx }: Eyes, { action, states, withheld }: ActionHeld): boolean {
+  const isBreach = ({ gave }: { readonly gave: string | null }) => gave === "not_followed";
+  return states.some(isBreach) || (withheld && statementsCarried(state.given.actions, action, ctx).some(isBreach));
+}
 /** What is told of one action that may go out: each sending that stands, and how it ended, where it has. */
 function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   const { state } = eyes;
@@ -107,7 +112,7 @@ function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   if (whom === null) return null;
   const noun = nounOf(state, action.kind, kind?.own ?? null);
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-  const is = kind?.evidenceSeeking === true && !tellsOfBreach(action) ? "evidence_seeking" : "act";
+  const is = kind?.evidenceSeeking === true && !tellsOfBreach(eyes, action) ? "evidence_seeking" : "act";
   const sent = eyes.entries(action.action).filter((one) => one.is === "sent" && one.stands);
   const acts: OutwardAct[] = sent.map((one, at) => ({
     is,
@@ -157,7 +162,7 @@ function ofFamily(state: State, project: Id<string>): (Told & { readonly kinds: 
     acts.push(...told.map((act) => ({ action: one.action, act })));
   }
   const kinds = [...new Set(out.map(({ kind }) => kind as string))].sort();
-  return { acts, risk: riskOf(out.filter(tellsOfBreach)), kinds };
+  return { acts, risk: riskOf(out.filter((one) => tellsOfBreach(eyes, one))), kinds };
 }
 const byDay = (acts: readonly Act[]): readonly Act[] =>
   acts
@@ -265,7 +270,7 @@ function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: n
   const carries = changes("states");
   return {
     told: changed + hides,
-    untold: carries + (tellsOfBreach(held) || carries > 0 ? changes("tier") : 0),
+    untold: carries + (tellsOfBreach(eyes, held) || carries > 0 ? changes("tier") : 0),
   };
 }
 

@@ -10189,6 +10189,9 @@ importers:
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -10274,9 +10277,6 @@ importers:
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
-      '@civicsmith/intake-withholding':
-        specifier: workspace:*
-        version: link:../../intake/withholding
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials

@@ -8,14 +8,17 @@ import { openToAll, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsm
 import { onceIn } from "./once.ts";
 import { idOf, type State } from "./state.ts";
 
+/** Whether a document held is limited to projects of which this is none, whether or not it is in use now. */
+export const isElsewhere = ({ given: { record, stances } }: State, project: string, document: string): boolean =>
+  !openToAll(stances, idOf(document)) && wholeRestriction(record, idOf(document))?.includes(idOf(project)) !== true;
 /** Whether a document is held and in use, and every member may see it, or it is limited to projects of which this is one. */
 const isOf = (state: State, within: CallContext | null, project: string, document: string): boolean =>
   onceIn(state, within, `held counts ${project} ${document}`, () => {
-    const { record, stances, text, whole } = state.given;
+    const { record, text, whole } = state.given;
     const id = idOf(document);
     if (!heldAndVisible(record, whole(), id).ok) return false;
     if (textsHeld(text, whole(), [id])[0] === "held") return false;
-    return openToAll(stances, id) || wholeRestriction(record, id)?.includes(idOf(project)) === true;
+    return !isElsewhere(state, project, document);
   });
 /** Whether a document counts in a project: it is of it, as above, and may go where the outcome is to be told, where that
  *  is asked. What another project's limit is, or that there is one, is told to nobody. */

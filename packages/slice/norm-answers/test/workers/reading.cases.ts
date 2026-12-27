@@ -1,16 +1,19 @@
 // How a norm reads, whoever laid what and in which order: the day of the act, the record looked through, what counts in
 // which project, and what a call is told that may not see all of it.
 import assert from "node:assert/strict";
+import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
 import { markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   lay,
   leaveOut,
+  NORM_ANSWERS_PACKAGE,
   normAnswersChangedAfter,
+  normAnswersResting,
   normNamed,
   normStatement,
   normsHeld,
@@ -198,6 +201,33 @@ export const Cases = casesObject({
       await laid(w, of, "over_limit", await price(fresh));
       assert.equal((await read(w, of, "bo")).reads, "asked_nothing");
     },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a paper laid here, or left out, isn't limited to another project, and one that shows why isn't either": async (
+    state,
+    env,
+  ) => {
+    const { name } = NORM_ANSWERS_PACKAGE;
+    const w = world(state, env, { resting: [name] });
+    assert.equal(registerRestingReader(withholdingOf(w), name, normAnswersResting(answersOf(w))).ok, true);
+    const { of } = await begun(w, contract("£48,000"));
+    const [paper = "", shows = ""] = [
+      (await bring(w, "Signed for the quay.\n\nThe total price is £72,000.")).document,
+      (await bring(w, "The chair wrote of the quay.")).document,
+    ];
+    const limits = (document: string, project: string) =>
+      w.refused("ann", limitToProjects, {
+        documents: [document],
+        projects: [project],
+        reason: "It came in confidence.",
+      });
+    const { laid: its } = await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    assert.equal(await limits(paper, MINE), "rests_elsewhere");
+    const why = leaving(of, "over_limit", { laid: its }, "another_act", "It is for the quay.");
+    await w.done("ann", leaveOut, { ...(why as object), shownBy: [await passage(w, shows, 0)] } as never);
+    assert.deepEqual([await limits(paper, MINE), await limits(shows, MINE)], ["rests_elsewhere", "rests_elsewhere"]);
+    assert.equal(await limits(paper, TIPS), "accepted");
+  },
 
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
   "a record is silent only where each paper of it was read whole, is of its day, and names the act in no item": async (

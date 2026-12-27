@@ -17,7 +17,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
-import { countsHere } from "./counts.ts";
+import { countsHere, isElsewhere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
 import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
@@ -236,7 +236,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
   ): Part => {
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
-    const given = { key, digest, all, tells, says, noted, rows, counts, list };
+    const elsewhere = (document: string) => isElsewhere(state, pair.project, document);
+    const given = { key, digest, all, tells, says, noted, rows, counts, isElsewhere: elsewhere, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
     return {
