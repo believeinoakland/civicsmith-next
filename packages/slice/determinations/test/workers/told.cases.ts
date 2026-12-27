@@ -19,6 +19,9 @@ import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation"
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import { reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { flagImported } from "@civicsmith/slice-import";
+import { rewordQuestion } from "@civicsmith/slice-inquiry";
+import { askForMissing } from "@civicsmith/slice-norm-answers";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -42,6 +45,7 @@ import {
 import {
   adopts,
   begun,
+  bylaw,
   day,
   determined,
   entity,
@@ -372,6 +376,28 @@ export const Cases = casesObject({
     // What is kept of all this by the consumer changes nothing.
     await w.pass(DAY);
     assert.deepEqual(now(), ["live", false]);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "one is marked anew where a question asked for a norm of it was put in other words, though put back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { act, asked, found } = await bylaw(w);
+    await w.done("ann", beginDetermination, { project: TIPS, ...asked });
+    const by = { ask: says("Where is the signed contract?"), acknowledged: [] };
+    const { question } = await w.done("ann", askForMissing, { ...act, needs: { question: "over_limit" }, by } as never);
+    const now = () => determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never])[0]?.mark;
+    const first = now();
+    assert.equal(now(), first);
+    const { words: before } = await w.done("ann", readQuestion, { question });
+    for (const words of ["Who holds the signed contract?", before]) {
+      const { seen } = await w.done("ann", readQuestion, { question });
+      const rewording = { question, seen, words, reason: "It is plainer.", acknowledged: [], drafted: null };
+      await w.done("ann", rewordQuestion, rewording);
+    }
+    assert.notEqual(now(), first, "it left another question open for a while");
   },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
