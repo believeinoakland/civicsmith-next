@@ -62,3 +62,5 @@
 - 14:48 1104 (0469cb85b): all read; every other user green at 77140dbe5; merge26.sh runs with its notices. 8a's LANDER STARTED on claude/br-8a: takes br-3b3 in, checks, opens its PR once 1104 is on main; then a line to Arch.
 - 14:48 ARCH passes on Bob's word: "we should stop taking on new work. The focus should be on finishing up what's been started." Port #28 lands 1104, then 8a, and stops; no other worker.
 - 14:59 MERGED: 1104 (claude/br-3b3: 3b-3). claude/br-3b3-r, -read hold nothing more.
+- 15:02 8a = 1109 OPEN.
+- 15:03 1109 (8a, 541a24af9) all read; merge26.sh runs with n58w9e95y,njsr872s2. For whoever goes on: flaw nam4kt4v4 (slice/action: a machine's draft can stand as a member's reason), older than 8a; and njh17h8dw, nch7epqhw, n3e2qxnzh, the flaw on slice/escalation ExitShown (8b).

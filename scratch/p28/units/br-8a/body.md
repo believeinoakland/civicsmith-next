@@ -1,6 +1,6 @@
 An action carries Civicsmith's own statement of what the evidence shows of a rule
 
-Unit 8a of `docs/engineering/slices/contracts/action-answers.md` (items 990, 991 and 995). It stands on 3b-3 (#1104). An action (a letter, a filing or another act towards an office) can now carry what Civicsmith states of a rule, taken whole from a live determination of the same project. A member names which statement; no member and no assistant words it or gives its outcome.
+Unit 8a of `docs/engineering/slices/contracts/action-answers.md` (items 990, 991 and 995). It stands on 3b-3 (#1104, merged). An action (a letter, a filing or another act towards an office) can now carry what Civicsmith states of a rule, taken whole from a live determination of the same project. A member names which statement; no member and no assistant words it or gives its outcome.
 
 **What changes for a member**
 
@@ -20,7 +20,7 @@ Unit 8a of `docs/engineering/slices/contracts/action-answers.md` (items 990, 991
 
 **Canon notices.** Closes `n58w9e95y` and `njsr872s2`. Left open, since part of what they ask is a later unit's: `n8a0z9sch` and `n3a1at4cm` (the claim goes with 12a), `nvcc2y41q` and `nshzkb6ch` (an official's statutory duty), `nd0t8m91a` (thanks for an act undone: 8b), those of the retired override entries (12a), and the flaw `nam4kt4v4` (a machine's draft can stand as a member's reason), which is older than this unit.
 
-**Checked:** CHECKED The code was read whole by a reader who didn't write it.
+**Checked:** here, whole, the suites of `slice/action-keeping`, `slice/action`, `slice/counsel-packets` and `edge/words`, and the types of everything that uses the two packages. On a loaded machine 16 cases of `slice/action-dates`, `slice/escalation` and `slice/filings` ended with "Durable Object storage operation exceeded timeout", and one file of `app/plane` when its bundler was stopped; no assertion failed. Those weren't run again here: `ci` shows whether they pass. The code was read whole by a reader who didn't write it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
