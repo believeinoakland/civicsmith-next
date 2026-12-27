@@ -222,11 +222,14 @@ const PAGE_GUARDS = {
  *  to this address, since the keyholder sends the browser back here, and some browsers hold that to the same rule. Nowhere
  *  where the installation names no keyholder. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-function formsOf({ KEYHOLDER, KEYHOLDER_ADDRESS: given }: Installed): string {
-  const address = KEYHOLDER === undefined || given === undefined ? null : URL.parse(given);
-  // Only an address that is nothing but its origin goes into the policy, so that no words of a setting can add to it.
-  return address?.protocol === "https:" && address.origin === given ? `'self' ${given}` : "'none'";
+function formsOf({ KEYHOLDER, KEYHOLDER_ADDRESS: given = "" }: Installed): string {
+  return KEYHOLDER !== undefined && ONE_HOST.test(given) && URL.parse(given)?.origin === given
+    ? `'self' ${given}`
+    : "'none'";
 }
+/** An address of one host and nothing after it. An address may hold `*`, which a policy reads as any host, and `;`, which
+ *  begins another rule there, so its being its own origin doesn't suffice. */
+const ONE_HOST = /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/;
 
 /** One of the interface's files, as the platform holds it, with what a browser is to hold it to. */
 function guarded(file: Response, path: string, env: Installed): Response {
