@@ -3,6 +3,7 @@
 // itself in force; otherwise a benchmark or undetermined by its kind. And whom a norm binds, as its read lists it.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   type ArgumentsMalformed,
@@ -26,7 +27,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen } from "./facts.ts
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { bindingRemoved, listRemoved } from "./removed.ts";
+import { bindingRemoved, listRemoved, oneEach } from "./removed.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
@@ -150,17 +151,22 @@ function incorporating(state: BindingState, ctx: CallContext, norm: NormId): rea
   );
 }
 
-/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once. */
-function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<NormId, Lead> {
+/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once; and what the call
+ *  is told went from whether each, or a law that imposes one, was in force, as each of these was asked. */
+function gathered(
+  state: BindingState,
+  ctx: CallContext,
+  ask: Ask,
+): { readonly leads: ReadonlyMap<NormId, Lead>; readonly removed: readonly RemovedNote[] } {
   const { norms } = state.given;
-  const versions = new Map<NormId, InForceAnswer["answer"]>();
+  const versions = new Map<NormId, InForceAnswer>();
   const versionOn = (norm: NormId) => {
     if (ask.without.has(norm)) return "not_in_force";
     const known =
       versions.get(norm) ??
-      must(versionInForce(norms, ctx, { norm, date: ask.date }), "a version's in-force answer").answer.answer;
+      must(versionInForce(norms, ctx, { norm, date: ask.date }), "a version's in-force answer").answer;
     versions.set(norm, known);
-    return known;
+    return known.answer;
   };
   const leads = new Map<NormId, Lead>();
   const waiting = [ask.norm];
@@ -180,7 +186,7 @@ function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<
     leads.set(id, { own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
     waiting.push(...incorporated.map((one) => one.from.norm));
   }
-  return leads;
+  return { leads, removed: [...versions.values()].flatMap((one) => one.removed ?? []) };
 }
 
 /** Runs a round over every norm until one changes nothing, each round reading only what the rounds before it found. */
@@ -265,12 +271,12 @@ function bindsOf(
   const body = state.body(ctx, given.body);
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(given.date)) return refuse("date_malformed");
-  const leads = gathered(state, ctx, { norm: norm.id, body, date: given.date, without });
+  const { leads, removed } = gathered(state, ctx, { norm: norm.id, body, date: given.date, without });
   workedOut(leads);
   const restsOn = basisOf(leads, norm.id);
   const asked = leads.get(norm.id);
-  const answered = (answer: C.Binding) =>
-    accept({ ...answer, removed: bindingRemoved(state, ctx, norm.id, [...leads.keys()], body, without) });
+  const ofBody = bindingRemoved(state, ctx, norm.id, [...leads.keys()], body, without);
+  const answered = (answer: C.Binding) => accept({ ...answer, removed: oneEach([...ofBody, ...removed]) });
   if (asked !== undefined && asked.binds !== null) return answered({ answer: "binds", restsOn });
   if (asked !== undefined && asked.undetermined !== null)
     return answered({ answer: "undetermined", why: asked.undetermined.why, restsOn });

@@ -2,7 +2,14 @@
 // this package over it; and, for what crosses the three pieces the docket is parted in, `slice/docket-inbox` too.
 import { registerPublishedReader, registerRestingReader } from "@civicsmith/intake-withholding";
 import type { PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
-import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
+import {
+  DOCKET_PACKAGE,
+  type Docket,
+  registerSoldTexts,
+  restingReader,
+  type SoldTextKnown,
+  startDocket,
+} from "@civicsmith/slice-docket";
 import {
   DOCKET_INBOX_PACKAGE,
   DOCKET_ITEMS,
@@ -20,7 +27,12 @@ import {
   startDocketSigning,
 } from "../../contract.ts";
 
-export type World = Beneath & { readonly docket: Docket; readonly signing: DocketSigning };
+export type World = Beneath & {
+  readonly docket: Docket;
+  readonly signing: DocketSigning;
+  /** What is known of a standard that is sold in each document; of one that a test says nothing of, that none is. */
+  readonly sold: Map<string, SoldTextKnown>;
+};
 
 /** Starts the docket and this package over what is beneath them, and, before anything falls due, what else is given. */
 async function started<T>(
@@ -41,6 +53,9 @@ async function started<T>(
       docket: w.gives.publicDocket,
     }),
   );
+  const sold: World["sold"] = new Map();
+  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: null };
+  value(registerSoldTexts(docket, (asked) => asked.map(({ document }) => sold.get(document) ?? nothing)));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   value(registerPublishedReader(w.gives.withholding, publishedPlaces(w.publication)));
   const more = also(w, docket);
@@ -54,7 +69,7 @@ async function started<T>(
     }),
   );
   await w.open();
-  return { ...w, ...more, docket, signing };
+  return { ...w, ...more, docket, signing, sold };
 }
 
 export const world = (state: DurableObjectState, env: CasesEnv): Promise<World> => started(state, env, [], () => ({}));

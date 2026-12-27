@@ -220,6 +220,9 @@
       "path": "../../slice/case-preparation"
     },
     {
+      "path": "../../slice/case-signing"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -362,6 +365,9 @@
     },
     {
       "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../slice/wizard-scripts"
     },
     {
       "path": "../../substrate/analysis"

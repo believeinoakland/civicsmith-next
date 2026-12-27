@@ -7,7 +7,7 @@ import { written } from "../docx/numbering.ts";
 import { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible, type Said, saidOf, symbolsIn, symbolsUnread } from "../units.ts";
+import { type CellAt, isVisible, type Said, saidOf, symbolsIn, symbolsUnread } from "../units.ts";
 import { isFalse, isTrue, type Slide, scanAt } from "./deck.ts";
 import {
   type Bullet,
@@ -26,17 +26,19 @@ const SHAPES: ReadonlySet<string> = new Set(["sp", "pic", "graphicFrame", "cxnSp
 const LINKS: ReadonlySet<string> = new Set(["hlinkClick", "hlinkHover", "hlinkMouseOver"]);
 
 /** The text of paragraphs as they are read: each its runs joined, a line break a new line in it, and those that hold
- * nothing left out; and the numbers their lists give them. */
+ * nothing left out; the numbers their lists give them, and the cells they stand in. */
 class Paragraphs {
   private readonly lines: string[] = [];
   private readonly numbers = new Map<number, string>();
-  add(line: string, number = ""): void {
+  private readonly cells = new Map<number, CellAt>();
+  add(line: string, number: string, cell: CellAt | null): void {
     if (line === "") return;
+    if (cell !== null) this.cells.set(this.lines.length, cell);
     if (number !== "") this.numbers.set(this.lines.length, number);
     this.lines.push(line);
   }
   get said(): Said {
-    return saidOf(this.lines, this.numbers);
+    return saidOf(this.lines, this.numbers, this.cells);
   }
 }
 
@@ -153,6 +155,30 @@ class Bullets {
   }
 }
 
+/** The cell of a part's tables that the scan stands in. A row has an element for each column of the table's grid, one that
+ * a merge covers among them. */
+class Cells {
+  at: CellAt | null = null;
+  private table = -1;
+  private row = 0;
+  private column = 0;
+  open(name: string, empty: boolean): void {
+    if (name === "tbl") {
+      this.table++;
+      this.row = 0;
+    } else if (name === "tr") {
+      this.row++;
+      this.column = 0;
+    } else if (name === "tc") {
+      this.column++;
+      this.at = empty ? null : { table: this.table, row: this.row, column: this.column };
+    }
+  }
+  close(name: string): void {
+    if (name === "tc") this.at = null;
+  }
+}
+
 /** A link as markup makes it: the relationship it names, and the shape it is made at. */
 export type LinkMade = { readonly id: string; readonly shape: number | null };
 
@@ -266,6 +292,7 @@ export async function readDrawn(
   const at = new Map<string, number | null>();
   const unseen = new Set<string>();
   const bullets = new Bullets(given.inherits);
+  const cells = new Cells();
   let unnumbered = 0;
   let root = true;
   let notShown = false;
@@ -276,7 +303,7 @@ export async function readDrawn(
     if (number === null && isVisible(line)) unnumbered++;
     if (number !== null) gathered.text(number.length);
     if (!drawing.apart || shape === null || !(shape.box || shape.hidden)) {
-      own.add(line, number ?? "");
+      own.add(line, number ?? "", cells.at);
       return;
     }
     let of = apart.get(shape.n);
@@ -285,7 +312,7 @@ export async function readDrawn(
       of = { box: shape.box, hidden: shape.hidden, text: new Paragraphs() };
       apart.set(shape.n, of);
     }
-    of.text.add(line, number ?? "");
+    of.text.add(line, number ?? "", cells.at);
   });
   const use = (attrs: Attributes, shape: number | null): void => {
     if (ids.size === 0) return;
@@ -308,6 +335,7 @@ export async function readDrawn(
       const shape = shapes.open(name, empty);
       paragraphs.open(name, empty);
       bullets.open(name, attrs, empty);
+      cells.open(name, empty);
       links.open(name, attrs, shape);
       use(attrs, shape);
       if (root) notShown = saysNotShown(name, attrs);
@@ -343,6 +371,7 @@ export async function readDrawn(
       else if (name === "oleObj") object = false;
       paragraphs.close(name);
       bullets.close(name);
+      cells.close(name);
       shapes.close(name);
     },
     text: (text) => paragraphs.text(text),

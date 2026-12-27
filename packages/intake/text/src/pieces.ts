@@ -65,7 +65,18 @@ export function landUnits(
   const units = batch.map((unit, i): UnitKept => {
     const { seq, kind, place, text, lead, hidden, level, cell, anchor, lineRows, words } = unit;
     const more = { hidden, level, cell, anchor, lineRows, words, numbers: unit.numbers ?? null, tried: null };
-    return { n: number + i, seq, atSeq: 0, page: pageOfUnit(place), kind, place, text, lead, machine: isMachines[i] === true, ...more };
+    return {
+      n: number + i,
+      seq,
+      atSeq: 0,
+      page: pageOfUnit(place),
+      kind,
+      place,
+      text,
+      lead,
+      machine: isMachines[i] === true,
+      ...more,
+    };
   });
   writeUnits(w, body, units);
 

@@ -186,7 +186,13 @@ async function readArising(
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
-        occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
+        occurrences: derived.occurrences.map((o) => ({
+          key: o.key,
+          trigger: o.trigger,
+          triggerRemoved: o.triggerRemoved,
+          due: o.due,
+          state: o.state,
+        })),
         unread: derived.unread,
       });
     }

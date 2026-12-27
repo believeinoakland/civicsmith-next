@@ -285,7 +285,7 @@ export function holdFacts(
         grade: canonicalJson(fact.grade as unknown as JsonValue),
         unchecked: heldBound(fact.unchecked),
         author: ctx.caller,
-        made_at: state.now(),
+        made_at: state.readAt(document),
       }),
       "a dated fact",
     );

@@ -3,7 +3,7 @@
 // is removed, give one instant, that of the first file to give way after it was read; so no answer tells the two apart.
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, originalsOf, type RecordHold } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
 import { keepAt, keptAt, recordPlace, startingAt } from "@civicsmith/kernel-record-declared";
 import { read, run, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -38,7 +38,7 @@ function checked({ of, field }: C.NotePlace): C.NotePlace {
 function goneFirst(hold: RecordHold, { readIn, at }: C.ReadThen) {
   const [first] = readIn
     .flatMap((document) => {
-      const gone = originalsOf(hold, document).gone.find((one) => Date.parse(at) <= Date.parse(one.at));
+      const gone = originalsGone(hold, document).find((one) => Date.parse(at) <= Date.parse(one.at));
       return gone === undefined ? [] : [{ document, until: gone.at }];
     })
     .sort((one, other) => Date.parse(one.until) - Date.parse(other.until) || (one.document < other.document ? -1 : 1));
@@ -77,6 +77,9 @@ export const keepRemovedNote: typeof C.keepRemovedNote = (tx, { record, tables }
 export const removedNotes: typeof C.removedNotes = (keeps, ctx, place, { holds, rests, about }) => {
   const { store, record, tables } = keeps;
   const { of, field } = checked(place);
+  const gaveWay = bundlesGaveWay(record, ctx);
+  // Where no file ever gave way nothing went by that, and no mark was left.
+  if (gaveWay.size === 0) return Object.freeze([]);
   const marks = read(
     store,
     sql`SELECT read_in, seen_by, until FROM ${tables.notes} WHERE of = ${of} AND field = ${field}`,
@@ -95,9 +98,11 @@ export const removedNotes: typeof C.removedNotes = (keeps, ctx, place, { holds, 
   const told = new Map<Id<string>, Instant>();
   let isFilled = false;
   for (const one of [...rests, ...marked]) {
+    const isOld = one.readIn.some((document) => gaveWay.has(document));
+    if (!isOld && holds === "several") continue;
     // Whoever may not see all that it takes never saw it, so they aren't told that it went.
     if (!one.readIn.every(isHeld) || !one.seenBy.every(isMet)) continue;
-    const gone = goneFirst(record, one);
+    const gone = isOld ? goneFirst(record, one) : null;
     if (gone === null) {
       isFilled = true;
       continue;

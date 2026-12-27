@@ -325,6 +325,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.cite": "Which of what it cites, in order",
   "refusal.fact.links": "Invitations that still work",
   "refusal.fact.why": "Why",
+  "refusal.fact.with": "It is with",
   "refusal.fact.undrawn": "Could not be put together",
   "refusal.fact.step": "Step",
   "refusal.fact.step_part": "Part of the step",
@@ -402,4 +403,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
+  // What stands in the way of a case.
+  "refusal.fact.check": "Check that fails",
+  "refusal.fact.want": "Still needed",
+  "refusal.fact.account": "Which signed account of it, in order",
 } as const;

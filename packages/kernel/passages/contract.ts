@@ -49,6 +49,7 @@ import {
 } from "./src/notes.ts";
 import {
   documentOutside as documentOutsideImpl,
+  goneOutside as goneOutsideImpl,
   outsideTogether as outsideTogetherImpl,
   restingOutside as restingOutsideImpl,
   standsOutside as standsOutsideImpl,
@@ -247,7 +248,11 @@ export type RestingReader = (
 /** How something stands with whoever sees none of the projects named, once the documents are restricted to them:
  *  `apart`, it rests on none of the documents and they see it still; `loses`, they see it still, and part of what it
  *  rests on is gone for them; `goes`, it rests on one and they see it no longer; `hidden`, it rests on none and they
- *  see it already not. */
+ *  see it already not.
+ *
+ *  Who removes what rests on a document that is gone already asks the same, naming that document and no project. Nothing
+ *  is restricted then, so nothing is `hidden`, and `goes` and `loses` say alone that something rests on it. What is gone
+ *  itself, though a hold may keep its row, stands as `goneOutside` says. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
 
@@ -257,6 +262,18 @@ export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
   documentOutsideImpl;
+
+/** Takes a package's hold and what is asked, and returns how something of the package's stands that nobody is shown any
+ *  more, by the documents it was read in that went from under it, deleted or their file having given way: `goes` where
+ *  one of these is asked about and is deleted, since the thing went with it, or, no project being named, where its file
+ *  gave way; else `hidden`, so that restricting a letter that stays counts nothing that was read in its old file; else,
+ *  documents being asked about and no project named, `apart`, so that what is gone otherwise keeps nothing that rests on
+ *  both from being told. No document is given where none is told any more. Every reader of how a package's own stands
+ *  asks this, once it judges that a thing stands no more. Internal: it applies no sight. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const goneOutside: (hold: RecordHold, asked: LimitAsked) => (went: readonly string[]) => StandsOutside =
+  goneOutsideImpl;
 
 /** Answers, of what is asked, how whatever an id names stands with whoever sees none of the projects named: `null` where
  *  that can't be told. A package that keeps rows offers one for its own. It applies no sight. */
@@ -471,7 +488,8 @@ export type NotePlace = { readonly of: Id<string>; readonly field: string };
 
 /** A field as its package holds it: whether it has room for one thing or for several, and what would stand in it were no
  *  file ever to give way, the rows that `passageStands` hides and those the call may not see among the rest: the package
- *  leaves none out, and says of each what it takes to see it. `about` says what the note would stand on: `party`, a
+ *  says of each what it takes to see it, and leaves none out, but of `several` those read in no document of which a file
+ *  ever gave way (`bundlesGaveWay` of `kernel/record`), which tell nothing. `about` says what the note would stand on: `party`, a
  *  person or an organisation, as on a contract's party, an entity's page or a tie, where what went is told as
  *  `WentReader` lets it; or `other`, all else, as a law, a proceeding or a contract itself. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -548,6 +566,9 @@ export const keepRemovedNote: (
  *    again, since one entry read again doesn't bring back the others that went, and nothing keeps which those were.
  *  - Of a person or an organisation (`NotedField.about`), what went is told only as far as `WentReader` lets it. Everybody
  *    else reads what the letter itself says of a passage gone, and nothing here says that there is more.
+ *
+ *  Where no file ever gave way it answers nothing at once. A package that would read rows only to hand them over asks
+ *  `bundlesGaveWay` before it does.
  *
  *  A list that a thing is missing from has one place for the list. What a search doesn't find is told nowhere in it, and
  *  is told where the thing itself is read. */

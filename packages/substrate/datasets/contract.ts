@@ -1365,8 +1365,9 @@ export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands:
 export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => readonly (StandsOutside | null)[];
 
 /** Takes the same, and returns the reader of how a table, a set or a draw stands with whoever sees none of the projects
- *  named, by the rules of `datasetsResting`. One not held answers `hidden` alone. A set may hold calculations, which it
- *  asks of the reader given, as anything else it names. For `substrate/analysis`, whose calculations rest on these.
+ *  named, by the rules of `datasetsResting`. One not held answers one alone, as `goneOutside` of `kernel/passages` says
+ *  where no document is told. A set may hold calculations, which it asks of the reader given, as anything else it names.
+ *  For `substrate/analysis`, whose calculations rest on these.
  *  Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =

@@ -77,6 +77,13 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
   return keyIn(short, code) ?? ownersOwn(short, code) ?? keyOrLacking(`refusal.${code}.says`);
 }
 
+/** The words of a fact's code: those of its owner's vocabulary of what the fact is called, where it has one, since a code
+ *  may mean something else in the owner's other answers. No page is sent a package's words without such a vocabulary. */
+function factWord(owner: OpDescription["owner"], name: string, code: string): WordKey | null {
+  const its = `${shortOf(owner)}.${name}`;
+  return (Object.hasOwn(held().vocabularies, its) ? keyIn(its, code) : null) ?? foreignCodeWord(owner, code);
+}
+
 /** The words a look finds for a code that a refusal tells, or `null` where it is said by itself: a sentence that asks for
  *  a value has none to take. */
 function toldBy(look: () => WordKey | null): WordKey | null {
@@ -107,7 +114,7 @@ function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Sa
       fact.value == null ? { key: mustHave("refusal.fact-none") } : counted(fact.name, fact.value),
     );
   const { name, code, owner = opOwner } = fact;
-  return told(name, orItself(owner === null ? null : toldBy(() => foreignCodeWord(owner, code)), code));
+  return told(name, orItself(owner === null ? null : toldBy(() => factWord(owner, name, code)), code));
 }
 
 /** Where the words of each code stand that a refusal tells in a field of its own: a document is held out of use by its

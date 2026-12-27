@@ -3,6 +3,7 @@
 import type { IconName } from "@civicsmith/ui-assets";
 import type {
   ArticleShown,
+  DoorShown,
   LayoutName,
   PartState,
   RowParts,
@@ -233,6 +234,18 @@ export const row = (given: RowParts): View => {
   return made(given.key === undefined ? drawn : placed(given.key, drawn));
 };
 
+export const lit = (given: View): View => {
+  const lighten = (one: Content): Content =>
+    one.is === "placed"
+      ? { ...one, content: lighten(one.content) }
+      : one.is === "several"
+        ? { ...one, parts: one.parts.map(lighten) }
+        : one.is === "element"
+          ? { ...one, attributes: { ...one.attributes, "aria-current": "true" } }
+          : one;
+  return made(lighten(contentOf(given)));
+};
+
 // canon:ex0thw — Long tasks are drawn in numbered parts that open and close
 export const part = (
   number: number,
@@ -318,6 +331,30 @@ export const link = (
         href: address,
         class: options.as === undefined ? null : options.as === "door" ? "mk-door" : "cs-btn",
         "data-tone": options.as === "primary" ? "primary" : null,
+      },
+      parts(words),
+    ),
+  );
+
+export const door = ({ name, says, open, does }: DoorShown): View =>
+  made(
+    element(
+      "button",
+      { type: "button", class: "mk-door", "aria-expanded": open ? "true" : "false" },
+      [element("b", {}, [sayIt(name)]), element("span", {}, [sayIt(says)])],
+      { key: `door-${typeof name === "string" ? name : name.key}`, on: { click: does } },
+    ),
+  );
+
+export const linkBeside = (address: string, words: ViewPart, options: { readonly as?: "button" } = {}): View =>
+  made(
+    element(
+      "a",
+      {
+        href: address,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        class: options.as === undefined ? null : "cs-btn",
       },
       parts(words),
     ),

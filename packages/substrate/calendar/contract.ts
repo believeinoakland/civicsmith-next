@@ -198,8 +198,13 @@ export const startCalendar: (
 export type SlotClosed = "slot_closed";
 
 /** Whether a norm was in force on a date: in, out or undetermined, with the version that was, or `null`; or `null`
- *  for an id that names no norm the call may see. */
-export type InForce = { readonly inForce: "in" | "out" | "undetermined"; readonly version: Id<string> | null } | null;
+ *  for an id that names no norm the call may see. `removed` is what the call is told went of what bears on it, which is
+ *  this call's alone: calendar hands it on with what it judges by the answer, and keeps it nowhere. */
+export type InForce = {
+  readonly inForce: "in" | "out" | "undetermined";
+  readonly version: Id<string> | null;
+  readonly removed: readonly RemovedNote[];
+} | null;
 
 /** The norms core's read of what was in force: takes the call's context, a norm's id, which calendar holds opaque, and
  *  a date, and answers, or refuses with the core's own code. */
@@ -467,7 +472,14 @@ export type StageUndetermined =
  *  code) where no date settles it; its due date; and, for a state that is an absence (missing, overdue, skipped without
  *  exception), the search level it was found at, which is the record's meaning: placements the team made, never a
  *  search of content or documents (`null` for any other state). `unchecked` is of the exception document's passage, on
- *  a stage skipped with one the call may see. */
+ *  a stage skipped with one the call may see.
+ *
+ *  `removed` tells whoever may see a letter that something read there was removed, and the day, by which the stage might
+ *  read otherwise: of an event that stands in it, or stood till it went, or that it is timed from (`Event.removed` of `substrate/time`), as a
+ *  later day, or that it was canceled; or of whether the norm that the definition's basis names was in force, where that
+ *  was asked. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing
+ *  went; of an event that the letter alone attested, only the letter's own dates tell. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -495,6 +507,7 @@ export type StageReading = {
   readonly due: AsJson<DateTime> | null;
   readonly why: StageUndetermined | null;
   readonly level: SearchLevel | null;
+  readonly removed: readonly RemovedNote[];
 } & Unchecked;
 
 /** A member's decision on a derived question, about the version the member saw; a decision never hides a finding. */
@@ -887,6 +900,12 @@ export type NothingOwed = { readonly nothingOwed: "event_canceled" } & DueSetBy;
 /** A due date as calendar answers it: as `found/civil-time` counts it, or nothing owed. */
 export type DueDate = DueAnswer | NothingOwed;
 
+/** A due date as it is proposed to a member: with `removed`, that something of the event it is counted from, or that a
+ *  lead comes before, was read in a letter and removed since, and the day (`Event.removed` of `substrate/time`), so that
+ *  it may be counted from an older day. It is empty for a call not told so there, and for a date counted from no event. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] };
+
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on
  *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
  *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
@@ -900,7 +919,8 @@ export type DueDate = DueAnswer | NothingOwed;
  *  Where the rule on when an office counts something as received is that office's own, or neither tells the level, a date
  *  that it would move is uncertain between the two days, the earlier first, with the date by the office's own rule
  *  beside it as its practice (`observed` of the answer). Derived on every read and never stored: the owner of the duty or the clock
- *  adopts the basis, not the date. */
+ *  adopts the basis, not the date. It doesn't tell what went from the event with a letter's old file, since an owner may
+ *  compare what it answers: whoever hands the date on reads `Event.removed` beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
@@ -921,7 +941,7 @@ export const dueDate: (
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export const proposeDeadline: Op<
   { readonly ask: unknown },
-  AsJson<DueDate>,
+  AsJson<DueProposed>,
   ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | DateMalformed | WhenStale,
   "look"
 > = proposeDeadlineImpl;
@@ -1165,7 +1185,10 @@ export type OverdueDerivation = {
 };
 
 /** One stage or expected document that came overdue on the local day: the instance's progression and entity, the
- *  stage, the day, and the derivation it is shown with, as "Noticed", never a violation. */
+ *  stage, the day, and the derivation it is shown with, as "Noticed", never a violation. `removed` is what the call is
+ *  told, as it reads now, went of the event it was timed from and of whether the norm that the definition's basis names
+ *  was in force on the due date, as `StageReading` tells it: it is no part of the derivation, which is kept. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
@@ -1175,6 +1198,7 @@ export type OverdueRaised = {
   readonly stage: string;
   readonly day: string;
   readonly derivation: OverdueDerivation;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan

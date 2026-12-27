@@ -13,7 +13,7 @@ import {
   tableSources,
   tableStandIn,
 } from "@civicsmith/substrate-datasets";
-import { factsOutside } from "@civicsmith/substrate-money";
+import { factsOutside, stateStanding } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareObligation, dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
@@ -24,6 +24,7 @@ import {
   addWorkbook,
   analysesResting,
   bindWorkbookInput,
+  calculationForCase,
   calculationsOf,
   calculationsOutside,
   createCalculation,
@@ -1025,6 +1026,115 @@ export const Cases = casesObject({
       assert.deepEqual([await seen(over), await seen(early), went.get(over), went.get(early)], [false, false, [], []]);
     },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "what went of a threshold's norm, and of how settled a figure is, is told beside a calculation made on what is left, through another too, and is no part of what a case carries":
+    async (s) => {
+      const w = await world(s);
+      const [ending, settling, follows] = [captured(w), captured(w), captured(w)];
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const harbour = await entity(w);
+      const [{ key }, repeal] = [await held(w, 1), await statedEvent(w, ending, "vote", "2030-01-01")];
+      const until = { start: { stated: false }, end: { stated: true, event: repeal.id } };
+      const pledge = await targetPolicy(w, harbour, "at_least", undefined, false, false, undefined, { period: until });
+      const fact = await payment(w, harbour, await entity(w));
+      const standing = { standing: "final", words: "Final.", passage: page(settling) };
+      await wrote(w, stateStanding, { fact, standing });
+      const against = { ...AGAINST, threshold: { norm: pledge.id, path: null } };
+      const total = { kind: "total", recipe: null };
+      const make = async () => {
+        const paid = await count(w, [{ moneyFacts: [fact] }], total);
+        return [await counted(w, { table: key }, against), paid, await difference(w, paid, paid)];
+      };
+      const told = async (made: readonly string[], ctx = w.ctx.ann) => {
+        const read = [];
+        for (const calculation of made) {
+          const { figuresRemoved, targetRemoved } = await looked(w, readCalculation, { calculation }, ctx);
+          read.push([targetRemoved, figuresRemoved].map((notes) => notes?.map(({ document }) => document)));
+        }
+        return read;
+      };
+      const none = [
+        [[], []],
+        [undefined, []],
+        [undefined, []],
+      ];
+      assert.deepEqual(await told(await make()), none);
+      later(w, 1);
+      for (const letter of [ending, settling]) await givesWay(w, letter, follows, `a file without it, ${letter}`);
+      later(w, 1);
+      const made = await make();
+      const [ofNorm, ofFigure] = [
+        [[ending], []],
+        [undefined, [settling]],
+      ];
+      assert.deepEqual(await told(made), [ofNorm, ofFigure, ofFigure]);
+      // A payment stands on whom it joins, so who couldn't see what was removed isn't told; a law's force doesn't.
+      assert.deepEqual(await told(made, w.ctx.bo), [ofNorm, ...none.slice(1)]);
+      for (const id of made) {
+        const carried = value(calculationForCase(w.analysis, w.ctx.ann, id)).calculation;
+        assert.ok(!("targetRemoved" in carried) && !("figuresRemoved" in carried));
+      }
+      const kept = s.storage.sql.exec("SELECT * FROM meaning__substrate_analysis__held_json").toArray();
+      assert.ok(!JSON.stringify(kept).includes("went"), "no note is kept");
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a figure of a letter that a member put in the place of what was proposed goes with the letter's file, and one of the copy stays":
+    async (s) => {
+      const w = await world(s);
+      w.fakes.suggesting.add("ann");
+      const table = await held(w, 1);
+      const letter = captured(w);
+      const asked = {
+        ...{ question: "How many?", kind: "count", period: YEAR },
+        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+      };
+      const counts = {
+        inputs: [{ name: "n", ref: { table: table.key } }],
+        recipe: {
+          ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "table" }], output: "t" },
+          steps: [{ as: "t", op: "count", from: "n" }],
+        },
+      };
+      const takesUp = async (n: number, value: string) => {
+        const proposed = { request: requestId(n), proposal: { recipe: { ...asked, ...counts } } };
+        const { proposal } = await looked(w, proposeToAnalysis, proposed as never, w.ctx.assistant);
+        const read = { figure: { value, sign: "+", precision: "exact" }, cites: page(letter) };
+        const instead = {
+          ...{ ...asked, kind: "difference", inputs: [{ name: "n", ref: read }] },
+          recipe: {
+            ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "figure" }], output: "t" },
+            steps: [{ as: "t", op: "difference", a: "n", b: "n" }],
+          },
+        };
+        const taken = { uptake: "edited", content: { recipe: instead } };
+        await wrote(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." } as never);
+        return proposal as string;
+      };
+      const uptakes = () =>
+        s.storage.sql
+          .exec("SELECT holder, run FROM meaning__substrate_analysis__held_json WHERE holder LIKE '% uptake'")
+          .toArray()
+          .map(({ holder, run }) => [holder, /4217|5317/u.exec(String(run))?.[0] ?? null]);
+      const old = await takesUp(1, "4217");
+      later(w, 1);
+      const other = captured(w);
+      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
+      await givesWay(w, letter, other, "the letter without a passage");
+      later(w, 1);
+      const anew = await takesUp(2, "5317");
+      assert.deepEqual((await fireOnce(w)).threw, []);
+      assert.deepEqual(
+        new Map(uptakes() as [string, string | null][]),
+        new Map([
+          [`${old} uptake`, null],
+          [`${anew} uptake`, "5317"],
+        ]),
+      );
+    },
+
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:2fvj3r — Expunging
   "no key of an expunged table stays anywhere, and the same table declared again is told of nothing that rested on it":
@@ -1095,5 +1205,22 @@ export const Cases = casesObject({
         (each) => each.calculation === also,
       );
       assert.equal(one?.input, "n1", "the input that went is named, though its cells came in again");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [one, two] = [await held(w, 1), await held(w, 2)];
+      const secret = await held(w, 3, {}, true);
+      const beside = await count(w, [{ table: one.key }, { table: two.key }]);
+      const limited = await count(w, [{ table: one.key }, { table: secret.key }], { focus: PROJECT_A });
+      const less = await difference(w, beside, limited);
+      const apart = await counted(w, { table: two.key });
+      for (const { document } of [one, two]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      const asked = { documents: [one.document as Id<string>], within: [], projects: [PROJECT_A, OTHER] };
+      const told = [beside, limited, less, apart].map(calculationsOutside(w.analysis, hiddenIn(w), stands(w))(asked));
+      assert.deepEqual(told, ["goes", "goes", "goes", "apart"]);
     },
 });

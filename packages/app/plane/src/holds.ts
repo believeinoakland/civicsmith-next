@@ -42,6 +42,7 @@ import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { scriptWordsExpungedUnderHold } from "@civicsmith/slice-wizard-scripts";
 import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
@@ -209,6 +210,7 @@ export type HoldFeedsGiven = {
   readonly preparing: Preparing;
   readonly journal: First<typeof journalExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
+  readonly scripts: First<typeof scriptWordsExpungedUnderHold>;
   readonly actions: Actions;
   readonly escalations: Escalations;
   readonly dates: ActionDates;
@@ -269,6 +271,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/case-preparation": byProject(preparationsExpungedUnderHold, given.preparing, given.projects),
   "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
+  "slice/wizard-scripts": source(scriptWordsExpungedUnderHold, given.scripts),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),

@@ -189,14 +189,16 @@ function sightOf(state: State, ctx: CallContext, filing: C.DocumentFiling): Sigh
 const sameLimits = (a: Limits | null, b: Limits | null): boolean =>
   a === null || b === null ? a === b : a.length === b.length && a.every((one) => b.includes(one));
 
-/** The documents that hold these bytes and are open to the team, the first to have come first; and the one of which
- *  an arrival of this sight is a second sighting, `null` for none. */
+/** The home of these bytes that is open to the team, the first to have come, one that holds them still before one that
+ *  doesn't; the one of which an arrival of this sight is a second sighting; `null` for none; and the letters limited to
+ *  projects whose file of these bytes gave way, of which no arrival is one. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 function homesOf(state: State, capture: string, sight: Sight) {
   // One whose file of these bytes gave way is their home still in the register, and holds them no more: they are told to
-  // be its own as they came, and nothing brings them back into it.
+  // be its own as they came, to the readers it has, however they are brought in, and nothing brings them back into it.
   const homes = state
     .rows(
       sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture} OR (covered = 1 AND capture = ${markOf(state, capture)})) ORDER BY holds DESC, n`,
@@ -207,12 +209,22 @@ function homesOf(state: State, capture: string, sight: Sight) {
       limited: limitOf(state, String(row.document)),
       holds: row.holds === 1,
     }));
-  const open = homes.find(({ limited, holds }) => limited === null && holds) ?? null;
+  const letters = homes.filter(({ limited, holds }) => limited !== null && !holds);
+  const open = homes.find(({ limited }) => limited === null) ?? null;
   const same = homes.find(
-    (one) => sameLimits(one.limited, sight.limited) && (sight.limited === null || one.broughtBy === sight.broughtBy),
+    (one) =>
+      !letters.includes(one) &&
+      sameLimits(one.limited, sight.limited) &&
+      (sight.limited === null || one.broughtBy === sight.broughtBy),
   );
-  return { open: open?.document ?? null, same: same?.document ?? null };
+  return { open: open?.document ?? null, same: same?.document ?? null, letters };
 }
+/** Whether a member is there to be told what the file is: they give it, pull it, make a document of a page's part or
+ *  approve a copy, in a call of their own. What a request brings may be filed in a later call, with nobody there. */
+const isMemberThere = (ctx: CallContext, { observed, heldOpenly }: C.DocumentFiling): boolean =>
+  ctx.class === "interface" &&
+  (["given", "pulled", "own_browser", "in_person", "with_page"].includes(cameBy(observed)) ||
+    (observed.route === "redacted" && heldOpenly === "refuse"));
 /** An open document that holds the bytes within it, as a file of an archive or a part of a page, `null` for none. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function openWithin(state: State, capture: Sha256Hex): C.InformationId | null {
@@ -500,7 +512,7 @@ const newestAt = (state: State, ctx: CallContext, normal: string | null): C.Info
     ? null
     : (arrivalsAt(state, normal).find(({ document }) => seesDocument(state, ctx, document))?.document ?? null);
 
-type Filed = Outcome<C.Captured | C.AlreadyHeld, C.FilingRefused | C.HeldOpenly>;
+type Filed = Outcome<C.Captured | C.AlreadyHeld, C.FilingRefused | C.HeldOpenly | C.LetterAsSent>;
 // canon:he108p — No intake path writes the live record directly
 // canon:vpss8v — Capture is unconditional: the bytes are hashed, stored and receipted at once
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
@@ -527,6 +539,16 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   if (homes.same !== null) {
     const again = { document: homes.same, confirmed: "same_bytes", file, filing } as const;
     return accept(sightAgain(state, open, tx, ctx, again, ready));
+  }
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  if (isMemberThere(ctx, filing)) {
+    const seen = homes.letters.find((one) => seesDocument(state, ctx, one.document));
+    if (seen !== undefined) return refuse("letter_as_sent", { items: [seen.document] });
+  } else {
+    // Whoever will read what is filed reads the letter too, so its name tells them nothing that is kept from them.
+    const alike = homes.letters.find((one) => sameLimits(one.limited, sight.limited));
+    if (alike !== undefined) return accept(cameOnceMore(state, tx, ctx, alike.document, file, filing.observed));
   }
 
   const earlier = newestAt(state, ctx, howItCame(filing.observed, filing.transport).normal);
@@ -559,8 +581,8 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   });
 };
 
-/** Bytes that would be limited and that the team holds openly: no arrival says so, since it would show the team who
- *  gave them. Kept is only from which document they came once more, and how. */
+/** Bytes that would be limited and that the team holds openly, or that a letter came as: no arrival says so, since it
+ *  would show the document's readers who gave them. Kept is only from which document they came once more, and how. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function cameOnceMore(
   state: State,

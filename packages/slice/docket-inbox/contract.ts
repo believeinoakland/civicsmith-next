@@ -328,6 +328,9 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
  *    themselves and the reason, and without its text; and may be sent again without the private person's name;
  *  - `home_details`: one that gives any person's home address or telephone number, their own too, is listed as received
  *    in the same way, and may be sent again without it. An office's is no person's;
+ *  - `sold_standard`: one with a whole copy of a standard that is sold in it, or attached, or that a member finds to make
+ *    one up with what they have listed there already, is listed as received in the same way, and may be sent again
+ *    without it. Quoting from one is fine;
  *  - `photo_details`: what they send goes as they sent it, so that a photo may tell where and when it was taken, and a
  *    document who wrote it;
  *  - `contact_stays`: how to reach them is seen by members and never published;
@@ -339,6 +342,7 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:3f6drk — A docket entry never makes anything evidence
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export type SenderTold =
   | ResponseTold
   | "listed_whole"
@@ -346,6 +350,7 @@ export type SenderTold =
   | "only_you_redact"
   | "private_person"
   | "home_details"
+  | "sold_standard"
   | "photo_details"
   | "contact_stays"
   | "not_evidence";

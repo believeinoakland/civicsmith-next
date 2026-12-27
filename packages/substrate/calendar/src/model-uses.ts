@@ -39,7 +39,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   propose_deadline: {
     purpose:
-      "Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing.",
+      "Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing. `removed` names a letter from which something of the event it is counted from was removed, and the day: say so.",
     args: record("What it is counted from.", {
       ask: either("One of these.", [
         record("A rule of the jurisdiction.", {
@@ -106,7 +106,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   read_instance: {
-    purpose: "Read how far one entity has come through a progression, and what is missing or late.",
+    purpose:
+      "Read how far one entity has come through a progression, and what is missing or late. A stage's `removed` names a letter from which something it is read by was removed, and the day: say so.",
     args: record("The progression and the entity.", {
       progression: text("The progression's key."),
       entity: text("The entity's id."),
@@ -131,7 +132,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   instances_for: {
-    purpose: "List the progressions several entities are passing through.",
+    purpose:
+      "List the progressions several entities are passing through. A stage's `removed` names a letter from which something it is read by was removed, and the day: say so.",
     args: record("Which entities.", {
       over: list("The entities' ids.", text("An id."), { most: 500 }),
       after,

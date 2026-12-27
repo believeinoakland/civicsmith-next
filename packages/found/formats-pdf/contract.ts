@@ -11,6 +11,7 @@ import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { readActive as readActiveImpl } from "./src/active.ts";
 import { openPdf as openPdfImpl } from "./src/document.ts";
 import { pageFacts as pageFactsImpl } from "./src/facts.ts";
+import { isFilling as isFillingImpl } from "./src/filling.ts";
 import { pageImages as pageImagesImpl } from "./src/images.ts";
 import { pdfTitle as pdfTitleImpl } from "./src/metadata.ts";
 import { pageSource as pageSourceImpl } from "./src/page-source.ts";
@@ -179,7 +180,7 @@ export type Note = {
   | { readonly code: "pages-missing"; readonly missing: number; readonly declared: number }
   /** The page tree yielded no page; every `/Type /Page` object was taken in object-number order. */
   | { readonly code: "page-order-by-object-number" }
-  /** An object stream could not be decoded; the objects in it are lost. */
+  /** An object stream could not be decoded, or doesn't say what is in it; the objects in it are lost. */
   | { readonly code: "objstm-undecodable" }
   /** The document is encrypted; no page was read. */
   | { readonly code: "encrypted" }
@@ -198,8 +199,9 @@ export type Note = {
    *  reads, is no text, or was not found where the file says it is, so it is not given. */
   | { readonly code: "property-undecodable"; readonly property: "author" | "created" | "modified" }
   /** Links may be missing that no link tells of: a page's annotations or one of them, or the files attached to the whole
-   *  or some of them, were not found where the file says they are, or are no such thing. Other notes that text may be
-   *  missing say it of links too, and an encrypted file has none looked for. */
+   *  or some of them, were not found where the file says they are, or are no such thing; or a file may be named where the
+   *  reader could not look (`ActiveItem`). Other notes that text may be missing say it of links too, and an encrypted
+   *  file has none looked for. */
   | { readonly code: "links-unread" }
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
@@ -214,8 +216,8 @@ export type Note = {
 // canon:2c79mb — Every link is put in one of four partitions
 export type LinkPartition = "anchor" | "intra" | "deferred" | "refused" | "undetermined";
 
-/** Where a link sits: its page from zero and its annotation's `/Rect` (null when absent or malformed); null for a
- *  document-level embedded file, which has no element. */
+/** Where a link sits: its page from zero and its annotation's `/Rect` (null when absent or malformed); null for an
+ *  embedded file that no attachment annotation of a page names, which has no element. */
 export type LinkSource = { readonly page: number; readonly rect: Rect | null } | null;
 
 /** Why a link's anchor text is not a complete reading. */
@@ -259,11 +261,12 @@ export type LinkWhy =
   | "dest-first-not-page"
   /** The destination is of no shape a destination takes. */
   | "dest-shape-unknown"
-  /** The embedded file's specification does not resolve. */
+  /** The embedded file's specification does not resolve, or was replaced by a later saving with the stream it names. */
   | "embedded-filespec-unresolved"
   /** The specification holds no embedded stream. */
   | "embedded-stream-absent"
-  /** The embedded stream could not be decoded, or passed its ceiling. */
+  /** The embedded stream could not be decoded, or passed its ceiling, or those before it took all that may be read of
+   *  such streams together. */
   | "embedded-stream-undecodable"
   /** An action the reader does not follow (`GoToR`, `Launch` and others); `action` names it. */
   | "unsupported-action"
@@ -279,7 +282,13 @@ export interface AnchorLink {
   readonly anchor: AnchorText;
 }
 
-/** An embedded file, addressed by its content: its SHA-256, its filing label (not its address) and its size. */
+/** An embedded file, addressed by its content: its SHA-256, its filing label (not its address, and null for none
+ *  or one longer than an information string that is read) and its size. Every
+ *  stream that a file specification embeds is one, with those that go with it (`/RF`), wherever the specification
+ *  stands: the catalog's list, an attachment annotation, `/AF` of any object, an action, rich media, or an object
+ *  nothing leads to; and so is one that calls itself an embedded file, or that a later saving replaced. Each is told
+ *  once for each place in the list, up to 65,536 of them, and each annotation that names it, or once where none does. An `active` item
+ *  `embedded-file` tells it too. What is not looked for is said with `ActiveItem`. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 export interface IntraLink {
   readonly partition: "intra";
@@ -596,15 +605,33 @@ export interface PageBoxes {
   readonly ofPage: readonly (number | null)[];
 }
 
-/** Where a finding is: the indirect object holding it (null for none), its page when that object is a page or one of
- *  its annotations, and the key. */
+/** Where a finding is: the indirect object holding it (null for none, as for a trailer), its page when that object is a
+ *  page or one of its annotations, and the key; of bytes that are in no object, the mark they stand beside. */
 export interface ActiveWhere {
   readonly object: number | null;
   readonly page: number | null;
   readonly key: string;
 }
 
-/** A place the file can act when opened, found by its keys and never run; or a part that could not be examined. */
+/** A place the file can act when opened, found by its keys and never run; a file, or bytes, that it holds in it; or a
+ *  part that could not be examined.
+ *
+ *  A file within is told by the dictionary that names it, and nothing is opened to find one. That a document holds none
+ *  is said only where it was looked through: every name by which one is told (`/EF`, `/EmbeddedFile`, `/Filespec`,
+ *  however spelled) that stands in the file's bytes, or in those of an object stream, stands in an object that was read
+ *  whole. Where one stands anywhere else, an item `unread` says that the document could not be looked through, and the
+ *  note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a
+ *  string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object
+ *  stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and
+ *  where looking would cost more than a few times what the document holds, what is packed in it counting up to 16 times
+ *  its length. Whoever must know that a PDF holds no file
+ *  takes any item `unread` for "it can't be told".
+ *
+ *  Not looked for, and no item says so, is a file that no such name tells: in a program's private data (`/PieceInfo`),
+ *  metadata, a signature's bytes, a script's own text, a comment, bytes between two objects of one saving or after a
+ *  stream's own data, and a stream that neither calls itself an embedded file nor is named as one. An XFA form may hold
+ *  files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of a
+ *  page, and no files. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 export type ActiveItem =
@@ -612,7 +639,7 @@ export type ActiveItem =
   | { readonly kind: "open-action"; readonly where: ActiveWhere; readonly detail: string | null }
   /** An `/AA` dictionary: its trigger keys as written. */
   | { readonly kind: "additional-actions"; readonly where: ActiveWhere; readonly detail: readonly string[] }
-  /** A `/JS` key, a JavaScript action, or the `/Names /JavaScript` tree. */
+  /** A `/JS` key, a JavaScript action, the `/Names /JavaScript` tree, or a 3D model's script. */
   | { readonly kind: "javascript"; readonly where: ActiveWhere; readonly detail: null }
   /** An XFA form. */
   | { readonly kind: "xfa"; readonly where: ActiveWhere; readonly detail: null }
@@ -620,8 +647,13 @@ export type ActiveItem =
   | { readonly kind: "rich-media"; readonly where: ActiveWhere; readonly detail: null }
   /** A Launch action: its target as the file states it. */
   | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null }
-  /** An embedded file: its label. */
+  /** An embedded file, as `IntraLink` says which are: its label. */
   | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
+  /** Bytes that are no part of the PDF, filling apart (`isFilling`; before its signature, white space and one UTF-8 mark
+   *  at the very start), as of another file joined to it: before its signature
+   *  (`where.key` `%PDF-`), or after an end of it, the last or one before a later saving (`%%EOF`). What they are is not
+   *  looked at. */
+  | { readonly kind: "joined-bytes"; readonly where: ActiveWhere; readonly detail: null }
   /** The standard security handler: its revision. */
   | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number }
   /** A part not examined, so the list may lack items: its detail names which. */
@@ -629,18 +661,26 @@ export type ActiveItem =
 
 /** A part of a file the active-content scan could not examine. */
 export type UnreadPart =
-  /** An object stream that could not be decoded: the objects in it. */
+  /** An object stream that could not be decoded, or doesn't say what is in it: its objects. */
   | "objstm-undecodable"
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
-  /** Objects past the direct-object or object ceiling, never placed. */
+  /** Objects past the direct-object or object ceiling, never placed, values nested past the tree-depth
+   *  ceiling, or what looking through would cost more than it may. */
   | "over-bound"
+  /** A place that was not read as an object, or not whole, and where a file may be named, as `ActiveItem` says. What it is
+   *  isn't known. */
+  | "unaccounted"
   /** The scan failed for a reason the reader did not foresee, or the document is not one this reader opened. */
   | "examination-failed";
 
 /** Every place the opened file can act when opened, in object-number order and key order within an object, every
  *  object examined whether in the page tree or not; `[]` only when nothing was found and nothing went unread. */
 export const readActive: (doc: PdfDocument) => readonly ActiveItem[] = readActiveImpl;
+
+/** Whether bytes that stand after the end of a file, of any kind, are filling alone: white space and NULs, and at most one
+ *  Ctrl-Z among them, by which old programs end a file. Such are no second file. */
+export const isFilling: (bytes: Uint8Array) => boolean = isFillingImpl;
 
 /** What the document says of itself in the `/Info` the producer is read from: its `/Title`, its `/Author`, and when it
  *  was made and last changed (`/CreationDate`, `/ModDate`, as the file writes them, `D:20260131120000Z`). Each is decoded
@@ -662,7 +702,8 @@ export const pdfTitle: (bytes: unknown) => string | null = pdfTitleImpl;
 
 /** A whole reading: the header's version, the page count, the links and their counts, the tier-1 text, every page's
  *  images (null with the first page's reason when any page cannot be walked), the page boxes (null with no page),
- *  the active content, what the document says of itself, and the recoveries made. */
+ *  the active content, what the document says of itself, and the recoveries made. An encrypted document's links are
+ *  not looked for. */
 export interface PdfReading {
   readonly ok: true;
   readonly version: string;
@@ -687,8 +728,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
- *  would paint more images than one reading lists (65,536) or make more links than that, the files attached to the whole
- *  document counting as links of its first page. At least one page is read, however many it holds. */
+ *  would paint more images than one reading lists (65,536) or make more links than that, the files in the document that
+ *  no page's annotation attaches counting as links of its first page. At least one page is read, however many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;
@@ -697,8 +738,8 @@ export interface PageRange {
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
- *  with the files attached to the whole document in the range that reads its first page (so the links of all ranges are
- *  the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
+ *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges
+ *  are the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
  *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
  *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
  *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty

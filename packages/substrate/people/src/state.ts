@@ -8,7 +8,7 @@ import { readBefore } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
-  originalsOf,
+  originalsGone,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -130,7 +130,7 @@ export class PeopleState {
 
   /** When the file that a document has now took the place of another, or `null` where it is its first. */
   #since(document: string): Instant | null {
-    return originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null;
+    return originalsGone(this.record, document as Id<string>).at(-1)?.at ?? null;
   }
 
   /** When something read now of documents is held as made: the present, or just after the present file of one took its

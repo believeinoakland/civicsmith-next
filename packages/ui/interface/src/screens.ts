@@ -1,9 +1,12 @@
 // Every screen there is, by the package it comes from.
 
+import { aiConnected, aiForProject, aiProviders, aiResults, connectAi, testAi, yourAi } from "@civicsmith/ui-ai";
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
+import { elsewhere, glossary, home, more, queue, recordsRequests, spotChecks } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import { dashboard, objective, project, projects, themes } from "@civicsmith/ui-projects";
+import { question } from "@civicsmith/ui-question";
 import {
   account,
   bias,
@@ -36,6 +39,14 @@ import { PUBLISHED_SCREENS } from "./published.ts";
 export const SCREENS: readonly AnyScreen[] = [
   ...ENTRY_SCREENS,
   ...PUBLISHED_SCREENS,
+  // `ui/home`
+  home,
+  queue,
+  more,
+  elsewhere,
+  glossary,
+  spotChecks,
+  recordsRequests,
   // `ui/intake`
   add,
   held,
@@ -54,6 +65,8 @@ export const SCREENS: readonly AnyScreen[] = [
   ask,
   explore,
   registers,
+  // `ui/question`
+  question,
   // `ui/projects`
   projects,
   project,
@@ -83,4 +96,12 @@ export const SCREENS: readonly AnyScreen[] = [
   updates,
   translations,
   bias,
+  // `ui/ai`
+  aiProviders,
+  aiForProject,
+  connectAi,
+  aiConnected,
+  yourAi,
+  testAi,
+  aiResults,
 ];

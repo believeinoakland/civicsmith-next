@@ -32,6 +32,7 @@ import {
   linkCount,
   linkReading,
   noteLinksUnread,
+  otherFiles,
   pageLinks,
   readLinks,
 } from "./links.ts";
@@ -278,11 +279,14 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const undetermined: Marker[] = [];
   const links: PdfLink[] = [];
   const listed = new ImageList(doc, sl);
-  const linking = linkReading(sl);
+  const linking = linkReading(doc, sl);
   // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
   // that page, so they count towards where the range ends. What the whole can act by comes with them.
   const isFirst = from === 0 && (count > 0 || total === 0);
   const files: readonly AttachedFile[] = !encrypted && isFirst ? await attachedFiles(doc, sl) : [];
+  // Any other file in the document is told with them, whatever page or object names it.
+  const others = !encrypted && isFirst ? await otherFiles(doc, sl) : [];
+  const attached = files.length + others.length;
   let chars = 0;
   if (encrypted && count > 0) {
     doc.note("encrypted", false);
@@ -293,7 +297,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     for (let idx = from; idx < from + count; idx++) {
       const pageMap = doc.pageDict(idx);
       const { linked, isShort } = await linkCount(doc, idx, sl);
-      if (pages.length > 0 && linked > 0 && files.length + links.length + linked > RANGE_LINKS_MAX) break;
+      if (pages.length > 0 && linked > 0 && attached + links.length + linked > RANGE_LINKS_MAX) break;
       const noted = { notes: doc.notes.length, trailing: new Set(doc.trailingNoted) };
       let given: PageContent | null = null;
       let res: PageReading;
@@ -332,7 +336,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
     }
   }
-  for (const l of await fileLinks(doc, files, linking)) links.push(await anchored(l, null, sl));
+  for (const l of await fileLinks(doc, files, others, linking)) links.push(await anchored(l, null, sl));
   const markable: MarkablePage[] = pages.map((p) => ({
     page: p.page,
     text: p.text,

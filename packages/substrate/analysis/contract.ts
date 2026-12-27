@@ -2,11 +2,9 @@
 // rest on: calculations, one kind of record object with two engines, a recipe in `found/calc`'s closed grammar or a
 // member's workbook keyed by its captured file, with what a recompute, lint and members found of a workbook; and what
 // the assistant proposes. The tables, frozen sets and draws a calculation is computed over are `substrate/datasets`':
-// how one stands is asked there at each read, and nothing there asks what a calculation says. Only the evaluator
-// computes: no stored number comes from a caller or a model. It fills one slot below it, obligations' measured
-// evidence. It reads and writes file formats through `found/formats`; the spreadsheet engine and the captures reach it
-// through ports the composition root binds. Team-wide, in the meaning scope, each record naming the project it was made
-// in as its focus.
+// how one stands is asked there at each read, and nothing there asks what a calculation says. It fills one slot below
+// it, obligations' measured evidence. It reads and writes file formats through `found/formats`. Team-wide, in the
+// meaning scope, each record naming the project it was made in as its focus.
 //
 // Rule: which figures a calculation counts. What a member chose of it stands in the terms (`FiguresChosen`), for each
 // calculation by itself; a team or a project sets none.
@@ -676,11 +674,16 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
  *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
- *  its reading, and as `targetRemoved` what went, as told now, of what makes it bind (`BindingRead`); its grade facts; those of the passages it cites that the record could not place in their documents when
+ *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
+ *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
+ *  of the figures its inputs name (`figuresRemoved`). It may so rest on what is left.
+ *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -704,6 +707,7 @@ export type Calculation = {
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
   readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
   readonly status: RecomputeStatus;
@@ -835,11 +839,12 @@ export const createCalculation: Op<
   "authored"
 > = core.createCalculation;
 
-/** What a trial evaluation answers: what creation would store, with `targetRemoved` as `Calculation` has it. */
+/** What a trial evaluation answers: what creation would store, and what went as `Calculation` tells it. */
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
   readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
@@ -1380,11 +1385,12 @@ export type OwnCheckRefused = "own_check_refused";
 export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, "source">;
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
- *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
- *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of a table's
- *  column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands. Nor
- *  is it held of the name of a sheet: that is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. Of a text in a cell, or
+ *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
+ *  not held, nor of a cell or its formula what it takes out after the headings over the cell or, but for a numeral kept as text, after
+ *  its row's words (`CellBeside` of `found/redaction`); a cell the file types stays. Nor is it held of a table's column
+ *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
+ *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine

@@ -2,7 +2,7 @@
 // duty that stays, from why it was proposed, from its recorded changes, or from the duties of an entity, and the day.
 // `kernel/passages` judges who is told and says it; here is what each rests on and where it is noted. A version keeps its
 // documents and its instant once the places are taken out; of what loses them, or goes whole, a mark is kept as it does.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -13,27 +13,47 @@ import {
   readBefore,
   removedNotes,
 } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
 import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
 import { itemOf } from "./named.ts";
-import { datedBeside, type EventBeside, eventSeen, idsIn, type Rests } from "./rests.ts";
+import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { EXPUNGED, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
+import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
+
+/** Each letter once, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
+/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+function gaveWayIn({ record }: ObligationsState, ctx: CallContext): string | null {
+  const gaveWay = bundlesGaveWay(record, ctx);
+  return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
+}
 
 const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids)].map((id) => id as Id<string>);
+
+/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+ *  attestation of it still: it may have gone with the very file that is told of. */
+const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+  eventOf(state.time, ctx, id).ok ||
+  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
 
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
  *  answers it, and all else by the record. */
 function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): boolean {
-  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+  if (id.startsWith("EVT-")) return sawEvent(state, ctx, id);
   if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as string as NormId).ok;
   if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
   if (id.startsWith("ENT-")) return judgeMatter(state, ctx, { proceeding: id as never }) === null;
@@ -74,6 +94,7 @@ const textsOf = (row: Pick<Row, string>): ReadonlySet<string> =>
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 export function passagesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
+  if (gaveWayIn(state, ctx) === null) return [];
   const clauses = behindOf(held.row).filter(({ by, named }) => by === "text" && named !== undefined);
   const rests = held.versions.flatMap(({ version, fields, at }) =>
     [...namedIn(fields).passages, ...clauses.filter((one) => one.version === version)].map(({ document }) => ({
@@ -106,7 +127,9 @@ function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
 /** What the call is told went from why an obligation was proposed. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const whyRemoved = (state: ObligationsState, ctx: CallContext, row: Row): readonly RemovedNote[] =>
-  removedNotes(keeps(state), ctx, whyNoted(row.id), { holds: "one", rests: whyRead(state, row), about: "other" });
+  gaveWayIn(state, ctx) === null
+    ? []
+    : removedNotes(keeps(state), ctx, whyNoted(row.id), { holds: "one", rests: whyRead(state, row), about: "other" });
 /** Marks that why the obligations made from the proposals given were proposed goes. */
 export function keepWhyNotes(state: ObligationsState, tx: Transaction, proposals: string): void {
   for (const row of state.rows(
@@ -150,14 +173,34 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 }
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
- *  moved by it. */
+ *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
+ *  matched to them, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, { row }: Held): readonly RemovedNote[] {
+export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
+  const letters = gaveWayIn(state, ctx);
+  if (letters === null) return [];
+  const { row } = held;
+  const { trigger } = fieldsOf(held);
+  const starting =
+    trigger.kind !== "event"
+      ? []
+      : [...entityIds(state, ctx, trigger.entity)].flatMap((id) =>
+          eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
+        );
+  const meeting = state
+    .rows(sql`SELECT DISTINCT event FROM ${MATCH} WHERE obligation = ${text(row.id)} AND event IS NOT NULL`)
+    .flatMap(({ event }) => eventsRemoved(state.time, ctx, { event: text(event) as Id<string> }, "other"));
   const texts = textsOf(row);
   const rests = state
-    .rows(sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.id)} AND documents IS NOT NULL`)
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.id)} AND EXISTS (SELECT 1 FROM json_each(documents) d WHERE d.value IN (SELECT value FROM json_each(${letters})))`,
+    )
     .map((one) => changeRead(one, texts));
-  return removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" });
+  return oneEach([
+    ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
+    ...starting,
+    ...meeting,
+  ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
 export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Row, change: Row): void =>
@@ -218,7 +261,18 @@ export function listRemoved(
   entity: string,
   rows: readonly Row[],
 ): readonly RemovedNote[] {
-  const rests = rows.filter(({ withdrawn_at }) => withdrawn_at === null).flatMap((row) => dutyRead(state, ctx, row));
+  const letters = gaveWayIn(state, ctx);
+  if (letters === null) return [];
+  const listed = rows.filter(({ withdrawn_at }) => withdrawn_at === null);
+  const asked = canonicalJson(listed.map(({ id }) => text(id)));
+  const resting = new Set(
+    state
+      .rows(
+        sql`SELECT v.obligation FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE v.obligation IN (SELECT value FROM json_each(${asked})) AND t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${letters})) UNION SELECT o.id FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id IN (SELECT value FROM json_each(${asked})) AND json_extract(b.value, '$.document') IN (SELECT value FROM json_each(${letters}))`,
+      )
+      .map(({ obligation }) => text(obligation)),
+  );
+  const rests = listed.filter(({ id }) => resting.has(text(id))).flatMap((row) => dutyRead(state, ctx, row));
   const place = { of: entity as Id<string>, field: as };
   return removedNotes(keeps(state), ctx, place, { holds: "several", rests, about: "party" });
 }

@@ -18,6 +18,7 @@ import type { DocumentProfile } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type About, type BudgetSheet, civicTypes } from "./civic.ts";
+import { LEAVES } from "./contacts.ts";
 import { decoded } from "./platform.ts";
 import type { State } from "./state.ts";
 
@@ -61,7 +62,8 @@ export const NOTHING_KNOWN: About = {
   sheets: null,
   at: null,
 };
-/** Every recognizer's version, by which it is seen that what nothing recognized was judged by older ones. */
+/** Every recognizer's version, by which it is seen that what nothing recognized was judged by older ones; and last, the
+ *  version of what is left out of whatever any of them finds. */
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 export function judgesNow(): { readonly all: string; readonly versions: ReadonlyMap<string, string> } {
   const versions = new Map(
@@ -69,7 +71,7 @@ export function judgesNow(): { readonly all: string; readonly versions: Readonly
       .all()
       .map(({ key, version }) => [key, String(version)]),
   );
-  return { all: [...versions].map(([key, version]) => `${key}@${version}`).join(" "), versions };
+  return { all: [...[...versions].map(([key, version]) => `${key}@${version}`), LEAVES].join(" "), versions };
 }
 
 // ---- what of a document its text doesn't say ----

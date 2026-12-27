@@ -16,7 +16,7 @@ import {
   type FileWent,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { originalsGone } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   append,
@@ -168,7 +168,7 @@ function tellGone(state: ObligationsState, tx: Transaction, went: Went): void {
     told.add(occurrence);
     const gaveWay = json<readonly Id<string>[]>(row.documents).flatMap(
       (one) =>
-        originalsOf(state.record, one).gone.find((file) => Date.parse(text(row.at)) <= Date.parse(file.at))?.at ?? [],
+        originalsGone(state.record, one).find((file) => Date.parse(text(row.at)) <= Date.parse(file.at))?.at ?? [],
     );
     if (gaveWay.some((first) => toldSince(tx, occurrence, first))) continue;
     tell(state, tx, { obligation, occurrence, did: "state_recorded", at });

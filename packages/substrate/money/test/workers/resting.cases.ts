@@ -620,4 +620,20 @@ export const Cases = casesObject({
       await wrote(w, withdrawFact, { fact: withdrawn, reason: "Read wrongly." });
       assert.deepEqual(factsConcerning(w.money, [one, other]), [both, second].sort());
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [doc, other, elsewhere] = [document(w), document(w), document(w)];
+      const goes = await fact(w, doc);
+      const adjusting = await fact(w, elsewhere, { adjusts: goes });
+      const beside = await fact(w, other, { adjusts: goes });
+      const apart = await fact(w, other);
+      for (const one of [doc, other]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      const stands = factsOutside(w.money, () => w.ctx.scheduler, { ...limited(doc), within: [] });
+      const told = [goes, adjusting, beside, apart].map((id) => stands(id as Id<string>));
+      assert.deepEqual(told, ["goes", "loses", "loses", "apart"]);
+    },
 });

@@ -65,11 +65,12 @@ const NUMBER = /^\d+\.?\d*(?:E\d*)?$/i;
 /** A mark's own brackets, as they are written within a column's. */
 const inBrackets = (held: string): string => held.replace(/(?<!')\[([^[\]']*)\]/g, "'[$1']");
 
-/** A formula with each text it quotes cut, each name in it as it is held, and all else as written. */
+/** A formula with each text it quotes cut, by `cutText` where that is another way than its names are cut, each name in it
+ *  as it is held, and all else as written. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export const formulaHeld = (formula: string, cut: Cut, { sheet, defined }: Renaming): string =>
+export const formulaHeld = (formula: string, cut: Cut, { sheet, defined }: Renaming, cutText: Cut = cut): string =>
   formula.replace(PARTS, (whole, quoted?: string, words?: string, column?: string, word?: string, mark?: string) => {
-    if (words !== undefined) return `"${cut(words)}"`;
+    if (words !== undefined) return `"${cutText(words)}"`;
     if (column !== undefined) return `[${inBrackets(cut(column))}]`;
     const name = quoted === undefined ? (word ?? "") : quoted.replace(/''/g, "'");
     if (quoted === undefined && mark === "") return NUMBER.test(name) ? name : defined(name);

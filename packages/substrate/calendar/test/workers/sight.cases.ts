@@ -5,7 +5,7 @@ import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
-import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
@@ -21,6 +21,7 @@ import {
   placingsOf,
   progressionOf,
   progressionsHolding,
+  proposeDeadline,
   readInstance,
   readProgression,
   registerInForceResolver,
@@ -142,7 +143,7 @@ export const Cases = casesObject({
           value(
             registerInForceResolver(calendar, (ctx) => ({
               ok: true,
-              value: ctx.caller === "bo" ? null : { inForce: "out", version: null },
+              value: ctx.caller === "bo" ? null : { inForce: "out", version: null, removed: [] },
             })),
           ),
       });
@@ -385,15 +386,14 @@ export const Cases = casesObject({
       w.holds.add(other);
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
-      w.clock.advance(1000);
       const withheld = { withheld: true };
       const told = [[letter, dayNow()]];
       // The progression is found by what is left of it, and the recurrence isn't, since nothing of it is.
       const hidden = [[withheld, told], withheld, [0, told], 2, excusing];
       assert.deepEqual(await read(), hidden);
 
-      // The meeting, which the letter alone attested, is read again in the copy, on another day now. What is of no
-      // document waits, and only that.
+      // The meeting, which the letter alone attested, is read again in the copy, on another day now, in the very
+      // millisecond in which the copy took the file's place. What is of no document waits, and only that.
       refusedWith(await act(w, attest, { event: item, attestation: await stated("2026-11-05") }), "event_unknown");
       const again = await wrote(w, holdEvent, { ...meeting, attestation: await stated("2026-11-05") });
       await wrote(w, placeInStage, { ...at, stage: "meeting", item: again.id, reason: "The copy says so." });
@@ -411,7 +411,6 @@ export const Cases = casesObject({
         asked += 1;
         w.clock.advance(1000);
         await givesWay(w, letter, confidence);
-        w.clock.advance(1000);
         w.meanwhile.run = async () => void (asked += 1);
       };
       const revised = { ...basis, statement: "The rules in the copy." };
@@ -460,6 +459,55 @@ export const Cases = casesObject({
       assert.deepEqual(await ofCouncil(), [[letter], [letter]]);
       w.confided.add(letter);
       assert.deepEqual(await ofCouncil(), [[letter], []]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+  "a stage timed from the older day that is left of an event, by a norm of which something went, says so, and what the scan keeps doesn't":
+    async (s) => {
+      const ofNorm = { went: "passage", document: "DOC-2026-9999" as Id<string>, on: "2026-12-01" } as const;
+      const w = await world(s, {
+        before: (calendar) =>
+          value(
+            registerInForceResolver(calendar, ({ caller }) => ({
+              ok: true,
+              value: { inForce: "in", version: null, removed: caller === "ann" ? [ofNorm] : [] },
+            })),
+          ),
+      });
+      const [council, letter, other] = [await entity(w, "body", "Harbor Council"), document(w, true), document(w)];
+      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
+      const basis = { statement: "The open meetings act.", cites: { norm: "NORM-2026-0001" } };
+      await wrote(w, declareProgression, { ...MEETINGS, basis });
+      const item = (await event(w, "meeting", "2026-11-04")).id;
+      const attestation = { datedFact: (await datedFact(w, letter, "2026-12-20")).id, passage: null };
+      const moved = await wrote(w, attest, { event: item, attestation });
+      const governs = moved.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: item, attestation: governs, reason: "It was moved." });
+      const at = { progression: "meetings", entity: council };
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      const lead = { basis: "dependency", precedes: item, lead: 3, why: "The agenda." };
+      const told = async (ctx = w.ctx.ann) => {
+        const [, minutes] = value(await act(w, readInstance, at, ctx)).stages;
+        const proposed = value(await act(w, proposeDeadline, { ask: lead }, ctx)) as { readonly removed?: unknown };
+        const raised = value(overdueRaised(w.calendar, ctx, null, 10)).items.map(({ removed }) => removed);
+        return [minutes?.state, minutes?.removed, proposed.removed, raised];
+      };
+      await fireOnce(w);
+      assert.deepEqual(await told(), ["not_yet_due", [], [], []]);
+      const bos = await told(w.ctx.bo);
+      assert.deepEqual(bos, ["overdue", [], [], []]);
+
+      w.clock.advance(1000);
+      await givesWay(w, letter, other);
+      w.clock.advance(DAY);
+      await fireOnce(w);
+      const ofEvent = { went: "passage", document: letter, on: "2026-12-21" };
+      assert.deepEqual(await told(), ["overdue", [ofEvent, ofNorm], [ofEvent], [[ofEvent, ofNorm]]]);
+      // What is raised is raised for everybody now, and Bo, who may not see the letter, is told nothing of it.
+      assert.deepEqual(await told(w.ctx.bo), [...bos.slice(0, 3), [[]]]);
+      const kept = value(read(heldApart(s), sql`SELECT * FROM ${RAISED}`));
+      assert.ok(kept.length > 0 && !JSON.stringify(kept).includes("went"), "no note is kept");
     },
 
   // canon:dcw5xt — An id carries no count and is never issued again

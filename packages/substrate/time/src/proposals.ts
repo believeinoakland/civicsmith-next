@@ -169,7 +169,7 @@ export async function proposeToTimeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(unchecked)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(unchecked)}, ${state.readAt(passageOf(proposal)?.document ?? null)})`,
     );
     return accept({ proposal: id, ...uncheckedAt(unchecked) });
   });

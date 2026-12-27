@@ -20,7 +20,6 @@ import { give } from "../src/give.ts";
 import { join } from "../src/join.ts";
 import { deviceLanguages } from "../src/languages.ts";
 import { OPS } from "../src/ops.ts";
-import { wayTo } from "../src/parts.ts";
 import { chooseNewPassword, forgot } from "../src/passwords.ts";
 import { setup } from "../src/setup.ts";
 
@@ -198,7 +197,7 @@ test("a line that sends a member to a screen of the team's work leads there", ()
 });
 
 // canon:f02fb3 — Set up your team's Civicsmith
-test("setup sends nobody to a screen that doesn't stand, and leads to one that does", () => {
+test("setup says that AI accounts, and keeping the material away, are in AI providers, and leads there", () => {
   const assistant = (on: boolean) =>
     drawn(setup, {
       me: FOUNDER,
@@ -207,15 +206,12 @@ test("setup sends nobody to a screen that doesn't stand, and leads to one that d
         ai: yes({ assistantChosen: { reach: "team", by: "ana", at: "2026-12-24T00:00:00.000Z" } }),
       },
     });
-  for (const [{ keys, text }, line, screen] of [
-    [assistant(false), "screen.setup.assistant-connect", "providers"],
-    [assistant(false), "screen.setup.assistant-no-means", "providers"],
-    [assistant(true), "screen.setup.kept-away-undo", "providers"],
+  for (const [on, line] of [
+    [false, "screen.setup.assistant-connect"],
+    [true, "screen.setup.kept-away-undo"],
   ] as const) {
-    const way = wayTo(screen);
-    assert.equal(keys.includes(line), way !== null, line);
-    assert.equal(keys.includes(`${line}-until`), way === null, line);
-    assert.ok(way === null || text.includes(JSON.stringify(way)), line);
+    const { keys, text } = assistant(on);
+    assert.ok(keys.includes(line) && text.includes("/app/ai-providers"), line);
   }
 });
 

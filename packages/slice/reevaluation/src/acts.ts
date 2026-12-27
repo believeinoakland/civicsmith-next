@@ -116,7 +116,7 @@ export async function recordRun(
     for (const { code, thing } of causes) {
       if (code !== "rests_on_weaker" && code !== "weakened") continue;
       const read = look.strengths.find(({ strength }) => strength === thing);
-      if (read !== undefined) meetStrength(state, tx, question, read.strength, read.now, read.then);
+      if (read !== undefined) meetStrength(state, tx, question, read);
     }
     settle(state, tx, ctx, look, isClosed, act);
     tell(state, tx, "reevaluated", question, ctx.caller);

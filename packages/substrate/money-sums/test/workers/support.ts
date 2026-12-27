@@ -35,7 +35,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
@@ -103,6 +103,7 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
+  type DatedFactId,
   type Event,
   holdEvent,
   recordDatedFacts,
@@ -303,6 +304,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerUseReader(record, () => ({ use: "released" })));
   const meanwhile: World["meanwhile"] = { run: null };
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(record, (who) => who.caller === actor("ann")));
   value(
     registerPassageReader(record, async () => {
       const { run } = meanwhile;
@@ -648,12 +651,18 @@ export async function givesWay(w: World, document: string, follows: string): Pro
 /** A document that states the day it was issued on. */
 export async function issued(w: World, day: string): Promise<string> {
   const doc = document(w);
-  await wrote(w, recordDatedFacts, {
+  await dated(w, doc, day);
+  return doc;
+}
+
+/** Holds a day that a document states as its own, drawn for an inquiry that cites it; answers the dated fact's id. */
+export async function dated(w: World, doc: string, day: string): Promise<DatedFactId> {
+  const [fact] = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
     facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
   });
-  return doc;
+  return fact?.id ?? assert.fail("a day is held");
 }
 
 /** Says of facts that they state one figure, or each a figure of its own. */

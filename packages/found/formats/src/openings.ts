@@ -91,14 +91,47 @@ export function opensMail({ text }: Head): boolean {
   if (text === null) return false;
   const usual = new Set<string>();
   let isFirst = true;
-  for (const [line] of text.trimStart().matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
+  const letter = text.trimStart();
+  for (const { 0: line, index } of letter.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
     const [, given = "", value = ""] = HEADER.exec(line.trimEnd()) ?? [];
     const name = given.toLowerCase();
     if ((isFirst && name === "") || line.trim() === "") return false;
     isFirst = false;
-    if (name === "content-type" && /^\s*multipart\//i.test(value)) return true;
+    // Its kind may stand on the line after its name.
+    const kind = value.trim() === "" ? letter.slice(index + line.length, index + line.length + 80) : value;
+    if (name === "content-type" && /^\s*multipart\//i.test(kind)) return true;
     if (USUAL.has(name)) usual.add(name);
     if (usual.size >= 3 && [...usual].some((one) => MAIL_ONLY.has(one))) return true;
   }
   return false;
+}
+
+// The line that begins each letter of a mailbox, which is no long one, before a name of the letter's head.
+const FIRST = /^(From [^\r\n]{1,500})(?:\r\n|\r|\n)>?[!-9;-~]{1,200}[ \t]*:/;
+/** Who sent a letter, and the day it came, as programs write a day; or without a weekday, an address and a time. */
+const POSTMARK = /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? .*\d{4}|^From \S*@\S*[ \t].*(?:\d{4}|\d{1,2}:\d{2})/;
+/** The marks of two older kinds of mailbox. */
+const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
+
+/** Which file of letters a text is by its first lines: a mailbox, or one letter as Apple's Mail keeps it, after the
+ * count of its bytes; null for any other, one that only quotes a letter's head among them. */
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+export function lettersIn(text: string): "mbox" | "emlx" | null {
+  const opens = text.trimStart();
+  if (POSTMARK.test(FIRST.exec(opens)?.[1] ?? "") || MAILBOX.test(opens)) return "mbox";
+  const first = /^(?:\d{1,12}[ \t]*|From [^\r\n]*)(?:\r\n|\r|\n)/.exec(opens)?.[0];
+  if (first === undefined) return null;
+  const letter = opens.slice(first.length);
+  if (!/^\S/.test(letter) || !opensMail({ bytes: new Uint8Array(0), characters: letter, text: letter })) return null;
+  return first.startsWith("From ") ? "mbox" : "emlx";
+}
+
+/** Whether a text is the body of a letter in parts, whose head is gone, by its first lines: a part's head follows a line
+ * that begins with two dashes, as most programs' own marks do again, after no more than a few words meant for a program
+ * that knows no parts. A text on how such a letter is written has more before it, or a heading or a fence. */
+export function opensParts(text: string): boolean {
+  const mark = /(?:^|[\r\n])--\S[^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.exec(text);
+  if (mark === null) return false;
+  const before = text.slice(0, mark.index).trim();
+  return before.length <= 400 && !/^#|```|~~~/.test(before);
 }

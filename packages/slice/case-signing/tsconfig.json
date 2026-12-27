@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/signatures"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -22,10 +25,16 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/record"
+    },
+    {
       "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/action-dates"
     },
     {
       "path": "../../slice/case-checks"
@@ -34,16 +43,16 @@
       "path": "../../slice/case-document"
     },
     {
-      "path": "../../slice/case-evidence"
-    },
-    {
       "path": "../../slice/case-drafts"
     },
     {
-      "path": "../../slice/case-preparation"
+      "path": "../../slice/case-evidence"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../../slice/case-facts"
+    },
+    {
+      "path": "../../slice/case-preparation"
     },
     {
       "path": "../../slice/project-stances"
@@ -52,10 +61,13 @@
       "path": "../../slice/projects"
     },
     {
+      "path": "../../slice/public-docket"
+    },
+    {
       "path": "../../slice/publication"
     },
     {
-      "path": "../public-docket"
+      "path": "../../slice/question-reading"
     }
   ]
 }

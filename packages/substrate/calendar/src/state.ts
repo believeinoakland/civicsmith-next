@@ -6,7 +6,7 @@ import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dim
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
-import { heldAndVisible, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsGone, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -102,6 +102,14 @@ export class CalendarState {
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(...documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsGone(this.record, one as Id<string>).at(-1)?.at ?? []);
+    return instantAt(Math.max(this.#clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The present as milliseconds since the epoch. */

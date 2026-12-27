@@ -3,10 +3,12 @@
 // here is only what may be read off the states taken together.
 import { bounds } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
   type AccountingPeriod,
   type Basis,
   type DebtPart,
+  type FactsGiven,
   type FigureState,
   factOf,
   type MoneyFact,
@@ -112,6 +114,13 @@ export class Stated {
 
 export const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Each letter once, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => byId(a.document, b.document));
+}
+
 export class Reading {
   readonly #state: SumsState;
   readonly #ctx: CallContext;
@@ -126,8 +135,18 @@ export class Reading {
   /** The facts whose sight the answer turns on: those given, the other states of their figures, and what any of these
    *  adjusts. */
   readonly restsOn: readonly MoneyFactId[];
+  readonly #held: StatesAnswered["held"];
+  readonly #gone: readonly RemovedNote[];
 
-  constructor(state: SumsState, ctx: CallContext, given: readonly MoneyFact[], isPartUnseen = false) {
+  /** Given with facts that were asked for by what they concern: whether one of those is unseen, and what the call is told
+   *  went of them. */
+  constructor(
+    state: SumsState,
+    ctx: CallContext,
+    given: readonly MoneyFact[],
+    { unseen = false, removed = [] }: Partial<Pick<FactsGiven, "unseen" | "removed">> = {},
+  ) {
+    this.#gone = removed;
     this.#state = state;
     this.#ctx = ctx;
     for (const fact of given) this.#facts.set(fact.id, fact);
@@ -162,8 +181,22 @@ export class Reading {
       for (const one of [id, ...figure.ids]) this.#figures.set(one, figure);
     }
     this.#unsaid = new Map(answered.unsaid.flatMap((group) => group.map((id) => [id, group] as const)));
-    this.isUnseen = isPartUnseen || answered.unseen;
+    this.isUnseen = unseen || answered.unseen;
     this.restsOn = asked;
+    this.#held = answered.held;
+  }
+
+  /** What the call is told went of the facts asked for, which count no more; and of these facts' standings and of what was
+   *  said of their figures' states, by which it was told which of them count. It is for the answer to one call, and for nothing that a detector keeps. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  get removed(): readonly RemovedNote[] {
+    return oneEach([
+      ...this.#gone,
+      ...this.#held.flatMap((held) => [
+        ...(held?.removed ?? []),
+        ...(held?.states ?? []).flatMap(({ standingRemoved }) => standingRemoved),
+      ]),
+    ]);
   }
 
   #fact(id: string): MoneyFact | null {

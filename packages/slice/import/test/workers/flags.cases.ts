@@ -12,7 +12,9 @@ async function brought(w: World): Promise<C.ImportedRef> {
 /** Every answer a member is given that a flag could change. */
 async function answers(w: World, at: C.ImportedRef, who: "ann" | "bo" | "cy" | "run") {
   const page = { after: null, limit: 200 };
+  const { id } = await w.shown(at, who);
   return {
+    named: await w.done(who, C.editionNamed, { id, finding: LEASED }),
     cases: await w.done(who, C.importedCases, page),
     editions: await w.done(who, C.importedEditions, { imported: at.imported, ...page }),
     edition: await w.shown(at, who),
@@ -49,6 +51,11 @@ export const Cases = casesObject({
     }
     const mine = await w.shown(at);
     assert.deepEqual([mine.flagged, mine.flags.map((one) => one.flag)], [true, [flag.flag]]);
+    // By its own id, which is all that a leg keeps, an edition and its finding read as they do by their case.
+    const { named, cases } = await answers(w, at, "ann");
+    const [listed] = (await w.findings(at)).filter((one) => String(one.ref.finding) === LEASED);
+    assert.deepEqual([named.finding, named.edition.edition, named.edition.flagged], [listed, at.edition, true]);
+    assert.deepEqual([named.edition.imported, named.displayName], [at.imported, cases.items[0]?.displayName]);
     assert.equal(await w.refused("bo", C.clearFlag, { flag: flag.flag, reason: "Checked." }), "flag_not_open");
     // What they read before is no staler for it.
     assert.equal(await w.refused("bo", C.acceptImported, accepting(at, before.bo.edition.seen)), "nothing_accepted");

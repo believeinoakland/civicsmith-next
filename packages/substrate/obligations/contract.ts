@@ -563,8 +563,15 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  the obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
- *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. Rung: reversible, by
+ *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
+ *  the call is told went, with a passage of a letter removed since, of what the obligor was judged by: a later sector
+ *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
+ *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each letter as the facts `removed_from`, its
+ *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
+ *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
@@ -573,7 +580,7 @@ export type ObligationWithdrawn = "obligation_withdrawn";
 // canon:am0kr5 — A contractor's breach is routed to the office that enforces the contract
 export const declareObligation: Op<
   { readonly fields: unknown; readonly clause: string },
-  { readonly obligation: ObligationId; readonly version: 1 },
+  { readonly obligation: ObligationId; readonly version: 1; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | TextMalformed
   | NotAMember
@@ -615,7 +622,7 @@ export const declareObligation: Op<
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
-  { readonly obligation: ObligationId; readonly version: number },
+  { readonly obligation: ObligationId; readonly version: number; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | TextMalformed
   | NotAMember
@@ -784,8 +791,11 @@ export type SourceUnread = {
  *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
  *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
  *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
- *  occurrences are derived anew from what is left, so their days may have moved. It is empty for anybody else, and
- *  where nothing went. */
+ *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
+ *  that set them running, one of which may start none any more, or of those matched to them, without which one is met no
+ *  more. It is empty for anybody else, and where nothing went. What went from the event that set an occurrence running,
+ *  whose day may now be an older one, that occurrence says itself (`Occurrence.triggerRemoved`), wherever it is
+ *  answered. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
@@ -1127,6 +1137,7 @@ export type Arising = {
   readonly occurrences: readonly {
     readonly key: OccurrenceKey;
     readonly trigger: OccurrenceTrigger;
+    readonly triggerRemoved: Occurrence["triggerRemoved"];
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
@@ -1389,7 +1400,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
-  { readonly obligation: ObligationId },
+  { readonly obligation: ObligationId; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | ProposalUnknown
   | TextMalformed

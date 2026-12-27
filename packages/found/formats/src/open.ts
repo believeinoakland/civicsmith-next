@@ -15,7 +15,7 @@ import type {
   UnitsCursor,
 } from "../contract.ts";
 import { type CursorState, readCursor, writeCursor } from "./cursor.ts";
-import { HEAD_BYTES, openBare, readHead, tellCompound, tellContainer } from "./detect.ts";
+import { HEAD_BYTES, openBare, readHead, tellCompound, tellContainer, variantOfText } from "./detect.ts";
 import { openDoc } from "./doc/index.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
@@ -29,7 +29,7 @@ import type { CompoundReader, OfficeReader, TextOpened, TextPiece, TextReader } 
 import { rowOf } from "./registry.ts";
 import { openDelimited, openSheets } from "./rows/index.ts";
 import { containerOf, type FileSource, fileOf, sourceUnreadable } from "./source.ts";
-import { type StructureTaken, structureOf } from "./structure.ts";
+import { type StructureTaken, structureOf, withAddressed } from "./structure.ts";
 import { openText } from "./text/index.ts";
 import { refused } from "./units.ts";
 import { openXls } from "./xls/index.ts";
@@ -167,7 +167,7 @@ async function openOffice(
   };
   return document(
     { format, variant, title: opened.title, dialect: null, encoding: null, head: null },
-    { units: pagerOf(opened), structure: opened.structure },
+    { units: pagerOf(opened), structure: withAddressed(opened.structure) },
     markOf,
   );
 }
@@ -213,7 +213,7 @@ async function openCompound(
       encoding: opened.encoding ?? null,
       head: null,
     },
-    { units: pagerOf(opened), structure: opened.structure },
+    { units: pagerOf(opened), structure: withAddressed(opened.structure) },
     markOf,
   );
 }
@@ -245,7 +245,7 @@ async function openTextFile(
 ): Promise<OpenedDocument | DocumentRefusal> {
   const first = await file.read(0, readBounds.reading.window_bytes.standard);
   if (first === null) return sourceUnreadable;
-  const { named } = readHead(first.subarray(0, MARK_HEAD), file.size > MARK_HEAD, null);
+  const { named, text } = readHead(first.subarray(0, MARK_HEAD), file.size > MARK_HEAD, null);
   if (named !== null && ("unread" in named || rowOf(named.format)?.readBy !== "windows"))
     return refused("format-differs", "unread" in named ? named.unread : named.format);
   if (named === null) {
@@ -264,7 +264,8 @@ async function openTextFile(
     mark = `${format} ${file.size} ${charset ?? ""} ${crc32(first.subarray(0, MARK_HEAD))} ${crc32(tail)}`;
     return mark;
   };
-  return document({ format, variant: null, ...opened.head }, opened, markOf);
+  const variant = text === null ? null : variantOfText({ format }, text);
+  return document({ format, variant, ...opened.head }, opened, markOf);
 }
 
 /** The opened document: its reader's pieces, each cursor written and read against the file's mark (`null` when the

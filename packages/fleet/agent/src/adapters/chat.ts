@@ -20,7 +20,7 @@ import {
   metered,
   modelOf,
   mostWritten,
-  pngAddress,
+  pictureAddress,
   resultOf,
   sentOf,
   takesOf,
@@ -62,7 +62,7 @@ const BUILT_IN_TAKEN: Taken = {
 function said(messages: readonly Message[]): readonly JsonValue[] {
   const parts = messages.flatMap((message): JsonValue[] => {
     if (message.kind === "words") return [{ type: "text", text: message.text }];
-    if (message.kind === "picture") return [{ type: "image_url", image_url: { url: pngAddress(message.png) } }];
+    if (message.kind === "picture") return [{ type: "image_url", image_url: { url: pictureAddress(message) } }];
     return [];
   });
   const words = messages.flatMap((message) => (message.kind === "words" ? [message.text] : []));

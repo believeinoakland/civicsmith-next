@@ -1210,7 +1210,8 @@ export const readingsAfter: (
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
  *  present. Written down first is what only the document told of the line it stood in, sealed: what it was made
  *  from and who has its bytes, by ids and ways, and its file and those it named by their marks, so that `keptFrom`
- *  answers as before.
+ *  answers as before. The same goes where the document stays and its `file` gives way to a copy (`goes`, a document that
+ *  goes unless it is given); it is then one of its line that is held.
  *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
@@ -1223,6 +1224,7 @@ export const forgetText: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes?: "document" | "file",
 ) => Outcome<true, GroundIncomplete> = clear.forgetText;
 
 /** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's

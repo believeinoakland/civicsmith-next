@@ -1,6 +1,7 @@
 // What calendar tells of what it read in a letter whose file gave way since: that a definition's basis went, or a
-// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. What
+// norms and time tell of what a stage or a due date rests on is handed on where that is read, and kept nowhere.
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -10,12 +11,20 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { DefinitionBasis } from "../contract.ts";
 import { json, text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
 import { EXPUNGED, RECURRENCE } from "./tables.ts";
+
+/** One note for each letter, by its id, with the last day. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
 
 const keeps = ({ store, record }: CalendarState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 const readIn = (document: unknown, row: Row): ReadThen => ({
@@ -50,8 +59,10 @@ const recurrencesNoted = (body: unknown): NotePlace => ({ of: text(body) as Id<s
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const recurrencesRemoved = (state: CalendarState, ctx: CallContext, body: EntityId): readonly RemovedNote[] => {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
   const observed = state.rows(
-    sql`SELECT document, made_at FROM ${RECURRENCE} WHERE body = ${body} AND document IS NOT NULL AND withdrawn_at IS NULL`,
+    sql`SELECT document, made_at FROM ${RECURRENCE} WHERE body = ${body} AND document IN (SELECT value FROM json_each(${canonicalJson([...gaveWay])})) AND withdrawn_at IS NULL`,
   );
   const rests = observed.map((row) => readIn(row.document, row));
   return removedNotes(keeps(state), ctx, recurrencesNoted(body), { holds: "several", rests, about: "party" });

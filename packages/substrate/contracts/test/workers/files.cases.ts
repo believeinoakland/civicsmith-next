@@ -311,11 +311,11 @@ export const Cases = casesObject({
       const twice = { versions: [hidden.versions[0], [1, [1], []]], ...shown(2), joins: [1, told] };
       assert.deepEqual(await read(2), twice, "what the copy fills is told of no more, and a list still is");
 
-      // Once the hold has ended, all that was read in each old file goes, one file after the other, and the rest stays.
+      // Once the hold has ended, all that was read in each old file goes, one file after the other, and the rest stays,
+      // that among it which is read in the very millisecond in which the copy took the file's place.
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
       w.holds.stands = true;
-      w.clock.advance(1000);
       await fireOnce(w);
       value(await act(w, holdTerms, { ...base, amendedBy: letter, follows: 2 }));
       value(await clause(3));
