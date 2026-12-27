@@ -58,9 +58,9 @@ export function citedSo({ memory, readings, remember }: RegistersView, { key, ve
       space,
       givenSaid(source.origin),
       called(", "),
-      said("screen.registers.fingerprint"),
-      space,
-      identifier(asText(source.sha256)),
+      ...(source.sha256 === null
+        ? [said("screen.registers.fingerprint-gone")]
+        : [said("screen.registers.fingerprint"), space, identifier(asText(source.sha256))]),
       called(", "),
       moment(asText(version.at)),
       called(". "),

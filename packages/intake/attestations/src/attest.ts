@@ -657,9 +657,12 @@ export async function retryAttestations(
   if (!ownSession(state, ctx)) return refuse("not_a_session");
   const found = seen(state, ctx, capture);
   if (!found.ok) return found;
-  // A cut file's containers stand for it, unless it also came by itself.
-  const alone = found.value.receipts.some(({ route }) => route !== "unpacked");
-  for (const one of [...(alone ? [capture] : []), ...containersOf(found.value.receipts)]) {
+  // A cut file's containers stand for it, unless it also came by itself, or none is left that the call may see.
+  const containers = containersOf(found.value.receipts).filter(
+    (one) => receiptsOf(state.provenance, ctx, one).length > 0,
+  );
+  const alone = containers.length === 0 || found.value.receipts.some(({ route }) => route !== "unpacked");
+  for (const one of [...(alone ? [capture] : []), ...containers]) {
     const receipts = receiptsOf(state.provenance, ctx, one);
     const document = homeOf(state, receipts);
     if (document === null) continue;

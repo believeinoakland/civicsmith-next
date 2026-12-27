@@ -1171,6 +1171,18 @@ export const Cases = casesObject({
     assert.equal(standing(w, ann, file).attempts.length, 1);
   },
 
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  "a file cut from a container that has gone stands for itself when it is asked for again": async (state) => {
+    const { w, ann } = await begun(state);
+    const container = w.capture(ann, "a zip", UPLOAD);
+    const file = w.capture(ann, "file", cut(container)).capture;
+    value(registerHoldCheck(w.store, async () => false));
+    const bundle = { form: "bundle", bundle: container.document } as const;
+    value(await purge(w.store, value(parseStoreName("oakland-team")), bundle));
+    const after = value(await retryAttestations(w.attesting, ann, file));
+    assert.deepEqual([stamps(after).map(([asked]) => asked), after.carried], [["later"], []]);
+  },
+
   // ---- the team's signature ----
 
   // canon:9s2frx — The team signs its own receipt for an archive-sourced capture
