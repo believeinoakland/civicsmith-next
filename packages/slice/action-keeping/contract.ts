@@ -359,9 +359,9 @@ export type Addressee =
 export type ActionKind = Branded<string, "ActionKind">;
 
 /** A kind a member can start: its key; what the active profiles call it (`label`), as the first that gives the kind has
- *  it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it seeks evidence, as the product's two requests do, and any kind a profile gives as a
- *  records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
+ *  it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as the
+ *  profile has it, `undetermined` where it is silent or the profiles disagree; whether it seeks evidence, as the
+ *  product's two requests do, and any kind a profile gives as a records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
  *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
  *  nothing. What of it is for one office is `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
@@ -606,8 +606,8 @@ export type PromiseShown = {
 // canon:9egx2d — The Action dashboard
 export type WhoseMove = "ours" | "theirs" | "nobody";
 
-/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind and name; whom
- *  it speaks to; how it stands and whose move it is; how it was resolved, or `null`; its risk; whether it is
+/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
+ *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is; how it was resolved, or `null`; its risk; whether it is
  *  confidential; whether something it rests on, that the call may see, is undetermined, superseded or no longer
  *  finds a breach the action claims, of anything else `withheld` alone being said; whether any part is withheld; and
  *  who started it, and when. */
@@ -889,8 +889,9 @@ export const actionsHeld: (
   limit: number,
 ) => Outcome<ActionPage<ActionBrief>, PositionMalformed> = actionsHeldImpl;
 
-/** An action as a member who is invited to its project, and has not joined, sees it: its kind, with what the
- *  profiles call that (`label` of `KindShown`); the office, outlet or organization it speaks to, with no word a member wrote; and how it stands. */
+/** An action as a member who is invited to its project, and has not joined, sees it: its kind, with
+ *  what the profiles call that (`label` of `KindShown`); the office, outlet or organization it speaks to, with no word a
+ *  member wrote; and how it stands. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 export type ActionOutline = {
