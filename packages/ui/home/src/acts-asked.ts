@@ -22,7 +22,7 @@ import {
 import { type ActsMemory, type ActsView, asksWhom, leadsTo, nameOf, passagesIn, projectOf, toldOf } from "./acting.ts";
 import type { Item } from "./item.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, joined, line, orNull, space } from "./parts.ts";
+import { asked, joined, line, orNull, space, wentFrom } from "./parts.ts";
 
 /** An act on an item, drawn: `on` is the id of what the item says it acts on. */
 export type Drawn = (view: ActsView, item: Item, on: string) => View | null;
@@ -410,13 +410,14 @@ export const answering: Drawn = (view, item, escalation) => {
     ),
     !isOpen
       ? null
-      : state(asked(view.readings.stage), ({ escalation: { stage, edges, seen } }) =>
+      : state(asked(view.readings.stage), ({ escalation: { stage, edges, removed, seen } }) =>
           layout(
             "stack",
             layout("small", said("screen.queue.stage-now"), space, strong(said(codeWord("escalation", stage)))),
+            wentFrom(view, removed),
             ...edges
               .filter(({ proposed }) => proposed)
-              .map(({ to, days, declined }) => {
+              .map(({ to, days, declined, removed: gone }) => {
                 const answer = (did: "advance" | "decline", label: Phrase): View =>
                   act(OPS.answerStage, {
                     key: `${did}-${to}`,
@@ -440,6 +441,7 @@ export const answering: Drawn = (view, item, escalation) => {
                         : said({ key: "screen.queue.stage-declined", values: { count: declined.length } }),
                     ),
                   ),
+                  wentFrom(view, gone),
                   layout(
                     "acts",
                     answer("advance", "screen.queue.stage-advance"),

@@ -39,6 +39,7 @@ import {
   space,
   subjectAmong,
   turning,
+  wentFrom,
   worded,
 } from "./parts.ts";
 import { kept } from "./project-ground.ts";
@@ -214,6 +215,10 @@ const findingRow = (view: ObjectiveView, finding: NoticedFinding, names: Labels)
             ),
             finding.decision.why === null ? null : [space, kept(finding.decision.why)],
           ),
+      wentFrom(
+        view,
+        finding.instances.flatMap(({ removed }) => removed),
+      ),
       basis(view, finding),
       deciding(view, finding),
       asking(view, finding),

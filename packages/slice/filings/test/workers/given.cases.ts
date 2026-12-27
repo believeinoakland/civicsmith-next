@@ -80,7 +80,7 @@ export const Cases = casesObject({
       assert.deepEqual(
         ["addressee_role", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
         [
-          ...["Harbour Master", "2026-05-01", "Harbour Ordinance 4"],
+          ...["City of Port Ellery", "2026-05-01", "P.E.B.L. § 21"],
           ...["P.E.B.L. § 4", "An answer: 2027-01-15", "(undetermined)", at(START).slice(0, 10)],
         ],
       );
@@ -220,8 +220,12 @@ export const Cases = casesObject({
       assert.deepEqual(
         first.points.map(({ point, says, grade }) => [point, says, grade?.letter ?? null]),
         [
-          ["act", "Harbour Master: No lease was published in May.", "B"],
-          ["norm", "Harbour Ordinance 4: The office publishes each lease.", "B"],
+          ["act", "City of Port Ellery: No lease was published in May.", "B"],
+          [
+            "norm",
+            "P.E.B.L. § 21: No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.",
+            "B",
+          ],
           ["finding", "No lease was published in May.", "B"],
           ["finding", "It was not.", null],
         ],
