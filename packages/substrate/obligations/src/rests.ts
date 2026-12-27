@@ -23,6 +23,7 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
+import { type ForceRests, forceSeen } from "./force.ts";
 import { type Gone, goneSeen, seenHeld } from "./held.ts";
 import { isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -48,7 +49,8 @@ export type EventBeside = {
  *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
  *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
  *  it names an exception); the events that dated that match (absent from changes recorded before it was kept); what it
- *  takes to see an event trigger beside the documents its day was read from (absent as those are); and the
+ *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
+ *  in-force answer turned on (`null` for another source, and where no day sets it off); and the
  *  measured evidence that counted, with what its source was asked (`null` where none counted). Recorded with each
  *  change of state. */
 export type Rests = {
@@ -58,6 +60,7 @@ export type Rests = {
   readonly status?: AttestationId | null;
   readonly dated?: readonly DatedBy[];
   readonly eventBeside?: EventBeside | null;
+  readonly force?: ForceRests | null;
   readonly match: { readonly event: EventId | null; readonly payment: readonly MoneyFactId[] | null } | null;
   readonly evidence: { readonly source: string; readonly calculation: string; readonly ask: EvidenceAsk } | null;
 };
@@ -224,6 +227,7 @@ function restsSeen(
     const seen = id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : normOf(state.norms, ctx, id as NormId).ok;
     if (!seen) return false;
   }
+  if (!forceSeen(state, ctx, derivation.sourceInForce, rests.force ?? null, gone)) return false;
   if (!periodSeen(state, ctx, derivation.sourceInForce, documents, gone)) return false;
   return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests);
 }

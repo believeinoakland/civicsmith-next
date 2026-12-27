@@ -18,7 +18,6 @@ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
-import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { dueAsked, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -39,9 +38,9 @@ import type {
   Derivation,
   DueBasis,
   DueRead,
-  InForceRead,
   Match,
   MeasuredEvidence,
+  NotOwed,
   ObligationFields,
   ObligationId,
   Occurrence,
@@ -52,7 +51,8 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
-import { fieldsOf, type Held, inForceOn } from "./held.ts";
+import { type Days as Band, type Force, forceReader } from "./force.ts";
+import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
@@ -593,7 +593,55 @@ function evidenceFor(
   return { evidence, removed, read, unread };
 }
 
-/** One occurrence as of the instant, and the sources that could not be read while deriving it. */
+/** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
+ *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where
+ *  neither is known. */
+// canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
+function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
+  const value = dueValue(answer);
+  const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
+  const last = dues.map((one) => dayBand(one).latest);
+  const due: Band | null =
+    dues.length === 0
+      ? null
+      : {
+          earliest: leastOf(dues.map((one) => dayBand(one).earliest)),
+          latest: last.includes(null) ? null : (last.sort().at(-1) ?? null),
+        };
+  const day = when === null ? null : dayBand(when);
+  if (day === null || due === null) return day ?? due;
+  const lasts = [day.latest, due.latest].filter((one) => one !== null).sort();
+  return { earliest: leastOf([day.earliest, due.earliest]), latest: lasts[0] ?? null };
+}
+
+/** The first of some days, `null` where one of them may be any day before. */
+const leastOf = (days: readonly (string | null)[]): string | null =>
+  days.includes(null) ? null : ([...days].sort()[0] ?? null);
+
+/** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off. */
+export type SourceForce = (days: Band) => Force;
+
+/** Whether what a trigger gives is known to be no occurrence, the obligation's source not having been in force on the day
+ *  that would set it off. */
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+export function isNotOwed(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  trigger: OccurrenceTrigger,
+  resting: EventRests | null,
+  force: SourceForce,
+): boolean {
+  const days = setOffOn(trigger, dueOf(state, ctx, fields, trigger, resting).due);
+  return days !== null && force(days).holds === "no";
+}
+
+/** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its source is known
+ *  not to have been in force on the day that sets it off it is none (`isOwed`), and what is derived says that nothing is
+ *  owed. Where that can't be told it is not said to be overdue or met late, nor, once that day has come, to be awaited;
+ *  what met it, or discharged it, did so either way. Of a day still ahead nobody can tell yet. */
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function deriveOccurrence(
   state: ObligationsState,
   ctx: CallContext,
@@ -602,9 +650,14 @@ export function deriveOccurrence(
   fields: ObligationFields,
   trigger: OccurrenceTrigger,
   asOf: Instant,
-  inForce: InForceRead,
+  force: SourceForce,
   resting: EventRests | null,
-): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
+): {
+  readonly occurrence: Occurrence;
+  readonly isOwed: boolean;
+  readonly unread: readonly SourceUnread[];
+  readonly rests: Rests;
+} {
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const { match, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
@@ -655,6 +708,16 @@ export function deriveOccurrence(
         };
     }
   }
+  const today = dayOf(state, asOf);
+  const days = setOffOn(trigger, due);
+  const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
+  const isOwed = days === null || holds !== "no";
+  if (!isOwed) state_ = { state: "discharged", reason: null };
+  else if (days !== null && holds === "unsure") {
+    const isAwaited = state_.state === "pending" && (days.earliest ?? today) > today;
+    if (!isAwaited && ["pending", "overdue", "met_late"].includes(state_.state))
+      state_ = { state: "undetermined", reason: "source_undetermined" };
+  }
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -683,6 +746,7 @@ export function deriveOccurrence(
       derivation,
       transitions: transitionsFor(state, ctx, obligation, key),
     },
+    isOwed,
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
@@ -692,6 +756,10 @@ export function deriveOccurrence(
       match: matchRests(match),
       dated,
       evidence: counted,
+      force:
+        days !== null && (fields.source.kind === "norm" || fields.source.kind === "court")
+          ? { source: fields.source, days, by: [], events: [] }
+          : null,
     },
   };
 }
@@ -712,7 +780,8 @@ export function afterWithdrawal(
   return comes === null || comes > Date.parse(withdrawnAt);
 }
 
-/** The occurrences that what a held obligation's trigger gave started, as of the instant. */
+/** The occurrences that what a held obligation's trigger gave started, as of the instant; and apart, of what is none for
+ *  its source not having been in force, what was recorded of it all the same. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export function deriveAll(
   state: ObligationsState,
@@ -720,9 +789,9 @@ export function deriveAll(
   held: Held,
   { items, unread, resting }: Triggers,
   asOf: Instant,
-  period: ContractPeriod | null,
 ): {
   readonly occurrences: readonly Occurrence[];
+  readonly notOwed: readonly NotOwed[];
   readonly unread: readonly SourceUnread[];
   /** Whether every instance of the trigger was read, whatever evidence was not. */
   readonly whole: boolean;
@@ -730,22 +799,40 @@ export function deriveAll(
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
+  const force = forceReader(state, ctx, fields);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
+  const notOwed: NotOwed[] = [];
   const unreadAll: SourceUnread[] = [...unread];
   const seen = new Set<string>();
   for (const trigger of items) {
     const rests = resting.get(trigger.ref) ?? null;
     if (afterWithdrawal(state, ctx, fields, trigger, rests, withdrawnAt)) continue;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce, rests);
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
+    if (!one.isOwed) {
+      const { match, matchRemoved, transitions } = one.occurrence;
+      if (match !== null || matchRemoved.length + transitions.length > 0) notOwed.push(notOwedOf(one.occurrence));
+      continue;
+    }
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, unread: unreadAll, whole: unread.length === 0 };
+  return { occurrences, notOwed, unread: unreadAll, whole: unread.length === 0 };
 }
+
+/** What is told of a trigger that gives no occurrence, its source not having been in force: what was recorded of it. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+export const notOwedOf = (one: Occurrence): NotOwed => ({
+  key: one.key,
+  trigger: one.trigger,
+  triggerRemoved: one.triggerRemoved,
+  matchRemoved: one.matchRemoved,
+  match: one.match,
+  sourceInForce: one.derivation.sourceInForce,
+  transitions: one.transitions,
+});
 
 /** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
  *  recurrence is expanded for 24 months or 500 instances and no further, so from that day alone its latest instances

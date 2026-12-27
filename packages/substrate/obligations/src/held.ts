@@ -253,7 +253,7 @@ function unread(state: ObligationsState, ctx: CallContext, norm: NormId): InForc
 export function inForceOn(
   state: ObligationsState,
   ctx: CallContext,
-  fields: ObligationFields,
+  fields: Pick<ObligationFields, "source">,
   day: string,
   period: ContractPeriod | null,
 ): InForceRead {
@@ -274,7 +274,11 @@ export function inForceOn(
 /** The contract's period as the call may see it, read synchronously from contracts by any caller, the scheduler's
  *  consumer among them; `null` for a source other than a clause, and where contracts holds no record of it. */
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
-export function periodOf(state: ObligationsState, ctx: CallContext, fields: ObligationFields): ContractPeriod | null {
+export function periodOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: Pick<ObligationFields, "source">,
+): ContractPeriod | null {
   if (fields.source.kind !== "clause") return null;
   const read = contractPeriod(state.contracts, ctx, fields.source.contract);
   return read.ok ? read.value : null;

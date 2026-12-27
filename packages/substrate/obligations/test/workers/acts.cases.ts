@@ -27,7 +27,6 @@ import {
   entity,
   fields,
   fireOnce,
-  inForceNorm,
   line,
   looked,
   norm,
@@ -232,8 +231,8 @@ export const Cases = casesObject({
       // A person under a law whose binding of them is not recorded.
       value(await declare({ obligor: filer }));
       // A person bound by an ordinance a held law imposes on them by name.
-      const bylaw = await inForceNorm(w);
-      const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+      const bylaw = await norm(w);
+      const statute = await norm(w, { kind: "statute", citation: "Licensing Act s. 3" });
       await wrote(w, recordImposition, {
         norm: bylaw.id,
         body: filer,
@@ -308,7 +307,7 @@ export const Cases = casesObject({
       const filer = await entity(w, "person", "A Filer");
       const policy = await norm(w, { kind: "policy", citation: "Policy 3", issuer: { entity: hauler } });
       await refused("person_without_law", { obligor: filer }, policy);
-      const bylaw = await inForceNorm(w);
+      const bylaw = await norm(w);
       await wrote(w, declareBenchmark, {
         norm: bylaw.id,
         body: filer,
@@ -337,7 +336,7 @@ export const Cases = casesObject({
       const w = await world(s);
       const clerk = await entity(w);
       const filer = await entity(w, "person", "A Filer");
-      const bylaw = await inForceNorm(w);
+      const bylaw = await norm(w);
       const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
       const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
       assert.equal(read.obligorBinding?.answer, "undetermined");
@@ -346,7 +345,7 @@ export const Cases = casesObject({
       const office = await declared(w, fields(clerk, bylaw));
       assert.equal((await looked(w, readObligation, { obligation: office, at: "2026-03-01" })).obligorBinding, null);
       // Once a held law imposes the bylaw on them, every read says it binds them; nothing is stored.
-      const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
+      const statute = await norm(w, { kind: "statute", citation: "Licensing Act s. 3" });
       await wrote(w, recordImposition, {
         norm: bylaw.id,
         body: filer,
@@ -387,7 +386,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const clerk = await entity(w);
     const filer = await entity(w, "person", "A Filer");
-    const bylaw = await inForceNorm(w);
+    const bylaw = await norm(w);
     const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
     // A statute in force only from 2027 imposes the bylaw on them, so it binds them from then and not before.
     const doc = captured(w);
@@ -410,7 +409,7 @@ export const Cases = casesObject({
     assert.equal(await on("2026-06-01"), "undetermined");
     assert.equal(await on("2027-06-01"), "binds");
     // A court's decision is a law: a person under it is held, their binding undetermined with why.
-    const decision = await inForceNorm(w, { kind: "court", citation: "In re Harbour, 2025" });
+    const decision = await norm(w, { kind: "court", citation: "In re Harbour, 2025" });
     const ordered = await declared(
       w,
       fields(clerk, decision, { obligor: filer, source: { kind: "court", norm: decision.id, path: null } }),
@@ -429,7 +428,7 @@ export const Cases = casesObject({
       at(w, "2026-03-01T16:00:00Z");
       const clerk = await entity(w);
       const filer = await entity(w, "person", "A Filer");
-      const bylaw = await inForceNorm(w);
+      const bylaw = await norm(w);
       const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
       const office = await declared(w, fields(clerk, bylaw));
       await fireOnce(w);

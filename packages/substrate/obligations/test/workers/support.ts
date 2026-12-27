@@ -891,35 +891,34 @@ export async function line(w: World, kind: string, from: string, to: string): Pr
   });
 }
 
+/** A norm's period from one day through another, as the document's first page states it. */
+export const periodIn = (doc: string, from: string, to: string) => {
+  const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
+  return { start: stated(from), end: stated(to) };
+};
+
+/** How many norms were declared in a world with no citation given. */
+const sections = new WeakMap<World, number>();
+
 /** Declares a norm as Ann: an ordinance of Port Ellery held as the text of a fresh document (restricted to project A
- *  where asked), each field overridable; answers it. */
+ *  where asked), which states it in force from 2020 through 2030, each a section of its own, each field overridable; answers it. */
 export async function norm(w: World, over: Record<string, unknown> = {}, restricted = false): Promise<Norm> {
   const doc = captured(w, restricted);
+  const section = (sections.get(w) ?? 0) + 1;
+  sections.set(w, section);
   return wrote(w, declareNorm, {
-    citation: "P.E.B.L. § 12",
+    citation: section === 1 ? "P.E.B.L. § 12" : `P.E.B.L. § 12-${section}`,
     kind: "ordinance",
     issuer: { name: "Port Ellery Selectboard" },
     held: { state: "text", text: [page(doc)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: false }, end: { stated: false } },
+    period: periodIn(doc, "2020-01-01", "2030-12-31"),
     basis: null,
     supersedes: null,
     reason: "The selectboard governs the town under it.",
     inquiry: null,
     restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
-    ...over,
-  });
-}
-
-/** Declares a norm as `norm` does, its text and its period read from one fresh document that states it in force from
- *  2020 through 2030; answers it. */
-export async function inForceNorm(w: World, over: Record<string, unknown> = {}): Promise<Norm> {
-  const doc = captured(w);
-  const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
-  return norm(w, {
-    held: { state: "text", text: [page(doc)] },
-    period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
     ...over,
   });
 }

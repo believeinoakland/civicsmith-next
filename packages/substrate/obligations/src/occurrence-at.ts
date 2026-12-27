@@ -9,6 +9,7 @@ import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import { datedFactOf, eventOf } from "@civicsmith/substrate-time";
 import type {
+  NotOwed,
   ObligationId,
   OccurrenceGround,
   OccurrenceRead,
@@ -17,9 +18,10 @@ import type {
   SourceUnread,
   StartedOccurrences,
 } from "../contract.ts";
-import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
+import { forceReader } from "./force.ts";
+import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
-import { afterWithdrawal, dayOf, deriveOccurrence, type EventRests, instantOf } from "./occurrences.ts";
+import { afterWithdrawal, deriveOccurrence, type EventRests, instantOf, notOwedOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -93,9 +95,9 @@ function derivedOf(
   asOf: Instant,
 ) {
   const fields = fieldsOf(held);
-  const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), periodOf(state, ctx, fields));
+  const force = forceReader(state, ctx, fields);
   const version = Number(held.row.version);
-  return deriveOccurrence(state, ctx, text(held.row.id), version, fields, trigger, asOf, inForce, resting);
+  return deriveOccurrence(state, ctx, text(held.row.id), version, fields, trigger, asOf, force, resting);
 }
 
 /** Takes an obligation, an occurrence's key and the instant, and answers the occurrence with what it rests on. */
@@ -109,7 +111,7 @@ export async function occurrenceAtRun(
   Outcome<
     OccurrenceRead,
     "date_malformed" | "obligation_unknown" | "occurrence_unknown" | OccurrenceUnread,
-    { readonly unread?: readonly SourceUnread[] }
+    { readonly unread?: readonly SourceUnread[]; readonly notOwed?: NotOwed }
   >
 > {
   const asOf = instantOf(ask.asOf);
@@ -125,6 +127,7 @@ export async function occurrenceAtRun(
       ? refuse("occurrence_unread", { unread: found.unread })
       : refuse("occurrence_unknown");
   const derived = derivedOf(state, ctx, held, trigger, found.resting, asOf);
+  if (!derived.isOwed) return refuse("occurrence_unknown", { notOwed: notOwedOf(derived.occurrence) });
   return accept({
     obligation: text(held.row.id) as ObligationId,
     version: Number(held.row.version),
@@ -169,6 +172,7 @@ export async function startedByRun(
     const trigger = itemTrigger(asked.item);
     if (afterWithdrawal(state, ctx, fieldsOf(held), trigger, null, textOrNull(held.row.withdrawn_at))) continue;
     const derived = derivedOf(state, ctx, held, trigger, null, asOf);
+    if (!derived.isOwed) continue;
     derived.unread.forEach(miss);
     started.push({
       obligation: text(row.id) as ObligationId,

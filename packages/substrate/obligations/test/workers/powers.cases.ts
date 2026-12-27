@@ -25,7 +25,6 @@ import {
   entity,
   event,
   fields,
-  inForceNorm,
   looked,
   norm,
   page,
@@ -48,7 +47,10 @@ async function powers(w: World) {
   const clerk = await entity(w);
   const doc = captured(w);
   const inForce = await norm(w, { period: period("2020-01-01", "2099-12-31", doc) });
-  const undetermined = await norm(w, { citation: "P.E.B.L. § 13" });
+  const undetermined = await norm(w, {
+    citation: "P.E.B.L. § 13",
+    period: { start: { stated: false }, end: { stated: false } },
+  });
   const lapsed = await norm(w, { citation: "P.E.B.L. § 15", period: period("2010-01-01", "2015-12-31", doc) });
   const delegation = { norm: undetermined.id, path: null };
   const power = (n: typeof inForce, over: Record<string, unknown> = {}) =>
@@ -318,9 +320,9 @@ export const Cases = casesObject({
   "a power whose granting portion another norm overrides on the date is not held then, nor undetermined": async (s) => {
     const w = await world(s);
     const clerk = await entity(w);
-    const target = await inForceNorm(w, { citation: "Harbour notice 11" });
+    const target = await norm(w, { citation: "Harbour notice 11" });
     await portion(w, target, "2");
-    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21" });
+    const order = await norm(w, { kind: "policy", citation: "HSO 4/21" });
     await portion(w, order, "1");
     const power = await declared(
       w,

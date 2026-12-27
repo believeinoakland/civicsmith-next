@@ -147,7 +147,7 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
   field: "occurrences",
 });
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
- *  dated by, the calculation that counted, what the in-force answer names, and what set the occurrence running: an item
+ *  dated by, the calculation that counted, what the in-force answer names and turned on, and what set the occurrence running: an item
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
  *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. */
 function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
@@ -165,6 +165,8 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
       ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(evidence === null ? [] : [evidence.calculation]),
       ...idsIn(sourceInForce),
+      ...(rests.force?.by ?? []).filter((one) => !documents.includes(one)),
+      ...(rests.force?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
       ...(trigger.kind === "source"
         ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]

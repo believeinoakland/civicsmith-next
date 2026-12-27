@@ -437,6 +437,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       entities,
       schedulerOf(ENTITIES_PACKAGE),
       value(bindRecordPackage(record, scopes.meaning, ENTITIES_PACKAGE, [])),
+      randomness,
     ),
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));

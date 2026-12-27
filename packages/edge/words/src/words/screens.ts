@@ -8348,7 +8348,7 @@ export const SCREEN_WORDS = {
   "screen.due-date.falls-due": { en: "Due" },
   "screen.due-date.falls-more": { en: "More times to come within two years: {count}" },
   "screen.due-date.falls-none": {
-    en: "No time it falls due was found, up to two years from now. Nothing that starts it is held.",
+    en: "No time it falls due was found, up to two years from now. Nothing that starts it is held, or what it rests on wasn't in force then.",
   },
   "screen.due-date.force-untold": { en: "because it can't be told whether it was in force" },
   "screen.due-date.from-day": { en: "The day that starts it" },
@@ -8370,6 +8370,9 @@ export const SCREEN_WORDS = {
   },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
+  "screen.due-date.not-owed": {
+    en: "On these days what the duty rests on wasn't in force, so nothing was owed. What was recorded then stays.",
+  },
   "screen.due-date.not-read": { en: "because a date it is counted from can't be read" },
   "screen.due-date.nothing-kept": {
     en: "This is only worked out, and nothing was recorded. A due date is held with what it belongs to, such as a duty, and is shown there with these steps.",
