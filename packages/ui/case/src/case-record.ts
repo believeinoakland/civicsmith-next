@@ -3,15 +3,15 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
-  facts as namesWithValues,
+  lanes,
   layout,
   list,
+  facts as namesWithValues,
   type Phrase,
   said,
   section,
   type View,
   written,
-  lanes,
 } from "@civicsmith/ui-shell";
 import { LEVELS } from "./case-citing.ts";
 import { type CaseView, evidenceOf } from "./case-seen.ts";
@@ -41,7 +41,7 @@ export function searched(view: CaseView): View {
                 n === 0 ? null : said({ key: `screen.case.searched-${key}`, values: { count: n } });
               return [
                 codeWord("case-facts", level),
-                sentences(
+                line(
                   said(codeWord("case-facts.search-outcome", outcome)),
                   subjects === 0
                     ? null

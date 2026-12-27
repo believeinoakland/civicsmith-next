@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { DraftSentence, DraftStatedAs } from "@civicsmith/slice-case-drafts";
 import {
   field,
+  fold,
   form,
   type Given,
   layout,
@@ -15,13 +16,13 @@ import {
   tag,
   together,
   type View,
+  withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
 import { isWriting, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
-import { OPS } from "./ops.ts";
-import { courtOver, line, missing, orNull, valueIn } from "./parts.ts";
+import { line, missing, orNull, valueIn } from "./parts.ts";
 
 /** The parts that are nothing but sentences. */
 export type Told = "account" | "says" | "why_this_subject" | "scope" | "acknowledgment" | "what_changed";
@@ -55,9 +56,11 @@ const statedField = (name: string, part: Told | "left_out"): View =>
 
 /** The declared bias a sentence is framed by, among the statements in force, or by none. */
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
-function framedField(view: CaseView, name: string): View | null {
+function framedField(view: CaseView, name: string, isFramed: boolean): View | null {
   const lens = valueIn(view.readings.lens)?.lens;
-  if (lens?.inForce !== true || lens.statements.length === 0) return null;
+  const all = lens?.inForce === true ? lens.statements : [];
+  // A framing whose statement is in force no longer can still be taken off.
+  if (all.length === 0 && !isFramed) return null;
   return field({
     name,
     label: "screen.case.framed-by",
@@ -65,7 +68,7 @@ function framedField(view: CaseView, name: string): View | null {
     takes: {
       one: [
         { value: "none", words: said("screen.case.framed-by-none") },
-        ...lens.statements.map(({ set, id, text }) => ({
+        ...all.map(({ set, id, text }) => ({
           value: JSON.stringify({ set, statement: id }),
           words: written(text),
         })),
@@ -105,7 +108,7 @@ function changing(
     }),
     statedField(`${of}-as`, part),
     cites.shown,
-    framedField(view, `${of}-framed`),
+    framedField(view, `${of}-framed`, one.framedBy !== null),
     layout(
       "acts",
       saving(view, {
@@ -153,6 +156,7 @@ export function sentencesOf(
     ...all.map((one, at) =>
       row({
         key: `${part}-${at}`,
+        mark: withIcon("document"),
         words: written(one.text),
         beneath: line(
           one.as === "fact"
@@ -206,7 +210,7 @@ export function adding(
 ): View {
   const of = `${part}-new-${view.memory.done}`;
   const { wrap = bare } = given;
-  return form(
+  const writing = form(
     field({
       name: of,
       label: given.label,
@@ -233,6 +237,7 @@ export function adding(
       }),
     ),
   );
+  return all.length === 0 ? writing : fold(`${part}-more`, "screen.case.add-more", writing);
 }
 
 /** One such part, in a section of its own: what it is for, its sentences, who wrote it, and writing it. `over` stands
@@ -247,6 +252,8 @@ export function statement(
     readonly over?: View | null;
     readonly under?: View | null;
     readonly may?: boolean;
+    /** What the field is called, where its section's name says too little. */
+    readonly label?: Phrase;
     readonly beside?: (at: number) => View | null;
   },
 ): View {
@@ -263,8 +270,7 @@ export function statement(
       sentencesOf(view, may ? draft : { ...draft, aside: true }, part, all, bare, given.beside),
       writtenBy(parts[part]),
       given.under ?? null,
-      may ? courtOver(view, OPS.writeDraft) : null,
-      may ? adding(view, draft, part, all, { label: title, help: given.help }) : null,
+      may ? adding(view, draft, part, all, { label: given.label ?? title, help: given.help }) : null,
     ),
   );
 }

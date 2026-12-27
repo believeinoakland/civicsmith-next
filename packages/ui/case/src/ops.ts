@@ -11,6 +11,7 @@ import type * as preparation from "@civicsmith/slice-case-preparation";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as contradiction from "@civicsmith/slice-contradiction";
 import type * as determining from "@civicsmith/slice-determinations";
+import type * as looks from "@civicsmith/slice-looks";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
 import type * as projects from "@civicsmith/slice-projects";
 import type * as publicRead from "@civicsmith/slice-public-read";
@@ -47,6 +48,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof determining, "determinations"> &
   Pick<typeof stancesOf, "stances"> &
   Pick<typeof projects, "caseReadiness" | "readProject"> &
+  Pick<typeof looks, "readFrontier"> &
   Pick<typeof publicRead, "listCases"> &
   Pick<typeof reading, "questionHistory" | "readQuestion"> &
   Pick<typeof copies, "acknowledgeStatement" | "drawCopy" | "readReviewCopy"> &
@@ -75,6 +77,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   questionHistory: opRef("question_history"),
   readCandidate: opRef("read_candidate"),
   readDraft: opRef("read_case_draft"),
+  readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
   readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),

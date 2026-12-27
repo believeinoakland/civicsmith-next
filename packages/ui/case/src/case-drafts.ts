@@ -24,8 +24,8 @@ import {
 import { type CaseView, type Draft, draftOf, projectOf } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
-  asked,
   at as addressOf,
+  asked,
   byAndWhen,
   choicesOf,
   courtOver,
@@ -52,13 +52,16 @@ type Listed = Answer<"drafts">["items"][number];
 /** What a draft is called: its title, or that it has none yet. */
 export const draftNamed = ({ title }: Pick<Listed, "title">): View =>
   title === null ? said("screen.case.untitled") : called(title);
-/** Which edition of which case a draft would be, or became. */
+const editionSaid = (edition: number): View => said({ key: "screen.published.edition", values: { edition } });
+/** Which edition of its case a draft would be, or became. */
 export const standsAs = ({ stands }: Pick<Listed, "stands">): View =>
   stands.as === "new_case"
     ? said(codeWord("case-drafts", "new_case"))
     : line(
         said(codeWord("case-drafts", stands.as)),
-        link(publicCase(stands.case), said({ key: "screen.published.edition", values: { edition: stands.edition } })),
+        stands.as === "published"
+          ? link(publicCase(stands.case, stands.edition), editionSaid(stands.edition))
+          : editionSaid(stands.edition),
       );
 /** What changed last in a draft, by whom and when. */
 export const lastChanged = ({ lastChange: { what, by, at } }: Pick<Listed, "lastChange">): View =>

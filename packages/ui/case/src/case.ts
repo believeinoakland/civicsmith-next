@@ -20,20 +20,32 @@ import {
 } from "@civicsmith/ui-shell";
 import { cited } from "./case-cited.ts";
 import { details } from "./case-details.ts";
-import { drafts, draftNamed, finding, lastChanged, whichDraft, whole } from "./case-drafts.ts";
+import { draftNamed, drafts, finding, lastChanged, whichDraft, whole } from "./case-drafts.ts";
 import { findings } from "./case-findings.ts";
 import { leftOut } from "./case-left-out.ts";
 import { needs, toBias } from "./case-needs.ts";
 import { people } from "./case-people.ts";
 import { searched, timeline } from "./case-record.ts";
-import { asks, type CaseView, type Draft, draftOf, type Memory, NOTHING, projectOf, type Reads } from "./case-seen.ts";
+import {
+  asks,
+  type CaseView,
+  type Draft,
+  draftOf,
+  type Memory,
+  mayWrite,
+  NOTHING,
+  projectOf,
+  type Reads,
+} from "./case-seen.ts";
 import { statement } from "./case-statements.ts";
 import { asking, flagsAt, suggested, versions } from "./case-suggested.ts";
 import { tensions } from "./case-tensions.ts";
+import { OPS } from "./ops.ts";
 import {
   AT,
   asked,
   at,
+  courtOver,
   docketOf,
   isDraft,
   isOwner,
@@ -51,11 +63,12 @@ import {
 
 /** How ready the case is, by the project's own reckoning of it. */
 // canon:dcwvjr — A work product's readiness
-function readiness({ readings, address }: CaseView): View | null {
+function readiness({ readings }: CaseView, draft: Draft): View | null {
   const read = readings.readiness;
   if (read.is !== "read") return read.is === "waiting" ? null : small(said("screen.case.readiness-unread"));
-  const one = read.value.cases.items.find(({ draft }) => draft === draftOf(address));
+  const one = read.value.cases.items.find((each) => each.draft === draft.draft);
   if (one === undefined) return null;
+  const isPublished = draft.stands.as === "published";
   const evaluated = (
     step: "internally_checked" | "externally_compliant",
     how: CaseReadiness["internal"],
@@ -68,11 +81,12 @@ function readiness({ readings, address }: CaseView): View | null {
     {
       word: codeWord("projects", "draft"),
       state: "reached",
-      how: said(one.editions > 0 ? "screen.project.case-was-draft" : "screen.project.case-is-draft"),
+      how: said(isPublished ? "screen.project.case-was-draft" : "screen.project.case-is-draft"),
     },
     evaluated("internally_checked", one.internal),
     evaluated("externally_compliant", one.external),
-    one.editions > 0
+    // An earlier edition of its case may be out; this ladder is of the edition this draft would be.
+    isPublished
       ? {
           word: codeWord("projects", "distributed"),
           state: "reached",
@@ -109,6 +123,7 @@ function bias(view: CaseView, draft: Draft): View {
   const lens = asked(view.readings.lens);
   return statement(view, draft, "acknowledgment", {
     title: "screen.case.bias",
+    label: "screen.case.bias-words",
     help: "screen.case.bias-help",
     may: isOwner(view),
     over: layout(
@@ -174,7 +189,8 @@ function oneDraft(view: CaseView, draft: Draft): View {
     stands.as === "published" ? layout("note", said("screen.case.fixed")) : null,
     draft.aside ? layout("note", said("screen.case.aside-say")) : null,
     takenBefore(draft),
-    readiness(view),
+    mayWrite(view, draft) ? courtOver(view, OPS.writeDraft) : null,
+    readiness(view, draft),
     stands.as === "published" ? null : needs(view),
     statement(view, draft, "scope", { help: "screen.case.scope-help" }),
     findings(view, draft),

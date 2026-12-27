@@ -12,6 +12,7 @@ import * as preparation from "@civicsmith/slice-case-preparation";
 import * as citing from "@civicsmith/slice-citing";
 import * as contradiction from "@civicsmith/slice-contradiction";
 import * as determining from "@civicsmith/slice-determinations";
+import * as looks from "@civicsmith/slice-looks";
 import * as stancesOf from "@civicsmith/slice-project-stances";
 import * as projects from "@civicsmith/slice-projects";
 import * as publicRead from "@civicsmith/slice-public-read";
@@ -28,7 +29,7 @@ test("every op these screens ask for is the one its owner has under that name", 
     misnamed(OPS, {
       ...{ ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
-      ...{ ...publicRead, ...reading, ...copies, ...success, ...time },
+      ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time },
     } as unknown as Parameters<typeof misnamed>[1]),
     [],
   );

@@ -3,7 +3,7 @@
 // of its parts that a hold keeps.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { DraftPart, Drafting } from "@civicsmith/slice-case-drafts";
+import type { Drafting, DraftPart } from "@civicsmith/slice-case-drafts";
 import {
   act,
   field,
@@ -27,7 +27,19 @@ import { type CiteShown, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, draftOf, MOST, mayWrite, projectOf } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, byAndWhen, isUnread, line, missing, orNull, small, told, turning, valueIn } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  courtOver,
+  isUnread,
+  line,
+  missing,
+  orNull,
+  small,
+  told,
+  turning,
+  valueIn,
+} from "./parts.ts";
 
 type Open = Answer<"openDraftings">[number];
 type OfPart = "account" | "what_changed";
@@ -102,6 +114,7 @@ export function suggested(view: CaseView, draft: Draft, part: OfPart): View | nu
   if (all.length === 0) return unread;
   return layout(
     "stack",
+    may ? courtOver(view, OPS.takeUpDrafting, OPS.setDraftingAside) : null,
     ...all.map((one) => {
       const proposal = proposalOf(one);
       if (proposal.is === "flags") return null;
@@ -197,8 +210,10 @@ export function asking(view: CaseView, draft: Draft, part: OfPart): View | null 
       args: () => ({ ...which, is }),
       ...told(view, OPS.askForDrafting),
     });
-  if (part === "what_changed") return layout("acts", ask("what_changed"));
+  const court = courtOver(view, OPS.askForDrafting);
+  if (part === "what_changed") return layout("stack", court, layout("acts", ask("what_changed")));
   return form(
+    court,
     field({
       name: of,
       label: "screen.case.framing",

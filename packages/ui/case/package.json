@@ -26,6 +26,7 @@
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",

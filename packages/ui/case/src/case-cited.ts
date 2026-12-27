@@ -140,6 +140,7 @@ function takenOff(view: CaseView, draft: Draft, question: Question): View | null
             const of = `restore-${one.leg}-${memory.done}`;
             return row({
               key: `gone-${one.leg}`,
+              mark: withIcon("sever"),
               words: legNamed(view, { target: one.target } as unknown as Leg),
               beneath: line(said("screen.case.removed"), byAndWhen(one.by, one.at)),
               says: layout(

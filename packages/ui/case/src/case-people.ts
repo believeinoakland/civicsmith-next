@@ -5,8 +5,7 @@ import { called, field, form, layout, row, said, section, strong, type View, wit
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
 import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
-import { OPS } from "./ops.ts";
-import { courtOver, line, missing, orNull } from "./parts.ts";
+import { line, missing, orNull } from "./parts.ts";
 
 type Person = NonNullable<Draft["parts"]["people"]["words"]>[number];
 /** Why a case may name somebody, in the order they are offered. */
@@ -117,7 +116,6 @@ export function people(view: CaseView, draft: Draft): View {
             ),
           ),
       writtenBy(part),
-      may ? courtOver(view, OPS.writeDraft) : null,
       may ? layout("acts", opening(view, adding, "screen.case.person-new", "screen.case.person-new-means")) : null,
       may && isWriting(view, "people", null) ? naming(view, draft, all, null) : null,
     ),

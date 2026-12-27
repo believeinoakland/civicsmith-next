@@ -5,9 +5,9 @@ import type { DraftPart, PartShown } from "@civicsmith/slice-case-drafts";
 import {
   act,
   expunged,
+  type Given,
   layout,
   type Missing,
-  type Given,
   origin,
   type Phrase,
   press,

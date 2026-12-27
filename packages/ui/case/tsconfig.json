@@ -55,6 +55,7 @@
     {
       "path": "../../slice/determinations"
     },
+    { "path": "../../slice/looks" },
     {
       "path": "../../slice/project-stances"
     },

@@ -10,6 +10,7 @@ import {
   identifier,
   layout,
   type Phrase,
+  paragraph,
   row,
   said,
   section,
@@ -20,8 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
 import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
-import { OPS } from "./ops.ts";
-import { courtOver, missing, orNull, sentences } from "./parts.ts";
+import { line, missing, orNull } from "./parts.ts";
 
 /** The most characters of a line (`DRAFT_LIMITS` of `slice/case-drafts`). */
 const LINE_MAX = 300;
@@ -105,7 +105,7 @@ function relatedWork(view: CaseView, draft: Draft): View {
                 key: `related-${at}`,
                 mark: withIcon("document"),
                 words: strong(called(one.title)),
-                beneath: [called(one.team), called(" · "), identifier(one.address)],
+                beneath: line(called(one.team), identifier(one.address)),
                 end: may
                   ? saving(view, {
                       ...{ part: "related_work", over: part.stamp, key: `out-related-${at}`, tone: "quiet" },
@@ -151,10 +151,9 @@ export function details(view: CaseView, draft: Draft): View {
     layout(
       "stack",
       layout("note", said("screen.case.details-say")),
-      mayWrite(view, draft) ? courtOver(view, OPS.writeDraft) : null,
       detail(view, draft, "title", {
         title: codeWord("case-document", "title"),
-        shown: title.words === null ? null : strong(called(title.words)),
+        shown: title.words === null ? null : paragraph(strong(called(title.words))),
         fields: (of) => [lineField(of, codeWord("case-document", "title"), null, title.words ?? undefined)],
         words: ({ typed }, of) => orNull(typed(of)) ?? missing("screen.case.detail-needed"),
       }),
@@ -163,7 +162,7 @@ export function details(view: CaseView, draft: Draft): View {
         shown:
           addressed.words === null
             ? null
-            : sentences(strong(called(addressed.words.to)), called("·"), called(addressed.words.for)),
+            : paragraph(strong(called(addressed.words.to)), called(" · "), called(addressed.words.for)),
         fields: (of) => [
           lineField(`${of}-to`, codeWord("case-drafts", "to"), "screen.case.addressed-help", addressed.words?.to),
           lineField(`${of}-for`, codeWord("case-drafts", "for"), null, addressed.words?.for),
@@ -175,7 +174,7 @@ export function details(view: CaseView, draft: Draft): View {
       }),
       detail(view, draft, "area", {
         title: "screen.case.area",
-        shown: area.words === null ? null : strong(called(area.words)),
+        shown: area.words === null ? null : paragraph(strong(called(area.words))),
         fields: (of) => [lineField(of, "screen.case.area", "screen.case.area-help", area.words ?? undefined)],
         words: ({ typed }, of) => orNull(typed(of)) ?? missing("screen.case.detail-needed"),
       }),

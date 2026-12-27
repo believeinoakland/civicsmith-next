@@ -7,6 +7,7 @@ import {
   called,
   expunged,
   field,
+  fold,
   form,
   layout,
   row,
@@ -21,7 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, draftOf, mayWrite, projectOf } from "./case-seen.ts";
 import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
-import { opening, overtaken, isWriting, saving, sentencesBack, writtenBy } from "./case-writing.ts";
+import { isWriting, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
 import { asked, byAndWhen, courtOver, line, member, missing, orNull, sentences, told } from "./parts.ts";
 
@@ -175,7 +176,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
               row({
                 key: one.key,
                 mark: withIcon("finding"),
-                words: line(said("screen.case.left-out"), strong(written(one.what))),
+                words: sentences(said("screen.case.left-out"), strong(written(one.what))),
                 beneath: sentences(said("screen.case.why"), written(one.why)),
                 // Its sentences and what it names are one part, so an entry stands after the last sentence's place.
                 says: isWriting(view, "left_out", now.sentences.length + at) ? naming(view, draft, now, at) : null,
@@ -199,7 +200,6 @@ export function leftOut(view: CaseView, draft: Draft): View {
             ),
           ),
       writtenBy(part),
-      may ? courtOver(view, OPS.writeDraft) : null,
       may
         ? adding(view, draft, "left_out", now.sentences, {
             label: "screen.case.left-out-write",
@@ -207,7 +207,11 @@ export function leftOut(view: CaseView, draft: Draft): View {
             wrap: (all) => whole(now, { sentences: all }),
           })
         : null,
-      may ? naming(view, draft, now, null) : null,
+      !may
+        ? null
+        : now.exclusions.length === 0
+          ? naming(view, draft, now, null)
+          : fold("exclusion-more", "screen.case.exclusion-more", naming(view, draft, now, null)),
       may ? layout("note", said("screen.case.left-out-silence")) : null,
       readers(view, draft),
     ),

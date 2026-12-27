@@ -28,6 +28,7 @@ import {
   documentsHeld,
   findingHere,
   type Leg,
+  looksIn,
   outcomesIn,
   questionsRead,
   targetOf,
@@ -129,8 +130,17 @@ export function citeNamed(view: CaseView, draft: Draft, cite: CiteShown): View {
     }
     case "level":
       return line(said(codeWord("case-drafts", "level")), said(codeWord("case-facts", plain.level)));
-    case "look":
-      return said(codeWord("case-drafts", "look"));
+    case "look": {
+      const one = looksIn(view).find(({ id }) => id === plain.look);
+      const subject = one?.subject as { readonly address?: string | null; readonly words?: string | null } | undefined;
+      const of = subject?.address ?? subject?.words ?? null;
+      return line(
+        said(codeWord("case-drafts", "look")),
+        one === undefined ? null : said(codeWord("case-facts", one.level)),
+        of === null ? null : written(of),
+        one === undefined ? null : moment(one.at as unknown as string),
+      );
+    }
     case "exclusion": {
       const left = draft.parts.left_out.words?.exclusions.find(({ key }) => key === plain.key);
       return line(said(codeWord("case-drafts", "exclusion")), left === undefined ? null : written(left.what));
@@ -247,6 +257,11 @@ function groupsOf(view: CaseView, draft: Draft): readonly Group[] {
       all: LEVELS.map((level) => named({ to: "level", level })),
     },
     {
+      of: "look",
+      label: codeWord("case-drafts", "look"),
+      all: looksIn(view).map(({ id }) => named({ to: "look", look: id })),
+    },
+    {
       of: "exclusion",
       label: codeWord("case-document", "exclusions"),
       all: (draft.parts.left_out.words?.exclusions ?? []).map(({ key }) => named({ to: "exclusion", key })),
@@ -287,6 +302,10 @@ export function citesField(view: CaseView, draft: Draft, name: string, cites: re
   const read = choicesOf(
     [readings.questions, chosenOf(draft).length > questionsRead(view).length],
     [readings.events, false],
+    [
+      readings.looks,
+      (valueIn(readings.looks)?.each ?? []).some((one) => one.is !== "read" || one.value.entries.next !== null),
+    ],
     [readings.actions, (valueIn(readings.actions)?.next ?? null) !== null],
     [readings.determined, (valueIn(readings.determined)?.next ?? null) !== null],
     ...(draft.stands.as === "next_edition" ? ([[asked(readings.outcomes), false]] as const) : []),

@@ -58,6 +58,7 @@ export type Reads = {
   readonly events?: Beside<Answer<"readProject">, Answer<"timeline">>;
   readonly actions?: Answer<"projectActions">;
   readonly determined?: Answer<"determinations">;
+  readonly looks?: Beside<Answer<"projectStanding">, Answer<"readFrontier">>;
   readonly outcomes?: Beside<Draft, Answer<"outcomesCarried">>;
 };
 /** What the member is writing: a part, over which stamp of it, and which of its sentences or entries, `null` for a new
@@ -93,6 +94,8 @@ export type CaseView = ScreenView<Reads, Memory>;
 export const PAGE = 20;
 export const MOST = 200;
 export const FINDINGS = 20;
+/** How many of the latest searches at each level may be cited from here. */
+const LOOKS = 50;
 
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 export const draftOf = ({ within }: Address): string | null => within;
@@ -150,7 +153,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       whole !== null && {
         draft: refreshed(whole),
         copy: refreshed(look(OPS.readReviewCopy, { project, draft })),
-        check: each(refreshed(look(OPS.checkCase, { project, draft, opens: "closed" })), (checked) =>
+        check: each(look(OPS.checkCase, { project, draft, opens: "closed" }), (checked) =>
           conflictsIn(checked)
             .filter(({ unseen }) => !unseen)
             .map(({ conflict }) => look(OPS.readCandidate, { candidate: conflict })),
@@ -185,6 +188,11 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
             ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
             ...{ superseded: false, after: null, limit: MOST },
           }),
+          looks: each(look(OPS.projectStanding, { project }), () =>
+            (["meaning", "content", "documents", "internet"] as const).map((level) =>
+              look(OPS.readFrontier, { level, part: "looked", after: null, limit: LOOKS }),
+            ),
+          ),
           outcomes: each(whole, ({ stands }) =>
             stands.as === "next_edition" ? [look(OPS.outcomesCarried, { case: stands.case })] : [],
           ),
@@ -202,6 +210,12 @@ export const mayWrite = (view: CaseView, { aside, stands }: Draft): boolean =>
 /** The outcomes that wait for the edition the draft would be. */
 export const outcomesIn = ({ readings: { outcomes } }: CaseView) =>
   (valueIn(outcomes)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.carried : []));
+
+/** The latest search of each thing that was looked at, those of them that are read. */
+export const looksIn = ({ readings: { looks } }: CaseView) =>
+  (valueIn(looks)?.each ?? []).flatMap((one) =>
+    one.is === "read" ? one.value.entries.items.flatMap((entry) => (entry.looked ? [entry.latest] : [])) : [],
+  );
 
 /** What is held of each document that the draft's findings rest on. */
 export const documentsHeld = ({ readings: { questions, history } }: CaseView): readonly Reading<Held>[] => [

@@ -22,10 +22,9 @@ import { type CaseView, type Draft, draftOf, evidenceOf, findingHere, mayWrite, 
 import { saving, writtenBy } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
 import {
-  asked,
   AXES,
+  asked,
   choicesOf,
-  courtOver,
   isOwner,
   isUnread,
   line,
@@ -91,7 +90,7 @@ function choosing(view: CaseView, draft: Draft, all: readonly Finding[]): View {
   return form(
     field({
       name,
-      label: "screen.case.finding-add",
+      label: "screen.case.finding-one",
       help: "screen.case.finding-add-help",
       takes: {
         one: offered.map(({ question, words, state: stands }) => ({
@@ -213,7 +212,6 @@ export function findings(view: CaseView, draft: Draft): View {
       all.length > 0 ? small(said("screen.case.no-strength")) : null,
       writtenBy(part),
       drawn(view, draft),
-      may ? courtOver(view, OPS.writeDraft) : null,
       may ? choosing(view, draft, all) : null,
     ),
     { means: "screen.case.findings-means" },

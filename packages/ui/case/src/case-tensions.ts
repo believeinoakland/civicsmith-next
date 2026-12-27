@@ -21,6 +21,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { undrawn } from "./case-record.ts";
 import {
   type CaseView,
   conflictsIn,
@@ -32,7 +33,6 @@ import {
   projectOf,
   questionByKey,
 } from "./case-seen.ts";
-import { undrawn } from "./case-record.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { isWriting, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -155,7 +155,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number)
   return row({
     key: `${one.finding}-${one.conflict}`,
     mark: withIcon("flagged"),
-    words: tension(findingHere(view, one.finding)),
+    words: together(tension(findingHere(view, one.finding)), space, strong(findingHere(view, one.finding))),
     beneath: said(codeWord("case-checks", one.stated)),
     says: layout(
       "stack",
@@ -197,17 +197,16 @@ function asDrawn(view: CaseView): View {
           "sheet",
           ...all.map((one, at) => {
             const [first, second] = one.sides;
+            const about = joined(
+              one.findings.map((key) => {
+                const question = questionByKey(view, key);
+                return question === null ? said("screen.case.a-finding") : findingHere(view, question);
+              }),
+            );
             return row({
               key: `tension-${at}`,
               mark: withIcon("flagged"),
-              words: tension(
-                joined(
-                  one.findings.map((key) => {
-                    const question = questionByKey(view, key);
-                    return question === null ? said("screen.case.a-finding") : findingHere(view, question);
-                  }),
-                ),
-              ),
+              words: together(tension(about), space, strong(about)),
               beneath: said(codeWord("case-document", one.standing)),
               says: layout(
                 "stack",
@@ -273,9 +272,7 @@ export function tensions(view: CaseView, draft: Draft): View {
             (conflicts.length === 0
               ? layout("note", said(wanting ? "screen.case.tensions-unread" : "screen.case.tensions-none"))
               : layout("sheet", ...conflicts.map((one, at) => conflictRow(view, draft, one, at))))),
-      mayWrite(view, draft)
-        ? courtOver(view, OPS.writeDraft, ...(isOwner(view) ? [OPS.acknowledgeForCase] : []))
-        : null,
+      mayWrite(view, draft) && isOwner(view) ? courtOver(view, OPS.acknowledgeForCase) : null,
       ...figures.map((calculation, at) =>
         layout(
           "box",
@@ -290,6 +287,7 @@ export function tensions(view: CaseView, draft: Draft): View {
             ...others.map((one) =>
               row({
                 key: one.key,
+                mark: withIcon("document"),
                 words: written(one.says),
                 beneath:
                   "unseen" in one.of

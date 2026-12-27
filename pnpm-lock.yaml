@@ -15123,6 +15123,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../../slice/looks
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
