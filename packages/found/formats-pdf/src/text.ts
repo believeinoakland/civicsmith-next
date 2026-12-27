@@ -44,6 +44,14 @@ export function slicerOf(tick: () => Promise<void>): Slicer {
 /** How many ranges of codes are compared at the cost of one byte read. */
 const RANGES_A_BYTE = 8;
 
+/** What a page's reading holds beside its content, in bytes: a marker, the same said again, and each character after the
+ *  first that one code stands for; a code itself is one. */
+const MARK_WEIGHT = 512;
+const MARK_AGAIN_WEIGHT = 8;
+const CHAR_WEIGHT = 4;
+/** The most glyphs whose places are kept, at some 100 bytes each: far more than an ordinary page shows. */
+const PLACED_MAX = 250_000;
+
 type Matrix = readonly number[];
 const IDENTITY: Matrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 
@@ -195,16 +203,32 @@ export async function extractPageText(
       placed: null,
     };
   }
-  const pieceArray = wantPlaced ? new PieceArray() : null;
-  const pieces: PieceList | PieceArray = pieceArray ?? new PieceList();
+  let pieceArray = wantPlaced ? new PieceArray() : null;
+  let pieces: PieceList | PieceArray = pieceArray ?? new PieceList();
   const boxes: (Box | null)[] = [];
+  const undecodedCenters: (readonly [number, number])[] = [];
+  // A page of more glyphs than are placed keeps its text, and the words under its links are said not to be read.
+  const placeNoMore = (): void => {
+    if (pieceArray === null || boxes.length + undecodedCenters.length <= PLACED_MAX) return;
+    const list = new PieceList();
+    for (const piece of pieceArray.items) list.push(piece);
+    [pieces, pieceArray] = [list, null];
+    boxes.length = 0;
+    undecodedCenters.length = 0;
+  };
   const pushBox = (b: Box | null): void => {
-    if (wantPlaced) boxes.push(b);
+    if (pieceArray === null) return;
+    boxes.push(b);
+    placeNoMore();
   };
   const popBox = (): void => {
-    if (wantPlaced) boxes.pop();
+    if (pieceArray !== null) boxes.pop();
   };
-  const undecodedCenters: (readonly [number, number])[] = [];
+  const pushUndecoded = ({ c }: Box): void => {
+    if (pieceArray === null) return;
+    undecodedCenters.push(c);
+    placeNoMore();
+  };
   let unpositioned = 0;
   const undetermined: Marker[] = content.unread.map((reason) => marker(pageIdx, reason));
   // Identical markers are one frozen object: a page that shows ten thousand unmapped codes of one font holds one
@@ -213,6 +237,7 @@ export async function extractPageText(
   const mark = (reason: MarkerReason, font: string | null, codes: string, count: number): void => {
     const key = `${font ?? "\u0001"}\u0000${reason}\u0000${codes}\u0000${count}`;
     let m = markers.get(key);
+    grow(m ? MARK_AGAIN_WEIGHT : MARK_WEIGHT);
     if (!m) {
       m = Object.freeze(marker(pageIdx, reason, font, codes, count));
       markers.set(key, m);
@@ -344,9 +369,12 @@ export async function extractPageText(
       return;
     }
     spendCodes(bytes);
-    const { codes, leftover } = bytesToCodes(bytes, curFont.width, curFont.spaces);
-    for (const code of codes) advanceOne(code);
-    if (leftover) penKnown = false;
+    for (let from: number | null = 0; from !== null; ) {
+      const { codes, leftover, next } = bytesToCodes(bytes, curFont.width, curFont.spaces, from);
+      for (const code of codes) advanceOne(code);
+      if (leftover) penKnown = false;
+      from = next;
+    }
   };
   const advanceBy = (adj: number): void => {
     if (!penKnown) return;
@@ -371,9 +399,9 @@ export async function extractPageText(
     const fontName = font.baseFont ?? curFontName;
     if (!font.toUni) {
       // The text is undecodable and the advance is not: a width is looked up by code, so the run is still placed.
-      const before = wantPlaced && penKnown ? tmat.slice() : null;
+      const before = pieceArray !== null && penKnown ? tmat.slice() : null;
       advanceOver(bytes);
-      if (before && penKnown) undecodedCenters.push(glyphBox(before, tmat).c);
+      if (before && penKnown) pushUndecoded(glyphBox(before, tmat));
       else unpositioned += Math.ceil(bytes.length / (font.width || 1));
       endRun();
       mark(
@@ -385,16 +413,31 @@ export async function extractPageText(
       return;
     }
     spendCodes(bytes);
-    const { codes, lens, leftover } = bytesToCodes(bytes, font.width, font.spaces);
+    let left = 0;
+    for (let from: number | null = 0; from !== null; ) {
+      const { codes, lens, leftover, next } = bytesToCodes(bytes, font.width, font.spaces, from);
+      showCodes(font, fontName, codes, lens);
+      left = leftover;
+      from = next;
+    }
+    endRun();
+    if (left) {
+      penKnown = false;
+      inkValid = false;
+      mark("code-width-misaligned", fontName, bytesToHex(bytes.slice(bytes.length - left)), left);
+    }
+  };
+  const showCodes = (font: Font, fontName: string | null, codes: number[], lens: number[]): void => {
+    grow(codes.length);
     for (let ci = 0; ci < codes.length; ci++) {
       const code = codes[ci]!;
-      const before = wantPlaced && penKnown ? tmat.slice() : null;
+      const before = pieceArray !== null && penKnown ? tmat.slice() : null;
       advanceOne(code);
       const box = before && penKnown ? glyphBox(before, tmat) : null;
       if (!box) unpositioned++;
-      const u = font.toUni.get(code);
+      const u = font.toUni?.get(code);
       if (u === undefined) {
-        if (box) undecodedCenters.push(box.c);
+        if (box) pushUndecoded(box);
         mark("unmapped-code", fontName, code.toString(16).padStart(lens[ci]! * 2, "0"), 1);
       } else {
         // A separator this reader added is withdrawn when the document supplies its own.
@@ -403,15 +446,10 @@ export async function extractPageText(
           popBox();
           softAt = -1;
         }
+        if (u.length > 1) grow(CHAR_WEIGHT * (u.length - 1));
         pieces.push(u);
         pushBox(box);
       }
-    }
-    endRun();
-    if (leftover) {
-      penKnown = false;
-      inkValid = false;
-      mark("code-width-misaligned", fontName, bytesToHex(bytes.slice(bytes.length - leftover)), leftover);
     }
   };
 
@@ -430,10 +468,14 @@ export async function extractPageText(
   };
   const operandsMax = getBound("operands");
 
-  // What the page's content expands to as it is run, each form counted every time it is painted, is held to the page
-  // ceiling; a form is decoded once a page while the decoded forms held stay within it.
+  // What the page's content expands to as it is run, each form counted every time it is painted and what is told beside
+  // the text by its weight, is held to the page ceiling; a form is decoded once a page while the decoded forms held stay within it.
   const pageBound = getBound("page_content");
   let expanded = content.data.length;
+  const grow = (size: number): void => {
+    expanded += size;
+    if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
+  };
   let formBytesHeld = 0;
   const formData = new Map<number, Uint8Array | null>();
   let paintsImage = false;
@@ -605,10 +647,7 @@ export async function extractPageText(
         formBytesHeld += size;
       }
     }
-    if (data) {
-      expanded += data.length;
-      if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
-    }
+    if (data) grow(data.length);
     if (!data) {
       doc.noteOnce("form-stream-undecodable", false);
       mark("form-stream-undecodable", null, "", 0);
@@ -617,7 +656,7 @@ export async function extractPageText(
     doc.objs.spendStream(data.length * TOKENIZE_COST);
     if (depth >= FORM_DEPTH_LIMIT || (key !== null && chain.includes(key))) {
       const unread = textShowBytes(tokenize(data));
-      if (unread > 0) undetermined.push(marker(pageIdx, "form-text-unread", null, "", unread));
+      if (unread > 0) mark("form-text-unread", null, "", unread);
       return;
     }
     const saved = {
@@ -758,7 +797,7 @@ export async function extractText(
     }
     pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
     if (res.placed && linkPages.has(idx)) onPlaced(idx, res.placed);
-    all.push(...res.undetermined);
+    for (const one of res.undetermined) all.push(one);
   }
   let document = "";
   for (const p of pages) if (p.text.length) document = document.length ? `${document}\n${p.text}` : p.text;

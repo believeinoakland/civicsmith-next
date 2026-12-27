@@ -177,6 +177,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["pdf", "image_placements", 65_536, 65_536, 65_536],
     ["pdf", "range_links", 65_536, 65_536, 65_536],
     ["pdf", "info_string", 8192, 8192, 8192],
+    ["pdf", "object_weight", 16 * mib, 16 * mib, 16 * mib],
     ["pdf", "work_bytes", 32 * mib, 32 * mib, 32 * mib],
     ["reading", "page_tokens", 2_000_000, 2_000_000, 2_000_000],
     ["reading", "page_names", 4096, 4096, 4096],

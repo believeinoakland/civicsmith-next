@@ -4,13 +4,23 @@
 // not used at all and the scan stands, noted. Streams are held to their kind's ceiling before they are held.
 
 import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
-import { getBound, imagePixelsMax, imageRowStrideMax, keyOf, REF_HOPS_MAX, type StreamKind } from "./bounds.ts";
+import {
+  getBound,
+  INDEX_RUNS_MAX,
+  imagePixelsMax,
+  imageRowStrideMax,
+  keyOf,
+  REF_HOPS_MAX,
+  type StreamKind,
+  WEIGHT_MOST,
+} from "./bounds.ts";
 import {
   binaryString,
   firstAscii,
   isJsSpaceByte,
   isWhitespace,
   isWordByte,
+  numbersIn,
   skipWsBytes,
   startsAscii,
 } from "./bytes.ts";
@@ -20,10 +30,22 @@ import { startOf } from "./filling.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
-import { ObjectTable, replacedStream, WORK_SPENT } from "./object-table.ts";
+import { ObjectTable, replacedStream, WORK_SPENT, weightOf } from "./object-table.ts";
 import { Sha256 } from "./sha256.ts";
 import type { Slicer } from "./text.ts";
-import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseWindow, skipWhite, type WindowParse } from "./values.ts";
+import {
+  isArr,
+  isDict,
+  isRef,
+  isStream,
+  mapOf,
+  nameIn,
+  type Obj,
+  type Over,
+  parseWindow,
+  skipWhite,
+  type WindowParse,
+} from "./values.ts";
 import { filterNames, predictorOf, sameEntry, XrefReader } from "./xref.ts";
 
 /** The most one step of an opening does before it gives the thread back: objects placed, bytes scanned, or object
@@ -56,6 +78,8 @@ const WORK_A_BYTE = 128;
 /** How often a page as large as one may be is inflated and gone through: for its text, whether it shows any, and its
  *  pictures. No file is too small to hold one. */
 const PAGE_LOOKS = 3;
+/** The ceiling that a value was over. */
+const OVER = { size: "direct_object", weight: "object_weight", depth: "tree_depth" } as const;
 /** The longest comment in an object's header that is read. */
 const HEADER_COMMENT_MAX = 64;
 
@@ -280,9 +304,9 @@ export class PdfDoc implements PdfDocument {
   }
 
   // Says that a value was over a ceiling, and not read.
-  private overValue(over: "size" | "depth", textLost: boolean): void {
-    const [name, max] =
-      over === "size" ? ["direct_object", getBound("direct_object")] : ["tree_depth", getBound("tree_depth")];
+  private overValue(over: Over, textLost: boolean): void {
+    const name = OVER[over];
+    const max = getBound(name);
     const note = `over-bound:${name}:${max + 1}:${max}`;
     this.noteOnce(note, textLost, `over-bound:${name}`);
     if (textLost) this.losing.add(note);
@@ -413,12 +437,15 @@ export class PdfDoc implements PdfDocument {
     const fixes: [number, { gen: number; bodyStart: number }, { value: Obj; len: number }][] = [];
     let bad = false;
     let count = 0;
+    // What the values read again weigh, all held until the index is known to be whole.
+    let held = 0;
     try {
       const entries: [number, { gen: number; bodyStart: number }][] = [];
       xr.eachEntry((n, e, si) => {
         if (e.type === 0 || (si > 0 && !sameEntry(xr.lookup(n), e))) return;
         if (e.type === 2) {
-          this.named.add(e.stm);
+          if (this.named.size < INDEX_RUNS_MAX) this.named.add(e.stm);
+          else bad = true;
           return;
         }
         const h = objHeaderAt(b, e.off);
@@ -438,8 +465,17 @@ export class PdfDoc implements PdfDocument {
         if (++count % SLICE_OBJECTS === 0) yield;
         if (fence <= h.bodyStart) fence = nextHeaderStart(b, h.bodyStart);
         const r = this.valueAt(h.bodyStart, fence);
-        if (r && "value" in r) this.budget.again -= r.len;
-        if (!r || "over" in r || this.budget.again < 0 || this.objs.size + fixes.length >= getBound("objects")) {
+        if (r && "value" in r) {
+          this.budget.again -= r.len;
+          held += r.weight;
+        }
+        if (
+          !r ||
+          "over" in r ||
+          this.budget.again < 0 ||
+          held > WEIGHT_MOST ||
+          this.objs.size + fixes.length >= getBound("objects")
+        ) {
           bad = true;
           if (r) this.unseen.add("over-bound");
           break;
@@ -753,14 +789,14 @@ export class PdfDoc implements PdfDocument {
       // An object in a stream that could not be decoded is lost to that, already noted, and says nothing of the chain.
       if (this.undecodedStreams.has(e.stm)) return;
       const row = this.objs.row(n);
-      if (row < 0 || this.objs.stm[row] !== e.stm) missing.add(n);
+      if (missing.size < getBound("objects") && (row < 0 || this.objs.stm[row] !== e.stm)) missing.add(n);
     });
     if (missing.size) {
       // Another object of its number, as an earlier saving's, is not the one that is named.
       this.unseen.add("unaccounted");
       this.xrefLost();
       await this.loadStreams(tick, missing);
-      this.misplaced.push(...missing);
+      for (const n of missing) this.misplaced.push(n);
     }
   }
 
@@ -774,6 +810,7 @@ export class PdfDoc implements PdfDocument {
     const at = (n: number): number => this.objs.p[this.objs.row(n)]!;
     streams.sort((a, b) => at(a) - at(b));
     const xr = only ? null : this.xr;
+    const objectsMax = getBound("objects");
     // A stream that was itself replaced places no object; what it held is kept as replaced.
     if (!only) for (const i of this.objs.replacedObjectStreams) streams.push(replacedStream(i));
     let sinceTick = 0;
@@ -818,8 +855,13 @@ export class PdfDoc implements PdfDocument {
         }
         this.opened.add(stm);
         this.lookFor(stm, data);
-        const header = binaryString(data.subarray(0, first)).trim().split(/\s+/).map(Number);
         // `/N` is the file's word; the pairs its header holds are what can be read, so a count past them costs nothing.
+        const inner = data;
+        const header = numbersIn(
+          (i) => inner[i]!,
+          Math.min(Math.trunc(first), data.length),
+          2 * Math.min(declared, objectsMax),
+        );
         const n = Math.max(0, Math.min(Math.floor(declared), Math.floor(header.length / 2)));
         const offs: number[] = [];
         for (let i = 0; i < n; i++) {
@@ -842,7 +884,6 @@ export class PdfDoc implements PdfDocument {
           return lo < offs.length ? offs[lo]! : bytes.length;
         };
         let isRead = false;
-        const objectsMax = getBound("objects");
         // Objects that share their bytes are read as often as they are named, up to this.
         let left = AGAIN_BYTES + 4 * bytes.length;
         for (let i = 0; i < n; i++) {
@@ -953,7 +994,7 @@ export class PdfDoc implements PdfDocument {
     let lost = false;
     const treeMax = getBound("tree_depth");
     const self = this;
-    const walkRef = function* (num: number, seen: Set<number>, depth: number): Generator<void> {
+    const walkRef = function* (num: number, seen: Set<number>, depth: number, above: number): Generator<void> {
       if (++visited % SLICE_OBJECTS === 0) yield;
       const map = self.dictOf({ t: "ref", n: num, g: 0 });
       if (!map) {
@@ -971,12 +1012,18 @@ export class PdfDoc implements PdfDocument {
           self.noteOnce(`over-bound:tree_depth:${depth + 1}:${treeMax}`, true, "over-bound:tree_depth");
           return;
         }
+        // The nodes that lead to a page are held together.
+        const held = above + weightOf({ t: "dict", map });
+        if (held > WEIGHT_MOST) {
+          self.overValue("weight", true);
+          return;
+        }
         for (const kid of kids.items) {
           self.objs.spendStep();
           if (!isRef(kid)) lost = true;
           else if (!seen.has(kid.n)) {
             seen.add(kid.n);
-            yield* walkRef(kid.n, seen, depth + 1);
+            yield* walkRef(kid.n, seen, depth + 1, held);
           }
         }
       } else if (type === "Pages") lost = true;
@@ -988,7 +1035,7 @@ export class PdfDoc implements PdfDocument {
     const pages = root?.Pages;
     if (isRef(pages))
       try {
-        yield* walkRef(pages.n, new Set([pages.n]), 0);
+        yield* walkRef(pages.n, new Set([pages.n]), 0, 0);
       } catch (e) {
         if (e !== WORK_SPENT) throw e;
         lost = true;
@@ -1074,7 +1121,8 @@ export class PdfDoc implements PdfDocument {
       !this.objs.has(v.n) &&
       this.notes.some(
         (n) =>
-          n === "objstm-undecodable" || n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"),
+          n === "objstm-undecodable" ||
+          ["direct_object", "object_weight", "objects"].some((name) => n.startsWith(`over-bound:${name}`)),
       )
     );
   }
@@ -1100,9 +1148,16 @@ export class PdfDoc implements PdfDocument {
   /** Every trailer dictionary in file order: each classic `trailer << … >>` and each `/Type /XRef` stream's own. */
   trailers(): PdfDictMap[] {
     const cands: [number, PdfDictMap][] = this.classicTrailers().map(({ at, map }) => [at, map]);
+    let left = WEIGHT_MOST;
     for (const num of this.objs.nums(2, "XRef")) {
       const v = this.objs.peek(num);
-      if (isStream(v)) cands.push([v.start, v.dict]);
+      if (!isStream(v)) continue;
+      left -= weightOf(v);
+      if (left < 0) {
+        this.overValue("weight", true);
+        break;
+      }
+      cands.push([v.start, v.dict]);
     }
     return cands.sort((a, b) => a[0] - b[0]).map((c) => c[1]);
   }
@@ -1111,6 +1166,8 @@ export class PdfDoc implements PdfDocument {
   classicTrailers(): { readonly at: number; readonly len: number; readonly map: PdfDictMap }[] {
     const found: { at: number; len: number; map: PdfDictMap }[] = [];
     const b = this.b;
+    // They are all held together.
+    let left = WEIGHT_MOST;
     // Each is parsed no further than the next `trailer`, so a file of unclosed ones costs its length once.
     for (let t = firstAscii(b, "trailer", 0); t !== -1; ) {
       const next = firstAscii(b, "trailer", t + 1);
@@ -1119,8 +1176,11 @@ export class PdfDoc implements PdfDocument {
         continue;
       }
       const r = parseWindow(b, t + 7, 512, next === -1 ? b.length : next);
-      if (r && "value" in r && r.value !== null && typeof r.value === "object" && r.value.t === "dict")
-        found.push({ at: t + 7, len: r.len, map: r.value.map });
+      if (r && "value" in r) left -= r.weight;
+      const isDictionary = startsAscii(b, skipWsBytes(b, t + 7), "<<");
+      if (r && isDictionary && ("over" in r || left < 0)) this.overValue("over" in r ? r.over : "weight", true);
+      if (left < 0) break;
+      if (r && "value" in r && isDict(r.value)) found.push({ at: t + 7, len: r.len, map: r.value.map });
       t = next;
     }
     return found;

@@ -7,7 +7,7 @@
 
 import { getBound } from "./bounds.ts";
 import { Kept } from "./kept.ts";
-import { isRef, isStream, mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
+import { isRef, isStream, mapOf, nameIn, type Obj, parseWindow, WEIGHT, type WindowParse } from "./values.ts";
 
 /** What the parse of one object costs beside its bytes. */
 const OBJECT_COST = 64;
@@ -122,26 +122,29 @@ function soughtIn(v: Obj): number {
 /** Whether a value can hold another, or lead to one. */
 const leadsOn = (v: Obj): boolean => v !== null && typeof v === "object" && v.t !== "name" && v.t !== "str";
 
-/** What a parsed value weighs in memory, in bytes about, as measured of large lists of each kind. */
+/** What a parsed value weighs in memory, in bytes about, as its parse counts it. */
 export function weightOf(v: Obj): number {
   let weight = 0;
   for (const stack: Obj[] = [v]; stack.length > 0; ) {
     const one = stack.pop()!;
     if (one === null || typeof one !== "object") continue;
     if (one.t === "arr") {
-      weight += 48 + 10 * one.items.length;
+      weight += WEIGHT.list + WEIGHT.item * one.items.length;
       for (const item of one.items) if (typeof item === "object" && item !== null) stack.push(item);
     } else if (one.t === "dict" || one.t === "stream") {
-      weight += 200;
+      weight += WEIGHT.dict;
       const map = one.t === "dict" ? one.map : one.dict;
       for (const key in map) {
-        weight += 48;
+        weight += WEIGHT.key + key.length;
         stack.push(map[key]!);
       }
-    } else weight += one.t === "str" ? 200 + 3 * one.raw.length : 48;
+    } else if (one.t === "str") weight += WEIGHT.str + WEIGHT.strByte * one.raw.length;
+    else weight += one.t === "name" ? WEIGHT.name + one.v.length : WEIGHT.ref;
   }
   return weight;
 }
+
+type Whole = Extract<WindowParse, { value: Obj }>;
 
 export class ObjectTable {
   private readonly kept = new Kept<number, Obj>(SMALL_KEPT_BYTES, LARGE_KEPT_BYTES);
@@ -295,9 +298,8 @@ export class ObjectTable {
     if (had !== undefined) return had;
     const got = this.parse(r);
     if (!got) return undefined;
-    const weight = weightOf(got.value);
-    if (got.len > LARGE_BYTES) this.kept.keepLarge(n, got.value, weight);
-    else this.kept.keep(n, got.value, weight);
+    if (got.len > LARGE_BYTES) this.kept.keepLarge(n, got.value, got.weight);
+    else this.kept.keep(n, got.value, got.weight);
     return got.value;
   }
 
@@ -432,11 +434,11 @@ export class ObjectTable {
     return r >= 0 && this.p[r] === p && this.stm[r] === stm;
   }
 
-  private parse(r: number): { value: Obj; len: number } | null {
+  private parse(r: number): Whole | null {
     return this.parsed(this.p[r]!, this.w[r]!, this.stm[r]!);
   }
 
-  private parsed(p: number, w: number, stm: number): { value: Obj; len: number } | null {
+  private parsed(p: number, w: number, stm: number): Whole | null {
     const src = stm === -1 ? this.src.fileBytes() : this.src.innerBytes(stm);
     if (!src) return null;
     this.spend(OBJECT_COST + w);

@@ -840,10 +840,17 @@ async function proveHidden(g: Graph, walk: Walk, passages: Passages): Promise<vo
   }
 }
 
-/** Whether a reading ended at the bound on its work, so that a page's words, or its links, may be missing from it. */
+/** The bounds past which a reading left out a part of the file whose place isn't known. */
+const LEFT_OUT: ReadonlySet<string> = new Set([
+  "limit.pdf.work_bytes",
+  "limit.pdf.object_weight",
+  "limit.pdf.direct_object",
+  "limit.pdf.objects",
+]);
+/** Whether a reading ended at a bound, so that a page's words, or its links, may be missing from it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const isCutShort = ({ notes }: PdfReading): boolean =>
-  notes.some((note) => note.code === "over-bound" && note.key === "limit.pdf.work_bytes");
+  notes.some((note) => note.code === "over-bound" && LEFT_OUT.has(note.key));
 
 // The file as any reader of Civicsmith's reads it: every page not marked says what it said, and nothing it shows lies
 // in an area, which an annotation laid over each asks of it.

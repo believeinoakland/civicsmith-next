@@ -35,9 +35,16 @@ export class ToUnicodeMap {
   private readonly ranges: { lo: number; hi: number; dst: string }[] = [];
   /** How many entries were gone through to make it. */
   made = 0;
+  /** How many characters its entries have together. */
+  chars = 0;
 
   get size(): number {
     return this.map.size + this.ranges.length;
+  }
+
+  set(code: number, text: string): void {
+    this.map.set(code, text);
+    this.chars += text.length;
   }
 
   get(code: number): string | undefined {
@@ -94,7 +101,7 @@ export function parseToUnicodeCMap(text: string): {
       const src = toks[i]!.replace(/[<>]/g, "");
       const dst = toks[i + 1]!.replace(/[<>]/g, "");
       if (!src) continue;
-      map.map.set(Number.parseInt(src, 16), hexToUnicode(dst));
+      map.set(Number.parseInt(src, 16), hexToUnicode(dst));
       if (width === null) width = Math.max(1, Math.round(src.length / 2));
     }
   }
@@ -113,6 +120,11 @@ export function parseToUnicodeCMap(text: string): {
   const widths = [...new Set(spaces.map((s) => s.n))].sort((a, b) => a - b);
   return { map, width: width ?? 1, spaces: widths.length > 1 ? { list: spaces, widths } : null, over };
 }
+
+/** How many characters one map's entries may have together: each code of a range has all that its target has. */
+const CHARS_MAX = 4_000_000;
+/** How many of them weigh as much as a code. */
+const CHARS_A_CODE = 32;
 
 type RangeToken = { readonly t: "hex"; readonly v: string } | { readonly t: "arr"; readonly v: readonly string[] };
 
@@ -159,10 +171,11 @@ function parseBfrange(
       const n = Math.min(span, dst.v.length);
       if (n > budget.codes) return false;
       budget.codes -= n;
-      for (let idx = 0; idx < n; idx++) cmap.map.set(loN + idx, hexToUnicode(dst.v[idx]!));
+      for (let idx = 0; idx < n; idx++) cmap.set(loN + idx, hexToUnicode(dst.v[idx]!));
     } else if (span <= budget.codes) {
       budget.codes -= span;
-      for (let off = 0; off < span; off++) cmap.map.set(loN + off, unicodeIncr(dst.v, off));
+      if (cmap.chars + (span * dst.v.length) / 4 > CHARS_MAX) return false;
+      for (let off = 0; off < span; off++) cmap.set(loN + off, unicodeIncr(dst.v, off));
     } else {
       if (budget.ranges <= 0) return false;
       budget.ranges--;
@@ -247,7 +260,7 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     spaces,
     widths: w.widths,
     widthsWhy: w.why,
-    codes: (toUni?.size ?? 0) + w.codes,
+    codes: (toUni ? toUni.size + Math.floor(toUni.chars / CHARS_A_CODE) : 0) + w.codes,
   };
 }
 
@@ -360,33 +373,39 @@ export class FontCache {
   }
 }
 
+const CODES_AT_ONCE = 65_536;
+
 /** The character codes a shown run carries, unsigned whatever their width: cut every `width` bytes, or, with several
  *  codespace widths, each the shortest prefix lying in a range of its own width (a prefix in none at the shortest).
- *  `lens` each code's width; `leftover` the bytes of a final code that does not fit. */
+ *  `lens` each code's width; `leftover` the bytes of a final code that does not fit. A run of many codes is read some at
+ *  a time, since its codes weigh many times its bytes: those from `from`, and where the `next` begin, null at its end. */
 export function bytesToCodes(
   bytes: Uint8Array,
   width: number,
-  spaces: Spaces | null = null,
-): { codes: number[]; lens: number[]; leftover: number } {
+  spaces: Spaces | null,
+  from: number,
+): { codes: number[]; lens: number[]; leftover: number; next: number | null } {
+  let i = from;
   const codes: number[] = [];
   const lens: number[] = [];
   if (!spaces) {
     const w = Math.max(1, width);
-    for (let i = 0; i + w <= bytes.length; i += w) {
+    for (; i + w <= bytes.length && codes.length < CODES_AT_ONCE; i += w) {
       let code = 0;
       for (let k = 0; k < w; k++) code = code * 256 + bytes[i + k]!;
       codes.push(code);
       lens.push(w);
     }
-    return { codes, lens, leftover: bytes.length % w };
+    const isMore = i + w <= bytes.length;
+    return { codes, lens, leftover: isMore ? 0 : bytes.length - i, next: isMore ? i : null };
   }
   const codeAt = (i: number, n: number): number => {
     let code = 0;
     for (let k = 0; k < n; k++) code = code * 256 + bytes[i + k]!;
     return code;
   };
-  let i = 0;
   while (i < bytes.length) {
+    if (codes.length >= CODES_AT_ONCE) return { codes, lens, leftover: 0, next: i };
     let took = 0;
     let code = 0;
     for (const n of spaces.widths) {
@@ -419,5 +438,5 @@ export function bytesToCodes(
     lens.push(took);
     i += took;
   }
-  return { codes, lens, leftover: bytes.length - i };
+  return { codes, lens, leftover: bytes.length - i, next: null };
 }

@@ -86,6 +86,9 @@ const table: ReadBoundsTable = {
     embedded_file: same(64 * mib, "pdf", "embedded_file"),
     objects: same(2_000_000, "pdf", "objects"),
     direct_object: same(4 * mib, "pdf", "direct_object"),
+    // What one object of a PDF may weigh in memory once it is parsed, however few bytes it is written in: an eighth of
+    // a Worker's, since a page may lead to several at once, and seven times the heaviest of 1,388 real files.
+    object_weight: same(16 * mib, "pdf", "object_weight"),
     operands: same(65_536, "pdf", "operands"),
     tree_depth: same(256, "pdf", "tree_depth"),
     bfrange_codes: same(65_536, "pdf", "bfrange_codes"),

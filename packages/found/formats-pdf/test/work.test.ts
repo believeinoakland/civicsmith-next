@@ -158,3 +158,50 @@ test("fonts of large code maps that a page takes in turn end at the bound, or ar
   assert.ok(ended.value.active.some(isUnread));
   assert.ok(ended.read < 64 * MIB, `${ended.read} characters`);
 });
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an object of few bytes that would weigh more than one may, or a page tree of such, is not placed, and the notes and the active content say so", async () => {
+  const isHeavy = ({ code, key, textLost }: any): boolean =>
+    code === "over-bound" && key === "limit.pdf.object_weight" && textLost;
+  const page = { content: "BT /F1 10 Tf (here) Tj ET" };
+  const many = (item: string, times: number): string => `[${item.repeat(times)}]`;
+  const lists = [many("()", 2_000_000), many("<<>>", 1_000_000), many("[]", 2_000_000), many("/A ", 1_300_000)];
+  for (const value of lists) {
+    const read = await readPdf(doc([page], { objs: { 50: packed({ 60: value }) } }));
+    assert.equal(read.text.pages[0].text, "here");
+    assert.ok(read.notes.some(isHeavy));
+    assert.ok(read.active.some(isUnread));
+  }
+  // As many figures as one object can be written in are read.
+  const figures = await readPdf(doc([page], { objs: { 50: packed({ 60: many("0 ", 1_500_000) }) } }));
+  assert.ok(!figures.notes.some(isHeavy));
+  const nodes = Array.from({ length: 20 }, (_, i) => 60 + i);
+  const tree = await readPdf(
+    build({
+      1: "<< /Type /Catalog /Pages 60 0 R >>",
+      50: packed(
+        Object.fromEntries(nodes.map((n) => [n, `<< /Type /Pages /Kids [${n + 1} 0 R] /X ${many("()", 50_000)} >>`])),
+      ),
+    }),
+  );
+  assert.ok(tree.notes.some(isHeavy));
+});
+
+test("a page whose content makes far more than its bytes is read as far as it is held, or said to be over the ceiling", async () => {
+  const link = "<< /Subtype /Link /Rect [0 0 9 9] /A << /S /URI /URI (http://a.b/) >> >>";
+  const shown = async (content: string, extra = ""): Promise<any> =>
+    readPdf(doc([{ content: { dict: "/Filter /FlateDecode", data: flate(content) }, extra }]));
+  // Marks that weigh more than the page may, then glyphs more than are placed.
+  const marked = await shown("(a)Tj ".repeat(9_000_000));
+  assert.deepEqual(
+    marked.text.undetermined.map(({ reason }: any) => reason),
+    ["page-over-bound"],
+  );
+  const placed = await shown(`BT /F1 9 Tf (${"a".repeat(300_000)}) Tj ET`, `/Annots [${link}]`);
+  assert.equal(placed.text.pages[0].text.length, 300_000);
+  assert.deepEqual(placed.links[0].anchor, { text: null, why: "text-not-read", tier: 1 });
+  const long = await shown(
+    `BT /F1 9 Tf (${"\\a".repeat(100_000)}) Tj <${"62".repeat(100_000)}> Tj ET /${"N".repeat(100_000)} gs`,
+  );
+  assert.equal(long.text.pages[0].text, "a".repeat(100_000) + "b".repeat(100_000));
+});

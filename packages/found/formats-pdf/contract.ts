@@ -668,7 +668,7 @@ export type UnreadPart =
   | "objstm-undecodable"
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
-  /** Objects past the direct-object or object ceiling, never placed, values nested past the tree-depth
+  /** Objects past the direct-object or object ceiling, or the one on what an object weighs once parsed, never placed, values nested past the tree-depth
    *  ceiling, what looking through would cost more than it may, or what a reading held to that bound didn't reach. */
   | "over-bound"
   /** A place that was not read as an object, or not whole, and where a file may be named, as `ActiveItem` says. What it is

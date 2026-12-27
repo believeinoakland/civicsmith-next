@@ -2,8 +2,11 @@
 // is postfix, unlike the object grammar: operands, then an operator. A shown string's bytes are the codes its font maps,
 // so they are kept as bytes and never decoded as text here.
 
-import { isDelimiter, isJsSpaceByte, isWhitespace } from "./bytes.ts";
+import { binaryString, isDelimiter, isJsSpaceByte, isWhitespace } from "./bytes.ts";
 import { readHex, readLiteral, readName, readNumber } from "./values.ts";
+
+/** A longer word than any operator is made in one step: a character at a time, each would weigh some 30 bytes. */
+const WORD_BYTES = 64;
 
 /** One content token. */
 export type Token =
@@ -89,7 +92,8 @@ export function* tokenize(b: Uint8Array, inlineImages = false): Generator<Token>
     while (i < n && !isWhitespace(b[i]) && !isDelimiter(b[i])) i++;
     if (i > start) {
       let op = "";
-      for (let k = start; k < i; k++) op += String.fromCharCode(b[k]!);
+      if (i - start > WORD_BYTES) op = binaryString(b.subarray(start, i));
+      else for (let k = start; k < i; k++) op += String.fromCharCode(b[k]!);
       yield { t: "op", v: op };
       if (inlineImages && op === "ID") {
         let found = -1;

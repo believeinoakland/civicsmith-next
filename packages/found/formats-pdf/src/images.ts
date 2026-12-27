@@ -159,6 +159,7 @@ async function placementsOrThrow(
     placements.push(p);
   };
   const pageBound = getBound("page_content");
+  const operandsMax = getBound("operands");
   let expanded = top.data.length;
   const formData = new Map<number, Uint8Array | null>();
   let held = 0;
@@ -178,6 +179,8 @@ async function placementsOrThrow(
     for (const tk of tokenize(content, true)) {
       if (sl && ++sl.n >= SLICE_UNITS) await sl.go();
       if (tk.t !== "op") {
+        // No operator that paints a picture takes any but the last of so many.
+        if (operands.length >= operandsMax) operands.splice(0, operandsMax / 2);
         operands.push(tk);
         continue;
       }

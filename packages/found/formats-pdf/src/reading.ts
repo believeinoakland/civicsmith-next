@@ -360,7 +360,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
         break;
       }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
-      undetermined.push(...res.undetermined);
+      for (const one of res.undetermined) undetermined.push(one);
       for (const l of mine) links.push(l);
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
       if (isSpent) {

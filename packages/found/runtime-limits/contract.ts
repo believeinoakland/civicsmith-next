@@ -182,6 +182,8 @@ export type BoundNames = {
     /** The links one range of a PDF gathers before it ends. */
     | "range_links"
     | "info_string"
+    /** What one object of a PDF may weigh in memory once it is parsed. */
+    | "object_weight"
     /** What one part of a reading of a PDF may read, over and over, beside what its length allows it. */
     | "work_bytes";
   readonly image:
