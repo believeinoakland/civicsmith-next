@@ -348,11 +348,12 @@ export function proposedFrom(state: ObligationsState, { proposal }: Pick<Row, st
 }
 
 /** The project that alone is told why an obligation was proposed: the one that the assistant's run was over, unless the
- *  member who took the proposal up kept those words, which makes them the member's own; `null` for no such project. */
+ *  member who took the proposal up kept those words, which makes them the member's own, and stays marked so once what
+ *  they took goes (`takeWords`); `null` for no such project. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export function whyHeldFor(state: ObligationsState, { proposal }: Pick<Row, string>): string | null {
   const [row] = state.rows(
-    sql`SELECT project FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND project IS NOT NULL AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
+    sql`SELECT project FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND project IS NOT NULL AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.whyKept') IS NULL AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
   );
   return textOrNull(row?.project);
 }

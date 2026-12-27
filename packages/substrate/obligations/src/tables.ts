@@ -120,7 +120,8 @@ export const USE_LINK = table(
  *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
  *  by whom, when and the obligation it made, or who set it aside, when and why. Once a document that a decided one cites is
- *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone. `behind` is as an obligation's. */
+ *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone, and how it was
+ *  taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an obligation's. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
