@@ -20,3 +20,5 @@
 - 11:11 1076: 39c47041c, 07934d8f6 read by me; my own mend d0ffe5c05 (silence.ts, a day after a comma) to be read by the next reader that ends (3c's or 10c's), then merge26.sh 1076 nf6cmnnnw. br-7a2 (7a-2) STARTED.
 - 11:12 1074 read blind (db8134cb5: mends in determinations, case-checks). A reader of db8134cb5, f33e6f320 and of d0ffe5c05 (1076) STARTED. New flaw nx7zavxde on slice/find (search about an office by its recorded id alone): a small unit later. 3b-3 must merge 1074 in (it changes slice/determinations).
 - 11:13 1078 MERGED. 1077 (10c) read by me, merge26.sh runs with nftmv9qwm. For 6b-2: flaw n4hkfp17e (coveredByForm skips rules in a review copy), ny2tzx20h. sm-28-b STARTED: nx7zavxde (slice/find), on claude/br-3c's head.
+- 11:14 1060 all read, merges (Port #27). For 3b-3's SECOND writer, tests that norm-answers lacks: a paper laid as several kinds; a hold judged again when one of several enders goes (removed.ts); overrides of the list's other laws (list.ts).
+- 11:15 1076 all read (a0c864f20 by me); merge26.sh runs with nf6cmnnnw.
