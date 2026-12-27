@@ -36,7 +36,7 @@ import {
 import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
 import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
-import { isAsNamed, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
+import { isAsNamed, ownUnder, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
@@ -520,7 +520,7 @@ function savedBefore(bytes: Uint8Array): boolean {
 // ---- what no page shows ----
 
 /** Strings that are the format's own words. */
-const TECHNICAL = new Set(["Registry", "Ordering", "FontFamily"]);
+const TECHNICAL = new Set(["FontFamily"]);
 
 const isPicture = (g: Graph, s: Stream): boolean => g.name(s.dict.Subtype) === "Image";
 /** A picture with nothing in it beside its points, but for what its own coding says that repeats nothing removed. */
@@ -532,7 +532,7 @@ async function barePicture(g: Graph, s: Stream, passages: Passages, leftOut: Lef
     const bare = await g.bare(s, most ?? undefined);
     if (!bare) throw unproven("picture_unread");
     const plain = most === null ? await g.plain(bare) : null;
-    if (most === null && (!plain || passages.inBytes(plain))) throw unproven("still_hidden");
+    if (most === null && (!plain || (await tellsIn(plain, passages)))) throw unproven("still_hidden");
     return bare;
   }
   const coded = await g.coded(s);
@@ -747,7 +747,7 @@ async function proveHidden(
       read.set(n, within);
       if (!isStream(g.get(v))) check(g.get(v), key, within);
     } else if (v.t === "str") {
-      if (!TECHNICAL.has(key) && passages.inHidden(saidIn(v, key)) && !shown.has(textOf(v) ?? ""))
+      if (!TECHNICAL.has(key) && passages.inHidden(saidIn(v, key), true, ownUnder(key)) && !shown.has(textOf(v) ?? ""))
         throw unproven("still_hidden");
       if (key === "DA" && withFonts(v, (one) => (names.tells(one) ? "" : one)) !== v) throw unproven("still_hidden");
     } else if (v.t === "name") {
@@ -806,7 +806,7 @@ async function provePicture(g: Graph, s: Stream, passages: Passages): Promise<vo
   }
   const most = bytesIn(g, s);
   if ((await g.bare(s, most ?? undefined)) !== s) throw unproven("still_hidden");
-  if (most === null && passages.inBytes((await g.plain(s)) ?? s.raw)) throw unproven("still_hidden");
+  if (most === null && (await tellsIn((await g.plain(s)) ?? s.raw, passages))) throw unproven("still_hidden");
 }
 
 /** The bounds that end a reading, or leave out what a page paints, whether or not a mark on the page says so. */

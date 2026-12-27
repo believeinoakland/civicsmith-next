@@ -23,7 +23,7 @@ import {
   refOf,
 } from "./graph.ts";
 import type { Names } from "./names.ts";
-import { saidIn, withFonts } from "./said.ts";
+import { ownUnder, saidIn, withFonts } from "./said.ts";
 
 type PdfDict = Extract<PdfValue, { readonly t: "dict" }>;
 type PdfArray = Extract<PdfValue, { readonly t: "arr" }>;
@@ -71,7 +71,7 @@ const MAP: Sort = {
     ...plain("Type CMapName WMode"),
   },
 };
-const SYSTEM: Sort = { keys: { Registry: TECHNICAL, Ordering: TECHNICAL, Supplement: PLAIN } };
+const SYSTEM: Sort = { keys: plain("Registry Ordering Supplement") };
 const FIGURES: Sort = { use: "figures", keys: {} };
 /** Anything that holds no stream: what an attribute, a layer or a program's setting says. */
 const LOOSE: Sort = {
@@ -193,7 +193,13 @@ const PICTURE: Sort = {
   },
 };
 /** A picture's mask, which is a picture, or the colours that it doesn't show. */
-const MASK: Sort = { pick: (o, n, { walk }) => (!isStream(o) ? PLAIN : walk.painted.has(n ?? -1) ? PICTURE : null) };
+const MASK: Sort = {
+  pick: (o, n, { g, walk }) => {
+    if (!isStream(o)) return PLAIN;
+    if (g.name(o.dict.Subtype) !== "Image") return "program_data";
+    return walk.painted.has(n ?? -1) ? PICTURE : null;
+  },
+};
 
 const GROUP: Sort = { keys: { CS: COLOUR, ...plain("Type S I K") } };
 const DRAWING: Sort = {
@@ -803,7 +809,7 @@ export class Kept {
     if (o === null || typeof o !== "object") return o;
     switch (o.t) {
       case "str": {
-        if (sort.text !== undefined || !this.passages.inHidden(saidIn(o, key)))
+        if (sort.text !== undefined || !this.passages.inHidden(saidIn(o, key), true, ownUnder(key)))
           return key === "DA" ? withFonts(o, (one) => this.names.of(one)) : o;
         this.leftOut.add("hidden_words");
         return emptyText;

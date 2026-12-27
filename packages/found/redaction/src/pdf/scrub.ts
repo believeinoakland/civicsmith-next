@@ -7,7 +7,7 @@ import { Room, unproven } from "../refusal.ts";
 import type { Passages } from "../words.ts";
 import { copyOf, type Dict, dict, list, name, nameOf, text, valueText } from "./graph.ts";
 import type { Names } from "./names.ts";
-import { saidIn } from "./said.ts";
+import { saidIn, tellsPacked } from "./said.ts";
 import { type Operation, operations, type Span } from "./syntax.ts";
 
 const KNOWN = new Set(
@@ -29,6 +29,8 @@ export const DESCRIBES: readonly string[] = ["ActualText", "Alt", "E"];
 
 /** A content without what it holds unseen of the passages removed, or `null` where it holds nothing of them. */
 export async function scrubbed(plain: Uint8Array, passages: Passages, names: Names): Promise<Uint8Array | null> {
+  // One that is packed once more paints nothing.
+  if (await tellsPacked(plain, passages)) throw unproven("still_hidden");
   const remarks: Span[] = [];
   const strays: string[] = [];
   // What is gathered of a content, by its weight.

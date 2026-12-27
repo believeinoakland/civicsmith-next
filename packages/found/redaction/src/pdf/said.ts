@@ -64,6 +64,10 @@ const OF_CODE =
   /^(?:adobe|identity|ucs|registry|ordering|supplement|cid|init|procset|find|resource|define|dict|begin|end|cmap|name|type|code|space|range|bf|char|notdef|current|use|font|def|pop|abs|add|atan|ceiling|cos|cv[ir]|div|exp|floor|idiv|ln|log|mod|mul|neg|round|sin|sqrt|sub|truncate|and|bitshift|eq|false|g[et]|l[et]|ne|not|or|true|xor|if|else|copy|dup|exch|index|roll)+$/;
 const isOfCode = (letters: string): boolean => letters.length <= 40 && OF_CODE.test(letters);
 
+/** What tells the format's own words among the strings under `key`, by which a font's collection of letters is named. */
+export const ownUnder = (key: string): typeof isOfCode | undefined =>
+  key === "Registry" || key === "Ordering" ? isOfCode : undefined;
+
 // Whether a removed passage stands in a map or a function: in its remarks and texts, or among its words. A figure, a
 // year or a part of a number, is among those in every other one, and is looked for in the former alone.
 function tellsInCode(said: string, passages: Passages): boolean {

@@ -523,6 +523,14 @@ test("what no page leads to isn't in the copy, whatever still names it", async (
     "a page taken out, in pieces": [beside("", {}, gone(CODED_NAME[1]!), "/Outlines 102 0 R"), "hidden_words"],
     "a key of a page's": [beside("", { extra: "/Vendor 100 0 R" }, { 100: packed }), "program_data"],
     "a key of the catalog's": [beside("", {}, { 100: packed }, "/URI <</X 100 0 R>>"), "program_data"],
+    "a picture's mask that is none": [
+      beside(
+        " q 9 0 0 9 9 9 cm /I Do Q",
+        { resources: "/XObject <</I 101 0 R>>" },
+        { 100: packed, 101: picture("/ColorSpace /DeviceGray /SMask 100 0 R", points(1)) },
+      ),
+      "program_data",
+    ],
     "a file a link names": [
       beside(
         "",
@@ -625,6 +633,8 @@ test("a name is found in the letters of a bookmark's own encoding, between a tex
   assert.match(left, /\/T who/);
   const inline = `BI /W 5 /H 5 /BPC 8 /CS /G /F /AHx ID ${Buffer.from("left by Maria Gonzalez...").toString("hex")}> EI`;
   assert.equal(refused(await redactFile(beside(inline), [NAME])), "removal_unproven/still_hidden/null");
+  const twice = pages([{ content: NAMED }, { content: PACKED.reduce((s, b) => s + String.fromCharCode(b), "") }]);
+  assert.equal(refused(await redactFile(twice, [NAME])), "removal_unproven/still_hidden/null");
   // A stream of what a page is read by that is something else, packed or in codes, isn't known for what it is.
   const packed = { dict: "/N 1", data: PACKED };
   const map = `1 beginbfchar <7e> <${Buffer.from("Maria Gonzalez", "utf16le").swap16().toString("hex")}> endbfchar`;
