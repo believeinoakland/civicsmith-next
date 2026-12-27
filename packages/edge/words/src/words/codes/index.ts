@@ -211,6 +211,7 @@ import { inquiry } from "./slice-inquiry.ts";
 import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
+import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
 import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
@@ -438,6 +439,7 @@ export const VOCABULARIES = {
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   "breach-effects": breachEffects,
+  "norm-answers": normAnswers,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,

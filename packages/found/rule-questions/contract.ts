@@ -151,15 +151,19 @@
 // other (`term_missing`).
 //
 // Several looks are taken together: a day that any of them lists must be held in each, and an item that any of them
-// found, by whatever term, must be accounted for. Silence, and what the keeper wrote, count as much as the kind of
+// found, by whatever term, must be accounted for; while a paper of any look was read in part, or by a machine alone, none is
+// silent, since it may name the act, and no yes by a kind that counts no more is known, since it may undo it; a list laid without the words of its kind covers no day, and the days it
+// lists count among those all the same. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
 // and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
 // no "by" or "to" leads and that isn't the writing's own, or that names two days in one sentence, as those between which
 // it wasn't done. A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
-// one that counts more outranks them, and they outrank one that counts less.
-// An item found that isn't accounted for, with a word in the paragraph that names the act by which the thing is undone
-// or lost, keeps a yes from being known too.
+// one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
+// with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known
+// too; so does one accounted for by such a word, by `last` only where it is of no earlier day than the yes, and one of
+// no earlier day that says so in words the list lacks ("was rescinded"). A no by the keeper, or by a passage of another
+// document, isn't known while an item isn't accounted for, or a paper of a look was read in part or by a machine alone.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //
@@ -172,7 +176,8 @@
 // A letter beyond that changes nothing: teams hold copies of one document under different letters.
 //
 // Rule: what was laid and gives no reading isn't passed over, since it may say otherwise. While it stands, and is of a
-// kind that counts no less than the one that governs, or of one that the question doesn't name, the question is not
+// kind that counts no less than the one that governs, or of one that the question doesn't name, or without the words
+// that one of the kind it was laid as must hold, the question is not
 // known, with why, unless by `last` another document certainly governs in its place; only leaving it out, which every
 // reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
 // `not_from_body`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).
@@ -213,6 +218,7 @@ import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./sr
 import { termStands as termStandsImpl } from "./src/phrases.ts";
 import {
   daysIn as daysInImpl,
+  mayBeDay as mayBeDayImpl,
   sameSum as sameSumImpl,
   standsIn as standsInImpl,
   sumsIn as sumsInImpl,
@@ -669,7 +675,7 @@ export type Laid<D extends string = string> = {
  *  read, the days read there, the first day it lists (`begins`), the last day it reaches, which is never after the day it was made (`dated`), nor, where it gives
  *  none, after the day its copy was had: a calendar printed in January can't tell that no meeting was added in
  *  February, and the words in which it names its `year`, `null` for none; for every day held, the document, how far it was read, and every item of it in which one of the terms
- *  stands, or one of the list's own `words` for one, whole, so that what is named there is seen and not passed over;
+ *  of any look before the question stands, or one of the list's own `words` for one, whole, so that what is named there is seen and not passed over;
  *  and the terms that the list has no words for, each as a document of the act itself writes it: an entry for another
  *  is passed over. For a record that is one file, the file stands in `listed` with no days, from the day it
  *  was opened to the last it reaches, and in `held` by that last day, with every item of it that names the act. */
@@ -760,6 +766,12 @@ export const daysIn: (
   text: string,
   place: Jurisdiction,
 ) => readonly { readonly start: number; readonly end: number; readonly day: Day | null }[] = daysInImpl;
+
+/** Takes the words of a day that can't be told, as `daysIn` finds them, a day, and the place by whose language they are
+ *  read, and returns whether they may be for that day: with the year or the date that they lack they are read as it, or,
+ *  where they can't be read so either, no number in them says otherwise. So "10 March" may be 10 March 2026 and not 10
+ *  February. A copy tells by it whether a paper names the day that it is held for, and a checker the same. */
+export const mayBeDay: (words: string, day: Day, place: Jurisdiction) => boolean = mayBeDayImpl;
 
 // ---- what the record says of the rule itself ----
 

@@ -629,6 +629,15 @@ test("Systems: origin, name, lower-case hosts, path pattern, republishes, proven
   assert.ok(
     hasError(
       breakIt((p: any) => {
+        p.systems[0].whose = ["Elsewhere"];
+      }),
+      "value_invalid",
+      "systems[0].whose[0]",
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakIt((p: any) => {
         p.systems[0].hosts = ["Record.Sample.Example"];
       }),
       "value_invalid",

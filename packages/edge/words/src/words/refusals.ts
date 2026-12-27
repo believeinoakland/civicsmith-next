@@ -65,6 +65,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
+import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
@@ -159,6 +160,7 @@ type OfOps =
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof BreachEffects>
+  | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
@@ -1729,6 +1731,32 @@ export const REFUSALS = {
     "This passage doesn't name that person, as the document is read now.",
     "Choose the passage that names them, or say first whom the name in it means.",
   ],
+  not_for_this_project: [
+    "This document can't be used in this project: it is limited to others.",
+    "Have it opened to this project first, or use another.",
+  ],
+  laid_malformed: [
+    "This isn't what the question asks for: a kind of document it doesn't name, or a day, a count or a search that is missing or not wanted.",
+    "Check what the question takes.",
+  ],
+  laid_already: ["This was brought to the question already.", "There is nothing more to do."],
+  nothing_to_leave_out: [
+    "There is nothing there to leave out, or it was left out already.",
+    "Reload the page to see what counts.",
+  ],
+  reads_there: [
+    "It can't be left out for this reason: the document itself says otherwise.",
+    "Bring it to the question as what it is. If it records another event, split that off first.",
+  ],
+  no_such_sum: [
+    "No such other sum of money stands in that document before this question, or none was named.",
+    "Reload the page to see the sums that still need a word from you.",
+  ],
+  words_accuse: [
+    "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
+    "Say what happened, or place Civicsmith's own statement.",
+  ],
+  nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",
     "Reopen it, or ask another.",
@@ -2234,10 +2262,6 @@ export const REFUSALS = {
   packet_moved: [
     "Since you read the packet, another version was made, or words of it were removed.",
     "Read it again as it now stands, then decide.",
-  ],
-  words_accuse: [
-    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
-    'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
@@ -3852,6 +3876,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "counsel-packets": {
+    words_accuse: [
+      "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
+      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
+    ],
+  },
   action: {
     claim_unknown: [
       "This claim is not one of the questions that the action rests on or carries further.",
@@ -4051,6 +4081,13 @@ export const OWNERS_REFUSALS = {
       "Check both days. One that isn't known may be left open.",
     ],
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "norm-answers": {
+    nothing_asked: [
+      "This rule has no list of questions here that could be answered now, or no such question.",
+      "Open the rule to see what is asked and why.",
+    ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   determinations: {
@@ -4276,8 +4313,10 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  "counsel-packets": OwnRefusals<typeof Packets>;
   "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
+  "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;

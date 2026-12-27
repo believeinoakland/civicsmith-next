@@ -79,3 +79,17 @@ export const daysIn = (text: string, place: Jurisdiction): readonly (Stretch & {
   readerOf(place)
     .daysSeen(text)
     .map(({ start, end, value }) => ({ start, end, day: value }));
+
+export function mayBeDay(words: string, day: Day, place: Jurisdiction): boolean {
+  const [year, , date] = day.split("-").map(Number);
+  for (const whole of [words, `${words} ${year}`, `${words}, ${year}`, `${date} ${words}`]) {
+    const [read, ...more] = daysIn(whole, place);
+    if (read === undefined || read.day === null || more.length > 0) continue;
+    if (read.start === 0 && read.end === whole.length) return read.day === day;
+  }
+  const numbers = (words.match(/\d+/g) ?? []).map(Number);
+  const [years, others] = [numbers.filter((one) => one > 999), numbers.filter((one) => one <= 999)];
+  return (
+    (years.length === 0 || years.includes(year as number)) && (others.length === 0 || others.includes(date as number))
+  );
+}

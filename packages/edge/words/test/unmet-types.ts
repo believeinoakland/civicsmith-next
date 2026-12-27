@@ -1470,6 +1470,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/breach-effects": {
     between_packages: ["BreachRestored"],
   },
+  "slice/norm-answers": {
+    starting: ["RegistrationRefused"],
+    names: ["NormAnswersConsumer"],
+    between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+  },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
@@ -1653,11 +1658,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
   },
-  "substrate/organisations": {
-    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+  "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
     names: ["CandidateNamed"],
-    shape: ["BoundAsked", "proceedingLinks"],
+    shape: ["BoundAsked"],
+  },
+  "substrate/organisations": {
+    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    shape: ["proceedingLinks"],
   },
   "substrate/patterns": {
     starting: ["RegistrationRefused"],
