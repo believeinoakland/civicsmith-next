@@ -2,15 +2,15 @@
 // it came in.
 import { type When } from "@civicsmith/found-civil-time";
 import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { noteCarrier } from "./carriers.ts";
+import { isOpenly, noteCarrier } from "./carriers.ts";
 import type { World } from "./history.ts";
 import { fileTold } from "./kept.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
-import { parsed, runIn, type State, textOrNull } from "./state.ts";
+import { barKey, digestHeld, goneAs, hiddenBy, parsed, runIn, type State, tell, textOrNull } from "./state.ts";
 import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, KEPT_FILE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
@@ -52,6 +52,8 @@ const numberDrawn = (state: State): number => Number.parseInt(state.drawn().slic
 
 // ---- a file ----
 
+/** From where a file came, as it is held: with no digest once the documents that had it are gone. */
+type FromHeld = Omit<C.FileReadFrom, "sha256"> & Pick<C.SourceFile, "sha256">;
 export type FileRow = {
   readonly n: number;
   readonly file: C.SourceFileId;
@@ -65,8 +67,8 @@ export type FileRow = {
   readonly standing: C.FileStanding;
   readonly standingBy: C.FileStanding | null;
   readonly why: Exclude<C.WhyLesser, string> | null;
-  readonly from: C.FileReadFrom;
-  readonly sha256: string;
+  readonly from: FromHeld;
+  readonly sha256: Sha256Hex | null;
   readonly whole: C.SourceFile["of"];
 };
 const orNull = <T>(value: Row[string] | undefined): T | null =>
@@ -84,7 +86,7 @@ const fileOf = (row: Row): FileRow => ({
   standing: parsed(row.standing),
   standingBy: orNull(row.standing_by),
   why: orNull(row.why),
-  sha256: String(row.sha256),
+  sha256: digestHeld(row.sha256),
   whole: String(row.whole) as C.SourceFile["of"],
   from: {
     document: textOrNull(row.document) as C.FileReadFrom["document"],
@@ -95,7 +97,7 @@ const fileOf = (row: Row): FileRow => ({
     changed: textOrNull(row.changed),
     inside: textOrNull(row.inside),
     bytes: Number(row.bytes),
-    sha256: String(row.sha256) as C.FileReadFrom["sha256"],
+    sha256: digestHeld(row.sha256),
     of: String(row.whole) as C.SourceFile["of"],
     cut: Number(row.cut) === 1,
   },
@@ -166,12 +168,16 @@ const isGiven = (from: Pick<C.FileReadFrom, "arrival">): boolean => from.arrival
  *  source when that gave it too; and of a document when its source last changed it. */
 const sameAs = (from: C.FileReadFrom): string =>
   digestOf([from.inside, from.sha256, isGiven(from) ? ["given", from.at] : ["changed", from.changed]]);
-export const fileHeld = (state: State, register: string, part: string, from: C.FileReadFrom): FileRow | null =>
-  filesWhere(
+export function fileHeld(state: State, register: string, part: string, from: C.FileReadFrom): FileRow | null {
+  const [same, secret] = [sameAs(from), barKey(state, register)];
+  const gone = secret === null ? same : goneAs(secret, "same", same);
+  const [held] = filesWhere(
     state,
     (file, data) =>
-      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.register = ${register} AND f.part = ${part} AND f.same = ${sameAs(from)}`,
-  )[0] ?? null;
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.register = ${register} AND f.part = ${part} AND f.same IN (${same}, ${gone})`,
+  );
+  return held ?? null;
+}
 
 export const datedNow = (file: Pick<FileRow, "dated" | "datedBy">): C.FileDate => file.datedBy ?? file.dated;
 export const standingNow = (file: Pick<FileRow, "standing" | "standingBy">): C.FileStanding =>
@@ -256,11 +262,30 @@ export const setCutTold = (tx: Transaction, document: string, isCut: boolean): v
 
 // ---- noting a file ----
 
+/** The digest of a file as it is told: of one whose own document went, only while another that every member may read is
+ *  held, or it would tell of one that a project alone sees. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function digestTold(state: State, file: FileRow | null): Sha256Hex | null {
+  if (file === null || isGiven(file.from) || isHeldNow(state, file.from.document)) return file?.sha256 ?? null;
+  return isOpenly(state, file.n) ? file.sha256 : null;
+}
+const isHeldNow = (state: State, document: Id<string> | null): boolean =>
+  document !== null && documentFacts(state.given.capturing, [document])[0] !== null;
+/** Gives a file its digests again, as a document that has it is held once more. */
+function digestsBack(state: State, tx: Transaction, n: number, from: C.FileReadFrom): void {
+  if (!isHeldNow(state, from.document)) return;
+  changeFile(tx, (table) => sql`UPDATE ${table} SET same = ${sameAs(from)}, sha256 = ${from.sha256} WHERE n = ${n}`);
+}
 /** Notes a file as it is first read, and answers its number; one held already is that one. */
 export function noteFile(state: State, tx: Transaction, register: string, file: C.FileToPlace): number {
   const held = fileHeld(state, register, file.data.part, file.from);
   if (held !== null) {
+    const was = digestTold(state, held);
     noteCarrier(state, tx, held.n, file.from.document);
+    if (held.sha256 === null) digestsBack(state, tx, held.n, file.from);
+    // An extract of its rows states its fingerprint.
+    if (digestTold(state, fileAt(state, held.n)) !== was && isPlaced(state, held.n))
+      tell(tx, register, null, "origin_changed", state.instant());
     if (held.why === null && file.reason !== null)
       changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
     if (file.from.cut) changeFile(tx, (table) => sql`UPDATE ${table} SET cut = 1 WHERE n = ${held.n}`);
@@ -305,6 +330,7 @@ export function isTold(state: State, ctx: CallContext, file: FileRow, places: Wo
   return readings.some((reading) => isSeen(reading) || state.askedOf(reading, file.sha256)?.open === true);
 }
 
+/** What is known of a file, held or not. */
 type Known = Pick<
   FileRow,
   "covers" | "part" | "confirmed" | "dated" | "datedBy" | "standing" | "standingBy" | "from" | "whole"
@@ -371,7 +397,11 @@ export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: 
         sql`SELECT document FROM ${KEPT_FILE} WHERE register = ${file.register} AND file = ${file.n} AND document IS NOT NULL`,
       )
       .map((kept) => String(kept.document)),
-    toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) }),
+    toldOf(
+      state,
+      { ...file, from: { ...file.from, sha256: digestTold(state, file) } },
+      { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) },
+    ),
   );
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
   file: told.file,
@@ -389,6 +419,8 @@ export const documentsLimited = (state: State, document: string): boolean | null
 export function sourceOf(state: State, ctx: CallContext, register: string, file: C.FileToPlace): C.SourceFile {
   const held = fileHeld(state, register, file.data.part, file.from);
   if (held !== null) return tellFile(state, ctx, held, worldOf(state, held.data));
+  const { document } = file.from;
+  const isGone = document !== null && !isHeldNow(state, document);
   const known = {
     part: file.data.part,
     covers: file.data.covers,
@@ -397,13 +429,14 @@ export function sourceOf(state: State, ctx: CallContext, register: string, file:
     datedBy: null,
     standing: file.standing,
     standingBy: null,
-    from: file.from,
+    from: isGone ? { ...file.from, sha256: null } : file.from,
     whole: file.from.of,
   };
+  const same = sameAs(file.from);
   const told = toldOf(state, known, {
-    file: `file_${sameAs(file.from)}` as C.SourceFileId,
+    file: `file_${isGone ? hiddenBy(barKey(state, register) ?? state.secret(), "same", same) : same}` as C.SourceFileId,
     order: null,
     why: file.reason ?? "none_needed",
   });
-  return fileTold(state, ctx, file.from, [], told);
+  return fileTold(state, ctx, known.from, [], told);
 }

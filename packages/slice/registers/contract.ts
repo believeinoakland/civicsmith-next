@@ -365,7 +365,7 @@ export type FilterUnanswerable = "filter_unanswerable";
 // ---- the files of a register, side by side and in order ----
 
 /** The id of one file of a register as it was read: opaque. A file is one by its part, the file within its archive and
- *  its SHA-256, whoever read it and however often. But what this program read at its source is another file each time
+ *  its SHA-256, whoever read it and however often, and so still once that is kept no more (`SourceFile`). But what this program read at its source is another file each time
  *  the source gives it, or says that it is unchanged; and a document is another where a later arrival of it tells
  *  another time at which its source last changed it. So a source that returns to what it gave before is followed: its
  *  last file says so. */
@@ -410,12 +410,16 @@ export type WhyLesser =
  *  for one by which nothing goes; why it came in beside a better one; from where it came; the document of the record it
  *  is held as, `null` where this program read it at its source and did not hold it, or once that was expunged; the file
  *  within an archive, `null` for none; how many bytes, and their SHA-256, taken over every byte as it passed, whatever
- *  was kept; and whether that is of the whole file, of the one file within its archive, or of the source's answer to a
- *  query. Whoever obtains the same file can check a row against it. The address of an answer for one number holds that
+ *  was kept, `null` of one that was a document once that is expunged, unless it was read too from another that every
+ *  member may read; and whether that is of the whole file, of the one file within its archive, or of the source's answer to a
+ *  query. Whoever obtains the same file can check a row against it. Once no document that it was read from is held, a
+ *  mark stands in the place of its fingerprint, keyed by a random number of the register's (`RowRemovedAlready`), which
+ *  no answer gives; by it the file is known when it is read again, and has its fingerprint again. The address of an answer for one number holds that
  *  number, as its rows do. `membersOnly` says that the words by which it is dated, or its standing said, and where these
  *  stand, are `null` since they are kept from the call (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 export type SourceFile = {
   readonly file: SourceFileId;
@@ -429,7 +433,7 @@ export type SourceFile = {
   readonly document: InformationId | null;
   readonly inside: string | null;
   readonly bytes: number;
-  readonly sha256: Sha256Hex;
+  readonly sha256: Sha256Hex | null;
   readonly of: "file" | "file_in_archive" | "answer";
   readonly membersOnly?: true;
 };
@@ -602,7 +606,7 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
  *  | a file is dated, dated otherwise, or a member's date is taken back (`settleFile`); or another now has the place it had | it says what it said, at its new place, and the files after its old one go by the one before it: the lines above; told only where a row's last version or its standing is then another. Put back, all is as it was |
  *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row that no other file ever had goes there whole, under its own id, unless one has its key there; else its id names that one (`RowId`). Each row from which something goes is told so (`period_corrected`). Corrected back, each is as it was, but for what was read since |
  *  | a project is hidden or opened | none moves: what a file found otherwise is written, and stays |
- *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date, its fingerprint and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it. A version whose cells went is none any more |
+ *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it, and with no fingerprint, unless another that has it is there for all to read (`SourceFile`). A version whose cells went is none any more |
  *  | of a row, a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good: what was expunged comes in by no later file |
  *  | a kept file is held from use | none moves, but by a new key, which can't tell its rows: its cells are empty until it is released (`RowVersion.heldFrom`) |
  *  | it was removed, or the last file that kept it was expunged | removed, for good (`RowRemovedAlready`) |
@@ -848,7 +852,9 @@ export const citeRow: Op<
  *  any document of the record, and saying of its period only whether a member confirmed it, and of the words of its
  *  standing where they stand, but for the document. Its fingerprint and size are each `null` of a source's answer to a
  *  query from which a column or something of any cell, cited or not, was left out as it arrived, since what was left
- *  out could be found from them by trying. */
+ *  out could be found from them by trying; and of a file that has no fingerprint any more, its document having been
+ *  expunged, which is the one cause where `of` is no `answer`. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type FileTraveling = Pick<SourceFile, "data" | "origin" | "inside" | "of"> & {
   readonly confirmed: boolean;
@@ -1029,7 +1035,8 @@ export type RowMovePosition = Branded<number, "RowMovePosition">;
  *  it is, as another row's; it was removed here (`removeRow`, or with the last document that kept it); or the limit on
  *  its use changed, or what is said of the register itself, its name, who publishes it or its address; or the record
  *  came to tell otherwise from where a file of it came (`FileOrigin`), the document it was read from having been
- *  expunged or its address cut back, which any row read from that file states (`origin_changed`). Each of these is told
+ *  expunged or its address cut back, or its fingerprint having gone with such a document or come back with
+ *  another, which any row read from that file states (`origin_changed`). Each of these is told
  *  once for the register, `row` being `null`. */
 export type RowMoved = {
   readonly position: RowMovePosition;
@@ -1074,7 +1081,8 @@ export const filterFor: (
  *  else `null`, for of a document capture is asked (`sourceFileOf`); whether it was served or given, and when, kept
  *  here since capture can't say it of a document expunged; when the source says it was last changed, `null` where it
  *  does not say; whether a column, a line or something of any cell was left out as it arrived (`cut`), by which its
- *  fingerprint travels or not (`FileTraveling`); and the rest as `SourceFile` has it. */
+ *  fingerprint travels or not (`FileTraveling`); its SHA-256, by which the file is known; and the rest as `SourceFile`
+ *  has it. */
 export type FileReadFrom = {
   readonly document: InformationId | null;
   readonly arrival: ArrivalId | null;
@@ -1083,7 +1091,8 @@ export type FileReadFrom = {
   readonly at: Instant;
   readonly changed: string | null;
   readonly cut: boolean;
-} & Pick<SourceFile, "inside" | "bytes" | "sha256" | "of">;
+  readonly sha256: Sha256Hex;
+} & Pick<SourceFile, "inside" | "bytes" | "of">;
 
 /** A file as a reading gives it to be set against what is held: where it came from; which data it holds, and who
  *  confirmed that, `null` for one whose period nobody has; its own date and its standing; the reason a member gave for
@@ -1134,8 +1143,9 @@ export type RowArrived = {
 };
 
 /** Takes the handle, a register as it is read, the filter in its one form, what a file of it tells of itself and a row
- *  of that file, and answers the row as it is taken, or why not. The columns not kept and the contacts found are left
- *  out before anything else (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads
+ *  of that file, and answers the row as it is taken, or why not. A cell of a column that isn't kept may still say what
+ *  the one after it is, as "Home phone" does of a number (`rowCutter` of `found/register-files`). The columns not kept
+ *  and the contacts found are left out before anything else (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads
  *  cells here as in a search. A row that isn't wanted is answered too, since it may be one held that now reads
  *  otherwise (`rowsMeeting`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -1264,7 +1274,9 @@ export type StretchCompared = Branded<
  *  were read by one view of the profiles. Where the views differ, a town or a postal code that both tell is compared
  *  still, and a neighborhood or a district is not, since the view may be what moved it: what the later view tells of
  *  the address is filled in with its instant (`Cell.read`). So a street changed for another is no change here where
- *  what is kept of both is the same, or differs in those two alone while the views do.
+ *  what is kept of both is the same, or differs in those two alone while the views do. And where a telephone number was
+ *  left out of a cell that now holds a number written just as a figure is, nobody can tell whether it is the same one,
+ *  which only the cell before it named: that is no change either, and the row stays as it was held, without it.
  *
  *  It writes nothing, reads files, and runs with no transaction open; asked twice it answers the same. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1525,7 +1537,8 @@ export const keptFileOf: (
 export const rowPlaces: (registers: Registers) => RowPlaces = rowPlacesImpl;
 
 /** Takes the handle, and returns what `intake/text` asks, by its `registerRegisterFiles`, of the files that rows were
- *  read from: which documents each was read from, and which keep rows of it, a copy in a kept file's place among them. */
+ *  read from: which documents each was read from, and which keep rows of it, a copy in a kept file's place among them.
+ *  A file that has no fingerprint any more (`SourceFile`) isn't told of. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const filesRead: (registers: Registers) => FilesRead = filesReadImpl;
 

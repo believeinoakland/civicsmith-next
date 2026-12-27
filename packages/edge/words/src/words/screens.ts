@@ -1739,6 +1739,9 @@ export const SCREEN_WORDS = {
   "screen.registers.filled-in": { en: "Filled in from what the project {project} is about. Change it as you like." },
   "screen.registers.filled-in-untold": { en: "Filled in from what the project is about. Change it as you like." },
   "screen.registers.fingerprint": { en: "fingerprint" },
+  "screen.registers.fingerprint-gone": {
+    en: "with no fingerprint, since the document it was read from has been expunged",
+  },
   "screen.registers.first-day": { en: "Its first day" },
   "screen.registers.first-file": { en: "The first file" },
   "screen.registers.for-a-project": { en: "for a project" },

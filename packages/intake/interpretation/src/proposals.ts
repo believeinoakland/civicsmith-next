@@ -169,7 +169,7 @@ function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
     request: asked === undefined ? null : (String(row.request) as WorkRequestId),
     proposal,
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-    by: isMachine ? null : (String(row.by_actor) as Actor),
+    by: isMachine && row.by_actor !== ctx.caller ? null : (String(row.by_actor) as Actor),
     machine: isMachine,
     at: String(row.at) as Instant,
     grades: gradesOf(proposes),

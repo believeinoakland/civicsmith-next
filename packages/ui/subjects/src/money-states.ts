@@ -109,6 +109,7 @@ export const oneOrTwo = (
               : same
                 ? "screen.money.say-one"
                 : "screen.money.say-two",
+          reason: "asked",
           args: ({ reason }) => ({ facts, same, reason }),
         })
       : null,
