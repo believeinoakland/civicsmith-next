@@ -124,11 +124,17 @@ export const Cases = casesObject({
       ],
       invitations: [{ project: tips as never, name, by: actor("cy"), at: at(START) }],
       administrators: [
-        { kind: "administrator_proposed", candidate: { cover: "The surveyor" as never }, tally, ...waiting },
+        {
+          kind: "administrator_proposed",
+          candidate: { cover: "The surveyor" as never },
+          tally: { ...tally, acted: [] },
+          ...waiting,
+        },
         {
           kind: "administrator_removal",
           member: actor("bo"),
-          tally: { ...tally, awaited: [actor("ann")] },
+          reason: "Absent" as never,
+          tally,
           ...waiting,
         },
       ],
@@ -171,13 +177,23 @@ export const Cases = casesObject({
         ["pending", ["status", "set_key_status", true]],
       ]),
     );
-    const [proposed] = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).filter(
-      ({ summary }) => summary.code === "owner_proposed",
+    const details = new Map(
+      (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).map(({ summary, detail }) => [summary.code, detail]),
     );
-    assert.deepEqual(proposed?.detail, {
+    assert.equal(details.get("administrator_proposed")?.code, "unacted");
+    assert.deepEqual(details.get("owner_proposed"), {
       code: "standing",
-      values: { acted: 1, needed: 3, eligible: 3, awaited: "ann, bo" },
+      values: { acted: 1, needed: 3, eligible: 3, voted: "cy", awaited: "ann, bo" },
     });
+    // One that has all it needs, since somebody left, is carried by any of them, and nobody is said to be missing.
+    const [removal] = w.said.waiting.ownerRemovals;
+    assert.ok(removal !== undefined);
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [{ ...removal, tally: { ...tally, needed: 1 } }] };
+    const enough = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).find(
+      ({ summary: { code } }) => code === "owner_removal",
+    );
+    assert.equal(enough?.detail.code, "enough");
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [removal] };
     // The one concerned is asked like the other owners, and each sees the reason; of an addition none is told.
     for (const who of ["ann", "bo"]) {
       const asked = new Map(

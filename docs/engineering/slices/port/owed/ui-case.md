@@ -28,7 +28,6 @@ Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Do
 - Review copy: what waits of readers is read from the member's feed, since `slice/review-copies` answers no read of it: its notice `nq2tprmth`. A member who is no owner is told only that owners are told.
 - The ceremony: publishing at a set time, moving that time and canceling it (item 82, after the beta). The ceremony's walk as a wizard (`ui/wizards`).
 - Docket: "Place a hold" beside what was marked as pressure (`ui/action`). "Help me write this" beside a summary, a disclosure and an outcome (`slice/assistant`, `ui/ai`).
-- Docket: a filing whose words were removed for good can't be stated anew here, since its read tells neither its case nor its edition: notice `n0tw934wq`. What was sent is matched to its case by an item's `about`, whose form no contract states: notice `n5d9tr7mw`.
 - Case: "Help me write this" beside its fields (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 - Another team's case: "Help me write this" beside what is accepted, flagged and withdrawn (`slice/assistant`, `ui/ai`).
 - Another team's case: the edition itself, as its publisher laid it out, can be read nowhere, and no read gives a finding's reasons: `importedDocument` of `slice/import` is for the edge, which draws nothing of it. Notice `nk605np49`.

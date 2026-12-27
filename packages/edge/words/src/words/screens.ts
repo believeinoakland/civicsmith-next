@@ -5377,6 +5377,9 @@ export const SCREEN_WORDS = {
     en: "Those your team examines will be able to read this: what kind of team you are, what you focus on and why. What somebody has read can't be taken back.",
     protected: true,
   },
+  "screen.members.addition-open": {
+    en: "{by} proposed {member} as an administrator. {acted} of {needed} have agreed.",
+  },
   "screen.members.administering": { en: "Administering" },
   "screen.members.administrator": { en: "administrator" },
   "screen.members.administrator-cover-help": {
@@ -5414,9 +5417,6 @@ export const SCREEN_WORDS = {
   },
   "screen.members.endorse-alone": {
     en: "As the only administrator, you can add a second by yourself. After that, every administrator has to agree to another.",
-  },
-  "screen.members.endorse-awaits": {
-    en: "Your word is recorded. These administrators have still to agree, each in this member's row on their own screen:",
   },
   "screen.members.endorse-where": {
     en: "To make a member an administrator, or vote to remove one, open their row above.",
@@ -5496,6 +5496,9 @@ export const SCREEN_WORDS = {
   "screen.members.projects-none": { en: "None that you can see." },
   "screen.members.purpose": { en: "Who is in your team, what each may do, and how others join." },
   "screen.members.purpose-member": { en: "Who is in your team." },
+  "screen.members.removal-open": {
+    en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -5507,24 +5510,28 @@ export const SCREEN_WORDS = {
   "screen.members.says-member": {
     en: "Administrators add members and set what each may do. You can look up any member by their handle.",
   },
+  "screen.members.stop-administering": { en: "Vote to stop being an administrator" },
+  "screen.members.stop-administering-says": {
+    en: "If you vote to stop being an administrator, you stay one until more than half of all administrators have voted for it, your own vote counted. To step down is another thing: it is done at once, by you alone. Either way you stay a member.",
+    protected: true,
+  },
   "screen.members.title": { en: "Members" },
   "screen.members.unconfirmed-by": { en: "Taken back by {member}," },
   "screen.members.unknown": { en: "No member has this handle." },
-  "screen.members.vote-counted": { en: "Your vote is counted." },
-  "screen.members.vote-stands": { en: "{votes} of the {needed} votes it takes have been cast." },
   "screen.members.votes": {
-    en: "There are {count} administrators. Removing one takes {needed} votes, of the {eligible} who may vote.",
+    en: "There are {count} administrators. Removing one takes the votes of {needed}. The one it is about is counted, and votes like any other.",
   },
   "screen.members.votes-by-size": { en: "How it changes with the number of administrators" },
   "screen.members.votes-cannot": { en: "Can't be removed by vote" },
   "screen.members.votes-needed": { en: "Votes it takes" },
   "screen.members.votes-never": {
-    en: "Administrators: {count}. At this size none can be removed by vote, since the others could never be more than half.",
+    en: "There is one administrator, and a team always has one. So no vote can remove them.",
   },
   "screen.members.votes-now": { en: "now" },
-  "screen.members.votes-of": { en: "{needed}, of the {eligible} who may vote" },
+  "screen.members.votes-of": { en: "{needed} of {count}" },
+  "screen.members.votes-open": { en: "Votes under way" },
   "screen.members.votes-rule": {
-    en: "It takes more than half of all administrators. The one it is about is counted and doesn't vote, and a tie removes nobody.",
+    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted.",
   },
   "screen.members.votes-title": { en: "What removing an administrator takes" },
   "screen.members.way-back-in": { en: "If they can't sign in" },
@@ -7263,6 +7270,11 @@ export const SCREEN_WORDS = {
   "screen.project.start-from-says": {
     en: "The new project is yours alone to begin with. Once it is there, you bring along what this one set out to do. Whoever can't see this one isn't told of it.",
   },
+  "screen.project.stop-owning": { en: "Vote to stop being an owner" },
+  "screen.project.stop-owning-says": {
+    en: "If you vote to stop being an owner, you stay in the project. You stay an owner too until more than half of all owners have voted for it, your own vote counted. To stand down is another thing: it is done at once, and takes you out of the project.",
+    protected: true,
+  },
   "screen.project.strength-unread": { en: "because something it rests on couldn't be read" },
   "screen.project.suggested": { en: "Suggested questions" },
   "screen.project.suggested-means": {
@@ -7298,6 +7310,9 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite": { en: "Take the invitation back" },
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
+  "screen.project.votes-words-own": {
+    en: "A vote to remove you is open. Until it is over, only another owner can remove the reasons given in it.",
+  },
   "screen.project.votes-words-says": {
     en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
   },
@@ -11591,8 +11606,7 @@ export const SCREEN_WORDS = {
   "screen.review-copy.waiting": { en: "What readers sent" },
   "screen.review-copy.waiting-owners": { en: "The project's owners are told when a reader sends something." },
   "screen.review-copy.waiting-none": { en: "Nothing from a reader waits." },
-  "screen.review-copy.waiting-part": { en: "Not everything that waits for you could be read, so there may be more." },
-  "screen.review-copy.waiting-unread": { en: "What they wrote couldn't be read just now." },
+  "screen.review-copy.waiting-lost": { en: "What they wrote didn't come back with your team's copy." },
   "screen.review-copy.uncounted": {
     en: "What the case leaves out has changed since they read it, so their word is kept and doesn't count.",
   },
@@ -11925,9 +11939,14 @@ export const SCREEN_WORDS = {
   "screen.docket.contests": { en: "Does it contest the case?" },
   "screen.docket.contests-needed": { en: "Say whether it contests the case." },
   "screen.docket.copy": { en: "A redacted copy to use in place of its document (optional)" },
+  "screen.docket.copy-gone": {
+    en: "The redacted copy that stood in place of its document was removed, and what was said on that copy is told to nobody. Say it again, on another redacted copy of the document.",
+  },
   "screen.docket.copy-help": {
     en: "The number of the copy, as it stands on its page. From then on whoever may see the copy sees what is said here.",
   },
+  "screen.docket.copy-needed": { en: "Give the number of another redacted copy of the document." },
+  "screen.docket.copy-wanted": { en: "The redacted copy to use in place of its document" },
   "screen.docket.day-needed": { en: "Give the day first." },
   "screen.docket.decline": { en: "Decline to list it" },
   "screen.docket.decline-means": { en: "It stays in your team's record and isn't published. You say why." },
@@ -12025,7 +12044,7 @@ export const SCREEN_WORDS = {
   "screen.docket.from-help": { en: "The name the public docket is to give." },
   "screen.docket.from-needed": { en: "Say whom it is from." },
   "screen.docket.gone-say": {
-    en: "What was said of this was removed for good. It can be taken back, or an owner can decline it.",
+    en: "What was said of this was removed for good. It can be said anew or taken back, or an owner can decline it.",
   },
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
@@ -12233,9 +12252,8 @@ export const SCREEN_WORDS = {
   "screen.docket.sent-means": {
     en: "What people outside your team sent about this case. Nothing of it is on any docket until a member files it.",
   },
-  "screen.docket.sent-more": { en: "Something may be missing here. The inbox has everything that was sent." },
   "screen.docket.sent-no-name": { en: "No name is held any more" },
-  "screen.docket.sent-none": { en: "Nothing that was sent waits." },
+  "screen.docket.sent-none": { en: "Nothing that was sent waits that you can see." },
   "screen.docket.sent-says": { en: "Says they are:" },
   "screen.docket.sign-public": { en: "The public docket gives your key and not your name." },
   "screen.docket.sign-says": {

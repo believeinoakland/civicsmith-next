@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { docket } from "../src/docket.ts";
 import { finished, pickedIn } from "../src/docket-seen.ts";
+import { beginsAs, beginsKept } from "../src/docket-stating.ts";
 import { formOf } from "../src/parts.ts";
 import { refused } from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
@@ -28,7 +29,8 @@ const states = {
   ...{ where: { on: "public" }, reason: "It came by letter." },
 };
 const filing = (some: object = {}) => ({
-  ...{ filing: "DFIL-1", kind: "response", states, removed: null, document: "DOC-1", item: null, grade: "B" },
+  ...{ filing: "DFIL-1", kind: "response", case: CASE, edition: 2, states, removed: null, kept: null, lookWith: [] },
+  ...{ document: "DOC-1", item: null, grade: "B" },
   ...{ archived: null, found: "member", by: "dev", at: AT, stands: { is: "to_place" }, bars: [], withdrawn: null },
   ...{
     senderUntold: false,
@@ -46,9 +48,8 @@ const entry = (n: number, kind: string, body: object) => ({
   says: { entry: { edition: 2, body: { kind, shelf: "listed", ...body } } },
 });
 const list = (items: readonly object[], more: object = {}) => yes({ items, next: null, ...more });
-const sent = (item: string, as: string, of = CASE) => ({
-  ...{ item, received: AT, status: "new", words: "Somebody", fileStayed: false },
-  about: JSON.stringify({ case: of, edition: 2, as }),
+const sent = (item: string, as: string, document: string | null = null) => ({
+  ...{ item, edition: 2, as, name: "Somebody", received: AT, document, fileStayed: false },
 });
 const roster = yes([{ key: "ssh-ed25519 AAAA", kind: "personal", accepted: true, status: "approved", why: null }]);
 const court = yes({ tell: true, told: [] });
@@ -94,28 +95,28 @@ test("an owner is told what the docket owes and how to do it, and nobody else is
 test("what is not known is never told as nothing", () => {
   const untold = whole("owner", {
     owes: list([], { untold: ["contradictions"] }),
-    claiming: list([]),
-    sending: yes({ items: [], next: "more" }),
+    sent: yes({ items: [], next: "more" }),
   });
   assert.ok(!untold.says("screen.docket.owes-none"));
   assert.ok(!untold.says("screen.docket.sent-none"));
-  assert.ok(untold.says("screen.docket.sent-more"));
-  const known = whole("owner", { owes: list([], { untold: [] }), claiming: list([]), sending: list([]) });
+  const known = whole("owner", { owes: list([], { untold: [] }), sent: list([]) });
   assert.ok(known.says("screen.docket.owes-none"));
   assert.ok(known.says("screen.docket.sent-none"));
+  // On a page turned to, that nothing waits any more says nothing of the pages before it.
+  assert.ok(!whole("owner", { sent: list([]) }, { sentOn: ["more"] }).says("screen.docket.sent-none"));
 });
 
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 test("what was sent to this case is filed by any member, and a claim set aside by an owner alone", () => {
-  const readings = {
-    claiming: list([sent("K-1", "subject"), sent("K-2", "subject", "CASE-OTHER")]),
-    sending: list([]),
-  };
+  const readings = { sent: list([sent("K-1", "subject")]) };
   const member = whole("joined", readings, { opened: "sent-K-1" });
   assert.ok(member.acts.includes("file_submission"));
   assert.ok(member.says("screen.docket.tell-them"));
   assert.ok(!member.says("screen.docket.claim-aside"));
   assert.ok(whole("owner", readings).says("screen.docket.claim-aside"));
+  const other = (document: string | null) => whole("joined", { sent: list([sent("K-2", "other", document)]) });
+  assert.ok(other(null).acts.includes("discard_items"));
+  assert.ok(!other("DOC-1").acts.includes("discard_items"), "it is a document already");
 });
 
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -144,7 +145,8 @@ test("a filing is listed whole, as received, or as withdrawn, as it stands", () 
 
 test("a filing changed while it is stated anew says so before it is saved over", () => {
   // canon:343836 — A write over a stale base is never silently applied
-  const restating = (seen: string) => one("owner", {}, { restating: { form: "restate-s", states, seen } });
+  const restating = (seen: string) =>
+    one("owner", {}, { restating: { form: "restate-s", begins: beginsAs(states as never), edition: 2, seen } });
   assert.ok(restating("before").says("screen.docket.filing-moved"));
   assert.ok(restating("s").says("screen.docket.restate-why") && !restating("s").says("screen.docket.filing-moved"));
 });
@@ -167,10 +169,20 @@ test("whoever may not see the case's project is told nothing of that", () => {
 });
 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-test("a filing whose words are gone can still be declined by an owner", () => {
-  const gone = one("owner", { states: null, removed: { by: "dev", at: AT, ground: { ground: "confidential" } } });
-  assert.ok(gone.says("screen.docket.gone-say") && gone.says("screen.docket.decline"));
-  assert.ok(!gone.says("screen.docket.restate"));
+test("a filing whose words are gone says what is kept of it, and is stated anew or declined on its own page", () => {
+  const kept = { who: "subject", received: "2026-10-01", goes: "public", contests: true };
+  const some = { states: null, removed: { by: "dev", at: AT, ground: { ground: "confidential" } }, kept };
+  const gone = one("owner", some);
+  for (const key of ["gone-say", "decline", "restate", "contests", "received"])
+    assert.ok(gone.says(`screen.docket.${key}`), key);
+  const begins = beginsKept({ kept } as never);
+  const restating = { form: "restate-s", begins, edition: 2, seen: "s" };
+  const anew = one("owner", some, { restating });
+  assert.ok(anew.acts.includes("restate_filing") && !anew.says("screen.docket.copy-wanted"));
+  // Where a purge took the copy it was said on, it is said again on another.
+  const purged = { states: null, document: null, bars: ["document_gone"] };
+  const again = one("owner", purged, { restating });
+  assert.ok(again.says("screen.docket.copy-gone") && again.says("screen.docket.copy-wanted"));
 });
 
 test("what is owed is taken back by an owner alone, and nothing is changed while it is being published", () => {

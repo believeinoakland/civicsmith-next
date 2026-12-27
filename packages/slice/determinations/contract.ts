@@ -113,6 +113,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -164,7 +165,7 @@ import type {
 } from "@civicsmith/substrate-analysis";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { Binding, NormBindings } from "@civicsmith/substrate-norm-binding";
+import type { BindingRead, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type {
   InForceAnswer,
   NormId,
@@ -195,8 +196,8 @@ import { startDeterminations as start } from "./src/start.ts";
 /** What determinations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
  *  dependencies. Every record a member made here, with what stood at each look and the comparison it drew on, leaves
  *  with a copy of either kind, marked with its project; comparisons not yet used, what the consumer noted, but that a
- *  norm fell, the feeds' positions and the secret behind `DeterminationSeen` never do. No table says who gave the team
- *  something, so none is a source's. A purge of a project's records clears them with what was done on each. */
+ *  norm fell, the feeds' positions and the secret behind `DeterminationSeen` and a `FigurePin` never do. No
+ *  table says who gave the team something, so none is a source's. A purge of a project's records clears them with what was done on each. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = declared.DETERMINATIONS_PACKAGE;
@@ -416,13 +417,16 @@ export type ActAsked = {
   readonly shownBy: readonly PieceAsked[];
 };
 /** The act as it is read: with it, the people who decided, signed or carried it out, as its event names them beside the
- *  office. The event is `null` where the call may not see it (rule: what is withheld). */
+ *  office. The event is `null` where the call may not see it (rule: what is withheld). `removed` tells what went of when
+ *  it happened and who took part, as `Event` of `substrate/time` does: the day it is judged at may be an older one. */
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
+// canon:tnxf4b — The removal of cited material is never silent
 export type ActShown = {
   readonly event: EventId | null;
   readonly office: EntityId;
   readonly shownBy: readonly PieceNamed[];
   readonly actors: readonly AsData<Participant>[];
+  readonly removed: readonly RemovedNote[];
 };
 /** What is named as the office is no office: a person, or a body of another kind. */
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
@@ -522,13 +526,15 @@ export type RowAsked = {
 };
 /** One row as it is read. Where the norm does not bind the office, one that diverges reads `below_benchmark`, and never
  *  as a breach. A note is `null`, and said to be withheld, for a caller that is no member where the row names a
- *  document that holds a text kept from it (`keptFrom` of `intake/text`). */
+ *  document that holds a text kept from it (`keptFrom` of `intake/text`). `removed` tells what went of its calculation,
+ *  as `calculationRemoved` of `substrate/analysis` does; no mark of a determination turns on it. */
 // canon:rq3rct — Measuring conduct against a norm
 export type Row = {
   readonly requires: PieceNamed;
   readonly did: Did | null;
   readonly reading: RowAsked["reading"] | "below_benchmark";
   readonly note: Written | null;
+  readonly removed: readonly RemovedNote[];
 };
 /** A row's calculation says nothing of what it is out of, so it is no measure of conduct. */
 // canon:rq3rct — Measuring conduct against a norm
@@ -580,18 +586,21 @@ export type NormRefused =
  *  norm's own answers for the act's date, read anew (rule: the day of the act), an undetermined one with its reason;
  *  each is `null` where what it turns on is withheld. `disagrees` says that the rows the call sees point the other way
  *  from the outcome, and corrects nothing. `changed` tells whoever may see the change that something about whether the
- *  norm applies was changed since the last look, though undone, or moving no answer; never what. */
+ *  norm applies was changed since the last look, though undone, or moving no answer; never what. `removed` of either
+ *  answer names each letter from which something read that bore on it was removed, on any day the act may have been: the
+ *  answer is what is left. It is that call's, and no mark or stamp of a determination turns on it. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+// canon:tnxf4b — The removal of cited material is never silent
 export type NormShown = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly outcome: NormOutcome | "undetermined";
   readonly determined: NormOutcome;
   readonly inForce: AsJson<InForceAnswer> | null;
-  readonly binds: AsJson<Binding> | null;
+  readonly binds: AsJson<BindingRead> | null;
   readonly rows: readonly Row[];
   readonly disagrees: boolean;
   readonly questions: readonly QuestionId[];
@@ -855,12 +864,17 @@ export type ComparisonProposal = {
   readonly norms: readonly Pick<NormAsked, "norm" | "portion" | "rows">[];
   readonly unanswered: readonly string[];
 };
-/** The same as it is read, each row as a determination's (`Row`); `withheld` where a note is. */
+/** The same as it is read, each row as a determination's (`Row`); `withheld` where a note is; and `removed`: of each norm,
+ *  what went of whether it was in force and binds the office, by which its rows read (`NormShown`); and of the whole, what
+ *  went of the act's event, as `ActShown` tells it. */
+// canon:tnxf4b — The removal of cited material is never silent
 export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
   readonly norms: readonly (Pick<NormAsked, "norm" | "portion"> & {
     readonly rows: readonly (Omit<RowAsked, "reading"> & Pick<Row, "reading">)[];
+    readonly removed: readonly RemovedNote[];
   })[];
   readonly withheld: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 /** What a comparison is asked for. */
 type ComparisonAsked = {
@@ -989,9 +1003,14 @@ export type FigureFrom = { readonly calculation: string } | { readonly fact: str
  *  Of a fact, `standing` is how settled its source says that its figure is, with `why` where that is undetermined; and
  *  `otherStates`, whether another state of the figure is `held`; or one is `withheld`, since it would tell of a source;
  *  or `none_said`, no member having said so of a fact that the call sees. That isn't that there is none: the fact's page
- *  names those that may be. */
+ *  names those that may be.
+ *
+ *  `removed` tells what went of a fact's standing, or of what says which other facts are states of its figure, as
+ *  `MoneyFact` and `StatesHeld` of `substrate/money` do, or of a calculation, as in a row (`Row`): the figure may have
+ *  moved by that. No pin holds it. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:tnxf4b — The removal of cited material is never silent
 export type FigureRead = {
   readonly from:
     | ({ readonly calculation: CalculationId } & Behind)
@@ -1004,6 +1023,7 @@ export type FigureRead = {
     | null;
   readonly value: Value | null;
   readonly grade: Grade | null;
+  readonly removed: readonly RemovedNote[];
 };
 /** How much: computed from the record; assessed by the member, as exact decimals from least to most, which are equal for
  *  a single figure, with how they came to it and what it rests on, which may be nothing and is then said so; or
@@ -1356,7 +1376,9 @@ export const findingStands: (
   pin: FindingPin,
 ) => { readonly rests: RestsOnHeld; readonly because: readonly Unsettled[] } = above.findingStands;
 /** What stood of a figure when a member named it or last looked, by the sight of the whole record, whoever they were;
- *  opaque and shown to nobody. */
+ *  opaque and shown to nobody. What was said of its standing it holds under a secret of the team's copy alone, since that
+ *  may go with a document. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export type FigurePin = Branded<string, "FigurePin">;
 /** Takes the handle, the call's context, the project whose record names a figure, where the figure is from, and what
  *  stood of it, `null` for one named now; and returns it as the call reads it, whether it moved since, and what to keep

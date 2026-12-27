@@ -19,6 +19,7 @@ import { type NormsPosition, normsChangedAfter } from "@civicsmith/substrate-nor
 import { listToHandBack } from "./acting.ts";
 import { candidateHeld, candidatesIn, purgedFrom } from "./candidate.ts";
 import { forgetOne, goneDue, noteGone } from "./expunge.ts";
+import { shownByAny } from "./given-way.ts";
 import { DAY_MS } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
@@ -28,6 +29,7 @@ import {
   ASKING,
   CANDIDATE,
   EVIDENCE,
+  READ_BESIDE,
   REASONS,
   RECOMMENDATION,
   RUN,
@@ -50,9 +52,13 @@ const PIECES = 60;
  *  difference of which it shows. */
 function moved(eyes: Eyes, tx: Transaction, things: readonly Id<string>[]): void {
   const rows = eyes.state.rows(
-    sql`WITH moved (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT candidate FROM ${SIDE} WHERE question IN (SELECT id FROM moved) OR norm IN (SELECT id FROM moved) OR fact IN (SELECT id FROM moved) UNION SELECT candidate FROM ${TAKEN} WHERE question IN (SELECT id FROM moved) UNION SELECT candidate FROM ${EVIDENCE} WHERE named IN (SELECT id FROM moved)`,
+    sql`WITH moved (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT candidate FROM ${SIDE} WHERE question IN (SELECT id FROM moved) OR norm IN (SELECT id FROM moved) OR fact IN (SELECT id FROM moved) UNION SELECT candidate FROM ${TAKEN} WHERE question IN (SELECT id FROM moved)`,
   );
-  lookAgain(eyes, tx, [...rows.map((row) => String(row.candidate)), ...candidatesIn(eyes.state, things)]);
+  lookAgain(eyes, tx, [
+    ...rows.map((row) => String(row.candidate)),
+    ...shownByAny(eyes.state, things),
+    ...candidatesIn(eyes.state, things),
+  ]);
 }
 /** Names those left to each other on every conflict they asked about, where whoever was waited for holds a side no
  *  more. */
@@ -229,6 +235,7 @@ function tidy(state: ContradictionState, ctx: CallContext): boolean {
     }
     if (proposal !== null) {
       for (const table of [REASONS, RECOMMENDATION]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+      runIn(tx, sql`DELETE FROM ${READ_BESIDE} WHERE thing = ${proposal}`);
       // What was done on it was that project's to know of too.
       runIn(tx, sql`DELETE FROM ${WORDS} WHERE act IN (SELECT act FROM ${ACT} WHERE recommendation = ${proposal})`);
       runIn(tx, sql`DELETE FROM ${ACT} WHERE recommendation = ${proposal}`);

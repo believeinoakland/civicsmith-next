@@ -44,7 +44,7 @@ import {
   whyField,
 } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
+import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf, wentFrom } from "./parts.ts";
 import {
   claimSides,
   headKnown,
@@ -262,12 +262,13 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
     return [
       layout("small", said({ key: "screen.question.suggestion-rests", values: { count: basis.legs.length } })),
       ...shownOf(basis.legs, memory.every).map((leg) => {
-        const { words, from, notes } = saidOf(leg, known, question);
+        const { words, from, notes, went = [] } = saidOf(leg, known, question);
         return layout(
           "box",
           words,
           layout("small", line(said(codeWord("basis", leg.role)), ...from)),
           ...notes.map((note) => layout("small", note)),
+          wentFrom(view, question, went),
           leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
         );
       }),

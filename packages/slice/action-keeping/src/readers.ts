@@ -198,7 +198,10 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
           const at = one.receipt?.value.at ?? null;
           // With no receipt recorded its day is not known, and it is told so whatever days are asked for.
           if (ref === null && at !== null && !fallsWithin(at, from, to)) return [];
-          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null }];
+          // The day is the receipt's, as the document that holds it says.
+          const by = one.receipt?.value.held ?? null;
+          const readFrom = by !== null && "document" in by && by.document !== null ? { documents: [by.document] } : {};
+          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null, ...readFrom }];
         }),
       ),
     );

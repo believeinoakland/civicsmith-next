@@ -267,6 +267,10 @@ export const READ_AS: Readonly<
       "PartFault",
     ],
   },
+  "slice/filings": {
+    "action-dates": ["FaceDisclosure"],
+    "project-journal": ["checkOwnWords"],
+  },
   "slice/find": {
     find: ["MarksReader"],
   },
@@ -368,6 +372,7 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+    "review-copies.reading-sent.is": ["ReadingWaiting"],
   },
   "slice/web-search": {
     refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
@@ -562,7 +567,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/action", "slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/filings", "slice/renditions"],
   leg_unknown: ["slice/question-reading", "slice/understanding"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],

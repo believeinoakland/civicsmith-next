@@ -33,11 +33,10 @@ import type * as renditions from "@civicsmith/slice-renditions";
 import type * as copies from "@civicsmith/slice-review-copies";
 import type * as success from "@civicsmith/slice-success-records";
 import type * as time from "@civicsmith/substrate-time";
-import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
-  Pick<typeof inbox, "discardItems" | "inbox" | "inboxItem"> &
+  Pick<typeof inbox, "discardItems" | "inboxItem"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects" | "participants" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -111,6 +110,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "expungeFromDocketInbox"
     | "fileSubmission"
     | "openSuggestedResponses"
+    | "sentToCase"
     | "setClaimAside"
     | "setResponseAside"
     | "standingOf"
@@ -192,12 +192,12 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "grantReview"
     | "grants"
     | "readReviewCopy"
+    | "readingsWaiting"
     | "recordReading"
     | "revokeReview"
   > &
   Pick<typeof success, "outcomesCarried"> &
-  Pick<typeof time, "timeline"> &
-  Pick<typeof feed, "readFeed">;
+  Pick<typeof time, "timeline">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
@@ -270,7 +270,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   importedMaterials: opRef("imported_materials"),
   importFromAddress: opRef("import_from_address"),
   importHistory: opRef("import_history"),
-  inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
   judgeThinking: opRef("judge_thinking"),
   keepAcceptance: opRef("keep_acceptance"),
@@ -305,7 +304,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readDocket: opRef("read_docket"),
   readDocketNow: opRef("read_docket_now"),
   readDraft: opRef("read_case_draft"),
-  readFeed: opRef("read_feed"),
   readFiling: opRef("read_filing"),
   readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
@@ -315,6 +313,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readReviewCopy: opRef("read_review_copy"),
   readText: opRef("read_text"),
   readyEvidence: opRef("ready_evidence"),
+  readingsWaiting: opRef("readings_waiting"),
   recordReading: opRef("record_review_reading"),
   registerOwnKey: opRef("register_own_key"),
   reports: opRef("reports"),
@@ -325,6 +324,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayHowTheyKnow: opRef("say_how_they_know"),
   saySoldText: opRef("say_sold_text"),
   search: opRef("search"),
+  sentToCase: opRef("sent_to_case"),
   setClaimAside: opRef("set_claim_aside"),
   setDraftAside: opRef("set_case_draft_aside"),
   setDraftCase: opRef("set_draft_case"),
