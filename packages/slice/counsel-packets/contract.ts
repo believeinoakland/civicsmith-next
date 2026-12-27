@@ -39,8 +39,9 @@
 // and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
-// the team's own, what the action declares of its stake, or why it claimed a breach early, and a theory proposed, with
-// why, are refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one
+// the team's own, what the action declares of its stake, or why it claimed a breach early, what a blank of a template's
+// briefing gives in a member's words (the action's own, or what a finding claims), and a theory proposed, with why, are
+// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one
 // (`accusingUnlessGiven` of `found/rule-questions`, by the team's own place; in a language it has no list for, nothing is
 // found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was followed is for the
 // lawyer to weigh. A quotation is let stand only where its words stand in a passage of a norm's own text that a
@@ -399,12 +400,12 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
  *  for none, by which a next version names it again; the deadlines; the stake its
  *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
- *  template's with each blank as it reads now; the profile's legal organizations that take such matters, as facts, each
+ *  template's with each blank of its words as it reads now; the profile's legal organizations that take such matters, as facts, each
  *  with whether anybody has read its entry again at its source; what the call is told went, with a passage or a document
  *  removed since, of what is read here, each document once with its last day (`removed`), an older day or a weaker letter
  *  being then what is left; whether something it pinned, or that a determination it
- *  is about names, is held no longer; and whether something its file must disclose, or an exhibit, is withheld from the
- *  call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
+ *  is about names, is held no longer; and whether something its file must disclose, an exhibit, or what fills a blank of its briefing, is
+ *  withheld from the call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
  *
  *  The deadlines are those the profile holds for a claim, or, for a defense, those it marks as one's; and, where its
  *  action's kind has any that the team itself owes, those too. One whose time runs from the act is counted from the
@@ -537,11 +538,12 @@ export const packets: Op<
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
- *  but for `seen`, what is told of removals, the proposals, and every member who wrote anything: it names none, says of a
- *  theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
+ *  but for `seen`, what is told of removals, why a blank has no value, the proposals, and every member who wrote anything:
+ *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
  *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
- *  since it may be written anew. It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
+ *  since it may be written anew, and so is what fills its briefing; and words that go while the file is made are in none.
+ *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
@@ -605,7 +607,7 @@ export const proposeTheory: Op<
   "propose"
 > = proposeTheoryImpl;
 /** Answers the proposals still open (rule: how a proposed theory stands), of projects the call sees and that name
- *  nothing it may not see. */
+ *  nothing it may not see; of what is held no longer, by the rule of what a version holds. */
 // canon:3c03sk — Proposal
 export const openTheories: Op<OpenProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
   openTheoriesImpl;

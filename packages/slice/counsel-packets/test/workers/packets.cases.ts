@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
-import { changeAction } from "@civicsmith/slice-action";
+import { changeAction, changeWithReason } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
 import { expungeFromFilings } from "@civicsmith/slice-filings";
@@ -561,27 +561,50 @@ export const Cases = casesObject({
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  "a briefing whose template's words were removed is said to be gone, and the packet to have moved": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env, { jurisdiction: "oakland-alameda" });
-    const { office, question } = await oneOfEach(w);
-    const action = await acting(w, { kind: "taxpayer_action", office });
-    const { template, version } = await w.done("ann", writeTemplate, {
-      of: { title: "For a lawyer", kind: "taxpayer_action", use: "brief", purpose: null, profiles: null },
-      ...{ words: wrote("Please read this."), notes: null, from: null, inUse: true },
-    });
-    const made = { action, about: [{ question }], counsel: LAWYER, brief: { template, version } };
-    const { packet } = await assembled(w, made);
-    const { versions } = await w.done("ann", readTemplate, { template });
-    const words = versions[0]?.words;
-    const act = words !== undefined && "act" in words ? words.act : "";
-    w.here.hold = false;
-    const ground = { ground: "unlawful_to_hold" } as const;
-    await w.done("ann", expungeFromFilings, { what: [{ act }], ground, reason: "It may not be held." });
-    const { packet: later } = await w.done("bo", readPacket, { packet, version: 1 });
-    const { brief, gone } = holdsOf(later);
-    assert.deepEqual([later.moved, gone, brief !== null && "template" in brief && brief.words], [true, true, null]);
-  },
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  "a briefing is looked through with its blanks, its file says of none why it is empty, and one removed is gone":
+    async (state, env) => {
+      const w = world(state, env, { jurisdiction: "oakland-alameda" });
+      const { office, question } = await oneOfEach(w);
+      const action = await acting(w, { kind: "taxpayer_action", office });
+      const { template, version } = await w.done("ann", writeTemplate, {
+        of: { title: "For a lawyer", kind: "taxpayer_action", use: "brief", purpose: null, profiles: null },
+        ...{
+          words: wrote("Please read this, by {{laws}}. We ask for {{remedy}}."),
+          notes: null,
+          from: null,
+          inUse: true,
+        },
+      });
+      const made = { action, about: [{ question }], counsel: LAWYER, brief: { template, version } };
+      const under = async (citation: string) => {
+        const { seen } = (await w.done("ann", readAction, { action })).action;
+        const laws = [{ level: "city", citation: wrote(citation), norm: null }] as const;
+        await w.done("ann", changeWithReason, {
+          ...{ action, seen, change: { set: "laws", laws } },
+          reason: wrote("It binds the office."),
+        });
+      };
+      await under("The charter the council violated");
+      assert.deepEqual(await refusedFor(w, made), ["words_accuse", "action", "violated"]);
+      await under("The charter, section 3");
+      const { packet } = await assembled(w, made);
+      const told = "what_leaves_cannot_be_revoked";
+      const file = { packet, version: 1, credit: { level: "team" }, told } as const;
+      assert.deepEqual(JSON.parse((await w.done("ann", exportPacket, file)).text).holds.brief.blanks, [
+        { name: "laws", value: "The charter, section 3", from: [action] },
+        { name: "remedy", value: null },
+      ]);
+      await under("The charter the council violated");
+      assert.equal(await w.refused("ann", exportPacket, file), "words_accuse");
+      const { versions } = await w.done("ann", readTemplate, { template });
+      const words = versions[0]?.words;
+      const act = words !== undefined && "act" in words ? words.act : "";
+      w.here.hold = false;
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromFilings, { what: [{ act }], ground, reason: "It may not be held." });
+      const { packet: later } = await w.done("bo", readPacket, { packet, version: 1 });
+      const { brief, gone } = holdsOf(later);
+      assert.deepEqual([later.moved, gone, brief !== null && "template" in brief && brief.words], [true, true, null]);
+    },
 });

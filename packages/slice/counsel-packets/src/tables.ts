@@ -76,12 +76,13 @@ export const WORDS = table(
 export const REMOVED = table("removed", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, over TEXT, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
-/** How a proposed theory stands (`THEORY_MOVES`), and what it names. Once a packet took it, it goes with that packet in a
+/** How a proposed theory stands (`THEORY_MOVES`), and what it names (`names`): each matter and norm, with whose it was
+ *  then, by which the proposal is still told of once one is held no longer. Once a packet took it, it goes with that packet in a
  *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, request TEXT, project TEXT, about TEXT NOT NULL, norms TEXT NOT NULL, state TEXT NOT NULL, packet TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, aside_by TEXT, aside_at TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, request TEXT, project TEXT, names TEXT NOT NULL, state TEXT NOT NULL, packet TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, aside_by TEXT, aside_at TEXT)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
   { key: ["proposal"], exportClass: "never", bundleColumn: "packet" },

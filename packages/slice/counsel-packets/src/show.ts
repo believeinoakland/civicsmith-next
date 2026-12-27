@@ -1,7 +1,7 @@
 // A packet as it is read: its head, and what it holds, each part read anew from its owner under the call's sight; the
 // lists of packets; and the file of one.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems, type Op } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import {
@@ -13,22 +13,24 @@ import {
   type RestsOn,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
-import { disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
+import { type BlankFilled, disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
+import type { InBandStamp } from "@civicsmith/slice-public-read";
 import { timeline } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { accusing, saidByAction } from "./accusing.ts";
+import { accusing, saidByAction, saidByBlanks } from "./accusing.ts";
 import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts";
 import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
 import { PACKET, VERSION } from "./tables.ts";
-import { accept, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
+import { accept, keyOf, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
 
 type Known = { readonly packet: PacketRow; readonly versions: readonly VersionRow[] };
 type Holds = NonNullable<C.PacketShown["holds"]>;
 type Head = Omit<C.PacketShown, "holds" | "seen">;
 type Words = ReturnType<State["words"]>;
+type ExportRefused = typeof C.exportPacket extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
 
 /** What a member wrote in one place of an act, `null` once it was expunged with it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -154,10 +156,12 @@ async function holdsOf(
   }));
 
   let brief: Holds["brief"] = one.brief === "own" ? writtenAt(one.act, words, SLOTS.brief) : null;
+  let isBlankWithheld = false;
   const briefing = await eyes.briefing(packet, one);
   if (briefing !== null) {
     const { template, version, words: says, blanks } = briefing;
     if (briefing.isGone) isGone = true;
+    isBlankWithheld = blanks.some((blank) => blank.value === null && blank.why === "withheld");
     brief = { template, version, words: says, blanks };
   }
 
@@ -170,7 +174,7 @@ async function holdsOf(
     ...{ theories, deadlines: deadlinesOf(state, ctx, one.side, action?.kind ?? null, determinations) },
     ...{ stake: action?.stake ?? null, discloses, brief },
     organizations: organizationsOf(state, one.side, action?.kind ?? null),
-    ...{ removed: notesOf(went), gone: isGone, withheld: withheld || isExhibitWithheld },
+    ...{ removed: notesOf(went), gone: isGone, withheld: withheld || isExhibitWithheld || isBlankWithheld },
   } as Holds;
 }
 
@@ -323,9 +327,10 @@ const restsOutside = (rests: RestsOn): object => {
   return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
 };
 /** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
- *  removals, which is that call's, the proposals, and any member: who takes it out says how they are credited, and
- *  nobody else was asked. */
+ *  removals and why a blank has no value, which are that call's, the proposals, and any member: who takes it out says
+ *  how they are credited, and nobody else was asked. */
 function outsideOf(shown: C.PacketShown, holds: Holds): object {
+  const { brief } = holds;
   const { seen: _seen, by: _by, holds: _holds, ...head } = shown;
   const { removed: _removed, ...said } = holds;
   return {
@@ -340,6 +345,13 @@ function outsideOf(shown: C.PacketShown, holds: Holds): object {
         const { by: _claimed, ...ground } = one;
         return ground;
       }),
+      brief:
+        brief !== null && "blanks" in brief
+          ? {
+              ...brief,
+              blanks: brief.blanks.map((one) => (one.value === null ? { name: one.name, value: null } : one)),
+            }
+          : brief,
     },
   };
 }
@@ -356,6 +368,24 @@ function stillWhole(eyes: Eyes, known: Known, version: number, { whatTheyDid, wh
   );
 }
 
+/** Whether what a version was read from has changed while that was waited for: words of the packet expunged, its action
+ *  written anew, a thing it pins gone, or its briefing filled otherwise. `late` is the briefing as it is now. */
+function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown, late: Briefing) {
+  const { packet } = known;
+  const made = before.made(known.versions);
+  const { action } = packet;
+  const brief = shown.holds?.brief ?? null;
+  const filled = (one: { readonly words: string | null; readonly blanks: readonly BlankFilled[] }) =>
+    keyOf([one.words, one.blanks]);
+  return (
+    now.state.readAs(packet.packet, shown.version) !== shown.seen ||
+    (action !== null && JSON.stringify(before.action(action)) !== JSON.stringify(now.action(action))) ||
+    (late !== null && brief !== null && "blanks" in brief && filled(late) !== filled(brief)) ||
+    pinsOf(now.state, packet.packet, shown.version).some((pin) => before.sees(pin, made) !== now.sees(pin, made))
+  );
+}
+type Briefing = Awaited<ReturnType<Eyes["briefing"]>>;
+
 /** The file of one version: the canonical text of what it says outside, its marks within, and the stamp over its bytes. It
  *  is kept nowhere. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
@@ -364,29 +394,37 @@ export async function exportRun(
   state: State,
   ctx: CallContext,
   asked: { readonly packet: string; readonly version: number; readonly credit: Parameters<typeof stampFor>[4] },
-) {
+): Promise<Outcome<{ readonly text: string; readonly stamp: InBandStamp }, ExportRefused, OffendingItems>> {
   if (!inSession(ctx)) return refuse("not_a_session");
   const eyes = new EyesOf(state, ctx);
   const known = eyes.packet(asked.packet);
-  if (known === null || !known.versions.some(({ version }) => version === asked.version))
-    return refuseAt("packet_unknown", asked.packet);
+  const one = known?.versions.find(({ version }) => version === asked.version);
+  if (known === null || one === undefined) return refuseAt("packet_unknown", asked.packet);
   const joined = actsIn(state, ctx, known.packet.project);
   if (joined !== null) return refuse(joined);
   const shown = await shownOf(eyes, known, asked.version);
   if (shown === null) return refuseAt("packet_unknown", asked.packet);
   const { holds } = shown;
   if (holds === null || holds.withheld) return refuseAt("packet_withheld", asked.packet);
-  // What was waited for may have let the caller's place change, or what they may see.
+  // What was waited for may have let the caller's place change, or what they may see, or what is written. All is asked
+  // again at once, once the briefing was read a last time.
+  const late = await new EyesOf(state, ctx).briefing(known.packet, one);
   const still = new EyesOf(state, ctx);
   const now = still.packet(asked.packet);
   if (now === null) return refuseAt("packet_unknown", asked.packet);
   if (!stillWhole(still, now, asked.version, holds.chronology)) return refuseAt("packet_withheld", asked.packet);
   const place = actsIn(state, ctx, known.packet.project);
   if (place !== null) return refuse(place);
+  // No file carries words that went while it was made: it is made again.
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  if (isRewritten(eyes, still, now, shown, late)) return exportRun(state, ctx, asked);
   // What the action says of itself may have been written anew since the version was made.
   const action = shown.action === null ? null : still.action(shown.action);
   const about = pinsOf(state, now.packet.packet, asked.version).map(({ named }) => named);
-  const accuses = accusing(still, determinationsIn(about), saidByAction(action));
+  const accuses = accusing(still, determinationsIn(about), [
+    ...saidByAction(action),
+    ...saidByBlanks(late?.blanks ?? []),
+  ]);
   if (accuses !== null) return accuses;
   const text = canonicalJson(outsideOf(shown, holds) as unknown as JsonValue);
   const stamp = stampFor(state.given.filings, ctx, known.packet.project, utf8(text), asked.credit);

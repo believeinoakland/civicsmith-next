@@ -4,12 +4,12 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { ACTION_TEXT_MAX, type ActionHeld } from "@civicsmith/slice-action";
 import { TEMPLATE_ID } from "@civicsmith/slice-filing-templates";
-import { briefingOf, FILINGS_MAX } from "@civicsmith/slice-filings";
+import { FILINGS_MAX } from "@civicsmith/slice-filings";
 import { type HoldFromAsked, type PressureListed, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { gate } from "@civicsmith/slice-project-stances";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { accusing, type Said, saidByAction } from "./accusing.ts";
+import { accusing, type Said, saidByAction, saidByBlanks } from "./accusing.ts";
 import type { Eyes, Named } from "./eyes.ts";
 import { inSession, type PacketRow, SLOTS, type State, type TheoryRow, type VersionRow } from "./state.ts";
 import { proposalFor } from "./theories.ts";
@@ -176,18 +176,19 @@ const ownWords = (words: Judged["words"]): readonly Said[] =>
     return field === "reason" || field === "says" || field === "remedy" || field === "brief" ? [[field, said]] : [];
   });
 /** Why the template a packet is to be briefed by is none for it, or `null`: it isn't offered for that, or a team's own
- *  has words that accuse; a starter one's are Civicsmith's. It is waited for, so whoever writes asks it last: one retired
+ *  has words that accuse, or what a blank of either is filled with does; a starter one's own words are Civicsmith's. It
+ *  is waited for, so whoever writes asks it last: one retired
  *  after that is kept, and the packet reads as moved. No version's words ever change. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 export async function templateRefused(eyes: Eyes, { template, action, about }: Judged) {
-  const { state, ctx } = eyes;
   if (template === null) return null;
-  const { filings } = state.given;
-  const briefing = await briefingOf(filings, ctx, template.template, template.version, action?.action ?? null);
+  const briefing = await eyes.briefedBy(template.template, template.version, action?.action ?? null);
   const code = briefing.ok ? briefing.value.refusedFor : briefing.code;
   if (code !== null) return refuseAt(code, template.template);
-  const isTeams = briefing.ok && parseId(TEMPLATE_ID, template.template).ok;
-  return isTeams ? accusing(eyes, determinationsIn(about), [["brief", briefing.value.words]]) : null;
+  if (!briefing.ok) return null;
+  const { words, blanks } = briefing.value;
+  const own: readonly Said[] = parseId(TEMPLATE_ID, template.template).ok ? [["brief", words]] : [];
+  return accusing(eyes, determinationsIn(about), [...own, ...saidByBlanks(blanks)]);
 }
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

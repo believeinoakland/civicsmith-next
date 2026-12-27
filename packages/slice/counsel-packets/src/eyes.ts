@@ -27,7 +27,7 @@ import type * as C from "../contract.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
 import { hasMoved, type Part, standingOf } from "./stood.ts";
 import { PIN } from "./tables.ts";
-import { keyOf, must, opened, sealed } from "./values.ts";
+import { accept, keyOf, must, opened, sealed } from "./values.ts";
 
 /** A thing a version pins, as it is named to its owner. */
 export type Named =
@@ -297,13 +297,20 @@ export class Eyes {
   async stood(named: Named): Promise<readonly Part[]> {
     return (await standingOf(this, this.state.given.whole(), named))?.parts ?? [];
   }
+  /** A template's version as a briefing, with the blanks that its words have and no other. */
+  async briefedBy(template: string, version: number, action: ActionId | null) {
+    const read = await briefingOf(this.state.given.filings, this.ctx, template, version, action);
+    if (!read.ok) return read;
+    const words = read.value.words ?? "";
+    return accept({ ...read.value, blanks: read.value.blanks.filter(({ name }) => words.includes(`{{${name}}}`)) });
+  }
   /** The template a version is briefed by, read anew: its words, `null` once they are gone, its blanks as the call reads
    *  them, and whether it is held or offered otherwise than when the version was made. */
   async briefing(packet: PacketRow, { brief, template, templateVersion }: VersionRow) {
     if (brief !== "template" || template === null) return null;
     return this.#once(`briefing ${template} ${templateVersion}`, async () => {
       const action = packet.action === null ? null : (this.action(packet.action)?.action ?? null);
-      const now = await briefingOf(this.state.given.filings, this.ctx, template, templateVersion, action);
+      const now = await this.briefedBy(template, templateVersion, action);
       const words = now.ok ? now.value.words : null;
       const isGone = words === null;
       const moved = isGone || !now.ok || now.value.refusedFor !== null;

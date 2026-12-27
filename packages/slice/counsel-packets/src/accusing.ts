@@ -4,6 +4,7 @@ import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import type { ActionHeld } from "@civicsmith/slice-action";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import type { BlankFilled } from "@civicsmith/slice-filings";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { type Eyes, piecesRead } from "./eyes.ts";
@@ -65,3 +66,14 @@ export const saidByAction = (action: ActionHeld | null): readonly Said[] => {
         : [override.ground.what, override.ground.when];
   return [action?.stake, override?.reason, ...ground].map((written) => ["action", written?.words]);
 };
+
+/** The blanks of a briefing that hold no words of a member: a document's own passage, a norm's citation, a day, and what
+ *  the profile or the team is called. */
+const NOBODYS: ReadonlySet<string> = new Set(["act", "act_day", "norms", "venue", "venue_how", "team", "today"]);
+/** What the blanks of a briefing say in a member's words: those of the action, as whom it speaks to, its laws and what is
+ *  due by its dates; and what the findings under it claim. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+export const saidByBlanks = (blanks: readonly BlankFilled[]): readonly Said[] =>
+  blanks.flatMap(({ name, value }) =>
+    NOBODYS.has(name) ? [] : [[name === "findings" ? "brief" : "action", value] as const],
+  );

@@ -13,11 +13,10 @@ import {
 } from "@civicsmith/kernel-work";
 import { ACTION_TEXT_MAX } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
-import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { accusing } from "./accusing.ts";
 import { THEORIES_WORK } from "./declare.ts";
-import { Eyes } from "./eyes.ts";
+import { Eyes, type Named, type Pin, wasOf } from "./eyes.ts";
 import { actsIn, determinationsIn, mattersOf, normsOf, overOf, PACKET_MAX } from "./judge.ts";
 import {
   inSession,
@@ -37,8 +36,8 @@ export type HeldProposal = {
   readonly proposal: WorkProposalId;
   readonly request: string | null;
   readonly project: Id<string> | null;
-  readonly about: readonly C.PacketMatterAsked[];
-  readonly norms: readonly string[];
+  /** The matters it is about and the norms it rests on, each with whose it was as it was proposed. */
+  readonly names: readonly Pick<Pin, "named" | "was">[];
   readonly state: TheoryState;
   /** The packet that took it, by whose hold and purge it goes from then on; `null` until then. */
   readonly packet: C.PacketId | null;
@@ -52,8 +51,7 @@ const heldOf = (row: Row): HeldProposal =>
     proposal: row.proposal,
     request: row.request,
     project: row.project,
-    about: JSON.parse(String(row.about)),
-    norms: JSON.parse(String(row.norms)),
+    names: JSON.parse(String(row.names)),
     state: row.state,
     packet: row.packet,
     by: row.by_actor,
@@ -68,19 +66,16 @@ const saidBy = (state: State, proposal: string) => {
   );
   return sent === undefined ? null : (JSON.parse(String(sent.words)) as C.TheoryProposal);
 };
-/** A proposal the call may see: its project by its own sight, and all it names; `null` for any other. */
+/** A proposal the call may see: its project by its own sight, and all it names, of what is held no longer by the rule of
+ *  what a version holds, so that what it says can still be set aside and expunged; `null` for any other. */
 export function proposalSeen(eyes: Eyes, proposal: string): HeldProposal | null {
   const [row] = eyes.state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
   return row === undefined ? null : seen(eyes, heldOf(row));
 }
 function seen(eyes: Eyes, held: HeldProposal): HeldProposal | null {
   if (held.project !== null && !eyes.project(held.project)) return null;
-  const isSeen =
-    mattersOf(eyes, held.about).ok &&
-    held.norms.every(
-      (norm) => eyes.sees({ named: { is: "norm", norm: norm as NormId }, was: "untold" }, false) === "seen",
-    );
-  return isSeen ? held : null;
+  const made = held.by === eyes.ctx.caller;
+  return held.names.every((one) => eyes.sees(one, made) !== "withheld") ? held : null;
 }
 
 /** Whose a theory of a packet is: the proposal's that it names, open or taken by this packet already; else that of the
@@ -212,10 +207,12 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   const proposal = newProposalId(state.given.work);
   const held: C.TheoryProposal = { ...asked, says: says.value, remedy: remedy?.value ?? null, why: why.value };
   const open: TheoryState = "open";
+  const named: readonly Named[] = [...about.value, ...norms.value.map((norm) => ({ is: "norm", norm }) as const)];
+  const names = named.map((one) => ({ named: one, was: wasOf(state, one) }));
   return state.transact(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (proposal, request, project, about, norms, state, by_actor, machine, at) VALUES (${proposal}, ${request}, ${project}, ${keyOf(asked.about)}, ${keyOf(asked.norms)}, ${open}, ${ctx.caller}, ${ctx.class === "assistant" ? 1 : 0}, ${state.instant()})`,
+      sql`INSERT INTO ${PROPOSAL} (proposal, request, project, names, state, by_actor, machine, at) VALUES (${proposal}, ${request}, ${project}, ${keyOf(names)}, ${open}, ${ctx.caller}, ${ctx.class === "assistant" ? 1 : 0}, ${state.instant()})`,
     );
     runIn(
       tx,
