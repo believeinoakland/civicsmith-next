@@ -255,6 +255,14 @@ export const Cases = casesObject({
     await w.done("ann", correctOffice, { office: wharf, to: isle });
     assert.equal((await held(w, byThem)).norms[0]?.binds?.answer, "binds");
     assert.deepEqual([await stands(w, byThem), await stirred()], ["norm_moved", ["norm_reads_otherwise"]]);
+
+    // A correction of the office alone does nothing to what it is bound by under its own id, whatever else moved once.
+    const [ordered, signed] = [await norm(w, "LP 707"), await event(w, day("2024-01-10"))];
+    await imposes(w, ordered, office, signed);
+    const byOrder = await determined(w, { ...states, norms: [{ ...ordered, outcome: "noncompliant" }] });
+    await placed(w, signed, day("2024-01-09"));
+    await w.done("ann", correctOffice, { office: isle, to: await entity(w, "office", "Port Cay Board") });
+    assert.equal(await stands(w, byOrder), "live");
   },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
