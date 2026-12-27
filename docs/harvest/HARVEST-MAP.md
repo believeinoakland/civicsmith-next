@@ -1813,6 +1813,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **946** [No plain digest of what a prepared case rests on is kept, nor of its text](rulings/946.md). 26 December, a session, under Bob's delegation
 - **947** [A note that comes to be kept leaves the search by the feeds of capture](rulings/947.md). 26 December, a session, under Bob's delegation
 - **948** [A case states a finding against an office from its legs, and gives no words of a kept text by a search](rulings/948.md). 26 December, a session, under Bob's delegation
+- **949** [The screens of a project and of the themes](rulings/949.md). 27 December, a session, under Bob's delegation
+- **950** [A text kept inside the team is kept along the line of copies](rulings/950.md). 27 December, a session, under Bob's delegation
+- **951** [What was taken out of a theme, and a change of owners that waits, are told by the ops beneath the screens](rulings/951.md). 27 December, a session, under Bob's delegation
+- **952** [The lowest parts of the assistant may be tried with a real AI before Civicsmith is complete, with limits and budgets first](rulings/952.md). 27 December, Bob
 
 ### Leaning, not yet firm
 
