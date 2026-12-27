@@ -163,8 +163,9 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
 }
 
 const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
-/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". A day
- *  after a comma ("took no vote on it, 3 March 2026") does too, unless it is the one that the writing bears. */
+/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". Of the
+ *  words known here, "by" and "to" alone reach over the days before. Any other day is taken as a meeting's, as in "took no
+ *  vote on it (3 March 2026)", but for the writing's own, set apart as a letter's date is. */
 function ofOneDay(
   text: string,
   days: readonly { readonly value: Day | null; readonly start: number; readonly end: number }[],
@@ -173,8 +174,10 @@ function ofOneDay(
   let rest = text;
   for (const d of days) {
     const before = text.slice(0, d.start).replace(new RegExp(String.raw`${WEEKDAY}[,\s]*$`, "iu"), "");
-    if (/(?<!\p{L})on\s*(?:the\s+)?$/iu.test(before) || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
-    if (d.value !== dated && /,\s*$/u.test(before)) return true;
+    if (!/(?<!\p{L})(?:by|to)\s+(?:the\s+)?$/iu.test(before)) {
+      if (d.value !== dated || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
+      if (/(?<!\p{L})(?:on|of|at|in|for|with|the|this|that)\s*$/iu.test(before)) return true;
+    }
     rest = rest.slice(0, before.length) + " ".repeat(d.end - before.length) + rest.slice(d.end);
   }
   return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest);
