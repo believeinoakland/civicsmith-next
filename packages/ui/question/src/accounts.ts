@@ -306,6 +306,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
     claims === null
       ? null
       : marksBeside(
+          { view, question: question.question },
           claimSides(question.question, view.memory, claims.given.items),
           claims.each[0],
           [{ claim: { question: question.question, version: one.name } }],

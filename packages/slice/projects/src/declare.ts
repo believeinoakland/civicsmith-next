@@ -230,12 +230,12 @@ export const objectiveHistory: typeof C.objectiveHistory = look("objective_histo
 });
 export const progressOf: typeof C.progressOf = look("progress_of", PARSE.progressOf, {
   purpose:
-    "Tells how far the record has come toward a project's condition, need by need, worked out from the record now. `removed` names a letter from which something was removed that an instance was judged by, a stage or an amount of it, and the day: say so, and that the answer is what is left.",
+    "Tells how far the record has come toward a project's condition, need by need, worked out from the record now. `removed` names a document from which something was removed that an instance was judged by, a stage or an amount of it, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which project.", PROJECT),
 });
 export const instancesOf: typeof C.instancesOf = look("instances_of", PARSE.instancesOf, {
   purpose:
-    "Lists the instances of a flow that one need of a project's condition reads, those that fall short first. `removed` names a letter from which something was removed that an instance was judged by, a stage or an amount of it, and the day: say so, and that the answer is what is left.",
+    "Lists the instances of a flow that one need of a project's condition reads, those that fall short first. `removed` names a document from which something was removed that an instance was judged by, a stage or an amount of it, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which need, and which of its instances.", {
     ...PROJECT,
     need: said("The need's key, as the project's progress gives it."),

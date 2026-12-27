@@ -6,29 +6,19 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import {
-  type Candidate,
-  candidateHeld,
-  candidatesIn,
-  isNoConflict,
-  removedSeen,
-  seesWhole,
-  standingOf,
-  textsOf,
-} from "./candidate.ts";
+import { candidateHeld, candidatesIn, isNoConflict, removedSeen, seesWhole } from "./candidate.ts";
 import { isGone, namesOf, togetherOf } from "./given-way.ts";
 import { holdersOf } from "./holders.ts";
 import { MARKED_MAX, MARKS_MOST } from "./limits.ts";
+import { type Met, markOf } from "./marking.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
-import { differenceOf, resolvedOf } from "./reading.ts";
 import { amountSide, claimSide, passageSide, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, isSession, isSystem } from "./state.ts";
+import { stoodBeside, stoodHere } from "./stood.ts";
 import { SIDE } from "./tables.ts";
 import { toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
-
-export type Met = { readonly one: Candidate; readonly name: C.SideName };
 
 /** The conflicts with a side of one of these names. */
 const withSides = ({ state }: Eyes, keys: readonly string[]): readonly Met[] =>
@@ -103,41 +93,6 @@ export const portionsOf = (eyes: Eyes, norm: string): readonly Met[] =>
     eyes.state.rows(sql`SELECT DISTINCT side_key FROM ${SIDE} WHERE norm = ${norm}`).map((row) => String(row.side_key)),
   );
 
-/** The marks a candidate the call sees whole puts on one of its sides. */
-// canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
-// canon:gmrm05 — A difference stated with evidence resolves in one act; without it, the candidate is explained, not yet shown
-// canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-function markOf(eyes: Eyes, { one, name }: Met): C.SideMark | null {
-  const standing = standingOf(eyes, one);
-  const { weight, state: stands, decided } = standing;
-  const candidate = one.id;
-  if (stands === "open" || stands === "taken_up") {
-    if (weight === "lead") return stands === "open" ? { candidate, mark: "lead" } : null;
-    return { candidate, mark: weight === "duty" ? "in_tension" : "plurality" };
-  }
-  if (decided === null || stands === "dismissed") return null;
-  const beside = textsOf(eyes.state, decided.act)[name];
-  if (stands === "explained")
-    return { candidate, mark: "explained", difference: differenceOf(eyes, decided, false), said: beside };
-  const resolved = resolvedOf(eyes, standing);
-  switch (resolved?.kind) {
-    case "differ":
-      return { candidate, mark: "qualified", difference: resolved.difference, said: beside };
-    case "two_opinions":
-      return { candidate, mark: "qualified", difference: null, said: beside };
-    case "corrected":
-      return resolved.wrong === name
-        ? { candidate, mark: "stale", reason: resolved.reason, by: resolved.by, at: resolved.at }
-        : null;
-    case "irreconcilable":
-      return resolved.question === null
-        ? null
-        : { candidate, mark: "held_irreconcilable", question: resolved.question };
-    default:
-      return null;
-  }
-}
-
 /** The marks of a conflict whose other side the call may not see, one for each of the caller's projects that holds this
  *  one. They are for a member's own session. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
@@ -174,10 +129,11 @@ function marksOf(
   side: C.SideRestedOn | null,
   conflicts: readonly Met[],
   lost: readonly Met[],
+  stood: readonly RemovedNote[],
 ): C.SideMarks {
   const isWholeNorm = side !== null && "rule" in side && side.rule.portion === null;
   const isInKept = side !== null && !isWholeNorm && eyes.isInKept(side as C.Side);
-  const removed: (readonly RemovedNote[])[] = [];
+  const removed = [stood];
   const met = conflicts.flatMap((one) => {
     if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
     const mark = markOf(eyes, one);
@@ -207,11 +163,13 @@ export async function marksRun(
 ): Answer<readonly C.SideMarks[], ArgumentsMalformed | C.SidesOver> {
   if (sides.length > MARKED_MAX) return refuse("sides_over");
   const eyes = new Eyes(state, ctx);
+  const here = stoodHere(eyes);
   return accept(
     sides.map((asked) => {
       const side = eyes.named(asked);
-      const met = side === null ? [] : sidedBy(eyes, side);
-      return marksOf(eyes, side, met, side === null ? [] : lostOn(eyes, side, met, false));
+      if (side === null) return marksOf(eyes, null, [], [], []);
+      const met = sidedBy(eyes, side);
+      return marksOf(eyes, side, met, lostOn(eyes, side, met, false), stoodBeside(eyes, here, side, false));
     }),
   );
 }
@@ -233,8 +191,10 @@ export function tensionsOn(
   if (sides.length > MARKED_MAX)
     throw new TypeError("contradiction: more sides were asked about than one asking takes");
   const eyes = new Eyes(ContradictionState.of(contradictions), ctx);
+  const here = stoodHere(eyes);
   return sides.map((side) => {
     const met = restedOn(eyes, side);
-    return marksOf(eyes, side, met, "passage" in side && eyes.sees(side) ? lostOn(eyes, side, met, true) : []);
+    const lost = "passage" in side && eyes.sees(side) ? lostOn(eyes, side, met, true) : [];
+    return marksOf(eyes, side, met, lost, stoodBeside(eyes, here, side, true));
   });
 }

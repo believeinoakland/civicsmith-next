@@ -223,7 +223,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_calculation: {
       purpose:
-        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a letter from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so.",
+        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a document from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so.",
       args: calculation,
     },
     export_calculation: {
@@ -232,7 +232,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     calculations_of: {
       purpose:
-        "List the calculations a project focuses on, or that use an input. `removed` names a letter from which something behind one that is listed no more was removed, and the day: say so.",
+        "List the calculations a project focuses on, or that use an input. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
       args: record("Which calculations: a project's or an input's, never both.", {
         focus: orNull(text("The project's id; null where an input is given.")),
         input: orNull(text("The input's id or key; null where a project is given.")),

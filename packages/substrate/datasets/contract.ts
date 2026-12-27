@@ -615,9 +615,9 @@ export type TableLeftOut = {
  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
  *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
  *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
- *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that `standing` is
- *  what is left: till somebody says something later. It is empty for anybody else, for a caller that any of the
- *  letter's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers that a table
+ *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`, which says who is told
+ *  where a document is itself gone), so that `standing` is what is left: till somebody says something later. It is empty
+ *  for anybody else, for a caller that any of the document's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers that a table
  *  declared with the same vintage key went so, one that may have superseded this or stood beside it, for whichever
  *  period it was: which is no more known. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -803,15 +803,15 @@ export const tablesRemoved: Op<
 
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
  *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default.
- *  `removed` tells whoever may see a letter that a version was read in it before a passage of it was removed, and the day (`removedNotes` of
- *  `kernel/passages`), so that an older one may answer, or none: whatever date is asked, since the dates it was valid on
+ *  `removed` tells whoever may see a letter that a version was read in it before a passage of it was removed, or whoever
+ *  could see a document since gone that one was read there, and the day (`removedNotes` of `kernel/passages`), so that an older one may answer, or none: whatever date is asked, since the dates it was valid on
  *  went with it, and whatever is declared from the letter's copy since. It is empty for a caller that any of the
- *  letter's words are kept from, and wherever nothing went.
+ *  document's words are kept from, and wherever nothing went.
  *
  *  That version is found again by a mark: a digest of its vintage's key under a secret of the team's copy, left in place
- *  of the key till the letter itself is expunged. Mark and secret go along in both kinds of a team's copy, for
+ *  of the key for good. Mark and secret go along in both kinds of a team's copy, for
  *  administrators alone, who could so try whether the team once held a version under a key they guess; nothing else
- *  gives either, and no answer says whether one matches but by the note, to whoever may see the letter. */
+ *  gives either, and no answer says whether one matches but by the note, to whom it is told. */
 // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test

@@ -649,7 +649,7 @@ export type LegCondition = {
  *  it are those of a wider place, which no reader may take as the passage's own. A leg that counts for nothing is here
  *  like any other. No leg names who marked a passage, nor whose source or account is withheld.
  *
- *  `removed` is what the call is told went, with a passage of a letter removed since, of what the leg is read by, and the
+ *  `removed` is what the call is told went, with a passage of a letter, or a document, removed since, of what the leg is read by, and the
  *  day: of a passage, what its document names or is connected by, a mention that a member chose among them; of a law,
  *  anything held of it or stated beside it; of an occurrence, its duty, what set it running and what met it; of a
  *  calculation, whether its threshold was in force or its target binds, and the standing of its figures; and of a

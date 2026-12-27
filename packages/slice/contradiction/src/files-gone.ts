@@ -9,6 +9,7 @@ import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
+import { renameStood, stoodIn } from "./stood.ts";
 import { EXPUNGED } from "./tables.ts";
 import { type Left, leftOf, takeOut } from "./taking-out.ts";
 import { lookAgain } from "./write.ts";
@@ -31,7 +32,8 @@ export const filesGone = (state: ContradictionState): ConsumerSpec =>
     ...{ store: state.given.store, record: state.given.record, clock: state.given.clock },
     ...{ producedBy: PRODUCED_BY, name: "contradiction-expunged", phase: PHASE, tables: EXPUNGED },
     files: true,
-    held: (_tx, _ctx, went) => went.filter((one) => one.went === "file" && leftOf(state, one).length > 0),
+    held: (_tx, _ctx, went) =>
+      went.filter((one) => one.went === "file" && (leftOf(state, one).length > 0 || stoodIn(state, one).length > 0)),
     // What it moves for a reader is told once, though a hold may keep the rows.
     marks: (tx, _ctx, went) => {
       for (const one of went) if (one.went === "file") lookAt(state, tx, leftOf(state, one));
@@ -47,6 +49,7 @@ export const filesGone = (state: ContradictionState): ConsumerSpec =>
               over: { form: "whole" },
               remove: (tx, _ctx, { ground, by, hold }) => {
                 for (const left of leftOf(state, went)) takeOut(state, { tx, by, ground, hold }, went.document, left);
+                renameStood(state, tx, went);
               },
             },
           ]

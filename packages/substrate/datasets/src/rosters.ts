@@ -1,4 +1,5 @@
-// The rosters that a call is told went, read in a letter whose file gave way since, or matched by a crosswalk that was. A
+// The rosters that a call is told went, read in a letter whose file gave way since or in a document that is
+// gone, or matched by a crosswalk that was. A
 // roster is found by the organisations that its rows name, which go with it, so a note is left on each of them as they do.
 // What days it was of is gone too, so it is told on whatever day is asked of. It stands on an organisation, so of what
 // went as confidential only whoever could see the document removed is told.
@@ -18,14 +19,14 @@ const noted = (organisation: string): NotePlace => ({ of: organisation as Id<str
 
 /** Declarations of one table by their numbers, as `seenBy` names them: its key is a digest of what went, and isn't kept. */
 const declared = (rows: readonly Row[]): Id<string> => rows.map(({ seq }) => Number(seq)).join(",") as Id<string>;
-/** Whether the call sees any of those declarations, or did till the file of its letter gave way: by its project, and by
- *  its document, which stays. */
+/** Whether the call sees any of those declarations, or did till it went: by its project, and by its document, which
+ *  it sees still or could see as that went. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const seesDeclared = (state: DatasetsState, ctx: CallContext, named: Id<string>): boolean =>
   named.split(",").some((seq) => {
     const row = declarationOf(state, Number(seq));
     return (
-      row !== undefined && state.open(ctx, row.focus) && (row.document === null || state.sees(ctx, text(row.document)))
+      row !== undefined && state.open(ctx, row.focus) && (row.document === null || state.saw(ctx, text(row.document)))
     );
   });
 
@@ -61,7 +62,7 @@ function rosterRead(state: DatasetsState, declaration: number): readonly ReadThe
 }
 
 /** Leaves on each organisation that the rows of these declarations name the note that they go, before the matches or the
- *  columns do; nothing where a letter itself goes, of which nobody is told. */
+ *  columns do. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function keepRosterNotes(state: DatasetsState, tx: Transaction, declarations: readonly number[]): void {
   const { store, record } = state;

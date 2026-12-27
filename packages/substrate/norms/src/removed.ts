@@ -1,4 +1,4 @@
-// What norms tells of what it read in a letter whose file gave way since: that something read there went from a norm, from
+// What norms tells of what it read in a letter whose file gave way since, or in a document that is gone: that something read there went from a norm, from
 // a bound of its period or from what says whether it is in force, and the day. `kernel/passages` judges who is told, and
 // says it. Every row stays with its documents and its time once the words are taken out (`expunged.ts`), so the rows
 // themselves are handed over and no mark of what went is kept.
@@ -6,7 +6,7 @@ import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { eventAttestedOnce, eventOf as eventRead } from "@civicsmith/substrate-time";
@@ -61,7 +61,7 @@ function readThen(state: NormsState, ctx: CallContext, { on, events, seenBy, at 
     }));
 }
 
-/** The letters of which a file ever gave way. */
+/** The letters of which a file ever gave way, and the documents that are gone. */
 type GaveWay = ReadonlySet<Id<string>>;
 
 /** Whether something was read in one of the letters, itself or by an event that it takes. */
@@ -74,7 +74,7 @@ const isOf = (state: NormsState, gaveWay: GaveWay, { on, events }: Rest): boolea
   );
 
 /** What the call is told went from a field of a norm, which is no person and no organisation, given how what rests there
- *  is read, which is done only where a file ever gave way, by the letters of which one did. */
+ *  is read, which is done only where a file ever gave way or a document went, by those. */
 const told = (
   state: NormsState,
   ctx: CallContext,
@@ -86,8 +86,10 @@ const told = (
   if (gaveWay.size === 0) return [];
   const old = what.rests(gaveWay).filter((one) => isOf(state, gaveWay, one));
   const rests = old.flatMap((one) => readThen(state, ctx, one));
-  if (!rests.some(({ readIn, at }) => readIn.some((document) => state.wentBefore(document, at)))) return [];
   const { store, record } = state.given;
+  const went = (document: Id<string>, at: Instant) =>
+    state.wentBefore(document, at) || expungedAt(record, document) !== null;
+  if (!rests.some(({ readIn, at }) => readIn.some((document) => went(document, at)))) return [];
   return removedNotes(
     { store, record, tables: state.expunged, sees: (asked, id) => state.sees(asked, id) },
     ctx,
@@ -282,12 +284,12 @@ function bearing(state: NormsState, ctx: CallContext, { norm, path, only }: Bear
   ];
 }
 
-/** What the call is told went of the events that these rest on, where it sees what rests on them: an event that is seen
- *  still may have lost its day. */
+/** What the call is told went of the events that these rest on, where it sees what rests on them, or could as that
+ *  went: an event that is seen still may have lost its day. */
 function eventsRemoved(state: NormsState, ctx: CallContext, rests: readonly Rest[]): readonly RemovedNote[] {
-  const seen = rests.filter(
-    ({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every((id) => state.sees(ctx, id)),
-  );
+  const couldSee = (id: string) =>
+    state.sees(ctx, id) || expungedSeen(state.given.record, ctx, id as Id<string>) !== null;
+  const seen = rests.filter(({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every(couldSee));
   return [...new Set(seen.flatMap(({ events }) => events))].flatMap((event) => {
     const read = eventRead(state.given.time, ctx, event);
     return read.ok ? (read.value.removed ?? []) : [];
@@ -305,7 +307,7 @@ function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 }
 
 /** The answer on whether the version read first, its instrument or a portion is in force, with what the call is told
- *  went of what bears on that, which is found only where a file ever gave way; as it is where nothing did. The answer
+ *  went of what bears on that, which is found only where a file ever gave way or a document went; as it is where nothing did. The answer
  *  itself stands on what is left. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function withRemoved(

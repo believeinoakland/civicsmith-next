@@ -42,12 +42,12 @@ export type Lists = { readonly modalities: readonly string[]; readonly places: r
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_obligation: {
     purpose:
-      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved`, `whyRemoved` and `usesRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
+      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved`, `whyRemoved` and `usesRemoved`, and `removed` of whether it binds a person, name a document from which something of it was removed, and the day: say so.",
     args: record("The obligation and the date.", { obligation, at: day("The date it is read on") }),
   },
   obligations_of: {
     purpose:
-      "List the obligations and powers of an entity, as read on a date. `removed` names a letter from which one of them was removed, and the day: say so.",
+      "List the obligations and powers of an entity, as read on a date. `removed` names a document from which one of them was removed, and the day: say so.",
     args: record("Whose, and in which place.", {
       entity: text("The entity's id."),
       as: word("The place it has in them.", lists.places),
@@ -65,7 +65,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   occurrences_of: {
     purpose:
-      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a letter from which a day, or something of the event that set it running or of what met it, was removed, and when: say so.",
+      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a document from which a day, or something of the event that set it running or of what met it, was removed, and when: say so.",
     args: record("The obligation and the window.", {
       obligation,
       asOf: text("The instant it is read as of, as YYYY-MM-DDTHH:MM:SSZ."),
@@ -85,7 +85,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   obligations_arising_in: {
     purpose:
-      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a letter from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so.",
+      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so.",
     args: record("The matters and the instant.", {
       matters: list(
         "The matters.",
@@ -100,7 +100,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   set_against_obligation: {
     purpose:
-      "Read the money facts an obligation reaches beside each term it cites. `removed` names a letter from which a fact of those it reaches was removed, and the day: say so.",
+      "Read the money facts an obligation reaches beside each term it cites. `removed` names a document from which a fact of those it reaches was removed, and the day: say so.",
     args: record("The obligation and the period.", {
       obligation,
       period: orNull(period("The accounting period; null for every one.")),
@@ -108,7 +108,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   powers_of: {
     purpose:
-      "Read the powers an office held on a date. `usesRemoved` of one names a letter from which something of an event that used it was removed, and the day: say so.",
+      "Read the powers an office held on a date. `usesRemoved` of one names a document from which something of an event that used it was removed, and the day: say so.",
     args: record("The office and the date.", {
       office: text("The office's entity id."),
       at: day("The date asked about"),
@@ -116,7 +116,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   uses_of_power: {
     purpose:
-      "List the times a power was used. `removed` names a letter from which something of an event that used it was removed, and the day: say so.",
+      "List the times a power was used. `removed` names a document from which something of an event that used it was removed, and the day: say so.",
     args: record("The power and the days.", {
       obligation: text("The power's id."),
       from: orNull(day("The first day; null for no start")),

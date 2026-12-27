@@ -1,4 +1,4 @@
-// What ties tells of what it read in a letter whose file gave way since: that a connection went, on each of its ends and
+// What ties tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that a connection went, on each of its ends and
 // on the entity it runs through, a mention that a member chose at an end, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
 // and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
 // it is told of as on a party; a theme is neither.

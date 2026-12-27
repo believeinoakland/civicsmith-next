@@ -136,7 +136,7 @@ export const startContracts: (
 > = startContractsImpl;
 
 /** Takes the handle and contracts' hold on the scheduler, and registers what takes out of each contract, once a document
- *  is expunged, what was read from it, which nobody is shown by then: the passages of its text, of its clauses, of what
+ *  is expunged, what was read from it, which nobody is shown by then and whoever could see it is told went (`TermsVersion`): the passages of its text, of its clauses, of what
  *  they require and of a subcontract's join, and each date that such a clause states; and the same of what was read in a
  *  document's file before that gave way, where the document stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -236,8 +236,8 @@ export type AmendmentWithheld = "withheld";
  *  text, withheld from a caller who may not see it, or `null` for the first, and for one that reads again the text before
  *  it, to whoever that one's `removed` tells so (`AmendmentWithheld`); who held it and when; and its clauses. A
  *  passage, a clause or a requirement in a document the caller may not see is left out; and from everybody, one read in
- *  a file that its document has no more, having given way to another. Of what was so read, `removed` tells whoever may see
- *  that document that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
+ *  a file that its document has no more, having given way to another. Of what was so read, or read in a document that is gone, `removed` tells whoever may see
+ *  that document, or could as it went, that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
  *  is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
@@ -256,7 +256,7 @@ export type TermsVersion = {
  *  held terms that states it (its version named, so a bound citing a version an amendment superseded says so); not
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
  *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
- *  its value nor its clause; and in the latter case `removed` tells whoever may see that document that it went, and the
+ *  its value nor its clause; and `removed` tells whoever may see that document, or could as it went, that it went, and the
  *  day, as in `TermsVersion`, until a later clause the caller may see states the bound. So one that is set to not stated
  *  while nothing has stated it again reads withheld to them, and not stated to anybody else. Once a later clause that they
  *  may see has stated it, that note is gone for good: a member who then sets the bound to not stated takes away what

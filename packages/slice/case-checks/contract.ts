@@ -726,7 +726,7 @@ export type FindingStatedAs = (question: QuestionId, sha256: Sha256Hex) => "chos
  *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be
  *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
  *    removed, since a sentence may repeat them; a copy without them stands.
- *  - `removed` answers of each, in the order given, the letters with which something it rests on went, as this call is
+ *  - `removed` answers of each, in the order given, the letters and documents with which something it rests on went, as this call is
  *    told: apart from `read`, since a case is sealed.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another

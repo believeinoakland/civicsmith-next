@@ -64,12 +64,12 @@ const money = record("The contract.", { contract: text("The contract's entity id
 export const modelUses = (kinds: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_contract: {
     purpose:
-      "Read a contract's record: its kind, period, clauses and requirements, and whether its parties are recorded. `removed`, also where no party is recorded, and `joinsRemoved` name a letter from which something read there was removed, and the day, as `removed_from` and `removed_on` do where a contract has no record: say so.",
+      "Read a contract's record: its kind, period, clauses and requirements, and whether its parties are recorded. `removed`, also where no party is recorded, and `joinsRemoved` name a document from which something read there was removed, and the day, as `removed_from` and `removed_on` do where a contract has no record: say so.",
     args: contract,
   },
   contracts_of_kind: {
     purpose:
-      "List the contracts held, by kind. `removed` names a letter from which something read there was removed, and the day: say so.",
+      "List the contracts held, by kind. `removed` names a document from which something read there was removed, and the day: say so.",
     args: record("Which contracts.", {
       kind: orNull(word("The kind of contract; null for all.", kinds)),
       after,
@@ -78,12 +78,12 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
   },
   contract_value: {
     purpose:
-      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a letter from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
     args: money,
   },
   debt_service: {
     purpose:
-      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a letter from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
     args: money,
   },
 });
