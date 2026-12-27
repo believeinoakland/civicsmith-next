@@ -26,3 +26,9 @@ Beside the readings: a search's own acts are told apart by its place from the ol
 22. **Ten are counted by those the reader may see** (G8); past ten each further one is only read, with its project's name, and the projects that hold them are named. Nothing tells of hidden ones.
 23. **Undetermined is the shell's component, with why** (G5): the codes of what is missing, with the list's question; or what fell under the determination. Where neither is told: "because the documents held don't settle it".
 
+
+# The fourth reading, read-second.md (27 December 2026)
+24. **That something isn't on the device is shown only by a reading begun after the program said that nothing waits** (S1). `Held.readAt` is `null` once a reading fails, and the device is then read at every turn. _Cost:_ how work ended shows only after the device was read once more.
+25. **What the panel lists is looked through too, however old** (S2): `draw` hands the list to the keeper (`lists`), which only remembers it. _Cost:_ up to 20 looks more for each thing the panel is opened beside, once each.
+26. **An answer in the interview is one sent again only where the earlier work's mark shows that it brought no question** (S4). _Cost:_ where another device took it, the same answer may stand twice.
+27. **A determination's project is asked for with each** (S5). _Cost:_ one look for each project named.

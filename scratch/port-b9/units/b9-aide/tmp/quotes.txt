@@ -30,3 +30,11 @@ Q not final
 Q lease of the pier
 Q Did the vendor pay the clerk?
 Q The Council approved the lease with Acme Paving
+Q awarded
+Q The contract was awarded
+Q The staff report describes the bids
+Q bids for the pier
+Q on March 3, 2019
+Q March 3, 2019
+Q $900
+Q signed the invoice
