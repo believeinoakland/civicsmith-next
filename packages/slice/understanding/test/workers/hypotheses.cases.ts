@@ -332,7 +332,11 @@ export const Cases = casesObject({
   "a reason that carries the mark of a machine's draft is refused, by every act that takes one": async (state, env) => {
     const w = world(state, env);
     const [hypothesis, finding] = ["none", "none"];
-    const taken = { proposal: "none" as never, taken: { uptake: "as_proposed" as const }, acknowledged: [] };
+    const taken = {
+      proposal: `proposal-${"0".repeat(32)}` as never,
+      taken: { uptake: "as_proposed" as const },
+      acknowledged: [],
+    };
     const answers = (drafted: unknown) => {
       const why = { words: "It was drafted.", drafted } as never;
       return Promise.all([
