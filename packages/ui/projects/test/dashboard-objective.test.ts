@@ -99,7 +99,7 @@ test("the numbers say what they leave out", () => {
 test("a happening with a time stands in the story, and one over several days doesn't", () => {
   const told = (value: string) => {
     const one = { id: "EVT-1", kind: "x", source: "time", when: { value, precision: "minute", zone: "UTC" } };
-    const lanes = { whatTheyDid: [one], whatWeDid: [], refused: [] };
+    const lanes = { whatTheyDid: [one], whatWeDid: [], refused: [], removed: [] };
     const story = beside({ objective: { scope: { about: ["ENT-1"], from: null, to: null } } }, [lanes]);
     return at({ story, zone: yes({ zone: "America/Los_Angeles" }) }).says("screen.project-dashboard.story");
   };
@@ -175,7 +175,11 @@ const on = (readings: Readings = {}, more: { position?: string; memory?: object;
     subject: PROJECT,
     readings: {
       ...{ standing: standing(more.position ?? "joined"), work: work(), drawn: yes(page([])) },
-      ...{ named: beside({}), flows: beside({}), gaps: beside({ gaps: page([]), progress: "not_met", adopted: null }) },
+      ...{
+        named: beside({}),
+        flows: beside({}),
+        gaps: beside({ gaps: page([]), progress: "not_met", adopted: null, removed: [] }),
+      },
       ...{ aspirations: aims([]), contacts: yes(page([])), goals: yes(page([])) },
       ...{ noticed: beside({ items: [], next: null, unread: [] }) },
       ...readings,
@@ -297,4 +301,34 @@ test("a goal that is closed can be read, and neither served anew nor closed agai
     assert.ok(seen("open").includes(act), act);
     assert.ok(!seen("closed").includes(act), act);
   }
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what a need, the work list, something noticed and the story lack is said there, and once of the list and its needs", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = ({ keys }: ReturnType<typeof drawn>) =>
+    keys.filter((key) => key === "screen.subject.removed-from-letter").length;
+  const flow = { key: "n1", needs: "flow", state: "met", why: null, matched: 1, meeting: 1, share: 1, undetermined: 0 };
+  const going = (own: readonly object[]) =>
+    on({
+      work: work({
+        objective: stated,
+        condition: { needs: [], withheld: false, by: "dev", at: AT, why: { ...kept("why"), gone: null } },
+        progress: { state: "met", why: null, needs: [{ ...flow, removed: own }], at: AT },
+      }),
+      gaps: beside({ gaps: page([]), progress: "met", adopted: null, removed }),
+    });
+  assert.deepEqual([told(going(removed)), told(going([]))], [1, 1]);
+  const instance = { subject: null, rests: [], at: AT, removed };
+  const finding = {
+    ...{ finding: "F-1", source: "pattern", check: "Paid before a vote", version: 1, project: null },
+    ...{ instances: [instance, instance], more: false, derivation: "d", denominator: null, falseAlarms: null },
+    ...{ grade: null, level: null, decision: null },
+  };
+  assert.equal(told(on({ noticed: beside({ items: [finding], next: null, unread: [] }) })), 1);
+  // Nothing may be left to tell of, and the story is there all the same.
+  const story = beside({ objective: { scope: { about: ["ENT-1"], from: null, to: null } } }, [
+    { whatTheyDid: [], whatWeDid: [], refused: [], removed },
+  ]);
+  assert.equal(told(at({ story })), 1);
 });
