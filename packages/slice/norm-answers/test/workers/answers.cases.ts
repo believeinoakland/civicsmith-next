@@ -49,7 +49,6 @@ export const Cases = casesObject({
       assert.deepEqual(questionOf(before, "over_limit")?.unread, [paper]);
       const lays = await laying(w, paper, "signed_contract", 1, [0]);
       const tried = await w.done("ann", readBeforeLaying, { ...of, question: "over_limit", lays });
-      assert.equal(tried.outcome, "asked_nothing");
       assert.deepEqual(told(w), []);
       const { norm } = await laid(w, of, "over_limit", lays);
       assert.equal(questionOf(norm, "over_limit")?.reads?.reads, "no");

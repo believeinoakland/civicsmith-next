@@ -174,7 +174,9 @@ import type {
   NotReadCode,
   OutcomeKind,
   QuestionRead,
+  Quoted,
   Saying,
+  Takes,
   ValueRead,
   WordsRead,
   Worked,
@@ -426,7 +428,9 @@ export type OutcomeHad = {
  *  call that may lay here alone, how many documents that it could see were removed from the team's record for good since
  *  the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm
  *  before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler
- *  heard of it; and `withheld`, whether anything of it is withheld from the call (rule: what is withheld of it). */
+ *  heard of it; `list`, what the list and each other law of it are called and where the words of each were read, by the
+ *  key that `needs` and a quotation name a law by, `null` where none is found; and `withheld`, whether anything of it is
+ *  withheld from the call (rule: what is withheld of it), which the list, being public, never is. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 export type NormRead = NormThen & {
@@ -438,8 +442,11 @@ export type NormRead = NormThen & {
   readonly answers: readonly QuestionShown[];
   readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[];
   readonly removedSince: number | null;
+  readonly list: (LawNamed & { readonly laws: readonly (LawNamed & { readonly law: string })[] }) | null;
   readonly withheld: boolean;
 };
+/** What a law of a list is called: its title and its citation; and where, and on what day, its words were read. */
+export type LawNamed = { readonly title: string; readonly citation: string; readonly basis: string };
 /** Takes an act and a norm, and answers what the evidence shows of them, as far as the call may see. */
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 export const readNormAnswers: Op<ActAndNorm, { readonly norm: NormRead }, ArgumentsMalformed | PairRefused, "look"> =
@@ -505,7 +512,9 @@ export type ReadsAs =
   { readonly value: AsJson<ValueRead>; readonly day: string | null } | { readonly why: NotReadCode };
 /** Something laid as it is read: how it stands (rule: what was laid); with it who laid it and when; the mark of the
  *  assistant's finding it began as; whose case brought its document, where another team's did; and what it reads as,
- *  `null` for a look, which its question tells of, and where a document of it is withheld or gone. */
+ *  `null` for a look, which its question tells of, and where a document of it is withheld or gone. `asLaid` is what `lay`
+ *  was given, so that a slip is mended and a look carried on without choosing all of it anew: `null` where the passage
+ *  is gone; and of a look without the papers and the terms that went, the rest counting on. */
 export type LaidShown = {
   readonly laid: LaidId;
   readonly is: "stands" | "not_now" | "gave_way" | "removed";
@@ -513,6 +522,7 @@ export type LaidShown = {
   readonly documents: readonly { readonly document: Id<string> | null; readonly as: string }[];
   readonly pieces: readonly PieceNamed[];
   readonly reads: ReadsAs | null;
+  readonly asLaid: LaidAsked | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly drafted: DraftMark | null;
@@ -551,7 +561,49 @@ export type SumShown = {
   readonly by: Actor | null;
   readonly at: Instant | null;
 };
-/** One question of a norm's list as it is read: its key and what it asks; how it reads, `null` where something that
+/** What a question of a list takes, for whoever draws its form; all in the list's own words. `of`: whether it tells if the
+ *  norm covers the act, was kept, or is excepted. `quotes`: the words of the law that it comes from. `kinds`, the one that
+ *  counts most first: `calls` is its name, `holds` the words that such a document must hold, each to be marked, none where
+ *  it needs none, `fromBody` whether only a copy had from the body counts, `alone` whether it answers without a better
+ *  one, and `gives` whether its day is the day asked for or only one by which it was so. `lookedFor`: the words by which a
+ *  document gives the answer, those for a yes and those for a no together, none where any amount or day will do. `day`:
+ *  the day the thing was done is to be shown too. `votes`: which counts, `null` for none. `record`, `null` where none is
+ *  looked through: what it is called; the kinds of paper that list its days, `null` for a record that is one file, that
+ *  are held for a day, and that its keeper writes; and each term, `own` holding the list's own words for one that takes no
+ *  passage, and `most` the most words of one that takes one, each else `null`. `ways`: of one left open, how it can be read
+ *  or what can't be asked. */
+export type QuestionForm = {
+  readonly of: readonly ("covers" | "kept" | "excepted")[];
+  readonly takes: Takes["kind"];
+  readonly quotes: readonly Quoted[];
+  readonly kinds: readonly (KindTaken & { readonly alone: boolean; readonly gives: "day" | "by_then" })[];
+  readonly lookedFor: readonly string[];
+  readonly day: boolean;
+  readonly votes: "counts" | "counts_and_present" | null;
+  readonly record: {
+    readonly calls: string;
+    readonly listed: KindTaken | null;
+    readonly each: KindTaken;
+    readonly keeper: KindTaken | null;
+    readonly terms: readonly {
+      readonly term: string;
+      readonly calls: string;
+      readonly needed: boolean;
+      readonly most: number | null;
+      readonly own: readonly string[] | null;
+    }[];
+  } | null;
+  readonly ways: readonly string[];
+};
+/** A kind of document that a question takes: its key in the list, its name, the words it must hold, and whether only a copy
+ *  had from the body itself counts. */
+export type KindTaken = {
+  readonly document: string;
+  readonly calls: string;
+  readonly holds: readonly string[];
+  readonly fromBody: boolean;
+};
+/** One question of a norm's list as it is read: its key and what it asks; its `form`; how it reads, `null` where something that
  *  counts is withheld; what was laid, and what was left out; the documents that bear on it by the record and that
  *  nobody laid or left out, or of which what was laid can't be read now; of each document from which an amount is laid, every other sum of money (rule: every sum is
  *  answered for); and the last day on which something laid was removed for good, though that changed nothing.
@@ -559,6 +611,7 @@ export type SumShown = {
 export type QuestionShown = {
   readonly question: string;
   readonly asks: string;
+  readonly form: QuestionForm;
   readonly reads: AsJson<QuestionRead> | null;
   readonly laid: readonly LaidShown[];
   readonly leftOut: readonly LeftOut[];
@@ -585,16 +638,15 @@ export type LaidAlready = "laid_already";
 /** Why a piece is not taken. */
 export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
 
-/** Takes a question of a norm and what would be laid before it, and answers what would be read there and what the norm
- *  would then read. `outcome` is `null` where none would be stated, and where something that counts is withheld from
- *  the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
+/** Takes a question of a norm and what would be laid before it, and answers what would be read there, and never what the
+ *  norm would then read, which is stated only of what is laid. `question` is `null` where something that counts is withheld
+ *  from the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
  *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. It writes nothing. */
 export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
     readonly question: AsJson<QuestionRead> | null;
     readonly reads: ReadsAs | null;
-    readonly outcome: OutcomeKind | null;
     readonly sums: readonly SumShown[];
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,

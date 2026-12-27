@@ -7,7 +7,9 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, isGone, isSeen, tellsWords, toldOf } from "./counts.ts";
+import { formOf, listNamed } from "./form.ts";
 import { goneSince } from "./gone.ts";
+import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
 import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { isOpen } from "./removed.ts";
@@ -98,6 +100,10 @@ function laidShown(state: State, working: WorkedOut, row: LaidRow): C.LaidShown 
     documents: slots.map(({ document, as }) => ({ document: document as Id<string>, as })),
     pieces: piecesNamed(slots.flatMap(({ pieces }) => [...pieces.values()])),
     reads: isLook ? null : readsAs(working, row),
+    asLaid: asLaid(
+      row.lays,
+      slots.filter(({ document }) => !isGone(state, document)),
+    ),
     ...actOf(state, row.act),
     brought: null,
   };
@@ -139,6 +145,7 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, question: R
   const shown: C.QuestionShown = {
     question: key,
     asks,
+    form: formOf(working.list.list, question),
     reads: tellsAll(told, turnsOn) ? (read as C.QuestionShown["reads"]) : null,
     laid: laidRows
       .filter(
@@ -260,6 +267,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),
     removedSince: since === null ? null : goneSince(state, eyes, since.act.days?.first ?? "", since.list.zone),
+    list: "none" in working ? null : listNamed(working.list.list),
     withheld:
       isKept ||
       lacksHad ||

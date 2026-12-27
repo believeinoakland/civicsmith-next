@@ -14,7 +14,7 @@ import { NORM_ANSWERS_MAX } from "./declare.ts";
 import { letterOf, pieceRead, type Slot, slotsOf } from "./laid.ts";
 import { type Named, named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
-import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { isWithheld, normShown } from "./reading.ts";
 import { type LaidRow, laidStill, type Rows } from "./standing.ts";
 import { idOf, runIn, State } from "./state.ts";
@@ -248,7 +248,6 @@ async function judgedFor(state: State, ctx: CallContext, { lays, question, ...of
 type Tried = {
   readonly question: C.QuestionShown["reads"];
   readonly reads: C.ReadsAs | null;
-  readonly outcome: C.NormRead["reads"];
   readonly sums: readonly C.SumShown[];
 };
 export async function runReadBeforeLaying(
@@ -277,7 +276,6 @@ export async function runReadBeforeLaying(
     sums: sums.filter(({ document }) => document === from),
     question: isKept ? null : (reads as C.QuestionShown["reads"]),
     reads: read === null ? null : ((read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs),
-    outcome: isKept ? null : outcomeOf(tried),
   });
 }
 export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {
