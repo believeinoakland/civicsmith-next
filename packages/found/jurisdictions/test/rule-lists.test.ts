@@ -336,6 +336,11 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The clerk did not keep the records retention policy.",
     "The rules for purchasing were not followed.",
     "The clerk ignored the Ralph M. Brown Act.",
+    "The mayor went against the charter.",
+    "The shooting was out of policy.",
+    "The stop was outside department policy.",
+    "The council did not do what the charter requires.",
+    "The city did not follow Measure Z.",
     // Behind "whether" with more than a plain subject between, and where nothing is left open.
     "Whether or not she knew it, the mayor violated the charter.",
     "Whether or not she knew it the mayor violated the charter.",
@@ -393,6 +398,9 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The lease ends in May.",
     "The rules changed.",
     "The contract was not approved.",
+    "The vote went against the ordinance.",
+    "The memo was outside the policy manual.",
+    "The council did not vote on Measure A.",
     "It isn't known whether the mayor violated the charter.",
     "It is not known whether or not the mayor violated the charter.",
     "The records don't show whether the clerk failed to post the agenda.",
@@ -446,6 +454,17 @@ test("the words of English that a rule was followed: each form of them, and not 
     "The council not only followed the charter but praised it.",
     "The city appears to have followed the law.",
     "If asked, the clerk followed the rule.",
+    "The city complied.",
+    "The department has fully complied, and the file was closed.",
+    "The city did comply.",
+    "The council acted by following the charter.",
+    "The agenda was posted as required by the Brown Act.",
+    "The council voted twice, as the charter requires.",
+    "The board did what the law requires.",
+    "The shooting was within policy.",
+    "The contract was awarded legally.",
+    "The council vetted the bidder and followed the policy.",
+    "The contract complied with the ordinance.",
   ])
     assert.ok(absolves(text), text);
   for (const text of [
@@ -478,6 +497,20 @@ test("the words of English that a rule was followed: each form of them, and not 
     "In accordance with the California Public Records Act, I request copies of the contract.",
     "Please send them in accordance with the Act.",
     "We complied with section 911.",
+    // Those who are no office, and what only comes after.
+    "The bidder met the requirements.",
+    "Bidders who met the requirements were interviewed.",
+    "The company met its obligations under the lease.",
+    "Residents complied.",
+    "The protest followed the court's order.",
+    "We could not find out whether the city complied.",
+    "The clerk must post the agenda in the lobby three days before any meeting as required by the Brown Act.",
+    "As required by the charter, the council must vote twice.",
+    "The council collected as many signatures as the charter requires.",
+    "As the ordinance requires a permit, we asked for a copy of it.",
+    "The memo describes what the law requires.",
+    "The office can save money by following the policy.",
+    "The lot is within the policy area.",
   ])
     assert.ok(!absolves(text), text);
 });

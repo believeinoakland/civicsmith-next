@@ -56,17 +56,37 @@ function holder(all: readonly Stretch[], { start, end }: Stretch): Stretch | nul
   return last !== undefined && end <= last.end ? last : null;
 }
 
+const LETTER = /[\p{L}\p{N}]/u;
+const SPACING = /\s{2,}/g;
+/** Spacing, and every mark that a quotation begins or ends with. */
+const SPACING_AND_MARKS = /[\s"“”„«»‘]+|’(?![\p{L}\p{N}])/gu;
+
+/** Those of the stretches that lie partly in another, none of them lying over the next. */
+function crossed(all: readonly Stretch[], { start, end }: Stretch): readonly Stretch[] {
+  let [low, high] = [0, all.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((all[middle] as Stretch).end <= start) low = middle + 1;
+    else high = middle;
+  }
+  let last = low;
+  while (last < all.length && (all[last] as Stretch).start < end) last++;
+  return all.slice(low, last);
+}
+
 /** A text with each stretch of spacing as one blank, since a word is looked for over any spacing and would read a long
- *  one again from each of its places; and the offset in the text of a place in it. */
-function closedUp(text: string): { readonly text: string; readonly at: (place: number) => number } {
+ *  one again from each of its places, and without what else is `apart`; and the offset in the text of a place in it. */
+function closedUp(text: string, apart: RegExp): { readonly text: string; readonly at: (place: number) => number } {
   /** The places right behind a stretch that was longer, and by how much all before it was. */
   const places: number[] = [];
   const lost: number[] = [];
-  const closed = text.replace(/\s{2,}/g, (spacing, index: number) => {
+  const closed = text.replace(apart, (out, index: number) => {
+    const isBetween = LETTER.test(text.charAt(index - 1)) && LETTER.test(text.charAt(index + out.length));
+    const left = /\s/.test(out) || isBetween ? " " : "";
     const before = lost.at(-1) ?? 0;
-    places.push(index - before + 1);
-    lost.push(before + spacing.length - 1);
-    return " ";
+    places.push(index - before + left.length);
+    lost.push(before + out.length - left.length);
+    return left;
   });
   return {
     text: closed,
@@ -83,8 +103,8 @@ function closedUp(text: string): { readonly text: string; readonly at: (place: n
 }
 
 /** Every stretch of a text in which one of the words stands. */
-function standing(text: string, words: readonly LanguageWord[]): readonly Accusing[] {
-  const closed = closedUp(text);
+function standing(text: string, words: readonly LanguageWord[], apart = SPACING): readonly Accusing[] {
+  const closed = closedUp(text, apart);
   return words.flatMap(({ pattern }) =>
     [...closed.text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern.re})(?![\p{L}\p{N}])`, "giu"))].map(
       (m) => {
@@ -138,7 +158,14 @@ export function accusingUnlessGiven(
   const all = standing(text, words);
   const outer = quotations(text, PAIRS);
   const [own, within] = [all.filter((one) => holder(outer, one) === null), all.filter((one) => holder(outer, one))];
-  if (within.length === 0) return longest(own);
+  // What a mark cuts, as in: the mayor "broke" the law. It is the writer's too, unless what is quoted of it is given.
+  const cut = new Map(
+    (outer.length === 0 ? [] : standing(text, words, SPACING_AND_MARKS)).flatMap((one) => {
+      const of = holder(outer, one) === null ? crossed(outer, one) : [];
+      return of.length > 0 ? [[one, of] as const] : [];
+    }),
+  );
+  if (within.length === 0 && cut.size === 0) return longest(own);
   // A quotation inside another is one of its own, and may be given where the other isn't.
   const quoted = PAIRS.map((pair) => quotations(text, [pair]));
   const holding = new Map(
@@ -146,6 +173,10 @@ export function accusingUnlessGiven(
   );
   // A sentence puts its own stop inside the mark that closes.
   const said = (of: Stretch): string => text.slice(of.start + 1, of.end - 1).replace(/[.,]$/, "");
-  const stand = standAmong([...new Set([...holding.values()].flat())].map(said), given());
-  return longest([...own, ...within.filter((one) => !holding.get(one)?.some((of) => stand.has(said(of))))]);
+  const stand = standAmong([...new Set([...holding.values(), ...cut.values()].flat())].map(said), given());
+  return longest([
+    ...own,
+    ...within.filter((one) => !holding.get(one)?.some((of) => stand.has(said(of)))),
+    ...[...cut].filter(([, of]) => !of.every((quotation) => stand.has(said(quotation)))).map(([one]) => one),
+  ]);
 }

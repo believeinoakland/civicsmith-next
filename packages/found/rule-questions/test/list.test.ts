@@ -154,6 +154,13 @@ test("a quotation passes only where its words are found in what is given", () =>
   assert.deepEqual(found("It says: “the clerk violated the charter”.", ruling), ["violated"]);
   assert.deepEqual(found('Notice was "in accordance with the Act".', ruling), []);
   assert.deepEqual(found('Notice was "in accordance with the Act".', "the charter"), ["in accordance with the Act"]);
+  // Marks around a part of what is said.
+  const auditor = "The mayor broke the law, and the council was in compliance.";
+  assert.deepEqual(found('The mayor "broke" the law.', ruling), ['broke" the law']);
+  assert.deepEqual(found('The mayor "broke" the law.', auditor), []);
+  assert.deepEqual(found("The council followed “the charter”.", auditor), ["followed “the charter"]);
+  assert.deepEqual(found("The council was  “in compliance”  with the Act.", auditor), []);
+  assert.deepEqual(found("It broke the law “of the sea”.", "of the sea"), ["broke the law"]);
   // Marks around a word between, a mark that nothing closes, and what stands outside the marks.
   assert.deepEqual(found("It “broke the ‘sunshine’ law”.", ruling), ["broke the ‘sunshine’ law"]);
   assert.deepEqual(found("It “violated the charter.", ruling), ["violated"]);

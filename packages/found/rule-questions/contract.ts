@@ -1115,8 +1115,9 @@ export type Accusing = { readonly start: number; readonly end: number; readonly 
  *  `accusingWords` does and, in the order of the text, each such stretch inside a quotation whose words are in none of
  *  those texts. So what a document says is quoted as that document's words, and nobody makes an accusation pass by
  *  setting it in quotation marks. A quotation is given where its words stand whole and together in one of the texts, both
- *  compared as `termStands` compares; a stop or a comma right before the mark that closes it is the member's, and is left
- *  out. `given` is asked once at most, and only where a quotation holds such words. A text that can't be read is not
+ *  compared as `termStands` compares. Such words that a mark cuts (the mayor "broke" the law), which `accusingWords`
+ *  passes over, are returned too, unless each quotation in them is given. A stop or a comma right before the mark that closes a quotation is the member's, and is
+ *  left out. `given` is asked once at most, and only where a quotation holds such words. A text that can't be read is not
  *  among what it gives, so a quotation is spared only where its words are shown to stand, and never in doubt. Which texts
  *  are others' is the caller's to say: a member's own account is none. That the words are said there of the same office
  *  or act isn't told. */

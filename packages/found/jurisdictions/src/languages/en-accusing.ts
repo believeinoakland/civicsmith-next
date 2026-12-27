@@ -13,8 +13,8 @@
 // the mayor violated the charter"). "No doubt whether" and "not whether" leave none open.
 //
 // What this misses: whatever says it with none of these words ("the mayor ignored the council", "went behind the
-// board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by its name
-// alone ("ignored Measure A"), a rule named further off or across a comma, a misspelling, and words of wrong that name
+// board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by
+// another name ("ignored SB 1421"), a rule named further off or across a comma, a misspelling, and words of wrong that name
 // no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: words behind "whether" with more
 // than a plain subject between ("whether the mayor, who signed it, violated the charter"), a denial, a question or a
 // condition in the same words ("did not violate", "how can this be done without violating the Act?"), a private person's
@@ -26,8 +26,10 @@ import type { LanguageWord } from "../../contract.ts";
 
 const R = String.raw;
 
+/** A rule by its number, or a ballot measure by its letter. */
+export const NUMBERED = R`(?:§{1,2}\s?|(?:sections?|sec\.|articles?|chapters?|titles?|rules?|ordinances?|resolutions?|propositions?|prop\.|measures?)\s+(?:(?:no\.|number)\s*)?)\d[\w.:-]*(?:\(\w+\))*|measure\s+(?:[a-z]|aa|bb|cc|dd|ee|ff|gg|hh|jj|kk|ll|mm|nn|pp|qq|rr|ss|tt|uu|vv|ww|yy|zz)(?![\w'’-])`;
 /** What a rule is called by, a section or an article by its number among it. */
-const RULE = R`(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?|(?:§{1,2}|(?:sections?|sec\.|articles?)\s)\s?\d[\w.:-]*(?:\(\w+\))*)`;
+const RULE = R`(?:${NUMBERED}|laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?)`;
 /** Up to four words between a verb and the rule it is done to: none that joins another thought or turns the verb into
  *  another ("broke down", "broke off"), no stop but an initial's ("the Ralph M. Brown Act"), no comma, and no mark that a
  *  quotation begins or ends with. */
@@ -102,6 +104,10 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   word(
     R`(?:${DENIED}\s+${ADVERBS}(?:abided?|abiding|adhered?|adhering|conform(?:ed|ing)?|ke(?:ep|pt)|keeping)\s+(?:by|to|with)|(?:without|not)\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
   ),
+  // "did not do what the charter requires".
+  word(
+    R`${DENIED}\s+(?:do|done|doing)\s+(?:what|everything|all)\s+(?:(?:that|which)\s+)?${APART}${RULE}\s+(?:require[ds]?|ask(?:s|ed)?|demand(?:s|ed)?|call(?:s|ed)?\s+for|says?|said)`,
+  ),
   // "not in accordance with the charter", "inconsistent with state law".
   word(
     R`(?:(?:${DENIED}|not)\s+${ADVERBS}(?:in\s+(?:accordance|line|keeping|conformity)|consistent)|inconsistent)\s+with\s+${APART}${RULE}`,
@@ -118,6 +124,12 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   // "contrary to law", "against the law", "illegal", "unlawfully"; but not somebody's being against an ordinance, nor what
   // is a thing's or a suit's name.
   word(R`(?:contrary\s+to|(?:goes|go|acts|acted|acting)\s+against)\s+${APART}${RULE}`),
+  // "went against the charter"; but not a vote or a ruling, which goes against what was before it.
+  word(
+    R`(?<!\b(?:votes?|voters?|voting|ballots?|elections?|courts?|judges?|jur(?:y|ies)|rulings?|decisions?|verdicts?)\s+)(?:went|gone|going)\s+against\s+${APART}${RULE}`,
+  ),
+  // "the shooting was out of policy"; but not a thing that a policy doesn't cover.
+  word(R`(?:is|are|was|were|be|been)\s+${ADVERBS}(?:out\s+of|outside(?:\s+of)?)\s+(?:department(?:al)?\s+)?policy(?!\s+\w+ing\b)`),
   word(R`against\s+(?:the\s+law|(?:the\s+)?(?:rules|regulations))`),
   word(
     R`illegal(?:ly|ity)?(?!\s+(?:dump|fireworks|parking|parked|camping|drugs?|gambling|fishing|guns?|firearms?|weapons?|street\s+racing|sideshows?|substances?)\w*)`,

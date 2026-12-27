@@ -635,7 +635,9 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *
  *  And one more, `UNMEASURED` too, says of somebody that they followed a rule (`followed_words`): matched as those are,
  *  by the same reader, which gives both alike. Each such word stands beside the name of a rule, a duty or the law, since
- *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one. A language may lack this kind
+ *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one; but for those that mean a rule
+ *  by themselves ("lawful", "the city complied"). Said of a bidder, a tenant or another who is no office, right before
+ *  the verb, they aren't matched. A language may lack this kind
  *  and have the other. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
