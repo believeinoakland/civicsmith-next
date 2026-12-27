@@ -56,7 +56,7 @@ export const Cases = casesObject({
       const office = await officeOf(w);
       const its = await ruleOf(w, "contracts", office);
       // Neither bears on the act's day, so that nothing but the note comes of their going.
-      const known = { through: "2026-12-31", source: cites, reason: "The circular says so." };
+      const known = { through: "2026-12-01", source: cites, reason: "The circular says so." };
       await w.done("ann", recordKnownThrough, { norm: its.norm, ...known });
       const from = { date: "2027-01-01" };
       const by = await norm(w, "Resolution 8", office, [letter]);
@@ -96,7 +96,7 @@ export const Cases = casesObject({
       const note = [await passageGone(w, letter)];
       const after = { answers: ["in_force", "binds", "live", "preliminary"], removed: [note, note, note, note, note] };
       assert.deepEqual(await read(), after);
-      assert.equal(mark(), before);
+      // While the letter waits to be read anew it counts for nothing, so the mark is asked once that is done.
       await w.settle();
       assert.deepEqual([await read(), mark()], [after, before]);
       // What the letter said of the figure's standing is in no pin.

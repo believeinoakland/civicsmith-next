@@ -129,7 +129,7 @@ export const Cases = casesObject({
     const fact = await paid(w, "$4,100", sides, "final");
     const first = await recorded(w, id, partOf(its));
     const second = await recorded(w, id, partOf(its, assessed("0.75")));
-    const year = { period: { from: "2026-01-01", to: "2026-12-31" } };
+    const year = { period: { from: "2025-01-01", to: "2025-12-31" } };
     const longer = await recorded(w, id, partOf(its, { ...year, ...assessed("5") }));
     await recorded(w, id, partOf(its, { period: { from: "2026-06-01", to: null } }));
     await recorded(w, id, partOf(its, unknown));
@@ -141,7 +141,7 @@ export const Cases = casesObject({
       read.totals.map(({ least, most, parts, period }) => [least, most, parts, period.to]),
       [
         ["1000.75", "2501.25", [first.consequence, second.consequence], "2026-06-30"],
-        ["5", "5", [longer.consequence], "2026-12-31"],
+        ["5", "5", [longer.consequence], "2025-12-31"],
         ["3", "3", [read.parts.at(-1)?.consequence], "2026-06-30"],
       ],
     );

@@ -23,18 +23,21 @@ import { actKept } from "./words.ts";
 type Asked = ArgsOf<typeof C.determinations>;
 const READS = ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure", "not_stated"] as const;
 const isReads = orNull(oneOf(...READS));
-export const PARSE_LISTING = parser<Asked>({
+const LISTING = parser<Asked>({
   project: orNull(text),
   event: orNull(text),
   office: orNull(text),
   norm: orNull(text),
   finding: orNull(text),
   outcome: orNull(oneOf("compliant", "noncompliant", "unclear")),
-  reads: (value) => value === undefined || isReads(value),
+  reads: isReads,
   superseded: flag,
   after: orNull(text),
   limit: number,
 });
+/** What asks nothing of how a norm reads may leave that out. */
+export const PARSE_LISTING = (input: unknown): ReturnType<typeof LISTING> =>
+  LISTING(typeof input === "object" && input !== null ? { reads: null, ...input } : input);
 const said = (what: string) => shapes.orNull(shapes.text(what));
 export const determinations: typeof C.determinations = look("determinations", PARSE_LISTING, {
   purpose:
