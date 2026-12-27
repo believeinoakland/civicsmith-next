@@ -136,7 +136,7 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
       return [findingKey(named), newerEdition];
     }),
     kept.norms.map((norm) => {
-      const then = normThenWhole(state, kept, norm);
+      const then = normThenWhole(state, eyes.ctx, kept, norm);
       return then === null ? null : { inForce: unnoted(then.inForce), binds: unnoted(then.binds) };
     }),
     heldFor(state, kept, kept.norms, eyes.ctx).map((one) => one?.mark ?? null),

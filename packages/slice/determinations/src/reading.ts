@@ -40,7 +40,7 @@ import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
-import { COMPARISON_USED } from "./tables.ts";
+import { ACT, COMPARISON_USED, WORDS } from "./tables.ts";
 import { accept, parser, refuse, text } from "./values.ts";
 import { actKept, noteSlot, reasonedBy, writtenIn, writtenThere } from "./words.ts";
 
@@ -187,6 +187,18 @@ function causeShown(
       : null;
   return { says: writtenThere(showing.eyes, cause.act, "cause"), shownBy: showing.evidence(cause.shownBy) };
 }
+/** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be removed for good
+ *  though no page gives them. That one was said tells that a norm wasn't followed then, so it is told where no answers of
+ *  any norm are withheld. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const causesSaid = ({ eyes }: Showing, kept: DeterminationKept, reads: readonly NormRead[]) =>
+  reads.every(({ withheld }, at) => !withheld && eyes.sees(kept.norms[at]?.norm ?? ""))
+    ? eyes.state
+        .rows(
+          sql`SELECT DISTINCT a.n, a.act FROM ${WORDS} w JOIN ${ACT} a ON a.act = w.act WHERE w.on_bundle = ${kept.determination} AND (w.slot = 'cause' OR a.did = 'cause') ORDER BY a.n`,
+        )
+        .map(({ act }) => String(act) as C.DeterminationActId)
+    : [];
 /** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
 const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationHeld, "curedBy" | "cures"> => {
   const { eyes } = showing;
@@ -215,6 +227,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
     norms,
     standing,
     cause,
+    causesSaid: causesSaid(showing, kept, reads),
     comparison: comparisonShown(showing, kept, reads),
     supersedes:
       kept.supersedes === null ? null : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
@@ -344,7 +357,14 @@ export function markOf(
   const { time, inquiries, importing, whole } = state.given;
   const reads = all.map((kept) => {
     const event = eventOf(time, whole(), kept.event);
-    const { act, norms, fell: _fell, comparison, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
+    const {
+      act,
+      norms,
+      fell: _fell,
+      causesSaid: _said,
+      comparison,
+      ...rest
+    } = apart(wholeEyes(state, kept.project).showing(), kept);
     const words = norms.flatMap(({ questions }) =>
       questions.map((one) => {
         const question = questionOf(inquiries, whole(), one);
@@ -352,17 +372,19 @@ export function markOf(
       }),
     );
     // That a norm was changed since the last look is told beside it, and changes nothing that a case says of it.
-    const marks = heldFor(state, kept, kept.norms, within);
-    const judged = norms.map(({ norm, portion, reads, questions, inForce, binds, rows }, at) => ({
+    // By its name and not by its place, since a norm that was purged is none of those shown.
+    const held = heldFor(state, kept, kept.norms, within);
+    const marks = new Map(kept.norms.map((one, at) => [normKey(one.norm, one.portion), held[at]?.mark ?? null]));
+    const judged = norms.map(({ norm, portion, reads, questions, inForce, binds, rows }) => ({
       ...{ norm, portion, reads, questions },
-      by: marks[at]?.mark ?? null,
+      by: marks.get(normKey(norm, portion)) ?? null,
       rows: rows.map(unnoted),
       inForce: inForce === null ? null : unnoted(inForce),
       binds: binds === null ? null : unnoted(binds),
     }));
     return [
       {
-        ...held,
+        ...rest,
         comparison: comparison === null ? null : { proposal: comparison.proposal, machine: comparison.machine },
         act: unnoted(act),
         norms: judged,
@@ -408,7 +430,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, and never say more. No member and no assistant decides an outcome. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
+      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, and never say more; while the determination reads undetermined it is only what the documents show, and nothing is stated by it. No member and no assistant decides an outcome. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

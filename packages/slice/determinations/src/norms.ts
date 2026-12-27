@@ -4,7 +4,7 @@ import { daysOfAct } from "@civicsmith/slice-norm-answers";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type BindingTurnsOn, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments, normOf, type Relation, relationsAt, roleKinds } from "@civicsmith/substrate-norms";
-import { type ActOf, readFor } from "./answers.ts";
+import { type ActOf, readWhole } from "./answers.ts";
 import { type Own, ownOf } from "./forces.ts";
 import type { ActDay, ActDayOf, NormThen } from "./forms.ts";
 import type { NormKept } from "./kept.ts";
@@ -17,8 +17,13 @@ import { idOf, type State } from "./state.ts";
 export const actDay: ActDayOf = (state, event) => daysOfAct(state.given.answers, idOf(event)) ?? "undated";
 /** What a norm said on the day of an act to the whole record; `null` where its owners give nobody an answer, as of a
  *  portion held no more. */
-export function normThenWhole(state: State, act: ActOf, norm: Pick<NormKept, "norm" | "portion">): NormThen | null {
-  const [read] = readFor(state, state.given.whole(), act, [norm]);
+export function normThenWhole(
+  state: State,
+  within: CallContext | null,
+  act: ActOf,
+  norm: Pick<NormKept, "norm" | "portion">,
+): NormThen | null {
+  const [read] = readWhole(state, within, act, [norm]);
   return read === null || read === undefined || read.inForce === null || read.binds === null
     ? null
     : { inForce: read.inForce, binds: read.binds };

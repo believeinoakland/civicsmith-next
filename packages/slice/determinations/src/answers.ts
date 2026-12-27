@@ -2,7 +2,7 @@
 // outcome, or keeps one. How a determination calls an outcome is said here alone.
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type ActAndNorm, type NormHeld, type NormRead, normsHeld, normsRead } from "@civicsmith/slice-norm-answers";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -17,30 +17,53 @@ export const pairOf = ({ project, event, office }: ActOf, { norm, portion }: Nam
   ...{ project, event, office, norm },
   portion,
 });
-/** Each norm as a call reads it, or `null` where the call may not see the act or the norm, or the portion is held no
- *  more. */
-export const readFor = (
+/** Each of these norms worked out once in a call, and again only if anything was written since. What a call may see is
+ *  found again as `seen`, and what is so as `held`: the two never meet. */
+const eachOnce = <T>(
   { given }: State,
+  within: CallContext | null,
+  as: "seen" | "held" | "held whole",
+  pairs: readonly ActAndNorm[],
+  work: (pair: ActAndNorm) => T,
+): readonly T[] =>
+  pairs.map((pair) =>
+    onceInCall(given.ops, within, `${as} ${canonicalJson(pair as unknown as JsonValue)}`, () => work(pair)),
+  );
+const readOne =
+  ({ given }: State, ctx: CallContext) =>
+  (pair: ActAndNorm): NormRead | null => {
+    const [read] = normsRead(given.answers, ctx, [pair]);
+    return read?.ok === true ? read.value : null;
+  };
+const pairsOf = (act: ActOf, norms: readonly Named[]) => norms.map((one) => pairOf(act, one));
+/** Each norm as a call reads it, or `null` where the call may not see the act or the norm. */
+export const readFor = (
+  state: State,
   ctx: CallContext,
   act: ActOf,
   norms: readonly Named[],
+): readonly (NormRead | null)[] => eachOnce(state, ctx, "seen", pairsOf(act, norms), readOne(state, ctx));
+/** Each as the whole record reads it, for what is shown to nobody; `within` is the call in which that is asked. */
+export const readWhole = (
+  state: State,
+  within: CallContext | null,
+  act: ActOf,
+  norms: readonly Named[],
 ): readonly (NormRead | null)[] =>
-  normsRead(
-    given.answers,
-    ctx,
-    norms.map((one) => pairOf(act, one)),
-  ).map((read) => (read.ok ? read.value : null));
+  eachOnce(state, within, "held whole", pairsOf(act, norms), readOne(state, state.given.whole()));
 /** Each as it stands for the project, whoever asks; `null` for one that is held no more. */
 export const heldFor = (
-  { given }: State,
+  state: State,
   act: ActOf,
   norms: readonly Named[],
   within: CallContext | null,
 ): readonly (NormHeld | null)[] =>
-  normsHeld(
-    given.answers,
-    norms.map((one) => pairOf(act, one)),
+  eachOnce(
+    state,
     within,
+    "held",
+    pairsOf(act, norms),
+    (pair) => normsHeld(state.given.answers, [pair], within)[0] ?? null,
   );
 /** What stands for a norm of which the call is told nothing but that something is withheld. */
 export const untold = ({ norm, portion }: Named): NormRead => ({
@@ -94,7 +117,7 @@ const listOf = ({ shows }: NormRead): AnswersPin["list"] =>
 export const answersName = ({ norm, portion }: { readonly norm: NormId; readonly portion: string | null }): string =>
   normKey(norm, portion);
 export function answersPinned(state: State, ctx: CallContext, act: ActOf, norms: readonly Named[]): readonly Pinned[] {
-  const whole = readFor(state, state.given.whole(), act, norms);
+  const whole = readWhole(state, ctx, act, norms);
   const own = readFor(state, ctx, act, norms);
   return norms.map((one, at) => {
     const read = whole[at] ?? untold(one);

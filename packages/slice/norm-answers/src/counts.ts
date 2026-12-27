@@ -31,6 +31,15 @@ export const allCount = (
   project: string,
   documents: readonly string[],
 ): boolean => documents.every((document) => countsHere(state, within, project, document));
+/** Whether whoever sees a project may be told of each of these documents: it is open to every member, or limited to that
+ *  project alone. One limited to another too is kept from whoever is kept away from that. */
+// canon:m3nb22 — A count is a disclosure
+export const tellsProject = (state: State, project: string, documents: Iterable<string>): boolean =>
+  [...new Set(documents)].every((document) => {
+    const { record, stances } = state.given;
+    const limitedTo = wholeRestriction(record, idOf(document));
+    return openToAll(stances, idOf(document)) || (limitedTo?.length === 1 && limitedTo[0] === project);
+  });
 
 /** Who asks: the call, and how the project's gate lets it read. */
 export type Eyes = { readonly ctx: CallContext; readonly gate: ProjectGate };

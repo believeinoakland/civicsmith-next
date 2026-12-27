@@ -397,7 +397,9 @@ export type NotStated =
   "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
 /** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, the last day that
  *  each record it rests on reaches, and in `stillPartOf` each line by which the office was found to be part of the body
- *  whose list this is, though no end of the line is recorded (rule: which list); or why it states none. */
+ *  whose list this is, though no end of the line is recorded (rule: which list); and in `aboutOthers` how many documents a
+ *  statement within the team says were left out as about another act (`NormStatement.leftOut`), of those alone that the call
+ *  is told were; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type Shows =
@@ -407,6 +409,7 @@ export type Shows =
       readonly sayings: readonly AsJson<Saying>[];
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
       readonly stillPartOf: readonly LineId[];
+      readonly aboutOthers: number;
     }
   | { readonly none: NotStated };
 /** An outcome that a norm had: which, by which version of its list, from when until when, and what then changed: an
@@ -730,7 +733,8 @@ export const askForMissing: Op<
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
- *  or why it is refused, at once, so that it may be asked within a transaction. What several share, as an act, its day,
+ *  or why it is refused, at once, so that it may be asked within a transaction. A portion held here that nobody finds in
+ *  its norm any more is read all the same, as one whose words can't be (`words_unread`). What several share, as an act, its day,
  *  an office or a norm, is worked out once. */
 export const normsRead: (
   answers: NormAnswers,
@@ -763,7 +767,9 @@ export const daysOfAct: (
 ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
- *  whether it reads or ever read, by its history, that the norm was not followed; and `mark`, opaque and shown to
+ *  whether it reads or ever read, by its history, that the norm was not followed; `toldToAll`, whether whoever sees the
+ *  project may be told how it reads, since each document it turns on is open to every member or limited to that project
+ *  alone, so that what a search reads may turn on it; and `mark`, opaque and shown to
  *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back: the list, by
  *  its digest, or why there is none; the digest of the place's profile; what was laid and left out, by the acts that did
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
@@ -773,6 +779,7 @@ export const daysOfAct: (
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
   readonly wasBroken: boolean;
+  readonly toldToAll: boolean;
   readonly mark: AnswersMark;
 };
 /** What stood behind an outcome, opaque. */
