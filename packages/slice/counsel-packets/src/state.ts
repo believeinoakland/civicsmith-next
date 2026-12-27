@@ -35,7 +35,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_ID, PRODUCED_BY } from "./declare.ts";
-import { KEPT, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION, WORDS } from "./tables.ts";
+import { KEPT, MARK_KEY, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION, WORDS } from "./tables.ts";
 import { accept, keyOf, must, refuse } from "./values.ts";
 
 /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
@@ -129,6 +129,18 @@ export class State {
     const made = this.draw();
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
     return made;
+  }
+  /** The secret that how a pinned thing stood is kept under, drawn at the first need. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  markSecret(): string {
+    const held = () => this.rows(sql`SELECT secret FROM ${MARK_KEY}`)[0]?.secret;
+    if (held() === undefined) {
+      const made = this.draw();
+      this.transact(null, (tx) =>
+        accept(void runIn(tx, sql`INSERT INTO ${MARK_KEY} (one, secret) VALUES (1, ${made})`)),
+      );
+    }
+    return String(held());
   }
 
   // ---- what is held of a packet ----

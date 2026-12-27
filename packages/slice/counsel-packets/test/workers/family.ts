@@ -1,6 +1,7 @@
 // The packages of actions, and `slice/filings` above them, each started over `@civicsmith/world-actions`. Of the
 // prepared cases only the package itself stands: nothing here prepares one, so what checks a case and copies it are empty handles.
 
+import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
@@ -16,7 +17,14 @@ import {
   CASE_PREPARATION_PACKAGE,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
-import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
+import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  sentLetters,
+  startFilings,
+} from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
@@ -24,7 +32,7 @@ import {
 } from "@civicsmith/slice-litigation-holds";
 import { starter, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { capturingOf } from "@civicsmith/world/intake-capture";
+import { capturingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -74,6 +82,7 @@ export const actionsOf = starter("slice-action", (w) => {
       ...beneath,
       record: w.holds(ACTION_KEEPING_PACKAGE).record(ACTION_TYPES),
       obligations: obligationsOf(w),
+      passagesRemoved: () => null,
     }),
   );
   const own = w.holds(ACTION_PACKAGE);
@@ -150,11 +159,13 @@ export const stakesOf = starter("the stakes of projects", (): Map<Id<string>, st
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const stakes = stakesOf(w);
-  return value(
+  const withholding = withholdingOf(w);
+  const filings = value(
     startFilings({
       ...ownOf(w, FILINGS_PACKAGE),
       ...alikeOf(w),
       ...{ record: own.record(FILINGS_TYPES), work: own.work([FILINGS_WORK]), items: own.items(FILINGS_ITEMS) },
+      ...{ scheduler: own.scheduler, withholding },
       ...{ actions: actionsOf(w), dates: datesOf(w), holds: holdsOf(w), inquiries: inquiriesOf(w) },
       ...{ reading: questionReadingOf(w), publication: publicationOf(w), importing: importingOf(w) },
       ...{ publicRead: publicReadOf(w), capturing: capturingOf(w), texts: textKeepingOf(w), contents: contentsOf(w) },
@@ -167,4 +178,6 @@ export const filingsOf = starter("slice-filings", (w) => {
       cover: w.authority.cover,
     }),
   );
+  value(registerSentLetters(withholding, sentLetters(filings)));
+  return filings;
 });

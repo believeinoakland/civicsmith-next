@@ -185,10 +185,12 @@ import { startCounselPackets as startCounselPacketsImpl } from "./src/start.ts";
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. Packets with all their versions leave with a copy of either kind, each of a project marked with it;
- *  proposals, and the positions of its feed, never do. No table says who gave the team something, so none is a
+ *  proposals, and the positions of its feed, never do; the secret that how a pinned thing stood is kept under goes for
+ *  administrators alone. No table says who gave the team something, so none is a
  *  source's. A purge clears what belongs to the packet purged. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const COUNSEL_PACKETS_PACKAGE: PackageDeclaration<MeaningScope> = COUNSEL_PACKETS_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

@@ -27,7 +27,7 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 2. What an exhibit is worth, what must be disclosed, the stamp and a briefing's template are asked of `slice/filings`, and never worked out here.
 3. A theory enters a packet only as a member puts it there.
 
-Export classes: packets with all their versions are exported, each of a project marked with it; proposals and the positions of the feed, never.
+Export classes: packets with all their versions are exported, each of a project marked with it; proposals and the positions of the feed, never; the secret of the digests of how a pinned thing stood (`mark_key`), for administrators.
 
 ## How it is built
 

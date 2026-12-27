@@ -13,14 +13,19 @@ import type { Eyes, Named } from "./eyes.ts";
 import type { State } from "./state.ts";
 import { keyOf } from "./values.ts";
 
-/** One part of how a thing stands: which part, a digest of how it is, and what tells of it (`by`), so that whoever may
+/** One part of how a thing stands: which part, a digest of how it is under this copy's secret, since a day may come from
+ *  a document that is expunged later, and what tells of it (`by`), so that whoever may
  *  see all of that may know the part: nothing where whoever sees the thing knows it, and `null` where only its owner
  *  can say, by whether it withholds anything. No part holds a member's words, but at most the act that wrote them. */
 export type Part = { readonly part: string; readonly is: string; readonly by: readonly Id<string>[] | null };
 /** How a thing stands for one call: `whole` says that its owner withholds nothing of it from that call. */
 type Standing = { readonly whole: boolean; readonly parts: readonly Part[] };
 
-const partOf = (part: string, is: unknown, by: Part["by"] = []): Part => ({ part, is: sha256(keyOf(is)), by });
+type PartOf = (part: string, is: unknown, by?: Part["by"]) => Part;
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const partUnder =
+  (secret: string): PartOf =>
+  (part, is, by = []) => ({ part, is: sha256(`${secret}\n${keyOf(is)}`), by });
 
 /** The documents that an event's day, or that it has none, is read from. */
 function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly Id<string>[] {
@@ -31,7 +36,7 @@ function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly 
   });
 }
 /** The norm that takes this one's place, the documents of its text, and whether it has ended by a day. */
-function partsOfNorm(state: State, ctx: CallContext, norm: NormId): readonly Part[] | null {
+function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormId): readonly Part[] | null {
   const { norms, time } = state.given;
   const read = normOf(norms, ctx, norm);
   const force = versionInForce(norms, ctx, { norm, date: state.instant().slice(0, 10) });
@@ -58,6 +63,7 @@ function partsOfNorm(state: State, ctx: CallContext, norm: NormId): readonly Par
 export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Promise<Standing | null> {
   const { state } = eyes;
   const { given } = state;
+  const partOf = partUnder(state.markSecret());
   const all = (parts: readonly Part[] | null): Standing | null => (parts === null ? null : { whole: true, parts });
   switch (named.is) {
     case "action": {
@@ -110,7 +116,7 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
       return event.ok ? all([partOf("day", dateGiven(event.value), documentsOfDay(state, ctx, event.value))]) : null;
     }
     case "norm":
-      return all(partsOfNorm(state, ctx, named.norm));
+      return all(partsOfNorm(state, ctx, partOf, named.norm));
     case "piece": {
       const [content] = contentNamed(given.contents, ctx, [named.piece]);
       return content == null ? null : all([partOf("itself", [content.stale, content.current, content.withdrawn])]);
