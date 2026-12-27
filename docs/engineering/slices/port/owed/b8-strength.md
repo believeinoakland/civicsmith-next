@@ -10,6 +10,10 @@ Stands on [`b7-gone.md`](b7-gone.md) and [`b7-pages.md`](b7-pages.md), whose lin
 - `ui/projects`: "Questions" on Project says it beside each strength.
 - `ui/question`: where the question was opened from a project, what went of the project's own reading is said with what went of the team's.
 
+## Owed by others
+
+- `slice/import-lens`: `Paired.own`, a project's own strength beside another team's finding in a rerun, comes without what went (`nnnbq0p3c`). `importReader` of `slice/project-stances` hands it on once `OwnReading` has a place for it, and `ui/projects` then shows it.
+
 ## Must act
 
 - `slice/project-stances` `ProjectReading` -> none: `ui/projects`, `ui/question` and `slice/projects` show it or hand it on here, and `slice/case-checks` and `slice/case-evidence` take nothing of the reading into a case but the statements applied.
