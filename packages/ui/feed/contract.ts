@@ -4,7 +4,8 @@
 // document whose issuer nobody has determined, and a check a project's owner asked for.
 //
 // It runs beside the record and not in the browser, for it keeps what members did with items. The queue's screen is a
-// screen package's. Only the composition root imports it.
+// screen package's. Only the composition root starts it, and imports what runs; a package of screens imports the types of
+// its ops, as it does those of any package whose ops it asks.
 
 import type {
   ActiveMemberReader,
@@ -16,6 +17,7 @@ import type {
   Decline,
   Grant,
   HiddenReader,
+  InvitationsWaitingReader,
   JoinedReader,
   NotAnOwner,
   NotASession,
@@ -84,6 +86,7 @@ import {
   FEED_PACKAGE as FEED_PACKAGEImpl,
   forwardTask as forwardTaskImpl,
   lookedAtCase as lookedAtCaseImpl,
+  markItemsDone as markItemsDoneImpl,
   muteItem as muteItemImpl,
   muteKinds as muteKindsImpl,
   openItems as openItemsImpl,
@@ -94,6 +97,7 @@ import {
   recordCheck as recordCheckImpl,
   setItemsAside as setItemsAsideImpl,
   snoozeCase as snoozeCaseImpl,
+  takeBackDone as takeBackDoneImpl,
   takeBackSettingAside as takeBackSettingAsideImpl,
   takeCheck as takeCheckImpl,
   whatIAnswered as whatIAnsweredImpl,
@@ -108,7 +112,7 @@ import { startFeed as startFeedImpl } from "./src/start.ts";
 
 /** What the feed declares to the store and to ops: its name, the meaning scope, its tables and its dependencies. A mute,
  *  a snooze and what a member last looked at are that member's alone: they are never exported, and nobody else reads
- *  them. A project's settings aside, tasks and checks are exported, a project's own marked with it. A purge of a
+ *  them. A project's settings aside, to-dos marked done, tasks and checks are exported, a project's own marked with it. A purge of a
  *  project, a question or a document clears what names it. No table here is read from the published record. */
 // canon:yzrmck — The task inbox is held in the working record only, and never crosses into publication
 export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = FEED_PACKAGEImpl;
@@ -157,10 +161,11 @@ export type Named =
 export type NameReader = (ctx: Parameters<ContributeReader>[0], id: string) => Promise<Named | null>;
 
 /** What waits for a member in packages below `kernel/notice`, which can raise no item: `kernel/authority`'s readers of
- *  the requests to join, the ballots, the expertise nobody confirmed and the projects with no active owner, and
- *  `kernel/credentials`' of the keys pending. Each answers for the caller of a call. */
+ *  the requests to join, the invitations, the ballots, the expertise nobody confirmed and the projects with no active
+ *  owner, and `kernel/credentials`' of the keys pending. Each answers for the caller of a call. */
 export type FeedWaiting = {
   readonly requests: RequestsWaitingReader;
+  readonly invitations: InvitationsWaitingReader;
   readonly administrators: AdministratorBallotsReader;
   readonly ownerAdditions: OwnerAdditionBallotsReader;
   readonly ownerRemovals: OwnerRemovalBallotsReader;
@@ -348,8 +353,8 @@ export type FeedPage = {
 
 /** `read_feed`. Takes an order, a class to read alone or `null`, a position or `null`, and a limit, and answers the
  *  caller's feed as it stands now, at the program's own time. A to-do is in it where it is addressed to them, to a role
- *  they hold, or to nobody yet; any other item where they may see it. What they muted is left out, and so is what every
- *  project it is under set aside. A snoozed case's items are in it, and say so: the screen holds them back. */
+ *  they hold, or to nobody yet, until it is done (`markItemsDone`); any other item where they may see it. What they muted
+ *  is left out, and so is what every project it is under set aside. A snoozed case's items are in it, and say so: the screen holds them back. */
 // canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
 // canon:41geq4 — The feed is judged at the server's own time
 export const readFeed: Op<
@@ -375,9 +380,10 @@ export const openItems: Op<
 > = openItemsImpl;
 
 /** A to-do that was resolved: what it was, who resolved it and when; `undecided` for one put aside with nobody having
- *  decided it. */
+ *  decided it. `item` is what was marked done, by which `takeBackDone` brings it back, and `null` for a task. */
 // canon:pzk1wd — Resolution is attributed and visible, never a deletion
 export type ResolvedShown = {
+  readonly item: ItemId | null;
   readonly kind: ItemKindName;
   readonly subject: ItemSubject;
   readonly by: Actor;
@@ -386,9 +392,10 @@ export type ResolvedShown = {
 };
 /** How many days back `recentlyResolved` looks, and the most it answers. */
 export const RESOLVED_WITHIN: { readonly days: 14; readonly most: 50 } = RESOLVED_WITHINImpl;
-/** `recently_resolved`. Takes nothing, and answers the tasks resolved lately on subjects the caller may see, the newest
- *  first, and whether there were more. Of a to-do another package raised, what was done with it is that package's to
- *  tell. */
+/** `recently_resolved`. Takes nothing, and answers what was resolved lately, the newest first, and whether there may be
+ *  more, as where a source did not answer: the tasks on subjects the caller may see; and the to-dos marked done
+ *  (`markItemsDone`) that would else be in the caller's feed, or that they see as an administrator, for as long as what
+ *  each is of lasts. Of a to-do that names its act, what was done with it is that act's package's to tell. */
 // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
 export const recentlyResolved: Op<
   Record<never, never>,
@@ -397,8 +404,8 @@ export const recentlyResolved: Op<
   "look"
 > = recentlyResolvedImpl;
 
-/** Something the caller did with an item: answered a request to join, resolved or forwarded a task, put a case off, or
- *  set something noticed aside for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
+/** Something the caller did with an item: answered a request to join, resolved or forwarded a task, marked a to-do done,
+ *  which reads `resolved` too, put a case off, or set something noticed aside for a project. Whom a task was forwarded to is told where it is known, and is else `null`. */
 export type AnsweredShown =
   /** `subject` is the project, `member` who asked to join it, `asked` when they did, and `at` when it was answered. */
   | {
@@ -423,7 +430,8 @@ export type AnsweredShown =
     };
 /** `what_i_answered`. Takes a position or `null`, and a limit, and answers what the caller did, the newest first, every
  *  setting aside included. What was about something the caller may no longer see is left out, and a setting aside then
- *  names no subject. A request to join they answered is told whatever part they have in the project since. It is answered
+ *  names no subject; so is a mark that was taken back, and one on what is no question, project or document once nobody
+ *  raises it any more, for nothing tells then what it was about. A request to join they answered is told whatever part they have in the project since. It is answered
  *  to them alone. */
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
 export const whatIAnswered: Op<
@@ -533,6 +541,38 @@ export const whatIQuieted: Op<
   NotASession,
   "look"
 > = whatIQuietedImpl;
+
+// ---- marking done ----
+
+/** The item is no to-do that a member marks done: it names the act by which it is resolved, or is nobody's to do. */
+// canon:aaf77f — A surface never infers a To-do's resolving act from its class
+export type NotMarkedDone = "not_marked_done";
+/** It is marked done already; `recentlyResolved` says by whom. */
+export type ItemDone = "item_done";
+/** `mark_items_done`. Takes items whose door is `general_resolve`, and marks each done, item by item, with who did it and
+ *  when: it leaves the feed of everybody it stood in. It stands there again once it is raised anew, or comes to hold an
+ *  instance that nobody marked: each member marks what they see of it, and a mark tells another nothing of what it was
+ *  over. Nothing else changes, in what the item is about or anywhere. Admitted to whoever has the item in their feed,
+ *  and to an administrator who may see it. Rung: reversible, by `takeBackDone`. */
+// canon:z23afj — An item's door belongs to its producer
+// canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+// canon:09f9kk — A queue change reaches every ancestor question, and one member's resolution settles it for all
+// canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
+export const markItemsDone: Op<
+  { readonly items: readonly string[] },
+  readonly ItemOutcome<{ readonly at: Instant }, ItemUnknown | SourceUnanswered | NotMarkedDone | ItemDone>[],
+  ArgumentsMalformed | NotASession,
+  "authored"
+> = markItemsDoneImpl;
+/** `take_back_done`. Takes an item marked done, and brings it back to every feed it stood in; that it was marked stays
+ *  held, and is told no more. Admitted to whoever could mark it. One that is not done, or that nobody raises any more,
+ *  is `item_unknown`. */
+export const takeBackDone: Op<
+  { readonly item: string },
+  { readonly item: ItemId },
+  ArgumentsMalformed | NotASession | ItemUnknown | SourceUnanswered,
+  "authored"
+> = takeBackDoneImpl;
 
 // ---- setting aside, for a project ----
 
@@ -751,6 +791,10 @@ export const FEED_ITEMS: {
   /** Somebody asks to join a project: to its owners. Its door is `answer_request`. Its values are `member`, `project`, its
    *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;
+  /** The member is invited to a project and has not joined: to them alone. Its door is `join_project`. Its values are `by`,
+   *  who invited them, and `project`, its name; of `from_invitation`, `by`. */
+  // canon:s2acrc — An invited member joins by their own act
+  readonly projectInvited: ItemKind<"invited" | "from_invitation">;
   /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
    *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or
    *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of `standing`, `acted`,

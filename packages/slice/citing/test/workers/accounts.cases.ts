@@ -282,7 +282,7 @@ export const Cases = casesObject({
     assert.ok(other !== null);
     assert.equal((await w.read(question)).seen, seen, "nothing of the question changed");
     const open = async (of: string | null) => {
-      const found = await w.done("bo", openSuggestedVersions, { request: of, after: null, limit: 10 });
+      const found = await w.done("bo", openSuggestedVersions, { question: null, request: of, after: null, limit: 10 });
       return found.map(({ id, by, machine }) => [id, by, machine]);
     };
     assert.deepEqual(await open(request), [[proposal, "ai-1", true]]);
@@ -292,9 +292,9 @@ export const Cases = casesObject({
       [later, "ai-1", true],
     ]);
     const after = async () =>
-      (await w.done("bo", openSuggestedVersions, { request: null, after: earlier ?? null, limit: 10 })).map(
-        ({ id }) => id,
-      );
+      (
+        await w.done("bo", openSuggestedVersions, { question: null, request: null, after: earlier ?? null, limit: 10 })
+      ).map(({ id }) => id);
     assert.deepEqual(await after(), [later]);
     const { basis, by } = await w.done("bo", readVersion, { question, version: proposal });
     assert.deepEqual([by, basis.legs.map((leg) => leg.hunch)], [{ by: "machine" }, [true, false]]);
@@ -435,8 +435,18 @@ export const Cases = casesObject({
       assert.ok(sent.ok);
     }
     const open = (after: string | null, limit: number) =>
-      w.done("bo", openSuggestedVersions, { request: null, after, limit });
+      w.done("bo", openSuggestedVersions, { question: null, request: null, after, limit });
     const all = (await open(null, 3)).map(({ id }) => id);
+    // Of one question alone, those of another take none of the page.
+    const other = await asked(w, "Who signed for it?");
+    const sent = await w.done("ai", suggestVersion, proposed(other, legs, { name: "D" }));
+    const of = async (question: string) =>
+      (await w.done("bo", openSuggestedVersions, { question, request: null, after: null, limit: 3 })).map(
+        ({ id }) => id,
+      );
+    assert.deepEqual([await of(question), await of(other)], [all, [sent.proposal]]);
+    const none = { question: "INQ-none", request: null, after: null, limit: 3 };
+    assert.equal(await w.refused("bo", openSuggestedVersions, none), "question_unknown");
     const listed = async (after: string | null, limit: number) => {
       const { items, next } = await w.done("bo", versionsOf, { question, after, limit });
       return { names: items.map(({ name }) => name), next };
@@ -512,7 +522,10 @@ export const Cases = casesObject({
       (await w.done(who, versionsOf, { question, after: null, limit: 10 })).items.map((one) => one.suggested?.run);
     assert.deepEqual([await listedTo("ann"), await listedTo("bo")], [["RUN-1"], []]);
     assert.equal(await w.refused("bo", readVersion, { question, version: proposal }), "version_unknown");
-    assert.deepEqual(await w.done("bo", openSuggestedVersions, { request: null, after: null, limit: 10 }), []);
+    assert.deepEqual(
+      await w.done("bo", openSuggestedVersions, { question: null, request: null, after: null, limit: 10 }),
+      [],
+    );
     const asIs = { proposal, taken: { uptake: "as_proposed" } } as const;
     assert.equal(await w.refused("bo", acceptSuggestedVersion, asIs), "suggestion_unknown");
     assert.equal(await w.refused("bo", acceptSuggestedForTeam, { ...asIs, reason: REASON }), "suggestion_unknown");

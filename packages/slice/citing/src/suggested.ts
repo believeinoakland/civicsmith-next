@@ -3,7 +3,13 @@
 import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { DraftMark, ProposalSetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type {
+  DraftMark,
+  OpenProposalsAsked,
+  ProposalSetAside,
+  WorkProposalId,
+  WorkRequestId,
+} from "@civicsmith/kernel-work";
 import type { Author } from "@civicsmith/slice-basis";
 import {
   type HeldLeg,
@@ -117,18 +123,17 @@ export function suggestedBy(
   return question.ok && suggestedSeen(state, ctx, one) ? { one, question: question.value } : null;
 }
 
-/** Accounts no member has decided on that the call sees, in the order of their proposals' ids, from one on: that one may
+/** Accounts of a question, or of any, no member has decided on that the call sees, in the order of their proposals' ids, from one on: that one may
  *  have been taken up or expunged since, and what follows it is the same. */
 export function* openAfter(
   state: State,
   ctx: CallContext,
-  request: string | null,
-  after: string | null,
+  { question, request, after }: Omit<OpenProposalsAsked, "limit"> & { readonly question: string | null },
 ): Generator<Suggested> {
   let from = after ?? "";
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM ${SUGGESTED} WHERE proposal > ${from} AND aside_by IS NULL AND (${request} IS NULL OR request = ${request}) ORDER BY proposal LIMIT 50`,
+      sql`SELECT * FROM ${SUGGESTED} WHERE proposal > ${from} AND aside_by IS NULL AND (${question} IS NULL OR question = ${question}) AND (${request} IS NULL OR request = ${request}) ORDER BY proposal LIMIT 50`,
     );
     for (const one of rows.map(suggestedOf)) {
       from = one.proposal;

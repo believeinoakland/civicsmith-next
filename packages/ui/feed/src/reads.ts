@@ -1,10 +1,22 @@
 // The reads of the feed, of what was resolved lately, and of what the caller did.
 import { compareInstants, type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
-import type { ItemClass, ItemKindName, ItemSubject } from "@civicsmith/kernel-notice";
+import type { ItemClass, ItemKindName, ItemSubject, ReadItem } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { caseNamed, type Mine, mineOf, ordered, quietOf, readProducers, shown, snoozedUntil } from "./reading.ts";
+import { doneBy, type Mark, markedBy, markedSince } from "./marks.ts";
+import {
+  caseNamed,
+  type Mine,
+  mayEnd,
+  mineOf,
+  ordered,
+  quietOf,
+  type Read,
+  readProducers,
+  shown,
+  snoozedUntil,
+} from "./reading.ts";
 import { isSession, positionAt, type State, seesBundle, whereOf } from "./state.ts";
 import { ASIDE, ASIDE_ITEM, SNOOZE, TASK, TASK_LINE } from "./tables.ts";
 import { type Task, tasks } from "./tasks.ts";
@@ -85,6 +97,26 @@ export async function subjectSeen(
   return named !== null && named.kind === kind ? { kind, id, title: named.title } : null;
 }
 
+/** What producers raise to the caller now of the kinds of marked to-dos, each kind read once. A mark doesn't say whom its
+ *  to-do was shown to, so its producer is asked again. */
+class Raised {
+  readonly #state: State;
+  readonly #ctx: CallContext;
+  readonly #read = new Map<string, Promise<Read>>();
+  constructor(state: State, ctx: CallContext) {
+    this.#state = state;
+    this.#ctx = ctx;
+  }
+  /** The item a mark is on: `null` where it is raised no more, and `unread` where its producer did not say. */
+  async of({ item }: Mark): Promise<ReadItem | "unread" | null> {
+    const kind = item.slice(0, item.indexOf(":"));
+    const held = this.#read.get(kind) ?? readProducers(this.#state, this.#ctx, kind);
+    this.#read.set(kind, held);
+    const { items, unread } = await held;
+    return items.find(({ id }) => id === item) ?? (unread.size > 0 ? "unread" : null);
+  }
+}
+
 const newest = (one: { readonly at: Instant }, other: { readonly at: Instant }): number =>
   compareInstants(other.at, one.at);
 
@@ -98,9 +130,29 @@ export async function recentlyResolvedRun(state: State, ctx: CallContext) {
   const resolved: C.ResolvedShown[] = [];
   for (const { kind, subject, ended } of found.slice(0, RESOLVED.most)) {
     const about = await subjectSeen(state, ctx, subject);
-    if (about !== null) resolved.push({ kind: kind as string as ItemKindName, subject: about, ...ended });
+    if (about !== null) resolved.push({ item: null, kind: kind as string as ItemKindName, subject: about, ...ended });
   }
-  return accept({ resolved, more: found.length > RESOLVED.most });
+  const marked: C.ResolvedShown[] = [];
+  const raised = new Raised(state, ctx);
+  let isRead = true;
+  for (const mark of markedSince(state, since)) {
+    const item = await raised.of(mark);
+    if (item === "unread") isRead = false;
+    else if (item !== null && doneBy(state, item) !== null && (await mayEnd(state, ctx, item)))
+      marked.push({
+        item: item.id,
+        kind: mark.kind,
+        subject: item.subject,
+        by: mark.by,
+        at: mark.at,
+        undecided: false,
+      });
+  }
+  const all = [...marked, ...resolved].sort(newest);
+  return accept({
+    resolved: all.slice(0, RESOLVED.most),
+    more: found.length > RESOLVED.most || all.length > RESOLVED.most || !isRead,
+  });
 }
 
 // ---- what the caller did ----
@@ -123,6 +175,19 @@ function resolvedBy(state: State, ctx: CallContext): readonly Did[] {
       return about === null ? null : ({ did: "resolved", subject: about, at } as const);
     };
     return [{ at, key: `resolved ${task}`, show }];
+  });
+}
+/** The to-dos the caller marked done: what one was about is told as it is seen now, or as its producer still says. */
+function markedByCaller(state: State, ctx: CallContext): readonly Did[] {
+  const raised = new Raised(state, ctx);
+  return markedBy(state, ctx.caller).map((mark) => {
+    const { at } = mark;
+    const show = async () => {
+      const item = (await subjectSeen(state, ctx, mark.subject)) ?? (await raised.of(mark));
+      if (item === null || item === "unread") return null;
+      return { did: "resolved", subject: "subject" in item ? item.subject : item, at } as const;
+    };
+    return { at, key: `marked ${mark.mark}`, show };
   });
 }
 const forwardedBy = (state: State, ctx: CallContext): readonly Did[] =>
@@ -195,7 +260,7 @@ export async function whatIAnsweredRun(
   }
   const order = (one: Pick<Did, "at" | "key">, other: Pick<Did, "at" | "key">): number =>
     newest(one, other) || byText(one.key, other.key);
-  const all = [requestsAnsweredBy, resolvedBy, forwardedBy, snoozedBy, asideBy]
+  const all = [requestsAnsweredBy, resolvedBy, markedByCaller, forwardedBy, snoozedBy, asideBy]
     .flatMap((read) => read(state, ctx))
     .filter((one) => after === null || order({ at: after[0] as Instant, key: after[1] }, one) < 0)
     .sort(order);

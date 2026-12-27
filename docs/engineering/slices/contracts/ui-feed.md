@@ -27,6 +27,8 @@
 20. **By which project a task was routed is told only to whoever sees that project** (`s801ga`); to others the history says that it was given out and to whom, without why. *Against:* they can tell that something is out of their sight, which the item says as well.
 
 21. **Whose an authority task is, provenance asks the feed** (`registerTaskJudge`), in `determineAuthority` and its preview (`xpv23x`). The feed registers the judge itself as it starts. *Against:* an act of a package below turns on one above, through one more slot. *Instead of:* an act of the feed around provenance's, which would leave the first open to all.
+22. **A to-do that names no act is marked done here** (`markItemsDone`, by the item's id), for everybody it stood with, and comes back when that is taken back, when it is raised anew, or when it holds an instance nobody marked. Who marked it is told while its producer still raises it, since a mark doesn't know who might see the item. *Against:* once what it was of is over, others can't read who marked it; the member who did still can, where it was about a question, a project or a document. *Instead of:* keeping whom it was addressed to, which would outlast the projects it names.
+23. **An invitation is a to-do that only joining ends.** *Against:* a member who doesn't want to join keeps it, as they keep the invitation, until an owner takes it back: no act declines one.
 
 ## What a person would meet that the canon does not state
 

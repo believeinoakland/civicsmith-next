@@ -86,6 +86,25 @@ export const ASIDE_OVER = table(
   { mode: "append-only", key: ["decision", "part", "kind", "id"], bundleColumn: "id" },
 );
 
+// ---- to-dos marked done ----
+
+/** Each mark on a to-do that names no act of its own: `did` is `done`, or `taken_back`. */
+export const DONE = table(
+  "done",
+  (t) => [
+    sql`CREATE TABLE ${t} (mark TEXT NOT NULL UNIQUE, item TEXT NOT NULL, kind TEXT NOT NULL, subject_kind TEXT NOT NULL, subject TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
+    sql`CREATE INDEX ${t}_by_actor ON ${t} (by_actor)`,
+  ],
+  { mode: "append-only", key: ["mark"], bundleColumn: "subject" },
+);
+/** The instances a to-do held for the member who marked it. */
+export const DONE_OVER = table(
+  "done_over",
+  (t) => [sql`CREATE TABLE ${t} (mark TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, UNIQUE (mark, kind, id))`],
+  { mode: "append-only", key: ["mark", "kind", "id"], bundleColumn: "id" },
+);
+
 // ---- tasks and checks ----
 
 /** `capture` is the bytes whose issuer is asked of, the latest raised. `closed` is null, `resolved` or `aside`; of an
@@ -168,6 +187,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASIDE,
   ASIDE_ITEM,
   ASIDE_OVER,
+  DONE,
+  DONE_OVER,
   TASK,
   TASK_PROJECT,
   TASK_LINE,

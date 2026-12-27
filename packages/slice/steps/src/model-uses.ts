@@ -82,7 +82,14 @@ const USES: Readonly<Record<string, ModelUse>> = {
   },
   open_step_proposals: {
     purpose: "Lists the proposed steps no member has decided on yet, oldest first.",
-    args: openProposalsShape,
+    args: {
+      ...openProposalsShape,
+      properties: {
+        ...openProposalsShape.properties,
+        question: orNull(text("The question's id, for the steps proposed on it, or null for all.")),
+      },
+      required: [...openProposalsShape.required, "question"],
+    },
   },
 };
 

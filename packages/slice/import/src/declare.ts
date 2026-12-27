@@ -102,6 +102,7 @@ export const PARSE = {
   importedEditions: parser<ArgsOf<typeof C.importedEditions>>({ imported, ...page }),
   importedEdition: parser<ArgsOf<typeof C.importedEdition>>({ imported, edition: orNull(whole(1)) }),
   importedFindings: parser<ArgsOf<typeof C.importedFindings>>({ at, ...page }),
+  editionNamed: parser<ArgsOf<typeof C.editionNamed>>({ id: text, finding: orNull(text) }),
   editionsOfDocument: parser<ArgsOf<typeof C.editionsOfDocument>>({ document: text, ...page }),
   fileMaterials: parser<ArgsOf<typeof C.fileMaterials>>({ at, reason: text }),
   acceptImported: parser<ArgsOf<typeof C.acceptImported>>({
@@ -131,6 +132,7 @@ export const importedCase: typeof C.importedCase = look("imported_case", PARSE.i
 export const importedEditions: typeof C.importedEditions = look("imported_editions", PARSE.importedEditions);
 export const importedEdition: typeof C.importedEdition = look("imported_edition", PARSE.importedEdition);
 export const importedFindings: typeof C.importedFindings = look("imported_findings", PARSE.importedFindings);
+export const editionNamed: typeof C.editionNamed = look("edition_named", PARSE.editionNamed);
 export const editionsOfDocument: typeof C.editionsOfDocument = look("editions_of_document", PARSE.editionsOfDocument);
 export const fileMaterials: typeof C.fileMaterials = authored("file_materials", PARSE.fileMaterials, "reasoned");
 export const acceptImported: typeof C.acceptImported = authored("accept_imported", PARSE.acceptImported, "reasoned");

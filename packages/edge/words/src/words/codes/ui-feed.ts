@@ -10,6 +10,8 @@ type Met = Codes<
   | Feed.CasesUnknown
   | At<Feed.SetAsideShown, "why">
   | Feed.NotUnderProject
+  | Feed.NotMarkedDone
+  | Feed.ItemDone
   | Feed.SetAsideAs
   | Feed.TaskKind
   | Feed.RoutedBy
@@ -30,6 +32,8 @@ export const feed = vocabulary<Met, Record<never, never>, { refusal: ["capabilit
     told_to_one_member: "This was told to you alone. You can mute it for yourself.",
     no_project_home: "This bears on no project that could set it aside.",
     not_under_project: "This is not on that project's list, or no longer.",
+    not_marked_done: "This isn't marked done by itself: it leaves the list by an act of its own.",
+    item_done: "This was marked done already.",
     deferred: "Put off",
     dismissed: "Dismissed",
     authority_undetermined: "Say who issued a document",
