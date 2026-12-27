@@ -21,7 +21,16 @@ import { READING_BOUNDS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { CHANGES, EDITS, entered, isSession, standing, whereHeld } from "./reach.ts";
 import type { RunOf } from "./runs.ts";
-import { ACKNOWLEDGES, acknowledgeRun, commentRun, commentsRun, readingItem, recordRun, SAYS } from "./saying.ts";
+import {
+  ACKNOWLEDGES,
+  acknowledgeRun,
+  commentRun,
+  commentsRun,
+  readingItem,
+  recordRun,
+  SAYS,
+  waitingRun,
+} from "./saying.ts";
 import type { Parser } from "./shapes.ts";
 import { CopiesState } from "./state.ts";
 
@@ -102,6 +111,7 @@ export const startReviewCopies: typeof C.startReviewCopies = (start) => {
     provide(D.sendReading, PARSE.sendReading, sendRun),
     provide(D.commentOnDraft, PARSE.commentOnDraft, commentRun, standing(state, SAYS)),
     provide(D.commentsOnDraft, PARSE.commentsOnDraft, commentsRun),
+    provide(D.readingsWaiting, PARSE.readingsWaiting, waitingRun),
     provide(D.acknowledgeStatement, PARSE.acknowledgeStatement, acknowledgeRun, standing(state, ACKNOWLEDGES)),
     provide(D.recordReading, PARSE.recordReading, recordRun, recording(state)),
     provide(D.expungeFromDraft, PARSE.expungeFromDraft, expungeRun, standing(state, EDITS)),

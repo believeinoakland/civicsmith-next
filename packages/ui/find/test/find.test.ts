@@ -65,6 +65,7 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
     remember: () => {},
     offers: () => true,
     go: () => {},
+    liking: { language: "en" },
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
@@ -558,6 +559,7 @@ const walked = (over: object = {}) =>
       atDepth: [],
       visited: 1,
       depth: 8,
+      removed: [],
       ...over,
     },
     each: [],
@@ -1153,4 +1155,16 @@ test("that nothing changed is said of a watched number only once it was read, an
     held,
   ]);
   assert.deepEqual(told(null), []);
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what went where connections were walked is said once for every walk, where none is left too", () => {
+  const over = { removed: [{ went: "passage", document: "INFO-9", on: "2026-12-20" }] };
+  const { keys } = drawn(explore, {
+    subject: "ENT-1",
+    memory: { to: END },
+    readings: { around: walked(over), between: walked(over) },
+  });
+  assert.ok(keys.includes("screen.explore.none"));
+  assert.equal(keys.filter((key) => key === "screen.subject.removed-from-letter").length, 1);
 });

@@ -136,7 +136,7 @@ export const startContracts: (
 > = startContractsImpl;
 
 /** Takes the handle and contracts' hold on the scheduler, and registers what takes out of each contract, once a document
- *  is expunged, what was read from it, which nobody is shown by then: the passages of its text, of its clauses, of what
+ *  is expunged, what was read from it, which nobody is shown by then and whoever could see it is told went (`TermsVersion`): the passages of its text, of its clauses, of what
  *  they require and of a subcontract's join, and each date that such a clause states; and the same of what was read in a
  *  document's file before that gave way, where the document stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -236,8 +236,8 @@ export type AmendmentWithheld = "withheld";
  *  text, withheld from a caller who may not see it, or `null` for the first, and for one that reads again the text before
  *  it, to whoever that one's `removed` tells so (`AmendmentWithheld`); who held it and when; and its clauses. A
  *  passage, a clause or a requirement in a document the caller may not see is left out; and from everybody, one read in
- *  a file that its document has no more, having given way to another. Of what was so read, `removed` tells whoever may see
- *  that document that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
+ *  a file that its document has no more, having given way to another. Of what was so read, or read in a document that is gone, `removed` tells whoever may see
+ *  that document, or could as it went, that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
  *  is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
@@ -256,7 +256,7 @@ export type TermsVersion = {
  *  held terms that states it (its version named, so a bound citing a version an amendment superseded says so); not
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
  *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
- *  its value nor its clause; and in the latter case `removed` tells whoever may see that document that it went, and the
+ *  its value nor its clause; and `removed` tells whoever may see that document, or could as it went, that it went, and the
  *  day, as in `TermsVersion`, until a later clause the caller may see states the bound. So one that is set to not stated
  *  while nothing has stated it again reads withheld to them, and not stated to anybody else. Once a later clause that they
  *  may see has stated it, that note is gone for good: a member who then sets the bound to not stated takes away what
@@ -691,10 +691,13 @@ export type MoneySide = { readonly facts: readonly Id<string>[]; readonly leftOu
 
 /** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
  *  what was paid on it (the paid actual facts concerning it and those a member counted toward it), with what was
- *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, of how settled
- *  a source says these figures are, or of which facts were said to state one figure, and the day (`removedNotes` of
- *  `kernel/passages`): the sums then count by what is left. It is empty for anybody else, and where nothing went. */
+ *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, and the day
+ *  (`removedNotes` of `kernel/passages`): of these facts, one read there or found by an event that was; of how settled a
+ *  source says these figures are; or of which facts were said to state one figure. The sums then count by what is left.
+ *  Of a fact, which joins two parties, whoever could see the document removed is told, where it went as confidential. It
+ *  is empty for anybody else, and where nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -724,7 +727,7 @@ export type DebtServiceRow = {
  *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
  *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
  *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
- *  in no row's sum. `removed` is as in `ContractMoney`. */
+ *  in no row's sum. `removed` is as in `ContractMoney`, and of what went of the events that date these facts too. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result

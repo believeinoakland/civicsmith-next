@@ -7,7 +7,7 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type { NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
-import type { ConsequenceKept, DeterminationKept, DeterminationStated, NormKept, Pinned } from "./kept.ts";
+import type { DeterminationKept, DeterminationStated, NormKept, Pinned } from "./kept.ts";
 import type { Questions, UnderQuestions } from "./questions.ts";
 import type { FindingNamed } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -111,17 +111,6 @@ export type StoodNow = (
   rests: readonly FindingNamed[],
   questions: Questions,
 ) => readonly Pinned[];
-/** The last of a line that finds a breach of the norm, under which its harm and its cures are read; or `null`. */
-export type BreachReadUnder = (
-  line: readonly DeterminationKept[],
-  norm: { readonly norm: string; readonly portion: string | null },
-) => DeterminationKept | null;
-/** The parts of harm read under a determination, the replaced ones left out: each recorded somewhere in its line, of a
- *  breach that is read under it. */
-export type HarmReadUnder = (state: State, kept: DeterminationKept) => readonly ConsequenceKept[];
-/** The cures shown on a determination's page: those of its breaches, and those of others' by it. */
-export type CuresShown = (eyes: Eyes, kept: DeterminationKept) => Pick<C.DeterminationHeld, "curedBy" | "cures">;
-
 // ---- a figure (`figures.ts`) ----
 
 /** A figure as the call reads it, whether it moved since `stood`, and what stands of it now. */

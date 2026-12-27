@@ -90,6 +90,42 @@ export const STAND_IN_KEY = table(
   "never",
 );
 
+/** Of each declaration read in a letter's file that gave way, or in a document that is gone, a mark of the key that its
+ *  vintage had, by which whoever asks for the editions of that key is told that one went: a digest under a secret
+ *  (`MARK_KEY`), since the key was read of the document. It is left as the declaration's own key is taken, stays, and
+ *  tells of no table and no day. It leaves for administrators alone, in the team's own copy, since beside the secret it
+ *  tells whoever has a key whether the team had held an edition of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const EDITION_MARK = table(
+  "edition_mark",
+  "mutable",
+  [],
+  (t) => [
+    sql`CREATE TABLE ${t} (declaration INTEGER PRIMARY KEY, mark TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_mark ON ${t} (mark)`,
+  ],
+  [],
+  null,
+  "administrators_only",
+);
+
+/** The secret that those marks are keyed by, drawn at the first of them, never as datasets starts. It goes wherever they
+ *  go, in the team's own copy, or they would tell nothing there, and so it isn't that of the stand-ins, which goes
+ *  nowhere; and no read, no log and no refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const MARK_KEY = table(
+  "mark_key",
+  "mutable",
+  [],
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  [],
+  null,
+  "administrators_only",
+);
+
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,
  *  its cells (as JSON, `null` for an empty or undetermined cell), and the number of the declaration that wrote it, by
  *  which it is expunged, so that no tombstone holds a digest of the cells (`null` for a row held before step 2, which is
@@ -215,6 +251,8 @@ export const EXPUNGED = declareExpungedTables();
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   STAND_IN_KEY,
+  EDITION_MARK,
+  MARK_KEY,
   TABLE_ROW,
   ROSTER_MATCH,
   TABLE_SAID,

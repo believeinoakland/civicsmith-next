@@ -59,6 +59,7 @@ import {
   parseValidOn,
   RESOLVED_ROLES,
 } from "./declare.ts";
+import { editionsRemoved } from "./editions.ts";
 import { headingsHeld, leavingOf, leftOutOf, sheetCut, sheetPlace, valueIn } from "./leaving.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -375,6 +376,7 @@ function build(
     }
     if (given.slice(width).some((cell) => cell !== null && cell.trim() !== "")) return null;
     const row: (string | null)[] = [];
+    const besideOf = leaving.besideOf(given);
     for (let k = 0; k < width; k++) {
       const place = `${number}:${read.firstColumn + k}`;
       const column = cols[k] as Column;
@@ -394,6 +396,7 @@ function build(
             (leaving.columns[k]?.(isStoredNumber ? plainDigits(written) : written, {
               isOfType: why === null,
               isStoredTyped: isStoredNumber || kind === "date" || kind === "boolean",
+              beside: besideOf(k),
             }) ?? null);
       if (cut !== null) {
         row.push(cut);
@@ -640,15 +643,16 @@ function latestOf(keys: readonly string[], isSuperseded: (key: string, by: strin
 }
 
 /** The latest table that superseded a table, and the latest of those that stand beside it in no order, among those the
- *  call may see. */
+ *  call may see; and what the call is told went of the editions of its datasets, one of which may have superseded it. */
 // canon:m3nb22 — A count is a disclosure
 function orderOf(
   state: DatasetsState,
   ctx: CallContext,
   key: string,
   read: Datasets,
-): Pick<Table, "supersededBy" | "unordered"> {
-  const among = vintagesOf(state, key).map((vintage) => {
+): Pick<Table, "supersededBy" | "unordered" | "editionsRemoved"> {
+  const vintages = vintagesOf(state, key);
+  const among = vintages.map((vintage) => {
     const name = canonicalJson([text(vintage.vintage_key), text(vintage.vintage)]);
     const held = read.get(name) ?? datasetOf(state, ctx, vintage, (row) => tableSeen(state, ctx, row));
     read.set(name, held);
@@ -658,7 +662,9 @@ function orderOf(
   // A vintage of which the call sees no declaration of this table says nothing of it.
   const beside = among.filter(({ tables }) => tables.has(key)).flatMap(({ tables }) => [...tables.keys()]);
   const others = [...new Set(beside)].filter((other) => other !== key);
+  const own = vintages.filter((_, i) => among[i]?.tables.has(key));
   return {
+    editionsRemoved: editionsRemoved(state, ctx, [...new Set(own.map((vintage) => text(vintage.vintage_key)))]),
     supersededBy: latestOf(
       others.filter((other) => isSuperseded(key, other)),
       isSuperseded,
@@ -1245,7 +1251,8 @@ export async function tableValidOnRun(
 }
 
 /** Which held version of a dataset the call may see is valid on a day. */
-export function validOn(state: DatasetsState, ctx: CallContext, key: string, at: string): ValidOn {
+function validOn(state: DatasetsState, ctx: CallContext, key: string, at: string): ValidOn {
+  const removed = editionsRemoved(state, ctx, [key]);
   const seen = new Set<string>();
   const held = state
     .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage_key = ${key} ORDER BY key, seq`)
@@ -1256,9 +1263,9 @@ export function validOn(state: DatasetsState, ctx: CallContext, key: string, at:
   const answers = held.map((row) => validAt(json<Vintage>(row.vintage).valid as unknown as Validity, day));
   const inside = held.filter((_, i) => answers[i] === "in");
   const open = answers.some((answer) => answer !== "in" && answer !== "out");
-  if (open) return { undetermined: "vintage_open", tables: read };
-  if (inside.length > 1) return { undetermined: "several_settle", tables: read };
+  if (open) return { undetermined: "vintage_open", tables: read, removed };
+  if (inside.length > 1) return { undetermined: "several_settle", tables: read, removed };
   const [one] = inside;
-  if (one === undefined) return { undetermined: "none_settles", tables: read };
-  return { table: text(one.key) as TableKey };
+  if (one === undefined) return { undetermined: "none_settles", tables: read, removed };
+  return { table: text(one.key) as TableKey, removed };
 }

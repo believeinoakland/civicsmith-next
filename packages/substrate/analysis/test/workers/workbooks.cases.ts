@@ -673,6 +673,13 @@ export const Cases = casesObject({
           { formula: "B2", cached: { number: "7" } },
           { formula: '"612 345 674"', cached: { text: "" } },
         ],
+        // A cell that names a value's kind, down to the next table's headings; and a budget's line.
+        [{ text: "Kind" }, null, { text: "Value" }],
+        [{ text: "Home phone" }, null, { text: "5550142" }],
+        [null, null, { text: "5550143" }],
+        // The headings of the next table end it, with no empty row between.
+        [{ text: "Item" }, null, { text: "2026" }],
+        [{ text: "Home phone" }, null, { text: "5550144" }],
       ];
       const id = await added(w, spreadsheet([{ name: "Model", rows }]));
       const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });
@@ -683,6 +690,10 @@ export const Cases = casesObject({
       const held = everyRow(s);
       const kept = [670, 671, 672, 673, 674, 678, 679].filter((end) => held.includes(`612 345 ${end}`));
       assert.deepEqual([kept, held.includes("45000")], [[670, 674], true]);
+      assert.deepEqual(
+        ["5550142", "5550143", "5550144"].map((one) => held.includes(one)),
+        [false, false, true],
+      );
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

@@ -11,8 +11,10 @@ import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { readActive as readActiveImpl } from "./src/active.ts";
 import { openPdf as openPdfImpl } from "./src/document.ts";
 import { pageFacts as pageFactsImpl } from "./src/facts.ts";
+import { isFilling as isFillingImpl } from "./src/filling.ts";
 import { pageImages as pageImagesImpl } from "./src/images.ts";
 import { pdfTitle as pdfTitleImpl } from "./src/metadata.ts";
+import { weightOf } from "./src/object-table.ts";
 import { pageSource as pageSourceImpl } from "./src/page-source.ts";
 import { pageShowsText as pageShowsTextImpl } from "./src/pages.ts";
 import { classifyProducer as classifyProducerImpl } from "./src/producer.ts";
@@ -80,14 +82,6 @@ export interface PdfStream {
   readonly start: number;
 }
 
-/** Every object reachable from the latest trailer: the trailer, each object once in ascending number with its
- *  generation and its value as `resolve` answers it, and each reference on those chains that resolves to nothing. */
-export interface PdfObjects {
-  readonly trailer: PdfDictMap;
-  readonly objects: readonly { readonly num: number; readonly gen: number; readonly value: PdfValue | PdfStream }[];
-  readonly unresolved: readonly { readonly num: number; readonly gen: number }[];
-}
-
 /**
  * An opened PDF: every object read by the file's own cross-reference chain, a lenient scan where the chain does not
  * validate, the newest revision winning, and its pages in page-tree order. No method throws on malformed input; a read
@@ -114,12 +108,51 @@ export interface PdfDocument {
   /** Whether the file carries the standard security handler, or its newest trailer an `/Encrypt` entry. */
   isEncrypted(): boolean;
   /** The latest revision as a rewrite reads it; null when no trailer can be read. */
-  objects(): PdfObjects | null;
+  revision(): PdfRevision | null;
 }
 
 /** Opens a PDF: a document over `bytes`, or null when they are not a `Uint8Array` carrying the signature and its
  *  version (`%PDF-1.7`) in their first 1,024 bytes. Never rejects. */
 export const openPdf: (bytes: unknown) => Promise<PdfDocument | null> = openPdfImpl;
+
+/** The objects that a value leads to: their numbers in ascending order; the highest number that any of them names, there
+ *  or not; whether every stream among them has an end; and of the references among them that lead to nothing, that of the
+ *  lowest number, null where each leads somewhere. */
+export interface PdfReached {
+  readonly numbers: readonly number[];
+  readonly highest: number;
+  readonly isWhole: boolean;
+  readonly lost: PdfRef | null;
+}
+
+/**
+ * The latest revision of a PDF for a rewrite, however many objects it has: each is parsed as it is asked for, and what
+ * is kept to be asked for again is held within a bound by its weight, so a value may be parsed anew each time and is
+ * known by its number, never by identity. What it reads over its life is bounded too (`limit.pdf.work_bytes` and a
+ * multiple of the file's length). Past that every answer is null, whatever the file holds, and `isSpent` says so: a
+ * caller that finds null asks it before it takes the null for an answer. No method throws.
+ */
+export interface PdfRevision {
+  /** The newest trailer. */
+  readonly trailer: PdfDictMap;
+  /** What `from` leads to, itself included where it is a reference; null once spent. */
+  reached(from: PdfValue): PdfReached | null;
+  /** The value of the object `num`, as `PdfDocument.resolve` answers a reference to it. */
+  object(num: number): PdfValue | PdfStream;
+  /** As `PdfDocument.streamRawBytes`. */
+  streamRawBytes(stream: PdfStream): Uint8Array | null;
+  /** As `PdfDocument.streamDecoded`. */
+  streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Whether the stream last asked for was not given since it comes to more than its ceiling. */
+  isOver(): boolean;
+  /** Whether what it may read is spent. */
+  isSpent(): boolean;
+  /** Lets go of all that is kept to be asked for again, for a caller about to need the memory; it is read anew. */
+  release(): void;
+}
+
+/** What a value weighs in memory, in bytes about, by the figures `limit.pdf.object_weight` is counted in. */
+export const pdfWeight: (value: PdfValue | PdfStream) => number = weightOf;
 
 // ---- refusals and notes ----
 
@@ -202,7 +235,11 @@ export type Note = {
    *  reader could not look (`ActiveItem`). Other notes that text may be missing say it of links too, and an encrypted
    *  file has none looked for. */
   | { readonly code: "links-unread" }
-  /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
+  /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. With
+   *  `limit.pdf.work_bytes`, a part of the reading was: reading the file, the same parts of it named again and again among
+   *  them, would cost more than the figure, which grows with the file's length; with
+   *  `limit.pdf.object_weight`, an object or what would have been held together weighs more once parsed. Markers and
+   *  other notes say what is missing for either, or `textLost` does. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */
   | { readonly code: "stream-over-bound"; readonly key: BoundKey }
@@ -359,7 +396,9 @@ export type MarkerReason =
   | "content-stream-unresolvable"
   /** A Form XObject the page paints could not be decoded; whether it held text is undetermined. */
   | "form-stream-undecodable"
-  /** A form nested past the limit or in a cycle shows text; `count` is its shown bytes. */
+  /** A form nested past the limit or in a cycle, or whose resources would weigh too much beside those it stands in, was
+   *  not entered, and shows text or may paint what does; `count` is the bytes it shows itself, 0 where only what it
+   *  paints may show some. */
   | "form-text-unread"
   /** The page shows no text and paints an image. */
   // canon:vv43kp — A page has a text layer when something on it shows text
@@ -622,7 +661,8 @@ export interface ActiveWhere {
  *  note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a
  *  string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object
  *  stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and
- *  where looking would cost more than a few times what the document holds. Whoever must know that a PDF holds no file
+ *  where looking would cost more than a few times what the document holds, what is packed in it counting up to 16 times
+ *  its length. Whoever must know that a PDF holds no file
  *  takes any item `unread` for "it can't be told".
  *
  *  Not looked for, and no item says so, is a file that no such name tells: in a program's private data (`/PieceInfo`),
@@ -647,7 +687,8 @@ export type ActiveItem =
   | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null }
   /** An embedded file, as `IntraLink` says which are: its label. */
   | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
-  /** Bytes that are no part of the PDF, white space apart, as of another file joined to it: before its signature
+  /** Bytes that are no part of the PDF, filling apart (`isFilling`; before its signature, white space and one UTF-8 mark
+   *  at the very start), as of another file joined to it: before its signature
    *  (`where.key` `%PDF-`), or after an end of it, the last or one before a later saving (`%%EOF`). What they are is not
    *  looked at. */
   | { readonly kind: "joined-bytes"; readonly where: ActiveWhere; readonly detail: null }
@@ -662,8 +703,8 @@ export type UnreadPart =
   | "objstm-undecodable"
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
-  /** Objects past the direct-object or object ceiling, never placed, values nested past the tree-depth
-   *  ceiling, or what looking through would cost more than it may. */
+  /** Objects past the direct-object or object ceiling, or the one on what an object weighs once parsed, never placed,
+   *  values nested past the tree-depth ceiling, what looking through would cost more than it may, or what a reading held to that bound didn't reach. */
   | "over-bound"
   /** A place that was not read as an object, or not whole, and where a file may be named, as `ActiveItem` says. What it is
    *  isn't known. */
@@ -674,6 +715,10 @@ export type UnreadPart =
 /** Every place the opened file can act when opened, in object-number order and key order within an object, every
  *  object examined whether in the page tree or not; `[]` only when nothing was found and nothing went unread. */
 export const readActive: (doc: PdfDocument) => readonly ActiveItem[] = readActiveImpl;
+
+/** Whether bytes that stand after the end of a file, of any kind, are filling alone: white space and NULs, and at most one
+ *  Ctrl-Z among them, by which old programs end a file. Such are no second file. */
+export const isFilling: (bytes: Uint8Array) => boolean = isFillingImpl;
 
 /** What the document says of itself in the `/Info` the producer is read from: its `/Title`, its `/Author`, and when it
  *  was made and last changed (`/CreationDate`, `/ModDate`, as the file writes them, `D:20260131120000Z`). Each is decoded
@@ -722,7 +767,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
  *  would paint more images than one reading lists (65,536) or make more links than that, the files in the document that
- *  no page's annotation attaches counting as links of its first page. At least one page is read, however many it holds. */
+ *  no page's annotation attaches counting as links of its first page; nor once they would cost more to read than one
+ *  range may (`limit.pdf.work_bytes`). At least one page is read, however many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;

@@ -22,6 +22,7 @@ type Met = Codes<
   | At<CaseDocument.DeterminedOn, "stake">
   | At<CaseDocument.NormJudged, "inForce.answer">
   | At<CaseDocument.NormJudged, "outcome">
+  | At<CaseDocument.AgainstOfficeStated, "criteria.as">
   | At<CaseDocument.CaseOutcome, "is">
   | At<CaseDocument.CaseOutcome, "how">
   | At<CaseDocument.BiasManifest, "sets.scope">
@@ -53,13 +54,14 @@ const ELSEWHERE = {
     "already_public",
     "project",
     "team",
-    "act",
   ],
 } as const satisfies Elsewhere<Met>;
 
 export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
+    had_to_follow: "What the office had to follow",
+    compared_with: "What the office is only compared with",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",
@@ -140,6 +142,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     in_tension: "Not settled",
     explained: "Explained",
     held_irreconcilable: "Both stand, and the team could not bring them together.",
+    act: "because of something they did that is on record",
     position: "because of a public position they hold",
     tie: "because of a tie the case tells of",
     interest: "because of an interest the case tells of",

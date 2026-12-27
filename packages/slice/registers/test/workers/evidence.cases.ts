@@ -3,7 +3,7 @@ import { arrivalsOf } from "@civicsmith/intake-capture";
 import { beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { approveRedaction, cutPaidAddress, expungeDocument, redactDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { askHold } from "@civicsmith/kernel-store";
+import { askHold, hasFile } from "@civicsmith/kernel-store";
 import { contentOfDocument, readContent } from "@civicsmith/slice-content";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -508,6 +508,9 @@ export const Cases = casesObject({
     const second = await reads(w, read, csv("Ada Lane,120.00,F-1", BEN));
     const ada = (await rowNamed(w, first, "Ada Lane")).row;
     const ben = (await rowNamed(w, first, "Ben Stone")).row;
+    const digestsOf = () =>
+      state.storage.sql.exec("SELECT sha256, searched FROM corpus__slice_registers__kept_file WHERE n = 1").one();
+    const digests = Object.values(digestsOf()).map(String);
     await w.done("ann", expungeDocument, { document: documentOf(first), ground: UNLAWFUL, reason: "An order." });
     // From the same commit on no cell of it is read, though its rows' marks come after.
     assert.equal(await w.refused("bo", readRow, { row: ben, after: null, limit: 5 }), "row_removed");
@@ -516,6 +519,11 @@ export const Cases = casesObject({
       keptOf(registersOf(w), first.reading).files.map(({ stands }) => stands),
       ["gone"],
     );
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    assert.deepEqual(digestsOf(), { sha256: null, searched: null });
+    await w.pass(HOUR);
+    for (const one of digests)
+      assert.equal(await hasFile(w.files("derived", REGISTERS_PACKAGE.name), one as never), false);
     const kept = await w.done("bo", readRow, { row: ada, after: null, limit: 5 });
     assert.deepEqual([kept.items.map((one) => written(one)), kept.row.standing.standing], [["120.00"], "not_read"]);
     assert.equal(await w.refused("bo", readRow, { row: ben, after: null, limit: 5 }), "row_removed");
@@ -534,30 +542,57 @@ export const Cases = casesObject({
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "a document rows were read from rests under them, and once expunged leaves its file without its words": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const read = await named(w);
-    const first = await reads(w, read, csv(ADA, BEN), { on: "2024-02-01", standing: "preliminary" });
-    const source = first.file.from.document as NonNullable<typeof first.file.from.document>;
-    const resting = registersResting(registersOf(w));
-    assert.deepEqual(resting([source] as never, [], []), [documentOf(first)]);
-    assert.deepEqual(resting([documentOf(first)] as never, [], []), []);
-    await w.done("ann", expungeDocument, { document: source, ground: UNLAWFUL, reason: "An order." });
-    await w.settle();
-    const [file] = await filesOf(w, read);
-    assert.deepEqual(
-      [file?.document, file?.standing.standing, file?.standing.words, file?.order],
-      [null, "preliminary", null, "last"],
-    );
-    assert.equal(file?.sha256, first.file.from.sha256);
-    // Its rows are kept in the kept file still, and come in by no later one.
-    const ada = await rowNamed(w, first, "Ada Lane");
-    assert.deepEqual([written(ada.latest), ada.standing.standing], ["100.00", "not_read"]);
-    assert.equal(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1"))).passedOver, 1);
-  },
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "a document rows were read from rests under them, and the last expunged leaves its file with no words and no fingerprint":
+    async (state, env) => {
+      const w = world(state, env);
+      const read = await named(w);
+      const first = await reads(w, read, csv(ADA, BEN), { on: "2024-02-01", standing: "preliminary" });
+      const source = first.file.from.document as NonNullable<typeof first.file.from.document>;
+      const other = await brought(w, "an archive that has the file");
+      await reads(w, read, csv(ADA, BEN), { document: other, on: "2024-02-01" });
+      const resting = registersResting(registersOf(w));
+      assert.deepEqual(resting([source] as never, [], []), [documentOf(first)]);
+      assert.deepEqual(resting([documentOf(first)] as never, [], []), []);
+      await w.done("ann", expungeDocument, { document: source, ground: UNLAWFUL, reason: "An order." });
+      await w.settle();
+      const [file] = await filesOf(w, read);
+      assert.deepEqual(
+        [file?.document, file?.standing.standing, file?.standing.words, file?.order],
+        [null, "preliminary", null, "last"],
+      );
+      // Another document that has the file is held.
+      const digest = String(first.file.from.sha256);
+      assert.equal(file?.sha256, digest);
+      const stands = () =>
+        Array.from(state.storage.sql.exec("SELECT same, sha256 FROM corpus__slice_registers__file").toArray(), (one) =>
+          Object.values(one).map(String),
+        ).flat();
+      const [same = ""] = stands();
+      await w.done("ann", expungeDocument, { document: other, ground: UNLAWFUL, reason: "An order." });
+      await w.settle();
+      assert.ok(told(w).filter((one) => one === "origin_changed").length === 2, "whoever states the file is told");
+      assert.deepEqual(
+        (await filesOf(w, read)).map(({ file: id, sha256: sha }) => [id, sha]),
+        [[file?.file, null]],
+      );
+      assert.ok(stands().every((one) => !one.includes(digest) && !one.includes(same)));
+      // Its rows are kept in the kept file still, and come in by no later one.
+      const ada = await rowNamed(w, first, "Ada Lane");
+      const { latest } = ada;
+      const at = [latest.document as never, latest.place as never] as const;
+      const { source: from } = value(await extractOf(registersOf(w), await w.as("bo"), ...at));
+      assert.deepEqual([from.sha256, from.bytes], [null, null]);
+      assert.deepEqual([written(ada.latest), ada.standing.standing], ["100.00", "not_read"]);
+      // The same file read again is known for the one it was, and has its fingerprint again.
+      await reads(w, read, csv(ADA, BEN), { on: "2024-02-01" });
+      assert.deepEqual(
+        (await filesOf(w, read)).map(({ file: id, sha256: sha }) => [id, sha]),
+        [[file?.file, digest]],
+      );
+      assert.equal(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1"))).passedOver, 1);
+    },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

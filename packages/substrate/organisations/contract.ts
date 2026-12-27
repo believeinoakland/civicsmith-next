@@ -312,7 +312,6 @@ export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
  *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
-// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
   readonly entries: readonly RosterEntry[];
@@ -321,9 +320,11 @@ export type RosterAnswer = {
   readonly notRead?: RosterNotReadCode;
 };
 
-/** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
-export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
+/** Each roster a source holds for the units, and each it may not say that of (`RosterNotReadCode`); `removed` is of
+ *  any that named one of them. */
+export type RostersRead = { readonly rosters: readonly RosterAnswer[] } & Removed;
+/** A source of rosters: answers what is asked, or refuses with its owner's code. */
+export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<RostersRead, ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
@@ -972,7 +973,8 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
  *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as
- *  in each read below, `removed` is of every line at the entity asked, and on a page the first alone gives it. */
+ *  in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page
+ *  the first alone gives it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
@@ -989,7 +991,7 @@ export const linesOf: Op<
   "look"
 > = linesOfImpl;
 
-/** A read cut at the fan-out bound says so, never hiding what it left out. */
+/** A read cut at the bound says so. */
 // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
 export type Truncated = { readonly truncated: boolean };
 
@@ -1013,9 +1015,9 @@ export const structureAt: Op<
 > = structureAtImpl;
 
 /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
- *  the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither
- *  includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines,
- *  whatever their dates, until one that covers the date is recorded after. */
+ *  the lines it read and why: none covers the date, two do, one may but its validity neither includes nor excludes it
+ *  (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, of any date, until
+ *  one covering the date is recorded after; of an event that bounded one, after the day told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
@@ -1277,7 +1279,8 @@ export const declareTie: Op<
 export const tiesOf: Op<{ readonly member: string | null }, readonly Line[], ArgumentsMalformed, "look"> = tiesOfImpl;
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
- *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. Read
+ *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. A tie
+ *  declared to an office corrected since, or to the one it really is, is to both; the line names whom it was declared to. Read
  *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
  *  or an administrator's, in their own session or made for them while they are away. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses

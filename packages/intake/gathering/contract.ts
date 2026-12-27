@@ -38,6 +38,7 @@ import type {
   GradeNote,
   HeldOpenly,
   InformationId,
+  LetterAsSent,
   LetterMalformed,
   LimitRefused,
   PartNotHeld,
@@ -1036,8 +1037,8 @@ export type UploadIncomplete = "upload_incomplete";
 
 /** Takes an upload whose parts have all come, and files it, answering as `captureAddress` does: one capture under the
  *  digest of the whole, or a second sighting where `AlreadyHeld` of `intake/capture` allows one. Bytes held only in
- *  documents that it does not allow are filed as though they were new, and nothing tells the caller of one they may not
- *  see. A document limited to projects is seen by their members alone, and so is each file cut from it. The file is
+ *  documents that it does not allow are filed as though they were new, but for a letter as it was sent (`LetterAsSent`
+ *  there), and nothing tells the caller of one they may not see. A document limited to projects is seen by their members alone, and so is each file cut from it. The file is
  *  filed by the one act of `intake/capture`, `fileDocument`, and the upload ends in that commit. Where its parts, or
  *  the whole made of them, are held no more (`file_absent` of `finish`, in `KeptFiles` of `intake/captured-files`), it
  *  is `upload_unknown`, and never `digest_mismatch`. Admitted to a member's session. */
@@ -1059,6 +1060,7 @@ export const finishUpload: Op<
   | PurposeUnknown
   | LimitRefused
   | HeldOpenly
+  | LetterAsSent
   | FilesUnavailable,
   "authored"
 > = finishUploadImpl;
@@ -1165,6 +1167,7 @@ export const admitPulled: (
   | OverLimit
   | LimitRefused
   | HeldOpenly
+  | LetterAsSent
 > = admitPulledImpl;
 
 /** Takes the handle, the context of a member's call or of the scheduler's, what provenance is to record of another
@@ -1258,7 +1261,8 @@ export type PartUnknown = "part_unknown";
 /** Takes a page's document and the digest of a part it holds, and files that part as a document of its own, so that it
  *  can be released and cited whole; or answers the document it already is. It keeps the page's sight, its fetch and its
  *  letter. A part whose address carries a login within it is refused as `address_not_public`, since no receipt could
- *  state where it came from; it stays a part of its page. Admitted to a session of a member who holds contribute. */
+ *  state where it came from, and one that is a letter as it was sent as `LetterAsSent` of `intake/capture` says; it
+ *  stays a part of its page. Admitted to a session of a member who holds contribute. */
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 export const fileOnItsOwn: Op<
@@ -1270,6 +1274,7 @@ export const fileOnItsOwn: Op<
   | DocumentUnknown
   | PartUnknown
   | AddressNotPublic
+  | LetterAsSent
   | FilesUnavailable,
   "authored"
 > = fileOnItsOwnImpl;
@@ -1296,7 +1301,8 @@ export type EntryState =
   | { readonly entry: "filed"; readonly document: InformationId | null }
   /** The record already held its bytes: in a document the arrival is a second sighting of, as `AlreadyHeld` of
    *  `intake/capture` says; or, for a file of a limited archive, in one open to the team, where nothing is recorded,
-   *  since every member would read there of an arrival nobody they can see made. The archive's own entries alone say
+   *  since every member would read there of an arrival nobody they can see made; or in a letter limited as the archive
+   *  is, which it was before that gave way (`LetterAsSent` there), where nothing is recorded either. The archive's own entries alone say
    *  it. */
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   | { readonly entry: "already_held"; readonly document: InformationId | null }

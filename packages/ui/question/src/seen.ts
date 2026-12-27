@@ -229,12 +229,12 @@ export type Memory = {
   readonly besideTurned: Turned;
   /** The words being written that may name somebody in no public role, by their field; and whom an act was refused for. */
   readonly persons: { readonly field: string; readonly words: string; readonly also: readonly string[] } | null;
-  /** What the member is about to conclude on, and what they answered when asked of an office; the legs over which,
-   *  as what the office had to do, the answer was refused, and whether they are to be named there or taken out. */
+  /** What the member is about to conclude on, and what they answered when asked of an office; the legs that
+   *  they named as what the office had to do and that the act was refused for, which are to be taken out there. */
   readonly concluding: {
     readonly version: string | null;
     readonly against: "yes" | "no" | null;
-    readonly duty: { readonly to: "name" | "take_out"; readonly legs: readonly string[] } | null;
+    readonly duty: readonly string[] | null;
   };
   /** An office looked for by its name, and the one chosen. */
   readonly bodies: {
@@ -431,14 +431,10 @@ const namedInOffice = ({ offices, legs }: Answer<"againstOffice">): readonly Wan
 };
 
 /** The steps that this question is suggested to refer to. */
-export const stepsNamedIn = (question: string, all: Answer<"openStepProposals">): readonly string[] => [
-  ...new Set(
-    all.flatMap(({ proposal }) =>
-      proposal.propose === "refer" && proposal.question === question ? [proposal.step] : [],
-    ),
-  ),
+export const stepsNamedIn = (all: Answer<"openStepProposals">): readonly string[] => [
+  ...new Set(all.flatMap(({ proposal }) => (proposal.propose === "refer" ? [proposal.step] : []))),
 ];
-/** Whether there may be more suggestions open than were read, since each asking answers so many of the whole team's. */
+/** Whether there may be more suggestions open on the question than were read, since each asking answers so many. */
 export const isCutShort = (all: readonly unknown[]): boolean => all.length >= MANY;
 
 /** An answer whose things are named by what was asked of it, with how each is found again. */
@@ -580,7 +576,7 @@ const FEW = 50;
  *  toward it. */
 function around(question: string, project: string | null, memory: Memory): Asked {
   const { beside, besideTurned, elsewhere, persons, alike, takenBack } = memory;
-  const open = (list: Onward) => ({ request: null, after: pageAt(onwardIn(memory, list)), limit: MANY });
+  const open = (list: Onward) => ({ question, request: null, after: pageAt(onwardIn(memory, list)), limit: MANY });
   return {
     offered: look(OPS.openSuggestedVersions, open("offered")),
     suggestedVersions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
@@ -595,7 +591,7 @@ function around(question: string, project: string | null, memory: Memory): Asked
     drawings: withNames("drawings", look(OPS.drawingsOf, { question, after: null, limit: MANY })),
     resting: withNames("resting", look(OPS.restingOn, { on: question, after: null, limit: MANY })),
     hunches: withNames("hunches", look(OPS.hypotheses, { question, withdrawn: takenBack, after: null, limit: MANY })),
-    proposed: withNames("proposed", look(OPS.openHypothesisProposals, { question, ...open("proposed") })),
+    proposed: withNames("proposed", look(OPS.openHypothesisProposals, open("proposed"))),
     notes: look(OPS.notes, { after: null, limit: MANY }),
     ...(beside !== null && {
       weighed: withNames(
@@ -621,7 +617,7 @@ function around(question: string, project: string | null, memory: Memory): Asked
       look(OPS.steps, { which: { of: "question", question }, states: null, after: null, limit: FEW }),
     ),
     stepsProposed: each(look(OPS.openStepProposals, open("stepsProposed")), (all) =>
-      stepsNamedIn(question, all).map((step) => look(OPS.readStep, { step })),
+      stepsNamedIn(all).map((step) => look(OPS.readStep, { step })),
     ),
     ...(alike !== null && { alike: look(OPS.alikeSteps, { work: alike.work }) }),
     checks: look(OPS.checksOf, { of: { kind: "question", id: question } }),

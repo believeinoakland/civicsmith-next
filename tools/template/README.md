@@ -98,6 +98,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 
 **Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
 
+**Whoever rests on a determination** takes `determinationsOf` of `@civicsmith/world-determinations`, over the same world; `preparedOf` stands in for the prepared cases. `@civicsmith/world-determinations/cases` is the one way to one: `ruleOf` is a rule in force for an office, in the words of a published list of questions, and `judged` a determination that comes to the outcome a test names. No test above `slice/determinations` calls its acts of determining itself. By the same three lines.
+
 **Whoever rests on what an action rests on** takes `determinationsOf`, `successesOf`, `guidesOf` and the starters beneath them from `@civicsmith/world-actions`, over the same world; `preparedOf` stands in for the prepared cases. `oneOfEach` of `@civicsmith/world-actions/cases` is an office, a document, an answered question, a norm, an event and a live determination ready made, `succeeded` a success record. It starts none of the packages of actions. By the same three lines.
 
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.

@@ -1,6 +1,7 @@
 // Readers: links made and ended, the door they open, what is sent through one, and how a member records it.
 import assert from "node:assert/strict";
 import { inboxLocked } from "@civicsmith/intake-inbox";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
@@ -405,6 +406,76 @@ export const Cases = casesObject({
     assert.equal(typeof (await w.record(kept)).comment, "string");
     await w.discard(spam);
     assert.equal(await w.refused("bo", C.recordReading, { project: TIPS, item: spam }), "reading_gone");
+  },
+
+  "what readers sent on one draft waits for whoever joined, in pages, until it is recorded or put away": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { draft, statement, link } = await shared(w);
+    const theo = await w.link(draft, "Theo Marsh");
+    const at = { project: TIPS, draft };
+    const read = (after: string | null, limit: number) => w.done("bo", C.readingsWaiting, { ...at, after, limit });
+    assert.deepEqual(await read(null, 1), { items: [], next: null });
+    const item = await w.send(link, comment(" The date is wrong. ", "account"));
+    w.clock.advance(MINUTE);
+    const other = await w.start();
+    await w.send(await w.link(other), comment("On another draft."));
+    const ack = await w.send(theo, { is: "acknowledgment", statement, words: "I read what you leave out." });
+    w.clock.advance(MINUTE);
+    const last = await w.send(theo, comment("One more."));
+    await w.done("ann", C.revokeReview, { project: TIPS, grant: theo.grant });
+
+    // Who may not contribute reads it all the same; who has not joined is told of no such draft.
+    w.here.idle.add("bo");
+    const first = await read(null, 1);
+    assert.deepEqual(
+      first.items.map(({ at: _, ...one }) => one),
+      [
+        {
+          ...{ item, is: "comment", on: "account", words: "The date is wrong." },
+          by: { recipient: "Rosa Lind", grant: link.grant },
+        },
+      ],
+    );
+    w.here.idle.clear();
+    assert.equal(await w.refused("cy", C.readingsWaiting, { ...at, after: null, limit: 1 }), "draft_unknown");
+    // A position holds though the item it was given at is taken in meanwhile, and for that draft alone.
+    await w.record(item);
+    const second = await read(first.next, 1);
+    assert.deepEqual(
+      second.items.map((one) => [one.item, one.is, one.by.recipient]),
+      [[ack, "acknowledgment", "Theo Marsh"]],
+    );
+    const third = await read(second.next, 1);
+    assert.deepEqual([third.items.map((one) => one.item), third.next], [[last], null]);
+    assert.equal(
+      await w.refused("bo", C.readingsWaiting, { ...at, draft: other, after: first.next, limit: 1 }),
+      "position_malformed",
+    );
+    await w.discard(last);
+    assert.deepEqual(
+      (await read(null, 9)).items.map((one) => one.item),
+      [ack],
+    );
+    // One whose words couldn't be read in a part of a team's copy hides none of the others, and is only put away.
+    const { seen, putBack } = inboxLocked(w.inbox);
+    const kept = seen(await w.as("ann")).find(({ key, row }) => key === ack && "about" in row);
+    assert.ok(kept);
+    const lost = `${ack.slice(0, -1)}${ack.endsWith("2") ? "3" : "2"}`;
+    assert.equal(
+      putBack([{ ...kept, key: lost, row: { ...kept.row, item: lost } }], instantAt(w.clock.now(), "millisecond")),
+      0,
+    );
+    assert.deepEqual(
+      new Map((await read(null, 9)).items.map((one) => [one.item, one.words])),
+      new Map([
+        [ack, "I read what you leave out."],
+        [id(lost), null],
+      ]),
+    );
+    assert.equal(await w.refused("bo", C.recordReading, { project: TIPS, item: lost }), "reading_gone");
   },
 
   "what a reader sent is recorded on a draft published since, and changes nothing of the case": async (state, env) => {

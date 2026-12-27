@@ -51,7 +51,8 @@ const isFollowing = (state: State, asks: (need: NeedHeld) => boolean) => (projec
 
 /** The facts by which an amount may come to be another: one that concerns whom a need follows, or an item that stands
  *  in its flow; and any withdrawn in its currency, since an amount may have counted by another state of the same figure
- *  or be an adjustment of it, which the fact itself doesn't name. */
+ *  or be an adjustment of it, which the fact itself doesn't name; and any that is answered no more, since nothing says
+ *  of it then whom it concerned, or in what currency. */
 function amountsFeed(state: State): TeamFeed {
   const { calendar, money } = state.given;
   const read = (after: string | null, limit: number) =>
@@ -63,14 +64,18 @@ function amountsFeed(state: State): TeamFeed {
     page: (after) => {
       const whole = state.whole();
       const { changes, next } = read(after, PAGE);
-      const facts = [...new Set(changes.map(({ fact }) => fact))].flatMap((id) => {
+      const changed = [...new Set(changes.map(({ fact }) => fact))];
+      const facts = changed.flatMap((id) => {
         const fact = factOf(money, whole, id);
         return fact.ok ? [fact.value] : [];
       });
+      const isAnyGone = facts.length < changed.length;
       const flowsOf = once((item: Id<string>) => progressionsHolding(calendar, whole, item));
       const touches = async (project: Id<string>): Promise<boolean> => {
         for (const need of needsHeld(state, project)) {
           if (!isFlow(need) || need.amount === null) continue;
+          // canon:tnxf4b — The removal of cited material is never silent
+          if (isAnyGone) return true;
           const { amount, progression } = need;
           if (facts.some(({ figure, withdrawn }) => withdrawn !== null && figure.currency === amount.currency))
             return true;

@@ -7,6 +7,7 @@ import {
   type FilingRefused,
   fileDocument,
   type HeldOpenly,
+  type LetterAsSent,
   readyFile,
 } from "@civicsmith/intake-capture";
 import type { FileKept, FilesUnavailable } from "@civicsmith/intake-captured-files";
@@ -48,17 +49,20 @@ export async function fileKept<K extends string>(
   filing: DocumentFiling,
   first: (tx: Transaction) => Outcome<true, K>,
   then: (tx: Transaction, filed: Captured | AlreadyHeld) => void,
-): Promise<Outcome<Captured | AlreadyHeld, K | FilingRefused | HeldOpenly | FilesUnavailable>> {
+): Promise<Outcome<Captured | AlreadyHeld, K | FilingRefused | HeldOpenly | LetterAsSent | FilesUnavailable>> {
   const { captureHold, capturing } = state.given;
   const ready = await readyFile(captureHold, file, told as unknown as JsonValue);
   if (!ready.ok) return ready;
-  const filed = state.transact(ctx, (tx): Outcome<Captured | AlreadyHeld, K | FilingRefused | HeldOpenly> => {
-    const judged = first(tx);
-    if (!judged.ok) return judged;
-    const done = fileDocument(captureHold, tx, ctx, ready.value, filing);
-    if (done.ok) then(tx, done.value);
-    return done;
-  });
+  const filed = state.transact(
+    ctx,
+    (tx): Outcome<Captured | AlreadyHeld, K | FilingRefused | HeldOpenly | LetterAsSent> => {
+      const judged = first(tx);
+      if (!judged.ok) return judged;
+      const done = fileDocument(captureHold, tx, ctx, ready.value, filing);
+      if (done.ok) then(tx, done.value);
+      return done;
+    },
+  );
   if (filed.ok) await armCapture(capturing);
   return filed;
 }

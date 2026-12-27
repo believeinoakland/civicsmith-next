@@ -31,7 +31,7 @@ export const PARSE = {
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 export const readEscalation: typeof C.readEscalation = look("read_escalation", PARSE.read, {
   purpose:
-    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks.",
+    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks. `removed` names a document from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. An edge's own `removed` names one that was read of the event a date goes by: say so too.",
   args: shapes.record("Which escalation.", { escalation: shapes.text("The escalation's id.") }),
 });
 export const runRead: RunOf<typeof C.readEscalation> = async (state, ctx, { escalation }) => {

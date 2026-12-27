@@ -38,6 +38,7 @@ import {
   reading,
   recreated,
   refusal,
+  removedSaid,
   said,
   screenAddress,
   state,
@@ -463,4 +464,28 @@ test("a file's address carries all that is asked of it", () => {
   const address = new URL(fileAddress("safe view", { document: "a/b&c", file: null }), "https://here.example");
   assert.equal(address.pathname, "/api/files/safe%20view");
   assert.deepEqual(JSON.parse(address.searchParams.get("asked") ?? ""), { document: "a/b&c", file: null });
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what went is told once a letter, with the last of its days, and leads to the letter unless it is the page's own; of documents that are gone one line leads nowhere", () => {
+  const on = (document: string, day: string, went: "passage" | "document" = "passage") => ({ went, document, on: day });
+  const all = [on("INFO-1", "2026-12-20"), on("INFO-2", "2026-12-01"), on("INFO-1", "2026-12-24")];
+  const gone = [on("INFO-3", "2026-12-22", "document"), on("INFO-4", "2026-12-21", "document")];
+  const said = removedSaid(
+    [...all, ...gone],
+    (letter) => (letter === "INFO-2" ? null : `/app/document/${letter}`),
+    "en",
+  );
+  const drawn = JSON.stringify(said);
+  assert.deepEqual(
+    [
+      ...["December 24, 2026", "December 1, 2026", "December 20, 2026", "/app/document/INFO-1", "/app/document/INFO-2"],
+      ...["December 22, 2026", "December 21, 2026", "INFO-3", "INFO-4"],
+    ].map((part) => drawn.split(part).length - 1),
+    [1, 1, 0, 1, 0, 1, 0, 0, 0],
+  );
+  assert.equal(
+    removedSaid([], () => null, "en"),
+    null,
+  );
 });

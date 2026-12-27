@@ -63,7 +63,7 @@ export type Standards = Branded<object, "Standards">;
 export type RegistrationRefused = "registration_refused";
 
 /** Takes standards' ops hold, the core's handle and that of `substrate/norm-binding`; registers with the core the
- *  kind `standard` (a benchmark for a body nothing puts it in force for; never imposing; never restrictable; its text
+ *  kind `standard` (whether it binds a body that nothing recorded puts it in force for is undetermined; never imposing; never restrictable; its text
  *  kept inside the team when its access is reading room or paywalled), the role `incorporates` from a statute,
  *  regulation or ordinance to a standard, and its detail validators (below); provides every op below; and returns the
  *  handle, or refuses. Called once, at startup, after `startNormBinding` and before `openNorms`. */
@@ -265,7 +265,7 @@ export type EditionInForce =
       readonly adoptions: readonly BindingFactId[];
     };
 
-/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a letter was
+/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a document was
  *  removed, and the day, which told whether one of the editions the call may see binds the body (`BindingRead`), as its
  *  adoption: so an older edition may be answered, or none, for want of what went. It is told to whom `binds` tells it, is
  *  this call's alone, and is empty for anybody else and wherever nothing went. */

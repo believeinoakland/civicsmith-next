@@ -1,10 +1,11 @@
 // What an owner is shown of a case beside its faults: each document with what confirms it, each finding against the
 // project's bar, and whom the case concerns.
+
 import { againstBar } from "@civicsmith/slice-basis";
+import type { ConcernsShown, DocumentShown, FindingWeighed } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { tiesConcerning } from "@civicsmith/substrate-organisations";
-import type * as C from "../contract.ts";
+import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
 import { concernedBy } from "./concerned.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -12,7 +13,7 @@ import { acknowledgedAct } from "./standing.ts";
 /** Each document of the case, with who confirms its capture and which owner relies on it all the same. */
 // canon:cg6zej — Publication ceremony
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-export function documentsShown({ making, pins }: Composition): readonly C.DocumentShown[] {
+export function documentsShown({ making, pins }: Composition): readonly DocumentShown[] {
   const { state, project } = making;
   const acts = pins.acknowledged.flatMap((act) => acknowledgedAct(state, project, act) ?? []);
   return making.reach.materials.flatMap(({ material }) => {
@@ -40,24 +41,31 @@ export function documentsShown({ making, pins }: Composition): readonly C.Docume
 export function findingsWeighed(
   { chain, pins }: Composition,
   { bar }: Pick<CaseDocument, "bar">,
-): readonly C.FindingWeighed[] {
+): readonly FindingWeighed[] {
   return pins.findings.flatMap(({ question, key, role }) => {
     const strength = chain.strengths.get(question);
     if (role === null || strength === undefined) return [];
     const against = againstBar(bar, strength);
     const below = role === "relied_on" && against.stands === "short" ? against.on : [];
-    return [{ finding: question as C.FindingWeighed["finding"], key, role, strength, below }];
+    return [{ finding: question as FindingWeighed["finding"], key, role, strength, below }];
   });
 }
 
-/** Everyone the case concerns, each once: whom its questions are about, with whether whoever prepares it declared a tie to
- *  them, which the case then discloses (`tiesStated`). */
+/** Everyone the case concerns (`concernedBy`), with whether whoever prepares it declared a tie to them, which the case
+ *  then discloses (`tiesStated`); `null` where that can't be told. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-export function concernsShown({ making, pins }: Composition): readonly C.ConcernsShown[] {
+export function concernsShown({ making, pins }: Composition): readonly ConcernsShown[] | null {
   const { ctx, state } = making;
   const { given } = state;
-  const all = concernedBy(state, ctx, pins.findings, making.reach.calculations);
-  const tied = new Set(tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) => to.entity));
+  const { findings, concerned } = pins;
+  const all = concernedBy(state, ctx, { findings, calculations: making.reach.calculations, concerned });
+  if (all === null) return null;
+  // A tie names whom it was declared to, which may be an office corrected since.
+  const tied = new Set(
+    tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) =>
+      officeReadAs(given.organisations, to.entity),
+    ),
+  );
   return all.flatMap((id) => {
     const entity = entityOf(given.entities, ctx, id);
     return entity.ok ? [{ entity: id, name: entity.value.label, declared: tied.has(id) }] : [];

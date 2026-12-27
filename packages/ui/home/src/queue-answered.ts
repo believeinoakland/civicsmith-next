@@ -103,6 +103,10 @@ function didRow(view: QueueView, one: Did, at: number): View {
 const taskOf = (kind: string): View =>
   kind === "authority_undetermined" || kind === "check_asked" ? said(codeWord("feed", kind)) : kindNamed(kind);
 
+/** Bringing back what was marked done, which whoever could mark it may. */
+const broughtBack = (item: string): View =>
+  act(OPS.takeBackDone, { key: encodeURIComponent(item), tone: "quiet", args: () => ({ item }) });
+
 /** To-dos lately resolved, each by whom and when. */
 // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
 // canon:pzk1wd — Resolution is attributed and visible, never a deletion
@@ -112,7 +116,9 @@ const lately = ({ readings }: QueueView): View =>
     state(asked(readings.resolved), ({ resolved, more }) =>
       together(
         resolved.length === 0
-          ? layout("note", said("screen.queue.lately-none"))
+          ? more
+            ? null
+            : layout("note", said("screen.queue.lately-none"))
           : layout(
               "sheet",
               ...resolved.map((one, at) =>
@@ -125,6 +131,7 @@ const lately = ({ readings }: QueueView): View =>
                     values: { member: one.by },
                   }),
                   end: moment(one.at),
+                  says: one.item === null ? null : broughtBack(one.item),
                 }),
               ),
             ),

@@ -1,7 +1,7 @@
 // What norms do with what they read in a letter that stays while its file gives way: hidden at once, told to whoever may
 // see it, removed once no hold keeps it, and read again in the copy.
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readFile } from "@civicsmith/kernel-record";
@@ -136,6 +136,9 @@ export const Cases = casesObject({
       const gone = await reads();
       const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
       const { norm: held, portions, forces, knownThrough } = gone.norm;
+      const walked = (ctx: CallContext) =>
+        relationshipsRemoved(w.reader, ctx, NORMS_PACKAGE.name, { node: law.id, kinds: null });
+      assert.deepEqual([walked(w.ctx.ann), walked(w.ctx.bo)], [removed, []]);
       assert.deepEqual(
         [held.held, held.copy.saysOfItself, held.copy.currentThrough],
         [{ state: "text", text: [other] }, [], null],
@@ -222,12 +225,21 @@ export const Cases = casesObject({
       assert.ok(under.some(({ over, hold }) => over === letter && hold === "in_place"));
       w.holds.stands = false;
 
-      // Expunged itself, the letter is seen by nobody, and nothing is told.
+      // Expunged itself, the letter is told of as gone, with what was read in any file of it, to who could see it alone.
       await expunged(w, letter, { ground: "unlawful_to_hold" });
+      const whole = [{ went: "document", document: letter, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      const isTold = async () => {
+        const [end, copy] = [await reads(), await readOf(w, again.id)];
+        assert.deepEqual([end.norm.norm.removed, copy.norm.removed], [whole, whole]);
+        assert.deepEqual(end.norm.norm.period.start, { stated: false, removed: whole });
+        assert.deepEqual([end.law.answer, end.law.removed], ["in_force", whole]);
+        const bos = await reads(w.ctx.bo);
+        assert.deepEqual([bos.norm.norm.removed, bos.norm.norm.period.start], [[], { stated: false, removed: [] }]);
+        assert.equal(bos.law.removed, undefined);
+      };
+      await isTold();
       await w.fireOnce();
-      const end = await reads();
-      assert.deepEqual([end.norm.norm.removed, end.norm.norm.period.start], [[], { stated: false, removed: [] }]);
-      assert.equal(end.law.removed, undefined);
+      await isTold();
     },
 
   // canon:tnxf4b — The removal of cited material is never silent

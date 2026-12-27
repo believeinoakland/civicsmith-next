@@ -120,9 +120,14 @@ test("the page is told what its fingerprints are of, and whether the copy's text
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("a reader is told where neither digest nor size of a register's answer is stated", () => {
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+test("a reader is told why neither digest nor size of a register's answer, or of a file removed since, is stated", () => {
   const { file } = extract();
-  const rows = [extract({ file: { ...file, of: "answer", sha256: null, bytes: null }, leftOut: ["Street"] })];
+  const unstated = { ...file, sha256: null, bytes: null };
+  const rows = [
+    extract({ file: { ...unstated, of: "answer" }, leftOut: ["Street"] }),
+    extract({ file: { ...unstated, of: "file" } }),
+  ];
   const cited = contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(ROW)] });
   const page = writeCaseDocument(
     caseOf({
@@ -131,4 +136,5 @@ test("a reader is told where neither digest nor size of a register's answer is s
     }),
   );
   assert.ok(page.includes(words["register.digest.not_stated"]));
+  assert.ok(page.includes(words["register.digest.removed"]));
 });

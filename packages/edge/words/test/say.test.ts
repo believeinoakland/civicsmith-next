@@ -98,7 +98,7 @@ test("what says who can see something, or warns of what leaves the team, is prot
     "withholding.opening-tells.giver",
     "review-copies.what_leaves_cannot_be_revoked",
     "member-sign-ins.source_sees_your_address",
-    "filings.starter",
+    "filing-templates.starter",
     "guides.legal_information_not_legal_advice",
     "screen.contradictions.first-act",
   ])
@@ -333,6 +333,8 @@ test("each fact a refusal tells is said in its order, by the words of its name a
       { name: "reason", code: "not_in_the_list" },
       { name: "reason", code: "link_unknown", owner: owner("intake-review") },
       { name: "reason", code: "benchmark", owner: owner("substrate-norms") },
+      { name: "want", code: "readable", owner: owner("slice-case-checks") },
+      { name: "want", code: "how_they_know", owner: owner("slice-case-checks") },
     ],
   });
   const told = (name: unknown, value: unknown) => ({ key: "refusal.fact-told", values: { name, value } });
@@ -346,6 +348,9 @@ test("each fact a refusal tells is said in its order, by the words of its name a
     told({ key: "refusal.fact.reason" }, { key: "refusal.review.link_unknown.says" }),
     // Its words ask for a value, which a fact has none of.
     told({ key: "refusal.fact.reason" }, "benchmark"),
+    // What is wanted has a vocabulary of its own, though the package's other answers have words for one of the codes.
+    told({ key: "refusal.fact.want" }, { key: "case-checks.want.readable" }),
+    told({ key: "refusal.fact.want" }, { key: "case-checks.want.how_they_know" }),
   ]);
   for (const fact of facts) assert.notEqual(say(fact), "");
 });
@@ -390,11 +395,14 @@ test("no refusal's sentence and no recommendation needs a value, since what a re
 test("a sentence of an item asks only for the values its package gives with that code", () => {
   // The contracts state the codes and not the values, which are read here from what each package gives.
   const given: Readonly<Record<string, readonly string[]>> = {
+    case_not_published: ["edition"],
+    asked_to_sign: ["by"],
     hold_unsaid: ["by"],
     hold_told: ["by"],
     action_date_passed: ["day", "from", "citation"],
     action_dates_left: ["member", "dates"],
     escalation_stage_proposed: ["office"],
+    wizard_broken: ["name", "step"],
     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],
     question_surfaced: ["words"],
@@ -415,7 +423,8 @@ test("a sentence of an item asks only for the values its package gives with that
     check_asked: ["by", "expertise", "from"],
     check_untaken: ["by", "expertise", "reached"],
     join_asked: ["member", "project"],
-    ballot_open: ["who", "by", "project", "acted", "needed", "eligible", "awaited"],
+    project_invited: ["by", "project"],
+    ballot_open: ["who", "by", "project", "acted", "needed", "eligible", "voted", "awaited"],
     expertise_declared: ["member", "expertise"],
     export_begun: ["bound", "reason", "signer"],
     leads_left_out: ["count", "bound"],

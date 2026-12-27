@@ -135,7 +135,7 @@ const paged = {
 export const nameMeetings: typeof C.nameMeetings = act("name_meetings", PARSE.nameMeetings, "reversible");
 export const meetingsNamed: typeof C.meetingsNamed = look("meetings_named", PARSE.meetingsNamed, {
   purpose:
-    "Reads which public body's meetings a document is about, and when the next is, as a member said; and, in `removed`, the letters from which something read about its regular meetings was removed, with the day. Null where no one did.",
+    "Reads which public body's meetings a document is about, and when the next is, as a member said; and, in `removed`, the documents from which something read about its regular meetings was removed, with the day. Null where no one did.",
   args: shapes.record("Which document.", { document: said("The document's id.") }),
 });
 export const linkWatch: typeof C.linkWatch = act("link_watch", PARSE.linkWatch, "reversible");

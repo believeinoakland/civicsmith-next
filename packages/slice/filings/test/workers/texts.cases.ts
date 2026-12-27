@@ -6,6 +6,7 @@ import { newDraftId } from "@civicsmith/kernel-work";
 import { type ActionId, moveAction, takeBackEntry } from "@civicsmith/slice-action";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
+import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, id, value, type Who, type World } from "@civicsmith/world";
@@ -28,7 +29,6 @@ import {
   takeBackApproval,
   texts,
   textsOfAction,
-  writeTemplate,
 } from "../../contract.ts";
 import { beforeEvent, codes, mark, meetingIn } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, says, send, sending } from "./saying.ts";

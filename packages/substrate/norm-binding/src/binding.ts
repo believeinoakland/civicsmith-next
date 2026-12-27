@@ -1,6 +1,6 @@
 // Whether a norm binds a body on a date, computed from the record at each read and never stored: by the body's issue
 // of it, an adoption, a binding norm that incorporates it, or a held law's imposition, each only while the version is
-// itself in force; otherwise a benchmark or undetermined by its kind. And whom a norm binds, as its read lists it.
+// itself in force; otherwise a benchmark where a member declared it one, and else undetermined. And whom a norm binds, as its read lists it.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -11,7 +11,6 @@ import {
   type DateMalformed,
   type EntityUnknown,
   type InForceAnswer,
-  kindHeld,
   type Norm,
   type NormId,
   type NormUnknown,
@@ -257,7 +256,7 @@ function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.Bi
 // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
 // canon:tnxf4b — The removal of cited material is never silent
 function bindsOf(
@@ -284,13 +283,11 @@ function bindsOf(
     benchmark: text(one.id) as C.BindingFactId,
   }));
   if (benchmarks.length > 0) return answered({ answer: "benchmark", restsOn: [...restsOn, ...benchmarks] });
-  const unbound = kindHeld(state.given.norms, norm.kind)?.unbound ?? "undetermined";
-  const byKind = [...restsOn, { kindDefault: unbound }];
-  return answered(
-    unbound === "benchmark"
-      ? { answer: "benchmark", restsOn: byKind }
-      : { answer: "undetermined", why: "not_recorded", restsOn: byKind },
-  );
+  return answered({
+    answer: "undetermined",
+    why: "not_recorded",
+    restsOn: [...restsOn, { kindDefault: "undetermined" }],
+  });
 }
 
 export function binds(
@@ -350,9 +347,11 @@ export function bindingTurnsOn(
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.WhomItBinds {
   let commitments: C.WhomItBinds["commitments"] = { unread: true };
+  let commitmentsRemoved: C.WhomItBinds["commitmentsRemoved"] = [];
   if (state.commitments !== null) {
     const read = state.commitments(ctx, norm);
-    commitments = read.ok ? read.value : { refused: read.code };
+    commitments = read.ok ? read.value.commitments : { refused: read.code };
+    if (read.ok) commitmentsRemoved = read.value.removed;
   }
   return {
     adoptions: standing(state, ctx, "adoption", norm, null).map((one) => adoptionFrom(state, ctx, one)),
@@ -361,6 +360,7 @@ export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.W
     commitments,
     adoptionsRemoved: listRemoved(state, ctx, "adoption", norm),
     impositionsRemoved: listRemoved(state, ctx, "imposition", norm),
+    commitmentsRemoved,
   };
 }
 

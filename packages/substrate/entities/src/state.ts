@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
-  originalsOf,
+  originalsGone,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -17,6 +17,7 @@ import {
 import {
   type Clock,
   type PackageStore,
+  type Randomness,
   type Row,
   read,
   run,
@@ -57,6 +58,9 @@ export class EntitiesState {
   kept: KeptReader | null = null;
   /** Entities' hold on the record, set once it follows what is expunged; without it, nothing is known to have gone. */
   record: RecordHold | null = null;
+
+  /** What a secret is drawn from, once entities follows what is expunged. */
+  randomness: Randomness | null = null;
 
   constructor(store: PackageStore, jurisdiction: JurisdictionReader, documents: DocumentSight, clock: Clock) {
     this.store = store;
@@ -110,7 +114,7 @@ export class EntitiesState {
 
   /** When the file that a document has now took the place of another, or `null` where it is its first. */
   since(document: string): Instant | null {
-    return this.record === null ? null : (originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null);
+    return this.record === null ? null : (originalsGone(this.record, document as Id<string>).at(-1)?.at ?? null);
   }
 
   /** When something read now of a document (`null` for none) is held as made: the present, or just after its present

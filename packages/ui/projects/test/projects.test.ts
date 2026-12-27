@@ -237,9 +237,14 @@ const placement = (standing: "member" | "hunch", byHandle: string, proposal: str
   at: AT,
   proposal,
 });
-const oneWith = (members: readonly object[], hunches: readonly object[], placements: readonly object[] = []) => {
+const oneWith = (
+  members: readonly object[],
+  hunches: readonly object[],
+  placements: readonly object[] = [],
+  removed: readonly object[] = [],
+) => {
   const takenOut = { placements, truncated: false };
-  const given = { theme, members, hunches, truncated: false, takenOut };
+  const given = { theme, members, hunches, truncated: false, takenOut, removed };
   return drawn(themes, { subject: theme.id, readings: { one: yes({ given, each: [] }) } });
 };
 
@@ -288,4 +293,13 @@ test("what was taken out of a theme stands apart, with who did it and why, and n
     assert.ok(says(`screen.themes.${key}`), key);
   assert.deepEqual(acts, []);
   assert.ok(!oneWith([], []).says("screen.themes.taken-out"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a theme says what went from it, on its own page and where themes are listed", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-20" }];
+  const read = yes({ theme, members: [], hunches: [], removed });
+  const listed = yes({ given: { items: [theme], next: null }, each: [read] });
+  for (const { says } of [oneWith([], [], [], removed), drawn(themes, { readings: { listed } })])
+    assert.ok(says("screen.subject.removed-with-document"));
 });

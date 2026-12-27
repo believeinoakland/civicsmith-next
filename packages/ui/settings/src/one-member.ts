@@ -3,11 +3,10 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type {
-  AdditionStanding,
+  AdministratorBallot,
   Capability,
   Expertise,
   InvitationEntry,
-  RemovalStanding,
   RosterEntry,
   WorkingCapability,
 } from "@civicsmith/kernel-authority";
@@ -17,6 +16,7 @@ import {
   act,
   called,
   empty,
+  expunged,
   facts,
   field,
   gap,
@@ -39,12 +39,11 @@ import {
   together,
   undetermined,
   type View,
-  type ViewPart,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { done, handed, line, memberNamed, orNull, projectNamed, type Standings, space } from "./parts.ts";
+import { handed, line, memberNamed, orNull, projectNamed, type Standings, space } from "./parts.ts";
 
 /** What an administrator's screen reads. */
 export type AdministratorReads = {
@@ -52,15 +51,14 @@ export type AdministratorReads = {
   readonly keys: readonly KeyEntry[];
   readonly invitations: readonly InvitationEntry[];
   readonly identity: IdentitySettings;
+  /** The open votes on who administers. */
+  readonly ballots: readonly AdministratorBallot[];
   /** What pauses if the member asked about leaves. */
   readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Standings };
 };
 /** What the acts on a member answered, which no read gives again. */
 export type MemberMemory = {
   readonly reset: { readonly member: string; readonly link: string; readonly lapses: string } | null;
-  /** How the addition and the removal of an administrator stood after this administrator's own word, by the member. */
-  readonly additions: Readonly<Record<string, AdditionStanding>>;
-  readonly removals: Readonly<Record<string, RemovalStanding>>;
   /** The member whose leaving is being looked at. */
   readonly leaving: string | null;
 };
@@ -194,61 +192,111 @@ const keyRow = ({ key, kind, member, status, registeredBy, at, accepted, why }: 
 
 // ---- administering ----
 
-/** Who has still to agree to an addition, by their handles. */
-export const awaited = (addition: AdditionStanding, says: ViewPart): View =>
-  together(paragraph(says), list(addition.outstanding.map((one) => memberNamed(one))));
-
-/** How many votes take an administrator away: more than half of all, whoever faces it counted among them and not voting. */
+/** How many votes take an administrator away: more than half of all, whoever it is about counted and voting too; `null`
+ *  where there is one, whom no vote removes. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-export const votesFor = (administrators: number): { readonly needed: number; readonly eligible: number } => ({
-  needed: Math.floor(administrators / 2) + 1,
-  eligible: administrators - 1,
-});
+// canon:x2qz0s — With two administrators, removing one takes both
+// canon:2yqzb2 — Only the last administrator may not step down
+export const votesFor = (administrators: number): number | null =>
+  administrators > 1 ? Math.floor(administrators / 2) + 1 : null;
 /** Those votes in words, for the number of administrators there are. */
 export function votesSaid(administrators: number): View {
-  const { needed, eligible } = votesFor(administrators);
-  return needed > eligible
-    ? said({ key: "screen.members.votes-never", values: { count: administrators } })
-    : said({ key: "screen.members.votes", values: { count: administrators, needed, eligible } });
+  const needed = votesFor(administrators);
+  return needed === null
+    ? said("screen.members.votes-never")
+    : said({ key: "screen.members.votes", values: { count: administrators, needed } });
 }
 
-function administering({ me, memory, remember }: Administering, one: RosterEntry, administrators: number): View {
-  const { member: who, administrator } = one;
-  const addition = memory.additions[who];
-  const removal = memory.removals[who];
-  if (!administrator)
+/** An open vote on who administers: who began it, who has acted, and for whom it waits; of a removal also the reason
+ *  given, or that it was removed for good. It reads as the one on a project's owners does. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+export function waiting(ballot: AdministratorBallot): View {
+  const { by, tally } = ballot;
+  const { acted, awaited, needed } = tally;
+  const isRemoval = ballot.kind === "administrator_removal";
+  const named = (all: readonly string[]): View =>
+    together(...all.map((one, at) => (at === 0 ? memberNamed(one) : [called(", "), memberNamed(one)])));
+  return layout(
+    "note",
+    said({
+      key: isRemoval ? "screen.members.removal-open" : "screen.members.addition-open",
+      values: { by, member: whoseBallot(ballot), acted: acted.length, needed },
+    }),
+    space,
+    line(
+      acted.length === 0
+        ? null
+        : together(said(isRemoval ? "screen.project.owner-voted" : "screen.project.owner-agreed"), space, named(acted)),
+      awaited.length === 0
+        ? null
+        : together(
+            said(acted.length >= needed ? "screen.project.owner-again" : "screen.project.owner-awaits"),
+            space,
+            named(awaited),
+          ),
+    ),
+    isRemoval
+      ? layout(
+          "small",
+          said("screen.project.owner-why"),
+          space,
+          ballot.reason === null ? expunged : written(ballot.reason),
+        )
+      : null,
+  );
+}
+/** Whom an open vote is about: a member, or the cover of somebody to be invited. */
+export const whoseBallot = (ballot: AdministratorBallot): string =>
+  ballot.kind === "administrator_removal"
+    ? ballot.member
+    : "member" in ballot.candidate
+      ? ballot.candidate.member
+      : ballot.candidate.cover;
+
+/** The open vote on a member, and the act on it where it is still the reader's to make: none is open, or it waits for
+ *  them. On themself they vote only where a vote is open, since stepping down does the same alone and at once. */
+function voting(view: Administering, { member: who, administrator }: RosterEntry): View {
+  const isSelf = who === view.me?.member;
+  return state(read(view, "ballots"), (all) => {
+    const open = all.find((one) =>
+      one.kind === "administrator_removal"
+        ? one.member === who
+        : "member" in one.candidate && one.candidate.member === who,
+    );
+    const mayAct = open === undefined ? !isSelf : open.tally.awaited.some((one) => one === view.me?.member);
+    return together(
+      open === undefined ? null : waiting(open),
+      isSelf && open !== undefined && mayAct ? layout("note", said("screen.members.stop-administering-says")) : null,
+      !mayAct
+        ? null
+        : administrator
+          ? act(OPS.voteAdministratorRemoval, {
+              ...(isSelf && { label: "screen.members.stop-administering" as const }),
+              // canon:xnd1m9 — A removal is recorded with the deciders and a reason
+              reason: "asked",
+              args: ({ reason }) => ({ member: who, reason }),
+            })
+          : act(OPS.endorseAdministrator, { args: () => ({ candidate: { member: who } }) }),
+    );
+  });
+}
+
+function administering(view: Administering, one: RosterEntry, administrators: number): View {
+  if (!one.administrator)
     return subsection(
       "screen.members.administering",
       layout("note", said(administrators > 1 ? "screen.members.endorse-all" : "screen.members.endorse-alone")),
-      addition === undefined || addition.outstanding.length === 0
-        ? null
-        : awaited(addition, said("screen.members.endorse-awaits")),
-      act(OPS.endorseAdministrator, {
-        args: () => ({ candidate: { member: who } }),
-        then: ({ written: now }) => remember({ additions: { ...memory.additions, [who]: now } }),
-      }),
+      voting(view, one),
     );
-  if (who === me?.member)
-    return subsection(
-      "screen.members.administering",
-      // canon:2yqzb2 — Only the last administrator may not step down
-      administrators > 1
-        ? act(OPS.stepDown, { args: () => ({}) })
-        : layout("note", said("screen.members.last-administrator")),
-    );
+  // canon:2yqzb2 — Only the last administrator may not step down
+  if (administrators < 2)
+    return subsection("screen.members.administering", layout("note", said("screen.members.last-administrator")));
   return subsection(
     "screen.members.administering",
     layout("note", votesSaid(administrators)),
-    removal === undefined
-      ? null
-      : done("screen.members.vote-counted", said({ key: "screen.members.vote-stands", values: removal })),
-    act(OPS.voteAdministratorRemoval, {
-      // canon:xnd1m9 — A removal is recorded with the deciders and a reason
-      reason: "asked",
-      args: ({ reason }) => ({ member: who, reason }),
-      then: ({ written: { votes, needed } }) =>
-        remember({ removals: { ...memory.removals, [who]: { votes, needed, removed: false } } }),
-    }),
+    voting(view, one),
+    one.member === view.me?.member ? act(OPS.stepDown, { args: () => ({}) }) : null,
   );
 }
 

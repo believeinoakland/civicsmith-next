@@ -43,7 +43,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -327,6 +327,8 @@ export type Fakes = {
   readonly positions: Map<string, Position>;
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
+  /** Letters of which Bo couldn't see the document that was removed, so that he is told of nobody what went. */
+  readonly unawareOf: Set<string>;
   /** What of a document is kept inside the team, and so from the assistant. */
   readonly keptIn: Map<string, (place: Extent) => boolean>;
 };
@@ -379,6 +381,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const notInUse = new Set<string>();
+  const unawareOf = new Set<string>();
+  value(registerWentReader(kernel, (who, letter) => who.caller !== actor("bo") || !unawareOf.has(letter)));
   const meanwhile: World["meanwhile"] = { run: null };
   const waited = async () => {
     const { run } = meanwhile;
@@ -553,6 +557,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     notInUse,
     positions: new Map(),
     discoverable: new Set(),
+    unawareOf,
     keptIn: new Map(),
   };
   const sees = (ctx: CallContext, project: string) =>

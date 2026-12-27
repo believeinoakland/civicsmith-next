@@ -52,8 +52,11 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", op, { at, ...page }), "edition_expunged");
     assert.equal(await w.refused("ann", C.importedEdition, at), "edition_expunged");
     assert.equal(await w.refused("ann", C.importedEdition, { ...at, edition: null }), "edition_expunged");
+    assert.equal(await w.refused("ann", C.editionNamed, { id: ref.imported, finding: LEASED }), "edition_expunged");
     const read = await C.importedDocument(w.importing, await w.as("ann"), at);
     assert.ok(!read.ok && read.code === "edition_expunged");
+    const reasons = { at, finding: LEASED, ...page };
+    assert.equal(await w.refused("ann", C.importedReasons, reasons), "edition_expunged");
     const gone = await w.done("ann", C.importedCase, { imported: at.imported });
     assert.deepEqual([gone.newest, gone.editions, gone.displayName], [null, 0, null]);
     const { id, edition, expungedBy, ground } = gone.expunged[0] ?? assert.fail();
@@ -445,6 +448,10 @@ export const Cases = casesObject({
     }
     assert.equal(await w.refused("ann", C.importedCases, { after: "x", limit: 1 }), "position_malformed");
     assert.equal(await w.refused("ann", C.importedCase, { imported: "x" }), "import_unknown");
+    assert.equal(await w.refused("ann", C.editionNamed, { id: "x", finding: null }), "edition_not_held");
+    const { id } = await w.shown(at);
+    assert.equal(await w.refused("ann", C.editionNamed, { id, finding: "x" }), "imported_finding_unknown");
+    assert.equal((await w.done("ann", C.editionNamed, { id, finding: null })).finding, null);
     // The assistant reads what is imported.
     assert.equal((await w.shown(at, "run")).edition, 1);
   },

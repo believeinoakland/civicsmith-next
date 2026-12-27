@@ -297,12 +297,21 @@ export type EvidenceAsk = {
   readonly due: AsJson<DueRead>;
 };
 
+/** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
+ *  in a letter that stays, a passage of which was removed, or in a document since gone. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type EvidenceRead = {
+  readonly evidence: readonly MeasuredEvidence[];
+  readonly removed: readonly RemovedNote[];
+};
+
 /** A source of measured evidence: takes the call's context and what is asked, and answers the evidence it holds for
- *  that occurrence, or refuses with its owner's code. */
+ *  that occurrence, or refuses with its owner's code. Asked of every occurrence of an obligation (`null`), it answers no
+ *  evidence, and what went of any of theirs. */
 export type OccurrenceEvidence = (
   ctx: CallContext,
-  ask: EvidenceAsk,
-) => Outcome<readonly MeasuredEvidence[], ForeignCode>;
+  ask: EvidenceAsk | { readonly obligation: ObligationId; readonly occurrence: null },
+) => Outcome<EvidenceRead, ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
  *  one per name. Filled once at startup by the composition root with `substrate/analysis`' `occurrenceEvidence`,
@@ -453,9 +462,10 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
  *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
- *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
+ *  letter is told that it went, and the day, and of what was read in a document since gone, whoever could see that
+ *  (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
  *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
- *  proposed; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
+ *  proposed; by `usesRemoved`, an event linked to a power as its use; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -476,6 +486,7 @@ export type Obligation = {
   readonly inForce: InForceRead;
   readonly obligorBinding: NormBinding | null;
   readonly uses: number | null;
+  readonly usesRemoved: readonly RemovedNote[];
 };
 
 // ---- codes ----
@@ -564,9 +575,9 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
  *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
- *  the call is told went, with a passage of a letter removed since, of what the obligor was judged by: a later sector
+ *  the call is told went, with a passage of a letter, or a document, removed since, of what the obligor was judged by: a later sector
  *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
- *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each letter as the facts `removed_from`, its
+ *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each of these as the facts `removed_from`, its
  *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
  *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */
@@ -697,7 +708,7 @@ export type Place = "obligor" | "obligee" | "enforcer";
  *  a position and a limit (at most 500), and answers a page of obligations as read on that date; and as `removed`, on
  *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations
  *  in that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed
- *  since, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
+ *  since, or in a document that is gone, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
  *  whoever could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -789,11 +800,15 @@ export type SourceUnread = {
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
  *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
- *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
- *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
- *  occurrences are derived anew from what is left, so their days may have moved. It is empty for anybody else, and
- *  where nothing went. What went from the event that set an occurrence running, whose day may now be an older one, that
- *  occurrence says itself (`Occurrence.triggerRemoved`), wherever it is answered. */
+ *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, or whoever
+ *  could see a document that one went with that, and the day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
+ *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
+ *  that set them running, one of which may start none any more, or of the events and payments matched to them, without
+ *  which one is met no more. It is empty for anybody else, and where nothing went. What went from the event that set an
+ *  occurrence running, whose day may now be an older one, or from what it was matched to, that occurrence says itself
+ *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
+ *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
+ *  can't see each of its facts. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
@@ -1136,6 +1151,7 @@ export type Arising = {
     readonly key: OccurrenceKey;
     readonly trigger: OccurrenceTrigger;
     readonly triggerRemoved: Occurrence["triggerRemoved"];
+    readonly matchRemoved: Occurrence["matchRemoved"];
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
@@ -1195,10 +1211,17 @@ export type SetAgainst = {
 export type NotSetAgainst = "not_set_against";
 
 /** Takes an obligation and an accounting period (or `null`), and answers the money facts of what it reaches in that
- *  period, each set against each term it cites, with the entities whose facts could not all be read. */
+ *  period, each set against each term it cites, with the entities whose facts could not all be read; and as `removed`,
+ *  whatever period is asked for, what the call is told went of the facts of those it reaches (`factsWent` of
+ *  `substrate/money`), so that fewer are set against a term, or none. */
+// canon:tnxf4b — The removal of cited material is never silent
 export const setAgainst: Op<
   { readonly obligation: string; readonly period: unknown },
-  { readonly items: readonly SetAgainst[]; readonly unread: readonly EntityId[] },
+  {
+    readonly items: readonly SetAgainst[];
+    readonly unread: readonly EntityId[];
+    readonly removed: readonly RemovedNote[];
+  },
   ArgumentsMalformed | ObligationUnknown | NotSetAgainst | DateMalformed,
   "look"
 > = setAgainstImpl;
@@ -1206,8 +1229,8 @@ export const setAgainst: Op<
 // ---- powers ----
 
 /** A power as read on a date: the obligation, what it allows, the instrument that grants it (its source) and any
- *  instrument of delegation held, its in-force answer, and how many held uses the call may see. Never whether an act
- *  was within it. */
+ *  instrument of delegation held, its in-force answer, and how many held uses the call may see, with what it is told
+ *  went of the events of others. Never whether an act was within it. */
 // canon:a1s848 — Power
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:hsx9r2 — The system never answers "within powers" or "not within powers"
@@ -1218,6 +1241,7 @@ export type PowerRead = {
   readonly delegation: { readonly norm: NormId; readonly path: PortionPath | null } | null;
   readonly inForce: InForceRead;
   readonly uses: number;
+  readonly usesRemoved: readonly RemovedNote[];
 };
 
 /** The entity is not an office. */
@@ -1255,7 +1279,8 @@ export type ActStanding = "act_standing";
 
 /** Takes a power, the inclusive local days to read (each `null` for open), a position and a limit (at most 500), and
  *  answers a page of the held uses linked to it that the call may see, with those placed nowhere, whatever the days:
- *  one with no date, put off with its new day not known, or canceled (`substrate/time`'s `dateGiven`). */
+ *  one with no date, put off with its new day not known, or canceled (`substrate/time`'s `dateGiven`). `removed` is of
+ *  every use, whatever the days, and stands on each page. */
 export const usesOfPower: Op<
   {
     readonly obligation: string;
@@ -1264,7 +1289,7 @@ export const usesOfPower: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<PowerUse>,
+  Page<PowerUse> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | DateMalformed | ObligationUnknown | NotAPower | PositionMalformed,
   "look"
 > = usesOfPowerImpl;

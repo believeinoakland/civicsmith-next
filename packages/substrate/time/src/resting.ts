@@ -4,6 +4,7 @@
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import {
   documentOutside,
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   outsideTogether,
@@ -14,7 +15,7 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { EventId, Time } from "../contract.ts";
-import { isOutdated, standing } from "./events.ts";
+import { outdatedBy, standing } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -28,20 +29,24 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 class Outside {
   readonly #state: TimeState;
   readonly #document: (bundle: Id<string>) => StandsOutside;
+  readonly #gone: (went: readonly string[]) => StandsOutside;
 
   constructor(state: TimeState, asked: LimitAsked) {
     this.#state = state;
     this.#document = documentOutside(state.record, asked);
+    this.#gone = goneOutside(state.record, asked);
   }
 
   /** An attestation, by its form and what it cites. One whose document was purged, or that
-   *  was read in a file that gave way, is seen by nobody. */
+   *  was read in a file that gave way, is seen by nobody, and stands as `goneOutside` says. */
   attestation(row: Row): StandsOutside {
     if (row.form !== "dated_fact") return "apart";
-    if (row.fact_document === null || isOutdated(this.#state, row)) return "hidden";
-    const cited = [text(row.fact_document)];
+    const cited = row.fact_document === null ? [] : [text(row.fact_document)];
     if (row.passage !== null) cited.push(json<CitedPassage>(row.passage).document);
-    return outsideTogether(cited.map((document) => this.#document(document as Id<string>)));
+    const outdated = outdatedBy(this.#state, row);
+    const gone = row.fact_document === null || outdated.length > 0 ? this.#gone(outdated) : "apart";
+    if (gone === "hidden") return gone;
+    return outsideTogether([gone, ...cited.map((document) => this.#document(document as Id<string>))]);
   }
 
   /** A standing event as its own attestations show it: `loses` where one goes and another keeps it seen. */

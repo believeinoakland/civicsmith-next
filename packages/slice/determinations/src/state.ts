@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. It holds nothing read from storage, so nothing
-// outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
+// The state, which the handle is: what the composition root gave, and what registered with it at startup. It holds
+// nothing read from storage, so nothing outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { declareMechanicalOperation, type MechanicalOperation } from "@civicsmith/kernel-record";
@@ -23,6 +23,8 @@ const ITSELF = must(parseActor("determinations"), "the package's own name as an 
 
 export class State {
   readonly given: C.DeterminationsStart;
+  /** What answers of the harm and the cures of breaches, once it is there. */
+  effects: C.EffectsOfBreach | null = null;
   #renewing: MechanicalOperation | null = null;
   constructor(given: C.DeterminationsStart) {
     this.given = given;
@@ -74,6 +76,12 @@ export class State {
     if (this.kept("secret") !== null) return;
     const made = `${this.drawn()}${this.drawn()}`;
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+  }
+  /** What is pinned in the place of words that may go: a digest under the secret of this copy, and which secret that was,
+   *  since the pin leaves with a copy and the secret doesn't. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  pinnedUnder(...parts: readonly string[]): { readonly under: string; readonly says: string } {
+    return { under: this.sealed("under").slice(0, 16), says: this.sealed("says", ...parts) };
   }
   /** A digest that nobody without the secret can make again, or learn anything of what is under it by trying. */
   sealed(...parts: readonly string[]): string {

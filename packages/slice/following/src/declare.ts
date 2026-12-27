@@ -265,7 +265,8 @@ export const policyWatches: typeof C.policyWatches = look("policy_watches", PARS
   }),
 });
 export const policyVersions: typeof C.policyVersions = look("policy_versions", PARSE.policyVersions, {
-  purpose: "Lists each version of a policy's published copy that differed from the one served before it, newest first.",
+  purpose:
+    "Lists each version of a policy's published copy that differed from the one served before it, newest first. `removed` names a document from which something that bore on whether a change is held was removed, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Whose versions.", { policy: said("The policy's id."), ...paged }),
 });
 

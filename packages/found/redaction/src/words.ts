@@ -6,7 +6,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { bytesOf, decodeAs, latin1 } from "./platform.ts";
-import { Refused } from "./refusal.ts";
+import { Refused, type Room } from "./refusal.ts";
 
 /** What stands where words were removed: of one length whatever stood there, so that it tells nothing. */
 export const MARK = "█████";
@@ -29,33 +29,64 @@ export interface Folded {
 }
 
 function asciiFold(text: string): Folded | null {
-  const codes: number[] = [];
+  const codes = new Uint8Array(text.length);
   const edges = new Uint8Array(text.length + 1);
+  let count = 0;
   let within = false;
   for (let i = 0; i < text.length; i++) {
     let c = text.charCodeAt(i);
     if (c > 0x7e) return null;
     if (c >= 0x41 && c <= 0x5a) c += 32;
     const letter = (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
-    if (letter !== within) edges[codes.length] = 1;
+    if (letter !== within) edges[count] = 1;
     within = letter;
-    if (letter) codes.push(c);
+    if (letter) codes[count++] = c;
   }
   edges[0] = 1;
-  edges[codes.length] = 1;
-  let letters = "";
-  for (let i = 0; i < codes.length; i += 0x8000) letters += String.fromCharCode(...codes.slice(i, i + 0x8000));
-  return { letters, edges: edges.slice(0, codes.length + 1) };
+  edges[count] = 1;
+  return { letters: latin1(codes, 0, count), edges: edges.slice(0, count + 1) };
 }
+
+/** About how much of a text is folded at once. */
+const FOLDED_AT_ONCE = 1 << 16;
+
+/** What is one letter with what stands before it: the second half of a character, a vowel or an end of a Korean one. */
+const PART_OF_A_LETTER = /[\udc00-\udfff\u1160-\u11ff]/;
 
 /** `text` as passages are compared. */
 export function fold(text: string): Folded {
+  if (text.length <= FOLDED_AT_ONCE) return foldAll(text);
+  // Letter by letter a long one would weigh many times itself, so it is folded a stretch at a time, each ending where a
+  // word does: at a blank, or where one that has none for long is made of no letter's parts.
+  const all: Folded[] = [];
+  for (let at = 0; at < text.length; ) {
+    const most = at + 2 * FOLDED_AT_ONCE;
+    let end = at + FOLDED_AT_ONCE;
+    while (end < text.length && end < most && text.charCodeAt(end - 1) > 0x20) end++;
+    if (end === most) while (end < most + FOLDED_AT_ONCE && PART_OF_A_LETTER.test(text.charAt(end))) end++;
+    all.push(foldAll(text.slice(at, end)));
+    at = end;
+  }
+  const size = all.reduce((n, one) => n + one.letters.length, 0);
+  const edges = new Uint8Array(size + 1);
+  let letters = "";
+  for (const one of all) {
+    one.edges.forEach((edge, i) => {
+      if (edge) edges[letters.length + i] = 1;
+    });
+    letters += one.letters;
+  }
+  return { letters, edges };
+}
+
+function foldAll(text: string): Folded {
   // Most of what is compared is plain ASCII, by far the quicker to read.
   const ascii = asciiFold(text);
   if (ascii) return ascii;
   // A name is written with its accents in one place and without them in another.
   const flat = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().normalize("NFC");
-  let letters = "";
+  const said: string[] = [];
+  let count = 0;
   const edges: number[] = [0];
   let within = false;
   for (const ch of flat) {
@@ -66,11 +97,14 @@ export function fold(text: string): Folded {
       continue;
     }
     const alone = UNSPACED.test(ch);
-    if (!within || alone) edges.push(letters.length);
-    letters += ch;
-    if (alone) edges.push(letters.length);
+    if (!within || alone) edges.push(count);
+    said.push(ch);
+    count += ch.length;
+    if (alone) edges.push(count);
     within = !alone;
   }
+  // Joined at once: added to one by one, a string is held as every step of it.
+  const letters = said.join("");
   const marks = new Uint8Array(letters.length + 1);
   for (const e of edges) marks[e] = 1;
   marks[letters.length] = 1;
@@ -87,6 +121,9 @@ interface Needle {
   /** Digits and nothing else. */
   readonly figure: boolean;
 }
+
+/** What each weighs in memory beside its letters, in bytes about. */
+const NEEDLE = 150;
 
 const needleOf = (letters: string, words: number): Needle => ({
   letters,
@@ -122,18 +159,23 @@ const addressed = (s: string): string =>
 
 const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\n", t: "\t", b: " ", f: " ", v: " " };
 
-/** A program's and JSON's escapes undone, and an address's. */
+/** A character as a workbook writes one that its markup can't hold, and an OpenDocument name one that no name may. */
+const BY_NUMBER = /_(?:x([0-9a-f]{4})|([0-9a-f]{2,4}))_/gi;
+
+/** A program's and JSON's escapes undone, and an address's and a workbook's. */
 export const unescaped = (s: string): string =>
   addressed(
-    s.replace(
-      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([\s\S]))/gi,
-      (_, long, four, two, one: string) => {
-        const code = long ?? four ?? two;
-        if (code === undefined) return ESCAPES[one] ?? one;
-        const n = Number.parseInt(code, 16);
-        return n <= 0x10ffff ? String.fromCodePoint(n) : " ";
-      },
-    ),
+    s
+      .replace(BY_NUMBER, (_, four?: string, few?: string) => String.fromCharCode(Number.parseInt((four ?? few)!, 16)))
+      .replace(
+        /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([\s\S]))/gi,
+        (_, long, four, two, one: string) => {
+          const code = long ?? four ?? two;
+          if (code === undefined) return ESCAPES[one] ?? one;
+          const n = Number.parseInt(code, 16);
+          return n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+        },
+      ),
   );
 
 /** The passages removed from one file, and what is looked for of them. */
@@ -142,6 +184,12 @@ export class Passages {
   private readonly runs = new Map<string, Needle>();
   private readonly ownWords = new Map<string, Needle>();
   private readonly short = new Set<number>();
+  private room: Room | null = null;
+
+  /** Holds what is to be looked for to `room` from here on, for a file whose few bytes may say much. */
+  within(room: Room): void {
+    this.room = room;
+  }
 
   /** Adds a passage removed at `place`. One taken from the file's own properties is looked for in hidden parts alone:
    *  the same name on a page is not what the member asked to have removed. */
@@ -154,10 +202,13 @@ export class Passages {
     }
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
+    this.room?.take(NEEDLE + 2 * f.letters.length);
     (shown ? this.whole : this.ownWords).set(f.letters, needleOf(f.letters, starts.length));
     starts.push(f.letters.length);
     for (let i = 0; i + RUN < starts.length; i++) {
       const run = f.letters.slice(starts[i], starts[i + RUN]);
+      if (this.runs.has(run)) continue;
+      this.room?.take(NEEDLE + 2 * run.length);
       this.runs.set(run, needleOf(run, RUN));
     }
   }
@@ -187,12 +238,23 @@ export class Passages {
     return this.shownIn(text) > 0;
   }
 
+  /** Whether a removed passage stands in what a cell states, as it is or with its codes undone, and is no more than what
+   *  a reader was shown: `shown` are the texts it stands in there. A number may be shown as a date, or rounded. */
+  isUnshown(says: string, shown: readonly Folded[]): boolean {
+    if (!Number.isNaN(Number(says))) return false;
+    const plain = unescaped(says);
+    const both = plain === says ? [says] : [says, plain];
+    if (!both.some((one) => this.inShown(one))) return false;
+    const folds = both.map((one) => fold(one).letters);
+    return !shown.some(({ letters }) => folds.some((one) => letters.includes(one)));
+  }
+
   /** Whether a removed passage, or four of its words together, stands in a text no reader is shown, as it is or with
    *  its escapes undone. Without `figures`, one that is digits alone is not looked for. */
   inHidden(text: string, figures = true): boolean {
     if (this.whole.size === 0 && this.ownWords.size === 0) return false;
     const folds = [fold(text)];
-    if (/[%\\]/.test(text)) folds.push(fold(unescaped(text)));
+    if (/[%\\]|_x?[0-9a-f]{2,4}_/i.test(text)) folds.push(fold(unescaped(text)));
     for (const set of [this.whole, this.ownWords, this.runs])
       for (const w of set.values()) if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0)) return true;
     return false;

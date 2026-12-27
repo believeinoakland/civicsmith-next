@@ -23,8 +23,11 @@ import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
+import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
+import type * as money from "@civicsmith/substrate-money";
 import type * as ties from "@civicsmith/substrate-ties";
+import type * as time from "@civicsmith/substrate-time";
 import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
@@ -116,7 +119,13 @@ type Owned = Pick<
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
-  Pick<typeof entities, "labelsOf" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"> &
+  Pick<typeof datasets, "tablesRemoved"> &
+  Pick<
+    typeof entities,
+    "labelsOf" | "referencesRemoved" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"
+  > &
+  Pick<typeof money, "factsRemoved"> &
+  Pick<typeof time, "datesRemoved"> &
   Pick<
     typeof ties,
     | "assertConnection"
@@ -157,6 +166,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   contentOfDocument: opRef("content_of_document"),
   contradictionQuestion: opRef("contradiction_question"),
   corroborateCopy: opRef("corroborate_copy"),
+  datesRemoved: opRef("dates_removed"),
   declareOrigin: opRef("declare_origin"),
   declineReading: opRef("decline_reading"),
   determineAuthority: opRef("determine_authority"),
@@ -164,6 +174,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   documentsNaming: opRef("find_documents_naming"),
   exploreRespect: opRef("explore_respect"),
   expungeDocument: opRef("expunge_document"),
+  factsRemoved: opRef("money_facts_removed"),
   fileOnItsOwn: opRef("file_on_its_own"),
   flagCandidate: opRef("flag_candidate"),
   giveReasonBroughtIn: opRef("give_reason_brought_in"),
@@ -206,6 +217,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordGiver: opRef("record_giver"),
   redactDocument: opRef("redact_document"),
   redactionsOf: opRef("redactions_of"),
+  referencesRemoved: opRef("references_removed"),
   releaseDocuments: opRef("release_documents"),
   reopenCandidate: opRef("reopen_candidate"),
   reportWrongResolution: opRef("report_wrong_resolution"),
@@ -228,6 +240,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   statedReadings: opRef("stated_readings"),
   stateReading: opRef("state_reading"),
   subjectsNamed: opRef("subjects_named"),
+  tablesRemoved: opRef("tables_removed"),
   takeUpCandidate: opRef("take_up_candidate"),
   testify: opRef("testify_resolution"),
   textOf: opRef("text_of"),

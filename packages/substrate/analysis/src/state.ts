@@ -9,7 +9,9 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
+  expungedSeen,
   heldAndVisible,
+  originalsGone,
   originalsOf,
   purgedBundle,
   type RecordHold,
@@ -126,6 +128,11 @@ export class AnalysisState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** Whether the call sees the document, or could as it was expunged. */
+  saw(ctx: CallContext, document: string): boolean {
+    return this.sees(ctx, document) || expungedSeen(this.record, ctx, document as Id<string>) !== null;
+  }
+
   /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
    *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
    *  that was only purged is hidden by sight alone. */
@@ -169,7 +176,7 @@ export class AnalysisState {
   /** When a file of one of the documents gave way, each time from the instant given on, as milliseconds. */
   gaveWay(documents: readonly string[], since: number): readonly number[] {
     return [...new Set(documents)]
-      .flatMap((document) => originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at)))
+      .flatMap((document) => originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at)))
       .filter((at) => at >= since);
   }
 

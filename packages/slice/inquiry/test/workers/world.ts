@@ -276,6 +276,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     registerDimension(dimensionOf(ORGANISATIONS), {
       recordTypes: [],
       relationshipKinds: [{ name: HOLDS, graded: true, hubBound: 1000 }],
+      removed: () => [],
       neighbours: (_ctx, { node }) => ({
         ok: true,
         value: {

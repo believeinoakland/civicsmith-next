@@ -158,6 +158,7 @@ export const PARSE = {
     handed,
     contact: orNull(text),
   }),
+  sentToCase: parser<ArgsOf<typeof C.sentToCase>>(page),
   fileSubmission: parser<ArgsOf<typeof C.fileSubmission>>({ item: text, stated: fileStated, states: filingStated }),
   setClaimAside: parser<ArgsOf<typeof C.setClaimAside>>({
     item: text,
@@ -192,6 +193,7 @@ export const docketDoor: typeof C.docketDoor = look("docket_door", PARSE.docketD
 export const sendToDocket: typeof C.sendToDocket = act("send_to_docket", PARSE.sendToDocket, "reversible", {
   classes: ANYONE,
 });
+export const sentToCase: typeof C.sentToCase = look("sent_to_case", PARSE.sentToCase, null);
 export const fileSubmission: typeof C.fileSubmission = act("file_submission", PARSE.fileSubmission, "reasoned");
 export const setClaimAside: typeof C.setClaimAside = act("set_claim_aside", PARSE.setClaimAside, "reasoned");
 export const claimsSetAside: typeof C.claimsSetAside = look("claims_set_aside", PARSE.claimsSetAside, null);

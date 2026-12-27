@@ -227,17 +227,20 @@ const isReadStill = (state: AnalysisState, { id, capture, made_at: at }: Row): b
     .rows(sql`SELECT ref FROM ${BEHIND} WHERE holder = ${text(id)} AND ref <> ''`)
     .every(({ ref }) => state.standsIn(text(ref), text(at) as Instant));
 
-/** Whether the call sees all that what is proposed names. A structure is read from one capture, whose document alone it is
- *  asked of. */
+/** Whether the call sees all that what is proposed names, as it was read at that instant: a figure only while the passage
+ *  that a member read it in stands. A structure is read from one capture, whose document alone it is asked of. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function isNamedSeen(
   state: AnalysisState,
   ctx: CallContext,
-  holder: string,
+  { holder, at }: { readonly holder: string; readonly at: Instant },
   proposal: AnalysisProposal,
 ): boolean {
   if ("structure" in proposal || !areTablesThen(state, holder, proposal)) return false;
   const { refs, ids } = namedIn(proposal);
-  return refs.every((ref) => refSeen(state, ctx, ref)) && ids.every((id) => calculationRow(state, ctx, id) !== null);
+  const isRefSeen = (ref: InputRef): boolean =>
+    "figure" in ref ? state.reads(ctx, ref.cites, at) : refSeen(state, ctx, ref);
+  return refs.every(isRefSeen) && ids.every((id) => calculationRow(state, ctx, id) !== null);
 }
 
 /** Why the capture a proposed structure is read from, or the document that says how settled its data is, may not be

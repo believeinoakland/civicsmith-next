@@ -275,6 +275,16 @@ export const claimStands = (state: PeopleState, row: Row, stands: Standing): boo
   claimRests(row).documents.every((one) => stands(one, text(row.made_at) as Instant)) &&
   isStated(statedStill(state, row, stands));
 
+/** The documents by which what a claim says stands no more: those it cites, and those that stated its identifier. */
+// canon:2fvj3r — Expunging
+export const claimWent = (row: Row, stands: Standing): readonly string[] => [
+  ...claimRests(row).documents.filter((one) => !stands(one, text(row.made_at) as Instant)),
+  ...Object.values(row.stated_in === null ? {} : json<StatedIn>(row.stated_in))
+    .flat()
+    .filter((one) => one !== null && !stands(one, text(row.stated_at ?? row.made_at) as Instant))
+    .map(text),
+];
+
 /** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. One that says
  *  what stands no more is seen by nobody. A read of many claims gives all of them one `stands`. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

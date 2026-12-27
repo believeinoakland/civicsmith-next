@@ -42,6 +42,7 @@ import {
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
+  registerWriteCount,
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
@@ -73,6 +74,7 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
@@ -282,6 +284,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, fam
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
   const aboveStore = bound(ABOVE);
   const ops = createOps<string, string>(clock);
+  value(registerWriteCount(ops, () => writesSoFar(store)));
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   const above = holdOf(ABOVE);
   /** What is true now, which a case may change. */
@@ -902,6 +905,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, fam
     organisations,
     norms,
     obligations,
+    time,
     analysis,
     contribute,
     position,

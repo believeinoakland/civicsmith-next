@@ -4,6 +4,11 @@
 
 import type { VocabularyName } from "../contract.ts";
 
+/** The packages whose codes are told as another's that stands above them, so that its vocabularies have their words. */
+export const TOLD_AS: Readonly<Record<string, string>> = {
+  "slice/case-check-forms": "slice/case-checks",
+};
+
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
  *  it names, or the same codes in another place. By the package, then by the vocabulary, or by `refusal` where an act
  *  of another package passes the code on. An op whose answer writes codes itself stands under its item's name. */
@@ -77,6 +82,7 @@ export const READ_AS: Readonly<
     refusal: [
       "DocumentNotInUse",
       "HeldOpenly",
+      "LetterAsSent",
       "LetterMalformed",
       "NotTheCapturer",
       "NothingCaptured",
@@ -234,7 +240,7 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
-  "slice/case-checks": {
+  "slice/case-check-forms": {
     "review-copies": ["CaseFault"],
   },
   "slice/case-drafts": {
@@ -265,6 +271,10 @@ export const READ_AS: Readonly<
       "PageMisplaced",
       "PartFault",
     ],
+  },
+  // What `slice/filings` refuses a text with, of a version it is to begin from.
+  "slice/filing-templates": {
+    refusal: ["TemplateNotOffered"],
   },
   "slice/filings": {
     "action-dates": ["FaceDisclosure"],
@@ -371,6 +381,7 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+    "review-copies.reading-sent.is": ["ReadingWaiting"],
   },
   "slice/web-search": {
     refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
@@ -440,9 +451,6 @@ export const READ_AS: Readonly<
     // Refused by `substrate/calendar`'s `rulesDue` alone.
     refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
-  },
-  "tool/case-checker": {
-    refusal: ["FileAltered"],
   },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],
@@ -646,6 +654,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/action-keeping",
     "slice/case-drafts",
     "slice/case-evidence",
+    "slice/case-signing",
     "slice/contradiction",
     "slice/determinations",
     "slice/docket",
@@ -658,6 +667,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/standing-acts",
     "slice/steps",
     "slice/understanding",
+    "slice/wizard-scripts",
     "substrate/entities",
     "ui/feed",
   ],
@@ -681,6 +691,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/steps",
     "slice/sweeps",
     "slice/understanding",
+    "slice/wizard-scripts",
     "substrate/analysis",
     "substrate/money",
     "substrate/norm-binding",
@@ -714,10 +725,11 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/looks",
     "slice/project-stances",
     "slice/steps",
+    "slice/wizard-scripts",
     "ui/feed",
   ],
   too_many: ["slice/action", "slice/case-drafts", "slice/determinations"],
-  version_unknown: ["slice/operations", "substrate/contracts"],
+  version_unknown: ["slice/operations", "slice/wizard-scripts", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
   words_malformed: [],

@@ -8,8 +8,9 @@ import type { LinkWhy, PdfDictMap, PdfStream } from "../contract.ts";
 import { getBound, INFO_STRING_MAX, REF_HOPS_MAX } from "./bounds.ts";
 import { firstAscii, isWhitespace, skipWsBytes, startsAscii } from "./bytes.ts";
 import { boundedSteps, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
+import { isFilling } from "./filling.ts";
 import { nameOfIn } from "./fonts.ts";
-import type { Definition } from "./object-table.ts";
+import { type Definition, LARGE_KEPT_BYTES, weightOf } from "./object-table.ts";
 import { isArr, isDict, isRef, isStr, isStream, keptOf, mapOf, type Obj, parseWindow } from "./values.ts";
 
 /** How deep the direct values of an object are walked. */
@@ -18,6 +19,8 @@ export const WALK_DEPTH = getBound("tree_depth");
 /** How many specifications are held at once to be followed, and the longest value that is read a second time for its
  *  marks: far past what programs write. What is past either isn't looked through, and said so. */
 const SPECS_MAX = 20_000;
+/** What the nodes of the list of files, which are kept for good, may weigh together. */
+const LIST_BYTES = LARGE_KEPT_BYTES;
 const MARKED_MAX = 256 * 1024;
 
 /** The entries of `/EF`, in the order in which one is taken for the file. */
@@ -107,6 +110,7 @@ function stepper(doc: PdfDoc): () => boolean {
 // pinned so every parse of one is the same value a walk meets.
 function* listSteps(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
   const nodes = new Set<PdfDictMap>();
+  let left = LIST_BYTES;
   const pinned = (v: Obj | undefined): Obj => {
     let x = v;
     for (let hops = 0; isRef(x) && hops < REF_HOPS_MAX; hops++) {
@@ -123,6 +127,11 @@ function* listSteps(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
     if (map !== null && depth > WALK_DEPTH) doc.unseen.add("over-bound");
     if (map === null || depth > WALK_DEPTH || nodes.has(map)) return;
     nodes.add(map);
+    left -= weightOf({ t: "dict", map });
+    if (left < 0) {
+      doc.unseen.add("over-bound");
+      return;
+    }
     const kids = doc.resolve(map.Kids);
     if (isArr(kids)) for (const kid of kids.items) yield* visit(kid, depth + 1);
   };
@@ -309,7 +318,7 @@ class Look {
     if (doc.objs.isReplacedShort) doc.unseen.add("over-bound");
     const [standing, replaced]: [Named[], Named[]] = [[], []];
     let held = 0;
-    for (const one of doc.objs.definitions()) {
+    for (const one of doc.objs.definitions("files")) {
       if (step()) yield;
       const named = this.namedBy(one);
       if (named === null) continue;
@@ -443,7 +452,10 @@ export function joinedIn(between: Uint8Array, isLast: boolean, isOpen: boolean):
     if (between[at] === 0x25 && !startsAscii(between, at, "%PDF-"))
       while (at < between.length && between[at] !== 0x0a && between[at] !== 0x0d) at++;
     if (at > from && at - from <= COMMENT_MAX) continue;
-    if (from >= end) return "joined";
+    if (from >= end) {
+      if (!isLast || !isFilling(between.subarray(from))) return "joined";
+      break;
+    }
     if (ends.length > 0 || between.length - from >= CUT_SHORT) isPlaced = false;
     at = end;
   }

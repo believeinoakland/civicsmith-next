@@ -122,17 +122,26 @@ export const Cases = casesObject({
       requests: [
         { project: tips as never, name, member: actor("dee"), comment: "Please" as never, words: null, at: at(START) },
       ],
+      invitations: [{ project: tips as never, name, by: actor("cy"), at: at(START) }],
       administrators: [
-        { kind: "administrator_proposed", candidate: { cover: "The surveyor" as never }, tally, ...waiting },
+        {
+          kind: "administrator_proposed",
+          candidate: { cover: "The surveyor" as never },
+          tally: { ...tally, acted: [] },
+          ...waiting,
+        },
         {
           kind: "administrator_removal",
           member: actor("bo"),
-          tally: { ...tally, awaited: [actor("ann")] },
+          reason: "Absent" as never,
+          tally,
           ...waiting,
         },
       ],
       ownerAdditions: [{ project: tips as never, name, member: actor("bo"), tally, ...waiting }],
-      ownerRemovals: [{ project: tips as never, name, member: actor("bo"), tally, ...waiting }],
+      ownerRemovals: [
+        { project: tips as never, name, member: actor("bo"), reason: "Absent" as never, tally, ...waiting },
+      ],
       expertise: [{ member: actor("bo"), label: "surveying" as never, at: at(START) }],
       ownerless: [{ project: mine as never, name: "Mine" as never, since: at(START) }],
       keys: [
@@ -158,6 +167,7 @@ export const Cases = casesObject({
       new Map(doors.map(([code, ...more]) => [code, more])),
       new Map<unknown, unknown>([
         ["asks_to_join", ["to_do", "answer_request", TIPS]],
+        ["invited", ["to_do", "join_project", TIPS]],
         ["administrator_proposed", ["to_do", "endorse_administrator", true]],
         ["administrator_removal", ["to_do", "vote_administrator_removal", true]],
         ["owner_proposed", ["to_do", "agree_owner", TIPS]],
@@ -167,13 +177,32 @@ export const Cases = casesObject({
         ["pending", ["status", "set_key_status", true]],
       ]),
     );
-    const [proposed] = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).filter(
-      ({ summary }) => summary.code === "owner_proposed",
+    const details = new Map(
+      (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).map(({ summary, detail }) => [summary.code, detail]),
     );
-    assert.deepEqual(proposed?.detail, {
+    assert.equal(details.get("administrator_proposed")?.code, "unacted");
+    assert.deepEqual(details.get("owner_proposed"), {
       code: "standing",
-      values: { acted: 1, needed: 3, eligible: 3, awaited: "ann, bo" },
+      values: { acted: 1, needed: 3, eligible: 3, voted: "cy", awaited: "ann, bo" },
     });
+    // One that has all it needs, since somebody left, is carried by any of them, and nobody is said to be missing.
+    const [removal] = w.said.waiting.ownerRemovals;
+    assert.ok(removal !== undefined);
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [{ ...removal, tally: { ...tally, needed: 1 } }] };
+    const enough = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).find(
+      ({ summary: { code } }) => code === "owner_removal",
+    );
+    assert.equal(enough?.detail.code, "enough");
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [removal] };
+    // The one concerned is asked like the other owners, and each sees the reason; of an addition none is told.
+    for (const who of ["ann", "bo"]) {
+      const asked = new Map(
+        (await w.ofKind(who, FEED_ITEMS.ballotOpen)).map(({ summary: { code, values } }) => [code, values]),
+      );
+      const standing = { who: "bo", by: "cy", project: "Tips", acted: 1, needed: 3 };
+      assert.deepEqual(asked.get("owner_removal"), { ...standing, reason: "Absent" });
+      assert.deepEqual(asked.get("owner_proposed"), standing);
+    }
     w.here.projects.get(TIPS)?.owners.add("cy");
     assert.deepEqual(await w.ofKind("cy", FEED_ITEMS.ballotOpen), [], "one who has acted is asked no more");
   },

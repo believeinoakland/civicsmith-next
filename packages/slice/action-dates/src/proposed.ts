@@ -10,7 +10,7 @@ import { byKey } from "./basis.ts";
 import type { Eyes } from "./eyes.ts";
 import { clocksOf, type HeldClock } from "./held.ts";
 import { takenBack } from "./shown.ts";
-import { dueOf, startWanted } from "./stands.ts";
+import { dueOf, goneOf, startWanted } from "./stands.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Start = { readonly at: When } | { readonly event: EventId };
@@ -107,6 +107,7 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
         entry: letter,
         states: { says, basis: basis as Proposed, owedBy },
         due,
+        removed: goneOf(eyes.state, eyes.ctx, start !== null && "event" in start ? start.event : null),
       };
     });
   });

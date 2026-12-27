@@ -65,6 +65,7 @@
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-filing-templates": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
