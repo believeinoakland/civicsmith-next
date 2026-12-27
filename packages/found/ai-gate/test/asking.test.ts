@@ -106,7 +106,7 @@ test("a page is a sound PNG, the same each time, and a stain hides what is under
   const png = (of: Item): Buffer => {
     const picture = nextTurn(of, [])?.find((m) => m.kind === "picture");
     assert.ok(picture?.kind === "picture");
-    return Buffer.from(picture.png);
+    return Buffer.from(picture.bytes);
   };
   const bytes = png(item);
   assert.deepEqual(bytes, png(item));

@@ -245,6 +245,8 @@ export const Cases = casesObject({
     assert.deepEqual([rest.items.map((item) => item.candidate), rest.next], [[first], null]);
     const marks = C.tensionsOn(w.contradictions, ctx, [one.side as never]);
     assert.deepEqual([marks[0]?.marks.length, marks[0]?.more], [20, true]);
+    const [all] = C.tensionsOn(w.contradictions, w.start.whole(), [one.side as never]);
+    assert.deepEqual([all?.marks.length, all?.more], [201, false]);
     const sides = Array(201).fill(one.side);
     assert.equal(await w.refused("ann", C.marksOn, { sides }), "sides_over");
     assert.throws(() => C.tensionsOn(w.contradictions, ctx, sides));

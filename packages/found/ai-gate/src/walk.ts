@@ -40,7 +40,9 @@ export const openingWords = (item: Item): string =>
 
 function opening(item: Item): readonly Message[] {
   const words: Message = { kind: "words", text: openingWords(item) };
-  return item.page === null ? [words] : [{ kind: "picture", png: drawPage(item.page) }, words];
+  return item.page === null
+    ? [words]
+    : [{ kind: "picture", bytes: drawPage(item.page), mediaType: "image/png" }, words];
 }
 
 const wordsOf = (text: string): readonly string[] => [
