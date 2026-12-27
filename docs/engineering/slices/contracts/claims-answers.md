@@ -67,7 +67,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 
 **Words.** Out in 7a-2: `office_answer_missing`, `office_answer_malformed`, `office_duty_unnamed`, `office_duty_benchmark`, `basis.office-answer-part` where it is told, and the sentences `screen.contradiction.office-*` and `screen.question.office*` that nothing uses then. `not_an_office` stays (`slice/norm-answers`). Out in 7a-0: `office_answered`, `cause_not_established`, `effect_left_out`. Out in 7b: `basis.office-kept`, `basis.office-answer-part`. In:
 
-- `words_accuse`, for all who refuse by it: "These words say whether somebody followed a rule: {words}. No member says that: the evidence decides it, and Civicsmith states it in a determination." "Say what happened and what shows it: not 'the clerk failed to post it' but 'the clerk did not post it'. To quote a document, cite the passage that the words stand in."
+- `words_accuse`, for all who refuse by it, what to do next being each act's own where it differs (`remedies.ts`): "These words say whether somebody followed a rule: {words}. No member says that: the evidence decides it, and Civicsmith states it in a determination." "Say what happened and what shows it: not 'the clerk failed to post it' but 'the clerk did not post it'. To quote a document, cite the passage that the words stand in."
   As built the words found are told as facts beneath the sentence, `in` and `words` for each, since a refusal's sentence takes no values.
 - `accuses`, at a version: "Nobody can conclude on this reading as it is worded: {words}." The act: "Write another reading from this one".
 - `AccusingIn`: "What the reading says", "A set of reasons", "What would change it", "What is said beside it".

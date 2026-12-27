@@ -730,6 +730,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   version_unknown: ["slice/operations", "slice/wizard-scripts", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
+  words_accuse: ["slice/citing", "slice/counsel-packets"],
   words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };

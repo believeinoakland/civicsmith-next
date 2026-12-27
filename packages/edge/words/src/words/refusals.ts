@@ -1293,10 +1293,6 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
-  words_accuse: [
-    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it in a determination.",
-    "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.",
-  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",
@@ -2224,8 +2220,8 @@ export const REFUSALS = {
     "Read it again as it now stands, then decide.",
   ],
   words_accuse: [
-    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
-    'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
+    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it in a determination.",
+    "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in.",
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
