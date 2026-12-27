@@ -510,6 +510,7 @@ const TOOLS: readonly ToolGiven[] = [
     proposes: {
       ofProject: (sent: Json, project: string | null) =>
         "project" in (sent as object) ? { ...(sent as object), project } : sent,
+      quotes: ["quote"],
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {

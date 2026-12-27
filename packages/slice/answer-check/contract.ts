@@ -266,14 +266,20 @@ export type ContactGiven = "contact_given";
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
- *  judged as such; an instruction, as a step mostly is, states nothing (rule: an instruction); what is put as supposed,
+ *  judged as such; a question, or what is left open behind "whether", may ask whether a rule is so ("must the council
+ *  approve it?") and states none; an instruction, as a step mostly is, states nothing (rule: an instruction); what is put as supposed,
  *  as a hypothesis is, states no cause, and that something was not the cause may stand where a source that was read
  *  says so. An answer is not looked through for a telephone number or a street:
- *  it is no part of the record. */
+ *  it is no part of the record.
+ *
+ *  A text given as `quote` is one that is said to be a document's own words, with no mark around it, such as the words
+ *  of a passage to be marked: it may stand where one part that was read has it whole, word for word, whatever it says,
+ *  and is `quote_not_read` otherwise. A text that isn't given so is the AI's own, though a document has the same. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
-  words: readonly string[],
+  words: readonly (string | { readonly quote: string })[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 

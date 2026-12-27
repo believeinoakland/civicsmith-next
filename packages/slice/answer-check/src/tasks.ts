@@ -3,7 +3,7 @@
 
 import { asideOf, beneath, type Clause, clausesOf, spokenOf, unlicensed, type Word } from "./clauses.ts";
 import { numbersIn } from "./figures.ts";
-import { blank, plainly, wordsOf } from "./form.ts";
+import { blank, plainly } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 
 /** What an instruction takes for so. */
@@ -25,7 +25,8 @@ export function taskIn(text: string, lists: WordLists): Taken | null {
   const numbers = numbersIn(text).filter(({ to }) => to > opening.length);
   // The comma of "March 3, 2019" parts no clause.
   let whole = blank(text, 0, opening.length, " ");
-  for (const { from, to } of numbers) whole = whole.slice(0, from) + whole.slice(from, to).replace(/[,.]/gu, " ") + whole.slice(to);
+  for (const { from, to } of numbers)
+    whole = whole.slice(0, from) + whole.slice(from, to).replace(/[,.]/gu, " ") + whole.slice(to);
   const clauses = clausesOf(plainly(whole), lists);
   const isNumber = ({ from, to }: Word): boolean => numbers.some((one) => one.from < to && one.to > from);
   const isActAt = (words: readonly Word[], n: number): boolean => {

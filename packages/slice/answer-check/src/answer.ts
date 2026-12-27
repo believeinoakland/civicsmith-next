@@ -19,6 +19,7 @@ import { formed, wordsOf } from "./form.ts";
 import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
 import { Readings } from "./readings.ts";
+import { standsIn } from "./standing.ts";
 
 // ---- the form ----
 
@@ -266,13 +267,18 @@ export function checkJoiningWords(
 }
 
 export function checkProposed(
-  words: readonly string[],
+  words: readonly (string | { readonly quote: string })[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ): readonly (SentenceWithheld | ContactGiven)[] {
   const readings = new Readings(against.read, []);
   const why = new Set<SentenceWithheld | ContactGiven>();
-  for (const text of words) {
-    for (const failed of judge(text, "proposed", [], readings, against.accuses).failed) why.add(failed.why);
+  for (const one of words) {
+    const text = typeof one === "string" ? one : one.quote;
+    if (typeof one !== "string") {
+      const sought = formed(text).text.trim();
+      const isRead = readings.all.some(({ parts }) => parts.some((part) => standsIn(sought, part.words) !== null));
+      if (!isRead) why.add("quote_not_read");
+    } else for (const failed of judge(text, "proposed", [], readings, against.accuses).failed) why.add(failed.why);
     // The finder is asked of both forms, so that no unseen character parts a number that a reader would see whole.
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");
   }

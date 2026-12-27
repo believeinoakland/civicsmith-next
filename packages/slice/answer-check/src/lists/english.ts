@@ -26,7 +26,7 @@ const JOINING = words(`
 /** Beside those that join: common words of plain and of civic English, by which a sentence is known for English. */
 const COMMON = words(`
   no not none never nothing nobody nowhere without because therefore thus so hence always often sometimes perhaps maybe
-  yes well much possible possibly possibility hypothesis hypotheses hypothetical suppose supposes supposed assume assumes assumed many few several enough almost nearly quite rather ever once twice against despite except through
+  must publish yes well much possible possibly possibility hypothesis hypotheses hypothetical suppose supposes supposed assume assumes assumed many few several enough almost nearly quite rather ever once twice against despite except through
   throughout together apart away back down forward ahead near next new old long short high low large small big little
   great full whole half part early late recent current former final total public private open closed common general
   special main major minor certain clear free own good bad best better right wrong left different similar

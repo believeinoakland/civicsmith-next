@@ -325,3 +325,102 @@ test("an answer names a determination that was read, once, and no other thing", 
   assert.ok(result.is === "answer");
   assert.deepEqual(result.determinations, ["DETR-1"]);
 });
+
+// canon:edrpre — Who does what in Action: the member, the assistant and the system
+test("an instruction passes where all that it takes for so was read, and states nothing by the way", () => {
+  const read = [
+    document(
+      "DOC-lease",
+      "The City Clerk holds the lease of the pier. The Council approved the lease with Acme Paving on March 3, 2019. Dana Reed signed the invoice.",
+      "The minutes of the meeting were filed by the clerk. The mayor visited the park. The vendor sent the second invoice to the clerk.",
+    ),
+  ];
+  const why = (text: string) => checkProposed([text], { read, contacts: finder, accuses });
+  for (const text of [
+    "Ask the clerk for the lease of the pier.",
+    "Read the minutes of the meeting.",
+    "Request a copy of the lease from the clerk by March 3, 2019.",
+    "Look for the minutes.",
+    "Ask Dana Reed about the invoice.",
+    "Ask the county for any bank statements.",
+    "Request the second invoice, and read the minutes to see who approved the lease.",
+    "Check what the lease says about rent.",
+    "Ask the clerk whether the vendor was paid.",
+    "Ask the clerk whether the Council must publish the lease.",
+    "Confirm that the Council approved the lease with Acme Paving.",
+  ])
+    assert.deepEqual(why(text), [], text);
+  for (const text of [
+    // No such thing was read, or nothing of the kind is told of it.
+    "Ask the clerk for the audit.",
+    "Ask the clerk for the second lease.",
+    "Ask the clerk for the lease of the park.",
+    "Ask the clerk for the lease with Bechtel.",
+    "Ask Bechtel for the lease.",
+    // Something is told by the way.
+    "Ask the clerk for the lease the mayor signed.",
+    "Ask the clerk for the lease, which the mayor signed.",
+    "Ask the clerk for the lease, the mayor signed it.",
+    "Ask the clerk for the lease and vendors leak oil.",
+    "Ask the clerk why the mayor signed the lease.",
+    "Ask the clerk whether the money the mayor took was paid.",
+    "Find out who hid the lease.",
+    "Confirm that the mayor signed the lease.",
+    "Tell the Council the mayor takes money.",
+    // It is none, or of an act that takes nobody knows what for so.
+    "Request records show the mayor as owner.",
+    "Request denied by the clerk.",
+    "Return the money.",
+  ])
+    assert.deepEqual(why(text), ["rests_on_nothing"], text);
+  assert.deepEqual(why("Ask the clerk why the Council violated the lease."), ["verdict_given"]);
+  assert.deepEqual(why("Ask the clerk for the lease because the mayor signed it."), ["cause_not_sourced"]);
+  assert.deepEqual(why("Ask the clerk why the Council must publish the lease."), ["rule_not_read"]);
+  // In words that only join, and in a member's draft by what it rests on.
+  assert.equal(checkJoiningWords("Tell us what happened.", { read: [], asked: [], accuses }), null);
+  const draft = (words_: string, quote: string) => {
+    const framings = [{ words: words_, rests: [words("DOC-lease", quote)] }];
+    const checked = checkAnswer("draft", json({ framings, suggests: [] }), against(read));
+    assert.ok(checked.ok);
+    return checked.value.failed.map((one) => one.why);
+  };
+  assert.deepEqual(draft("Please send us the lease of the pier.", "The City Clerk holds the lease of the pier."), []);
+  assert.deepEqual(draft("Please send us the invoice.", "The City Clerk holds the lease of the pier."), [
+    "rests_on_nothing",
+  ]);
+});
+
+// canon:ba8n5t — No rule and no fact comes from a model's own knowledge
+test("it may be asked whether a rule is so, and no question takes one for so", () => {
+  const read = [document("DOC-lease", "The Council approved the lease.")];
+  const why = (text: string) => checkProposed([text], { read, contacts: finder, accuses });
+  for (const text of [
+    "Must the Council publish the lease?",
+    "Does the lease require a bond?",
+    "Whether the Council was required to publish the lease.",
+  ])
+    assert.deepEqual(why(text), [], text);
+  for (const text of [
+    "Which law requires a bond?",
+    "Why must the Council publish the lease?",
+    "Doesn't the law require a bond?",
+    "Did the Council hold the meeting required by law?",
+    "Whether the Council approved the lease, which must be published.",
+  ])
+    assert.deepEqual(why(text), ["rule_not_read"], text);
+  // What stands behind "whether" or "perhaps" may still take something for so.
+  assert.deepEqual(why("Whether the mayor took the money."), []);
+  for (const text of ["Whether the money the mayor took was paid.", "Perhaps the money the mayor took was lost."])
+    assert.deepEqual(why(text), ["rests_on_nothing"], text);
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a document's own words given as such stand as it has them, whatever they say, and no other text does by them", () => {
+  const said = "The contract was awarded in accordance with the charter.";
+  const read = [document("DOC-award", `${said} The Council met.`), answered({ id: "N-1", text: "The clerk left." })];
+  const why = (one: string | { quote: string }) => checkProposed([one], { read, contacts: finder, accuses });
+  assert.deepEqual(why({ quote: said }), []);
+  assert.deepEqual(why(said), ["verdict_given"]);
+  assert.deepEqual(why({ quote: "The contract was awarded in violation of the charter." }), ["quote_not_read"]);
+  assert.deepEqual(why({ quote: "The clerk left." }), ["quote_not_read"], "those are no document's words");
+});

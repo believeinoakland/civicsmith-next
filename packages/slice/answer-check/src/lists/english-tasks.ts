@@ -66,7 +66,9 @@ export const tasks = (kept: readonly string[]): Tasks => ({
   offices: new Set(OFFICES),
   papers: new Set([...kept, ...PAPERS]),
   open: new Set(words("a an any each every all some other others another more both further")),
-  plain: new Set(words("public written official complete full other city county bank phone payroll personnel tax billing")),
+  plain: new Set(
+    words("public written official complete full other city county bank phone payroll personnel tax billing"),
+  ),
   asker: new Set(words("me us you it them him her")),
   answering: new Set(words("ask tell")),
   happened: new Set(words("happened happens")),

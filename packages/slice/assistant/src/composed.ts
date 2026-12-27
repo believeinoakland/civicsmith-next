@@ -18,7 +18,6 @@ import {
   type RunResult,
   type SuggestedWhy,
 } from "@civicsmith/slice-answer-check";
-import type { ToolGiven } from "@civicsmith/slice-run-kinds";
 import { addressStands } from "@civicsmith/slice-run-web";
 import { FINDS_FORM, findsIn, keepFinds } from "./finds.ts";
 import { aiMayHave, readingsOf, restsOf } from "./read.ts";
@@ -112,14 +111,17 @@ function suggestedWhy(state: State, ctx: CallContext, run: AtWork, address: stri
   return stands.is === "in_confidence" || stands.is === "varied_spent" ? stands.is : "composed";
 }
 
-/** Every text in what is proposed, however short. */
-const textsIn = (value: JsonValue): readonly string[] =>
+type Text = { readonly words: string; readonly isQuote: boolean };
+/** Every text in what is proposed, however short; and whether it stands in a field of a document's own words. */
+const textsIn = (value: JsonValue, quotes: readonly string[], isQuote = false): readonly Text[] =>
   typeof value === "string"
-    ? [value]
+    ? [{ words: value, isQuote }]
     : Array.isArray(value)
-      ? value.flatMap(textsIn)
+      ? value.flatMap((one) => textsIn(one, quotes))
       : isObject(value)
-        ? Object.values(value as Shape).flatMap(textsIn)
+        ? Object.entries(value as Shape).flatMap(([name, one]) =>
+            textsIn(one as JsonValue, quotes, quotes.includes(name)),
+          )
         : [];
 
 /** The codes that a tool's form lists, any of which its owner gave the AI to say. */
@@ -139,11 +141,12 @@ const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = n
 ]);
 /** Why what is proposed may not be, each text of it judged by itself. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-function wrongIn(takes: JsonValue, tool: ToolGiven, against: CheckedAgainst): readonly string[] {
+function wrongIn(takes: JsonValue, tool: Proposing, against: CheckedAgainst): readonly string[] {
   const codes = new Set(codesIn(toldAs(tool).takes));
-  const wrong = textsIn(takes)
-    .filter((words) => words.trim() !== "" && !codes.has(words))
-    .flatMap((words) => {
+  const wrong = textsIn(takes, tool.proposes.quotes ?? [])
+    .filter(({ words }) => words.trim() !== "" && !codes.has(words))
+    .flatMap(({ words, isQuote }) => {
+      if (isQuote) return checkProposed([{ quote: words }], against);
       const why = checkProposed([words], against);
       return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
     });

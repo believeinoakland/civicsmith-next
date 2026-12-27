@@ -565,6 +565,30 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a document's words may say that a rule was followed where their field is for such, and the AI's own may not": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, ordered, did, uses } = driver(state, env);
+    await w.ready();
+    const said = "The contract was awarded in accordance with the charter.";
+    const { document } = await bring(w, said);
+    w.now.door.set(READS, () => ({ document, words: said }));
+    const run = await begin();
+    const look = await ordered(run, did(await ordered(run), PLAN));
+    await uses(run, look, "use-1");
+    const compose = await ordered(run, did(look, NOTES));
+    const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
+    const given = [of({ quote: said }), of({ why: said }), of({ quote: "The contract was awarded unlawfully." })];
+    const mend = await ordered(run, did(compose, composed([], given)));
+    const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
+    assert.deepEqual(
+      back.map(({ why }) => why),
+      [["verdict_given"], ["quote_not_read"]],
+    );
+  },
+
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "what is proposed is of the run's own project, or of none, whatever its AI says": async (state, env) => {
     const { w, desk, begin, held, ordered, did } = driver(state, env);
