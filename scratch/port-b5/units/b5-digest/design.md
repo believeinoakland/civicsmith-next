@@ -21,6 +21,7 @@ No tombstone tells of the row's going: it would travel, and tell that something 
 | the same | expunged: unlawful to hold, court order, lawful demand | the same | gone | sound | `removed`, the ground, the day | the same: the material may stand in what was made from it, and must not stay in silence |
 | the same | its file gave way to a copy (`forgetFile`) | the same | that copy's digest gone | sound | `removed`, no ground, the day (its history gives that day too, and never the ground) | `not_told` |
 | the same | its file gave way, the file it came as | the same | kept, plain (item 905: the fingerprint of a letter that was sent) | sound | the digest | `not_told` |
+| the same | a letter of which nothing was sent after all (`coverFile`): a stand-in took the place of the digest it came by | the same | gone, in every such receipt, by the letter's hold; the stand-in is never told as a digest | sound | `removed`, no ground, the day the file went | `not_told` |
 | the same | purged | the same | gone | sound | `not_told`: no member is told of what names a purged document | `not_told` |
 | the same | in a published case | the same | as in the rows above. The edition states its own fingerprints, which aren't provenance's and aren't touched | sound | as above | as above |
 | the same | held, its row missing | the same | missing | tampered or lost | `undetermined` | `not_told` |

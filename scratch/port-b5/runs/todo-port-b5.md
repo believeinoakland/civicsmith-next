@@ -8,3 +8,8 @@
 - 981 merged; 951: reader mends two must-mends + Work Type
 - h1 finished (0c4f5aa53); h2 NOT yet: wait for Port B #4's word. sm-b5-s1 (sm-23-g + h1) READY, start at the next free place; s1 must take the notes out of what determinations' markOf seals. Join conflicts expected: calendar sight.cases.ts; pages flb2-join, -p2, -q1
 - 02:05 951 mended 7c3a4065f, diff read by me, merged.sh 951 runs; then nv1vmzgtd+n45qf3qcc+nq7gh8sab may start (one rule, words in found/jurisdictions). s1 STARTED
+- 951 MERGED. h2 in; 935 joined 40016e4f8, typechecked, pushed; ci waited for in background. p19/b5-join/brief.md: understanding fault traced -> worker at the NEXT free place (first of all). slice/action-dates (event note dropped, no notice): raise one, into s3, add to n3127b7gv's list. Then wh merged in, then blind reading of the whole
+- 982 DRAFT (ns3nzkw7x, n22n6v7d2; sm-b5-pdfjoin f724e0b52): needs ONE blind reading (danger: ordinary files graded high) then land; close n22n6v7d2 (first part), nv0f7djw4 (new flaw, readPdfRange re-parses big objects a page names in turn: 19 s) stays open and is mine: nobody has it
+- join worker runs on sm-23-g (b5-join/brief.md). action-dates notice n8rz1eg7e raised, given to s3; n3127b7gv waits for it too
+- 02:18 wh DONE 66b04d16c (forgetAsItCame, PassageGoing again/machineRead, came may be null): tell Arch for Port #25 when merged into sm-23-g; conflicts with sm-23-g only in intake/text test/workers/world.ts. Merge AFTER the join worker returns. digest unit's design: the original keeps its own digest, no key; must join with wh (forgetAsItCame has to drop that row too). pnpm limit now 2 (pnpm-limit-b5.sh)
+- 982 blind reading STARTED -> read982.md
