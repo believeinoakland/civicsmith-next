@@ -15,7 +15,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { amountOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
-import { atTimes, inLine, kindWord, type Named, type Names, note, UNTOLD, wentIn } from "./parts.ts";
+import { atTimes, inLine, kindWord, type Named, type Names, note, removedSaid, UNTOLD } from "./parts.ts";
 
 /** The most figures in one picture. */
 const LINES = 60;
@@ -98,7 +98,10 @@ export function pictureOn({ memory, remember, readings, liking }: MoneyView, own
   return section(
     "screen.money.graph",
     together(
-      ...flows.map((flow) => wentIn(flow, ({ given }) => given.removed, liking.language)),
+      removedSaid(
+        flows.flatMap((flow) => (flow?.is === "read" ? flow.value.given.removed : [])),
+        liking.language,
+      ),
       graph({ trail, things: [...things.values()], steps, choose: (next) => remember({ trail: next }) }),
       flows.some((flow) => flow === undefined || flow.is === "waiting") ? note("screen.money.graph-reading") : null,
       flows.some((flow) => flow?.is === "refused" || flow?.is === "unreached")

@@ -14,6 +14,7 @@ import {
   link,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   said,
   section,
@@ -423,6 +424,8 @@ export const wentKey = (document: string): string => `went ${document}`;
 type Dated = {
   readonly documents: readonly string[];
   readonly more: Readonly<Record<string, Reading<FactAsked>>>;
+  /** What went by which a document named it: that document's dates may be missing here. */
+  readonly removed: readonly RemovedFrom[];
   readonly isCut: boolean;
 };
 /** What was read of the documents about everything the timeline is of, each document once. */
@@ -439,6 +442,7 @@ function datedIn({ readings }: TimelineView): Reading<Dated> | undefined {
     value: {
       documents: [...new Set(read.flatMap(({ given }) => given.items.map(({ document }) => document)))],
       more: Object.assign({}, ...read.map(({ more }) => more)),
+      removed: read.flatMap(({ given }) => given.removed),
       isCut: read.some(({ given }) => given.next !== null),
     },
   };
@@ -452,7 +456,7 @@ export function datedOn(view: TimelineView): View {
     ),
   );
   const dated = datedIn(view);
-  const drawn = ({ documents, more, isCut }: Dated): View => {
+  const drawn = ({ documents, more, removed, isCut }: Dated): View => {
     const facts = documents.flatMap((document) => {
       const reading = more[factsKey(document)];
       return reading?.is === "read" && "facts" in reading.value ? reading.value.facts : [];
@@ -467,7 +471,7 @@ export function datedOn(view: TimelineView): View {
     );
     const open = facts.filter(({ id }) => !used.has(id));
     return together(
-      removedSaid(went, view.liking.language),
+      removedSaid([...removed, ...went], view.liking.language),
       open.length > 0
         ? layout(
             "sheet",

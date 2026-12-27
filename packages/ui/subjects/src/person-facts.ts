@@ -39,7 +39,7 @@ import {
   passageNamed,
   period,
   periodSaid,
-  wentIn,
+  wentApart,
 } from "./parts.ts";
 import { onceMore, type Part } from "./person-page.ts";
 import { removedOn } from "./person-removed.ts";
@@ -76,7 +76,7 @@ export const factsOn = ({ more, view }: Part): ViewPart =>
     ? null
     : subsection(
         "screen.person.facts",
-        wentIn(more.factsWent, ({ removed }) => removed, view.liking.language),
+        wentApart(more.factsWent, view.liking.language),
         state(
           more.facts,
           ({ given, names }) => {

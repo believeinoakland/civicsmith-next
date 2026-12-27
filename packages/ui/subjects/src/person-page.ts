@@ -94,7 +94,7 @@ export type More = {
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: Named<IdentityCluster>;
   /** That some of the facts went with a passage of a letter. */
-  readonly factsWent?: Removed;
+  readonly factsWent?: Removed["removed"];
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
   readonly officeNames?: Named<LinesRead>;

@@ -282,7 +282,11 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
   const { readings, memory, remember } = view;
   return together(
     whomIn(view, "of", "screen.money.bring-whom", "screen.money.bring-help"),
-    wentIn(atTimes(readings.brought), ({ given }) => given.removed, view.liking.language),
+    wentIn(
+      atTimes(readings.brought),
+      ({ given: { items, removed } }) => [...removed, ...items.flatMap(({ standingRemoved }) => standingRemoved)],
+      view.liking.language,
+    ),
     memory.whom.of.chosen === null
       ? null
       : state(

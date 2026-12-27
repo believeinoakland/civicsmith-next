@@ -393,8 +393,13 @@ function ordersOn(view: ProceedingView, id: string): View {
                     due.some(({ state: at }) => at === "overdue") ? noticed() : null,
                     removedSaid(
                       [
-                        ...occurrences.flatMap(({ triggerRemoved }) => triggerRemoved),
-                        ...(ahead === null ? [] : [...ahead.removed, ...ahead.occurrences.flatMap(wentOf)]),
+                        ...occurrences.flatMap(({ triggerRemoved, matchRemoved }) => [
+                          ...triggerRemoved,
+                          ...matchRemoved,
+                        ]),
+                        ...(ahead === null
+                          ? []
+                          : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
                       ],
                       view.liking.language,
                     ),

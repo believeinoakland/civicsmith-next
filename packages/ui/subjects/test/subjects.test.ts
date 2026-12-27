@@ -1097,6 +1097,7 @@ test("a day that a body states and the team's own are neither of them said to be
     key: "OCC-1",
     trigger: { kind: "date", ref: "2026-10-30", when: day("2026-10-30"), label: null },
     triggerRemoved: [],
+    matchRemoved: [],
     due: due("commitment", "body"),
     state: "overdue",
     reason: null,
@@ -1494,8 +1495,10 @@ test("a duty still to fall due has its day, and what beside it could not be read
   const duty = { obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] };
   const orders = (ahead: Reading<never>) =>
     matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });
-  const once = { triggerRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
-  const next = orders(yes({ ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], removed: [] } }));
+  const once = { triggerRemoved: [], matchRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
+  const next = orders(
+    yes({ ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], undated: [], removed: [] } }),
+  );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
 });
@@ -2373,6 +2376,7 @@ test("a rule is entered as what it is: only a code is called a standard, access 
 const UNSAID = {
   standing: { standing: "undetermined", why: "not_stated", said: null },
   standingRemoved: [],
+  editionsRemoved: [],
   resolution: { undetermined: "not_stated", said: null },
   sourceDate: null,
 };
@@ -3200,12 +3204,17 @@ test("wherever an answer tells that something read in a letter went, its page sa
     given: { answer: "in_force", reason: { knownThrough: "NRF-1" }, version: "STD-1", removed },
     more: {},
   };
+  const undated = { triggerRemoved: [], matchRemoved: removed, derivation: { sourceInForce: { heldAs: "practice" } } };
+  const table = {
+    ...{ ...UNSAID, editionsRemoved: removed, key: "a".repeat(64), capture: "b".repeat(64), extent: { whole: "file" } },
+    ...{ columns: [], rows: 3, vintage: null, supersededBy: null, unordered: null, by: "ana", at: "2026-10-05T10:00Z" },
+  };
   const office = { of: "office", at: { holder: null, undetermined: "no_line_covers", lines: [], removed } };
   const shown: Readonly<Record<string, readonly string[]>> = {
     lines: about({}, { lines: named(gone) }).keys,
     documents: about({}, { documents: named(gone) }).keys,
     "names to match": about({}, { naming: yes({ given: gone, more: {} }) }).keys,
-    facts: about({}, { facts: named([]), factsWent: yes({ removed }) }).keys,
+    facts: about({}, { facts: named([]), factsWent: yes(removed) }).keys,
     identifiers: about({ removed }).keys,
     holder: about({ kind: "office" }, { who: named(office) }).keys,
     "an event": about({}, { events: named(page(event)) }).keys,
@@ -3222,7 +3231,42 @@ test("wherever an answer tells that something read in a letter went, its page sa
     "in force on a day": rule({}, {}, { day: "2026-10-08" }, { inForce: yes(inForce) }).keys,
     "a figure's standing": trail({ "MNY-1": fact({ standingRemoved: removed }) }, [included("MNY-1")]).keys,
     "a calculation": calculated({ figuresRemoved: removed }).keys,
+    "a document that named them": timed({ line: lined([]), "dated-ENT-1": yes({ given: gone, more: {} }) }).keys,
+    "a duty with no day left": matter(
+      registered,
+      {},
+      {
+        orders: yes({
+          given: {
+            obligations: [{ obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] }],
+          },
+          more: { "ahead DUT-1": yes({ ahead: { occurrences: [], undated: [undated], removed: [] } }) },
+        }),
+      },
+    ).keys,
+    "a table whose newer version went": drawn(calculation, {
+      readings: { tables: yes({ given: page(table), more: {} }) },
+    }).keys,
   };
   for (const [what, keys] of Object.entries(shown)) assert.ok(keys.includes(SAID), what);
   for (const { keys } of [about({}), rule(), calculated()]) assert.ok(!keys.includes(SAID));
+  // What went is asked for by itself of a person's facts, so nothing else would say that it was not read.
+  assert.ok(about({}, { facts: named([]), factsWent: UNREAD }).keys.includes("screen.shell.could-not-read"));
+  // A letter by which both a list and a figure of it lack something is told once above the list, and beneath that figure.
+  const listed = drawn(moneyTrail, {
+    subject: "ENT-1",
+    readings: {
+      facts: yes({
+        given: {
+          given: {
+            ...gone,
+            items: [{ ...figure({ standingRemoved: removed }), otherStates: [], mayBeOne: { facts: [], more: false } }],
+          },
+          names: NAMES,
+        },
+        more: {},
+      }),
+    },
+  });
+  assert.equal(listed.keys.filter((key) => key === SAID).length, 2);
 });

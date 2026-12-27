@@ -185,7 +185,7 @@ function askMore(
       facts: named(look(OPS.personFactsOf, { person: id }), (all) => ({
         documents: all.map(({ cites }) => cites.document),
       })),
-      factsWent: look(OPS.personFactsRemoved, { person: id }),
+      factsWent: taken(look(OPS.personFactsRemoved, { person: id }), ({ removed }) => removed),
       identity: named(look(OPS.identityOf, { person: id }), (cluster) => ({
         entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
         documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),

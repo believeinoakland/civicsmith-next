@@ -26,7 +26,7 @@ import {
 import { chooseSource, chooseWhom } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, DATE, dateGiven, ELSEWHERE, findInDocument, inLine, note, wentIn, zoneIn } from "./parts.ts";
+import { atTimes, DATE, dateGiven, ELSEWHERE, findInDocument, inLine, note, wentApart, zoneIn } from "./parts.ts";
 import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 
 const KINDS = {
@@ -131,7 +131,7 @@ function evidence(view: TimelineView): {
       says === "document" ? sourceOn(view, "screen.subject.source") : null,
       says === "document" && chosen !== null
         ? together(
-            wentIn(atTimes(readings.datesWent), (removed) => removed, view.liking.language),
+            wentApart(atTimes(readings.datesWent), view.liking.language),
             dates === undefined
               ? null
               : state(dates, (all) =>

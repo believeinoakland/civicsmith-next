@@ -569,10 +569,17 @@ function compared({ memory, readings, remember, liking }: MoneyView, all: readon
   );
 }
 
-/** The table, with what stands under it. */
+/** The table, with what stands under it. `removed` is what went from the list itself, told with what went from its
+ *  figures, a letter once. */
 // canon:be8w1b — A table's rows are acted on where they are
 // canon:crp4qq — Include or leave out each item, with a reason
-export function figuresOn(view: MoneyView, set: string | null, all: readonly Row[], empty: Phrase): View {
+export function figuresOn(
+  view: MoneyView,
+  set: string | null,
+  all: readonly Row[],
+  empty: Phrase,
+  removed: readonly RemovedFrom[],
+): View {
   const { remember } = view;
   /** Each figure of the list has its source there, for those of the others that name it. */
   const shown = Object.fromEntries(all.map((one) => [one.fact.id, { is: "read", value: one } as const]));
@@ -596,7 +603,7 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
           },
         });
   return together(
-    removedSaid(all.flatMap(wentOf), view.liking.language),
+    removedSaid([...removed, ...all.flatMap(wentOf)], view.liking.language),
     table<Row>({
       name: TABLE,
       rows: statesTogether(all),

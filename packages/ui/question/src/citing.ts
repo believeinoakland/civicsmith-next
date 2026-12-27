@@ -360,7 +360,10 @@ const ofRule = (view: QuestionView, question: string, norm: string, name: string
 const ofDuty = (view: QuestionView, question: string, obligation: string, name: string): Part => ({
   ask: state(asked(view.readings.times), ({ occurrences, undated, removed }) => {
     const all = [...occurrences, ...undated];
-    const went = [...removed, ...all.flatMap(({ triggerRemoved }) => triggerRemoved)];
+    const went = [
+      ...removed,
+      ...all.flatMap(({ triggerRemoved, matchRemoved }) => [...triggerRemoved, ...matchRemoved]),
+    ];
     return [
       wentFrom(view, question, went),
       all.length === 0

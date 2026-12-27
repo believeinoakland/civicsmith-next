@@ -12,6 +12,7 @@ import {
   link,
   look,
   moment,
+  type RemovedFrom,
   row,
   type Screen,
   said,
@@ -172,18 +173,22 @@ function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
       ],
       primary: "read",
     }),
-    removedSaid(given.removed, view.liking.language),
     pictureOn(view, included),
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     readings.includes("waiting") ? note("screen.money.reading") : null,
     readings.some((is) => is === "refused" || is === "unreached") ? note("screen.money.some-unread") : null,
     ids.length > IN_TRAIL ? note("screen.money.trail-cut") : null,
-    figuresOn(view, set, read, "screen.money.trail-empty"),
+    figuresOn(view, set, read, "screen.money.trail-empty", given.removed),
   );
 }
 
 /** One figure by itself, or the figures of somebody or something: the same table, with no trail to put them in. */
-const figures = (view: MoneyView, all: readonly Row[], picture: readonly Known[]): View =>
+const figures = (
+  view: MoneyView,
+  all: readonly Row[],
+  picture: readonly Known[],
+  removed: readonly RemovedFrom[] = [],
+): View =>
   together(
     actsOn(view, {
       forms: [
@@ -203,7 +208,7 @@ const figures = (view: MoneyView, all: readonly Row[], picture: readonly Known[]
       primary: "read",
     }),
     pictureOn(view, picture),
-    figuresOn(view, null, all, "screen.money.none"),
+    figuresOn(view, null, all, "screen.money.none", removed),
   );
 
 /** The trails begun in a project or in none, or the figures counted toward a contract, as rows that lead to each. */
@@ -300,8 +305,7 @@ function moneyOn(view: MoneyView, id: string): View {
           state(atTimes(readings.facts) ?? { is: "waiting" }, (facts) => {
             const all = listed(facts);
             return together(
-              removedSaid(facts.given.given.removed, view.liking.language),
-              figures(view, all, all),
+              figures(view, all, all, facts.given.given.removed),
               pager("figures", memory.turned, facts.given.given.next, (turned) => remember({ turned })),
             );
           }),

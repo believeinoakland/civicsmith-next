@@ -230,12 +230,13 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
 function readingsWent(view: DocumentView): View {
   const { figuresWent, tablesWent, datesWent } = view.readings;
   const all = [figuresWent, tablesWent, datesWent];
+  const untold = all.find(({ is }) => is === "refused" || is === "unreached");
   return together(
     wentFrom(
       view,
       all.flatMap((one) => (one.is === "read" ? one.value : [])),
     ),
-    ...all.map((one) => (one.is === "read" || one.is === "waiting" ? null : state(one, () => null))),
+    untold === undefined ? null : state(untold, () => null),
   );
 }
 

@@ -640,6 +640,7 @@ const tableOn = (view: CalculationView): View =>
       table.vintage === null ? null : layout("note", vintageOf(table)),
       table.supersededBy === null ? null : layout("note", newerOf(table)),
       table.unordered === null ? null : layout("note", unorderedOf(table)),
+      removedSaid(table.editionsRemoved, view.liking.language),
       dataOn(view, table, atTimes(says)),
       layout(
         "sheet",

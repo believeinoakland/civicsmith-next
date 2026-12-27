@@ -35,6 +35,7 @@ import {
   removedSaid as removedFrom,
   said,
   screenAddress,
+  state,
   taken,
   thing,
   together,
@@ -115,6 +116,12 @@ export const wentIn = <T>(
   removed: (value: T) => readonly RemovedFrom[],
   language: string,
 ): View | null => (reading?.is === "read" ? removedSaid(removed(reading.value), language) : null);
+/** The same where what went is asked for by itself: that it could not be read is said too, since nothing else says so. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const wentApart = (reading: Reading<readonly RemovedFrom[]> | undefined, language: string): View | null =>
+  reading === undefined || reading.is === "waiting"
+    ? null
+    : state(reading, (removed) => removedSaid(removed, language));
 
 // ---- asking ----
 

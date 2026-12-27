@@ -303,9 +303,14 @@ function lawOfDaySaid(view: DueView, fields: Obligation["fields"]): readonly (re
   ];
 }
 
-/** What went with a passage of a letter, of what one time a duty falls due was worked out from. */
-export const wentOf = ({ triggerRemoved, derivation: { sourceInForce } }: Occurrence): readonly RemovedFrom[] => [
+/** What went with a passage of a letter, of what one time a duty falls due was worked out from, and of what met it. */
+export const wentOf = ({
+  triggerRemoved,
+  matchRemoved,
+  derivation: { sourceInForce },
+}: Occurrence): readonly RemovedFrom[] => [
   ...triggerRemoved,
+  ...matchRemoved,
   ...("answer" in sourceInForce ? (sourceInForce.answer.removed ?? []) : []),
 ];
 
@@ -386,6 +391,8 @@ function timesOf({ readings }: DueView): Reading<{
 const COMING = 12;
 /** What a duty's page shows: one time it falls due, or each of them to open. */
 function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
+  const duty = atTimes(view.readings.duty);
+  const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
   return state(timesOf(view), ({ all, untold, removed }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
@@ -405,7 +412,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
     return section(
       "screen.due-date.falls",
       together(
-        removedSaid([...removed, ...all.flatMap(wentOf)], view.liking.language),
+        removedSaid([...removed, ...all.flatMap(wentOf), ...cited], view.liking.language),
         shown.length === 0
           ? untold === null
             ? note("screen.due-date.falls-none")

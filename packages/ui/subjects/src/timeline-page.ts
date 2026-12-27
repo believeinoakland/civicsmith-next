@@ -5,7 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DefinitionRead, Instance } from "@civicsmith/substrate-calendar";
-import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type { DatedFact, Event, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
@@ -122,7 +122,7 @@ export type FactAsked =
   | { readonly held: HeldDocument }
   | { readonly facts: readonly DatedFact[] }
   | { readonly removed: readonly RemovedFrom[] };
-export type DatedRead = Bundle<Page<{ readonly document: string }>, Readonly<Record<string, FactAsked>>>;
+export type DatedRead = Bundle<Page<{ readonly document: string }> & Removed, Readonly<Record<string, FactAsked>>>;
 export type FlowAsked = { readonly flow: DefinitionRead };
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
