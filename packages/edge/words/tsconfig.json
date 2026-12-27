@@ -388,6 +388,9 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/analysis-proposals"
+    },
+    {
       "path": "../../substrate/calendar"
     },
     {

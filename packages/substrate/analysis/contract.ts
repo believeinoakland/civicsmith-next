@@ -1530,7 +1530,15 @@ export const sheetHeldAs: (
 export type AnalysisTaking<C extends string> = {
   readonly makes:
     | { readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>; readonly methodNote: string }
-    | { readonly noted: { readonly [Part in "calculation" | "kind" | "sheet" | "cell" | "note"]: string } };
+    | {
+        readonly noted: {
+          readonly calculation: string;
+          readonly kind: string;
+          readonly sheet: string;
+          readonly cell: string;
+          readonly note: string;
+        };
+      };
   readonly open: () => C | null;
   readonly mark: (tx: Transaction, made: CalculationId | null) => Outcome<true, C>;
 };
