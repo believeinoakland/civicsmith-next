@@ -39,7 +39,7 @@ const EVERY = {
 
 export const Cases = casesObject({
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   "a claim is carried by a live determination, and by none that fell": async (state, env) => {
     const w = world(state, env);

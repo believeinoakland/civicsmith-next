@@ -197,6 +197,7 @@ export const READ_AS: Readonly<
       "PromiseKind",
       "Resolution",
       "SentStage",
+      "StatementStands",
       "VenueForOffice",
       "WhoseMove",
     ],
