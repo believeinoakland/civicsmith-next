@@ -4,7 +4,14 @@
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
-import { expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
+import {
+  expunge,
+  joinTransaction,
+  type Row,
+  sql,
+  type TableDeclaration,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
 import type { EffectsOfBreach } from "@civicsmith/slice-determinations";
 import { actOn } from "./acts.ts";
@@ -147,39 +154,43 @@ const remove = (
 
 // ---- all of it ----
 
-export const effectsOf = (state: State): EffectsOfBreach => ({
-  cures: (ctx, determination) => {
-    const { eyes, kept } = harmOf(state, ctx, determination);
-    return curesShown(eyes, kept);
-  },
-  stirred: (ctx, determination) => {
-    const { eyes, parts } = harmOf(state, ctx, determination);
-    return parts.flatMap(({ consequence }) => [
-      ...(figuresMoved(eyes, consequence) ? (["figure_moved"] as const) : []),
-      ...(flagsTold(eyes, consequence).length > 0 ? (["flagged"] as const) : []),
-    ]);
-  },
-  moved: (ctx, determination) => {
-    const { eyes, parts } = harmOf(state, ctx, determination);
-    return parts.flatMap((part) => partNow(eyes, part)).map((one) => canonicalJson(one as JsonValue));
-  },
-  lookedAgain: (tx, ctx, determination, look) => lookedAgain(state, tx, ctx, determination, look),
-  lineMoved: (tx, determination) => tellCures(state, tx, determination),
-  compared: async (determination, began, most) => {
-    const kept = inLine(state, determination);
-    if (kept === undefined) return { found: 0, isAll: true, keep: () => undefined };
-    const { found, isAll } = await compared(state, kept, began, most);
-    return { found: found.length, isAll, keep: (tx) => keepCompared(state, tx, kept, found) };
-  },
-  clearSpent: (tx, determination) => {
-    const kept = inLine(state, determination);
-    const whole = wholeEyes(state, determination);
-    for (const { consequence } of kept === undefined ? [] : harmReadUnder(state, kept))
-      clearSpent(whole, tx, consequence);
-  },
-  wrote: (ctx, act) => {
-    const one = wrote(state, ctx, act);
-    return one === null ? null : { over: one.over, told: one.told, stands: one.rows.length > 0 };
-  },
-  remove: (tx, ctx, acts, on) => remove(state, tx, ctx, acts, on),
-});
+export const effectsOf = (state: State): EffectsOfBreach => {
+  /** The transaction of `slice/determinations`, joined for the tables here. */
+  const own = (tx: Transaction) => joinTransaction(tx, state.given.store);
+  return {
+    cures: (ctx, determination) => {
+      const { eyes, kept } = harmOf(state, ctx, determination);
+      return curesShown(eyes, kept);
+    },
+    stirred: (ctx, determination) => {
+      const { eyes, parts } = harmOf(state, ctx, determination);
+      return parts.flatMap(({ consequence }) => [
+        ...(figuresMoved(eyes, consequence) ? (["figure_moved"] as const) : []),
+        ...(flagsTold(eyes, consequence).length > 0 ? (["flagged"] as const) : []),
+      ]);
+    },
+    moved: (ctx, determination) => {
+      const { eyes, parts } = harmOf(state, ctx, determination);
+      return parts.flatMap((part) => partNow(eyes, part)).map((one) => canonicalJson(one as JsonValue));
+    },
+    lookedAgain: (tx, ctx, determination, look) => lookedAgain(state, own(tx), ctx, determination, look),
+    lineMoved: (tx, determination) => tellCures(state, own(tx), determination),
+    compared: async (determination, began, most) => {
+      const kept = inLine(state, determination);
+      if (kept === undefined) return { found: 0, isAll: true, keep: () => undefined };
+      const { found, isAll } = await compared(state, kept, began, most);
+      return { found: found.length, isAll, keep: (tx) => keepCompared(state, own(tx), kept, found) };
+    },
+    clearSpent: (tx, determination) => {
+      const kept = inLine(state, determination);
+      const whole = wholeEyes(state, determination);
+      for (const { consequence } of kept === undefined ? [] : harmReadUnder(state, kept))
+        clearSpent(whole, own(tx), consequence);
+    },
+    wrote: (ctx, act) => {
+      const one = wrote(state, ctx, act);
+      return one === null ? null : { over: one.over, told: one.told, stands: one.rows.length > 0 };
+    },
+    remove: (tx, ctx, acts, on) => remove(state, own(tx), ctx, acts, on),
+  };
+};

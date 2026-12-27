@@ -1,4 +1,5 @@
 // What `slice/breach-effects` is answered of determinations, and what it is asked in its turn (`State.effects`).
+import { joinTransaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { determinationSeen } from "./eyes.ts";
 import { tell } from "./feed.ts";
@@ -68,5 +69,5 @@ export const tellOfBreach: typeof C.tellOfBreach = (handle, tx, id, did) => {
   const state = State.of(handle);
   const kept = determinationKept(state, id);
   if (kept === null) throw new TypeError("determinations: told of no such determination");
-  tell(state, tx, kept, did);
+  tell(state, joinTransaction(tx, state.given.store), kept, did);
 };
