@@ -47,6 +47,12 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/ai-use"
+    },
+    {
       "path": "../../slice/bias"
     },
     {
