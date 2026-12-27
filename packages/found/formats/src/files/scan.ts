@@ -23,7 +23,8 @@ import {
 } from "./kinds.ts";
 import { isEncoded, SEAL } from "./mail.ts";
 
-const MORE = /[a-z0-9+/_-]{40}/i;
+/** More digits soon after a stretch, but none after one that a writer cut off with dots, and no rule of one mark. */
+const MORE = /^(?!\.\.|…|\\u2026|&hellip;)[^]*?(?!([-_/+])\1{7})[a-z0-9+/_-]{40}/i;
 /** What of a stretch is looked at to tell what it is, and what is kept in hand so that it and its length are: more than
  * the longest thing a camera writes before its photo's sides. */
 const BEGINS = 4096;
@@ -89,11 +90,17 @@ const OFFICE =
  * `hexdump`, `od` and others write one so. */
 const DUMP =
   "(?<![^\\n])0{4,16}:?[ \\t]+(?:[0-9a-f]{2,8}(?:[ \\t-]{1,3}|(?=\\r?\\n))){8}[^\\n]{0,160}\\n0{2,14}[12]0:?[ \\t]";
+const NEW_LINE = "(?:\\r?\\n|\\\\r\\\\n|\\\\n)";
+/** A binary file in a patch of Git's: how many bytes it or what changed in it has, and where that takes few lines, as of
+ * a file that is deleted, how many the one before it has. */
+const PATCH =
+  `GIT binary patch${NEW_LINE}(?:literal|delta) \\d{1,12}` +
+  `(?:(?:${NEW_LINE}[^\\r\\n\\\\]{1,99}){0,8}${NEW_LINE}{2}(?:literal|delta) \\d{1,12})?`;
 /** Bytes written as characters before base64 was, at a line's beginning, one that is quoted or stands in a string too;
  * and what stands between the marks of a key, a certificate or an encrypted message. */
 const PACKED =
   "(?<packed>begin(?<=(?:^|[\\n>\"'`|;]|\\\\[nr])[ \\t]{0,8}begin)(?: [0-7]{3,4} (?=\\S)|-base64 [0-7]{3,4} )|=ybegin |" +
-  `GIT binary patch(?:\\r?\\n|\\\\r\\\\n|\\\\n)(?:literal|delta) \\d{1,12}|<~(?=[!-uz]{60})|${DUMP}|` +
+  `${PATCH}|<~(?=[!-uz]{60})|${DUMP}|` +
   "-----BEGIN [a-z0-9 #]{2,40}-|\\(This file must be converted with BinHex)";
 /** What the head of a letter's part says of how it is written, where a program keeps the head as names and values too. */
 const WRITTEN =
@@ -663,9 +670,10 @@ export class Files<P> {
       return after;
     }
     if (mark.startsWith("git")) {
-      // The first is the whole file, the second what changed in one.
-      if (Number(/\d+$/.exec(mark)?.[0]) >= LEAST)
-        this.tellAt(mark.includes("literal") ? "embedded-file" : "unread", index);
+      // `literal` is a whole file, `delta` what changed in one.
+      const large = Array.from(mark.matchAll(/(literal|delta) (\d+)/g)).filter(([, , size]) => Number(size) >= LEAST);
+      if (large.length > 0)
+        this.tellAt(large.some(([, how]) => how === "literal") ? "embedded-file" : "unread", index);
       return after;
     }
     if (mark === "<~") {
@@ -701,7 +709,7 @@ export class Files<P> {
     const isFile = mark.startsWith("=y")
       ? Number(/^[^\r\n]{0,255}?\bsize=(\d{1,15})/.exec(near)?.[1] ?? 0) >= LEAST &&
         /^[^\r\n]*\r?\n(?:=ypart[^\n]*\n)?[^\n]{100}/.test(near)
-      : /^[^:]{0,64}:(?:\s|\\[nr])*(?:[!-r]{40,80}(?:\s|\\[nr])+){5}/.test(near);
+      : /^[^:]{0,64}:(?:\s|\\[nr])*(?:(?:[!-[\]-r]|\\"){40,80}(?:\s|\\[nr])+){5}/.test(near);
     if (isFile) this.tellAt("embedded-file", index);
     return after;
   }
