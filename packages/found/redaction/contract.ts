@@ -65,7 +65,8 @@ export type LeftOut =
   /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. Those of a
    *  picture within a document go only where they may repeat what was removed. */
   | "file_details"
-  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order; of a web
+  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order, a drawing
+   *  written a second time for a program, a picture that nothing an office file shows names; of a web
    *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
   /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
@@ -80,7 +81,8 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole. */
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; in an office
+   *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
    *  whole. */

@@ -1918,6 +1918,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1051** [A letter that cites a determination can be approved again once the act's paper was purged](rulings/1051.md). 27 December, a session, under Bob's delegation; `ny2tzx20h` is open
 - **1052** [A question's strength on a project says what went of all that it is read through, in a rerun too](rulings/1052.md). 27 December, a session, under Bob's delegation
 - **1053** [What organizations' acts and reads are asked and answer is a package of its own](rulings/1053.md). 27 December, a session, under Bob's delegation
+- **1054** [A packet for the team's lawyer says how each thing stands, and nowhere in a member's words that a rule was broken](rulings/1054.md). 27 December, a session, under Bob's delegation; `qg10p41t7` is open
+- **1055** [A search about an office finds what was recorded for each office read as the same one](rulings/1055.md). 27 December, a session, under Bob's delegation
+- **1056** [What the evidence shows of a rule is worked out from what members lay before its questions, and what is missing or removed leaves it not known](rulings/1056.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8`, `qfyvrj1mv` and `qfa275cgc` are open
+- **1057** [How like cases are recorded, set side by side and counted](rulings/1057.md). 27 December, a session, under Bob's delegation
+- **1058** [What an office is held to, and how the uneven use of a policy is counted](rulings/1058.md). 27 December, a session, under Bob's delegation
+- **1059** [The forms of organizations stand in a contract of their own, and nobody who uses them changes a line](rulings/1059.md). 27 December, a session, under Bob's delegation
+- **1060** [Two cases of signing put a copy back step by step, no longer in one write](rulings/1060.md). 27 December, a session, under Bob's delegation
+- **1061** [What is proposed in analysis is a package of its own, and the assistant says of no rule whether it was followed](rulings/1061.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
