@@ -64,3 +64,12 @@
 - behind6.sh <first> <pr> <ids>: the way to wait behind the main chain. 1094 waits behind 1088
 - 1088 failed ci again (13:1x): 1094 lands by land6.sh
 - force-read4 DONE; sent back once: whoever sees part of the hidden documents gets everybody's line whole. Then ready + land6.sh 1089 nqj22ch0p
+- 1094 MERGED (tell Arch; handover with 1089)
+- J1 DONE sm-b8-aide 9754c44b5 (closes on landing nxv1js2ms,nfmjy3d3j,nz953m7qb,nwf3867d3,ne4qycd8t); MUST NOT land before J2. J2 STARTED on the same branch (left.md of p19/b8-aide)
+- 1089 READY 5ea140e0f; landing with nqj22ch0p
+- Arch 13:19: n9j6hn2zq, nj55g00nr are OURS, own PR right after 1096, before 8c, 9b and the assistant. runs STARTED on sm-b8-runs (cut from sm-b8-theories) -> p19/b8-runs. 1088, then 1089
+- Port #29 rewrites slice/action-dates (br-8c); our mend there small, own commit; worker told. 9b waits for our slice/filings mend
+- 1097 opened by a worker; unsubscribed
+- J5 DONE 1097 d91c13892 (n58czv8kk,nwd92j0qk); analysis-read STARTED -> p19/b8-analysis/read.md. After landing tell Arch: vq7txc, fahg3b off substrate/analysis; mm1ddk stays
+- theories-read DONE 1096 72dd9e2b7 (+n914btns7, ten packages); second reader of ties + obligations' held.ts STARTED -> read2.md; then land 1096 nqnbs4njf,nyvshhzwr,n914btns7. REFRESH begins: Port B #9
+- 27 Dec 13:4x: handover 1098 lands; PROMPT-PORT-B9.md written; then create_session Port B #9
