@@ -228,7 +228,7 @@ Each is small, and cheaper now than later. The text is this paper's proposal; wh
 | 9 | `slice/public-read`, `slice/review-copies`, `slice/case-document` | **10c**, ours | which rules are stated against an office, by finding |
 | 10 | `ui/question`, `ui/document` | **7a-2** | leave room for the way to Matter |
 | 11 | `slice/norm-answers` | **3b-3** (or 3b-1) | `readBeforeLaying` answers no outcome |
-| 12 | `slice/case-document` | **10c**, ours | fixed sentences that still accuse or say "complied" |
+| 12 | `slice/case-document`, `edge/words` | **10c**, ours | fixed sentences that still accuse or say "complied" |
 
 **1. The statement.** Built with `civicsmithSays`, from the list by its digest, `shows.worked`, `shows.reaches`, how many documents were left out as about another act, and as the act and office what a case and a letter say. **Of what was left out it counts only what the call may see** (`answers[].leftOut` as read): the number is printed, and would else tell a member of a document that `slice/norm-answers` only says something is withheld about. So two members can read another number, and a letter gives the whole one. That needs `actCalled`, which `action-answers.md` §7 puts into `slice/success-records`, above this package. It goes to `slice/determinations` instead, now, and `slice/success-records` (6b-2) and `slice/filings` (9b) take it from there, or the three would call one act by two names.
 
@@ -336,6 +336,9 @@ Places and not the whole form, for three reasons: the page has the text; one sta
 | `outcome.harm_addressed` | {on}. Harm from a breach, addressed: {says} | {on}. Harm that came of it, addressed: {says} |
 | `determination.cause`, `.cause_not_established` | Why the act fell short: … | Why it happened: … |
 | `determination.acted_by` | … The office is what is judged. | … The duty was the office's. |
+| `outcome.order_not_shown` | … that this act came after the breach. … | … that this act came after the one by which the rule was not followed. … |
+
+**As built (10c).** The eighth sentence was found as the others were mended. The code `cure` in `edge/words`, "The breach was put right.", became "The rule was followed later.", since the page heads a cure with it. Where something stands against an office is worked out by one function, `againstOfficePlaces` of `slice/case-document`, for the page and the review copy alike, over the case's own findings and those beneath them. "Leads to the rule" is a press that lights the statement: the kit has no link within a page. The page says of every document which rules rest on it, and never that no finding cites it: a calculation can cite it where no leg does. No file of a draft is linked, since none can be opened. The specification that `tool/case-checker` publishes still says "a later act that complied"; 6c changes it with the words of the act undone. The page doesn't mark the statement as English (§1, 16), since it is held in no other language yet; whoever brings one adds that mark to the kit.
 
 **Nothing is lacking for the screens in 8a to 8c and 9b:** `ExitShown`, `removed`, `breach_withheld`, `statementsCarried` and the texts' notices give all that §2.5 draws, and the pages of letters are `ui/action`'s, on its own branch. One thing to keep: `ExitShown.norms[].settled.noBreach` must name question and documents by id, as its §4 has it, or "by what and since when" (`cyhzyr`) can't be said.
 
@@ -345,7 +348,7 @@ Places and not the whole form, for three reasons: the page has the text; one sta
 |---|---|---|
 | **10a. Matter says what the evidence shows** | `ui/matter` (new on `main`), `ui/interface`, `app/plane`, `edge/words` | 3b-3 |
 | **10b. Laying, leaving out, asking** | `ui/matter`, `edge/words` | 10a |
-| **10c. The published page and the review copy** | `slice/case-document` (one type, seven sentences), `slice/public-read`, `slice/review-copies`, `ui/published`, `edge/words` | **nothing:** `main` has `rules`, `againstOfficeStated` and the fixed words (4a, 4b), `ruleListKnown` (1b) and what publishes such a case (6a) |
+| **10c. The published page and the review copy** | `slice/case-document` (one function, eight sentences), `slice/public-read`, `slice/review-copies`, `ui/published`, `edge/words` | **nothing:** `main` has `rules`, `againstOfficeStated` and the fixed words (4a, 4b), `ruleListKnown` (1b) and what publishes such a case (6a) |
 | **10d. The case inside the team** | `ui/case`, `ui/published`, `edge/words` | 6b-2, and 10a, whose page it leads to; for the act undone 6c |
 | **10e. The ways to Matter** | `ui/question`, `ui/document`, `ui/subjects`, `ui/home`, `edge/words` | 10a, 7a-2 |
 | **10f. What came of it, and the escalation** | `ui/matter`, `edge/words` | 10b, 3b-4, 8b; its links to letters, `ui/action` |

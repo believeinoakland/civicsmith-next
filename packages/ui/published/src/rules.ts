@@ -25,7 +25,6 @@ import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
   article,
   called,
-  changed,
   identifier,
   layout,
   link,
@@ -365,6 +364,9 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
       : act.first === act.last
         ? { key: "screen.published.rule-act_day", values: { first: act.first } }
         : { key: "screen.published.rule-act_days", values: { first: act.first, last: act.last } };
+  const brief = (digest: string): string => `${digest.slice(0, 4)}…${digest.slice(-4)}`;
+  const file = (digest: string, words: Phrase): View =>
+    line(stated.published ? link(fileAt(digest), said(words)) : null, identifier(digest));
   return layer(
     stated.printing,
     `${key}-again`,
@@ -377,16 +379,11 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
     paragraph(
       said({
         key: "screen.published.rule-by_list",
-        values: { ...by, place: place.profile, place_sha256: place.sha256 },
+        values: { ...by, sha256: brief(by.sha256), place: place.profile, place_sha256: brief(place.sha256) },
       }),
     ),
-    stated.published
-      ? layout(
-          "links",
-          link(fileAt(by.sha256), said("screen.published.rule-list-file")),
-          link(fileAt(place.sha256), said("screen.published.rule-place-file")),
-        )
-      : null,
+    // Whole, each by itself, where a narrow page can break them.
+    list([file(by.sha256, "screen.published.rule-list-file"), file(place.sha256, "screen.published.rule-place-file")]),
     paragraph(said("screen.published.rule-teams_word")),
   );
 }
@@ -396,7 +393,7 @@ function workedOutBy(stated: Stated, { list: by, by: given }: OutcomeTold, key: 
 const correctedNote = ({ by, why }: ListCorrected): View =>
   layout(
     "note",
-    changed({ key: "screen.published.list-corrected", values: { version: by, why: why.join(" ") } }),
+    said({ key: "screen.published.list-corrected", values: { version: by, why: why.join(" ") } }),
     called(" "),
     said("screen.published.list-corrected-page"),
   );
@@ -419,20 +416,24 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   const key = `rule-${at.determination}-${at.norm}`;
   const isShown = stated.shown?.determination === at.determination && stated.shown.norm === at.norm;
   const head = row({
-    // A row lit under a new key is brought into view again.
-    key: isShown ? `${key}-${stated.shown.times}` : key,
+    key,
     words: line(strong(said({ key: "screen.published.rule", values: { n: at.norm + 1 } })), strong(called(title))),
     beneath: [
       called(citedAs),
       portion === null ? null : said({ key: "screen.published.against-portion", values: { portion } }),
     ],
   });
+  // The statement is lit, and not the title above it, so that both are brought into view; under a new key each time, or
+  // it would be brought there once alone.
+  const says = row({
+    key: isShown ? `${key}-says-${stated.shown.times}` : `${key}-says`,
+    words: "none" in rule ? noneOf(rule) : saysOf(rule.says),
+  });
   const told = "none" in rule ? null : rule;
   const held = [...new Set<string>(heldIn.map((one) => one.document))];
   return layout(
     "stack",
-    layout("sheet", isShown ? lit(head) : head),
-    layout("box", "none" in rule ? noneOf(rule) : saysOf(rule.says)),
+    layout("sheet", head, isShown ? lit(says) : says),
     // canon:kjhgd2 — Every edition after the first states what changed in it, and why
     before === undefined
       ? null
