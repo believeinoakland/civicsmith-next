@@ -22,7 +22,20 @@ import { keyOf, originOf } from "./hold-pressure.ts";
 import { type Hold, type HoldView, type More, moreOf, type Pressure, projectHere, whichOf } from "./hold-seen.ts";
 import { cameSaid, placeCalled } from "./hold-shown.ts";
 import { OPS } from "./ops.ts";
-import { AT, asked, byAndWhen, choicesOf, courtBefore, isUnread, line, note, small, valueOf, worded } from "./parts.ts";
+import {
+  AT,
+  asked,
+  byAndWhen,
+  choicesOf,
+  courtBefore,
+  isUnread,
+  line,
+  note,
+  small,
+  space,
+  valueOf,
+  worded,
+} from "./parts.ts";
 
 /** Everything at hand that may prompt a hold, each once: the threats that wait, and all other pressure on this page. */
 const prompts = ({ readings }: HoldView): readonly Pressure[] => {
@@ -122,7 +135,7 @@ export function placing(view: HoldView): View | null {
             takes: {
               one: places.map(({ is, id }) => ({
                 value: id,
-                words: together(said(`screen.hold.on-${is}`), placeCalled(view, { is, id }, more)),
+                words: together(said(`screen.hold.on-${is}`), space, placeCalled(view, { is, id }, more)),
               })),
             },
             choices: "plain",

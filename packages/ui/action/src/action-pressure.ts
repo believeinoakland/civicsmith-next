@@ -23,7 +23,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { entriesOf, entryInLine, lettersCut } from "./action-letters.ts";
-import { type Action, type ActionView, type Entry, mayHere } from "./action-seen.ts";
+import type { Action, ActionView, Entry } from "./action-seen.ts";
 import { OPS } from "./ops.ts";
 import { AT, byAndWhen, courtBefore, note, small, worded, wordsOf } from "./parts.ts";
 
@@ -137,13 +137,15 @@ export function pressure(view: ActionView, action: Action): View | null {
   );
 }
 
-/** The holds that reach the action, or that it can't be told whether one does; never "none" on what one reader sees. */
+/** The holds that reach the action, or that it can't be told whether one does; never "none" on what one reader sees. The
+ *  way to them is there for every member, since whoever sees the action may place one. */
 // canon:7vkb7r — Litigation hold
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export function held(view: ActionView, action: Action): View | null {
-  if (action.held === false) return null;
-  const leads = link(screenAddress(AT.hold, { subject: String(action.action) }), said("screen.action.to-hold"), {
-    as: "button",
-  });
+  const to = screenAddress(AT.hold, { subject: String(action.action) });
+  if (action.held === false)
+    return view.me?.active === true ? layout("links", link(to, withIcon("hold", said("screen.action.to-hold")))) : null;
+  const leads = link(to, said("screen.action.to-hold"), { as: "button" });
   return layout(
     "box",
     strong(said(action.held === null ? "screen.action.hold-untold" : "screen.action.on-hold")),
@@ -163,6 +165,6 @@ export function held(view: ActionView, action: Action): View | null {
             ),
           ),
     ),
-    mayHere(view, action) ? layout("acts", leads) : null,
+    view.me?.active === true ? layout("acts", leads) : null,
   );
 }

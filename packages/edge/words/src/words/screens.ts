@@ -10853,8 +10853,8 @@ export const SCREEN_WORDS = {
   },
   "screen.hold.notice-sent": { en: "{member} sent members a notice of what to keep on" },
   "screen.hold.on": { en: "What the hold is on" },
-  "screen.hold.on-action": { en: "The action: " },
-  "screen.hold.on-case": { en: "The case: " },
+  "screen.hold.on-action": { en: "The action:" },
+  "screen.hold.on-case": { en: "The case:" },
   "screen.hold.on-help": {
     en: "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.",
   },
@@ -10862,7 +10862,7 @@ export const SCREEN_WORDS = {
   "screen.hold.on-none": {
     en: "There is nothing here that a hold can be put on. Open the action, the case or the project it is about, and place the hold there.",
   },
-  "screen.hold.on-project": { en: "The project: " },
+  "screen.hold.on-project": { en: "The project:" },
   "screen.hold.on-reply": { en: "Placed on one of its letters, which covers the whole action." },
   "screen.hold.on-unread": { en: "What a hold can be put on couldn't be read just now." },
   "screen.hold.only-reading": {
