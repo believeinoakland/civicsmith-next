@@ -489,6 +489,15 @@ export const ITEMS = {
       stated_by_them: "The other side stated this day. No law sets it.",
     },
   },
+  approved_unsent: {
+    name: "A letter you approved",
+    says: {
+      approved_unsent:
+        "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back.",
+      approved_basis_moved:
+        "You approved a letter that isn't recorded as sent, and something it rests on has changed since. Read it again before you send it.",
+    },
+  },
   action_date_reminder: {
     name: "A reminder you asked for",
     says: { reminder: "You asked to be reminded of this." },
