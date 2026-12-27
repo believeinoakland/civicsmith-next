@@ -70,7 +70,7 @@ export async function whole(state: State, one: Seen): Promise<C.EscalationShown>
     ...stages,
     attached: stages.attached.map((of, at) => ({ ...of, office: offices[at]?.office ?? null })),
     exit,
-    removed: breachRemoved(one.shown, normsPursued(one.line)),
+    removed: breachRemoved(one.shown, normsPursued(state, one.line)),
     withheld: stages.withheld || withheld || offices.some((one) => one.withheld),
     seen,
   };
