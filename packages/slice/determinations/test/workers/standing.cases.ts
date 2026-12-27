@@ -237,10 +237,10 @@ export const Cases = casesObject({
     await confirm(office);
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
     assert.ok((await looked(w, broke)).ok);
-    for (const to of [await entity(w, "office", "Port Isle Board"), elsewhere]) {
-      await w.done("ann", correctOffice, { office, to });
-      assert.equal(await stands(w, broke), "norm_moved", "not bound, and then bound again");
-    }
+    await w.done("ann", correctOffice, { office, to: await entity(w, "office", "Port Isle Board") });
+    assert.equal(await stands(w, broke), "live", "what it adopted under the id it had binds it still");
+    await w.done("ann", correctOffice, { office, to: elsewhere });
+    assert.equal(await stands(w, broke), "norm_moved", "read as another more than once");
   },
 
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply

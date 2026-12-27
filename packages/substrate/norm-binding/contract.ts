@@ -14,6 +14,13 @@
 // applied, and each answer is worked out as if it were not held. The same holds for everybody of one that was read in a
 // document since deleted, or in a file of it that has given way since to a copy without a passage (`readBefore` of
 // `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other.
+//
+// Rule: one body. An office that an administrator corrected and the one read in its place are one body, as are two that
+// read as the same one (`readAs` of `NormBindingStart`). What was issued by, adopted by, imposed on or declared of any of
+// them counts for all, whichever is asked about, for as long as the correction stands. Nothing recorded is changed: an
+// adoption, an imposition or a declaration goes on naming the body it was recorded for, where it is listed and in the
+// feed, which tells of no correction. No correction is hidden from anybody, so an answer that rests on one tells nothing
+// that its reader couldn't learn; what the call may not see (the rule before this) is no more seen under another id.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -102,6 +109,7 @@ import {
   bindingTurnsOn as bindingTurnsOnImpl,
   binds as bindsImpl,
   bindsWithout as bindsWithoutImpl,
+  bodiesBound as bodiesBoundImpl,
 } from "./src/binding.ts";
 import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
 import {
@@ -165,7 +173,10 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, NormsProposal> = NORMS_WORK_KI
 export type NormBindings = Branded<object, "NormBindings">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
- *  `NORMS_WORK_KIND`); the handles of norms, entities and time; and the clock. */
+ *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `readAs`, which answers at once the body to read in a
+ *  body's place, itself for one never corrected (rule: one body), bound by the composition root to `officeReadAs` of
+ *  `substrate/organisations`; and the clock. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export type NormBindingStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -174,6 +185,7 @@ export type NormBindingStart = {
   readonly norms: Norms;
   readonly entities: Entities;
   readonly time: Time;
+  readonly readAs: (body: EntityId) => EntityId;
   readonly clock: Clock;
 };
 
@@ -286,8 +298,8 @@ export type AdoptingActRefused = "adopting_act_refused";
 export type AdoptionGiven = Pick<Adoption, "act" | "cites" | "from">;
 
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
- *  norm), the adopting act, its passage, the start, the kind's detail and a reason, and records the adoption, as the
- *  caller's act. */
+ *  norm, and refused where it is given and isn't that one (rule: one body)), the adopting act, its passage, the start,
+ *  the kind's detail and a reason, and records the adoption, as the caller's act. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
@@ -457,7 +469,8 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
  *  that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer,
  *  however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts
  *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
- *  (the head's rule). Read by obligations, the slices and the layers. */
+ *  (the head's rule). An office that was corrected and the one read in its place are answered alike (rule: one body).
+ *  Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
@@ -478,8 +491,8 @@ export const bindsAt: Op<
 > = bindsAtImpl;
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
- *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. What the call
- *  may not see is neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they
+ *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. Each names the
+ *  body it was recorded for, though that office was corrected since (rule: one body). What the call may not see is neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they
  *  are read, `commitmentsRemoved` tell whoever may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
  *  day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -505,15 +518,16 @@ export type AdoptionHeld = {
   readonly start: { readonly first: string | null; readonly last: string | null } | null;
 };
 
-/** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the
- *  head's rule), oldest first, each with its start as `binds` reads it, for the layers' own reads (standards' edition
- *  in force). That one went is told by `binds` of that norm for the body (`BindingRead`), which whoever takes its place in
- *  the list as a premise asks and hands on. */
+/** Takes the handle, the call's context, a norm and, where one body's alone are asked for, that body (rule: one body);
+ *  and answers its standing adoptions as `whomItBinds` lists them (the head's rule), oldest first, each with its start
+ *  as `binds` reads it, for the layers' own reads (standards' edition in force). That one went is told by `binds` of that
+ *  norm for the body (`BindingRead`), which whoever takes its place in the list as a premise asks and hands on. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 export const adoptionsOf: (
   bindings: NormBindings,
   ctx: CallContext,
   norm: NormId,
+  body?: EntityId,
 ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
 
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
@@ -528,12 +542,13 @@ export type BindingTurnsOn = {
   readonly events: readonly EventId[];
 };
 
-/** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, since an office that was
- *  corrected has other ids; and answers at once what it turns on whether the norm binds that body, on any date and
- *  whatever `binds` answers now: the norm first, then every one that leads to it by incorporations, however far, each
- *  once, by the adoptions and impositions that stand. For a package that keeps an answer and has to know that it may
- *  have been another for a while. The head's rule holds, so it is asked for what is so with a context that sees the
- *  whole record, as the scheduler's own calls do. */
+/** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, which is asked of the body
+ *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and
+ *  answers at once what it turns on whether the norm binds that body, on any date and whatever `binds` answers now: the
+ *  norm first, then every one that leads to it by incorporations, however far, each once, by the adoptions and
+ *  impositions that stand. For a package that keeps an answer and has to know that it may have been another for a while.
+ *  The head's rule holds, so it is asked for what is so with a context that sees the whole record, as the scheduler's own
+ *  calls do. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export const bindingTurnsOn: (
   bindings: NormBindings,
@@ -541,6 +556,18 @@ export const bindingTurnsOn: (
   norm: NormId,
   isBody: (body: EntityId) => boolean,
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
+
+/** Takes the handle, the call's context and a norm, and answers at once, each once, every body on whose account `binds`
+ *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, whom each of these was
+ *  adopted by or imposed on, and for whom the norm itself was declared a benchmark, all as they were recorded. For a
+ *  package that keeps an answer: once one of them is corrected, or a correction of it is taken back, the answer may be
+ *  another (rule: one body), which no feed here tells. The head's rule holds. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const bodiesBound: (
+  bindings: NormBindings,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly EntityId[], NormUnknown> = bodiesBoundImpl;
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption
  *  or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to

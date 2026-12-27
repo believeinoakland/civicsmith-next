@@ -19,8 +19,8 @@ import type {
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type Binding, type BindingBasis, bindingTurnsOn, binds } from "@civicsmith/substrate-norm-binding";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { type Binding, type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
@@ -180,8 +180,13 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], at: At): St
   const [body] = bodies;
   if (body === undefined || bodies.length > 1) return { answer: "undetermined", ...BODY_UNTOLD };
   const date = dayOf(making);
-  const read = bindingUnder(making, norm, body.id, date, at);
-  if (read === null) return null;
+  const bound = binds(given.bindings, making.ctx, { norm, body: body.id, date });
+  const named = bodiesBound(given.bindings, making.ctx, norm);
+  if (!bound.ok || !named.ok) return null;
+  // Each is kept with the one read in its place, so that a correction by which the norm may bind otherwise is found.
+  for (const one of named.value) making.readAs(one);
+  const read = bound.value;
+  legLeft(making, at, read.removed);
   const { restsOn } = read;
   // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
   const isUnsure = (read.answer === "benchmark" || isUnrecorded(read)) && restsOn.some(isAnotherDays);
@@ -189,42 +194,6 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], at: At): St
   const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
   return { answer, body: body.label, because: `as of ${date}, ${because}` };
-}
-/** Whether a norm binds a body, by whichever of its ids says the most: an office that was corrected is still bound by what
- *  stands under the ids it had, which `binds` doesn't know. Each body that the norm turns on is kept with the one read
- *  in its place, so that a correction which makes one of them this office is found. What went of any of these answers is
- *  told, since it may have decided which says the most. */
-function bindingUnder(
-  making: Making,
-  norm: Of<"standard">["norm"],
-  body: EntityId,
-  date: string,
-  at: At,
-): Binding | null {
-  const { bindings, norms } = making.state.given;
-  const ids = new Set([body]);
-  const isIts = (one: EntityId): boolean => {
-    if (making.readAs(one) === body) ids.add(one);
-    return true;
-  };
-  const turns = bindingTurnsOn(bindings, making.ctx, norm, isIts);
-  if (!turns.ok) return null;
-  for (const lead of turns.value) {
-    const held = normOf(norms, making.ctx, lead.norm);
-    if (held.ok && "entity" in held.value.issuer) isIts(held.value.issuer.entity);
-  }
-  const read = [...ids].map((id) => binds(bindings, making.ctx, { norm, body: id, date }));
-  const answers = read.flatMap((one) => (one.ok ? [one.value] : []));
-  legLeft(
-    making,
-    at,
-    answers.flatMap(({ removed }) => removed),
-  );
-  if (answers.length < read.length) return null;
-  const said = (answer: Binding["answer"]) => answers.find((one) => one.answer === answer);
-  const untold = answers.find((one) => one.answer === "undetermined" && !isUnrecorded(one));
-  const other = answers.find(({ restsOn }) => restsOn.some(isAnotherDays));
-  return said("binds") ?? untold ?? other ?? said("benchmark") ?? said("undetermined") ?? null;
 }
 /** Whether nothing recorded puts a norm in force for the body on the day asked about, which its basis then says. */
 const isUnrecorded = (one: Binding): boolean => one.answer === "undetermined" && one.why === "not_recorded";

@@ -26,11 +26,16 @@ const keeps = (state: BindingState): KeepsNotes => ({
   sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
 });
 
-/** The rows of the kind about a norm, for the body or for any, but those withdrawn. */
-const held = (state: BindingState, kind: CitingKind, norm: string, body: string | null): readonly Row[] =>
-  state.rows(
-    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND (${body} IS NULL OR t.body = ${body}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+/** The rows of the kind about a norm, for the body, by whichever of its ids, or for any, but those withdrawn; oldest
+ *  first. */
+export function held(state: BindingState, kind: FactKind, norm: string, body: string | null): readonly Row[] {
+  const rows = state.rows(
+    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
   );
+  if (body === null) return rows;
+  const isBody = state.isBody(body);
+  return rows.filter((row) => isBody(text(row.body)));
+}
 
 /** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
 function readThen(kind: CitingKind, row: Row): ReadThen {

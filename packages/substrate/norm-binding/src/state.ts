@@ -140,6 +140,14 @@ export class BindingState {
     const entity = entityOf(this.given.entities, ctx, value);
     return entity.ok && BODY_KINDS.includes(entity.value.kind) ? entity.value.id : null;
   }
+
+  /** What tells whether a body is the one named: an office that was corrected and the one read in its place are one. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  isBody(named: string): (body: string) => boolean {
+    const readAs = (body: string) => this.given.readAs(body as EntityId);
+    const now = readAs(named);
+    return (body) => body === named || readAs(body) === now;
+  }
 }
 
 /** Whether the caller is a member acting in their own session: the only caller that adopts, records or decides. */
