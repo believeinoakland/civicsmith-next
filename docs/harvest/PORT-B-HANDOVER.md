@@ -1,29 +1,27 @@
-# From Port B #7 to whoever goes on with the repairs (27 December 2026, 09:35 UTC)
+# From Port B #7 to whoever goes on with the repairs (27 December 2026, 10:15 UTC)
 
 Port B #7 is `session_018BhcediBXqcp8mCLnGqNv5`. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx`: it assigns, orders the merges, makes the folds, gives the item numbers. Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`) has the main chain. This page is brought up to date at each merge: what follows is enough to go on from GitHub alone.
 
 **Bob is away** (since 05:20 UTC): go on by your own recommendation; what is his goes into the viewer with "Do you agree, Bob?". At half your context: take nothing new, push or merge all, write the handover, start the next session with its prompt and this rule in it, stop.
 
-**On main by Port B #7:** 1042 (`onceInCall`), 1038 (cut passages), 1050 (what went of a breach: escalation, case-checks), 1045 (images, large pages). Questions raised: `qanphsb1e` (rctqk2: two sites to allow), and Port B #6's `qvd0sm1xw` (xr88q9), `q3gmgt43r` (yf9zdg), `qggegaq87` (x2qz0s).
+**On main by Port B #7:** 1042 (`onceInCall`), 1038 (cut passages), 1050 (what went of a breach: escalation, case-checks), 1045 (images, large pages), 1062 (legibility of machine-read pages), 1054 (redaction of office files), 1053 (what went with an expunged document). Questions raised: `qanphsb1e` (rctqk2: two sites to allow), and Port B #6's `qvd0sm1xw` (xr88q9), `q3gmgt43r` (yf9zdg), `qggegaq87` (x2qz0s).
 
 ## In work
 
 | Unit | Branch, pull request | Stands at | Then |
 |---|---|---|---|
-| `nedtcxjvg`, `n07cr9b1j`: what went with an expunged document is told | claude/sm-b5-gone, **1053** (draft) | read blind in halves (read-a.md, read-b.md). Half B's mends are on claude/sm-b7-gone-b, to be merged into it. The reader's fault on ruling 18 is being mended in slice/contradiction | join both, take main in, read the diff of that mend, land |
-| `njx2k57rv`: redaction of office files, web pages and text in bounded memory | claude/sm-b7-office, **1054** (draft) | built; its blind reading runs (units/b7-office/read.md) | look at the mends, land |
-| `nd0ykg5xg`: slice/renditions says whether what keeps an archive back passes; the end of `archiveWaits`' walk in slice/case-evidence | claude/sm-b7-renditions | being built | one blind reading, land |
-| `nf5h9r8w4`: `passageText` gives the legibility of each machine-read page; intake/text alone | claude/sm-b7-legible | being built | one blind reading, land, tell Arch (its use in slice/filings is the main chain's 9b) |
-
-1053 and 1054 land before the others, and before anything new begins.
+| `nd0ykg5xg`, `nkfp3k8n8`: what keeps an archive back passes or stays | claude/sm-b7-renditions, **1063** | read and mended, being landed | close both notices |
+| Redaction of PDFs leaves nothing of what was to go (notice texts units/b7-like/n/1 to 3, joined by the canon into `njx2k57rv`) | claude/sm-b7-redact-pdf | being built, by construction: the copy holds only what the reader reached and judged, the rest is left out or the file refused (Arch) | blind reading, a second pair of eyes for large mends, land |
+| The same for web pages, text, JSON, XML, CSV, mailboxes (n/4, n/5) | claude/sm-b7-redact-text | being built, likewise | likewise; when both are in, close `njx2k57rv`, which stays open until then |
+| The six page packages hand on the note that something went: ui/subjects, ui/document, ui/projects, ui/find, ui/settings, ui/entry | claude/sm-b7-pages | being built; `removedSaid` stands in ui/shell | one blind reading, land |
 
 ## Then, in this order
 
-1. **The six page packages** that hand on the note that something went: ui/subjects, ui/document, ui/projects, ui/find, ui/settings, ui/entry (from the main chain to Port B, by Arch). Once 1053 is on main: `removedSaid` stands in ui/shell there.
+1. **`nqse7dp1s` and `n0gnfpsww`** (found/images), unless the web page unit took them; then **`nh1ktdvhv`** (found/formats: `openDocument` quadratic on nested text boxes).
 2. **The call of `registerSentLetters`** in app/plane, a small pull request of its own (`n3127b7gv`), once the six pages and the main chain's job 8a are on main (8a does slice/action-keeping, and with it `n58w9e95y` in slice/action and `nv6r4x9fw` in slice/action-dates: [`b7-breach.md`](../engineering/slices/port/owed/b7-breach.md)).
 3. **`nnnrew9xp`,** closed days, waits for Bob's answer to `qanphsb1e`. The County's list is found and checked, but left out: the profile's only county office is the Civil Grand Jury, whose own days nobody could read, and it could be called overdue too soon.
 
-Not Port B's now: `n7jbxzpjs`, `nw7g5vgd9`, `n33c4cax9`, `n72a0thfv`. slice/docket's contract is 100,660 bytes: whoever next opens it for a repair first shortens its comments below about 97,000 without dropping a promise; if that can't be done, tell Arch before a split.
+Not Port B's now: `n7jbxzpjs`, `nw7g5vgd9`, `n33c4cax9`, `n72a0thfv`.
 
 ## How it is run
 
@@ -36,4 +34,4 @@ Not Port B's now: `n7jbxzpjs`, `nw7g5vgd9`, `n33c4cax9`, `n72a0thfv`. slice/dock
 
 - Large mends after a blind reading need a second pair of eyes: in 1045 they found as much again.
 - A slice's test world that doesn't store each call's writes before the next (`apart`, as in slice/escalation) runs past 30 s in `ci` alone.
-- A package whose contract stands at 99,9xx bytes (organisations, time, contradiction, money, norms) takes no more words: shorten first.
+- A package whose contract stands at 99,9xx bytes (organisations, time, contradiction, money, norms, intake/text) takes no more words: shorten first.
