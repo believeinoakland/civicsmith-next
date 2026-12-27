@@ -6,6 +6,8 @@ Stands on [`b5-two.md`](b5-two.md), [`b5-lastnotes.md`](b5-lastnotes.md) and [`b
 
 - `kernel/record`, `kernel/passages`: whoever could see a document as it was expunged is told that something read in it went, and the day, by the same note as of a letter's old file (`RemovedNote`, `went: "document"`).
 - `substrate/judgments`, `substrate/calendar`, `substrate/contracts`, `substrate/norms`, `substrate/time`, `substrate/money`, `substrate/entities`, `substrate/organisations`, `substrate/people`, `substrate/obligations`, `substrate/datasets`, `substrate/analysis`: every place that tells what went with a letter's old file tells it of a document that is gone, alike before the next run has taken it and after. `substrate/money-sums` tells it once, by `sourceGone`.
+- `slice/contradiction`: where a document that is gone took a conflict with it, the side that stands says so to a member who could see that document and had a mark there, and so does a walk from it. A case is told by `conflictsGone` alone, as before.
+- `ui/question`, `ui/document`: what went is said where the marks of a side stand, though none is left.
 - `ui/shell`: `removedSaid` says it in one line without a link, however many documents went, with the last day, on every screen that shows such a note.
 
 ## Must act
@@ -20,4 +22,5 @@ Stands on [`b5-two.md`](b5-two.md), [`b5-lastnotes.md`](b5-lastnotes.md) and [`b
 - `substrate/entities` * -> none: comments.
 - `substrate/judgments` * -> none: comments.
 - `substrate/obligations` * -> none: comments.
+- `slice/contradiction` * -> none: `removed` of `SideMarks` tells of more in the shape it had, and the two screens that draw marks draw it here.
 - `ui/shell` `RemovedFrom`, `removedSaid` -> none: every screen hands on the note as it was given, which has `went` already.

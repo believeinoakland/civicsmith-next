@@ -16,12 +16,14 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
-import { byWhom, space, valueIn } from "./parts.ts";
+import { byWhom, space, valueIn, wentFrom } from "./parts.ts";
 import type { Shown } from "./seen.ts";
 import { marksKey, type Side, sidesOf } from "./targets.ts";
 
 type Marks = Answer<"marksOn">[number];
 type Mark = Marks["marks"][number];
+/** The question on whose page they stand, and how whoever reads it likes it. */
+type On = { readonly view: Parameters<typeof wentFrom>[0]; readonly question: string };
 
 /** The marks that stand on one side of those asked of together, `null` where they aren't read. */
 function marksOf(
@@ -115,35 +117,46 @@ function markShown(mark: Mark, name: string): View {
 /** All that is marked beside one side; `null` where nothing is. `name` tells its place on the screen. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export function tensionsOn(
+  on: On,
   shown: Pick<Shown, "claims" | "known">,
   legs: Shown["basis"]["legs"],
   side: Side | null,
   name: string,
 ): View | null {
   const marks = side === null ? null : marksOf(shown, legs, side);
-  return marks === null ? null : allShown([marks], name);
+  return marks === null ? null : allShown(on, [marks], name);
 }
 /** All that is marked beside one thing that is asked of as several sides, such as a project's conclusion and the claim it
  *  took over, each contradiction once. `asked` are the sides that `read` answers, in their order. */
 export const marksBeside = (
+  on: On,
   asked: readonly Side[],
   read: Reading<readonly Marks[]> | undefined,
   sides: readonly Side[],
   name: string,
 ): View | null =>
   allShown(
+    on,
     sides.flatMap((side) => {
       const at = asked.findIndex((one) => JSON.stringify(one) === JSON.stringify(side));
       return valueIn(read)?.[at] ?? [];
     }),
     name,
   );
-function allShown(all: readonly Marks[], name: string): View | null {
+/** The marks, and that something they were made by went, which stands though it took the last of them. */
+// canon:tnxf4b — The removal of cited material is never silent
+function allShown({ view, question }: On, all: readonly Marks[], name: string): View | null {
   const marks = new Map(all.flatMap((one) => one.marks.map((mark) => [String(mark.candidate), mark] as const)));
-  if (marks.size === 0) return null;
+  const went = wentFrom(
+    view,
+    question,
+    all.flatMap(({ removed }) => removed ?? []),
+  );
+  if (marks.size === 0) return went;
   return layout(
     "stack",
     ...[...marks.values()].map((mark) => markShown(mark, name)),
     all.some(({ more }) => more) ? layout("small", quiet(said("screen.document.more-marks"))) : null,
+    went,
   );
 }

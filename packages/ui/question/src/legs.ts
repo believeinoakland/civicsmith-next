@@ -204,7 +204,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
       ...leg.conditions.map(({ what, since }) =>
         changed(codeWord("question-reading", what), since === null ? null : moment(since)),
       ),
-      tensionsOn(shown, legs, sideOf(leg), leg.leg),
+      tensionsOn({ view, question: question.question }, shown, legs, sideOf(leg), leg.leg),
       ungraded ? layout("small", strong(said("screen.question.carries-nothing"))) : null,
       letters === null || ungraded || leg.hunch ? null : layout("small", fallsWithout(leg, shown)),
       inside.length === 0 ? null : fold(`carries-${leg.leg}`, "screen.question.what-it-carries", list(inside)),

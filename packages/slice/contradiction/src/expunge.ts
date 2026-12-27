@@ -36,6 +36,7 @@ import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, ContradictionState, runIn } from "./state.ts";
+import { keepStood } from "./stood.ts";
 import {
   ACT,
   ASKED_WORDS,
@@ -49,6 +50,7 @@ import {
   RECOMMENDATION,
   RESPONSE,
   RESPONSE_WORDS,
+  STOOD,
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
@@ -337,12 +339,16 @@ function forget(
   const { tx } = clearing;
   for (const candidate of candidatesOn(state, document)) {
     noteLost(state, tx, candidate, "removed");
+    keepStood(state, tx, candidate);
     for (const table of OF_ONE) {
       const cleared = clear(clearing, table, { candidate });
       if (!cleared.ok) return cleared;
     }
     keepHold(state, tx, clearing, candidate);
   }
+  // So does what a conflict that went with another document left on a side in this one.
+  const stood = clear(clearing, STOOD, { goes_with: document });
+  if (!stood.ok) return stood;
   // What it showed of a difference elsewhere goes too, and that difference is only explained again.
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);
   const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
