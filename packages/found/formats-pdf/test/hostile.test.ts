@@ -209,7 +209,7 @@ test("forms fanned out past the page ceiling are stated over it, never expanded 
   const m = r.text.pages[0].undetermined.find((x: any) => x.reason === "page-over-bound");
   assert.ok(m, "the page is stated over its ceiling");
   assert.equal(m.key, "limit.pdf.page_content");
-  assert.equal(m.bound, 64 * MIB);
+  assert.equal(m.bound, 24 * MIB);
   assert.ok(m.size > m.bound);
   const d = await openPdf(f);
   assert.deepEqual(await pageImages(d, 0), { images: null, why: { code: "page-over-bound", page: 0 } });
