@@ -177,8 +177,9 @@ export type RefusalWords = {
 /** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
  *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no
  *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden (rule: what a page
- *  is sent). A fact's name has the same words whatever op tells it; its code has those `foreignCodeWord` gives for
- *  the package the fact names as its owner, else for the op's; its value is said as it is given. A name with no words is
+ *  is sent). A fact's name has the same words whatever op tells it; its code has those of the package the fact names as
+ *  its owner, else of the op's: from that package's vocabulary of what the fact is called, where it has one
+ *  (`case-checks.want`), else as `foreignCodeWord` gives them; its value is said as it is given. A name with no words is
  *  itself said, and so is a code with none, or whose words ask for a value, since a fact carries none beside its code. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;

@@ -11,6 +11,7 @@ import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { readActive as readActiveImpl } from "./src/active.ts";
 import { openPdf as openPdfImpl } from "./src/document.ts";
 import { pageFacts as pageFactsImpl } from "./src/facts.ts";
+import { isFilling as isFillingImpl } from "./src/filling.ts";
 import { pageImages as pageImagesImpl } from "./src/images.ts";
 import { pdfTitle as pdfTitleImpl } from "./src/metadata.ts";
 import { pageSource as pageSourceImpl } from "./src/page-source.ts";
@@ -622,7 +623,8 @@ export interface ActiveWhere {
  *  note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a
  *  string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object
  *  stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and
- *  where looking would cost more than a few times what the document holds. Whoever must know that a PDF holds no file
+ *  where looking would cost more than a few times what the document holds, what is packed in it counting up to 16 times
+ *  its length. Whoever must know that a PDF holds no file
  *  takes any item `unread` for "it can't be told".
  *
  *  Not looked for, and no item says so, is a file that no such name tells: in a program's private data (`/PieceInfo`),
@@ -647,7 +649,8 @@ export type ActiveItem =
   | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null }
   /** An embedded file, as `IntraLink` says which are: its label. */
   | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
-  /** Bytes that are no part of the PDF, white space apart, as of another file joined to it: before its signature
+  /** Bytes that are no part of the PDF, filling apart (`isFilling`; before its signature, white space and one UTF-8 mark
+   *  at the very start), as of another file joined to it: before its signature
    *  (`where.key` `%PDF-`), or after an end of it, the last or one before a later saving (`%%EOF`). What they are is not
    *  looked at. */
   | { readonly kind: "joined-bytes"; readonly where: ActiveWhere; readonly detail: null }
@@ -674,6 +677,10 @@ export type UnreadPart =
 /** Every place the opened file can act when opened, in object-number order and key order within an object, every
  *  object examined whether in the page tree or not; `[]` only when nothing was found and nothing went unread. */
 export const readActive: (doc: PdfDocument) => readonly ActiveItem[] = readActiveImpl;
+
+/** Whether bytes that stand after the end of a file, of any kind, are filling alone: white space and NULs, and at most one
+ *  Ctrl-Z among them, by which old programs end a file. Such are no second file. */
+export const isFilling: (bytes: Uint8Array) => boolean = isFillingImpl;
 
 /** What the document says of itself in the `/Info` the producer is read from: its `/Title`, its `/Author`, and when it
  *  was made and last changed (`/CreationDate`, `/ModDate`, as the file writes them, `D:20260131120000Z`). Each is decoded

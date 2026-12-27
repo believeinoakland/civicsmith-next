@@ -405,8 +405,14 @@ export const Cases = casesObject({
       };
       w.sold(last.document, { heldBack: null, whole: null }, [first, second]);
       assert.deepEqual(await told("ann"), [[first, second], []]);
-      const { capture } = await w.done("ann", soldTextSaid, { document: last.document, beside: [] });
-      await w.done("ann", saySoldText, { document: last.document, capture: capture ?? "", beside: [], says: "quoted" });
+      const { capture } = await w.done("ann", soldTextSaid, { document: last.document, beside: [], lacking: null });
+      await w.done("ann", saySoldText, {
+        document: last.document,
+        capture: capture ?? "",
+        beside: [],
+        lacking: null,
+        says: "quoted",
+      });
       assert.deepEqual(await told("ann"), [[first, second], ["said_before"]]);
       await w.limit(first, [DUES]);
       assert.deepEqual(await told("bo"), [[second], ["said_before", "one_not_yours"]]);
@@ -414,6 +420,10 @@ export const Cases = casesObject({
       await w.purged(first);
       await told("ann");
       assert.deepEqual(w.whose(last.document), [first, second]);
+      const mark = sha256("one that nobody can open");
+      w.sold(last.document, { heldBack: null, whole: null }, [second], mark);
+      const { lookLacking, lookTold } = await w.done("ann", readFiling, { filing: last.filing });
+      assert.deepEqual([lookLacking, lookTold], [mark, ["said_before", "one_nobodys"]]);
       w.sold(last.document, { heldBack: false, whole: false }, [first, second]);
       assert.deepEqual(await told("ann"), [[], []]);
     },

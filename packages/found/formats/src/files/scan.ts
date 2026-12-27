@@ -6,6 +6,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { ActivePart, DocumentFormat, Unread } from "../../contract.ts";
 import { decodeAddress, decodeReferences } from "../html/entities.ts";
+import { attributesOf } from "../html/names.ts";
 import { stating } from "../units.ts";
 import {
   areBytes,
@@ -223,6 +224,20 @@ const spelled = (text: string): string =>
       )
       .replaceAll("\\/", "/"),
   );
+/** Whether a page's markup has a script, as an element or at an event of one. */
+function hasScript(markup: string): boolean {
+  if (/<script\b/i.test(markup)) return true;
+  if (!/on[a-z]/i.test(markup)) return false;
+  // Where a program writes the page, a mark in it stands behind a backslash.
+  const page = markup.replaceAll("\\", "");
+  const opens = /<[a-z][^ \t\n\f\r/>]*/gi;
+  while (opens.exec(page) !== null)
+    for (const { name, to } of attributesOf(page, false, opens.lastIndex)) {
+      if (/^on[a-z]+$/.test(name)) return true;
+      opens.lastIndex = to;
+    }
+  return false;
+}
 const percented = (text: string): string =>
   text.replace(/%([0-9a-f]{2})/gi, (_, two: string) => String.fromCharCode(Number.parseInt(two, 16)));
 
@@ -468,7 +483,7 @@ export class Files<P> {
     const to = Math.min(end, from + (from < this.judgedTo ? WITHIN : PAGE));
     this.judgedTo = Math.max(this.judgedTo, to);
     const markup = spelled(this.text.slice(from, to));
-    if (/<script\b|\son[a-z]+\s*=/i.test(markup)) this.act(at);
+    if (hasScript(markup)) this.act(at);
     if (to === end && !showsWords(markup)) return from;
     this.tellAt("embedded-file", at);
     return end;

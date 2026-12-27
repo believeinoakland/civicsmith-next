@@ -95,43 +95,35 @@ export const showsPicture = (part: string): boolean => {
   return found !== null && found.index + found[0].length + PICTURE_CHARS / 2 <= part.length;
 };
 
-const patterns: Readonly<Record<"role" | "class" | "id" | "aria-modal" | "href", RegExp>> = (() => {
-  const of = (name: string): RegExp => new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
-  return { role: of("role"), class: of("class"), id: of("id"), "aria-modal": of("aria-modal"), href: of("href") };
-})();
-
-function attribute(attributes: string, name: keyof typeof patterns): string {
-  const found = patterns[name].exec(attributes);
-  return found?.[1] ?? found?.[2] ?? found?.[3] ?? "";
-}
-
-// An attribute and its value, by the marks it stands in or by none. A tag read in part may end inside one.
+// An attribute and its value, by the marks it stands in or by none. A name begins after white space, a slash or the mark
+// that closed the value before it, as browsers have it. A tag read in part may end inside one.
 const ATTRIBUTE =
-  /[ \t\n\f\r/=]*([^ \t\n\f\r/=>]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"?|'([^']*)'?|([^ \t\n\f\r>]*)))?/y;
+  /[ \t\n\f\r/]*([^ \t\n\f\r/>][^ \t\n\f\r/=>]*)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"?|'([^']*)'?|([^ \t\n\f\r>]*)))?/y;
+
+/** Each attribute of a tag in its order, by its name in small letters, its value as written, and where it ends; up to the
+ * tag's `>`, where the text goes on past it. Every attribute is found by this alone, since another's value may hold what
+ * looks like one. Of a tag read in part (`cut`) the last is not given, which may go on. */
+export function* attributesOf(
+  text: string,
+  cut: boolean,
+  from = 0,
+): Generator<{ readonly name: string; readonly value: string; readonly to: number }> {
+  for (let to = from; ; ) {
+    ATTRIBUTE.lastIndex = to;
+    const one = ATTRIBUTE.exec(text);
+    if (one === null) return;
+    to = ATTRIBUTE.lastIndex;
+    if (cut && to === text.length) return;
+    yield { name: (one[1] ?? "").toLowerCase(), value: one[2] ?? one[3] ?? one[4] ?? "", to };
+  }
+}
 
 /** The address of a link as its tag gives it, less the white space around it; null for a tag that gives none, or that was
- * read in part (`cut`) and ends in it or before it. Every attribute is read in turn, since another's value may hold what
- * looks like an address. */
+ * read in part (`cut`) and ends in it or before it. */
 export function hrefOf(attributes: string, cut: boolean): string | null {
-  ATTRIBUTE.lastIndex = 0;
-  for (let one = ATTRIBUTE.exec(attributes); one !== null; one = ATTRIBUTE.exec(attributes)) {
-    if (one[1]?.toLowerCase() !== "href") continue;
-    if (cut && ATTRIBUTE.lastIndex === attributes.length) return null;
-    return decodeAddress(one[2] ?? one[3] ?? one[4] ?? "").trim();
-  }
+  for (const { name, value } of attributesOf(attributes, cut)) if (name === "href") return decodeAddress(value).trim();
   return null;
 }
-
-/** The attributes of a tag read in part that are whole: less the last, which may go on. */
-function wholeOf(attributes: string): string {
-  let from = 0;
-  ATTRIBUTE.lastIndex = 0;
-  while (ATTRIBUTE.test(attributes) && ATTRIBUTE.lastIndex < attributes.length) from = ATTRIBUTE.lastIndex;
-  return attributes.slice(0, from);
-}
-
-const roleOf = (attributes: string): string =>
-  (/role/i.test(attributes) ? attribute(attributes, "role") : "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
 
 const NAMES = new Set(
   "footer contact search breadcrumb breadcrumbs share social sidebar related explore promo promos gallery carousel".split(
@@ -160,6 +152,9 @@ const namesFurniture = (token: string): boolean =>
     .split(/[\s_-]+/)
     .some((w) => NAMES.has(w));
 
+/** The attributes that say what an element is, all others being passed by. */
+const TELLING = /role|class|id|aria-modal|href/i;
+
 /** What an element's name and attributes make it, before its content is asked. */
 export type Standing = {
   readonly navigation: boolean;
@@ -178,18 +173,17 @@ export type Standing = {
 
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 export function standingOf(name: string, read: string, cut: boolean): Standing {
-  const attributes = cut ? wholeOf(read) : read;
-  const role = attributes.length > 4 ? roleOf(attributes) : "";
-  const tokens = /class|id/i.test(attributes)
-    ? [...attribute(attributes, "class").split(/\s+/), attribute(attributes, "id")].filter((t) => t !== "")
-    : [];
+  // Of two attributes of one name the first holds.
+  const said = new Map<string, string>();
+  if (TELLING.test(read))
+    for (const { name: of, value } of attributesOf(read, cut)) if (!said.has(of)) said.set(of, value);
+  const saidOf = (of: string): string => said.get(of)?.trim() ?? "";
+  const role = saidOf("role").split(/\s+/)[0]?.toLowerCase() ?? "";
+  const tokens = [...saidOf("class").split(/\s+/), said.get("id") ?? ""].filter((t) => t !== "");
   const may = !NEVER_FURNITURE.has(name);
   const untold = cut && role === "";
   const dialog =
-    name === "dialog" ||
-    role === "dialog" ||
-    role === "alertdialog" ||
-    (/aria-modal/i.test(attributes) && attribute(attributes, "aria-modal").trim().toLowerCase() === "true");
+    name === "dialog" || role === "dialog" || role === "alertdialog" || saidOf("aria-modal").toLowerCase() === "true";
   return {
     navigation: name === "nav" || role === "navigation",
     landmark: LANDMARK.has(name) || LANDMARK_ROLE.has(role),
@@ -197,7 +191,7 @@ export function standingOf(name: string, read: string, cut: boolean): Standing {
     named: may && role !== "main" && !untold && tokens.some(namesFurniture),
     roleMain: role === "main",
     untold,
-    toPlace: name === "a" && attributes.length > 5 && attribute(attributes, "href").trim().startsWith("#"),
+    toPlace: name === "a" && saidOf("href").startsWith("#"),
   };
 }
 
