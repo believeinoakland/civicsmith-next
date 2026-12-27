@@ -2,7 +2,7 @@
 // dated by a paper; and the papers laid before the questions of its list.
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { attest, holdEventFound } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEventFound } from "@civicsmith/substrate-time";
 import { TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -31,8 +31,8 @@ export async function eventOn(w: World, document: string, date: string): Promise
 /** Another paper whose first paragraph attests an event held, on the day it gives. */
 export async function eventAlso(w: World, event: string, document: string, date: string): Promise<void> {
   const its = { document, extent: paragraph(0) };
-  const dated = { passage: its, kind: "meeting", value: day(date), method: "read" };
-  await w.done("ann", attest, { event, attestation: { passage: its, directness: "direct", date: dated } } as never);
+  const fact = await w.done("ann", askForDate, { passage: its, kind: "meeting", value: date, method: "read" });
+  await w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
 }
 /** The city as an office, the bylaw in force and adopted by it, and the signing of a contract that a paper dates. */
 export async function begun(w: World, paper: string = contract("£72,000")) {

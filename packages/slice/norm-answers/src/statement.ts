@@ -144,10 +144,15 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (id: Id<string>) => boolean): boolean {
   const parts = [...all.parts.values()];
+  // Each document that counts is asked after, one already refused or not: whoever gave `mayGo` tells by it which stand in
+  // the way.
+  const counted = [...new Set(parts.flatMap((one) => one.counted))];
+  const barred = new Set(counted.filter((id) => !mayGo(idOf(id))));
+  const outsBarred = outs.filter((one) => isBarred(state, all, one, mayGo));
   return (
     parts.some(({ held, unread }) => held || unread.length > 0) ||
-    all.parts.get(RULE)?.counted.every((id) => mayGo(idOf(id))) !== true ||
-    outs.some((one) => isBarred(state, all, one, mayGo))
+    all.parts.get(RULE)?.counted.some((id) => barred.has(id)) !== false ||
+    outsBarred.length > 0
   );
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination

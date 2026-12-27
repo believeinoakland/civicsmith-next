@@ -4,15 +4,29 @@
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { actHeld } from "./act.ts";
 import { countsHere, isGone } from "./counts.ts";
 import { placesIn, placesRow } from "./found.ts";
 import { asksOf } from "./laid.ts";
+import { stoodThen } from "./list.ts";
 import { type EachNoted, type NotedRow, notedOf } from "./noted-row.ts";
 import { ACT_DAYS, outcomeOf, type Part, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
-import { CHANGED, FOUND, HAD, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT_PIECE, NOTED, PAIR, REMOVED } from "./tables.ts";
+import {
+  CHANGED,
+  FOUND,
+  HAD,
+  LAID_DOCUMENT,
+  LAID_PIECE,
+  LEFT_OUT_PIECE,
+  NOTED,
+  PAIR,
+  REMOVED,
+  WORDS,
+} from "./tables.ts";
+import { zoneOf } from "./then.ts";
 import { written } from "./values.ts";
 
 export const keepPair = (tx: Transaction, { pair, project, event, office, norm, portion }: Pair): void =>
@@ -57,11 +71,38 @@ export function stoodBy(state: State, working: Working): string {
  *  after, so that noting a change changes nothing more. */
 const movesOf = (before: NotedRow | null, stood: string): number =>
   before === null ? 0 : before.moves + (before.stood === stood ? 0 : 1);
-/** What stood behind an outcome: another once anything moved by which it was worked out, though it was put back since,
- *  as far as an act or a firing noted it between. */
+/** All that a statement or its absence rests on besides, for the packages that hold one: each thing laid, given way and
+ *  left out, by the act that did it, with whether the words of the reason are there, so that one put back is another; what
+ *  is unread or held; the place's profile; and of a rule without a list how it stood on the act's days, and why. */
+function behind(state: State, working: Working): string {
+  const { rows, pair } = working;
+  const hasWords = (act: string) => state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
+  const held = {
+    laid: rows.laid.map(({ act, gaveWay }) => [act, gaveWay]),
+    leftOut: rows.leftOut.map(({ act, checked }) => [act, checked, hasWords(act)]),
+  };
+  if (!("none" in working)) {
+    // What went reads alike before it is noted and after.
+    const parts = [...working.parts.values()].map(({ key, unread, lost, held: isHeld }) => {
+      const noted = rows.removed.filter((one) => one.key === key).map(({ document }) => document);
+      const went = [
+        ...noted.filter((one) => !countsHere(state, null, pair.project, one)),
+        ...lost.map((one) => one.document),
+      ];
+      return [key, unread, [...new Set(went)].sort(), isHeld];
+    });
+    return written({ ...held, place: working.list.placeSha, parts });
+  }
+  const zone = zoneOf(state);
+  const days = zone === null ? null : actHeld(state, null, pair, zone).days;
+  return written({ ...held, days, stood: stoodThen(state, null, pair, days) });
+}
+/** What stood behind an outcome, or behind there being none: another once anything moved by which it was worked out,
+ *  though it was put back since, as far as an act or a firing noted it between. */
 export function markOf(state: State, working: Working): C.AnswersMark {
   const stood = stoodBy(state, working);
-  return state.sealed("mark", stood, String(movesOf(notedOf(state, working.pair), stood))) as C.AnswersMark;
+  const moves = movesOf(notedOf(state, working.pair), stood);
+  return state.sealed("mark", stood, behind(state, working), String(moves)) as C.AnswersMark;
 }
 
 /** A document gone for good is removed from what was laid: its id and its day stay. */

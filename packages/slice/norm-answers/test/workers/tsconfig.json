@@ -3,9 +3,7 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers"
   },
-  "include": [
-    "*.ts"
-  ],
+  "include": ["*.ts"],
   "references": [
     {
       "path": "../.."
@@ -39,9 +37,6 @@
     },
     {
       "path": "../../../../../tools/world-sources"
-    },
-    {
-      "path": "../../../../../tools/world-stances"
     },
     {
       "path": "../../../../fleet/file-scanner"

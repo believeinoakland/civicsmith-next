@@ -647,7 +647,12 @@ export const daysOfAct: (
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
  *  whether it reads or ever read, by its history, that the norm was not followed; and `mark`, opaque and shown to
- *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back. */
+ *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back: the list, by
+ *  its digest, or why there is none; the digest of the place's profile; what was laid and left out, by the acts that did
+ *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
+ *  days corrected; and of a norm without a list how it stood. A question asked for what is missing doesn't change it.
+ *  What moved by nobody's act here and was put back before a firing met it, as a document limited for an hour, leaves
+ *  the mark as it was. */
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
   readonly wasBroken: boolean;
@@ -708,13 +713,15 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  - the act's first and last day are the same;
  *  - whether the norm was in force, whether it bound the office, what overrode it, and whether each other law of the
  *    list was in force, each rest, as worked out from all that counts, on no adoption, imposition, bound or
- *    known-through day that stands in a document that may not go;
+ *    known-through day that stands in a document that may not go; nor does the list found, on a line by which the
+ *    office is part of a body (`stillPartOf` among them). The office's level is the profile's own, and rests on none;
  *  - nothing before a question is unread, and no removal holds one or the act's days;
  *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
  *    (rule: a removal gives no outcome). Where the words went, it is laid again and left out anew.
  *
- *  So nothing that speaks otherwise is passed over in silence, and no published answer tells that something was removed
+ *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
+ *  stand in the way. So nothing that speaks otherwise is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (

@@ -59,7 +59,9 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
   if (!held.ok) return null;
   const at = portion === null ? null : portionOf(norms, whole(), norm, portion as PortionPath);
   if (at !== null && !at.ok) return null;
-  const passages = (at === null ? held.value.passages.map(({ passage }) => passage) : [at.value.passage]) as readonly Passage<Id<string>>[];
+  const passages = (
+    at === null ? held.value.passages.map(({ passage }) => passage) : [at.value.passage]
+  ) as readonly Passage<Id<string>>[];
   if (
     passages.length === 0 ||
     !allCount(
@@ -173,6 +175,7 @@ export function listOf(
 
 // ---- how the rule stood ----
 
+const UNDATED: Told = Object.freeze({ reads: "not_known", why: "act_undated" });
 const NOT_RECORDED: Told = Object.freeze({ reads: "not_known", why: "not_recorded" });
 export const documentsOf = (state: State, norm: string): readonly string[] => {
   const read = normDocuments(state.given.norms, state.given.whole(), norm as NormId);
@@ -377,6 +380,20 @@ function lawTold(
   return told.length === 0 ? NOT_RECORDED : told.reduce(onBoth);
 }
 
+/** Whether a rule was in force and bound the office on the act's days, whatever list it has or lacks. */
+export function stoodThen(
+  state: State,
+  within: CallContext | null,
+  pair: Pair,
+  days: Days | null,
+): Pick<RuleStands, "inForce" | "binds"> {
+  if (days === null) return { inForce: UNDATED, binds: UNDATED };
+  const on = [...new Set([days.first, days.last])];
+  return {
+    inForce: on.map((date) => forceTold(forceOn(state, within, pair, date), pair.norm)).reduce(onBoth),
+    binds: on.map((date) => bindsOn(state, within, pair, date)).reduce(onBoth),
+  };
+}
 /** How the rule stood on the day of the act. Where the act has no day that counts, nothing of it is known. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export function standsThen(
@@ -386,18 +403,16 @@ export function standsThen(
   { list }: ListHeld,
   days: Days | null,
 ): RuleStands {
-  const none: Told = { reads: "not_known", why: "act_undated" };
   const on = days === null ? [] : [...new Set([days.first, days.last])];
   const lawOn = (law: RuleList["laws"][number]) =>
-    days === null ? none : lawTold(state, within, pair.project, law, on);
+    days === null ? UNDATED : lawTold(state, within, pair.project, law, on);
   const laws = Object.fromEntries(list.laws.map((law) => [law.law, lawOn(law)]));
-  if (days === null) return { inForce: none, binds: none, overriding: null, laws };
+  if (days === null) return { ...stoodThen(state, within, pair, days), overriding: null, laws };
   const forces = on.map((date) => forceOn(state, within, pair, date));
   const [over, overLast] = [forces[0], forces.at(-1)].map((force) => overridingOn(state, list, force ?? null));
   const isAlike = JSON.stringify(over) === JSON.stringify(overLast);
   return {
-    inForce: forces.map((force) => forceTold(force, pair.norm)).reduce(onBoth),
-    binds: on.map((date) => bindsOn(state, within, pair, date)).reduce(onBoth),
+    ...stoodThen(state, within, pair, days),
     overriding: isAlike ? (over ?? null) : null,
     laws,
   };
