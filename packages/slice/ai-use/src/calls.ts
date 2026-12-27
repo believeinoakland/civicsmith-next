@@ -7,7 +7,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { askedAs, isAttended } from "./choose.ts";
+import { askedAs, HOLD_MS, isAttended } from "./choose.ts";
 import { instantOf } from "./instants.ts";
 import {
   costBy,
@@ -176,7 +176,14 @@ export async function credential(
   if (!now.ok) return now;
   const { connecting } = presented.ok ? presented.value : pay;
   if (now.value.pay.connecting !== connecting) return credential(state, ctx, id, present);
-  if (presented.ok) return presented;
+  if (presented.ok) {
+    // The room is held for as long as the call may last, though the step has gone on for a while.
+    // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+    state.write(ctx.caller, (put) =>
+      put(sql`UPDATE ${USE_HOLD} SET lapses_ms = MAX(lapses_ms, ${state.nowMs() + HOLD_MS}) WHERE hold = ${id}`),
+    );
+    return presented;
+  }
   // The account serves the step still, so the call is not one the step was given for.
   return refuse(presented.code === "account_absent" ? "hold_absent" : presented.code);
 }

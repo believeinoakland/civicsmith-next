@@ -23,6 +23,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/counsel-packets`, with `app/plane` once it stands: `assemblePacket`'s words as a field a draft may be made for, and `proposeTheory` with its work as `propose_for_filing`.
 - `dist`, whoever writes an installation: `KEYHOLDER_ADDRESS`, the keyholder's own public origin (its setting `address`), beside `KEYHOLDER`. Without it no page can send a key.
 - `ui/ai`: the panel, "Help me write this", and every page `OWED.md` lists; `dist`: the worker bound to `AssistantDesk`, and the program to it as `AGENT`.
+- Unit 12 of [`held-to.md`](held-to.md) (`slice/norm-comparisons`, `slice/run-kinds`, `edge/words`, `app/plane`), of item 959: asked in an investigation, the assistant finds accepted standards and says where they differ and why that may matter (`4fw5gj`, `n5wy82mdp`). A run can read norms, whom they bind and who took them on, search the web, have a standard captured and raise a question today; what such an investigation comes to has no form that sets a standard beside a policy, nor says why the difference may matter. The check withholds a sentence that says a thing is significant (`8xbhx6`), and what the AI is told of this may need a rule that Bob approves (`mhtmea`).
 - `found/ai-gate`: items that test how pairs are judged and respects named. Until then `measuredAtJudging` answers `null`.
 
 ## Decided
@@ -95,6 +96,10 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `fleet/agent`, contract, the comment of `CallTold`: a call that its provider refused by its status took what the provider states, and else nothing; one that was cut off, or whose answer states no use, counts as the most it could take. A time that ran out, a conflict, a provider that is down and an answer stopped by a filter aren't such refusals. `count` of `slice/ai-use` takes nothing off a limit for such a call but the call.
 - `slice/assistant`: an account is told of a call before anything of it is kept here, so one it refuses, or a stop between, has it told again whole; of one that nobody tells of within the hour it is told that what it took isn't known. While a call is out its step's room is held, though the run was stopped. _Tradeoff:_ on an account near its limit another run may wait for that call, 25 minutes at most.
 - `slice/assistant`, contract, `assistantGate`: it admits, in every run that hasn't ended, the three reads by which `slice/ai-use` chooses an account under the run's own context. It let the zone by alone, so every choice of a part without the profiles among its tools would have failed, and no call would have been given anything to present.
+- `slice/ai-use`, contract: a step's hold lapses half an hour after the last call it was allowed, no longer after the choice alone. In a long step the room of a call under way was given to others, against the promise of `choose`, and trouble told of that call was lost. _Tradeoff:_ the room of a worker that died is held up to half an hour from its last call, where nobody ends it sooner.
+- `slice/assistant`: a step begun again because a document was withdrawn is chosen for as though nobody had told how much it sends, since it sends less.
+- `slice/assistant`, contract, the table of refusals: at an owner's limit or a member's budget a run ends, though it is now told when that begins again (`avjdqm`: with no other account the use is refused and says so); it waits only for a provider's own limit and the free amount.
+- `slice/assistant`, item 959: that the assistant may raise a difference from an accepted standard unasked, as a question (`zwf0z5`, `nphkvc1fr`), needs no change: a run that investigates may surface a question, which is marked as the machine's until a member takes it up. Nothing has an AI look for one. The reworded group (`d6nrjb`, `n1yk3gms9`) asks nothing beside its rules.
 
 ## Must act
 
@@ -102,5 +107,5 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `app/plane` `Installed`, `MainProgram`, `mainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here, and both new bindings may be left out.
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `fleet/agent` `CallTold` -> none: a comment; `slice/assistant`, its one user, counts what it is told.
-- `slice/ai-use` `Room`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here.
+- `slice/ai-use` `Room`, `UseHoldId`, `Chosen`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.

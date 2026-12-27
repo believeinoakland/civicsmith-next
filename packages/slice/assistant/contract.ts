@@ -87,7 +87,7 @@
 // |---|---|
 // | `provider_down`, `pick_not_open` | waits, `provider_down` with the others anew; with nobody there, `paused` |
 // | `payer_not_agreed`, `recipient_not_told` | waits, `payer` or `recipient` |
-// | `limit_reached`, `free_amount_used` | waits `until` that ends, where it is told when; else it ends, a reading for a standing question too |
+// | `limit_reached`, `free_amount_used` | waits `until` that ends, at its provider's own limit and the free amount, where it is told when; else, as at an owner's limit or a member's budget, it ends, a reading for a standing question too |
 // | `room_taken`, `keep_away_unreadable` | waits `until` nobody knows when, and asks again each minute |
 // | `unattended_ruled_out` | waits for its `member`; for a standing question, and one that explores, it is refused |
 // | `arguments_malformed` | is a fault of this package's own: it throws, and nobody is told of a refusal |

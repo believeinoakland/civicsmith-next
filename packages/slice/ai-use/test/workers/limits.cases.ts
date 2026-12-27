@@ -85,7 +85,13 @@ export const Cases = casesObject({
     assert.deepEqual(value(await choose(w)).room, { tokens: 800, calls: 1, money: null });
     // A step cut short gives its room back at its instant.
     w.pass(30 * MINUTE);
-    assert.deepEqual(value(await choose(w)).room, { tokens: 1000, calls: 2, money: null });
+    const long = value(await choose(w));
+    assert.deepEqual(long.room, { tokens: 1000, calls: 2, money: null });
+    // One that goes on holds it while a call it was allowed late may be under way.
+    w.pass(20 * MINUTE);
+    value(await w.seam.credential(await w.admit(w.fay), long.hold, true));
+    w.pass(29 * MINUTE);
+    refusedWith(await choose(w), "room_taken");
   },
 
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only

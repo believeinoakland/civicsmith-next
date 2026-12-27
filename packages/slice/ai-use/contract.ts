@@ -383,7 +383,8 @@ export const shareCounts: Op<
 
 // ---- what the assistant's seam asks ----
 
-/** One step's room on an account, held from the choice until its use is reported or it lapses. */
+/** One step's room on an account, held until it is ended, or lapses half an hour after the choice or the last call that
+ *  `credential` allowed under it. */
 export type UseHoldId = Branded<string, "UseHoldId">;
 
 /** How much a step may take: tokens, all that are sent and answered; calls; and, in what `choose` answers, the money,
@@ -440,7 +441,7 @@ export type FalseAlarms = {
   readonly tested: NonNullable<PartResult["tested"]>;
 };
 
-/** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter that asks it
+/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; the AI, by the name to send, the adapter that asks it
  *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
  *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which
  *  its provider takes the account's key, a team's own AI's being an `OwnDoor`, `null` where the gateway holds none for
@@ -812,7 +813,8 @@ export type AccountsForWork = {
    *  out, the member's being gone each refuse the very next call, save that a connection's test, which sends no
    *  material, is not refused for keeping away. A hold given for an unattended step stays one, and any presented in the
    *  scheduler's call is. A member's step answers `hold_absent` to a session or a run that does not act for that
-   *  member. Its holder passes it to the assistant's worker and to nothing else. */
+   *  member. What it allows has the hold lapse half an hour from then at the soonest, so the room of a call under way is
+   *  not given to others. Its holder passes it to the assistant's worker and to nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
