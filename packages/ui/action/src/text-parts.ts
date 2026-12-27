@@ -56,6 +56,13 @@ export const documentWords =
     return held?.name?.trim() || held?.address || held?.uncaptured || id;
   };
 
+/** Words of several paragraphs, as a letter has them. */
+export const prose = (words: string): readonly View[] =>
+  words
+    .split("\n")
+    .filter((one) => one.trim() !== "")
+    .map((one) => paragraph(written(one)));
+
 // ---- what a text is for ----
 
 export const purposeSaid = (purpose: Text["purpose"]): View =>

@@ -184,7 +184,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   takeBackEntry: opRef("take_back_entry"),
   teamZone: opRef("team_zone"),
   templates: opRef("templates"),
-  texts: opRef("texts"),
+  texts: opRef("outgoing_texts"),
   toldOfCourt: opRef("told_of_court"),
   useTemplate: opRef("use_template"),
   whereEvidenceStands: opRef("where_evidence_stands"),

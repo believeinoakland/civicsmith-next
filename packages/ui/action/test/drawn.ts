@@ -72,3 +72,26 @@ export const action = (more: object) => ({
   ...{ confidential: false, basisMoved: false, withheld: false, by: "ana", at: AT, next: null, held: false },
   ...more,
 });
+/** The action as its page reads it. */
+export const whole = (more: object = {}) =>
+  yes({
+    given: {
+      action: {
+        ...action({}),
+        ...{ asks: words("The logs"), copied: [], partners: [], contact: null, press: null, laws: [], rests: [] },
+        ...{ claimsBreach: false, override: null, discloses: [], thanksFor: null, seeks: [], replyOwed: null },
+        ...{
+          stake: null,
+          follows: null,
+          followedBy: [],
+          step: null,
+          from: null,
+          promises: [],
+          outcome: null,
+          seen: "s",
+        },
+        ...more,
+      },
+    },
+    more: { kinds: yes({ kinds: [] }), labels: yes([]) },
+  });

@@ -8,6 +8,7 @@ import * as acting from "@civicsmith/slice-action";
 import * as dates from "@civicsmith/slice-action-dates";
 import * as keeping from "@civicsmith/slice-action-keeping";
 import * as determining from "@civicsmith/slice-determinations";
+import * as filing from "@civicsmith/slice-filings";
 import * as finding from "@civicsmith/slice-find";
 import * as guides from "@civicsmith/slice-guides";
 import * as inquiry from "@civicsmith/slice-inquiry";
@@ -39,6 +40,7 @@ test("each op is asked for by its own name", () => {
     ...dates,
     ...determining,
     ...finding,
+    ...filing,
     ...guides,
     ...inquiry,
     ...holds,

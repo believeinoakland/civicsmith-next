@@ -10314,7 +10314,7 @@ export const SCREEN_WORDS = {
   "screen.letter.stamped-text": { en: "The exact text that the fingerprint is of:" },
   "screen.letter.their-stake": { en: "What that team has at stake:" },
   "screen.letter.unestablished": {
-    en: "Rests on an unestablished premise: this says that a rule was broken, and that has not been determined yet. It goes ahead for this reason:",
+    en: "Rests on an unestablished premise: this says that a rule was broken, and that has not been determined yet. It goes ahead",
   },
   "screen.letter.unpublished": {
     en: "Rests on findings checked for publication and not published yet. They were checked on",
@@ -10386,7 +10386,7 @@ export const SCREEN_WORDS = {
     en: "Write one of these where its words should stand. It is filled from your team's record where that can be told.",
   },
   "screen.send.blank-norms": { en: "The rules it is held to" },
-  "screen.send.blank-period": { en: "The time they are from" },
+  "screen.send.blank-period": { en: "The period the records are from" },
   "screen.send.blank-records": { en: "The records asked for" },
   "screen.send.blank-reference": { en: "What it is about, such as a request's number or an agenda item" },
   "screen.send.blank-remedy": { en: "What would put it right" },
@@ -10397,7 +10397,7 @@ export const SCREEN_WORDS = {
   "screen.send.blank-venue": { en: "Where it is filed" },
   "screen.send.blank-venue-how": { en: "How they take what is filed" },
   "screen.send.blanks": { en: "Blanks" },
-  "screen.send.blanks-filled": { en: "Filled from your team's record" },
+  "screen.send.blanks-filled": { en: "Blanks that are filled" },
   "screen.send.blanks-open": {
     en: "These could not be filled. The letter can't be approved until each has its words.",
   },
@@ -10531,6 +10531,7 @@ export const SCREEN_WORDS = {
   "screen.send.lawyer-needed": { en: "Say whether it was made as a lawyer first." },
   "screen.send.lawyer-no": { en: "No" },
   "screen.send.lawyer-yes": { en: "Yes" },
+  "screen.send.leave": { en: "Leave it as it was" },
   "screen.send.leave-means": { en: "Closes this. What was kept already stays as it is." },
   "screen.send.letters": { en: "Letters of this action" },
   "screen.send.looked-needed": { en: "Say what was looked at first." },
@@ -10548,6 +10549,7 @@ export const SCREEN_WORDS = {
     en: "Something this letter rests on has changed since it was written. Look at what it rests on before you go on.",
   },
   "screen.send.needs-review-short": { en: "needs a lawyer's review" },
+  "screen.send.next-date": { en: "What is due next" },
   "screen.send.no-phrasings": {
     en: "Civicsmith has no list of phrases for this language, so no sentence was pointed out. Read it through yourself.",
   },
@@ -10694,6 +10696,7 @@ export const SCREEN_WORDS = {
   "screen.send.version-n": { en: "Version {version}" },
   "screen.send.was-sent": { en: "It was sent" },
   "screen.send.was-sent-version": { en: "Version {version} is recorded as sent." },
+  "screen.send.what-for": { en: "What the letter is for" },
   "screen.send.which-template": { en: "Which template" },
   "screen.send.which-version": { en: "Which version" },
   "screen.send.whole": { en: "How much of it was looked at" },

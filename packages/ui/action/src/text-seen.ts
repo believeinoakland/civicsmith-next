@@ -4,7 +4,17 @@
 
 import type { ResolutionAsked } from "@civicsmith/slice-filings";
 import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
-import { type Action, around, type Holding, type Letters, lettersAround, mayHere, type Whole } from "./action-seen.ts";
+import {
+  type Action,
+  around,
+  askInvited,
+  type Holding,
+  type Invited,
+  type Letters,
+  lettersAround,
+  mayHere,
+  type Whole,
+} from "./action-seen.ts";
 import { askHeld, type Looking, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { type Bundle, bundled, type Labels, maybe, valueOf } from "./parts.ts";
@@ -41,6 +51,7 @@ export type TextReads = {
   readonly opened?: Answer<"readTemplate">;
   readonly held?: Answer<"search">;
   readonly proposed: Answer<"clocksProposed">;
+  readonly invited: Invited;
 };
 /** What the record gives for a text, with the names of what that names. */
 type Given = Bundle<Before, Documents & { readonly labels?: Labels }>;
@@ -196,6 +207,7 @@ export function askTexts(action: string, memory: TextMemory): { readonly [K in k
       look(OPS.clocks, { project: null, action, owedBy: null, stands: null, after: null, limit: PAGE }),
     ),
     proposed: look(OPS.clocksProposed, { action }),
+    invited: askInvited(),
     texts: bundled(
       refreshed(look(OPS.texts, { action, project: null, unsent: false, after: null, limit: PAGE })),
       (listed): { text?: Ask<Shown> } => {

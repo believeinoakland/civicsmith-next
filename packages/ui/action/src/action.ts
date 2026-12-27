@@ -1,8 +1,4 @@
-// Action, as a whole: one action, what it says and rests on, whose move it is, every letter, its dates, and every act on it.
-
-import { codeWord } from "@civicsmith/edge-words";
 import {
-  act,
   called,
   heading,
   layout,
@@ -13,7 +9,6 @@ import {
   screenAddress,
   section,
   state,
-  strong,
   together,
   type View,
   withIcon,
@@ -36,7 +31,7 @@ import {
   type Reads,
 } from "./action-seen.ts";
 import { dates } from "./action-when.ts";
-import { OPS } from "./ops.ts";
+import { fromOutside } from "./from-outside.ts";
 import { AT, isUnread, line, note, projectNamed, valueOf, wordsOf } from "./parts.ts";
 import { addresseeSaid, clockSaid, kindSaid, subjectsOf } from "./shown.ts";
 
@@ -58,29 +53,6 @@ function onlyReads(view: ActionView, action: Action): View | null {
     said(isUnread(readings.own) ? "screen.action.part-unread" : "screen.action.not-in-project"),
     project === null ? null : projectNamed(readings.own, String(project)),
   );
-}
-
-/** An action that can't be read, as whoever is invited to its project and has not joined finds it: its kind, whom it
- *  speaks to and how it stands, with joining; or that it can't be had. */
-// canon:9k444v — Skeleton
-// canon:xh9rrm — Action
-function fromOutside(view: ActionView, id: string): View | null {
-  const invited = valueOf(view.readings.invited);
-  if (invited === null) return null;
-  for (const { project, name } of invited.given) {
-    const outlines = valueOf(invited.more[String(project)])?.items ?? [];
-    const one = outlines.find(({ action }) => String(action) === id);
-    if (one === undefined) continue;
-    const of = String(project);
-    return layout(
-      "box",
-      strong(kindSaid(one.kind)),
-      line(said(codeWord("action", one.state)), called(name)),
-      said("screen.action.join-says"),
-      layout("acts", act(OPS.joinProject, { on: of, tone: "primary", args: () => ({ project: of }) })),
-    );
-  }
-  return null;
 }
 
 /** The ways on from it that are screens of their own: its text, and the lawyer. */

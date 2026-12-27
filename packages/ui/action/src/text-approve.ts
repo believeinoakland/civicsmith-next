@@ -51,7 +51,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords } from "./text-parts.ts";
+import { blankSaid, documentWords, prose } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -178,7 +178,7 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
               "passage",
               ...left.words.map((one) =>
                 typeof one === "string"
-                  ? written(one)
+                  ? together(...prose(one))
                   : together(
                       strong(said(codeWord("filings", one.why))),
                       one.at === null ? null : together(space, moment(one.at)),
@@ -188,9 +188,13 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
             ),
       );
 
+/** What the law asks to stand above everything in the file, where it does; and whether counsel files, when none is given
+ *  to take away. */
+// canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
+type Leaving = { readonly first: string | null; readonly isCounsels: boolean };
 /** One approval: whose, when, the stamp as it is written, and the file to send while the text wasn't sent. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
-function approvalShown(view: TextView, text: Text, one: Approval, first: string | null): View {
+function approvalShown(view: TextView, text: Text, one: Approval, { first, isCounsels }: Leaving): View {
   const { me, readings } = view;
   const isMine = String(one.by) === me?.member;
   const stands = !one.replaced && one.takenBack === null;
@@ -225,7 +229,7 @@ function approvalShown(view: TextView, text: Text, one: Approval, first: string 
             layout("stack", small(said("screen.send.fingerprint-says")), identifier(String(one.fingerprint))),
           ),
       leftOf(view, one),
-      file === null || !stands
+      file === null || !stands || isCounsels
         ? null
         : fold(
             `file-${one.approval}`,
@@ -250,12 +254,12 @@ function approvalShown(view: TextView, text: Text, one: Approval, first: string 
   });
 }
 /** Everybody's approval of the version read. */
-export const approvals = (view: TextView, text: Text, first: string | null = null): View | null =>
+export const approvals = (view: TextView, text: Text, leaving: Leaving): View | null =>
   text.approvals.length === 0
     ? null
     : subsection(
         "screen.send.approvals",
-        layout("sheet", ...text.approvals.map((one) => approvalShown(view, text, one, first))),
+        layout("sheet", ...text.approvals.map((one) => approvalShown(view, text, one, leaving))),
       );
 
 // ---- those who sign with the team ----

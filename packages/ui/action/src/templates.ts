@@ -6,6 +6,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  expunged,
   field,
   fold,
   form,
@@ -42,7 +43,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { kindSaid } from "./shown.ts";
-import { needsReview } from "./text-parts.ts";
+import { needsReview, prose } from "./text-parts.ts";
 import type { Text, TextView } from "./text-seen.ts";
 
 type Read = Answer<"readTemplate">;
@@ -57,8 +58,10 @@ const [LINE, LONG] = [500, 2_000];
 
 const whoSaid = (by: Version["by"]): View =>
   called(typeof by === "string" ? by : String((by as { named: string }).named));
-const proseOf = (words: Version["words"] | NonNullable<Version["notes"]>): View =>
-  "profile" in words ? called(words.profile) : wordsOf(words);
+const proseOf = (words: Version["words"] | NonNullable<Version["notes"]>): View => {
+  const all = "profile" in words ? words.profile : words.words;
+  return all === null ? expunged : together(...prose(all));
+};
 
 function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }: Review, nth: number): View {
   const who =

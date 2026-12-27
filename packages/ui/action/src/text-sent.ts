@@ -26,7 +26,7 @@ import {
 import { entriesOf, entryInLine, lettersCut, lettersToChoose } from "./action-letters.ts";
 import { asksForRecords, oneOf, SENT } from "./action-recording.ts";
 import type { Action } from "./action-seen.ts";
-import { datesStanding, proposals, statingDate } from "./dating.ts";
+import { proposals, statingDate } from "./dating.ts";
 import { heldGiven, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
 import { AT, asked, courtBefore, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
@@ -167,7 +167,8 @@ export function recordingSent(view: TextView, action: Action, text: Text): View 
   );
 }
 
-/** That it was sent, and what the document sent shows; then the dates that sending it starts. */
+/** That it was sent, and what the document sent shows; then putting the date of the next stage on the action, which the
+ *  sending may start. The dates that stand are shown with what the action says. */
 export function wasSent(view: TextView, action: Action, text: Text, may: boolean): View | null {
   const { readings, memory, remember } = view;
   if (text.sent === null) return null;
@@ -181,23 +182,17 @@ export function wasSent(view: TextView, action: Action, text: Text, may: boolean
       layout(
         "box",
         strong(said({ key: "screen.send.was-sent-version", values: { version } })),
-        letter === undefined ? null : entryInLine(letter),
+        letter === undefined ? null : paragraph(entryInLine(letter)),
         text.asApproved === true
           ? checked(true, said("screen.send.as-approved"))
           : paragraph(undetermined(said("screen.send.as-approved-untold"))),
         small(said("screen.send.sent-stays")),
       ),
       layout("links", link(screenAddress(AT.action, { subject: of }), said("screen.start-action.go-action"))),
-      strong(said("screen.start-action.dates")),
-      state(readings.clocks, ({ items, next }) =>
-        together(
-          items.length === 0 ? small(said("screen.action.dates-none")) : datesStanding(items),
-          next === null ? null : small(said("screen.start-action.dates-more")),
-        ),
-      ),
       !may
         ? null
         : together(
+            strong(said("screen.send.next-date")),
             state(asked(readings.proposed), ({ dates }) =>
               proposals({
                 ...{ action: of, dates, laws: action.laws, needsLaw: asksForRecords(view, action) === true },

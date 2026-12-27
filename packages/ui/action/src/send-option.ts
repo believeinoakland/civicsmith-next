@@ -36,6 +36,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type DueTold, dueInLine } from "./due.ts";
+import { joining } from "./from-outside.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
@@ -142,24 +143,20 @@ export function optionHead(plan: Plan, option: Option): View {
 const START = { name: OPS.startOption.name, owner: "@civicsmith/slice-plans" } as unknown as NonNullable<
   RefusalShown["op"]
 >;
+/** Whom the option speaks to, or why that is not told. */
+const optionsWhom = ({ to }: Option, { states }: Told, labels: Reading<Labels> | undefined): View =>
+  to !== null
+    ? addresseeSaid(to as Addressee, labels)
+    : states.to.is === "undetermined"
+      ? undetermined(written(states.to.why.words))
+      : withheldSaid();
 /** What the option says already, which its action takes with it. */
-function optionSays(option: Option, told: Told, labels: Reading<Labels> | undefined, isTheirs: boolean): View {
-  const { to, support, decided, detail, tier } = option;
+function optionSays(option: Option, told: Told, labels: Reading<Labels> | undefined): View {
+  const { support, decided, detail, tier } = option;
   const lines: (readonly [Phrase, View])[] = [
     ["screen.send.option", wordsOf(option.summary)],
     ...(detail === null ? [] : [["screen.send.option-detail", wordsOf(detail)] as const]),
-    ...(!isTheirs
-      ? []
-      : [
-          [
-            "screen.action.goes-to",
-            to === null
-              ? told.states.to.is === "undetermined"
-                ? undetermined(written(told.states.to.why.words))
-                : withheldSaid()
-              : addresseeSaid(to as Addressee, labels),
-          ] as const,
-        ]),
+    ["screen.action.goes-to", optionsWhom(option, told, labels)],
     ["screen.send.support", said(codeWord("plans", support))],
     ...(tier === null ? [] : [["screen.action.tier", tierSaid(tier)] as const]),
     ...(decided === null
@@ -244,6 +241,7 @@ function starting(view: OptionView, plan: Plan, option: Option, given: Bundle<To
       isTheirs
         ? layout(
             "acts",
+            optionsWhom(option, told, maybe(more.labels)),
             press({
               key: "whom",
               label: "screen.send.whom-else",
@@ -322,15 +320,19 @@ export const startingOption = (view: OptionView): View =>
           "stack",
           small(optionHead(plan, option)),
           option.withheld || told?.given.withheld === true ? layout("box", said("screen.send.some-withheld")) : null,
-          told === null
-            ? null
-            : optionSays(option, told.given, maybe(told.more.labels), view.memory.start.whom === undefined),
+          told === null ? null : optionSays(option, told.given, maybe(told.more.labels)),
         ),
       ),
       state(own, () =>
         mayAct(view.me, own, String(project))
           ? state(before, (all) => starting(view, plan, option, all))
-          : layout("box", said("screen.send.join-first"), space, projectNamed(own, String(project))),
+          : layout(
+              "box",
+              together(said("screen.send.join-first"), space, projectNamed(own, String(project))),
+              valueOf(own)?.find((one) => one.project === project)?.position === "invited"
+                ? joining(String(project))
+                : null,
+            ),
       ),
     );
   });

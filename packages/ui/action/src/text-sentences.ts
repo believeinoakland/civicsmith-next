@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { entriesOf, entryInLine } from "./action-letters.ts";
 import { moreOf } from "./action-says.ts";
-import { joined, sentences as many, note, small, space, subjectNamed, valueOf, wordsOf } from "./parts.ts";
+import { choicesOf, joined, note, small, space, subjectNamed, valueOf, wordsOf } from "./parts.ts";
 import {
   actionOf,
   beforeOf,
@@ -201,9 +201,10 @@ function pointed(view: Seen, sentence: string, one: PointedOut): View {
 function faults({ faults: all, as }: Sentence): View | null {
   if (all === null) return small(said("screen.send.unchecked"), space, gap("withheld"));
   if (all.length === 0) return as === "fact" ? small(said("screen.send.borne")) : null;
-  return many(
+  return layout(
+    "stack",
     ...all.map(({ code, said: words }) =>
-      together(
+      paragraph(
         code === "sentence_contradicted"
           ? strong(said("screen.send.contradicted"))
           : code === "sentence_unsupported"
@@ -231,6 +232,11 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
       .map((cite) => ({ value: keyOf(cite), words: citeSaid(view, cite) })),
     ...citable(view, text),
   ];
+  const letters = valueOf(view.readings.letters);
+  const part = choicesOf(
+    [view.readings.letters, letters !== null && letters.given.next !== null],
+    [beforeOf(view), false],
+  );
   const missesWhy = memory.stands === "stands-needed";
   const how = missesWhy ? "stands" : memory.stands;
   return form(
@@ -244,7 +250,7 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
       choices: "plain",
     }),
     cites.length === 0
-      ? small(said("screen.send.cites-none"))
+      ? (part.instead ?? small(said("screen.send.cites-none")))
       : field({
           name: `cites-${nth}`,
           label: "screen.send.rests-on",
@@ -252,6 +258,7 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
           takes: { any: cites },
           held: now.cites.map((cite) => JSON.stringify(cite)),
         }),
+    part.beside,
     one.pointed.length === 0
       ? null
       : together(
@@ -307,7 +314,7 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
       }),
       press({
         key: `leave-${nth}`,
-        label: "screen.project.remove-not",
+        label: "screen.send.leave",
         means: "screen.send.leave-means",
         tone: "quiet",
         does: () => remember({ sentence: null, stands: "" }),

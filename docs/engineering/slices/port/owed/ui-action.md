@@ -1,11 +1,11 @@
 # `ui/action`
 
-Being built in five parts. This page holds what the first two parts, the Action dashboard, Start an action and Action, met and leave.
+Being built in five parts. This page holds what the first three parts, the Action dashboard, Start an action, Action, and Start and send, met and leave.
 
 ## Met
 
-- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these three screens that is met first here.
-- The screens, in this order: `ui/action`, its first three screens.
+- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these four screens that is met first here.
+- The screens, in this order: `ui/action`, its first four screens.
 - `ui/action`: the kind `action` opens at `/app/action/<action>`, so its names in Find are links. The kind `plan` is `ui/matter`'s.
 
 ## Owed by others
@@ -14,12 +14,16 @@ Being built in five parts. This page holds what the first two parts, the Action 
 
 ## Owes
 
-- Help me write this, on Start an action and on Action: `slice/assistant`, with `ui/ai`.
+- Help me write this, on Start an action, on Action and on Start and send: `slice/assistant`, with `ui/ai`.
 - "Show me how" beside the headings: `ui/wizards`, by `Guide.walks`.
 - Eight weeks of work beside the dashboard's numbers: no op gives them.
 - What the ops used here offer, and the canon gives to no act of these screens, so that it is built nowhere: of `slice/action`, starting an action for a step of a question's work (`forStep`), and copying other offices as it is started, which the action's page does after.
 - Of `slice/action`, on the page of an action: what a records request seeks (`changeAction` with `seeks`) is shown and can be taken up as a proposal, and has no form; a project or a question that stands already is linked to a reply (`linkArisen`) nowhere; the profile's status of a reply (`decided.status`) is shown and never asked, since no op lists them.
 - Of `slice/action-dates`: a proposal can be taken up as it stands, and not edited in place; a member changes the same by hand and sets it aside.
+- Of `slice/filings`: removing words of a letter, a template, an approval or a review for good (`expungeFromFilings`), which the canon gives to no act of Start and send; checking a member's own words (`checkOwnWords`), which is their hidden project's; and pointing sentences out as a member (`proposeForFilings`), since a member says it of the sentence itself.
+- Of `slice/filings`: which other documents may still hold a passage taken out of a letter (`passageElsewhere`), once that field of `claude/six-filings` is on main, beside that the letter was sent; and `texts` reads there with fingerprints that may be `null`, which this package takes already.
+- Of `slice/action-dates`: the date of the next stage is put on the action by an act of its own after the sending is recorded, and not in the same act (`next` of `SentWithNext`).
+- Start and send, where a sentence is to cite a finding that no determination under the action rests on: no op lists a project's findings by their editions, so such a finding is cited once a determination rests on it.
 - Of `slice/guides`: the reviews of a guide, and writing one.
 - What the design draws and no op gives: the profile's fact about a motion to strike beside a legal threat, with "Draft a rule your profile lacks"; and the passage of a meeting's minutes that records the team's comment.
 

@@ -9,6 +9,7 @@ import {
   fold,
   form,
   type Given,
+  grade,
   layout,
   link,
   type Missing,
@@ -26,7 +27,9 @@ import {
   strong,
   subsection,
   together,
+  undetermined,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
 import { labelsHere } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
@@ -272,7 +275,7 @@ export function changingText(view: TextView, action: Action, text: Text): View |
       ownWords: true,
       starts: words ?? "",
     }),
-    blankNames(before),
+    before === null ? state(asked(beforeOf(view)), () => null) : blankNames(before),
     fillingBlanks(view, text, shown),
     aboutIt(text),
     answering(view, action, text, asksAnswer(text.purpose)),
@@ -280,7 +283,7 @@ export function changingText(view: TextView, action: Action, text: Text): View |
       "acts",
       press({
         key: "leave",
-        label: "screen.project.remove-not",
+        label: "screen.send.leave",
         means: "screen.send.leave-means",
         tone: "quiet",
         does: () => remember({ changing: false, version: null }),
@@ -409,7 +412,7 @@ function whatFor({ memory, remember }: TextView): View {
   return together(
     field({
       name: "purpose",
-      label: "screen.send.purpose",
+      label: "screen.send.what-for",
       takes: {
         one: FOR.map((value) => ({
           value,
@@ -506,6 +509,26 @@ const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
     .filter(({ says }, nth, all) => all.findIndex((one) => one.says === says) === nth)
     .map(({ says, cites }) => ({ sentence: says, as: "fact", cites: cites.map(citeAsked), resolved: null }));
 
+/** The points of an account, each by what it is, as the record has it, with its grade. */
+const pointsShown = (points: Before["points"]): View =>
+  layout(
+    "sheet",
+    ...points.map(({ point, says, grade: held }, nth) =>
+      row({
+        key: `point-${nth}`,
+        words: written(says),
+        beneath: line(
+          said(codeWord("filings", point)),
+          held === null
+            ? null
+            : held.letter === null
+              ? undetermined(said("screen.send.grade-untold"))
+              : grade({ scale: held.scale, letter: held.letter }),
+        ),
+      }),
+    ),
+  );
+
 const STARTS = ["template", "record", "own"] as const satisfies readonly TextMemory["from"][];
 /** Where its words start, and the act that begins it. */
 function beginning(view: TextView, action: Action, given: Before): View {
@@ -544,6 +567,7 @@ function beginning(view: TextView, action: Action, given: Before): View {
     from !== "own" && from !== "record"
       ? null
       : together(
+          from === "record" ? pointsShown(given.points) : null,
           field({
             name: wordsIn,
             label: "screen.send.words",
@@ -559,7 +583,8 @@ function beginning(view: TextView, action: Action, given: Before): View {
         ),
     from === "" || (from === "template" && templateWords === null)
       ? null
-      : form(
+      : layout(
+          "stack",
           from === "template" ? fillingBlanks(view, null, blanksIn(templateWords ?? "", given.blanks)) : null,
           aboutIt(null),
           answering(view, action, null, asksAnswer(purpose)),

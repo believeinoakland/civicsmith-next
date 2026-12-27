@@ -35,6 +35,7 @@ export type Letters = Bundle<
 >;
 type ForPlans<T> = Bundle<T, { readonly [plan: `plan:${string}`]: Answer<"readActionPlan"> }>;
 
+export type Invited = Bundle<Answer<"ownProjects">, { readonly [project: string]: Answer<"projectActions"> }>;
 export type Reads = {
   readonly whole: Whole;
   readonly own: Answer<"ownProjects">;
@@ -45,8 +46,7 @@ export type Reads = {
   readonly proposed: Answer<"clocksProposed">;
   readonly proposals: Bundle<Answer<"openActionProposals">, { readonly labels?: Labels }>;
   readonly holds: Answer<"litigationHolds">;
-  /** The short form of the actions of each project the reader is invited to and has not joined. */
-  readonly invited: Bundle<Answer<"ownProjects">, { readonly [project: string]: Answer<"projectActions"> }>;
+  readonly invited: Invited;
   /** Asked where there is something to ask it of. */
   readonly subjects?: Answer<"subjectsNamed">;
   readonly held?: Answer<"search">;
@@ -209,6 +209,19 @@ export const lettersAround = ({ items }: Answer<"correspondence">) => {
 const plansNamed = (ids: readonly unknown[]) =>
   Object.fromEntries(ids.map((id) => [`plan:${id}`, look(OPS.readActionPlan, { plan: String(id) })]));
 
+/** The short form of the actions of each project that the reader is invited to and has not joined. */
+export const askInvited = (): Ask<Invited> =>
+  bundled(look(OPS.ownProjects, {}), (all) =>
+    Object.fromEntries(
+      all
+        .filter(({ position }) => position === "invited")
+        .map(({ project }) => [
+          String(project),
+          look(OPS.projectActions, { project: String(project), after: null, limit: PAGE }),
+        ]),
+    ),
+  );
+
 /** The lines by which something is looked for here, and what each finds. */
 const SUBJECTS = ["whom", "said-by", "copied", "partner"] as const;
 const HELD = [
@@ -252,16 +265,7 @@ export function asks(
         ),
     ),
     holds: look(OPS.litigationHolds, { on: { action }, released: false, after: null, limit: PAGE }),
-    invited: bundled(look(OPS.ownProjects, {}), (all) =>
-      Object.fromEntries(
-        all
-          .filter(({ position }) => position === "invited")
-          .map(({ project }) => [
-            String(project),
-            look(OPS.projectActions, { project: String(project), after: null, limit: PAGE }),
-          ]),
-      ),
-    ),
+    invited: askInvited(),
     ...(subjects != null && { subjects }),
     ...(held != null && { held }),
     ...(about !== null && {

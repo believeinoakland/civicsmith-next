@@ -72,9 +72,11 @@ function disclosed(what: Disclosed): Printed {
     return [
       word("screen.letter.unestablished"),
       word(codeWord("action", ground)),
+      { name: "—" },
       ...(what.ground.ground === "legal_deadline"
         ? [{ theirs: what.ground.cites.words }, { day: what.ground.day }]
         : [{ theirs: what.ground.what.words }, { theirs: what.ground.when.words }]),
+      { name: "—" },
       word("screen.letter.reason"),
       { theirs: what.reason.words },
     ];

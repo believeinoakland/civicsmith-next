@@ -2,32 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { action as screen } from "../src/action.ts";
-import { action, clock, drawn, OWN, page, words, yes } from "./drawn.ts";
+import { clock, drawn, OWN, page, whole, words, yes } from "./drawn.ts";
 
 const DAY = { value: "2026-10-02", precision: "day", zone: "America/Los_Angeles" };
-/** The action as its page reads it. */
-const whole = (more: object = {}) =>
-  yes({
-    given: {
-      action: {
-        ...action({}),
-        ...{ asks: words("The logs"), copied: [], partners: [], contact: null, press: null, laws: [], rests: [] },
-        ...{ claimsBreach: false, override: null, discloses: [], thanksFor: null, seeks: [], replyOwed: null },
-        ...{
-          stake: null,
-          follows: null,
-          followedBy: [],
-          step: null,
-          from: null,
-          promises: [],
-          outcome: null,
-          seen: "s",
-        },
-        ...more,
-      },
-    },
-    more: { kinds: yes({ kinds: [] }), labels: yes([]) },
-  });
 const letter = (more: object) => ({
   ...{ entry: "CORR-1", action: "ACTN-1", is: "sent", at: DAY, by: "Email", held: { account: words("I sent it.") } },
   ...{ note: null, stage: null, stageInLaw: null, answers: null, spokenBy: null, receipt: null, saidBy: null },

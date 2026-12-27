@@ -27,12 +27,12 @@ import {
   tag,
   together,
   type View,
-  written,
 } from "@civicsmith/ui-shell";
 import { restsOn, says, unestablished } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
 import { datesStanding } from "./dating.ts";
 import { type DueTold, dueInLine } from "./due.ts";
+import { fromOutside, joining } from "./from-outside.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -60,6 +60,7 @@ import {
   linesShown,
   needsReview,
   noticesShown,
+  prose,
   purposeSaid,
 } from "./text-parts.ts";
 import { changingText, keepingVersion, preparing, stakeAsked } from "./text-prepare.ts";
@@ -176,7 +177,7 @@ const filledWords = ({ words, blanks }: Text): string | null =>
 function writtenBy(text: Text): View {
   const { drafted } = text.words;
   const words = filledWords(text);
-  const body = words === null ? wordsOf(text.words) : layout("passage", written(words));
+  const body = words === null ? wordsOf(text.words) : layout("passage", ...prose(words));
   const by = small(
     line(
       said({ key: "screen.send.version-n", values: { version: text.version } }),
@@ -235,7 +236,7 @@ export function oneText(view: TextView, action: Action, text: Text, first: strin
         text.withheld ? layout("box", said("screen.send.some-withheld")) : null,
         noticesShown(text.notices),
         mayChange ? stakeAsked(view, action, text.notices) : null,
-        blanksShown(view, text.blanks),
+        view.memory.changing ? null : blanksShown(view, text.blanks),
         text.sentences.length === 0
           ? null
           : subsection("screen.send.sentences", sentencesShown(view, text, mayChange && isLatest)),
@@ -246,11 +247,11 @@ export function oneText(view: TextView, action: Action, text: Text, first: strin
     ),
     exhibitsShown(view, text),
     mayChange ? approving(view, action, text) : null,
-    approvals(view, text, first),
+    approvals(view, text, { first, isCounsels }),
     may ? recordingSent(view, action, text) : null,
     comparing(view, text),
     signing(view, action, text, may),
-    may && isLatest ? keepingAsTemplate(view, action, text) : null,
+    may && isLatest && !isCounsels ? keepingAsTemplate(view, action, text) : null,
   );
 }
 
@@ -271,7 +272,9 @@ export function textsOf(view: TextView, action: Action, first: string | null = n
   const mayPrepare = may && cannot === null;
   return together(
     cannot,
-    section("screen.send.letters", lettersPrepared(view, mayPrepare)),
+    valueOf(readings.texts)?.given.items.length === 0
+      ? null
+      : section("screen.send.letters", lettersPrepared(view, mayPrepare)),
     state(readings.texts, ({ given: { items } }) => {
       if (memory.anew || items.length === 0)
         return mayPrepare ? preparing(view, action) : items.length === 0 ? note(said("screen.send.none-yet")) : null;
@@ -357,6 +360,7 @@ function ofAction(view: TextView, action: Action): View {
                 : "screen.send.join-first",
           ),
           project === null ? null : together(space, projectNamed(readings.own, String(project))),
+          project === null || standing !== "invited" ? null : joining(String(project)),
         ),
     section(
       "screen.send.will-say",
@@ -381,7 +385,7 @@ function ofAction(view: TextView, action: Action): View {
     ),
     restsOn(view, action),
     textsOf(view, action),
-    library(view, action, mayHere(view, { project: null })),
+    action.tier.governs === "not_without_counsel" ? null : library(view, action, mayHere(view, { project: null })),
   );
 }
 
@@ -395,10 +399,6 @@ export const startAndSend: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.send.title",
   place: "projects",
-  named: (view) => {
-    const action = valueOf(textView(view).readings.whole)?.given.action;
-    return action === undefined ? null : wordsOf(action.name);
-  },
   path: (view) => {
     if (view.address.within !== null) {
       const plan = valueOf(maybe(view.readings.option))?.given.plan;
@@ -446,7 +446,7 @@ export const startAndSend: Screen<Reads, Memory> = {
     if (whole.is !== "read")
       return together(
         heading("screen.send.purpose", "screen.send.title", said("screen.send.sends-nothing")),
-        state(whole, () => null),
+        (whole.is === "refused" ? fromOutside(texts, view.address.subject ?? "") : null) ?? state(whole, () => null),
       );
     const { action } = whole.value.given;
     return together(
