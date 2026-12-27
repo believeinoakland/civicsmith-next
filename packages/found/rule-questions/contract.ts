@@ -154,10 +154,12 @@
 // found, by whatever term, must be accounted for. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
-// and is none (`other_day`), and so is one that says what was not done "on" a day, whichever. A yes by a kind that
-// counts as much undoes the silence, and stands against the keeper's no both ways; one that counts more outranks them,
-// and they outrank one that counts less. An item found that isn't accounted for, with a word in the paragraph that
-// names the act by which the thing is undone or lost, keeps a yes from being known too.
+// and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
+// no "by" or "to" leads and that isn't the writing's own, or that names two days in one sentence, as those between which
+// it wasn't done. A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
+// one that counts more outranks them, and they outrank one that counts less.
+// An item found that isn't accounted for, with a word in the paragraph that names the act by which the thing is undone
+// or lost, keeps a yes from being known too.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //
