@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { answerForm, checkAnswer, checkJoiningWords, checkProposed, type RunResult } from "../contract.ts";
-import { against, answered, answerOf, document, finder, look, looked, says, words } from "./support.ts";
+import { accuses, against, answered, answerOf, document, finder, look, looked, says, words } from "./support.ts";
 
 const REPORT = document(
   "DOC-report",
@@ -26,13 +26,13 @@ test("the form names and requires every field, and an answer in any other isn't 
     assert.deepEqual(form.required, Object.keys(form.properties));
     assert.equal(form.additionalProperties, false);
   }
-  const whole = { sentences: [], asksBack: null, offers: [], suggests: [] };
+  const whole = { sentences: [], asksBack: null, offers: [], determinations: [], suggests: [] };
   for (const other of [
     null,
     "text",
     [],
     { ...whole, verdict: "x" },
-    { sentences: [], asksBack: null, offers: [] },
+    { sentences: [], asksBack: null, offers: [], suggests: [] },
     { ...whole, sentences: [{ words: "x", says: "opinion", rests: [] }] },
     { ...whole, sentences: [{ words: "x", says: "joins", rests: [{ on: "words", quote: "x" }] }] },
   ]) {
@@ -58,6 +58,7 @@ test("a sentence that fails is left out with why, and the rest stand, each quote
         { act: "request_capture", on: null },
         { act: "expunge_document", on: { kind: "document", id: "DOC-report" } },
       ],
+      determinations: [],
       suggests: ["https://a.gov/1", "https://a.gov/2", "nothing"],
     },
     { suggests: (address) => (address === "https://a.gov/1" ? "composed" : null) },
@@ -195,7 +196,7 @@ test("an interview's next question stands without its words where they fail, and
 
 test("words that rest on nothing state nothing, though they may give the member's own back", () => {
   const asked = ['Was the $5 million grant for the paving contract spent, as "the plan" had it?'];
-  const why = (text: string) => checkJoiningWords(text, { read: READ, asked });
+  const why = (text: string) => checkJoiningWords(text, { read: READ, asked, accuses });
   assert.equal(why("You ask whether the $5 million grant for the paving contract was spent."), null);
   assert.equal(why("Which of the two contracts do you mean?"), null);
   assert.equal(why("Do you mean the contract with Acme Paving?"), null);
@@ -212,6 +213,7 @@ test("words that rest on nothing state nothing, though they may give the member'
     checkJoiningWords("The number listed is 510-238-3301.", {
       read: [document("DOC-list", "Clerk: (510) 238-3301")],
       asked: [],
+      accuses,
     }),
     null,
   );
@@ -220,7 +222,7 @@ test("words that rest on nothing state nothing, though they may give the member'
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 test("what is proposed may suppose a cause, and holds no telephone number or street", () => {
   const read = [...READ, answered({ id: "NORM-1", text: "The body shall post an agenda before a meeting." })];
-  const why = (...texts: string[]) => checkProposed(texts, { read, contacts: finder });
+  const why = (...texts: string[]) => checkProposed(texts, { read, contacts: finder, accuses });
   assert.deepEqual(why("Did the Council approve the paving contract?"), []);
   assert.deepEqual(why("The delay may have been caused by the paving contract."), []);
   assert.deepEqual(why("The body must post an agenda before a meeting.", 'It says "The Council approved".'), []);
@@ -233,4 +235,93 @@ test("what is proposed may suppose a cause, and holds no telephone number or str
     "rests_on_nothing",
     "contact_given",
   ]);
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("no words of an AI's say that a rule was broken or followed, whoever they are of and wherever they stand", () => {
+  const read = [
+    document("DOC-audit", "The auditor wrote that the Council violated the charter on March 3, 2019. The Council met."),
+    answered({ id: "NORM-1", text: "The Council shall comply with the charter." }),
+  ];
+  const audit = words("DOC-audit", "the Council violated the charter");
+  const whyOf = (one: ReturnType<typeof says>) => {
+    const checked = checkAnswer("answer", answerOf(one), against(read));
+    assert.ok(checked.ok);
+    return checked.value.result.withheld[0] ?? null;
+  };
+  // A document's words say it, quoted with marks or whole without.
+  const whole = "The auditor wrote that the Council violated the charter on March 3, 2019.";
+  assert.equal(
+    whyOf(
+      says(
+        "quote",
+        'The auditor wrote that "the Council violated the charter on March 3, 2019".',
+        words("DOC-audit", whole),
+      ),
+    ),
+    null,
+  );
+  assert.equal(whyOf(says("quote", whole, words("DOC-audit", whole))), null);
+  for (const [text, says_] of [
+    ["The Council complied with the charter.", "joins"],
+    ['The Council "violated" the charter in that contract.', "joins"],
+    ["The Council violated the charter on May 5, 2020.", "figure"],
+    ["The Council complied with the charter.", "rule"],
+  ] as const)
+    assert.equal(whyOf(says(says_, text, ...(says_ === "joins" ? [] : [audit]))), "verdict_given", text);
+  const joins = (text: string, asked: string[] = []) => checkJoiningWords(text, { read, asked, accuses });
+  assert.equal(joins("You ask whether the Council violated the charter."), null);
+  assert.equal(joins("Whether the clerk hid it, the Council violated the charter."), "verdict_given");
+  assert.equal(joins("You ask whether the Council met. It complied with the charter."), "verdict_given");
+  assert.deepEqual(
+    checkProposed(["Whether the Council violated the charter."], { read, contacts: finder, accuses }),
+    [],
+  );
+  assert.deepEqual(checkProposed(["The Council followed the charter."], { read, contacts: finder, accuses }), [
+    "verdict_given",
+  ]);
+  // What the member told says so too, and no draft of it does.
+  const told = "The Council violated the charter.";
+  const drafted = checkAnswer(
+    "draft",
+    json({
+      framings: [{ words: `The Council met. ${told}`, rests: [words("DOC-audit", "The Council met.")] }],
+      suggests: [],
+    }),
+    against(read, { asked: [told] }),
+  );
+  assert.ok(drafted.ok && drafted.value.result.is === "draft");
+  assert.deepEqual(
+    [drafted.value.result.framings, drafted.value.failed],
+    [[], [{ words: told, why: "verdict_given" }]],
+  );
+  // With no list for the language only a quote stands.
+  const unlisted = { read, asked: [], accuses: () => null };
+  assert.equal(checkJoiningWords("Which of the two do you mean?", unlisted), "language_unlisted");
+  const quoted = checkAnswer(
+    "answer",
+    answerOf(says("quote", '"The Council met."', words("DOC-audit", "The Council met."))),
+    against(read, unlisted),
+  );
+  assert.ok(quoted.ok && quoted.value.failed.length === 0);
+});
+
+test("an answer names a determination that was read, once, and no other thing", () => {
+  const read = [
+    answered([{ determination: "DETR-1", reads: "not_known" }]),
+    answered({ id: "NORM-1", text: "It meets." }),
+  ];
+  const { result } = check(
+    "answer",
+    {
+      sentences: [],
+      asksBack: null,
+      offers: [],
+      determinations: ["DETR-1", "DETR-2", "NORM-1", "DETR-1"],
+      suggests: [],
+    },
+    { read },
+  );
+  assert.ok(result.is === "answer");
+  assert.deepEqual(result.determinations, ["DETR-1"]);
 });

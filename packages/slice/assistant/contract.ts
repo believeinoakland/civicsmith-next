@@ -4,6 +4,11 @@
 // judged here first: what is kept from AI, whose run it is, which account pays, who receives what is sent, what it may
 // cost, and whether its AI has passed for the part.
 //
+// It never says that a rule was followed or broken, nor how a question of a norm's list reads: the evidence decides the
+// one, from passages that members lay before the other, and Civicsmith states it (`slice/norm-answers`). It finds such
+// passages and proposes them. A determination that bears on what was asked it names by its id alone, so that whoever
+// shows the answer shows Civicsmith's own statement there.
+//
 // It never accepts, concludes or captures. What a run would add to the record it proposes at the op of the package
 // that keeps such things, which holds it apart until a member acts, and alone says what became of it. What a run may
 // be asked, and what each kind of it may use, is `slice/run-kinds`'; whether what an AI says may be shown is
@@ -113,6 +118,16 @@
 // can't be looked for any more, its credential over or its words expunged, or can't be told from another run's, it is told
 // as sent and not known to be held (`RunMade`).
 //
+// The project that a proposal names is the run's own, put in by code and never taken from the AI (`ofProject` of
+// `ToolGiven`): none for a run over none, so that nothing drawn from a project's own work is held for the whole team.
+// An op that asks for a project where the run has none refuses, and the proposal is held back.
+//
+// Rule: words that accuse. Any of an AI's words may come into a text that leaves the team. So each text of its own
+// here, in an answer, a draft, a note, a question back, what it understood, a proposal and how it judged a find, is
+// looked through as a member's is (`AssistantStart.accuses`), and one that says of somebody that they broke or
+// followed a rule is withheld as `verdict_given`. What a document read in this run says is quoted as that document's
+// words. What stands behind "whether" says neither.
+//
 // Rule: what is held of a run's words. They stand in one table, by the answer they led to, and in no other row, item,
 // log, error, position or id.
 //
@@ -219,7 +234,7 @@ import type {
   Chosen,
   ProviderTrouble,
 } from "@civicsmith/slice-ai-use";
-import type { RunResult } from "@civicsmith/slice-answer-check";
+import type { AccusingFinder, RunResult } from "@civicsmith/slice-answer-check";
 import type { Bar } from "@civicsmith/slice-basis";
 import type {
   Bias,
@@ -360,13 +375,17 @@ export type ExploringAccount = {
 /** What this package is given at startup. Beside its holds, the handles it reads by, the clock and the randomness: the
  *  door; the worker; `accountsForWork` of `slice/ai-use`; what issues a run's bearers, opens the runs that explore and
  *  tells whether a session is live; what work serves (`serves`); the ops an AI may use, the kinds of work it takes and
- *  the fields it may draft for; the acts it may offer a member (`offers`), none of them attested or beyond undoing, as
- *  an expunging is; the accounts that may explore a question (`explorers`); what finds a telephone number or a street
- *  (`contacts`); the kinds of lawful demand; and, of a thing
- *  that a package's request concerns, a plan among them, the project whose work it is, `null` for none, and every
- *  project that it or what it is about is limited to, or `null` for one the call may not see (`concerns`); and whether
- *  the package that asks for some work lets it be handed to the assistant now, in that member's call (`mayHandOver`). */
+ *  the fields it may draft for; the kind of work that a recorded reply starts, `null` where none is given (`replies`);
+ *  the acts it may offer a member (`offers`), none of them attested, beyond undoing, as an expunging is, or with an
+ *  effect outside that can't be taken back, and none that begins a determination or lays, leaves out or says anything
+ *  before a norm's question; the accounts that may explore a question (`explorers`); what finds a telephone number or a
+ *  street (`contacts`), and words that say whether a rule was followed (`accuses`: `accusingWords` of
+ *  `found/rule-questions`, by the team's place); the kinds of lawful demand; and, of a thing that a package's request
+ *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
+ *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
+ *  some work lets it be handed to the assistant now, in that member's call (`mayHandOver`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -405,6 +424,7 @@ export type AssistantStart = {
   readonly offers: readonly AnyOp[];
   readonly explorers: (question: Id<string>) => readonly ExploringAccount[];
   readonly contacts: ContactFinder;
+  readonly accuses: AccusingFinder;
   readonly demandKinds: DemandKindReader;
   readonly concerns: (
     ctx: CallContext,
@@ -621,6 +641,20 @@ export type RunConditions = {
   readonly credential: AiCredentialId;
 };
 
+/** What stood in the way as an account was chosen, as the refusal of `slice/ai-use` told it then: its code; the account;
+ *  whose that is, who set what it serves and its limits, `null` where that is a project hidden from the member now; and
+ *  the limit reached, without how much it is. With `limit_reached` no limit is the provider's own, which nobody here can
+ *  change. It is told to the run's own member alone. */
+// canon:7h7gk4 — When the AI can't go on
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export type StoppedBy = {
+  readonly code: ChooseCode;
+  readonly account: AiAccountId;
+  readonly payer: AccountOwner | null;
+  readonly limit: NonNullable<ChooseDetail["limit"]> | null;
+};
+
 /** Why a run waits. Nothing done is lost meanwhile, and nothing more is spent.
  *
  *  - `estimate`: a member handed a request over and is still to see what it would take.
@@ -630,7 +664,8 @@ export type RunConditions = {
  *    the run moves by itself if it is still down.
  *  - `member`: nobody is there, and the provider of each account named rules out unattended work on it, in the words
  *    given, and no other account serves the run. It goes on by itself once its member is there again (`attendRun`).
- *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps.
+ *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps; `by` is
+ *    the account it waits for, `null` where it waits for no one account's.
  *  - `captures`: requests the run made in its last look are still to end; its next step waits for all of them.
  *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
  *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
@@ -658,7 +693,7 @@ export type RunWait =
       readonly movesAt: Instant | null;
     }
   | { readonly for: "member"; readonly ruledOut: NonNullable<ChooseDetail["ruledOut"]> }
-  | { readonly for: "until"; readonly until: Instant | null }
+  | { readonly for: "until"; readonly until: Instant | null; readonly by: StoppedBy | null }
   | { readonly for: "captures"; readonly until: Instant }
   | { readonly for: "login"; readonly address: string; readonly directed: SourcePlace | null }
   | { readonly for: "paused" };
@@ -666,9 +701,10 @@ export type RunWait =
 /** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it
  *  names; its member stopped it; its AI's answers could not be read; more was to be sent than its AI takes, or its
  *  provider did not take the form it was asked in, neither of which is the account's fault or the member's; no account
- *  served it, or something it rests on was withdrawn, by the code; it gave no sign of life; or its credential ended or
- *  its member left. A bound names one that was spent, `null` where the call may not see all that it counted (rule: what
- *  a call may see of a run), and `at` the step it was in. */
+ *  served it, or something it rests on was withdrawn, by the code, with the account whose setting or limit it was
+ *  (`by`), `null` where it was none's; it gave no sign of life; or its credential ended or its member left. A bound
+ *  names one that was spent, `null` where the call may not see all that it counted (rule: what a call may see of a
+ *  run), and `at` the step it was in. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 export type RunEnd =
   | {
@@ -683,7 +719,7 @@ export type RunEnd =
         | "credential_ended";
     }
   | { readonly why: "bound"; readonly bound: Bound | null; readonly at: RunStepName }
-  | { readonly why: "refused"; readonly code: ForeignCode };
+  | { readonly why: "refused"; readonly code: ForeignCode; readonly by: StoppedBy | null };
 
 /** What a run is doing, in the words of its table. */
 export type RunStepName = Exclude<StepName, "transcribe">;
@@ -1071,9 +1107,10 @@ export const draftMade: (
 
 /** How a find bears on a question, as the machine judges it: a signal, labeled, with how it was worked out and how
  *  often the AI that judged it was measured to raise a false alarm. It is no grade and no score, orders nothing, hides
- *  nothing, and is never of a person. How it was worked out is an AI's words, checked as what is proposed is
- *  (`checkProposed` of `slice/answer-check`); it is `null` once it was expunged, and where the call may not see
- *  something it may quote, or that can't be told, as in a team's copy put back. */
+ *  nothing, and is never of a person. It says nothing of whether a rule was followed, nor of a norm's question. How
+ *  it was worked out is an AI's words, checked as what is proposed is (`checkProposed` of `slice/answer-check`); it is
+ *  `null` once it was expunged, and where the call may not see something it may quote, or that can't be told, as in a
+ *  team's copy put back. */
 // canon:1e657q — Signal
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
@@ -1292,12 +1329,13 @@ export const ASSISTANT_ITEMS: readonly [
  *  is judged, whether the run is live or over, and again once more is known of it; one that `askOnce` made is counted
  *  alike. The cost of a run is what `slice/ai-use` has of its act, and is never added up here.
  *
- *  A tool is used at the door, with the run's bearer, and what it answered is kept with the run, since the check is
- *  made against that and nothing else. The addresses in its arguments are first told as sent, and in a document's own
- *  words that it answers as shown (`sentByRun`, `showDocument` of `slice/run-web`). A look is logged under the run,
- *  and, in a run that does a step, said to be the step's (`recordRunLook` of `slice/steps`), as what the run brings is
- *  its product (`recordProduct`). What is looked for about a person is bounded as anything else is, by the run's
- *  question and its bounds.
+ *  A step is offered the tools of its part alone (`ToolGiven.parts`), since each is told to the AI anew at every call
+ *  and counts to the run's tokens and to what its account pays. A tool is used at the door, with the run's bearer, and
+ *  what it answered is kept with the run, since the check is made against that and nothing else. The addresses in its
+ *  arguments are first told as sent, and in a document's own words that it answers as shown (`sentByRun`,
+ *  `showDocument` of `slice/run-web`). A look is logged under the run, and, in a run that does a step, said to be the
+ *  step's (`recordRunLook` of `slice/steps`), as what the run brings is its product (`recordProduct`). What is looked
+ *  for about a person is bounded as anything else is, by the run's question and its bounds.
  *
  *  In a part that has the use `web`, which search the AI is given is `searchBy`'s to say, by what its adapter says of a
  *  search of its own at each step, since the account may change; its leave says how many it may make, by what is left
@@ -1356,11 +1394,12 @@ export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly
   assistantRouteImpl;
 
 /** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply,
- *  for `slice/plan-replies` (`registerReplyRuns`), as `ReplyRuns` has it. `on` is what the account's owner has set, as
- *  the estimate of such a run's steps says (`reply` of `UseAsked`), and at each step the run is asked for as that use.
- *  Each is asked in that member's own call, and refused in any other. The run is that member's as any other is: it
- *  moves to no other owner's account without their agreement (`RunWait`'s `payer`), and what it proposes changes
- *  nothing of the plan. */
+ *  for `slice/plan-replies` (`registerReplyRuns`), as `ReplyRuns` has it, by the kind of work in
+ *  `AssistantStart.replies`; with none there it starts none, and refuses by `request_absent`. `on` is what the
+ *  account's owner has set, as the estimate of such a run's steps says (`reply` of `UseAsked`), and at each step the
+ *  run is asked for as that use. Each is asked in that member's own call, and refused in any other. The run is that
+ *  member's as any other is: it moves to no other owner's account without their agreement (`RunWait`'s `payer`), and
+ *  what it proposes changes nothing of the plan. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

@@ -55,7 +55,8 @@ export type ToolUse =
   /** Whether two sides contradict, or in what respects they may differ. No part has it, since a run of a part reads
    *  more than the two sides: it is made only as the receiving op of work that asks for it (`WorkTaken`). */
   | "propose_judgment"
-  /** What norms require set beside what was done, with no outcome. */
+  /** What norms require set beside what was done, and passages found for the questions of a norm's list; with no outcome,
+   *  and no yes or no. */
   | "propose_comparison"
   /** An option for a plan: how a question might be pursued, or what might be asked of whom. */
   | "propose_option"
@@ -111,6 +112,11 @@ export type ProposedAs =
  *    that reads alike, by its id and who its owner says proposed it (`null` where it doesn't say), since another run
  *    may have proposed the very same.
  *
+ *  `parts` are those whose steps are offered it, `null` for every part that has its use: a tool is told to an AI at
+ *  every call, so a part is given what it needs, and what all its tools tell stays under three quarters of what the
+ *  part's usual tokens leave each of its usual calls (`PART_BOUNDS` of `fleet/agent`). The op that receives a run's
+ *  work is always offered.
+ *
  *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. The type ties the four together: an
  *  op that looks is given for a use that reads, one that proposes for a use that proposes or captures, and neither
  *  without what its use must say. Which of the proposing uses an op is of, the composition root alone says. */
@@ -118,7 +124,7 @@ export type ProposedAs =
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export type ToolGiven =
+export type ToolGiven = { readonly parts: readonly AiPart[] | null } & (
   | { readonly op: OpOf<"look">; readonly use: "read"; readonly reads: ReadsOf; readonly proposes: null }
   | { readonly op: OpOf<"look">; readonly use: "web"; readonly reads: null; readonly proposes: null }
   | { readonly op: OpOf<"propose">; readonly use: "capture"; readonly reads: null; readonly proposes: null }
@@ -127,7 +133,8 @@ export type ToolGiven =
       readonly use: Exclude<ToolUse, "read" | "web" | "capture">;
       readonly reads: ReadsOf;
       readonly proposes: ProposesOf;
-    };
+    }
+);
 /** An op of one nature, whatever its arguments, its answer and its refusals. */
 type OpOf<N extends Nature> = Op<unknown, JsonValue, string, N>;
 /** What an answer's words are of, as `reads` says it. */
@@ -135,8 +142,12 @@ type ReadsOf = (
   args: JsonValue,
   answer: JsonValue,
 ) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null };
-/** What was proposed, by the answer and by what was sent, and how it is found again, as `proposes` says it. */
+/** What was proposed, by the answer and by what was sent, and how it is found again, as `proposes` says it; and
+ *  `ofProject`, which puts the run's project, or none, where the op takes one, in place of whatever the AI wrote there:
+ *  `null` for an op that takes none. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 type ProposesOf = {
+  readonly ofProject: ((sent: JsonValue, project: Id<string> | null) => JsonValue) | null;
   readonly made: (answer: JsonValue, sent: JsonValue) => ProposedAs;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
@@ -194,13 +205,18 @@ export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: 
  *  (`WorkTaken`).
  *
  *  - `ask`: a question in plain words, with what was said before it.
- *  - `explain`: what a charge, a rule or a provision held in the record means.
+ *  - `explain`: what a charge, a rule or a provision held in the record means, and never whether somebody followed it.
+ *    `what` is its id: a fact of money or a duty for a charge, a norm for a rule or a provision, or the document that
+ *    states one. The id of any other thing held is taken too; one that the caller or the run may not see is
+ *    `subject_absent`, as one of nothing.
  *  - `read`: propose what is worth citing in a document, and what it connects to.
  *  - `check`: read what the run is over adversarially, and raise what is found.
  *  - `pursue`: look for what bears on the question, for and against.
  *  - `objective`: look for what the project's condition still lacks (`gapsOf` of `slice/projects`).
  *  - `step`: do a step that a member hands over (`handToRun` of `slice/steps`).
- *  - `suggest`: what might be done next, on a page the member has open.
+ *  - `suggest`: what might be done next, on a page the member has open. `about` is the id of what the page is of: what
+ *    the run is over, or any one thing of the record that the caller sees and the run may read. A page of no one thing,
+ *    such as a list or the settings, has none, and nothing is asked there.
  *  - `interview`: ask the intake interview's questions, one at a time, skipping what was said.
  *  - `draft`: words for one field, from what the member typed, and from the record only where their suggestions are on
  *    (`AssistantStart.suggestions` of `slice/assistant`).

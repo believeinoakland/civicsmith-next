@@ -855,6 +855,7 @@ export const ENGLISH: WordLists = {
   presumes: /^(?:and |but |so )?how could\b/u,
   asksOf:
     /^\W*(?:(?:and|but|so) )?(?:(?:why|how(?: come| much| long| often| far)?)(?= (?:do|does|did|is|are|was|were|has|have|had|the|an?|it|they)\b)|(?:when|where)(?= (?:did|was|were|had) (?!(?:you|it|this|that|they|these|those|i|we)\b)))/u,
+  leavesOpen: /\bwhether\b/giu,
   wonders: /^(?:what|why|how|whether|which|who|when|where)\b(?!.*\b(?:is|was|are|were)\b)/u,
   answers: any(
     "(?:yes|yeah|yep|indeed|exactly|correct|absolutely|certainly)",

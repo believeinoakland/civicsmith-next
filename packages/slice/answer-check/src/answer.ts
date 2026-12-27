@@ -4,6 +4,7 @@ import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemRef } from "@civicsmith/kernel-notice";
 import type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 import type {
+  AccusingFinder,
   AnswerSentence,
   AnswerUnreadable,
   CheckedAgainst,
@@ -61,6 +62,7 @@ const FORMS: { readonly [is in RunResult["is"]]: Schema } = {
     sentences: SENTENCES,
     asksBack: orNull(TEXT),
     offers: listOf(fields({ act: TEXT, on: orNull(fields({ kind: TEXT, id: TEXT })) })),
+    determinations: listOf(TEXT),
     suggests: SUGGESTS,
   }),
   draft: fields({ framings: listOf(fields({ words: TEXT, rests: RESTS })), suggests: SUGGESTS }),
@@ -105,6 +107,7 @@ type Given = {
     readonly sentences: readonly AnswerSentence[];
     readonly asksBack: string | null;
     readonly offers: readonly { readonly act: string; readonly on: ItemRef | null }[];
+    readonly determinations: readonly Id<string>[];
     readonly suggests: readonly string[];
   };
   readonly draft: {
@@ -134,14 +137,19 @@ export function speaksOfLaw({ words, says }: AnswerSentence): boolean {
   return lists !== null && text.search(lists.rule) !== -1;
 }
 
+/** Whether an id is of a determination that is among what was read. */
+export const isDetermination = (id: string, readings: Readings): boolean =>
+  id.startsWith("DETR-") && readings.all.some((one) => one.names(id));
+
 /** Judges one sentence of an answer or a note. In a note each is tied to a quote of the very document it stands beside. */
 // canon:fen5qw — A note beside a source ties every sentence to a quote and is never shown in place of the source
 export function judgeSentence(
   { words, says, rests }: AnswerSentence,
   beside: string | null,
   readings: Readings,
+  accuses: AccusingFinder | null,
 ): { readonly sentence: AnswerSentence; readonly failed: Failed | null } {
-  const judged = judge(words, says, rests, readings);
+  const judged = judge(words, says, rests, readings, accuses);
   const sentence = { words: judged.words, says, rests: judged.rests };
   const [first] = judged.failed;
   if (first !== undefined) return { sentence, failed: { words, why: first.why } };
@@ -163,20 +171,20 @@ export function checkAnswer(
 
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     all.flatMap((one) => {
-      const judged = judgeSentence(one, beside, readings);
+      const judged = judgeSentence(one, beside, readings, against.accuses);
       if (judged.failed === null) return [judged.sentence];
       failed.push(judged.failed);
       return [];
     });
   /** Words for a member to keep: whole, or not at all, since a text with a sentence out of it is another text. */
   const text = (words: string, rests: readonly SentenceRests[]): Omit<ReturnType<typeof judge>, "failed"> | null => {
-    const judged = judge(words, "text", rests, readings);
+    const judged = judge(words, "text", rests, readings, against.accuses);
     for (const one of judged.failed) failed.push(one);
     return judged.failed.length === 0 ? judged : null;
   };
   const joining = (words: string | null): string | null => {
     if (words === null) return null;
-    const [first] = judge(words, "joins", [], readings).failed;
+    const [first] = judge(words, "joins", [], readings, against.accuses).failed;
     if (first === undefined) return words;
     failed.push({ words, why: first.why });
     return null;
@@ -184,7 +192,7 @@ export function checkAnswer(
 
   const passed = ((): DistributiveOmit<RunResult, "withheld" | "suggests"> => {
     if (is === "answer") {
-      const { sentences: all, asksBack, offers } = given(is);
+      const { sentences: all, asksBack, offers, determinations } = given(is);
       const kept = sentences(all, null);
       return {
         is,
@@ -195,6 +203,7 @@ export function checkAnswer(
           return may === undefined ? [] : [{ act: may, on }];
         }),
         legal: kept.some(speaksOfLaw),
+        determinations: [...new Set(determinations)].filter((one) => isDetermination(one, readings)),
       };
     }
     if (is === "draft") {
@@ -247,19 +256,20 @@ type DistributiveOmit<T, K extends string> = T extends unknown ? Omit<T, K> : ne
 
 export function checkJoiningWords(
   words: string,
-  against: Pick<CheckedAgainst, "read" | "asked">,
+  against: Pick<CheckedAgainst, "read" | "asked" | "accuses">,
 ): SentenceWithheld | null {
-  return judge(words, "joins", [], new Readings(against.read, against.asked)).failed[0]?.why ?? null;
+  const readings = new Readings(against.read, against.asked);
+  return judge(words, "joins", [], readings, against.accuses).failed[0]?.why ?? null;
 }
 
 export function checkProposed(
   words: readonly string[],
-  against: Pick<CheckedAgainst, "read" | "contacts">,
+  against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ): readonly (SentenceWithheld | ContactGiven)[] {
   const readings = new Readings(against.read, []);
   const why = new Set<SentenceWithheld | ContactGiven>();
   for (const text of words) {
-    for (const failed of judge(text, "proposed", [], readings).failed) why.add(failed.why);
+    for (const failed of judge(text, "proposed", [], readings, against.accuses).failed) why.add(failed.why);
     // The finder is asked of both forms, so that no unseen character parts a number that a reader would see whole.
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");
   }

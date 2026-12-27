@@ -8,6 +8,12 @@
 // say. The lists of words are data here, one for each language they are written in, and a sentence in no such
 // language passes only as a quote (`language_unlisted`).
 //
+// Rule: whether a rule was followed. No sentence of an AI's says so, of anybody, in an answer or in anything it
+// proposes or drafts: the evidence decides it, and Civicsmith states it. It is found by the words that a member's own
+// text is held to (`AccusingFinder`), beside the lists here, and no other list of them is kept. A document's words,
+// quoted as it has them, may say it; what stands behind "whether" says neither. A determination is named by its id
+// alone (`RunResult`).
+//
 // Rule: how things are compared. A sentence is judged against what this run read, or this reading for a standing
 // question, and against no other. A quote is compared after one form for spaces and Unicode, and shown as the document
 // has it; a figure as its exact decimal, with its unit or currency; a document by its id, since the same bytes may be
@@ -48,6 +54,7 @@
 //    noted beside it, where that isn't one of the acts or measures above: the field is told only with them.
 
 import type { ContactFinder } from "@civicsmith/found-jurisdictions";
+import type { Accusing } from "@civicsmith/found-rule-questions";
 import type { PublicAddress } from "@civicsmith/intake-addresses";
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -85,13 +92,13 @@ export type AnswerSentence = {
 
 /** Why the check withheld a sentence: its quote is not, word for word, what the run read there; its figure is none that
  *  a record read gave; its rule is not one the record or a profile gave; it says something is absent and no look says
- *  so; it states a cause no source or concluded finding does; it gives a verdict, a likelihood or a rating; it states
- *  significance, or speaks for a population with no recorded draw; it says that something was done, saved, sent or
- *  asked for, since what a run did is told by the system alone (`RunShown`); it holds an address outside a quote, which
- *  has its own place (`suggests`); it is no quote, and is in a language that the check has no lists of words for, so
- *  that nobody can say whether it does any of these; or it rests on nothing. The last two are of its reader, whatever
- *  the sentence: they have left the project the run was over, or may no longer see something it read
- *  (`resultWithout`). */
+ *  so; it states a cause no source or concluded finding does; it gives a verdict, a likelihood or a rating, or says
+ *  that a rule was followed or broken; it states significance, or speaks for a population with no recorded draw; it
+ *  says that something was done, saved, sent or asked for, since what a run did is told by the system alone
+ *  (`RunShown`); it holds an address outside a quote, which has its own place (`suggests`); it is no quote, and is in
+ *  a language that the check has no lists of words for, so that nobody can say whether it does any of these; or it
+ *  rests on nothing. The last two are of its reader, whatever the sentence: they have left the project the run was
+ *  over, or may no longer see something it read (`resultWithout`). */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
@@ -129,7 +136,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *  - `answer`: with one question back where it could not tell what was meant, and the acts it offers next, such as one
  *    that would find what is not held: only one of those the composition root lists (`AssistantStart.offers`), each of
  *    which opens where the member does it, and does nothing by itself. `legal` says that a sentence of it speaks of
- *    what a law or rule says, which is information and no advice.
+ *    what a law or rule says, which is information and no advice. `determinations` are those the run read that bear
+ *    on what was asked, by their ids and with no word of the AI's on them: whoever shows the answer shows there what
+ *    Civicsmith itself states, as each reads then, to a reader who may see it.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -153,6 +162,7 @@ export type RunResult = {
       readonly asksBack: string | null;
       readonly offers: readonly { readonly act: OpName; readonly on: ItemRef | null }[];
       readonly legal: boolean;
+      readonly determinations: readonly Id<string>[];
     }
   | {
       readonly is: "draft";
@@ -187,15 +197,22 @@ export type ReadInRun = {
   readonly answered: JsonValue;
   readonly looked: { readonly level: SearchLevel; readonly found: boolean } | null;
 };
+/** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule, `null`
+ *  where no such words are held for its language, which is then `language_unlisted`: `accusingWords` of
+ *  `found/rule-questions`, with the place whose language is read, as the composition root gives it. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export type AccusingFinder = (words: string) => readonly Accusing[] | null;
 /** What the check is made against: what the run, or that reading for a standing question, read; what the member asked
  *  or typed, in their own words; the acts that may be offered; what tells of an address why it is only suggested,
- *  `null` for one that is not to be; what finds a telephone number or a street; and what draws the id of a draft. */
+ *  `null` for one that is not to be; what finds a telephone number or a street; what finds words that say whether a
+ *  rule was followed; and what draws the id of a draft. */
 export type CheckedAgainst = {
   readonly read: readonly ReadInRun[];
   readonly asked: readonly string[];
   readonly offers: readonly OpName[];
   readonly suggests: (address: string) => SuggestedWhy | null;
   readonly contacts: ContactFinder;
+  readonly accuses: AccusingFinder;
   readonly draft: () => DraftId;
 };
 /** The answer has not the form it was asked for (`answerForm`), so nothing of it is taken. */
@@ -205,8 +222,8 @@ export type AnswerUnreadable = "answer_unreadable";
 export const answerForm: (is: RunResult["is"]) => JsonValue = answerFormImpl;
 /** Takes the kind of result, an AI's answer as it gave it, and what it is checked against, and returns what passed,
  *  with what failed and why, by which the answer is mended once: that goes back to the AI, and is never shown. An act
- *  or an address that may not be offered or suggested is dropped. A part of a source's sentence passes only where the
- *  rest is known to leave it whole (rule: a part told alone). */
+ *  or an address that may not be offered or suggested is dropped, and so is a determination that the run didn't read.
+ *  A part of a source's sentence passes only where the rest is known to leave it whole (rule: a part told alone). */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 export const checkAnswer: (
@@ -230,7 +247,7 @@ export const checkAnswer: (
 // canon:t52pyd — An answer in Civicsmith's own voice shows each baseline and the measured difference, and gives no verdict
 export const checkJoiningWords: (
   words: string,
-  against: Pick<CheckedAgainst, "read" | "asked">,
+  against: Pick<CheckedAgainst, "read" | "asked" | "accuses">,
 ) => SentenceWithheld | null = checkJoiningWordsImpl;
 /** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
  *  passage that states it can still be cited. */
@@ -246,7 +263,7 @@ export type ContactGiven = "contact_given";
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
   words: readonly string[],
-  against: Pick<CheckedAgainst, "read" | "contacts">,
+  against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 
 /** Takes what a run came to, what of its readings its member may read now, what they asked, and why they may not read
@@ -260,9 +277,9 @@ export const checkProposed: (
  *  since its AI had read the rest before it wrote, so it is left out: a sentence that only joins others most of all.
  *  The question back, and the words of the interview's next question, stay by `wordsWithout`, and are `null` otherwise.
  *  An address suggested stays where one of those readings, or the member, shows it; an act offered stays where what it
- *  is on is among them, and one on nothing goes. `legal` stays only where a sentence is left, and `heldBack` is `null`.
- *  Where anything was left out `withheld` is that why alone, said once, so that neither how much nor what it was can be
- *  told. Words are never changed. */
+ *  is on is among them, and one on nothing goes, and a determination where it is among them. `legal` stays only where
+ *  a sentence is left, and `heldBack` is `null`. Where anything was left out `withheld` is that why alone, said once,
+ *  so that neither how much nor what it was can be told. Words are never changed. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:m3nb22 — A count is a disclosure
 export const resultWithout: (

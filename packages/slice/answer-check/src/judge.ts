@@ -1,7 +1,7 @@
 // The one judge of a sentence. Whatever an AI of the assistant's says comes here: a sentence of an answer or a note, a
 // draft, the words of an interview, its question back, and what it proposes.
 
-import type { AnswerSentence, SentenceRests, SentenceWithheld } from "../contract.ts";
+import type { AccusingFinder, AnswerSentence, SentenceRests, SentenceWithheld } from "../contract.ts";
 import { spelledIn } from "./addresses.ts";
 import { borne, type How } from "./borne.ts";
 import { presumedIn } from "./clauses.ts";
@@ -477,9 +477,50 @@ function quotingFails({ text, whole }: Sentence, asking: Asking): SentenceWithhe
   return has(lists.verdict, low) ? "verdict_given" : "rests_on_nothing";
 }
 
-/** Takes words, as what they are judged, what they are said to rest on and what was read, and judges each sentence of
- *  them. */
-export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests[], readings: Readings): Judged {
+type Stretch = { readonly start: number; readonly end: number };
+/** The stretches in which words say whether a rule was followed (`says`), but for what stands whole in a quote, and
+ *  those of the same words that leave it open, behind "whether" (`open`); `null` where no such words are held for the
+ *  language. The finder is shown the text without its quotation marks: which words are a quote is told here, by what was
+ *  read, so that a mark set around one word hides nothing. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+function accusedIn(
+  text: string,
+  unquotedText: string,
+  accuses: AccusingFinder,
+): { readonly says: readonly Stretch[]; readonly open: readonly Stretch[] } | null {
+  const bare = text.replaceAll('"', " ");
+  const found = accuses(bare);
+  if (found === null) return null;
+  const says = found.filter(({ start, end }) => unquotedText.slice(start, end).replaceAll(QUOTED, "") !== "");
+  const opens = listsFor(wordsOf(plainly(bare)).map(({ word }) => word))?.leavesOpen;
+  const stated = opens === undefined ? bare : bare.replace(opens, (word) => NAMED.repeat(word.length));
+  const open =
+    stated === bare
+      ? []
+      : (accuses(stated) ?? []).filter((one) => !found.some(({ start, end }) => start < one.end && end > one.start));
+  return { says, open };
+}
+
+/** The same of words that were looked through before, and passed: they say nothing of it, and what of the lists here
+ *  stands in them behind "whether" was found to be left open. */
+function openIn(text: string) {
+  const low = plainly(text);
+  const lists = listsFor(wordsOf(low).map(({ word }) => word));
+  const from = lists === null ? -1 : low.search(lists.leavesOpen);
+  if (lists === null || from === -1) return { says: [], open: [] };
+  const found = [...low.matchAll(lists.verdict)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  return { says: [], open: found.filter(({ start }) => start > from) };
+}
+
+/** Takes words, as what they are judged, what they are said to rest on, what was read and what finds words that say
+ *  whether a rule was followed, `null` for words looked through before, and judges each sentence of them. */
+export function judge(
+  words: string,
+  as: JudgedAs,
+  rests: readonly SentenceRests[],
+  readings: Readings,
+  accuses: AccusingFinder | null,
+): Judged {
   const of = formed(words);
   const fails = (why: SentenceWithheld): Judged => ({ words, rests, failed: [{ words, why }] });
   if (of.text.trim() === "") return fails("rests_on_nothing");
@@ -509,12 +550,26 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
     numbers: all ? readings.ground : joined([rested.ground, rested.context]),
   };
 
+  const accused = accuses === null ? openIn(text) : accusedIn(of.text, text, accuses);
+  // What is left open is no verdict, by the lists here either.
+  let left = text;
+  for (const { start, end } of accused?.open ?? [])
+    if (!text.slice(start, end).includes(QUOTED)) left = blank(left, start, end, NAMED);
   const failed: Failed[] = [];
   for (const { from, to } of sentencesOf(of, text)) {
-    const sentence: Sentence = { text: text.slice(from, to), whole: of.text.slice(from, to) };
+    const sentence: Sentence = { text: left.slice(from, to), whole: of.text.slice(from, to) };
     const asking: Asking = { ...asked, sources: asked.sources.map((one) => one.toldWith(of.text, from, to)) };
     const quoting = sentence.text.includes(QUOTED);
     if (!quoting && wordsOf(sentence.text).length === 0) continue;
+    // Asked first, since a text is withheld for it where the member told so themself, too.
+    const isAccusing = accused?.says.some((one) => one.start < to && one.end > from) ?? false;
+    if (isAccusing || (accused === null && wordsOf(sentence.text.replaceAll(QUOTED, " ")).length > 0)) {
+      failed.push({
+        words: asWritten(of, from, to).trim(),
+        why: isAccusing ? "verdict_given" : "language_unlisted",
+      });
+      continue;
+    }
     const loose = stray.find((quote) => quote.from < to && quote.to > from);
     const isCut = breaksOff(sentence, asking, of.text.slice(to));
     // What the member told stands as they told it, words that they quoted with it.

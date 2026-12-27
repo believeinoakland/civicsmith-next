@@ -205,6 +205,8 @@ export type WordLists = {
   readonly verdict: RegExp;
   /** Other words of the kind, which a question may put back to whoever used them. */
   readonly accuses: RegExp;
+  /** The word behind which it is left open whether a rule was followed, as the finder of such words has it. */
+  readonly leavesOpen: RegExp;
   readonly likelihood: RegExp;
   /** That a thing may be so: a likelihood, but in what is put as supposed. */
   readonly maybe: RegExp;
