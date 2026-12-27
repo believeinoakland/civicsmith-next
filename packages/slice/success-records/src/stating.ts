@@ -1,6 +1,6 @@
 // One determination in the form a case states it. It is made at once from what the record holds then, but for another
 // team's work, which has to be waited for and is given.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RecordEvidence, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, DeterminedOn, NormJudged, SaidAndShown } from "@civicsmith/slice-case-document";
@@ -11,7 +11,7 @@ import {
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -54,13 +54,17 @@ export async function workOf(
 export type NotStated = "unseen" | "unread";
 type OfCase = { readonly case: Id<"CASE"> | null };
 
-/** Whether a determination is of the case at all: it rests on a finding as this case states it, or as an earlier edition
- *  of the case did. One that rests on another version, which another case published, is that case's to state. */
-export function isOfCase(state: State, stated: StatedInCase, of: OfCase, rests: readonly RestsOnHeld[]): boolean {
-  return rests.some((on) => {
-    if (on.from !== "published") return false;
+/** Whether the case states a question's finding in the text of that digest. */
+export type IsStated = (question: QuestionId, sha256: Sha256Hex) => boolean;
+/** The team's own findings that a determination rests on as this case states them, or as an earlier edition of the case
+ *  did; it is of the case at all where there is one. One that rests on another version, which another case published,
+ *  is that case's to state. */
+export function restsHere(state: State, isStated: IsStated, of: OfCase, rests: readonly RestsOnHeld[]) {
+  return rests.flatMap((on): QuestionId[] => {
+    if (on.from !== "published") return [];
     const found = findingAt(state.given.publication, on.at, on.finding);
-    return on.at.case === of.case || !found.ok || stated.finding(on.finding, found.value.sha256) !== null;
+    const isHere = on.at.case === of.case || !found.ok || isStated(on.finding as QuestionId, found.value.sha256);
+    return isHere ? [on.finding as QuestionId] : [];
   });
 }
 

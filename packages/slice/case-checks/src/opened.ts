@@ -55,7 +55,7 @@ export async function tiesStated(
   const own: string[] = [];
   const others: TieAttestation[] = [];
   for (const tie of standing) {
-    const entity = entityOf(given.entities, ctx, tie.entity);
+    const entity = entityOf(given.entities, ctx, making.readAs(tie.entity));
     if (!entity.ok) return null;
     // The record holds no words of the member's beside the tie: the case names whom it is to.
     if (isNamed && "member" in tie.shownAs && tie.shownAs.member === ctx.caller) own.push(entity.value.label);
@@ -63,7 +63,7 @@ export async function tiesStated(
   }
   for (const tie of declared) {
     if (isDisclosed.has(tie.id)) continue;
-    const entity = entityOf(given.entities, ctx, tie.to.entity);
+    const entity = entityOf(given.entities, ctx, making.readAs(tie.to.entity));
     if (!entity.ok || tie.attribution === null) return null;
     const { label } = entity.value;
     if (isNamed && tie.attribution === "name") own.push(label);

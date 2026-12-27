@@ -33,6 +33,12 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     moment: (at) => at,
   };
   const read = async (who: Who = "ann", project: Id<string> = TIPS) => slot.read(await w.as(who), project, of, stated);
+  /** Whose acts these are, and on which findings: the same determinations as `read` states. */
+  const offices = async (who: Who = "ann", beneath: readonly string[] = []) =>
+    slot.offices(await w.as(who), TIPS, of, (asked, digest) => {
+      if (beneath.includes(asked)) return "beneath";
+      return asked === question && digest === sha256 ? "chosen" : null;
+    });
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes }: Pick<CaseDocument, "determinations" | "outcomes">) =>
     checkCaseDocument({ ...signed, edition: signed.edition + 1, determinations, outcomes })
@@ -46,5 +52,5 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     last = now.next;
     return now.moved;
   };
-  return { slot, of, stated, key, paper: paper.sha256, read, faults, moved };
+  return { slot, of, stated, key, paper: paper.sha256, read, offices, faults, moved };
 };

@@ -292,10 +292,10 @@ const SIDES = {
 /** What authorized it, as far as the record tells: each step, and how far it was looked for. */
 // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
-function authority({ readings }: MoneyView): View {
+function authority({ readings, liking }: MoneyView): View {
   return subsection(
     "screen.money.authority",
-    state(atTimes(readings.chain) ?? { is: "waiting" }, ({ given: { chains, level }, more }) => {
+    state(atTimes(readings.chain) ?? { is: "waiting" }, ({ given: { chains, level, removed }, more }) => {
       const named = (id: string): View => {
         const one = more[id];
         const came = one?.is === "read" && "names" in one.value ? one.value : null;
@@ -317,6 +317,7 @@ function authority({ readings }: MoneyView): View {
       };
       return layout(
         "stack",
+        removedSaid(removed, liking.language),
         chains.length === 0 ? note("screen.money.authority-no-event") : null,
         ...chains.map(({ event, hops, held, cut }) =>
           layout(

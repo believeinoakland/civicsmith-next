@@ -1,33 +1,32 @@
 // The contract of `slice/docket`: what comes to a team about a case it published, once a member files it. What members
-// file is the team's record, seen by members and never published by itself; and of each filing this package keeps who
-// it is from, which document it rests on, how it came, how it stands, and whether it may go out in public. No act here
-// changes a signed edition, places anything in public or makes anything evidence.
+// file is the team's record, seen by members and never published by itself; of each filing it is kept who it is from,
+// which document it rests on, how it came, how it stands, and whether it may go out in public. No act here changes a
+// signed edition, places anything in public or makes anything evidence.
 //
 // What others send, and what the assistant suggests, wait in `slice/docket-inbox`, which files each by the one way
-// there is (`foreseeFiling`, then `fileFor`). What an owner signs, a filing's entry among it, and all that the public
-// docket still owes, are `slice/docket-signing`'s, which asks this package whether a filing or a document may be
-// published (`mayPublish`). Both stand above this package. The public docket itself and what was deleted as unlawful to
+// there is (`foreseeFiling`, then `fileFor`). What an owner signs, a filing's entry among it, and all the public docket
+// still owes, are `slice/docket-signing`'s, which asks here whether a filing or a document may be published
+// (`mayPublish`). Both stand above this package. The public docket itself and what was deleted as unlawful to
 // hold are `slice/public-docket`'s, the published editions `slice/publication`'s; reading a docket without an account
 // is `slice/public-read`'s; and whose a document was, and whether they withdrew it, are `intake/sources`'.
 //
 // It lives in the meaning scope. A published case is public, so every member sees what was filed on it, whatever they
 // may see of its project; the project is named by its id alone, as the signed case names it.
 //
-// Rule: who sees a filing. A filing that rests on a document the call may not see answers as one that does not exist,
-// and is in no page, no count and no item. One whose document is no longer held is seen as that document last was. The
-// document is the one in force: a redacted copy that took the first one's place, once there is one (`restateFiling`).
-// Where that copy was purged, the filing is seen as the first document is, and what was said on the copy, all that it
-// states now among it, is told to nobody until a member states it anew on another copy. Its case and its edition are
-// told all the same, so that it can be.
+// Rule: who sees a filing. A filing on a document the call may not see answers as one that does not exist, and is in no
+// page, count or item. One whose document is no longer held is seen as that document last was. The document is the one
+// in force: a redacted copy that took the first one's place, once there is one (`restateFiling`). Where that copy was
+// purged, the filing is seen as the first document is, and what was said on the copy, all that it states now among it,
+// is told to nobody until a member states it anew on another copy; its case and edition are told, so that it can be.
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen
 // as it is filed and never after, or that it can't be told. An arrival fits where it may have reached the team on the
 // day the response came or since, and no other filing of the same document on that edition came by it, but one taken
-// back. Each counts, one that a member says no person gave too, since who gave one may be stated otherwise later; and
-// one by which the only other filing may have come, of which that isn't known, fits and is never taken for the only
-// one. Where the team made a redacted copy with the same bytes, or cut the document from one, as a file of a redacted
-// archive is, what the copy's original came by never fits, and is neither counted nor told of; but for a file that the
-// original archive is known to have held too it is one like any other.
+// back. Each counts, one that a member says no person gave too, since that may be stated otherwise later; and one by
+// which the only other filing may have come, where that isn't known, fits and is never taken for the only one. Where the
+// team made a redacted copy with the same bytes, or cut the document from one, as from a redacted archive, what the
+// copy's original came by never fits, and is neither counted nor told of; but for a file that the original archive is
+// known to have held too it is one like any other.
 //
 // | What there is | What is asked | What is kept |
 // |---|---|---|
@@ -42,9 +41,8 @@
 // reading of `intake/sources` (`withdrawnOf`): neither another person's withdrawal, nor another sending of the same
 // bytes, nor the end of the document or of what was stated changes it. A withdrawal counts that was made since the
 // arrival: for what was sent through the inbox since it came; for what a member brought in on a later day than the
-// response came, since the start of the day it came; for what they brought in that day or before, since they brought it
-// in; and where it isn't known when it came through the inbox, as in a team's copy put back, since the start of the day
-// the response came.
+// response came, since the start of the day it came; for what they brought in by that day, since they brought it in; and
+// where it isn't known when it came through the inbox, as in a team's copy put back, since the start of that day.
 //
 // | What is known | May the response be listed? | What the docket owes for one that it owes |
 // |---|---|---|
@@ -56,9 +54,9 @@
 // | its sender wrote to the team that they take it back, by no secret, and no member has recorded that yet | yes: nothing here knows of it | the response |
 // | it can't be asked | not now (`source_protected`) | the response |
 //
-// A response listed already when its sender withdraws stays listed. In a team's copy put back nobody has said who gave
-// an arrival, and a withdrawal counts again once a member has recorded both anew, or a part that holds them is opened;
-// what was listed of a withdrawal stays as it was.
+// A response already listed when its sender withdraws stays so. In a team's copy put back nobody has said who gave an
+// arrival, and a withdrawal counts again once a member has recorded both anew, or a part that holds them is opened; what
+// was listed of a withdrawal stays.
 //
 // Rule: how a filing stands. One state at a time, moved by the acts named and by nothing else.
 //
@@ -71,29 +69,28 @@
 // | `declined` | `declineFiling` | an owner | nothing | nothing |
 // | `taken_back` | `takeBackFiling` | who filed it, and of what is owed an owner alone | nothing | nothing; the same may be filed again |
 //
-// That its words were expunged is no state: it stands as it stood. Whoever has something to do about it is told by
+// That its words were expunged is no state: it stands as it stood. Who has to act on it is told by
 // `slice/docket-signing`.
 //
 // Rule: a standard that is sold. What a document holds of a standard whose text isn't known to be free goes by one
 // judgment, that a published case is held to too (`registerSoldTexts`). It can't be told of a file whose words aren't all
 // read, or that has other files in it, or may, until a member who opened it says (`saySoldText` of `slice/renditions`).
 // What a standard repeats of a text that is free, as of a law, counts for nothing. Where the team declared only some
-// passages as a standard's text, nobody but a member can say whether these are all of it, so each file that quotes them
-// all is looked at once.
+// passages as a standard's text, only a member can say whether these are all of it, so each file that quotes them all is
+// looked at once.
 //
 // So that none goes in chapters, each is judged beside what is public already, and by whoever published it. A response
 // or a statement goes by its own file, with every file in it: that is one sending. Only a member's word holds it back
 // for what the same sender, known by the name alone, has on that docket already, and it is asked once: where this one
 // adds text of a standard that isn't public there and brings that to nearly all of it, or where that can't be told. It
-// can't once a file that is public there, or this one, couldn't be read or has others in it, whenever it was published,
-// until a member's word on that file alone says that no such text is in it: then each later one that adds a line is
-// looked at with all of these. The word is of these files together, and says nothing of any of them. What the team
-// adds is judged beside all that it published of that case, in every edition and on the docket, as one publication: what
-// adds text to half of a standard, or brings it there, is held, and what adds text waits for a word on each public file
-// that can't be told. A public file expunged from the record since, with every word on it, can't be told while its
-// published copy stands: it holds what the team adds,
-// and is left out of a sender's look. Another case is another publication. What waits, and what
-// was declined, listed as received or kept to the record, isn't public and counts for nothing.
+// can't once a file that is public there, or this one, couldn't be read or has others in it, whenever published, until a
+// member's word on that file alone says that no such text is in it: then each later one that adds a line is looked at
+// with all of these. The word is of these files together, and says nothing of any one. What the team adds is judged
+// beside all that it published of that case, in every edition and on the docket, as one publication: what adds text to
+// half of a standard, or brings it there, is held, and what adds text waits for a word on each public file that can't be
+// told. A public file expunged since, with every word on it, can't be told while its published copy stands: it holds
+// what the team adds, and is left out of a sender's look. Another case is another publication. What waits, or was
+// declined, listed as received or kept to the record, isn't public and counts for nothing.
 //
 // | The document of | Barred | Goes |
 // |---|---|---|
@@ -102,10 +99,10 @@
 // | any of these | where that can't be told and no member's word answers (`standard_not_looked_for`) | |
 // | a reaction | never by this | nothing of it does |
 //
-// Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
-// filing, the document and the item by their ids; and as facts (`RefusalFact` of `kernel/ops`) which field of what was
-// given is wrong (`field`), a text's length and its bound where it is too long (`size`, `bound`), and the case's
-// edition (`edition`). What a package beneath told of its own refusal is passed on whole.
+// Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing the caller may not see: the filing,
+// document and item by their ids; and as facts (`RefusalFact` of `kernel/ops`) which field given is wrong (`field`), a
+// too long text's length and bound (`size`, `bound`), and the case's edition (`edition`). What a package beneath told of
+// its own refusal is passed on whole.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Attesting } from "@civicsmith/intake-attestations";
@@ -273,7 +270,7 @@ export type DocketStart = {
 /** Takes what the docket is given; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, before `slice/docket-inbox`, `slice/docket-signing` and `slice/case-checks`, which
  *  fill its three slots as they start (`registerFilingExpunged`, `registerPlacings`, `registerSoldTexts`). It has no
- *  consumer, and raises no item.
+ *  consumer and raises no item.
  *
  *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
  *  admits a session of a member who holds contribute, or, where it says so, of an owner of the case's project alone,
@@ -285,8 +282,7 @@ export const startDocket: (
 
 // ---- shared by the ops ----
 
-/** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
- *  number as 1. */
+/** The most items a page of a read holds. A larger limit is read as this one, and no positive whole number as 1. */
 export const DOCKET_PAGE_MAX: 200 = DOCKET_PAGE_MAXImpl;
 
 /** One page of a read, and the position to read the next after, `null` at the end. */
@@ -342,8 +338,7 @@ export type FiledWhere =
   { readonly on: "record_only" } | { readonly on: "public" } | { readonly on: "both"; readonly note: string };
 
 /** What a response or a statement tells of where a person lives and how to reach them, by the member's own reading:
- *  - `none`: no person's home address, and no person's telephone number. An office's, an organization's or a place's is
- *    none;
+ *  - `none`: no person's home address or telephone number. An office's, an organization's or a place's is none;
  *  - `not_to_show`: a person's home address or telephone number, the sender's own too. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -353,8 +348,8 @@ export type HomeDetails = "none" | "not_to_show";
  *  looked in it reads it. An office's, an organization's or a place's address and number are none:
  *  - `none`: no home address, and no person's telephone number;
  *  - `covered`: the document is itself a redacted copy, or is a photo that goes as a copy in which areas members marked
- *    are covered (`mayPublish`), and each of these is covered in it. Of a file cut from a redacted archive, which may
- *    have stood unchanged in the original, a member who finds nothing left uncovered in it says `none`;
+ *    are covered (`mayPublish`), and each of these is covered in it. Of a file cut from a redacted archive, perhaps
+ *    unchanged from the original, a member who finds nothing left uncovered in it says `none`;
  *  - `to_cover`: a person's home address or telephone number stands in it. A redacted copy is to stand in its place
  *    (`restateFiling`), or, of a photo, its area is to be marked.
  *
@@ -365,7 +360,7 @@ export type HomeDetailsPrinted = { readonly is: "none" | "covered" | "to_cover" 
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
- *  contests the edition; whether it names a private person, by the member's own reading; and where it goes. */
+ *  contests the edition; whether, as the member reads it, it names a private person; and where it goes. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 // canon:3r4djs — How responses are found and placed after publication
@@ -388,7 +383,7 @@ type FromOutside<From extends EntryFrom> = {
  *  - either, where it rests on a document, where that came from, as the public docket is to say it, or `null` for the
  *    address it was captured at;
  *  - an outcome and a disclosure also say what their document prints of anyone's home (`HomeDetailsPrinted`),
- *    or `null` where nobody has looked yet, or there is no document.
+ *    or `null` where nobody has looked yet or there is no document.
  *
  *  `drafted` marks words that began as a machine's draft. A reason never has one. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -451,16 +446,15 @@ export type RestsHeld = { readonly document: string; readonly came: CameNamed | 
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NotNamedInCase = "not_named_in_case";
 
-/** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came.
- *  */
+/** The docket has no such grant of standing to someone of that name, or it ended before the day the response came. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NoStanding = "no_standing";
 
 /** Takes an edition, and returns whom it names that a response can be from as its subject: each office whose act the
  *  case sets beside a rule, whatever was stated of it, or that a finding is against, and each person it names, in its
  *  own words, once each. It is no list of parties: `NotNamedInCase` goes by the whole text. It asks for no caller,
- *  since a published case is public, so that `slice/docket-inbox` tells a stranger and a member the same by it. It
- *  waits for nothing. */
+ *  since a published case is public, so `slice/docket-inbox` tells a stranger and a member the same by it. It waits
+ *  for nothing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export const subjectsNamed: (
   docket: Docket,
@@ -510,11 +504,11 @@ export type OwnerDecides = "owner_decides";
 export type ArrivalUnclear = "arrival_unclear";
 
 /** One arrival of a document: the document it is an arrival of, which is the page, the archive or the original where
- *  the one asked of was made from another; when it came into the record; when it reached the team, which for what came
- *  through the inbox is earlier, and `null` where that isn't known: of what was taken from the inbox before the team's
- *  copy was put back, or of which a member has said that no person gave it; whether it came through the inbox; whether
- *  the caller brought it in; and whether a person gave it, no person did, as when it was fetched, or a member has still
- *  to say, as `intake/sources`' `sourcesOf` tells it. It tells of no source, and gives the arrival no other name. */
+ *  the one asked of was made from another; when it came into the record; when it reached the team, earlier for what came
+ *  through the inbox, and `null` where that isn't known: of what was taken from the inbox before the team's copy was put
+ *  back, or that a member has said no person gave; whether it came through the inbox; whether the caller brought it in;
+ *  and whether a person gave it, no person did, as when it was fetched, or a member has still to say (`sourcesOf` of
+ *  `intake/sources`). It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
   readonly of: InformationId;
   readonly at: Instant;
@@ -557,10 +551,10 @@ export type Filed = { readonly filing: FilingId; readonly stands: FilingStands }
  *  once, seen by every member, and in public only once an owner places it. The member vouches that it is what it says,
  *  and for nothing in it. A document under a safety hold or limited to projects may be filed, and says what it waits
  *  for (`PlacingBar`); who sees it goes by the document (rule: who sees a filing). Of a response is kept by which
- *  arrival it came (rule: how a response came); something sent to the docket whose filing was taken back is filed again here from its document, and, as from
- *  the same, keeps the arrival it came by. What waits in the inbox is filed by `fileSubmission` of
- *  `slice/docket-inbox`. Admitted to any member who holds contribute, whether or not they have joined the case's
- *  project. Rung: reasoned. */
+ *  arrival it came (rule: how a response came); something sent to the docket whose filing was taken back is filed again
+ *  here from its document, and, as from the same, keeps the arrival it came by. What waits in the inbox is filed by
+ *  `fileSubmission` of `slice/docket-inbox`. Admitted to any member who holds contribute, joined to the case's project
+ *  or not. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -636,8 +630,7 @@ export const fileFor: (
 ) => Outcome<Filed, NotASession | CapabilityMissing | NotFiled> = fileForImpl;
 
 /** What may be judged of a filing before it can be foreseen: all that a member states of it; or, of an outside response
- *  nobody has stated, the case, the edition, what it is and from whom. With the document, `null` where there is none
- *  yet. */
+ *  nobody has stated, the case, the edition, what it is and from whom. With the document, `null` for none yet. */
 export type FilingOutline = { readonly document: string | null } & (
   | { readonly states: AsData<FilingStated> }
   | {
@@ -650,7 +643,7 @@ export type FilingOutline = { readonly document: string | null } & (
 
 /** Takes a call's context and an outline, and returns what `foreseeFiling` would refuse a filing of it with, as far as
  *  an outline tells that, or that it finds nothing: by the same judgment, so that no suggestion is held that no member
- *  could file, and nothing sent becomes a document for a filing refused for anything it states. Of one with no document
+ *  could file, and nothing sent becomes a document for a filing refused for what it states. Of one with no document
  *  only what that alone can tell is left to `foreseeFiling`: that it is filed already, or is a copy that doesn't fit.
  *  By which arrival a response came isn't asked, so one whose sender withdrew it stands in the way of none. It waits
  *  for nothing. */
@@ -663,7 +656,7 @@ export const judgeOutline: (
 
 /** Takes a call's context and an inbox item, and returns the filing it was first filed as, with how that stands and the
  *  day its sender withdrew it, as `FilingShown` has it, or `null` for none; or refuses where that is one the call may
- *  not see. By it whoever files what was sent finds an act already done; `fileFor` looks again as it files. */
+ *  not see. By it whoever files what was sent finds it done already; `fileFor` looks again as it files. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
 export const filingOfItem: (
   docket: Docket,
@@ -677,9 +670,9 @@ export const filingOfItem: (
  *  - `document_not_in_use`: its document is out of use, as one that waits for its safety check is;
  *  - `document_limited`: it is limited to projects, and so not public whole;
  *  - `document_gone`: it is no longer held;
- *  - `source_protected`: for anything but a response, it came from a person who gave it and whom nothing allows
- *    showing, or nobody has said who gave it, or a withdrawal of theirs waits in the inbox until a member records it;
- *    for a response, only such a withdrawal does (rule: a response withdrawn). So does what can't be asked of these;
+ *  - `source_protected`: for anything but a response, it came from a person whom nothing allows showing, or nobody has
+ *    said who gave it, or a withdrawal of theirs waits in the inbox until a member records it; for a response, only such
+ *    a withdrawal does (rule: a response withdrawn). So does what can't be asked of these;
  *  - `sender_withdrew`: it is a response whose sender withdrew it (the same rule). The entry that says so, which the
  *    docket then owes for one from the subject or a holder, isn't held by this; one from anyone else an owner declines;
  *  - `names_private_person`, `tells_home_details`: it names a private person, or tells of anyone's home what is not to
@@ -688,9 +681,9 @@ export const filingOfItem: (
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
  *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
- *    member has checked for areas to cover, the copy is still being made, or none can be made, so that another file of
- *    the same is the way on, as of a link alone and of a file that no case would carry whole or as a copy, such as the
- *    file kept of a register;
+ *    member has checked for areas to cover; the copy is still being made, or it is an archive kept back by what passes
+ *    by itself (`passes` of `Carried` in `slice/renditions`); or none can be made, so that another file of the same is
+ *    the way on, as of a link alone and of a file that no case would carry whole or as a copy, as a register's kept file;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole standard that is sold bars it (rule: a
  *    standard that is sold), so that a receipt alone may be placed;
  *  - `holds_unfree_text`: it is a document the team adds, and such a standard's text bars it (the same rule): another
@@ -708,9 +701,9 @@ export const filingOfItem: (
  *  told either: `document_gone` holds it, a receipt too.
  *
  *  Only `document_limited`, `document_gone`, `source_protected`, `sender_withdrew` and `expunged` hold back a receipt,
- *  which is placed only where it is fitting (`receiptFits`); only `not_withdrawn`, the entry that a response was
- *  withdrawn. A letter or an email has no archive copy, and a response is listed without one. That the document was
- *  deleted as unlawful to hold is not among these: `PublishBar` has it. */
+ *  which is placed only where it fits (`receiptFits`); only `not_withdrawn`, the entry that a response was withdrawn. A
+ *  letter or an email has no archive copy, and a response is listed without one. That the document was deleted as
+ *  unlawful to hold is not among these: `PublishBar` has it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
@@ -812,9 +805,8 @@ export type FoundBy = "sent" | "member" | "watch" | "assistant";
 
 /** What is kept of an outside response, a statement or a reaction once its words were expunged, as it was stated last:
  *  whether it was from the subject, a holder or another; the day it came or was made public; where it was to go; and
- *  whether it contested the edition. It tells nothing of the words: no name, no grant of standing, no reason and no
- *  note. Where a case has one holder alone, that it was from a holder tells whom, as the standing they were granted is
- *  told to every member. */
+ *  whether it contested the edition. It tells nothing of the words: no name, grant of standing, reason or note. Where a
+ *  case has one holder alone, that it was from a holder tells whom, as every member is told who was granted standing. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type FilingKept = {
@@ -876,14 +868,12 @@ export type FilingShown = {
   readonly seen: FilingSeen;
 };
 
-/** No filing has that id, or it rests on a document the call may not see; the two answer alike (rule: who sees a
- *  filing). */
+/** No filing has that id, or it rests on a document the call may not see: both answer alike (rule: who sees a filing). */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type FilingUnknown = "filing_unknown";
 
 /** Takes a case or `null` for every one, how filings stand or `null`, a position (or `null`) and a limit, and answers
- *  the team's own shelf, newest first (rule: who sees a filing). The public shelves are read where anyone reads them
- *  (`slice/public-read`). Admitted to a member's session and to the assistant. */
+ *  the team's own shelf, newest first (rule: who sees a filing). The public shelves are read in `slice/public-read`. Admitted to a member's session and to the assistant. */
 // canon:cn9keg — The docket has three shelves
 export const filings: Op<
   {
@@ -899,8 +889,7 @@ export const filings: Op<
 
 /** One act on a filing: what; by whom, `null` for an entry of which a team's copy put back lacks who signed it; when;
  *  and why, where the act takes a reason, `null` once that was expunged or where the call isn't told it
- *  (`restateFiling`). No entry of the public docket says who: that is told here, to
- *  whoever may read the filing. */
+ *  (`restateFiling`). No entry of the public docket says who: that is told here, to whoever may read the filing. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type FilingAct = {
   readonly did:
@@ -919,8 +908,7 @@ export type FilingAct = {
   readonly reason: string | null;
 };
 
-/** Takes a filing, and answers it with everything done on it, oldest first. Admitted to a member's session and to the
- *  assistant. */
+/** Takes a filing, and answers it with all done on it, oldest first. Admitted to a member's session and the assistant. */
 export const readFiling: Op<
   { readonly filing: string },
   FilingShown & { readonly history: readonly FilingAct[] },
@@ -930,7 +918,7 @@ export const readFiling: Op<
 
 // ---- acts on a filing ----
 
-/** The filing changed since the caller read it. Nothing is written: they read it again. */
+/** The filing changed since it was read. Nothing is written: it is read again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FilingMoved = "filing_moved";
 
@@ -992,8 +980,8 @@ export type KindFixed = "kind_fixed";
  *    it came by (rule: how a response came), and is refused where that is `not_told`, or is of the copy's original
  *    alone. A file cut from a redacted archive is what was sent where the original archive is known to have held the
  *    same file, or where that document came whole in another way too, a limited one told of only to who may see it.
- *    Once either archive is expunged, so that this can't be told any more, a response is filed by the arrival that the
- *    member names, and the two others are refused.
+ *    Once either archive is expunged, so that this can't be told, a response is filed by the arrival the member names,
+ *    and the two others are refused.
  *  - *But a statement* whose document was fetched signed in, or of which that can't be told, may rest on a copy that
  *    leaves out only what may be a key to that session: every removal is of the class `security` or `other`
  *    (`RemovalClass` of `intake/capture`), and the caller may see the document it was made from. Of a copy since
@@ -1007,9 +995,9 @@ export type CopyNotFitting = "copy_not_fitting";
 /** The caller neither filed it nor owns the case's project. */
 export type NotTheFiler = "not_the_filer";
 
-/** Takes a filing and a reason, and takes it back: it stays on the record, marked, and is no longer owed or to be
- *  placed. Admitted to who filed it and to an owner of the case's project; for what the docket owes, to an owner alone,
- *  and only as filed wrongly, the reason saying how. Rung: reasoned. */
+/** Takes a filing and a reason, and takes it back: it stays on the record, marked, no longer owed or to be placed.
+ *  Admitted to who filed it and to an owner of the case's project; for what the docket owes, to an owner alone, and only
+ *  as filed wrongly, the reason saying how. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export const takeBackFiling: Op<
@@ -1057,8 +1045,7 @@ export const declineFiling: Op<
 export type CauseNotSo = "cause_not_so";
 
 /** Takes a filing and the pressure it is, with a note, or `null` to take the mark off with why; and marks it, whatever
- *  became of it since. The mark is never published. A later one stands in place of an earlier, which stays in the
- *  record. Rung: reasoned. */
+ *  became of it since. The mark is never published. A later one replaces an earlier, which stays in the record. Rung: reasoned. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:2ch1t7 — Pressure is evidence
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
@@ -1072,9 +1059,9 @@ export const markPressure: Op<
 // ---- whether it may be published, for the package that places entries ----
 
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
- *  one came and was withdrawn, which shows nothing of it at all; or a document that an owner brings of their own, for a
- *  disclosure on that case's docket, with where it came from, `null` for the address it was captured at, and what it prints of anyone's home;
- *  an origin that is no text that can be kept is none. */
+ *  one came and was withdrawn, which shows nothing of it at all; or a document an owner brings of their own, for a
+ *  disclosure on that case's docket, with where it came from, `null` for the address it was captured at, and what it
+ *  prints of anyone's home; an origin that is no text that can be kept is none. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
@@ -1092,7 +1079,7 @@ export type WeighedToPublish = Branded<object, "WeighedToPublish">;
 /** Takes a call's context and what is to be published, and works out which copy of its document would go now and
  *  whether that can be made, which may wait; or refuses what the call may not see, in the way it answers one that is
  *  not held (rule: who sees a filing). Whether it may be published `mayPublish` judges. The scheduler's own call, by
- *  which a placing already signed goes on, may weigh every filing. */
+ *  which a signed placing goes on, may weigh every filing. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
 export const weigh: (
@@ -1121,8 +1108,8 @@ export type PublishBar = { readonly bar: PlacingBar } | { readonly unlawful: Ent
  *    is;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be
  *    told, so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where
- *    what it was made from is no longer held. `null` where none is carried, as for a reaction. The file is of `brings`
- *    and of no other. A response goes as it was sent. Of a statement whose file a member supplied, and of a document
+ *    what it was made from is held no more. `null` where none is carried, as for a reaction. The file is of `brings`
+ *    alone. A response goes as it was sent. Of a statement whose file a member supplied, and of a document
  *    the team adds, it is the copy that a case would carry;
  *  - `senderUntold`: that it is a response, or its receipt, of which it can't be told whether its sender withdrew it
  *    (rule: a response withdrawn);
@@ -1158,8 +1145,8 @@ export type MayPublish =
  *  nothing, so it is asked again in the turn that places the entry, and before each part of a file is put in public. A
  *  filing's `bars` are its judgment too.
  *
- *  It never says that something may where any question under it could not be answered, but for what `senderUntold`
- *  says. Of a response whose sender withdrew it nothing may go but that one was withdrawn (rule: a response withdrawn).
+ *  It never says that something may where a question under it could not be answered, but for what `senderUntold` says.
+ *  Of a response whose sender withdrew it nothing may go but that one was withdrawn (rule: a response withdrawn).
  *  A document deleted as unlawful to hold may not; a receipt, which states none, is not held back by it. `clearEntry`
  *  of `slice/public-docket` judges it again. How the filing stands it doesn't judge (`filingFor`, `entryMoved`), nor
  *  whose act the placing is, nor whether the project is a counsel matter. */
@@ -1210,11 +1197,11 @@ export type SoldTextReader = (
   ))[],
 ) => readonly SoldTextKnown[];
 
-/** What tells of a standard's text in documents is already registered. */
+/** What tells of a standard's text is already registered. */
 export type SoldTextsRegistered = "sold_texts_registered";
 
-/** Takes what tells of a standard's text in documents, and registers it; there is one. It is for `slice/case-checks`,
- *  so that a docket and a case go by one judgment. Until then no document goes but a reaction's. */
+/** Takes what tells of a standard's text in documents, and registers it; there is one. It is for `slice/case-checks`, so
+ *  that docket and case go by one judgment. Until then no document goes but a reaction's. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export const registerSoldTexts: (docket: Docket, reads: SoldTextReader) => Outcome<true, SoldTextsRegistered> =
@@ -1254,9 +1241,9 @@ export type FilingNow = {
 export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Outcome<FilingNow, FilingUnknown> =
   filingForImpl;
 
-/** A filing that waits for an owner: its place in the order they were filed, which is shown to nobody; who it is from,
- *  by name, `null` where that was expunged or isn't told, and for a kind that has none; since when; whether the docket
- *  owes it, or a member only chose to have it in public; and the rest as `FilingShown` has it. */
+/** A filing that waits for an owner: its place in the order filed, which is shown to nobody; who it is from, by name,
+ *  `null` where that was expunged or isn't told, and for a kind that has none; since when; whether the docket owes it, or
+ *  a member only chose to have it public; and the rest as `FilingShown` has it. */
 export type FilingDue = {
   readonly position: DocketPosition;
   readonly filing: FilingId;
@@ -1351,8 +1338,7 @@ export const filingsFitting: (
  *  it joins: it takes every word of the filing from what it holds, and every plain digest over any of them, by which
  *  they could be found by trying, and says by `entryMoved` that the entry stopped. One that the public docket has
  *  already is not stopped. It is called for every filing whose words are expunged, so that what is still held of any
- *  entry that stopped goes too, though none is being placed or another was placed since. A throw undoes the whole act.
- *  */
+ *  entry that stopped goes too, though none is being placed or another was since. A throw undoes the whole act. */
 export type StopsPlacing = (tx: Transaction, filing: FilingId) => void;
 
 /** What stops placings is already registered. */
@@ -1369,8 +1355,7 @@ export const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<t
 
 /** Something held here that may be expunged: all that a filing states and stated, every reason given on it but why
  *  something of it was expunged, the notes of its marks of pressure, and the suggestion it was taken up from; or those
- *  notes alone. A suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to
- *  expunge. */
+ *  notes alone. A suggestion nobody took up, and why a claim was set aside, `slice/docket-inbox` expunges. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   { readonly at: "filing"; readonly filing: string } | { readonly at: "pressure"; readonly filing: string };
@@ -1401,13 +1386,13 @@ export type FilingExpunged = (
   },
 ) => void;
 
-/** What is called as a filing is expunged is already registered. */
+/** What is called at an expunging is already registered. */
 export type FilingExpungedRegistered = "filing_expunged_registered";
 
 /** Takes what is called as a filing is expunged, and registers it; there is one. It is for `slice/docket-inbox`, which
  *  gives up the suggestion the filing was taken up from in the same commit. Until it is registered, expunging a filing
- *  that the assistant had suggested throws and removes nothing, so that no suggestion is left standing in silence; any
- *  other is expunged as ever. */
+ *  the assistant had suggested throws and removes nothing, so that none is left standing in silence; any other is
+ *  expunged as ever. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const registerFilingExpunged: (
@@ -1417,10 +1402,10 @@ export const registerFilingExpunged: (
 
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
  *  and when, and of a filing why, which stays and is told to whoever may read the filing: so the reason repeats nothing
- *  of what goes, and one that begins with a web address is refused (`TextMalformed`). Of a filing it takes every other
+ *  of what goes, and one beginning with a web address is refused (`TextMalformed`). Of a filing it takes every other
  *  word, those the caller isn't told too. A filing keeps its id, its case, its edition, its kind and how it stood; and
- *  of what it stated only what `FilingKept` has, and the arrival it came by, by which a withdrawal of its sender's is
- *  still known. One not yet settled can then only be stated anew, taken back or, where it was not kept to the record
+ *  of what it stated only what `FilingKept` has, and the arrival it came by, by which its sender's withdrawal is still
+ *  known. One not yet settled can then only be stated anew, taken back or, where it was not kept to the record
  *  alone, declined as `expunged`, but for a response whose sender's withdrawal stands (`declineFiling`), whose entry
  *  that says so may still be placed; and one the docket owes is owed until then, so that no response of the subject's
  *  ends without an owner's act. One being placed stops in the same commit, unless the public docket has its entry
@@ -1481,8 +1466,8 @@ export type DocketMoved = {
 
 /** Takes a position to read after (`null` for the start) and a limit, and returns what was done since, in order: by it
  *  `slice/reevaluation` raises the edition's findings for re-evaluation while a contest `stands`, and
- *  `slice/litigation-holds` offers a hold, asking `pressureOf` whose mark it is. What an entry does in public, a
- *  withdrawal above all, is in the published record's own feed. Internal: it applies no sight. */
+ *  `slice/litigation-holds` offers a hold, asking `pressureOf` whose mark it is. What an entry does in public, as a
+ *  withdrawal, is in the published record's own feed. Internal: it applies no sight. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const docketMovedAfter: (

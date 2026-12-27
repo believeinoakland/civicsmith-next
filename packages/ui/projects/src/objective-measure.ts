@@ -48,6 +48,7 @@ import {
   space,
   subjectAmong,
   turning,
+  untoldIn,
   wentFrom,
   worded,
   wordsOf,
@@ -611,7 +612,7 @@ type Instance = Answer<"instancesOf">["items"][number];
 /** What one instance of a flow is made of: what it lacks, what stands in place of a stage, how sure its links are, and
  *  what it comes to. */
 function instanceRow(view: ObjectiveView, progression: string, one: Instance): View {
-  const { of, state: how, lacks, noneExists, discharged, letter, amount } = one;
+  const { of, state: how, lacks, noneExists, discharged, letter, amount, removed } = one;
   const flow = flowNamed(view, progression);
   const stage = (key: string): View => called(flow?.stages.find((each) => each.key === key)?.name ?? key);
   const stages = (all: Instance["lacks"]): View =>
@@ -640,10 +641,7 @@ function instanceRow(view: ObjectiveView, progression: string, one: Instance): V
       ...noneExists.map((none) =>
         layout("small", stage(none.stage), called(": "), said("screen.objective.none-exists"), space, moment(none.at)),
       ),
-      wentFrom(
-        view,
-        [...lacks, ...discharged].flatMap(({ removed }) => removed),
-      ),
+      wentFrom(view, removed),
     ),
     end: link(
       `/app/timeline/${encodeURIComponent(of)}/${encodeURIComponent(progression)}`,
@@ -705,7 +703,7 @@ export const going = (view: ObjectiveView): View =>
                     ? called(flowNamed(view, asks.progression)?.name ?? asks.progression)
                     : said("screen.project.need-flow"),
               beneath: needStands(need),
-              says: counted(view, need, asks),
+              says: together(wentFrom(view, need.removed), counted(view, need, asks)),
             });
           }),
         ),
@@ -723,8 +721,9 @@ export const short = (view: ObjectiveView): View | null => {
   if (readings.work.is === "read" && readings.work.value.condition === null) return null;
   return section(
     "screen.objective.short",
-    state(readings.gaps, ({ given: { gaps, progress } }) =>
+    state(readings.gaps, ({ given: { gaps, progress, removed } }) =>
       together(
+        wentFrom(view, untoldIn(readings.work, removed)),
         gaps.items.length === 0
           ? gaps.withheld
             ? layout("note", gap("withheld"))
