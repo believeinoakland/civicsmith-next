@@ -194,10 +194,14 @@ export const hasSentence = (text: string): boolean =>
   /(?<![^\s{}<>"=])(?:[^\s{}<>"=]{1,40}\s{1,3}){20}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]{40}/u.test(
     text,
   );
+/** Whether numbers only begin as an icon or a pointer does: its first picture would stand after its directory. */
+const isLikeIcon = (b: Uint8Array): boolean =>
+  (carries(b, [0, 0, 1, 0]) || carries(b, [0, 0, 2, 0])) &&
+  (at(b, 21, 20) > 0 || at(b, 19, 18) < 6 + 16 * at(b, 5, 4));
 /** Whether a list of numbers is one of bytes, by its first 4,096: they are the head of a file that is known, or take more
  * than 200 of the 256 values that a byte has, or are letters in a sentence. Amounts lie nearer each other. */
 export function areBytes(first: Uint8Array, known: boolean): boolean {
-  if (known || new Set(first).size > 200) return true;
+  if ((known && !isLikeIcon(first)) || new Set(first).size > 200) return true;
   const words = decoder(isUtf8(first) ? "utf-8" : "windows-1252")?.decode(first) ?? "";
   return (words.match(/\p{L}/gu)?.length ?? 0) > words.length * 0.6 && hasSentence(words);
 }
@@ -217,7 +221,6 @@ const BEGINNINGS = [
   ...BINARY_SIGNATURES,
   ...["{\\rtf", "<!DO", "<!do", "<htm", "<HTM", "<?xm", "<svg", "<!--", "RIFF"].map(letters),
   [0x1f, 0x8b, 8],
-  [0, 0, 2, 0],
 ];
 /** How the files begin that are known by three bytes and more, as digits. */
 const BEGINS = new RegExp(
@@ -227,6 +230,9 @@ const BEGINS = new RegExp(
     "Qk[0-3].{5}AAAA",
     "AAAA..Z0eX",
     "424[dD].{8}0{8}",
+    // A pointer's directory of fewer than 16 pictures, and the 0 in its first one's entry.
+    "AAACAA[EIMQUYcgkosw048]A.{4}A",
+    "000002000[1-9a-fA-F]00.{6}00",
     "0{6}..66747970",
     ...BEGINNINGS.flatMap((bytes) => {
       const hex = bytes.map((b) => b.toString(16).padStart(2, "0")).join("");

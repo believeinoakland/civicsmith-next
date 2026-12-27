@@ -525,6 +525,7 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
     [partOf(3000, "application/pkcs7-signature"), "text", []],
     // What is only written about.
     ["Write `Content-Transfer-Encoding: base64` first.\n\nThen the digits: `JVBERi0xLjcK`.", "text", []],
+    [`{"file": "data:application/pdf;base64,JVBERi0xLjQK...", "sha256": "${"0123456789abcdef".repeat(4)}"}`, "json", []],
     ["begin 644 name\nThe data follow it. M and so on\nend\n", "text", []],
     ["It opens with\n\n-----BEGIN PGP MESSAGE-----\n\nand the data follow.", "text", []],
     ["# Parts\n\n```\n--B\nContent-Type: application/json\n\n{}\n```\n", "text", []],
@@ -621,10 +622,16 @@ test("a file is told however a program wrote its characters, and one in pieces o
   const patch = "diff --git a/a.pdf b/a.pdf\nGIT binary patch\nliteral 3010\nzcmV+&?EB}\n";
   assert.deepEqual(await activeIn(patch, "text"), ["embedded-file ¶2"]);
   assert.deepEqual(await activeIn(patch.replace("literal", "delta"), "text"), ["unread ¶2"]);
+  // One that is deleted: what comes of it is empty, and what it was follows.
+  const deleted = patch.replace("literal", "literal 0\nHcmV?d00001\n\nliteral");
+  assert.deepEqual(await activeIn(deleted, "text"), ["embedded-file ¶1"]);
 
   // What begins with many remarks costs no more than its length.
   const remarks = `<?xml version="1.0"?>${"<!-- a -->".repeat(300)}<r>${prose(900)}</r>`;
   assert.deepEqual(await activeIn(JSON.stringify({ f: base64(remarks) }), "json"), ["embedded-file ¶1 (f)"]);
+  // Nor does BinHex whose line ends, as a program writes them, might be its digits too.
+  const ends = `(This file must be converted with BinHex${":".repeat(64)}${"\\n".repeat(103)}~`;
+  assert.deepEqual(await activeIn(ends.repeat(300), "text"), []);
 });
 
 test("a list of amounts or of sums is no file, whatever its length", async () => {
