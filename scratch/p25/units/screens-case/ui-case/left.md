@@ -1,34 +1,28 @@
-# ui/case: left for the next writer (after part 4 of 5)
+# ui/case: account of the whole package, written by the last of five writers (27 December 2026)
 
-Built, on claude/ui-case (worktree /home/user/ui-case, on claude/six-case-signing; origin/main merged in twice, last on 27 Dec with 980 and 984), pushed:
-- `packages/ui/case`: contract.ts exports `theCase`, `reviewCopy`, `ceremony` (id `publish`), `docket`, all joined to ui/interface (src/screens.ts). CLAUDE.md, "What is where" and rules 1 to 25, are current. Words `screen.case.*`, `screen.review-copy.*`, `screen.publish.*`, `screen.docket.*` stand in edge/words' screens.ts (the last before `...OUTSIDE_SCREEN_WORDS`).
-- docs: port/ui-drawings.md "`ui/case`", port/owed/ui-case.md. Keep both current by part.
-- Tests: ops, case, review, ceremony, docket (test/a-draft.ts, drawn.ts): all pass after this part. ui/interface and edge/words are type-checked, not run: the last writer runs them.
+Done, committed and pushed on claude/ui-case: the package is whole, five screens, all joined to ui/interface: Case (`1xppq4`), Review copy (`mxpb5m`), Publication ceremony (`cg6zej`, id `publish`), Docket (`bpbtr1`), Another team's case (`czthvc`, id `imported-case`).
+This part:
+- Another team's case: src/imported.ts, imported-seen, -bringing, -edition, -findings, -gaps, -lens, -docket; test/imported.test.ts. At `/app/imported-case` those held and bringing one in; `/app/imported-case/<IMPT>[/<edition>]` one; `<IMPE>` finds the edition; `<BRING>` lights the row.
+- claude/six-case-signing and origin/main merged in anew (at 986). They asked three things of this package: `saySoldText` takes `beside`; a filing's `lookWith` and `lookTold` are shown on Docket with a member's word on these files together (src/sold-text.ts); the ceremony reads `askedToSign`, so it says who asked an owner already.
+- What waited for the package: Question leads to its project's cases; Project to preparing one, each draft, its review copy, publishing and docket; the dashboard to preparing one; Projects to imported cases; 18 rows in ELSEWHERE of ui/home's acts.ts; the five ids in app/plane/src/screens.ts (its type check asks for them).
+- Canon: `ui/case` is `h0j44b` (change `ce6v0sd18`), under `5nqts2`; `package-keys` written, `--check` passes, no stale citation.
+- Papers: CLAUDE.md (files, rules 26 to 30), port/ui-drawings.md, port/owed/ui-case.md; met rows taken out of owed/ui-projects.md, ui-question.md and ui-home.md.
 
-Text for contract.ts, to be added by part 5 (`defineScreen(...)`, with its canon line):
-- `importedCase`, `/app/imported-case[/<imported>]` (czthvc): another team's case. Opens `imported_case`, `imported_edition`, `bringing`.
-`AT` of parts.ts has its address. Docket opens `case` and `filing`; `/app/docket/<filing>` shows one thing filed.
+Checked: `pnpm check` of ui/case, edge/words, ui/interface, ui/home, ui/projects, ui/question passes (206 tasks); app/plane is type-checked only (a list of ids changed), its tests are ci's. Biome is clean on packages/ui, edge/words and app/plane/src. Another team's case was looked at against its drawing with pictures made from given readings: desktop light and dark, phone light. No pull request opened. The blind check has not been done.
 
-What part 5 can take:
-- removing.ts (`removing`, `groundOf`; a screen's memory needs `removing` and `ground`). docket-stating.ts `documentField` finds a document by name (memory `looked`, `document`; reading `found`). docket-seen.ts `factsOf` reads a signed text's facts. parts.ts `whoAndWhen` is `byAndWhen` after words that end in "by".
-- ui/home: the docket's and the case's items that name what they are about without leading there want rows in `ELSEWHERE` of packages/ui/home/src/acts.ts (owed/ui-home.md, "Owes").
+Contract changes: none of another package's. edge/words: three vocabularies more under `case-checker` (`.difference`, `.difference.why`, `.signature-check`); words of screens; one sentence of Case that broke the voice test corrected ("knows"). `canon merged --dry-run`: no contract notice would be raised.
 
-Must know:
-- `then` of an act that writes gets `{ written: ... }`; of one that reads (`exportReviewCopy`), the answer itself. An act of a reading op works, with `forGood` for its dialog and a `label` of its own.
-- `mayWrite` wants contribute now; `isOpenTo` is without it. Ops with target `case_draft` are pressed without `on`: the screen judges who may.
-- The shell asks for the password by itself, by the op's `asksPassword`. `first` of an act runs `signWith` after the member's press.
-- edge/words has no plurals: "Documents: {count}".
-- Case's `Reads.published` and `readiness` are optional, so that the ceremony's view is one that Case's parts take.
-- `subsection` takes a word alone. A row without a `mark` squeezes on a phone. Icons: packages/ui/assets/src/files.ts (`mark` is the logo). `columns` are of unequal width.
-- An `each` may not be the ask given to another `each`; the asks it makes may be. The same ask under two names is sent twice.
-- Two acts of one op in one row need a `key`; two alike throw, and the page then stays "Still loading".
-- Pictures (the earlier scripts were on another machine; these are here): `node shot.mjs <fixtures.mjs> <address> draw/x <desktop|phone|both> <light|dark> ["js to run first"]` in this folder, with fixd.mjs as the docket's fixtures (`POS`, `LATER`, `BARS`); entry.ts is the page. An op of a package not in its `mods` list has to be added there. Words: copy words-docket.py. `c.sh` is `canon`.
-- tsc: `npx tsc -b packages/ui/case/test packages/ui/interface`; Biome: `npx biome check --write packages/ui/case`.
+Notices taken: none stand on ui/case. Raised, all flaws, open: `nk605np49` slice/import (an imported edition can't be read whole, and no read gives a finding's reasons), `n0tw934wq` slice/docket, `n5d9tr7mw` slice/docket-inbox, `nq2tprmth` slice/review-copies. `nczn60sdx` and `n9v8ndzfs` on slice/case-signing are met by `askedToSign` and can be closed as that branch lands.
 
-Contract changes in part 4: none.
-Contract changes: none of others'. edge/words: `grant_review` and `draft_moved` corrected (none must act), and before that `case-document`'s `act`.
-Notices taken: none stood on this package. Raised in part 4: `n0tw934wq` on slice/docket (a filing whose words are gone tells neither case nor edition), `n5d9tr7mw` on slice/docket-inbox (no contract states what a sent item is about). Before: `nq2tprmth` on slice/review-copies (no read answers what readers sent on a draft); `nczn60sdx` on slice/case-signing (`askToSign`: no read answers whether an owner is asked already; the ceremony says that it can't tell).
-Left out besides: no list of a project's thinking gives the reasons for a chosen document or a bar, so they can't be judged here and stay closed (page, "Decided"). `expungeFromEvidence` is offered nowhere, since no read shows those words. `numbers_unsure` leads from the ceremony to Docket, where the numbers are settled.
-Decisions with tradeoffs: owed/ui-case.md, "Decided".
+For whoever lands:
+- origin/main has moved past what is merged here (988 to 990 at least): merge it once more before the first ci run.
+- `canon notices --below` names open notices on packages this unit touches by a line or two, all from other work and none mended here: ui/question `n34gt1tbp`, `ncek6d72v`, `n9jefnqcn` (what an office is measured against); ui/projects `n12mmfhm8` (an owner whose removal is voted on votes too); app/plane `ns4q2n2nb`, `nzjcd9bs3`, `n3127b7gv`, `ntw0mneq2`. It lists more on the packages beneath.
+- For the blind check: packages/ui, and of edge/words, app/plane/src/screens.ts and docs only what this unit's own commits changed.
+
+Decisions, each with its tradeoff in owed/ui-case.md, "Decided". Of this part: an edition by its id alone is looked for among those held (a press more); a case goes "beside" unless that failed, and apart from the row that says so; one statement answers all gaps of one kind and cause; gaps are read up to 1,200; files are sent one press each and go on where they stopped; adding held-back documents is offered an hour after the check.
+Two screens' choices worth a look: a finding shows its strength against the team's default bar, or a project's once chosen; a question is chosen here and the finding cited on Question's page, as the task has it.
+
+Left out, in the page under "Owes": publishing at a set time (item 82); "Help me write this" on all five; "Show me how" and the ceremony as a wizard; "Place a hold" on Docket (ui/action).
+Offered by ops and built nowhere, for want of a canon act: named by package in the page. Of this part: `applyOwnStatement`, `takeOffStatement`, `expungeAppliedWords` of slice/import-lens, since no read lists the reasons one would choose among; so "Under your own declared bias" counts only the statements both teams declare.
+
 Possible questions for Bob: none.
-For the last writer: fold the package's entry, then `canon package-keys` (the markers in CLAUDE.md are empty); the "Owes" rows of ui/projects (Prepare a case, drafts, cases, docket, dashboard, other teams' cases) and of ui/question and ui/home.

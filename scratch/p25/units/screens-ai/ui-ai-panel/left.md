@@ -1,3 +1,11 @@
+**ui-ai-panel, 27 December 2026: both parts are whole and pushed. account.md says how it stands. Left: the blind check, and the landing, which waits for slice/assistant on main.**
+At the landing: merge main (slice/filings' mend of test/workers/cited.ts must be in, else `pnpm check` stops there); close n5p8nhefa, ncskeafaj and nm4b11g1f, which the fold czknxf4q4 raised.
+To see a screen: in bench/, `CASE=payer|recipient|down|member|until|captures|login|estimate|paused|refused|answered|limit|agree|off|retired [AS=admin] [LOGS=1] node --no-warnings shot.mjs ./fix.mjs /app/question/INQ-1 ../draw/<name> <desktop|phone> <light|dark> $PWD/open.js [$PWD/ask.js]` (ask.js for the last four). Words: words2.py.
+
+---
+
+# What writer 1 left (history)
+
 **slice/assistant came from claude/six-assistant, merged in at 0680e2067 (local branch, newer than origin's), since origin/main has its contract alone. It has code there; 7 files of that worktree were not committed yet. The last writer merges it, or main, in once more before the whole run.** The landing waits for slice/assistant on main.
 
 # ui-ai-panel: left by writer 1 of 2, 27 December 2026. Part 1 is whole, committed and pushed (claude/ui-ai-panel).

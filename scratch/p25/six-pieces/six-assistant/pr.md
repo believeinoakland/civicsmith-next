@@ -7,7 +7,7 @@ The assistant had a contract and no code. This is its code, and the main program
 - **What it proposes** goes out one by one, each text checked, and is held by its owner until a member acts. After a stop each is looked for before it is sent again, and one that can't be told to be this run's is said to be not known.
 - **What is held of its words** goes once the member's device has them, or a day after, unless a litigation hold covers them. Expunging a run or a document takes the words out of later runs too, and leaves no plain digest (item 925).
 - **With nobody there:** a standing question is read as news comes, within the days a member allowed; finds are kept apart from the record; an AI is asked for a translation, a page's transcription and the test of a connection.
-- **`app/plane`** starts it, gives it 143 tools (127 at most in one part), and has the entrypoint `AssistantDesk` for the worker. A page may now send a form to the keyholder, so that a member can give it a key.
+- **`app/plane`** starts it, gives it 144 tools (127 at most in one part), and has the entrypoint `AssistantDesk` for the worker.
 
 ## How it was checked
 
@@ -27,7 +27,7 @@ Nobody must act.
 - `slice/ai-use`: `AccountsForWork` gains `fits`, by which a call takes no more than what is left of its step's room, in money too; before, a step could spend all its tokens with a cent left of a limit. `slice/assistant` alone uses it.
 - `slice/ai-use`: a step's hold lapses half an hour after the last call it was allowed, so the room of a call under way is not given to others.
 - `slice/run-kinds`: `made` is given what was sent, `open.args` the run, and `same` `isOurs`; `ProposedAs` gains `within`. Its only users are the two packages here.
-- `app/plane`: `Installed` gains `AGENT` and `KEYHOLDER_ADDRESS`, both of which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
+- `app/plane`: `Installed` gains `AGENT`, which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
 
 ## Decisions, as the text of a harvest map §6 item
 
@@ -48,11 +48,11 @@ No known fault. What others owe, each with its notice:
 - The assistant is given no tool that proposes a recipe, a column type, a table's structure or an explanation of lint, since `substrate/analysis` tells it of none it holds (`n58czv8kk`).
 - After a stop a reading may be told as not known where its owner could say (`n90cjhnrm`, `intake/interpretation`).
 - The share of proposals that were cited reads as not known until their owners give a reader.
-- `dist` binds the worker and states `KEYHOLDER_ADDRESS`; `ui/ai` draws the panel.
+- `dist` binds the worker; `ui/ai` draws the panel.
 
 ## Notices
 
-**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx`, `n1yk3gms9`, `nphkvc1fr` (`slice/assistant`), `n7wwzdh0k` (`app/plane`); and, of pull request 977, `n1vd9gvfh` (`slice/assistant`) and `ns4q2n2nb` (`app/plane`).
+**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx`, `n1yk3gms9`, `nphkvc1fr` (`slice/assistant`); and, of pull request 977, `n1vd9gvfh` (`slice/assistant`) and `ns4q2n2nb` (`app/plane`).
 
 **Landed past,** each on a flaw or a changed requirement that this doesn't touch and that can't be met at once here:
 
