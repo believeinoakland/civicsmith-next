@@ -592,7 +592,7 @@ export const Cases = casesObject({
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-  "a copy put back notes anew what reads undetermined": async (state, env) => {
+  "a copy put back tells of what reads undetermined as before": async (state, env) => {
     const w = world(state, env);
     const { its, edition, of } = await begun(w);
     const norms = [its];
@@ -603,9 +603,6 @@ export const Cases = casesObject({
     const anew = { from: "published", ...(await next.publish()), finding: next.question } as const;
     assert.equal((await looked(w, settled, [anew])).ok, true);
     await w.settle();
-    const last = Math.max(
-      ...determinationsChangedAfter(determinationsOf(w), null, 500).changes.map((one) => one.position),
-    );
 
     // What never leaves is gone, the secret among it.
     w.clock.advance(MINUTE);
@@ -625,10 +622,7 @@ export const Cases = casesObject({
       ["undetermined", "live"],
     );
     const { changes } = determinationsChangedAfter(determinationsOf(w), null, 500);
-    assert.deepEqual(
-      changes.map(({ determination, did }) => [determination, did]),
-      [[fallen, "unsettled"]],
-    );
-    assert.ok(changes.every(({ position }) => position > last));
+    // That it fell left with the copy, so it is told of still, and to the packages above not once more.
+    assert.deepEqual([await items(w), changes], [[[fallen, "edition_withdrawn", 1, to("ann")]], []]);
   },
 });

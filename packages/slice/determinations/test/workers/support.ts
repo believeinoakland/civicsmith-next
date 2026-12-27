@@ -322,8 +322,9 @@ export async function bylaw(
     ...{ findings: [at], norms: [{ norm: act.norm, portion: null, rows: [] }], cause: null, comparison: null },
   };
   type By = { readonly as: string; readonly mark: number; readonly dated?: number };
+  const KEEPER = "clerks_certificate";
   const laying = async (document: string, para: number, { as, mark, dated }: By) => ({
-    lays: dated === undefined ? ("passage" as const) : ("keeper" as const),
+    lays: as === KEEPER ? ("keeper" as const) : ("passage" as const),
     of: {
       ...{ document, as, marks: [await passage(w, document, mark)] },
       dated: dated === undefined ? null : await passage(w, document, dated),
@@ -343,7 +344,7 @@ export async function bylaw(
       "https://minutes.port-ellery.example/entry/7",
       "10 March 2026.\n\nI certify:\n\nNo vote was taken.\n\nNo emergency order was made.",
     );
-    const by = { as: "clerks_certificate", mark: 1, dated: 0 };
+    const by = { as: KEEPER, mark: 1, dated: 0 };
     await lays("named_in_order", document, 3, by, who);
     await lays("approved_first", document, 2, by, who);
     return document as string;

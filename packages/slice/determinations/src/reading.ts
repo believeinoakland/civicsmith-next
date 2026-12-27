@@ -195,10 +195,13 @@ function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const whole = wholeEyes(state, kept.project);
   const reads = readFor(state, ctx, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
-  const isAlike = (at: number) =>
-    canonicalJson((reads[at] ?? null) as unknown as JsonValue) ===
-    canonicalJson((wholes[at] ?? null) as unknown as JsonValue);
-  return kept.norms.some(({ norm }, at) => (!eyes.sees(norm) && whole.sees(norm)) || !isAlike(at));
+  // Since when something went is counted from each caller's own look, and withholds nothing.
+  const said = (read: NormRead | null | undefined) =>
+    canonicalJson((read ? { ...read, removedSince: null } : null) as unknown as JsonValue);
+  return kept.norms.some(
+    ({ norm }, at) =>
+      (!eyes.sees(norm) && whole.sees(norm)) || (reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at])),
+  );
 }
 /** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be
  *  removed for good though no page gives them. That one was said tells that a norm wasn't followed then, so it is told

@@ -2,7 +2,7 @@
 // to each once, and stated only while the determination stands. The rule is the bylaw on contracts of the place of tests.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { lay, leaveOut } from "@civicsmith/slice-norm-answers";
+import { leaveOut } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -50,7 +50,7 @@ export const Cases = casesObject({
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
   "determinations of one act read alike, and each is told once of what was laid": async (state, env) => {
     const w = world(state, env);
-    const { act, asked, paper, laying, contracted, edition, signed } = await bylaw(w, "£48,000");
+    const { act, asked, paper, contracted, lays, edition, signed } = await bylaw(w, "£48,000");
     const [one, other] = [await begins(w, asked), await begins(w, asked, "bo")];
     const listed = async (reads: string) => {
       const any = { project: null, event: null, office: null, norm: null, finding: null, outcome: null };
@@ -83,14 +83,19 @@ export const Cases = casesObject({
     assert.ok(stated.ok);
     const stands = () => statementStands(determinationsOf(w), stated.value.mark);
     assert.equal(stands(), "same");
-    const [price] = await laidAt(w, one, "over_limit");
-    await w.done("ann", leaveOut, {
-      ...{ ...act, question: "over_limit", what: { laid: price?.laid }, why: "another_act", shownBy: [] },
-      says: says("The Whistlejack told us of another price."),
-    } as never);
+    // Another print says another price, so it isn't known which it was, until it is left out.
+    const print = await bring(w, "Signed on 3 March 2026.\n\nThe total price is £72,000.\n\nA second print.");
+    await lays("over_limit", print.document, 1, signed);
     await w.settle();
     assert.deepEqual([(await seenBy(w, other)).norms[0]?.reads, await told(w)], ["undetermined", []]);
     assert.notEqual(stands(), "same");
+    const its = (await laidAt(w, one, "over_limit")).find(({ documents }) => documents[0]?.document === print.document);
+    await w.done("ann", leaveOut, {
+      ...{ ...act, question: "over_limit", what: { laid: its?.laid }, why: "another_act", shownBy: [] },
+      says: says("The Whistlejack told us of another price."),
+    } as never);
+    await w.settle();
+    assert.equal((await stating()).ok, true);
 
     // Why something was left out is a member's words, which go for good like any other, but for a hold.
     const why = (await seenBy(w, one)).norms[0]?.answers.flatMap(({ leftOut }) => leftOut)[0]?.says.act;
@@ -103,10 +108,6 @@ export const Cases = casesObject({
     assert.equal((await seenBy(w, one)).norms[0]?.answers.flatMap(({ leftOut }) => leftOut)[0]?.says.gone, "expunged");
 
     // Of one that reads undetermined by its findings nothing is stated, whatever the evidence shows.
-    await w.done("ann", lay, {
-      ...{ ...act, question: "over_limit", lays: await laying(paper, 1, signed), drafted: null },
-    });
-    assert.equal((await stating()).ok, true);
     const withdrawal = { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." } as const;
     await entered(w, edition, withdrawal, null);
     const fallen = await stating();
@@ -180,15 +181,19 @@ export const Cases = casesObject({
     const hidden = await paper("The third.");
     await lays("over_limit", hidden, 1, signed);
     await leaves("over_limit", hidden, "another_act", [secret]);
-    await limit(w, secret, [TIPS, DUES]);
+    const items = [5, 4].map((votes) => `Item 7: contract with Dray and Sons, approved, ${votes} votes to 0.`);
+    const minutes = await bring(w, ["Minutes of the sitting. Confirmed.", "24 April 2026.", ...items].join("\n\n"));
+    for (const [para, by] of [
+      [2, []],
+      [3, [secret]],
+    ] as const) {
+      await lays("approved_first", minutes.document, para, { as: "confirmed_minutes", mark: 0, dated: 1 });
+      await leaves("approved_first", minutes.document, "another_act", by);
+    }
+    await limit(w, secret, [DUES]);
     assert.deepEqual(await both(), [
+      [4, 4],
       [3, 3],
-      [2, 2],
-    ]);
-    await limit(w, again, [TIPS, DUES]);
-    assert.deepEqual(await both(), [
-      [3, 3],
-      [1, 1],
     ]);
   },
 
