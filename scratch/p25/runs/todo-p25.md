@@ -1,0 +1,12 @@
+# Port #25's list (session_018BhceeJEABVR49faWuQ39m); hours are UTC by the clock
+- 01:45 Taken over from Port #24. STARTED four: wizard-scripts (workflow), screens-action = ui-action (workflow, 5 parts, on six-assistant), reader and lander of ui-ai (agent; PR without auto-merge), sm-25-a = nine flaws of feed, home, question (agent).
+- NEXT as places free: handed-over branches (six-filings, ui-home, ui-ai-panel, ui-case) as todo-p24.md says; screens-matter; case-signing once 965 is on main; sm-25-b = nw7g5vgd9 after ui/ai and ui/home; sm-25-c = six page packages hand on the note, on claude/sm-23-g.
+- six-assistant (3352952ea) handed over: close n1yk3gms9, nphkvc1fr at its landing; ai-first-tests takes six-assistant in before the first real call.
+- 01:45 ui-home HANDED OVER at 431073277: FIRST as a place frees: a reader of the fixer's commits, then land.py screens-home ui-home land.
+- 01:46 Arch: build nothing more on "none_cited" (948, 966; question qtxsvk5fy to Bob). A city's policy holds for all its departments (957-959): that work comes after the main chain's packages, before the trial installation (like-cases.md, held-to.md). 965 waits for 971 and its own reading. Next free item 960; items' texts go in PR descriptions.
+- 01:47 ui-case HANDED OVER at 54fbfd5da: tree.sh ui-case, its folder anew from p24-scratch, pieces-on.py screens-case ui-case build 4.
+- 01:52 980 = ui-ai at 535006df7 (that commit read by me). 3e57094e3 being READ (agent); then merged.sh 980 n7wwzdh0k,nw408vgaf,njc24xxxz,nrrcw12ds,nv1tnctq7,nzmc2brt0. New flaw nppyv3ydv (ui/subjects money-states.ts, one line: reason asked): with a small unit. NEXT place: ui-home's reader.
+- 01:55 six-filings HANDED OVER at d0d07a606 (see p24's list: unread, ids to close, n5tc2hjyh and nast1mwzd with 935's). ORDER as places free: six-filings' reader (src/cutting.ts, src/as-sent.ts), ui-home's reader, ui-case part 4, ui-ai-panel.
+- 01:57 980 head e14c14937 read by me; one point (two saves at once) being settled, then merged.sh. STARTED six-filings' reader (joins it to sm-23-g too). NEXT: ui-home's reader.
+- 01:58 980 at 75c38dda8 all read; merged.sh runs. PORT #24 HAS ENDED: all is ours (ui-ai-panel at d7d3bd401 too). STARTED ui-home's reader and lander. RUNNING: wizard-scripts, ui-action, sm-25-a, six-filings, ui-home. NEXT: ui-case (build 4), ui-ai-panel (build 2), screens-matter.
+- 01:56 980 (ui/ai) MERGED, if merged.sh's output says so.

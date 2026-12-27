@@ -16,14 +16,15 @@ Changed beside it: Setup, Settings and Project lead to these screens; Settings s
 
 ## Mended in other packages while landing
 
-- **`app/plane`** (`n7wwzdh0k`): the page's policy forbade every form, so no browser could send a key. A form may now go to the keyholder's address, and to this one, since the keyholder sends the browser back here. It may go nowhere where the installation names no keyholder. `KEYHOLDER_ADDRESS` is the setting, and `dist/bundler` binds it from the `keyholder_address` it already asks for.
+- **`app/plane`** (`n7wwzdh0k`): the page's policy forbade every form, so no browser could send a key. A form may now go to the keyholder's address, and to this one, since the keyholder sends the browser back here. It may go nowhere where the installation names no keyholder, or names it by anything but one host's plain address: a `*` or a `;` in it is refused. `KEYHOLDER_ADDRESS` is the setting, and `dist/bundler` binds it from the `keyholder_address` it already asks for.
 - **`ui/projects`** (`nw408vgaf`): agreeing to a new owner and voting to remove one now ask for their reason on the dashboard.
 
 ## How it was checked
 
 - A blind check compared the screens with the canon and the contracts: 27 findings, all real, all mended here or, for A1, A3 and V6, by pull request 977 and its use here.
-- **Nobody but its writer has checked the mends, nor the commits made while landing** (dadd19e3d, 6551d53fb): the two mends above, and the use of `doubtful`, `canAdd` and `ownForms`.
-- `pnpm check` passed for `ui/ai`, `ui/projects`, `ui/entry`, `ui/document`, `edge/words`, `app/plane` and `dist/bundler`, with `main` as of pull request 977. `ui/settings`, `ui/shell` and `ui/interface` are left to `ci`. Biome is clean, and the key lists are current.
+- A second reader read the two commits made while landing (dadd19e3d, 6551d53fb: the two mends above, and the use of `doubtful`, `canAdd` and `ownForms`), the merge's conflicts among them. One fault, mended in the last commit: an address with a wildcard, or with another rule in it, passed into the page's policy.
+- **Nobody but its writer has checked** that last commit, nor the mends of the blind check's findings (3e57094e3).
+- `pnpm check` passed for `ui/ai`, `ui/projects`, `ui/entry`, `ui/document`, `edge/words`, `app/plane` and `dist/bundler`, with `main` as of pull request 977, and for `app/plane` again after the last commit, with `main` as of pull request 979. `ui/settings`, `ui/shell` and `ui/interface` are left to `ci`. Biome is clean, and the key lists are current.
 - Drawn on made-up answers. Two tests of an AI, with one of them removed, were drawn again after the mends.
 - **Not checked:** the screens against a running program; a key sent by a real browser to a real keyholder; what was added while landing, as drawn; V3 (a field keeps its words when its recorded value changes), which the tests can't type into.
 
@@ -54,6 +55,8 @@ Smaller ones: an account's settings and limits fold beneath it, so limits show t
 
 **Left open on a package changed here:** `ns4q2n2nb` (`app/plane` gives the assistant the accounts that explore): `app/plane` starts no assistant yet; the branch that starts it does this.
 
+**Left open too:** `nzjcd9bs3` (`app/plane`, on the published form of a finding against an office: cited by one of its tests alone, on a finding that names no duty, which the change leaves as it was) and `n3127b7gv` (`app/plane`, the call of `registerSentLetters`, which waits for others by its own words).
+
 **Left open on packages this only uses,** none touched by these screens:
 
 - what waits for an account's owners isn't in the queue: `nw7g5vgd9`. AI providers and Your AI show it by `aiAttention`.
@@ -61,6 +64,11 @@ Smaller ones: an account's settings and limits fold beneath it, so limits show t
 - a changed rule on telephone numbers (`vkn739`): `n990hegzh`, `n4v1a2xx0`, `nvvxm9m1n`, `n04n9c37c`, `nja4j5qwd`, `nqtfgkrv0`, `nrbc6ntyd`, `n63npa5s1`, `nb021mxsq`; on a team's copy (`5871np`): `nfrv3a7h8`, `nf8wpzdf7`, `ndtz921bd`, `n0djzesdy`, `nz0rwrx20`. No screen of AI shows a source's numbers or takes a copy.
 - removing words, reading files and gathering: `nk34awmqs`, `n90cjhnrm`, `nesz30c95`, `nedtcxjvg`, `ns3nzkw7x`, `nd40xjwgh`, `ny08gx8nx`, `nzqt6b68z`, `nzxggwxxq`, `nak4cnqct`, `nq7gh8sab`, `n58czv8kk`, `nqh5zx0ct`, `n7rk0wb7r`, `npcgem4bx`, `nv1vmzgtd`, `n33c4cax9`, `n3svbmjgc`.
 - actions, cases, filings, dockets and the rest: `nd7x99v6j`, `n4fh9ga3g`, `nnp66pceb`, `nrqgnx3d7`, `n8rfyvhqh`, `n9xwqhfc7`, `nteejx6fw`, `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h`, `n04wdshqh`, `nt6ptzn01`, `n0eydwcsg`, `ntgfk1rjj`, `nawfrsjzb`, `nm9665gwp`, `naym66txk`, `n36ptdmte`.
+- a note where a passage was removed from a letter: `n0ts8gnyx`, `nkp2v3dyf`, `n24anftec`, `nbc3z53wx`, `ndgxpr5m5`, `nzq4ww22d`, `nf2njmtee`, `nhr2e48cy`, `na68fatab`, `nsq4z07h9`, `ngfy4f4jk`, `n4798yckh`, `nsxj7vxta`, `n2vvk3m87`.
+- whom a policy binds and how a finding is published: `n72a0thfv`, `n825wgym1`, `nfdyt29y7`, `n0qebwezn`, `n9z6dt3m0`, `neb1839tv`, `nsapf3b8r`, `nnap2xyfq`, `naa488ms6`, `nv691neya`, `nnkpxzfxq`, `nb76wtw12`, `n8razm03h`, `n0e7z2ttr`.
+- what other screens lack: `nb711pwe9`, `n24xd5k4h`, `njmnczmqp`, `nq2tprmth`.
+
+**Raised:** a flaw on `ui/subjects` (`moneyTrail`), the like of `nw408vgaf`: saying whether figures are one payment sends no reason. It is mended there, since that package has notices of its own open.
 
 No question was raised for Bob. No fault is known in what this changes.
 
