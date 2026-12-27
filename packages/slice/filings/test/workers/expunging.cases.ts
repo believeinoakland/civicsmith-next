@@ -9,14 +9,15 @@ import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civ
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { copiesEmptied, entryOf, takeBackEntry } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action-keeping";
-import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
-import { determine } from "@civicsmith/slice-determinations";
+import { recordConsequence } from "@civicsmith/slice-breach-effects";
+import { expungeObservation, type PieceAsked, recordObservation } from "@civicsmith/slice-content";
 import {
   FILING_TEMPLATES_PACKAGE,
   readTemplate,
   reviewTemplate,
   writeTemplate,
 } from "@civicsmith/slice-filing-templates";
+import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -24,6 +25,7 @@ import { bring, withholdingOf } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
+import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   compareCopy,
   expungeFromFilings,
@@ -43,6 +45,7 @@ import { runIn } from "../../src/state.ts";
 import { APPROVAL, LEAVING, TAKEN } from "../../src/tables.ts";
 import { sentenceKey } from "../../src/values.ts";
 import { keepProposal, keepSignature } from "../../src/write.ts";
+import { findingOf, meetingIn } from "./cited.ts";
 import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from "./kept.ts";
 import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -77,18 +80,16 @@ const letter =
   async (project: Id<string> | null = TIPS) =>
     prepared(w, await opened(w, await entity(w, "office", "Harbour Master"), {}, { project }), says);
 
-/** What a member determines of the act that `oneOfEach` makes, shown by other pieces. */
-const judging = (one: OneOfEach, shownBy: readonly object[], requires: object) =>
-  ({
-    ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy }, cause: null, comparison: null },
-    findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
-    norms: [
-      {
-        ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
-        rows: [{ requires, did: { piece: shownBy[0] }, reading: "diverges", note: null }],
-      },
-    ],
-  }) as never;
+/** Has the act that `oneOfEach` makes judged by the same rule, shown by other pieces. */
+const judgedBy = (w: World, one: OneOfEach, shownBy: readonly PieceAsked[]) =>
+  judged(
+    w,
+    {
+      ...{ event: one.event, office: one.office, rule: one.rule, shownBy },
+      findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
+    },
+    "noncompliant",
+  );
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -430,11 +431,7 @@ export const Cases = casesObject({
       const other = "The harbour book shows none.";
       const book = await bring(w, other);
       const shownBy = [await passage(w, one.document, 1), await passage(w, book.document, 0)];
-      const { determination } = await w.done(
-        "ann",
-        determine,
-        judging(one, shownBy, await passage(w, one.document, 0)),
-      );
+      const determination = await judgedBy(w, one, shownBy);
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       const action = await opened(w, one.office, { rests, tier: "file_freely" });
       const fills = { contact: "our post box" };
@@ -563,8 +560,7 @@ export const Cases = casesObject({
       const other = "The harbour book shows none.";
       const book = await bring(w, other);
       const shownBy = [await passage(w, one.document, 1), await passage(w, book.document, 0)];
-      const judged = judging(one, shownBy, await passage(w, one.document, 0));
-      const { determination } = await w.done("ann", determine, judged);
+      const determination = await judgedBy(w, one, shownBy);
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       const sent = async (file: string | Uint8Array, name: string) => {
         const action = await opened(w, one.office, { rests, tier: "file_freely" });
@@ -612,8 +608,8 @@ export const Cases = casesObject({
     const w = world(state, env);
     const one = await oneOfEach(w);
     const requires = await passage(w, one.document, 0);
-    const resting = async (shownBy: readonly object[]) => {
-      const { determination } = await w.done("ann", determine, judging(one, shownBy, requires));
+    const resting = async (shownBy: readonly PieceAsked[]) => {
+      const determination = await judgedBy(w, one, shownBy);
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       return opened(w, one.office, { rests, tier: "file_freely" });
     };
@@ -670,8 +666,8 @@ export const Cases = casesObject({
       const one = await oneOfEach(w);
       const book = await bring(w, "The harbour book shows none.");
       const requires = await passage(w, one.document, 0);
-      const resting = async (shownBy: readonly object[]) => {
-        const { determination } = await w.done("ann", determine, judging(one, shownBy, requires));
+      const resting = async (shownBy: readonly PieceAsked[]) => {
+        const determination = await judgedBy(w, one, shownBy);
         return opened(w, one.office, {
           rests: [{ on: { determination }, as: "rests_on" }] as never,
           tier: "file_freely",
@@ -703,8 +699,7 @@ export const Cases = casesObject({
       const one = await oneOfEach(w);
       const few = "None is let.";
       const { document } = await bring(w, few);
-      const judged = judging(one, [await passage(w, document, 0)], await passage(w, one.document, 0));
-      const { determination } = await w.done("ann", determine, judged);
+      const determination = await judgedBy(w, one, [await passage(w, document, 0)]);
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       const { text } = await prepare(
         w,
@@ -797,7 +792,7 @@ export const Cases = casesObject({
   "a passage that a member puts in the place of their own words is known by its document, and none comes back by a page read before it went":
     async (state, env) => {
       const w = world(state, env);
-      const { office, document, determination } = await oneOfEach(w);
+      const { office, document, rule, determination } = await oneOfEach(w);
       const action = await opened(w, office, { tier: "file_freely" });
       const start = "What you did: {{act}}";
       const began = await prepare(w, action, start, { fills: { act: "We watched." } });
@@ -825,14 +820,79 @@ export const Cases = casesObject({
         [null],
       );
       assert.deepEqual(
-        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits]),
-        [[null, "What you did: ", []]],
+        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits.map(({ piece }) => piece.document)]),
+        [[null, "What you did: ", [rule.document]]],
       );
+      // The rule's own paper goes too, so that nothing is left of what the determination rests on.
+      await w.purge(rule.document);
       // Nobody could be asked to approve in the place of a member of whom it is withheld, since it is of all.
       const cites = [{ determination }];
       const marks = [{ sentence: "It broke the rule.", as: "opinion" as const, cites, resolved: null }];
       await revise(w, began.text, "It broke the rule.", { marks });
       assert.deepEqual(await refusals(w, began.text), []);
+    },
+
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+  "a determination whose act's paper was purged is still cited, but by a member from whom something else of it is kept":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = await officeOf(w);
+      const rule = await ruleOf(w, "contracts", office);
+      const { id: event } = await w.done("ann", holdEvent, {
+        ...{ kind: "discretion", status: "scheduled", where: null, concerns: [office], within: null },
+        attestation: {
+          testimony: {
+            basis: "I was there.",
+            date: { value: "2026-05-01", precision: "day", zone: "America/Halifax" },
+          },
+        },
+      });
+      const { asked } = await findingOf(w);
+      const paper = await bring(w, PASSAGE);
+      const shown = await passage(w, paper.document, 0);
+      const resting = async (event: string) => {
+        const determination = await judged(
+          w,
+          { event, office, rule, shownBy: [shown], findings: [asked] },
+          "noncompliant",
+        );
+        // What the breach did, by the same paper.
+        await w.done("ann", recordConsequence, {
+          determination,
+          states: {
+            ...{ norm: rule.norm, portion: null, period: { from: null, to: null }, followsBy: null },
+            affected: { is: "class", says: words("Everyone with a berth"), entity: null },
+            measure: { in: "people" },
+            extent: {
+              state: "assessed",
+              least: "10",
+              most: "20",
+              how: words("By the list."),
+              restsOn: [{ piece: shown }],
+            },
+          },
+        });
+        const broke = "The office did not comply with the bylaw.";
+        const action = await opened(w, office, { tier: "file_freely" });
+        const marks = [{ sentence: broke, as: "opinion" as const, cites: [{ determination }], resolved: null }];
+        return (await prepare(w, action, broke, { marks })).text;
+      };
+      const all = await resting(event);
+      // The day of this one is known from a paper given in confidence, which bo isn't shown.
+      const part = await resting((await meetingIn(w, "2026-05-01", [DUES])).event);
+
+      await w.done("ann", expungeDocument, { document: paper.document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.purge(paper.document);
+      const kept = await refusals(w, part, "bo");
+      assert.deepEqual(
+        kept.map(({ code }) => code),
+        ["text_withheld"],
+      );
+      const [ann, bo] = [await readAs(w, part), await readAs(w, all, "bo")];
+      assert.deepEqual([ann.withheld, bo.withheld], [false, false]);
+      assert.ok(!JSON.stringify([bo, await readAs(w, part, "bo")]).includes(paper.document));
+      assert.deepEqual([await refusals(w, all, "bo"), await refusals(w, part)], [[], []]);
     },
 
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
@@ -847,8 +907,7 @@ export const Cases = casesObject({
       ...{ where: null, basis: "I stood there.", relays: null, project: null, draft: null },
     });
     const did = { document: observation, address: String(address) };
-    const requires = await passage(w, one.document, 0);
-    const { determination } = await w.done("ann", determine, judging(one, [did], requires));
+    const determination = await judgedBy(w, one, [did]);
     const rests = [{ on: { determination }, as: "rests_on" }] as never;
     const { text } = await prepare(w, await opened(w, one.office, { rests, tier: "file_freely" }), "Please send it.");
     assert.equal((await readAs(w, text)).exhibits.length, 2);
