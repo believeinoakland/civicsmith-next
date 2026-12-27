@@ -5341,9 +5341,6 @@ importers:
         specifier: workspace:*
         version: link:../case-facts
     devDependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@types/node':
         specifier: ^22
         version: 22.20.8

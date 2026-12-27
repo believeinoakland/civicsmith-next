@@ -57,6 +57,7 @@ import {
   type TimelineItem,
 } from "@civicsmith/slice-case-facts";
 import type {
+  CaseDetermination,
   CaseDocument,
   CaseFinding,
   CaseLists,
@@ -73,33 +74,15 @@ import type {
   ShownBy,
   StatementKind,
 } from "../contract.ts";
-import { cureStands, fellShort } from "./determinations.ts";
+import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
+import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
+import { againstBlocks, type RuleTeller, ruleItem } from "./rules.ts";
 import type { Say } from "./words.ts";
 
-/** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
- *  words say so and which a form that can marks as well. */
-export type Block =
-  | { readonly is: "heading"; readonly text: string }
-  | { readonly is: "paragraph"; readonly text: string }
-  | { readonly is: "quote"; readonly text: string }
-  | { readonly is: "list"; readonly items: readonly Item[] };
-export type Item = { readonly text: string; readonly under: readonly Block[]; readonly highlighted?: true };
-
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
-
-const heading = (text: string): Block => ({ is: "heading", text });
-const paragraph = (text: string): Block => ({ is: "paragraph", text });
-const quote = (text: string): Block => ({ is: "quote", text });
-const item = (text: string, under: readonly Block[] = []): Item => ({ text, under });
-const list = (items: readonly (string | Item)[]): Block => ({
-  is: "list",
-  items: items.map((one) => (typeof one === "string" ? item(one) : one)),
-});
-/** A list, or nothing where it would be empty. */
-const listed = (items: readonly (string | Item)[]): readonly Block[] => (items.length > 0 ? [list(items)] : []);
 
 const GRADED_AXES: readonly Axis[] = ["capture", "connection", "testimony"];
 
@@ -799,6 +782,18 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   return [say("label.counted", { axis: name, letter: leg.letter }), ...beside].join("; ");
 }
 
+const ruleTeller = (teller: Teller): RuleTeller => ({
+  say: teller.say,
+  titled: (sha256) => teller.titled(sha256),
+  document: (sha256) => teller.document(sha256),
+  unnamed: (sha256) => {
+    const material = teller.material(sha256);
+    return material !== undefined && isUnnamed(material);
+  },
+  place: (extent) => placeWords(teller.say, extent),
+  shown: (by) => teller.shown(by),
+});
+
 /** A finding against an office, in the parts its published form has. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): readonly Block[] {
@@ -870,6 +865,7 @@ function finding(
       ...(found.concludedUnder === "in_force" ? [] : [say(`concluded.${found.concludedUnder}`)]),
     ]),
     ...officeForm(teller, found),
+    ...againstOfficeStated(teller.doc, key).flatMap((one) => againstBlocks(ruleTeller(teller), one)),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
     ...listed(
       found.grounds.map((ground) =>
@@ -1046,16 +1042,37 @@ function normLines(teller: Teller, norm: NormJudged): Item {
   ]);
 }
 
+/** Why an act fell short and what came of it, each stated only where it did. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
+  const { say } = teller;
+  const { norms, rules, cause, effect } = one;
+  const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
+  const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
+    item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
+  return [
+    ...(cause !== "not_established"
+      ? [said("determination.cause", cause)]
+      : short
+        ? [say("determination.cause_not_established")]
+        : []),
+    ...(effect ? [said("determination.effect", effect)] : []),
+    ...(effect === null && short ? [say("determination.effect_not_stated")] : []),
+  ];
+}
+
 // canon:16nmcn — Determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function determinations(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
-  if (doc.determinations.length === 0) return [];
   return [
-    paragraph(say("determination.no_strength")),
-    ...doc.determinations.flatMap(({ determination, act, rests, norms, cause, by, at }, place) => {
-      const why = (stated: SaidAndShown): Item =>
-        item(say("determination.cause", { says: stated.says }), [paragraph(teller.shown(stated.shownBy))]);
+    ...(doc.determinations.some(({ rules }) => rules === undefined)
+      ? [paragraph(say("determination.no_strength"))]
+      : []),
+    ...(doc.determinations.some(({ rules }) => rules !== undefined) ? [paragraph(say("determination.of_rules"))] : []),
+    ...doc.determinations.flatMap((one, place) => {
+      const { determination, act, rests, norms, rules, by, at } = one;
+      const who = { credit: creditWords(say, by), at: momentWords(say, at) };
       return [
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
@@ -1064,13 +1081,9 @@ function determinations(teller: Teller): readonly Block[] {
           ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
-          // With nothing found noncompliant there is no falling short to give a cause of.
-          ...(cause !== "not_established"
-            ? [why(cause)]
-            : fellShort(norms)
-              ? [say("determination.cause_not_established")]
-              : []),
-          say("determination.made_by", { credit: creditWords(say, by), at: momentWords(say, at) }),
+          ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
+          ...causeAndEffect(teller, one),
+          say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),
       ];
     }),
@@ -1079,7 +1092,7 @@ function determinations(teller: Teller): readonly Block[] {
 
 function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): string {
   const judged = doc.determinations[determination];
-  const by = judged?.norms[norm];
+  const by = (judged?.rules ?? judged?.norms)?.[norm];
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,

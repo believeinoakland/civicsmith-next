@@ -5,7 +5,8 @@
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CaseDocument } from "../contract.ts";
-import { type Block, headOf, type Item, sectionsOf } from "./content.ts";
+import type { Block, Item } from "./blocks.ts";
+import { headOf, sectionsOf } from "./content.ts";
 import { visibleLines } from "./visible.ts";
 import { sayIn } from "./words.ts";
 

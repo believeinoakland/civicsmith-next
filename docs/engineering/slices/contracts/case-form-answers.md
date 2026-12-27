@@ -165,7 +165,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 
 **Lines 708 to 712,** `CaseMalformed`: gains "So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and `rows` beside an outcome or `not_stated`."
 
-**Lines 798 and 799,** `caseEvidence`: a determination holds "all the document states of it: of a rule its words, Civicsmith's sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a keeper among them". A material holds besides "the words of every passage of it laid before a question".
+**Lines 798 and 799,** `caseEvidence`: a determination holds "all the document states of it: of a rule its words, Civicsmith's sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a keeper among them". A material holds besides "the words of every passage of it that a rule is worked out from".
 
 **`FixedWordKey`,** after line 1231. `section.determinations` becomes "The acts set beside rules", since no team determines anything any more; it is true of the earlier form too. `force.${NormJudged["inForce"]["answer"]}` becomes `force.${RuleNamed["inForce"]["answer"]}`. New, with their words in `civicsmith-case/1`:
 
@@ -196,8 +196,8 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.nothing_laid` | No document was laid before this question. |
 | `rule.laid` | {calls}, {document} |
 | `rule.source_unnamed` | Its source is not named. |
-| `rule.read_at` | Read at {place}, labeled {label}: {quoted} |
-| `rule.read_by_machine` | Read by a machine at {place}, labeled {label}, and checked by nobody: {quoted} |
+| `rule.read_at` | Read in {document}, at {place}, labeled {label}: {quoted} |
+| `rule.read_by_machine` | Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted} |
 | `rule.laid_day` | For its day: |
 | `rule.laid_votes` | For the count: |
 | `rule.laid_marks` | For what kind of document it is: |
@@ -231,7 +231,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 
 A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that.
 
-Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a rule: `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
+Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a finding against an office: `office.cause`, `office.cause_not_established`, `office.effect`, since beside a standard that it is only compared with nothing fell short. Reused for a rule: `label.held_in`, `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
 
 ## 4. `slice/case-judging`
 

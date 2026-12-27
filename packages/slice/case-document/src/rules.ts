@@ -1,0 +1,232 @@
+// What a case says of one rule set beside an act: Civicsmith's own sentences first, then all that they were worked out
+// from, so that a reader follows it with no list at hand; or that none is stated, and nothing of why beyond its code.
+
+import type { Extent } from "@civicsmith/found-passages";
+import type {
+  DocumentLaid,
+  Laid,
+  QuestionRead,
+  ReadThrough,
+  RecordLooked,
+  WordsRead,
+} from "@civicsmith/found-rule-questions";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
+import type { AgainstOfficeStated, CaseRule, ShownBy } from "../contract.ts";
+import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
+import type { Say } from "./words.ts";
+
+/** What these pieces ask of the case they stand in. */
+export type RuleTeller = {
+  readonly say: Say;
+  readonly titled: (sha256: Sha256Hex) => string;
+  readonly document: (sha256: Sha256Hex) => string;
+  readonly unnamed: (sha256: Sha256Hex) => boolean;
+  readonly place: (extent: Extent) => string;
+  readonly shown: (by: readonly ShownBy[]) => string;
+};
+type Read = WordsRead<Sha256Hex>;
+type Document = DocumentLaid<Sha256Hex>;
+
+/** Words of a document, with where they stand. */
+const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: Read): string =>
+  say(text === "machine" ? "rule.read_by_machine" : "rule.read_at", {
+    document: document(passage.document),
+    place: place(passage.extent),
+    label: passage.extent.ref,
+    quoted: words,
+  });
+const readItem = (teller: RuleTeller, text: string, all: readonly Read[]): readonly Item[] =>
+  all.length === 0 ? [] : [item(text, [list(all.map((one) => readAt(teller, one)))])];
+
+/** One question's telling: what the list calls each kind of document, and the days that documents give themselves. */
+type Asked = { readonly calls: ReadonlyMap<string, string>; readonly dated: RuleReadBy["dated"] };
+
+const calledIn = ({ titled }: RuleTeller, { calls }: Asked, { as, document }: Document) => ({
+  calls: calls.get(as) ?? as,
+  document: titled(document),
+});
+const readThrough = ({ say }: RuleTeller, through: ReadThrough | null): readonly string[] =>
+  through === null || through === "whole" ? [] : [say(`rule.through.${through}`)];
+
+/** What is told of a document beside its words: that its source is not named, and its day. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): readonly (string | Item)[] {
+  const { say } = teller;
+  const own = dated.filter((one) => one.document === of.document).map((one) => one.read);
+  const day =
+    of.dated === null
+      ? [say("rule.undated")]
+      : own.length === 0
+        ? [say("rule.copy_taken", { day: of.dated })]
+        : readItem(teller, say("rule.dated", { day: of.dated }), own);
+  return [
+    ...(teller.unnamed(of.document) ? [say("rule.source_unnamed")] : []),
+    ...readItem(teller, say("rule.laid_marks"), of.marks),
+    ...day,
+  ];
+}
+
+function laidLines(
+  teller: RuleTeller,
+  asked: Asked,
+  read: QuestionRead | undefined,
+  one: Laid<Sha256Hex>,
+): readonly Block[] {
+  const { say } = teller;
+  const { votes, day } = one;
+  const counts =
+    votes === null ? [] : [votes.inFavor, votes.against, ...(votes.present === null ? [] : [votes.present])];
+  return [
+    list([
+      readAt(teller, one.shows),
+      ...readItem(teller, say("rule.laid_day"), day === null ? [] : [day]),
+      ...readItem(teller, say("rule.laid_votes"), counts),
+      ...readItem(teller, say("rule.laid_elsewhere"), one.elsewhere),
+      ...documentLines(teller, asked, one.of),
+      ...readThrough(teller, one.through),
+      ...(read?.gave.some(({ by }) => by === one.laid) ? [say("rule.gave_nothing")] : []),
+      ...(read?.outranked.includes(one.laid) ? [say("rule.outranked")] : []),
+    ]),
+  ];
+}
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+function lookLines(
+  teller: RuleTeller,
+  asked: Asked,
+  { listed: lists, held, terms }: RecordLooked<Sha256Hex>,
+): readonly Block[] {
+  const { say } = teller;
+  const days = new Set(held.map((one) => one.day));
+  const missing = [...new Set(lists.flatMap((one) => one.days.map(({ day }) => day)))].filter((day) => !days.has(day));
+  return [
+    list([
+      ...terms.map(({ term, read }) => item(say("rule.looked_for", { term }), [list([readAt(teller, read)])])),
+      ...lists.map((one) =>
+        item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
+          list([
+            ...one.days.map(({ read }) => readAt(teller, read)),
+            ...documentLines(teller, asked, one.of),
+            ...readThrough(teller, one.through),
+          ]),
+        ]),
+      ),
+      ...held.map(({ day, of, through, named }) =>
+        item(say("rule.looked_day", { day, ...calledIn(teller, asked, of) }), [
+          list([
+            ...readItem(teller, say("rule.looked_named"), named),
+            ...documentLines(teller, asked, of),
+            ...readThrough(teller, through),
+          ]),
+        ]),
+      ),
+      ...(missing.length === 0 ? [] : [say("rule.looked_not_held", { days: missing.sort().join("; ") })]),
+    ]),
+  ];
+}
+
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+function questionItem(teller: RuleTeller, told: OutcomeTold, question: QuestionAsked): Item {
+  const { say } = teller;
+  const asked: Asked = { calls: new Map(question.kinds.map((one) => [one.document, one.calls])), dated: told.by.dated };
+  const read = told.worked.reads.find((one) => one.question === question.question);
+  const { laid = [], looks = [], keeper = [] } = told.answers.find((one) => one.question === question.question) ?? {};
+  const open = question.ways.length > 0 || question.kinds.length === 0;
+  return item(say("rule.question", { asks: question.asks }), [
+    list([
+      say(`rule.reads.${read?.reads ?? "not_known"}`),
+      ...question.quotes.map((quoted) => say("rule.quote", { quoted })),
+      ...question.ways.map((way) => say("rule.open_way", { way })),
+      ...laid.map((one) =>
+        item(say("rule.laid", calledIn(teller, asked, one.of)), laidLines(teller, asked, read, one)),
+      ),
+      ...looks.map((one) =>
+        item(say("rule.looked", { record: question.record ?? say("label.not_stated") }), lookLines(teller, asked, one)),
+      ),
+      ...keeper.map((one) =>
+        item(say("rule.keeper", calledIn(teller, asked, one.of)), laidLines(teller, asked, read, one)),
+      ),
+      ...(laid.length + looks.length + keeper.length === 0 && !open ? [say("rule.nothing_laid")] : []),
+      // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+      ...told.leftOut
+        .filter((one) => one.question === question.question)
+        .map((one) => say(`rule.left_out.${one.why}`, { document: teller.titled(one.document), says: one.says })),
+    ]),
+  ]);
+}
+
+function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string | Item)[] {
+  const { say } = teller;
+  const { act, actShownBy, corrected, place } = told.by;
+  const day =
+    act === null
+      ? say("rule.act_undated")
+      : act.first === act.last
+        ? say("rule.act_day", { first: act.first })
+        : say("rule.act_days", act);
+  return [
+    ...told.questions.map((question) => questionItem(teller, told, question)),
+    item(day, listed(actShownBy.map((one) => readAt(teller, one)))),
+    ...(corrected.length === 0 ? [] : [say("rule.corrected_days", { days: corrected.join("; ") })]),
+    say("rule.by_list", { ...told.list, place: place.profile, place_sha256: place.sha256 }),
+    say("rule.teams_word"),
+  ];
+}
+
+/** One rule of a determination. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
+  const { say } = teller;
+  const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows } = rule;
+  const named = { norm, title, cited_as: citedAs };
+  const held = [...new Set(heldIn.map((one) => one.document))].map(teller.document);
+  return item(portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion }), [
+    list([
+      "none" in rule
+        ? rule.none === "overridden"
+          ? // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+            say("rule.none.overridden", { by: rule.overriddenBy.join("; ") })
+          : say(`rule.none.${rule.none}`)
+        : say("rule.states", { says: rule.says }),
+      words === null ? say("rule.words_not_given") : say("rule.words", { words }),
+      ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
+      // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+      say(`force.${inForce.answer}`, { because: inForce.because }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      ...rows.map(({ requires, did }) =>
+        item(
+          say("rule.requires", { requires }),
+          did === null
+            ? [paragraph(say("determination.done_not_shown"))]
+            : [paragraph(say("determination.done", { says: did.says })), paragraph(teller.shown(did.shownBy))],
+        ),
+      ),
+      ...("none" in rule ? [] : outcomeLines(teller, rule)),
+    ]),
+  ]);
+}
+
+/** What Civicsmith states against an office in a finding, in the parts its published form has. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:wbsmnh — A finding against an office names what the office is measured against
+export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): readonly Block[] {
+  const { say, shown } = teller;
+  const { office, criteria, condition, says, cause, effect } = one;
+  const { as, citedAs, portion, words } = criteria;
+  return [
+    paragraph(say(`against.${as}`, { office, cited_as: citedAs, words: words ?? say("label.not_stated") })),
+    list([
+      ...(portion === null ? [] : [say("label.portion", { portion })]),
+      say("against.condition", { what: condition }),
+      say("rule.states", { says }),
+      cause === "not_established"
+        ? say("office.cause_not_established")
+        : item(say("office.cause", { says: cause.says }), [paragraph(shown(cause.shownBy))]),
+      effect === null
+        ? say("office.effect", { says: say("label.not_stated") })
+        : item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))]),
+    ]),
+  ];
+}
