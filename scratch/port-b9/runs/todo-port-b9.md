@@ -25,3 +25,4 @@
 - mends-second DONE 97c7c261f (7 mended; judging held back by ofJudging). aide-pr STARTED -> pr.md, fold.md (thntxt). Then: write Arch fold, ready, land6. For panel: a pair or candidate can't be handed over yet (request_absent)
 - 14:47 Arch: HOLD. 3b-3 is 1104, 8a right after, nobody merges code until Arch writes. Assistant's PR ready to go next.
 - 14:49 BOB (by Arch): no new work; finish what's started. Land after 1104 + 8a: assistant, ui/ai, sm-b9-marks (if done and read). Plans, replies, packets notices, registerSentLetters, analysis tool, like cases: NOT begun, stay pushed, what is left on their pages. Handover on main now and again at the end, for a session with nothing but the repo. thntxt when PR opens; a line to Arch per landing and at my stop. handover worker STARTED (sm-b9-paper2)
+- handover is 1105, lands by land-1105.log. .diff files aren't saved by copy.py; asked B8 to push contract.B.diff as .diff.txt
