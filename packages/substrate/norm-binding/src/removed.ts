@@ -7,7 +7,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
 import { namedBy, rowSeen } from "./facts.ts";
@@ -26,11 +25,15 @@ const keeps = (state: BindingState): KeepsNotes => ({
   sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
 });
 
-/** The rows of the kind about a norm, for the body or for any, but those withdrawn. */
-const held = (state: BindingState, kind: CitingKind, norm: string, body: string | null): readonly Row[] =>
-  state.rows(
-    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND (${body} IS NULL OR t.body = ${body}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+/** What tells whether a body is the one meant (`isBody` of `src/state.ts`), or `null` for any. */
+export type Whose = ((body: string) => boolean) | null;
+/** The rows of the kind about a norm, for the body meant or for any, but those withdrawn; oldest first. */
+export function held(state: BindingState, kind: FactKind, norm: string, isBody: Whose): readonly Row[] {
+  const rows = state.rows(
+    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
   );
+  return isBody === null ? rows : rows.filter((row) => isBody(text(row.body)));
+}
 
 /** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
 function readThen(kind: CitingKind, row: Row): ReadThen {
@@ -77,7 +80,7 @@ export function bindingRemoved(
   ctx: CallContext,
   asked: NormId,
   leading: readonly NormId[],
-  body: EntityId,
+  isBody: Whose,
   without: ReadonlySet<string>,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.given.record, ctx);
@@ -85,7 +88,7 @@ export function bindingRemoved(
   const events = new Set<Id<string>>();
   const rests = leading.flatMap((norm) => {
     const each = (["adoption", "imposition"] as const).flatMap((kind) =>
-      held(state, kind, norm, body).map((row) => ({ kind, row, read: readThen(kind, row) })),
+      held(state, kind, norm, isBody).map((row) => ({ kind, row, read: readThen(kind, row) })),
     );
     // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
     const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>

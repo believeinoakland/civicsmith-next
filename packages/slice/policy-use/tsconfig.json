@@ -1,0 +1,52 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts"],
+  "references": [
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../substrate/datasets"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../determinations"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../use-counts"
+    }
+  ]
+}

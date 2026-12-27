@@ -8,7 +8,7 @@ import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import type { WorkHold, WorkKind } from "@civicsmith/kernel-work";
-import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
 import {
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
@@ -25,7 +25,8 @@ type Bundles = readonly BundleType[];
 type Kinds = readonly WorkKind<JsonValue, JsonValue>[];
 
 /** What a world gives. The first five make a package's own hold by its declaration, and each is asked at most once for
- *  each package. */
+ *  each package. `readAs` answers the office read in a corrected one's place (`officeReadAs`): a world where an office is
+ *  corrected gives it, and without it every body is read as itself. */
 export type NormsFamilyGiven = {
   readonly storeOf: (of: OfTheFamily) => PackageStore;
   readonly opsOf: (of: OfTheFamily) => PackageOps;
@@ -36,6 +37,7 @@ export type NormsFamilyGiven = {
   readonly entities: Entities;
   readonly time: Time;
   readonly jurisdiction: JurisdictionReader;
+  readonly readAs?: (body: EntityId) => EntityId;
   readonly clock: Clock;
 };
 
@@ -54,7 +56,7 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 
 /** Starts the two over what a world gives, in the order the composition root starts them. */
 export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
-  const { storeOf, opsOf, recordOf, dimensionOf, workOf, ...rest } = given;
+  const { storeOf, opsOf, recordOf, dimensionOf, workOf, readAs = (body) => body, ...rest } = given;
   const norms = made(
     startNorms({
       ...rest,
@@ -72,6 +74,7 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       record: recordOf(BINDING.of, BINDING.bundles),
       work: workOf(BINDING.of, BINDING.kinds),
       norms,
+      readAs,
     }),
   );
   return { norms, bindings };

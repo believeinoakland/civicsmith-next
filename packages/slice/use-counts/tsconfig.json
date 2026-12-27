@@ -1,0 +1,19 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts"],
+  "references": [
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../case-facts"
+    }
+  ]
+}

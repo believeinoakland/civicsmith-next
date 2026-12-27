@@ -1,0 +1,19 @@
+{
+  "name": "@civicsmith/slice-use-counts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@civicsmith/found-rule-questions": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
