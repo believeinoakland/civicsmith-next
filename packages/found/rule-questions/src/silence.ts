@@ -205,13 +205,21 @@ export function silenceOf(a: Asked): Silence {
         off = "other_day";
         aside = true;
       }
-      // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others.
+      // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others. Of a last
+      // day that may be several, it is held against the latest, since the thing may have been done in time after an
+      // earlier one. A sentence with two days speaks of those between, and not of any before the first.
       else {
         const all = a.reader.daysSeen(k.shows.words);
         const days = all.map((d) => d.value);
         if (days.includes(null)) off = "day_unsettled";
         else if (ofOneDay(k.shows.words, all)) off = "other_day";
-        else if (until.ok && days.some((d) => (d as Day) < (until.days[0] as Day))) off = "other_day";
+        else if (days.some((d) => (d as Day) < last)) off = "other_day";
+        else if (
+          a.reader
+            .sentences(k.shows.words, own)
+            .some((s) => new Set(all.filter((d) => s.start <= d.start && d.end <= s.end).map((d) => d.value)).size > 1)
+        )
+          off = "other_day";
       }
     }
     if (off) gave.push({ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] });
