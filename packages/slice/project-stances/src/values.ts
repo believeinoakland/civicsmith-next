@@ -27,6 +27,14 @@ export const orNull =
     value === null || check(value);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** Any value that JSON has, its texts such as can be held: whoever reads it judges its form. */
+export const json: Check = (value) =>
+  value === null ||
+  typeof value === "boolean" ||
+  number(value) ||
+  text(value) ||
+  (Array.isArray(value) && value.every(json)) ||
+  (isObject(value) && Object.entries(value).every(([key, one]) => text(key) && json(one)));
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser =
   <A>(fields: Readonly<Record<string, Check>>) =>

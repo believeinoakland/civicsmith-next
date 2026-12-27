@@ -1,23 +1,17 @@
 // What a review copy asks once it stands: whether all it was drawn from may still be shown, whether a member sees what
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
-import { contactCutter } from "@civicsmith/found-jurisdictions";
+import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
-import {
-  canonicalJson,
-  type Id,
-  type Instant,
-  type JsonValue,
-  type Sha256Hex,
-  sha256,
-} from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
+import type { OfficePart } from "@civicsmith/slice-case-facts";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
 import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
@@ -39,6 +33,7 @@ import { pinsOf } from "./pins.ts";
 import { basesOf, givenBySlots, isObservation, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
 import { stillOf } from "./still.ts";
+import { tellsUnfree, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Is = (cite: DraftCite) => boolean;
@@ -62,10 +57,15 @@ type Rests = {
   readonly opens: C.CaseKept["opens"];
   readonly at: Instant;
   readonly quoted: readonly { readonly from: Quoted; readonly stood: Sha256Hex | null }[];
+  /** The documents it states or gives a search's words of that were held to no passages as it was taken. */
+  readonly free: readonly string[];
 };
-/** How the words at a place read now, in the sight of the whole record; `null` where they can't be read. */
-function readsAs({ given }: State, from: Quoted): Sha256Hex | null {
-  const as = (told: unknown) => sha256(canonicalJson(asJson(told)));
+/** How the words at a place read now, in the sight of the whole record, by a mark that only the project's secret makes;
+ *  `null` where they can't be read, or no secret is held. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function readsAs(state: State, project: string, from: Quoted): Sha256Hex | null {
+  const { given } = state;
+  const as = (told: unknown) => state.under(project, `quoted ${canonicalJson(asJson(told))}`);
   if ("address" in from) {
     const [one] = contentNamed(given.contents, given.whole(), [from]);
     return one == null ? null : as([one.text, one.readInPart, one.stale]);
@@ -73,16 +73,21 @@ function readsAs({ given }: State, from: Quoted): Sha256Hex | null {
   const read = passageText(given.text, given.whole(), from.document, from.extent);
   return read.ok ? as(read.value.parts) : null;
 }
-/** What a copy rests on, as `stands` is given it back: no words, and of each quoted only how it read. */
+/** What a copy rests on, as `stands` is given it back: no words, and of each quoted only the mark of how it read. No
+ *  team's copy brings it: what is put back is drawn anew. */
 export function restsMade(state: State, composed: C.CaseComposed, making: Making): JsonValue {
   const { project, draft, stands } = composed.asked.draft;
+  const stated = making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)]));
+  const told = [...new Set([...stated, ...making.lookedIn])];
+  const unfree = unfreeAmong(state, told);
   const rests: Rests = {
     on: { project, draft, stands },
     pins: composed.pins,
     evidencePins: composed.evidencePins,
     opens: composed.asked.opens,
     at: composed.asked.at,
-    quoted: [...making.quoted.values()].map((from) => ({ from, stood: readsAs(state, from) })),
+    quoted: [...making.quoted.values()].map((from) => ({ from, stood: readsAs(state, project, from) })),
+    free: told.filter((one) => !unfree.has(one)),
   };
   return asJson(rests);
 }
@@ -104,15 +109,19 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
-  if (!isObject(rests) || !Array.isArray(rests.quoted)) return false;
-  const { on, pins: kept, evidencePins, opens, at, quoted } = rests as unknown as Rests;
+  if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free)) return false;
+  const { on, pins: kept, evidencePins, opens, at, quoted, free } = rests as unknown as Rests;
   const pins = pinsOf(kept);
   if (pins === null) return false;
   const { project } = on;
   const isOpen =
     pins.materials.every(({ material }) => isOpenIn(state, project, material as Id<string>)) &&
     pins.findings.every(({ question }) => isQuestionOpen(state, project, question));
-  if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, from) === stood)) return false;
+  if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, project, from) === stood))
+    return false;
+  // One found since to hold a text not known to be free travels as its passages alone, and no search gives its words.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (unfreeAmong(state, free).size > 0) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
@@ -128,8 +137,12 @@ export function standsStill(state: State, rests: JsonValue): boolean {
 // ---- what of a person nobody looked for ----
 
 type Cut = (text: string) => string;
+/** A number with no shape of a telephone's: seven digits or more, together or parted by blanks alone. In a table only the
+ *  heading of its column may tell what it is, and a quotation brings none. */
+const BARE = /\p{Nd}(?:\p{Zs}*\p{Nd}){6,}/gu;
 /** The evidence of a copy, with every telephone number and street address left out of what it quotes from a document
- *  that no member looked through yet: a case waits for that look, and a copy may be read before it. */
+ *  that no member looked through yet, and every bare number that may be one: a case waits for that look, and a copy may be
+ *  read before it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function coveredByForm(making: Making, evidence: CopyEvidence): Composed["evidence"] {
@@ -140,19 +153,30 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }),
   );
   if (unlooked.size === 0) return evidence;
-  const { cut } = contactCutter(making.state.given.jurisdiction().view);
+  const cutter = contactCutter(making.state.given.jurisdiction().view);
+  const cut: Cut = (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
   const { facts } = evidence;
   const from = new Map<string, readonly string[]>();
   const chain =
-    facts.chain?.map((finding) => ({
-      ...finding,
-      legs: finding.legs.map((leg, at) => {
+    facts.chain?.map((finding) => {
+      const legs = finding.legs.map((leg, at) => {
         const passages = "passages" in leg ? leg.passages : [];
         const heldIn = "standard" in leg ? leg.standard.heldIn : passages.map(({ capture }) => capture);
         from.set(JSON.stringify([finding.key, at]), heldIn.map(String));
         return legCut(leg, unlooked, cut);
-      }),
-    })) ?? null;
+      });
+      const isUnlooked = (at: number) =>
+        from.get(JSON.stringify([finding.key, at]))?.some((one) => unlooked.has(one)) === true;
+      const sideCut = (side: OfficePart) => (side.legs.some(isUnlooked) ? { ...side, says: cut(side.says) } : side);
+      const { againstOffice: against } = finding;
+      if (against === null) return { ...finding, legs };
+      const { criteria, condition } = against;
+      const sides = {
+        criteria: criteria === "none_cited" ? criteria : sideCut(criteria),
+        condition: sideCut(condition),
+      };
+      return { ...finding, legs, againstOffice: { ...against, ...sides } };
+    }) ?? null;
   const contradictions =
     facts.contradictions?.map((one) => ({
       ...one,
@@ -395,7 +419,10 @@ export function mayShowCited(
         if (!read.ok || read.value.purged.length > 0) return false;
         const { subject } = read.value;
         if (subject.kind === "passage") return isDocumentOpen(subject.passage.document);
-        if (subject.kind === "reference") return isDocumentOpen(subject.document);
+        // Whether a finding rests on a passage that says the same isn't told here.
+        // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+        if (subject.kind === "reference")
+          return isDocumentOpen(subject.document) && !tellsUnfree(state, subject.document);
         // Of what only a digest names, no document is told here.
         return subject.kind === "address" || subject.kind === "described" || subject.kind === "lead";
       }

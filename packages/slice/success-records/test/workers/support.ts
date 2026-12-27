@@ -69,7 +69,14 @@ export async function answered(w: World, words: string, document: string) {
 export async function answers(w: World, question: string, version = "first") {
   await accepted(w, question, "It was so", version);
   const { seen } = await w.done("ann", readQuestion, { question });
-  await w.done("ann", concludeQuestion, { question, seen, version, falsifier: { none: true }, drafted: null });
+  await w.done("ann", concludeQuestion, {
+    question,
+    seen,
+    version,
+    falsifier: { none: true },
+    drafted: null,
+    againstOffice: { against: false },
+  });
 }
 
 /** What a member states of the matter given, shown by what is given. */

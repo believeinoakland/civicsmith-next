@@ -1269,6 +1269,22 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
+  office_answer_malformed: [
+    "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
+    "Name the office, at least one thing that shows what it did, and the action you recommend, each text on one line.",
+  ],
+  office_answer_missing: [
+    "It isn't said whether this is a finding against an office.",
+    "Say yes or no. If yes, name the office and what it did.",
+  ],
+  office_duty_unnamed: [
+    "This rests on a rule or a duty that binds the office, or may, and it isn't named as what the office had to do.",
+    "Name it as what shows what the office had to do, or conclude on a version that leaves it out.",
+  ],
+  office_duty_benchmark: [
+    "By what the record holds, this policy or standard doesn't bind the office, so it can't be what the office had to do.",
+    "Take it out of what the office had to do. Or, if it does bind the office, first record that the office adopted it or that a law imposes it, and conclude again.",
+  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",
@@ -1969,6 +1985,10 @@ export const REFUSALS = {
   only_a_lead: [
     "This is only a possible contradiction, so there is nothing to correct in what your team holds.",
     "Take it up as a question, or dismiss it.",
+  ],
+  pair_members_only: [
+    "One of these documents holds text that stays inside your team, so no one else can be asked to compare them.",
+    "Compare the two yourself.",
   ],
   pair_unformed: [
     "These two can't be compared now. One of them may have changed, or have no words that can be given.",
@@ -3669,6 +3689,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  projects: {
+    person_unacknowledged: [
+      "What this writes names a person who holds no public role.",
+      "Say that you mean to name them, or leave them out.",
+    ],
+  },
   "project-journal": {
     person_unacknowledged: [
       "These words name a person who holds no public role.",
@@ -3871,6 +3897,10 @@ export const OWNERS_REFUSALS = {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
   aspirations: {
+    person_unacknowledged: [
+      "What this writes names a person who holds no public role.",
+      "Say that you mean to name them, or leave them out.",
+    ],
     nothing_there: [
       "Some of these words are not held any more, or are not something you can see.",
       "Reload the page to see what is still there.",
@@ -4034,6 +4064,7 @@ export const OWNERS_REFUSALS = {
   action: OwnRefusals<typeof Action>;
   "action-dates": OwnRefusals<typeof ActionDates>;
   "project-journal": OwnRefusals<typeof ProjectJournal>;
+  projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
