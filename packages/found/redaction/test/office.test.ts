@@ -465,9 +465,10 @@ test("a form of a picture is known wherever its drawing leads, and pictures of o
       "word/media/image2.png": form!,
       "word/media/image3.png": other!,
       "word/charts/chart1.xml":
-        '<c:chartSpace xmlns:c="c"><a:blip xmlns:a="a" xmlns:q="q" q:embed="rId1"/></c:chartSpace>',
+        '<c:chartSpace xmlns:c="c"><a:blip xmlns:a="a" xmlns:q="q" q:embed="rId1"/><c:externalData r:id="rId2"/></c:chartSpace>',
       "word/charts/_rels/chart1.xml.rels":
-        '<Relationships><Relationship Id="rId1" Type="image" Target="../media/image2.png"/></Relationships>',
+        '<Relationships><Relationship Id="rId1" Type="image" Target="../media/image2.png"/><Relationship Id="rId2" Type="package" Target="../embeddings/Book%201.xlsx"/></Relationships>',
+      "word/embeddings/Book 1.xlsx": fixture("payments.xlsx"),
       "[Content_Types].xml": PNG_TYPE,
       "word/document.xml": inReceived(`${drawn("", shape)}${drawn("", '<a:blip r:embed="rId92"/>')}`),
       "word/_rels/document.xml.rels": (s) =>
@@ -486,6 +487,8 @@ test("a form of a picture is known wherever its drawing leads, and pictures of o
     [`${one}<x:any xmlns:x="x" y="rId91"/>`, true],
     [`${one}${chart}`, true],
     [`${one}<v:shape xmlns:v="v" o:gfxdata="${base}"/>`, null],
+    // A line to write on is no picture in letters, and what a prefix stands for further in changes nothing around it.
+    [`${one}<w:t>${"_".repeat(200)}</w:t><w:x xmlns:w="w"/>`, null],
   ] as const) {
     const r = copied(await redactFile(file(shape), [pictureOf(marked!)]));
     const now = unzip(r.bytes);
@@ -501,6 +504,11 @@ test("a form of a picture is known wherever its drawing leads, and pictures of o
     `${one}<v:image src="data:image/png;base64,${base}"/>`,
   ])
     assert.equal(refused(await redactFile(file(shape), [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
+  // One whose drawing is not found, since what names it leads to no part.
+  const lost = changed(file(`${one}${two}`), {
+    "word/_rels/document.xml.rels": (s) => s.replace("media/image1.png", "media/image1.png#a"),
+  });
+  assert.equal(refused(await redactFile(lost, [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
   // Words that a program is shown as a picture instead.
   const box = "<w:txbxContent><w:p><w:r><w:t>secret</w:t></w:r></w:p></w:txbxContent>";
   const worded = file(either(box, two!));
@@ -528,6 +536,21 @@ test("a form of a picture is known wherever its drawing leads, and pictures of o
   );
   const odt = unzip(copied(await redactFile(twice, [pictureOf(marked!)])).bytes);
   assert.deepEqual(await Promise.all([1, 2, 3].map((n) => isBlack(odt[`Pictures/${n}.png`]))), [true, true, false]);
+  // A drawing names what fills it by its style.
+  const filled = changed(framed("</draw:frame><draw:frame>"), {
+    "content.xml": (s) =>
+      s
+        .replace(
+          /<draw:frame><draw:image xlink:href="Pictures\/1.*?<\/draw:frame><draw:frame><\/draw:frame>/,
+          (x) => `<draw:g><draw:custom-shape draw:style-name="filled"/>${x}</draw:g>`,
+        )
+        .replace(
+          "</office:automatic-styles>",
+          '<style:style style:name="filled"><style:graphic-properties draw:fill-image-name="fill"/></style:style><draw:fill-image draw:name="fill" xlink:href="Pictures/2.png"/></office:automatic-styles>',
+        ),
+  });
+  const full = unzip(copied(await redactFile(filled, [pictureOf(marked!)])).bytes);
+  assert.deepEqual(await Promise.all([1, 2, 3].map((n) => isBlack(full[`Pictures/${n}.png`]))), [true, true, false]);
   const made = framed('<draw:object xlink:href="./Object 1"/>');
   assert.equal(refused(await redactFile(made, [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
 });

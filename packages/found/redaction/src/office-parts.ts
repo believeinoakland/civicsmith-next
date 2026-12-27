@@ -61,7 +61,7 @@ export async function dropParts(
     for await (const r of relationships(parts)) {
       const rule = r.external ? undefined : BY_TYPE.find(([type]) => type.test(r.type ?? ""));
       const name = targetOf(r.source, r.target);
-      if (rule) for (const one of [name, decoded(name)]) if (parts.has(one)) drop(one, rule[1]);
+      if (rule) for (const one of namesOf(name)) if (parts.has(one)) drop(one, rule[1]);
     }
   for (const name of strays) drop(name, "program_data");
   const charts = new Set(odf ? [] : await embeddedByCharts(parts));
@@ -126,6 +126,8 @@ export function decoded(target: string): string {
   }
 }
 
+const namesOf = (target: string): readonly string[] => [target, decoded(target)];
+
 /** What a relationship weighs in memory as it is read, in bytes about. */
 const RELATIONSHIP_WEIGHT = 300;
 
@@ -170,7 +172,7 @@ async function embeddedByCharts(parts: Parts): Promise<string[]> {
   const out: string[] = [];
   for await (const r of relationships(parts))
     if (!r.external && /(?:^|\/)charts?\//.test(r.source) && /(?:^|\/)embeddings\//.test(r.target))
-      out.push(targetOf(r.source, r.target));
+      out.push(...namesOf(targetOf(r.source, r.target)));
   return out;
 }
 
@@ -235,7 +237,7 @@ async function unrelate(parts: Parts, gone: ReadonlySet<string>): Promise<void> 
   for await (const r of relationships(parts)) {
     if (r.id === null) continue;
     if (r.external) add(outward, r.rels, r.id);
-    else if (gone.has(targetOf(r.source, r.target))) add(lost, r.rels, r.id);
+    else if (namesOf(targetOf(r.source, r.target)).some((name) => gone.has(name))) add(lost, r.rels, r.id);
   }
   for (const [rels, ids] of outward)
     await parts.read(sourceOf(rels), (m) => {

@@ -12,6 +12,9 @@ import { type Element, expand, type Markup, textOf } from "./xml.ts";
 /** A part that is a picture, a drawing of lines among them, by its name. */
 export const PICTURE_OR_DRAWING = /\.(?:png|jpe?g|jpe|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic|svg)$/i;
 
+/** What an OpenDocument file keeps to be shown in the place of an object. */
+const REPLACEMENT = /(?:^|\/)ObjectReplacements\//;
+
 const named = (names: string): ReadonlySet<string> => new Set(names.split(" "));
 /** What holds things that are all shown, one beside another, by the names of the formats' own spaces. Any other thing is
  *  taken for one drawing with all that stands in it. */
@@ -38,6 +41,7 @@ const APART: readonly (readonly [RegExp, ReadonlySet<string>])[] = [
   ],
   // The pictures that stand in cells, as Excel and WPS keep them.
   [/^http:\/\/schemas\.microsoft\.com\/office\/spreadsheetml\/\d+\/richvaluerel$/, named("richValueRels")],
+  [/^http:\/\/schemas\.microsoft\.com\/office\/spreadsheetml\/\d+\/richdatawebimage$/, named("webImagesSrd")],
   [/^http:\/\/www\.wps\.cn\/officeDocument\/\d+\/etCustomData$/, named("cellImages")],
   [
     /^urn:oasis:names:tc:opendocument:xmlns:(?:office|text|table|drawing|presentation|style):1\.0$/,
@@ -83,6 +87,11 @@ export class Drawings {
   /** The uses in each part, in their elements' order; and those of each part that is named. */
   private readonly inPart = new Map<string, Use[]>();
   private readonly ofPart = new Map<string, Use[]>();
+  /** What the drawings of a part name by the name of a style, which names the picture: none of it is a form that a
+   *  program shows in the place of another, so it is held by itself. */
+  private readonly byStyle = new Map<string, Use[]>();
+  /** Whether a relationship leads to a part that the package is not found to have. */
+  private isLost = false;
   /** The parts each has a relationship to, and those that have one to it. */
   private readonly leads = new Map<string, Set<string>>();
   private readonly ledFrom = new Map<string, Set<string>>();
@@ -97,18 +106,19 @@ export class Drawings {
 
   /** Those of a package, or null where it has no picture and none is `marked`. */
   static async of(format: OfficeFormat, parts: Parts, marked: boolean): Promise<Drawings | null> {
-    if (
-      !marked &&
-      !parts.names().some((name) => PICTURE_OR_DRAWING.test(name) || /(?:^|\/)ObjectReplacements\//.test(name))
-    )
-      return null;
+    if (!marked && !parts.names().some((name) => PICTURE_OR_DRAWING.test(name) || REPLACEMENT.test(name))) return null;
     const out = new Drawings(format, parts);
     await out.gather();
     return out;
   }
 
+  // A part of another name that is no markup is none: a copy never carries it, or is refused for it (`dropParts`). Nor
+  // is an empty one, which shows nothing.
   private isPicture(part: string): boolean {
-    return this.kinds.get(part) === "lines" || (!this.kinds.has(part) && !part.endsWith("/"));
+    return (
+      this.kinds.get(part) === "lines" ||
+      (!this.kinds.has(part) && this.parts.size(part) > 0 && (PICTURE_OR_DRAWING.test(part) || REPLACEMENT.test(part)))
+    );
   }
 
   private async gather(): Promise<void> {
@@ -137,22 +147,26 @@ export class Drawings {
       }
       return undefined;
     };
-    const ids = new Map<string, Map<string, string>>();
+    // A number that a part gives twice is of both: which one a program takes is not known.
+    const ids = new Map<string, Map<string, Set<string>>>();
     for await (const r of relationships(parts)) {
       if (r.external) continue;
       const to = partOf(targetOf(r.source, r.target));
-      if (to === undefined) continue;
+      if (to === undefined) {
+        if (r.id !== null && !r.target.startsWith("#")) this.isLost = true;
+        continue;
+      }
       parts.room.take(USE_WEIGHT + 2 * ((r.id?.length ?? 0) + to.length));
       add(this.leads, r.source, to);
       add(this.ledFrom, to, r.source);
       if (r.id === null) continue;
-      const own = ids.get(r.source) ?? new Map<string, string>();
-      own.set(r.id, to);
+      const own = ids.get(r.source) ?? new Map<string, Set<string>>();
+      add(own, r.id, to);
       ids.set(r.source, own);
     }
-    const kindIn = (m: Markup, apart: ReadonlySet<string>): Kind => {
+    const kindIn = (m: Markup, isApart: (e: Element) => boolean): Kind => {
       const root = m.elements.at(0)!;
-      return apart.has(root.name)
+      return isApart(root)
         ? "apart"
         : root.local === "svg"
           ? "lines"
@@ -162,8 +176,8 @@ export class Drawings {
     };
     for (const name of markups)
       await parts.read(name, (m) => {
-        const apart = apartIn(m);
-        const kind = kindIn(m, apart);
+        const isApart = apartIn(m);
+        const kind = kindIn(m, isApart);
         this.kinds.set(name, PICTURE_OR_DRAWING.test(name) ? "lines" : kind);
         const own = ids.get(name);
         // What a part within another says may be numbered as that one numbers it.
@@ -201,18 +215,87 @@ export class Drawings {
           if (to - from > longest && !m.source.slice(from, Math.min(to, from + 10 * longest)).includes("&")) return;
           const id = expand(m.source.slice(from, to));
           // Where a link leads is no part of the drawing it is on.
-          const part = own?.get(id);
-          const others = attribute.includes(":") ? [] : around.flatMap((one) => one.get(id) ?? []);
-          if (part === undefined && !others.length) return;
-          if (/^hlink/.test(m.elements.at(by)!.local)) return;
-          for (const one of new Set(part === undefined ? others : [part, ...others])) take(by, one);
+          const others = attribute.includes(":") ? [] : around.flatMap((one) => [...(one.get(id) ?? [])]);
+          const named = new Set([...(own?.get(id) ?? []), ...others]);
+          if (!named.size || /^hlink/.test(m.elements.at(by)!.local)) return;
+          for (const one of named) take(by, one);
         });
-        const unitOf = unitsIn(m, apart, new Set(uses.map(({ by }) => by)));
+        const unitOf = unitsIn(m, isApart, new Set(uses.map(({ by }) => by)));
         for (const { by, part } of uses) {
           const use = { source: name, by, unit: unitOf(m.elements.at(by)!), part };
           addTo(this.inPart, name, use);
           addTo(this.ofPart, part, use);
         }
+      });
+    if (odf) await this.gatherStyled(markups);
+  }
+
+  // An OpenDocument drawing names a picture that fills it, or lies behind it, by its style: the style's name, which may
+  // name another, which names the picture. What lies behind a text, a table or a page is of no drawing.
+  private async gatherStyled(markups: readonly string[]): Promise<void> {
+    // The pictures each style leads to, by the folder of its document and by its name.
+    const styles = new Map<string, Map<string, Set<string>>>();
+    const isStyle = (e: Element): boolean => /^(?:automatic-)?styles$/.test(e.parent?.local ?? "");
+    let isMore = true;
+    const leads = (m: Markup, name: string, e: Element, to: Iterable<string>): void => {
+      for (const { name: attribute, from, to: end } of e.attrs) {
+        if (!attribute.endsWith(":name")) continue;
+        const own = styles.get(folderOf(name)) ?? new Map<string, Set<string>>();
+        styles.set(folderOf(name), own);
+        const says = expand(m.source.slice(from, end));
+        for (const part of to) {
+          if (own.get(says)?.has(part)) continue;
+          this.parts.room.take(USE_WEIGHT + 2 * says.length);
+          add(own, says, part);
+          isMore = true;
+        }
+      }
+    };
+    for (const name of markups)
+      if (this.inPart.has(name))
+        await this.parts.read(name, (m) => {
+          for (const { unit, part } of this.inPart.get(name)!) {
+            const e = m.elements.at(unit);
+            if (e && this.isPicture(part) && isStyle(e)) leads(m, name, e, [part]);
+          }
+        });
+    // Tells of each attribute that is the name of such a style, and the pictures that leads to.
+    const eachNamed = (m: Markup, name: string, tell: (by: number, to: ReadonlySet<string>) => void): void => {
+      const own = styles.get(folderOf(name));
+      if (!own) return;
+      this.step(m.elements.length);
+      let longest = 0;
+      for (const says of own.keys()) longest = Math.max(longest, says.length);
+      m.eachAttribute((by, _, from, to) => {
+        if (to - from > 10 * longest) return;
+        const found = own.get(expand(m.source.slice(from, to)));
+        if (found) tell(by, found);
+      });
+    };
+    while (styles.size && isMore) {
+      isMore = false;
+      for (const name of markups)
+        await this.parts.read(name, (m) =>
+          eachNamed(m, name, (by, to) => {
+            let e: Element | null = m.elements.at(by)!;
+            for (; e && !isStyle(e); e = e.parent) this.step(1);
+            if (e) leads(m, name, e, [...to]);
+          }),
+        );
+    }
+    for (const name of styles.size ? markups : [])
+      await this.parts.read(name, (m) => {
+        const unitOf = unitsIn(m, apartIn(m), new Set((this.inPart.get(name) ?? []).map(({ by }) => by)));
+        eachNamed(m, name, (by, to) => {
+          const unit = unitOf(m.elements.at(by)!);
+          if (unit < 0) return;
+          for (const part of to) {
+            this.parts.room.take(USE_WEIGHT);
+            const use = { source: name, by, unit, part };
+            addTo(this.byStyle, name, use);
+            addTo(this.ofPart, part, use);
+          }
+        });
       });
   }
 
@@ -220,7 +303,7 @@ export class Drawings {
 
   /** What goes black with the pictures of these names, each by the place that marked it, and with those that show words
    *  removed (`besideWords`). Those of one hash in `hashes` are one picture. Refuses the copy where another form of a
-   *  marked one is no picture. */
+   *  marked one is no picture, or where nothing is found to name a marked one but something is named that is not found. */
   async blacken(
     marked: ReadonlyMap<string, number>,
     beside: ReadonlySet<string>,
@@ -229,6 +312,8 @@ export class Drawings {
     const alike = new Map<string, string[]>();
     for (const [name, hash] of hashes) addTo(alike, hash, name);
     const likeOf = (name: string): readonly string[] => alike.get(hashes.get(name) ?? "") ?? [];
+    for (const [name, index] of this.isLost ? marked : [])
+      if (![name, ...likeOf(name)].some((one) => this.ofPart.has(one))) throw unproven("picture_unread", index);
     const black = new Set<string>();
     const seen = new Set<string>();
     for (const [name, index] of [...marked, ...[...beside].map((one) => [one, null] as const)]) {
@@ -301,7 +386,7 @@ export class Drawings {
         wholes.add(name);
         for (const one of this.folders.get(name) ?? []) whole(one);
         if (!name.endsWith("/") && !this.carries(name, new Set())) return;
-        for (const u of this.inPart.get(name) ?? []) unit(u);
+        for (const those of [this.inPart, this.byStyle]) for (const u of those.get(name) ?? []) unit(u);
         for (const u of usesOf(name)) unit(u);
         if (this.kinds.get(name) !== "within") return;
         for (const one of this.loose(name)) whole(one);
@@ -319,7 +404,7 @@ export class Drawings {
     let units = this.byUnit.get(source);
     if (!units) {
       units = new Map();
-      for (const u of this.inPart.get(source) ?? []) addTo(units, u.unit, u);
+      for (const those of [this.inPart, this.byStyle]) for (const u of those.get(source) ?? []) addTo(units, u.unit, u);
       this.byUnit.set(source, units);
     }
     return units.get(unit) ?? [];
@@ -526,28 +611,58 @@ function addTo<K, V>(to: Map<K, V[]>, key: K, one: V): void {
   else to.set(key, [one]);
 }
 
-// The names in a markup of what holds things apart: in a space of the formats', wherever its prefix is declared.
-function apartIn(m: Markup): ReadonlySet<string> {
+// Tells whether an element of a markup holds things apart: by its name in a space of the formats', whichever its prefix
+// stands for where it is.
+function apartIn(m: Markup): (e: Element) => boolean {
   const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
-  const names = m.names.filter((name) => APART.some(([, those]) => those.has(localOf(name))));
-  const spaces = new Map<string, string[]>();
-  if (names.length)
-    m.eachAttribute((_, name, from, to) => {
-      if (/^xmlns(?::|$)/.test(name)) addTo(spaces, name.slice(6), expand(m.source.slice(from, to)));
-    });
-  return new Set(
-    names.filter((name) => {
-      const declared = spaces.get(name.slice(0, Math.max(0, name.indexOf(":")))) ?? [];
-      const isApart = (space: string): boolean =>
-        APART.some(([where, those]) => where.test(space) && those.has(localOf(name)));
-      return declared.length > 0 && declared.every(isApart);
-    }),
-  );
+  const prefixOf = (name: string): string => name.slice(0, Math.max(0, name.indexOf(":")));
+  const names = new Set(m.names.filter((name) => APART.some(([, those]) => those.has(localOf(name)))));
+  if (!names.size) return () => false;
+  // Of each prefix, from which element on it stands for which space, and what is still open of that.
+  interface Spaces {
+    readonly from: number[];
+    readonly says: string[];
+    readonly open: { readonly past: number; readonly says: string }[];
+  }
+  const spaces = new Map<string, Spaces>([...names].map((name) => [prefixOf(name), { from: [], says: [], open: [] }]));
+  const closeTo = ({ from, says, open }: Spaces, at: number): void => {
+    for (let last = open.at(-1); last && last.past <= at; last = open.at(-1)) {
+      open.pop();
+      from.push(last.past);
+      says.push(open.at(-1)?.says ?? "");
+    }
+  };
+  m.eachAttribute((by, name, from, to) => {
+    const own = /^xmlns(?::|$)/.test(name) ? spaces.get(name.slice(6)) : undefined;
+    if (!own) return;
+    closeTo(own, by);
+    const says = expand(m.source.slice(from, to));
+    if (says === (own.open.at(-1)?.says ?? "")) return;
+    own.open.push({ past: m.elements.at(by)!.past, says });
+    own.from.push(by);
+    own.says.push(says);
+  });
+  for (const own of spaces.values()) closeTo(own, Number.POSITIVE_INFINITY);
+  const holders = new Map<string, ReadonlySet<string> | undefined>();
+  return (e) => {
+    const { name } = e;
+    if (!names.has(name)) return false;
+    const { from, says } = spaces.get(prefixOf(name))!;
+    let [low, high] = [0, from.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (from[middle]! <= e.index) low = middle + 1;
+      else high = middle;
+    }
+    const space = says[low - 1] ?? "";
+    if (!holders.has(space)) holders.set(space, APART.find(([where]) => where.test(space))?.[1]);
+    return holders.get(space)?.has(e.local) ?? false;
+  };
 }
 
 // The outermost thing around an element that is not known to hold things apart, by its number; one that names a part
 // itself is none that does. What is found is kept for each gone past, as they may stand in one another by the thousand.
-function unitsIn(m: Markup, apart: ReadonlySet<string>, naming: ReadonlySet<number>): (e: Element) => number {
+function unitsIn(m: Markup, isApart: (e: Element) => boolean, naming: ReadonlySet<number>): (e: Element) => number {
   const known = new Map<number, number>();
   return (e) => {
     const passed: Element[] = [];
@@ -561,7 +676,7 @@ function unitsIn(m: Markup, apart: ReadonlySet<string>, naming: ReadonlySet<numb
       passed.push(x);
     }
     for (const x of passed.reverse()) {
-      if (unit < 0 && (!apart.has(x.name) || naming.has(x.index))) unit = x.index;
+      if (unit < 0 && (!isApart(x) || naming.has(x.index))) unit = x.index;
       known.set(x.index, unit);
     }
     return unit;
@@ -592,11 +707,13 @@ function holdsBytes(m: Markup, units: ReadonlySet<number> | null): boolean {
   return false;
 }
 
-/** How many letters that stand for bytes are taken for a picture, and how many of a line of them for words. */
+/** How many letters that stand for bytes are taken for a picture, and how many of a line of them for words. A quarter are
+ *  letters of the alphabet, which a line to write on and the figures of a shape's outline are not. */
 const BYTES_LEAST = 100;
 function areBytes(says: string): boolean {
   let [length, end] = [0, 0];
   for (const { 0: run, index } of says.matchAll(/[A-Za-z0-9+/=_-]{40,}/g)) {
+    if (4 * run.replace(/[^A-Za-z]/g, "").length < run.length) continue;
     length = index - end <= 4 ? length + run.length : run.length;
     end = index + run.length;
     if (length >= BYTES_LEAST) return true;
