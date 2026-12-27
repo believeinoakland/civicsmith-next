@@ -151,6 +151,17 @@ export class Walk {
     return { font, use };
   }
 
+  /** Whether a page shows text in the font `d`, whose object is `n` where it is one. */
+  hasShown(n: number | null, d: Readonly<Dict>): boolean {
+    return this.fonts.has(n ?? this.saidBy(d));
+  }
+
+  /** Counts a picture as painted as it is, and what masks it with it. */
+  paint(n: number | null, picture: Stream): void {
+    if (n !== null) this.painted.add(n);
+    for (const mask of masksOf(this.graph, picture)) this.painted.add(mask);
+  }
+
   /** Counts a font as held by one state more. */
   hold(font: Font): void {
     const times = this.inHand.get(font) ?? 0;
@@ -224,6 +235,10 @@ export class Walk {
     return depth < DEEPEST && this.scope.fits(this.weightOf(v));
   }
 }
+
+/** The pictures that mask a picture. */
+const masksOf = (g: Graph, { dict: d }: Stream): number[] =>
+  [d.SMask, d.Mask].flatMap((v) => (isStream(g.get(v)) ? (refOf(v) ?? []) : []));
 
 const times = (a: Matrix, b: Matrix): Matrix => [
   a[0] * b[0] + a[1] * b[2],
@@ -683,7 +698,7 @@ class Content {
     if (number !== null) this.walk.met.add(number);
     const use = (replaced: Stream | null): void => {
       if (!replaced) {
-        if (number !== null) this.walk.painted.add(number);
+        this.walk.paint(number, x);
         this.usedObjects.add(key);
         return this.keep(o);
       }
@@ -691,7 +706,7 @@ class Content {
       do fresh = `Cut${++this.made}`;
       while (fresh in this.objects);
       const made = graph.add(replaced);
-      this.walk.painted.add(made);
+      this.walk.paint(made, replaced);
       this.objects[fresh] = ref(made);
       this.usedObjects.add(fresh);
       this.put(`/${fresh} Do`);
@@ -702,7 +717,9 @@ class Content {
       if (!hit.length) return use(null);
       this.mark(hit);
       for (const a of hit) this.walk.pictured.add(a.place);
-      if (number !== null) this.walk.cutPictures.set(number, hit[0]!.place);
+      // What masks it draws a shape too, wherever else that is painted.
+      for (const n of [...(number === null ? [] : [number]), ...masksOf(graph, x)])
+        this.walk.cutPictures.set(n, hit[0]!.place);
       if (hit.some((a) => inside(boxOf(this.state.ctm, [0, 0, 1, 1]), a.rect))) return;
       return use(this.walk.cut ? await this.walk.cut(x, this.state.ctm, hit) : null);
     }

@@ -52,7 +52,9 @@ const STANDARD = new Set(
     "RegistryName Info DestOutputProfile GTS_PDFX GTS_PDFA1 ISO_PDFE1 Suspects UserProperties Author Subject Keywords " +
     "Producer Trapped True False Unknown TransferFunction Halftone HalftoneType HalftoneName Frequency Angle SpotFunction " +
     "Perceptual AbsoluteColorimetric RelativeColorimetric FitH FitV FitR FitB FitBH FitBV ExtensionLevel BaseVersion ADBE " +
-    "Helv ZaDb Yes_ Attached Attestation Volatile Printer Trailer Root Encrypt Measure Viewport Lock Include Exclude"
+    "Helv ZaDb Yes_ Attached Attestation Volatile Printer Trailer Root Encrypt Measure Viewport Lock Include Exclude " +
+    "Base Configs Desc EmbeddedFiles FixedPrint InkList IsMap MaxLen Namespaces OverlayText Path Phoneme PhoneticAlphabet " +
+    "PreserveRB Repeat RoleMapNS Unix UseBlackPtComp Vertices"
   ).split(" "),
 );
 

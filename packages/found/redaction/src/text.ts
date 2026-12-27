@@ -7,12 +7,14 @@ import { type ByteInput, decodeText } from "@civicsmith/found-formats-container"
 import type { Extent } from "@civicsmith/found-passages";
 import { type CellRange, readRange } from "./cells.ts";
 import { asRead, asShown, REFERENCE } from "./entities.ts";
+import { codeOf, onlyKept, proveKept } from "./page.ts";
 import type { Asked } from "./places.ts";
 import { concat, utf8 } from "./platform.ts";
-import { isWithout, pause, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
+import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
-import { type Copy, type LeftOuts, MARK, type Passages, shownOr, unescaped } from "./words.ts";
-import { Edits, expand, type Markup, scan, type Text, weightOf } from "./xml.ts";
+import { sayings } from "./said.ts";
+import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
 export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
@@ -65,10 +67,12 @@ export async function redactText(
   room.take(2 * weightOf(decoded.text));
   const reading = await readWhole(bytes, format, options.charset, options.yieldNow, room);
   const cut = new Map<number, Stretch[]>();
+  const near = byParagraph(reading);
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
     if (place.extent.kind === "document") throw noPlace("place_kind", index);
-    let found = stretchesOf(reading, place.extent);
+    const { extent } = place;
+    let found = near(extent).flatMap((i) => stretchesIn(reading.pieces[i]!, i, extent));
     if (!found.length) throw noPlace("place_absent", index);
     if (place.chars) {
       const [s, [from, to]] = [found[0]!, place.chars];
@@ -81,7 +85,8 @@ export async function redactText(
       const said = reading.pieces[s.piece]!.text.slice(s.from, s.to);
       words ||= said.trim() !== "";
       passages.add(index, said);
-      cut.set(s.piece, [...(cut.get(s.piece) ?? []), s]);
+      if (cut.has(s.piece)) cut.get(s.piece)!.push(s);
+      else cut.set(s.piece, [s]);
     }
     if (!words) throw noPlace("place_empty", index);
   }
@@ -94,8 +99,12 @@ export async function redactText(
     throw unlike(e);
   });
   let next = 0;
+  // An XML's declaration names the encoding of the copy, and everything else in it is as it was.
+  const named = format === "xml" ? DECLARED.exec(decoded.text)?.[3] : undefined;
   reading.pieces.forEach((p, i) => {
-    const now = again.pieces[next]?.text;
+    let now = again.pieces[next]?.text;
+    if (next === 0 && named !== undefined)
+      now = now?.replace(DECLARED, (_, before: string, quote: string) => before + quote + named + quote);
     const list = cut.get(i);
     if (now !== undefined && (list ? isWithout(p.text, list, now) : now === p.text)) next++;
     // A web page's reader tells a passage from a menu by its words, and may take a mark alone for neither.
@@ -105,23 +114,40 @@ export async function redactText(
   const says = format === "html" ? asShown : (s: string): string => s;
   const shownAt = again.pieces.filter((p) => passages.inShown(says(p.text))).map((p) => p.place);
   await pause(options.yieldNow);
-  if (format === "html") proveHtml(text, passages, again);
-  else provePlain(text, format, passages, placed(passages, again, says));
-  // A web page may carry a picture in its own markup, which has no place by itself.
-  const pictured = format === "html" && /data:image\//i.test(text);
-  return {
-    bytes: copy,
-    stillShown: shownOr(shownAt, options.allow),
-    unread: pictured ? [{ kind: "document", ref: "document" }] : [],
-  };
+  // The proof is of the bytes written, and of nothing that was found in making them.
+  const written = decode(copy, format, null).text;
+  if (format === "html") proveHtml(written, passages, again);
+  else {
+    const inPlaces = placed(passages, again, says);
+    provePlain(written, passages, inPlaces);
+    // What an XML's reader is given has no remark, instruction or tag between its words, whatever stands in those.
+    const m = format === "xml" ? scan(written) : null;
+    let all = "";
+    if (m) for (const t of m.texts) all += ` ${textOf(m, t)}`;
+    if (passages.shownIn(all) > inPlaces) throw unproven("still_hidden");
+  }
+  if (again.holdsFiles) throw unproven("part_unread");
+  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+}
+
+// The pieces that an extent may name, by their number: a paragraph's are found at once, since a long text may be asked
+// for thousands of its places.
+function byParagraph({ pieces }: Reading): (extent: Extent) => readonly number[] {
+  const of = new Map<number, number[]>();
+  const others: number[] = [];
+  pieces.forEach(({ place }, i) => {
+    if (place.kind !== "doc-para") others.push(i);
+    else if (of.has(place.para)) of.get(place.para)!.push(i);
+    else of.set(place.para, [i]);
+  });
+  const all = pieces.map((_, i) => i);
+  return (extent) => (extent.kind === "doc-para" ? [...(of.get(extent.para) ?? []), ...others] : all);
 }
 
 // All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
-// two of them, or is written with its letters as references or escapes, or broken by the tags of an XML.
-function provePlain(text: string, format: TextFormat, passages: Passages, inPlaces: number): void {
-  const read = [text, expand(unescaped(text))];
-  if (format === "xml") read.push(expand(text.replace(/<[^>]*>/g, " ")));
-  if (read.some((s) => passages.shownIn(s) > inPlaces)) throw unproven("still_hidden");
+// two of them, or is written in another way, or broken by tags.
+function provePlain(text: string, passages: Passages, inPlaces: number): void {
+  for (const one of sayings(text)) if (passages.shownIn(one) > inPlaces) throw unproven("still_hidden");
 }
 
 // The stretches of one text, in order and joined where they touch.
@@ -137,6 +163,9 @@ function ordered(all: readonly { readonly from: number; readonly to: number }[])
 
 // ---- plain text ----
 
+/** An XML's declaration up to the name of its encoding, the quotes about it, and the name. */
+const DECLARED = /^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])([^"']*)\2/;
+
 function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: ReadonlyMap<number, Stretch[]>): string {
   const e = new Edits();
   let at = 0;
@@ -148,7 +177,7 @@ function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: R
     at = found.at(-1)! + 1;
   });
   const out = e.apply(text);
-  return format === "xml" ? out.replace(/^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, "$1$2UTF-8$2") : out;
+  return format === "xml" ? out.replace(DECLARED, "$1$2UTF-8$2") : out;
 }
 
 // Where each character of `part` stands in `text`, from `from` on; null where it does not.
@@ -177,17 +206,7 @@ function locate(text: string, part: string, from: number): number[] | null {
 
 export const TOKEN = /qz([0-9a-z]{5})zq/g;
 const showing = (s: string): boolean => /[^\s\u00a0]/.test(s);
-const CODE = /^(?:script|style|template|noscript)$/;
-// The elements that are a program's or are in one's, and not the page's text.
-export function codeOf(m: Markup): Code {
-  const out = new Uint8Array(m.elements.length);
-  for (const e of m.elements)
-    if (CODE.test(e.local) || (e.parent !== null && out[e.parent.index] === 1)) out[e.index] = 1;
-  return out;
-}
-/** For each element of a page by its place among them, 1 where it is a program's. */
-export type Code = Uint8Array;
-export const isIn = (code: Code, t: Text): boolean => t.in !== null && code[t.in.index] === 1;
+export const isIn = (code: Uint8Array, t: Text): boolean => t.in !== null && code[t.in.index] === 1;
 
 /** The page read again with each of its texts named by its number (`TOKEN`), so that `found/formats` itself says which
  *  texts each passage of `reading` is made of; null where that makes other passages of it. */
@@ -261,14 +280,16 @@ async function withoutHtml(
           if (parent.local === "a")
             for (const a of parent.attrs)
               if (/^(?:href|title|name|id|aria-label|download)$/i.test(a.name)) {
-                e.put(a.from, a.to, a.name === "href" ? "#" : "");
+                // With no quotes and nothing in it, a value would be what comes next in the tag.
+                const none = /["']/.test(source[a.from - 1]!) ? "" : '""';
+                e.put(a.from, a.to, a.name === "href" ? "#" : none);
                 leftOut.add("links");
               }
     }
   });
   const first = e.apply(source).replace(/(<meta\b[^>]*?charset\s*=\s*["']?)[\w-]+/i, "$1utf-8");
   await pause(options.yieldNow);
-  return withoutHidden(first, passages, leftOut);
+  return onlyKept(first, passages, leftOut);
 }
 
 // A text's own white space at its ends, with `word` between.
@@ -292,26 +313,6 @@ function charsOf(raw: string): { says: string; from: number; to: number }[] {
   return out;
 }
 
-function* hiddenIn(m: Markup): Generator<{ readonly says: string; readonly from: number; readonly to: number }> {
-  const code = codeOf(m);
-  for (const x of m.asides) yield { says: asShown(m.source.slice(x.from, x.to)), ...x };
-  for (const t of m.texts)
-    if (isIn(code, t) || t.in?.local === "title")
-      yield { says: asShown(m.source.slice(t.from, t.to)), from: t.from, to: t.to };
-  for (const e of m.elements)
-    for (const a of e.attrs)
-      if (a.to > a.from) yield { says: asShown(m.source.slice(a.from, a.to)), from: a.from, to: a.to };
-}
-// Empties every comment, script, attribute and title that repeats a removed passage.
-function withoutHidden(source: string, passages: Passages, leftOut: LeftOuts): string {
-  const m = scan(source, "html");
-  if (!m) throw unproven("copy_differs");
-  const e = new Edits();
-  for (const h of hiddenIn(m)) if (passages.inHidden(h.says)) e.put(h.from, h.to, "");
-  if (e.any) leftOut.add("hidden_words");
-  return e.apply(source);
-}
-
 // Tags that end no word of the text they stand in, and comments between them.
 const INLINE =
   /^(?:<\/?(?:a|abbr|acronym|b|bdi|bdo|big|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strike|strong|sub|sup|time|tt|u|var|wbr)(?=[\s/>])[^>]*>)*$/i;
@@ -321,9 +322,10 @@ export const runsOn = (between: string): boolean => INLINE.test(between.replace(
 // own to be marked by: a passage there refuses the copy. It is told by its number: the page shows it more often than its
 // passages do.
 function proveHtml(text: string, passages: Passages, again: Reading): void {
+  const shown = placed(passages, again, asShown);
+  proveKept(text, passages, shown);
   const m = scan(text, "html");
   if (!m) throw unproven("copy_differs");
-  for (const h of hiddenIn(m)) if (passages.inHidden(h.says)) throw unproven("still_hidden");
   const code = codeOf(m);
   let all = "";
   let last = 0;
@@ -332,7 +334,7 @@ function proveHtml(text: string, passages: Passages, again: Reading): void {
     all += `${runsOn(text.slice(last, t.from)) ? "" : " "}${asShown(text.slice(t.from, t.to))}`;
     last = t.to;
   }
-  if (passages.shownIn(all) > placed(passages, again, asShown)) throw unproven("still_hidden");
+  if (passages.shownIn(all) > shown) throw unproven("still_hidden");
 }
 
 // How often the passages of a reading show what was removed.
@@ -403,6 +405,11 @@ async function redactRows(
   const at = cellsAt(read);
   for (const f of fields) if ((at.get(`${f.row}:${f.column}`) ?? "") !== f.says) throw unproven("copy_differs");
 
+  // Where the fields of each row begin, since a long table may be asked for thousands of its cells.
+  const starts: number[] = [];
+  fields.forEach(({ row }, i) => {
+    while (starts.length <= row) starts.push(i);
+  });
   const removed = new Set<Field>();
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
@@ -412,9 +419,8 @@ async function redactRows(
     if (place.chars) throw noPlace("place_kind", index);
     const range: CellRange = readRange(extent, index);
     if (range.sheet !== "csv") throw noPlace("place_absent", index);
-    const within = fields.filter(
-      (f) => f.row >= range.top && f.row <= range.bottom && f.column >= range.left && f.column <= range.right,
-    );
+    const rows = fields.slice(starts[range.top] ?? fields.length, starts[range.bottom + 1] ?? fields.length);
+    const within = rows.filter((f) => f.column >= range.left && f.column <= range.right);
     if (!within.length) throw noPlace("place_absent", index);
     const filled = within.filter((f) => f.says.trim() !== "");
     if (!filled.length) throw noPlace("place_empty", index);
@@ -443,8 +449,10 @@ async function redactRows(
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
     }
   }
-  // One that stands in the whole more often than in its cells runs over two.
-  if (passages.shownIn(out) > inCells) throw unproven("still_hidden");
+  // One that stands in the whole more often than in its cells runs over two, or is written in another way.
+  provePlain(decode(copy, "delimited", null).text, passages, inCells);
+  const { holdsFiles } = await readPieces(copy, "delimited", null, options.yieldNow, new Room(TEXTS_MOST), () => {});
+  if (holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
 }
 

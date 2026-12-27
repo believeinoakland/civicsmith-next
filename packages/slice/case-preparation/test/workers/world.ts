@@ -30,7 +30,7 @@ import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
-import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
@@ -217,7 +217,6 @@ export const checksOf = starter("slice-case-checks", (w) => {
       publicRead: publicReadOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
-      citing: citingOf(w),
       reading: questionReadingOf(w),
       contradictions: contradictionsOf(w),
       importing: importingOf(w),
@@ -270,6 +269,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(
     registerDeterminations(checking, {
       read: async () => slots.determined,
+      offices: () => [],
       sees: seen,
       restsOn: (_project, named) => named.map(() => []),
       removed: (_ctx, _project, named) => named.map(() => []),

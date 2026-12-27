@@ -249,7 +249,6 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":
-    case "office_answered":
     case "cited_again":
       return small(said("screen.case.mend-finding"));
     default:

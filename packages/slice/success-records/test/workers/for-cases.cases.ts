@@ -115,6 +115,19 @@ export const Cases = casesObject({
       assert.deepEqual(read.drafted, [{ part: "determinations", then: "adopted" }]);
       assert.deepEqual([read.undetermined, read.waiting, read.ended, read.unseen], [[], [], [], false]);
 
+      // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+      // Whose act each is of is told before the case can state any, of the same ones.
+      const mine = its.found.question;
+      const acts = await given.offices("ann", [other.question]);
+      assert.deepEqual(
+        acts?.map(({ determination, office, findings: on }) => [determination, office, on]),
+        read.determinations.map(({ determination }) => [
+          ...[determination, its.office],
+          determination === both ? [mine, other.question] : [mine],
+        ]),
+      );
+      assert.deepEqual((await given.offices())?.find(({ determination }) => determination === both)?.findings, [mine]);
+
       // canon:nh6ewp — The published form of an obligation-against-act finding
       const written = (await w.done("ann", readDetermination, { determination: broken })).determination.cause?.says;
       await w.done("ann", expungeFromDeterminations, letting(written?.act ?? ""));
@@ -167,6 +180,10 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         read.determinations.map(({ determination }) => determination),
+        [its.id, by],
+      );
+      assert.deepEqual(
+        (await given.offices())?.map(({ determination }) => determination),
         [its.id, by],
       );
 
@@ -237,6 +254,8 @@ export const Cases = casesObject({
       read?.determinations.map(({ determination }) => determination),
       [its.id],
     );
+    const named = async () => (await given.offices())?.map(({ determination }) => determination);
+    assert.deepEqual(await named(), [its.id]);
 
     now = { is: "published", as } as never;
     told.push({ preparation, at: new Date(w.clock.now()).toISOString() as Instant });
@@ -245,6 +264,7 @@ export const Cases = casesObject({
     const after = await given.read();
     assert.deepEqual([after?.waiting, after?.carried, after?.determinations.length], [[], [carried], 2]);
     assert.deepEqual(given.faults(after as never), []);
+    assert.deepEqual(await named(), [its.id, held]);
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -256,6 +276,7 @@ export const Cases = casesObject({
     const its = await breach(w);
     const given = caseOf(w, its.found);
     assert.equal(await given.read("dee"), null);
+    assert.equal(await given.offices("dee"), null);
     assert.equal(await given.read("ann", "PROJ-none" as Id<string>), null);
     const shown = await piece(w, "The minutes: the lease was put to a vote.");
     const { success } = await recorded(w, stating({ determination: its.id }, [shown.given]));
@@ -357,7 +378,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const { document: gazette } = await bring(w, "The gazette: the rule is in force from 2000 to 2030.");
       const its = await breach(w, gazette);
-      const { slot, read } = caseOf(w, its.found);
+      const { slot, read, offices } = caseOf(w, its.found);
       const named = [{ determination: its.id as Id<string> }];
       const bo = await w.as("bo");
       assert.ok(slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette));
@@ -365,6 +386,7 @@ export const Cases = casesObject({
       await limit(w, gazette, [DUES]);
       const given = await read("bo");
       assert.deepEqual([given?.determinations.length, given?.unseen, slot.sees(bo, TIPS, named)], [0, true, [false]]);
+      assert.deepEqual([(await offices("bo"))?.length, (await offices("ann"))?.length], [0, 1]);
       assert.deepEqual(slot.sees(await w.as("ann"), TIPS, named), [true]);
     },
 
