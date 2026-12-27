@@ -4,7 +4,7 @@ import type { Acquiring } from "@civicsmith/intake-acquisition";
 import { registerTranscriber } from "@civicsmith/intake-acquisition";
 import { type Capturing, documentFacts } from "@civicsmith/intake-capture";
 import { type Fetching, registerMandateReader } from "@civicsmith/intake-fetch";
-import { askForCapture, captureAddress, type Gathering, registerRunReader } from "@civicsmith/intake-gathering";
+import { type Gathering, registerRunReader } from "@civicsmith/intake-gathering";
 import { askForReading, READING_WORK } from "@civicsmith/intake-interpretation";
 import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withholding";
 import type { PositionReader } from "@civicsmith/kernel-authority";
@@ -59,7 +59,13 @@ import {
   registerMeasured,
 } from "@civicsmith/slice-contradiction-acts";
 import { askForTheories, assemblePacket, THEORIES_WORK } from "@civicsmith/slice-counsel-packets";
-import { askForComparison, COMPARISON_WORK } from "@civicsmith/slice-determinations";
+import {
+  askForComparison,
+  COMPARISON_WORK,
+  type Determinations,
+  determinationLine,
+  determinationSight,
+} from "@civicsmith/slice-determinations";
 import { askForResponses, RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import {
@@ -74,11 +80,10 @@ import {
 import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
-import { type Looks, recordLead, registerAuthority } from "@civicsmith/slice-looks";
+import { type Looks, registerAuthority } from "@civicsmith/slice-looks";
 import { plantRequest, watchDocument } from "@civicsmith/slice-operations";
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
-import { declareStake } from "@civicsmith/slice-public-read";
 import { type HeldQuestions, heldQuestion } from "@civicsmith/slice-question-keeping";
 import { askForRegisters, REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { type Renditions, registerTranslator } from "@civicsmith/slice-renditions";
@@ -130,15 +135,14 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
 ];
 
 /** The fields a draft may be made for, each an argument of the act that keeps its words. A field that states a member's
- *  reason for an act is none of them, nor is one that says what the member did or how they know something. */
+ *  reason for an act is none of them, as a lead's words are; nor is one that says what the member did or how they know
+ *  something, or what the team has at stake, which it alone knows. */
 // canon:7rprh4 — "Help me write this" never adds a fact, is never offered in a reason or on a refused or irreversible act
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export const DRAFTED: readonly DraftField[] = (
   [
     [setTeamDescription, "description"],
-    [declareStake, "says"],
     [createBiasSet, "content"],
-    [recordLead, "words"],
     [recordObservation, "words"],
     [plantRequest, "fields"],
     [draftSweep, "fields"],
@@ -160,10 +164,12 @@ export const DRAFTED: readonly DraftField[] = (
 ).map(([op, field, part = "draft"]) => ({ op: op as DraftField["op"], field, part }));
 
 /** The acts an answer may offer its member to do next. Each can be undone, and none of them removes, publishes, sends or
- *  concludes anything, or changes who sees what. */
+ *  concludes anything, or changes who sees what; nor asks anything of a source, which can't be taken back: an address to
+ *  capture is suggested in the answer itself. None begins a determination, or lays, leaves out or says anything before a
+ *  norm's question. */
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
 export const OFFERED = [
-  ...[captureAddress, askForCapture, watchDocument, plantRequest, followSubject, flagSecondLook],
+  ...[watchDocument, plantRequest, followSubject, flagSecondLook],
   ...[markCitable, openQuestion, citeLeg, setWait, planStep, setStepWait, drawOn, holdHypothesis, writeNote],
   ...[startDraft, createAction],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
@@ -179,14 +185,15 @@ type Read = {
   readonly withholding: WithholdingActs;
   readonly actions: HeldActions;
   readonly filings: Filings;
+  readonly determinations: Determinations;
   readonly clock: Clock;
 };
 
-/** What a request concerns, as the root can tell it: an action, a text prepared for one, or a document. A
- *  question and a project the assistant asks of themselves. */
+/** What a request concerns, as the root can tell it: an action, a text prepared for one, a
+ *  determination, or a document. A question and a project the assistant asks of themselves. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function requestConcerns(read: Read): AssistantStart["concerns"] {
-  const { position, capturing, actions, filings, record } = read;
+  const { position, capturing, actions, filings, determinations, record } = read;
   type Told = NonNullable<ReturnType<AssistantStart["concerns"]>>;
   const ofProject = (project: Id<string> | null, limitedTo: readonly Id<string>[] = []): Told => ({
     project: project as Told["project"],
@@ -195,6 +202,8 @@ export function requestConcerns(read: Read): AssistantStart["concerns"] {
   return (ctx, thing) => {
     const action = actionOf(actions, ctx, actionOfFiling(filings, thing) ?? thing);
     if (action.ok) return ofProject(action.value.project);
+    const determination = determinationSight(determinations, ctx, thing);
+    if (determination !== null) return ofProject(determination.gate.project);
     if (!heldAndVisible(record, ctx, thing).ok) return null;
     // A document limited to some projects can be read by a run over one of them alone.
     const [document] = documentFacts(capturing, [thing]);
@@ -205,16 +214,18 @@ export function requestConcerns(read: Read): AssistantStart["concerns"] {
 }
 
 const HOUR = 60 * 60_000;
-/** The ids of what names no project where it is told of, though it is of one's work: an action, and a text of one. */
-const OF_A_PROJECT = /^(?:ACTN|OUTG)-/u;
+/** The ids of what names no project where it is told of, though it is of one's work: an action, a text of one, and a
+ *  determination. */
+const OF_A_PROJECT = /^(?:ACTN|OUTG|DETR)-/u;
 /** What tells of an id for what an answer's words are of. */
-export function knownIds({ record, whole, withholding, actions, filings, clock }: Read): Known {
+export function knownIds({ record, whole, withholding, actions, filings, determinations, clock }: Read): Known {
   return {
     isHeld: (id) => heldAndVisible(record, whole(), id).ok,
     workOf: (id) => {
       if (!OF_A_PROJECT.test(id)) return null;
       const action = actionOf(actions, whole(), actionOfFiling(filings, id) ?? id);
-      return action.ok ? action.value.project : null;
+      if (action.ok) return action.value.project;
+      return determinationLine(determinations, id).find(({ determination }) => determination === id)?.project ?? null;
     },
     goneLately: () => {
       const since = clock.now() - HOUR;

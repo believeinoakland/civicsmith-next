@@ -38,6 +38,13 @@ const reads = (name: string, asked: JsonValue, answered: JsonValue) => {
 test("no part is given more tools than every provider takes, each tells a model of itself, and all work can be handed in", () => {
   for (const uses of Object.values(PART_USES))
     assert.ok(TOOLS.filter(({ use }) => (uses as readonly string[]).includes(use)).length <= 128);
+  // What only comes with the work that asks for it is offered to no part.
+  const alone = TOOLS.filter(({ parts }) => parts?.length === 0).map(({ op }) => nameOf(op));
+  const asked = WORK_TAKEN.flatMap(({ kind, only }) => [kind.receiver.name as string, ...(only ?? []).map(nameOf)]);
+  assert.deepEqual(
+    alone.filter((name) => !asked.includes(name)),
+    [],
+  );
   for (const { op } of TOOLS) assert.notEqual(describeOp(op as Parameters<typeof describeOp>[0]).model, null);
   for (const { kind, only } of WORK_TAKEN) {
     tool(kind.receiver.name);
@@ -96,6 +103,36 @@ test("that no document names somebody is a look only where all were read and not
   assert.equal(look({ items: [], next: null }, { after: "a page" }), undefined);
 });
 
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+test("a proposal is made for its run's project and no other, wherever its form names one", () => {
+  const made = (name: string, proposal: JsonValue, project: string | null = PROJECT) => {
+    const { proposes } = tool(name);
+    assert.ok(proposes !== null && proposes.ofProject !== null, name);
+    return (proposes.ofProject({ request: null, proposal }, project as Id<string> | null) as { proposal: JsonValue })
+      .proposal;
+  };
+  for (const name of ["theory", "standing", "follow", "comparison", "drafting", "statements"])
+    assert.deepEqual(made(`propose_${name}`, { why: "Whether it was posted.", project: null }), {
+      ...{ why: "Whether it was posted.", project: PROJECT },
+    });
+  assert.deepEqual(made("propose_theory", { project: OTHER }, null), { project: null });
+  // A run says its project itself, and its owner refuses a hypothesis that names one.
+  assert.deepEqual(made("propose_hypothesis", { project: OTHER }), { project: null });
+  assert.deepEqual(made("propose_to_norms", { norm: { project: OTHER } }), { norm: { project: PROJECT } });
+  assert.deepEqual(made("propose_to_norms", { force: { portion: "a" } }), { force: { portion: "a" } });
+  assert.deepEqual(made("propose_to_obligations", { fields: { focus: null } }), { fields: { focus: PROJECT } });
+  assert.deepEqual(made("propose_step", { place: { on: "project", project: OTHER } }), {
+    place: { on: "project", project: PROJECT },
+  });
+  const onQuestions = { place: { on: "questions", questions: ["Q-1"] } };
+  assert.deepEqual(made("propose_step", onQuestions), onQuestions);
+  const parts = (project: string) => ({ proposes: { of: "parts", for: { question: null, project } } });
+  assert.deepEqual(made("propose_reading", parts(OTHER)), parts(PROJECT));
+  const search = { propose: "search", ask: {} };
+  assert.deepEqual(made("propose_for_registers", search), search);
+  assert.equal(tool("propose_judgment").proposes?.ofProject, null);
+});
+
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 test("what was sent before a stop is found among its owner's open ones by its content, and no other is", () => {
   const RUN = "run-1" as RunId;
@@ -121,9 +158,32 @@ test("what was sent before a stop is found among its owner's open ones by its co
   const isOurs = (_id: string, by: string | null) => by === "ai:ours";
   assert.deepEqual(step.same(listed, sent, RUN, isOurs), { as: { proposal: "new" } });
   assert.equal(step.same(listed.slice(2), sent, RUN, isOurs), null);
-  const asked = (proposal: object) => step.args({ request: null, proposal: { ...sent.proposal, ...proposal } }, RUN);
+  const asked = (proposal: object) =>
+    step.args({ request: null, proposal: { ...sent.proposal, ...proposal } }, RUN, null);
   const none = { request: null, after: null, limit: 200, question: null };
   assert.deepEqual(asked({}), none);
   assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1"] } }), { ...none, question: "Q-1" });
   assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1", "Q-2"] } }), none);
+
+  // Words are kept in one spelling, and a proposal of the norms is listed by its run's project whatever it says.
+  const words = (work: string) => ({ ...sent, proposal: { ...sent.proposal, work } });
+  const spelt = [open("spelt", "2026-12-26T11:00:00Z", { proposal: { ...sent.proposal, work: "Ask\nJos\u00e9." } })];
+  assert.deepEqual(step.same(spelt, words("Ask\r\nJose\u0301. "), RUN, isOurs), { as: { proposal: "spelt" } });
+  assert.deepEqual(
+    opens("propose_to_norms").args({ request: null, proposal: { force: {} } }, RUN, PROJECT as Id<string>),
+    {
+      ...{ project: PROJECT, state: "open", after: null, limit: 200 },
+    },
+  );
+
+  // Against a benchmark a row that diverges reads otherwise once it is held.
+  const compares = (reading: string, quote = "72 hours") => ({
+    ...{ project: PROJECT, event: "EVT-1", office: ENTITY, unanswered: [] },
+    norms: [{ norm: "NORM-1", portion: null, rows: [{ requires: { document: HELD, quote }, did: null, reading }] }],
+  });
+  const comparison = opens("propose_comparison");
+  const heldNow = [open("compared", "2026-12-26T11:00:00Z", { proposal: compares("below_benchmark") })];
+  const again = (proposal: object) => comparison.same(heldNow, { request: null, proposal } as JsonValue, RUN, isOurs);
+  assert.deepEqual(again(compares("diverges")), { as: { proposal: "compared" } });
+  assert.equal(again(compares("diverges", "24 hours")), null);
 });

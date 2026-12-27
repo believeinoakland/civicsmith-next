@@ -97,7 +97,7 @@ async function looksFor(
     if (state.rows(doubtful).length > 0) isTold = false;
     return true;
   };
-  let asked: JsonValue | null = args(sent.takes, run.run);
+  let asked: JsonValue | null = args(sent.takes, run.run, run.project);
   // Some owners list the oldest first, so one just sent may stand on the last of many pages.
   while (asked !== null) {
     const answered = await state.given.door({ op: nameOfOp(op), args: asked, credential: bearer });

@@ -3,28 +3,26 @@
 // part alone (`PART_USES` of `slice/run-kinds`), 128 at the most in all: the fewest that any provider was found to take
 // as its documents were read on 27 December 2026 (Google's and Mistral's say 128; OpenAI's, DeepSeek's and Anthropic's
 // state no such number for tools given outright).
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import { requestCapture } from "@civicsmith/intake-gathering";
 import {
   cellsIn,
   compareCaptures,
   contentOf,
-  documentsNaming,
   openReadingProposals,
   proposeReading,
 } from "@civicsmith/intake-interpretation";
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { flagForRedaction } from "@civicsmith/intake-withholding";
-import { projectStanding } from "@civicsmith/kernel-authority";
-import { type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
-import { profiles } from "@civicsmith/kernel-instance";
-import { actionKinds, correspondence } from "@civicsmith/slice-action";
+import { type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
 import { openDraftings, proposeDrafting, readDraft } from "@civicsmith/slice-case-drafts";
 import { openSuggestedVersions, readVersion, suggestVersion, versionsOf } from "@civicsmith/slice-citing";
 import { contentOfDocument, proposeCitable, readContent, readObservation } from "@civicsmith/slice-content";
-import { candidates, readCandidate } from "@civicsmith/slice-contradiction";
+import { readCandidate } from "@civicsmith/slice-contradiction";
 import {
   openRecommendations,
   pairsToJudge,
@@ -41,13 +39,12 @@ import {
 } from "@civicsmith/slice-determinations";
 import { openSuggestedResponses, suggestResponse } from "@civicsmith/slice-docket-inbox";
 import { openFilingsProposals, proposeForFilings, readOutgoing } from "@civicsmith/slice-filings";
-import { browse, findInThis, search, vocabulary } from "@civicsmith/slice-find";
-import { follows, openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
+import { findInThis, search } from "@civicsmith/slice-find";
+import { openFollowProposals, proposeFollow } from "@civicsmith/slice-following";
 import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
-import { importedCases, importedFindings } from "@civicsmith/slice-import";
+import { importedFindings } from "@civicsmith/slice-import";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
-import { watches } from "@civicsmith/slice-operations";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
 import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
@@ -68,9 +65,8 @@ import {
   proposeHypothesis,
   surfaceNoticed,
 } from "@civicsmith/slice-understanding";
-import { calculationsOf, readCalculation, trialEvaluation } from "@civicsmith/substrate-analysis";
-import { expectedMeetings, proposeDeadline } from "@civicsmith/substrate-calendar";
-import { contractValue, readContract } from "@civicsmith/substrate-contracts";
+import { calculationsOf, readCalculation } from "@civicsmith/substrate-analysis";
+import { readContract } from "@civicsmith/substrate-contracts";
 import { readTable, tablesHeld } from "@civicsmith/substrate-datasets";
 import {
   concerns,
@@ -140,118 +136,113 @@ const textAt = (value: Json, ...names: readonly string[]): string | null => {
   const held = at(value, ...names);
   return typeof held === "string" ? held : null;
 };
-const itemsOf = (answer: Json): readonly Json[] => {
-  const items = Array.isArray(answer) ? answer : at(answer, "items");
-  return Array.isArray(items) ? items : [];
+const listAt = (value: Json, name: string): readonly Json[] => {
+  const list = at(value, name);
+  return Array.isArray(list) ? list : [];
 };
+const itemsOf = (answer: Json): readonly Json[] => (Array.isArray(answer) ? answer : listAt(answer, "items"));
 
 // ---- what only looks ----
 
-/** What tells how things of the record stand, as members and code wrote them. No count is among them, since it names
- *  nothing by which it could be told who may see it; nor what is answered to a member alone. */
-const OF_THE_RECORD: readonly unknown[] = [
-  projectStanding,
-  profiles,
-  contentOf,
-  documentsNaming,
-  cellsIn,
-  compareCaptures,
-  heldDocument,
-  unreadOf,
-  calculationsOf,
-  readCalculation,
-  trialEvaluation,
-  expectedMeetings,
-  proposeDeadline,
-  readContract,
-  contractValue,
-  tablesHeld,
-  readTable,
-  subjectsNamed,
-  readEntity,
-  entityByIdentifier,
-  readProceeding,
-  judgmentsIn,
-  readJudgment,
-  laws,
-  readProvision,
-  readFact,
-  factsFromPassage,
-  followFlow,
-  moneyOf,
-  readNorm,
-  bindsAt,
-  normsIn,
-  inForceAt,
-  readObligation,
-  occurrencesOf,
-  obligationsOf,
-  readLine,
-  holderAt,
-  careerOf,
-  linesOf,
-  personFactsOf,
-  readPolicy,
-  readStandard,
-  connectionsOf,
-  themes,
-  readEvent,
-  datedFactsFor,
-  timeline,
-  whoWasSent,
-  eventsFor,
-  explore,
-  actionKinds,
-  correspondence,
-  actions,
-  readAction,
-  clocks,
-  readLens,
-  readDraft,
-  versionsOf,
-  readVersion,
-  contentOfDocument,
-  readObservation,
-  candidates,
-  readCandidate,
-  pairsToJudge,
-  determinations,
-  readDetermination,
-  comparisonFrom,
-  readOutgoing,
-  search,
-  browse,
-  findInThis,
-  vocabulary,
-  follows,
-  guidesInForce,
-  procedureGuides,
-  readFrontier,
-  watches,
-  accounts,
-  selection,
-  stances,
-  readStance,
-  projectBar,
-  readProject,
-  gapsOf,
-  progressOf,
-  questions,
-  readQuestion,
-  restingOn,
-  strengthOf,
-  reevaluationOf,
-  registers,
-  searchRegisters,
-  readRow,
-  steps,
-  readStep,
-  alikeSteps,
-  hypotheses,
-  noticedFindings,
-];
+/** Which ops the looks of each part are given: what that part needs, and no more, since each is told to the AI again at
+ *  every call of a look. They tell how things of the record stand, as members and code wrote them. No count is among
+ *  them, since it names nothing by which it could be told who may see it; nor what is answered to a member alone; nor
+ *  what works something out by an AI's own recipe. What every one of a part's looks tells, with its web and its captures
+ *  where it has them, is under three quarters of what its usual tokens leave each of its usual calls, at three bytes a
+ *  token (`PART_BOUNDS` of `fleet/agent`): measure it before one is added. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
+  // A plain question, answered from what is held; and, for what a member asks to have made, what there is of it already.
+  ask: [
+    ...[search, readText, readContent, heldDocument, subjectsNamed, readEntity, concerns, holderAt],
+    ...[questions, readQuestion, strengthOf, readStance, readProject, progressOf, alikeSteps, readAction],
+    ...[determinations, readDetermination, readNorm, bindsAt, readProvision, readObligation],
+    ...[readEvent, readFact, moneyOf, registers],
+  ],
+  // Words for a member's field, from what is held of what they write about.
+  draft: [
+    ...[search, readText, besideText, readContent, heldDocument, subjectsNamed, readEntity, concerns, holderAt],
+    ...[questions, readQuestion, strengthOf, readStance, readProject, progressOf, selection, accounts, readStep],
+    ...[determinations, readDetermination, readNorm, readProvision, readJudgment, readFact, readCalculation],
+    ...[readEvent, timeline, readAction, correspondence, readOutgoing, readDraft, procedureGuides],
+  ],
+  // The text of a rule or a charge, whom it binds and since when.
+  explain_rule: [
+    ...[search, readText, readContent, heldDocument, readEntity],
+    ...[
+      readNorm,
+      normsIn,
+      inForceAt,
+      bindsAt,
+      laws,
+      readProvision,
+      readJudgment,
+      judgmentsIn,
+      readPolicy,
+      readStandard,
+    ],
+    ...[readObligation, obligationsOf, readFact, readContract, readDetermination],
+  ],
+  // What is held of a question, a project, an act or a text, read for what doesn't fit or is missing.
+  check: [
+    ...[search, readText, readContent, heldDocument, compareCaptures, readEntity, holderAt, readEvent],
+    ...[questions, readQuestion, restingOn, strengthOf, reevaluationOf, noticedFindings, readCandidate, comparisonFrom],
+    ...[readStance, readProject, gapsOf, progressOf, steps, alikeSteps, readCalculation, readFact],
+    ...[determinations, readDetermination, readNorm, normsIn, bindsAt, inForceAt, readProvision],
+    ...[readObligation, occurrencesOf, readAction, correspondence, clocks, readOutgoing, procedureGuides],
+  ],
+  // All that a project found and did, and what of it was published before.
+  case_account: [
+    ...[
+      search,
+      readText,
+      readContent,
+      contentOfDocument,
+      readObservation,
+      heldDocument,
+      readEntity,
+      holderAt,
+      careerOf,
+    ],
+    ...[questions, readQuestion, restingOn, strengthOf, versionsOf, readVersion, stances, readStance, projectBar],
+    ...[readProject, progressOf, gapsOf, selection, accounts, readLens, readDraft, readCandidate, reevaluationOf],
+    ...[determinations, readDetermination, readNorm, bindsAt, readProvision, readJudgment, readProceeding],
+    ...[readObligation, occurrencesOf, readFact, readCalculation, calculationsOf, readEvent, timeline],
+    ...[actions, readAction, correspondence, readOutgoing, listCases, readCase, importedFindings],
+  ],
+  // Whatever may lead further, across the record, its registers and what is watched.
+  investigate: [
+    ...[search, readText, besideText, linksOf, readContent, heldDocument, findInThis, compareCaptures],
+    ...[subjectsNamed, readEntity, entityByIdentifier, concerns, namingDocuments, connectionsOf, explore],
+    ...[holderAt, linesOf, moneyOf, readFact, followFlow, readContract, readProceeding],
+    ...[readEvent, whoWasSent, readNorm, readProvision, readObligation, readFrontier],
+    ...[questions, readQuestion, versionsOf, hypotheses, alikeSteps, readStep, readProject, gapsOf],
+    ...[registers, searchRegisters, readRow, tablesHeld, readTable],
+  ],
+  // One document, whole, and what the record holds already of what it says.
+  extract: [
+    ...[readText, besideText, linksOf, contentOf, cellsIn, unreadOf, heldDocument, contentOfDocument, readContent],
+    ...[findInThis, guidesInForce, search, questions, themes, listCases, readCase],
+    ...[subjectsNamed, readEntity, entityByIdentifier, holderAt, linesOf, readLine, personFactsOf],
+    ...[factsFromPassage, readFact, readContract, datedFactsFor, eventsFor, readEvent],
+    ...[readNorm, normsIn, inForceAt, readProvision, readObligation, obligationsOf, readPolicy, readStandard],
+  ],
+  // What lies around a question and nobody has noticed.
+  explore: [
+    ...[search, readText, readContent, heldDocument, findInThis, concerns, namingDocuments, connectionsOf, explore],
+    ...[subjectsNamed, readEntity, linesOf, moneyOf, readFact, followFlow, readEvent],
+    ...[questions, readQuestion, restingOn, hypotheses, noticedFindings, alikeSteps],
+    ...[themes, readFrontier, registers, searchRegisters, readRow],
+  ],
+};
+/** What comes with one kind of work alone, whose judge sees nothing else. */
+// canon:qtt0qv — The judgment sees only the two sides and their immediate context
+const WITH_ITS_WORK: readonly unknown[] = [pairsToJudge];
+const partsOf = (op: unknown): readonly AiPart[] =>
+  (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
+
 /** What the team has published, or was brought in as published elsewhere. */
-const PUBLISHED: readonly unknown[] = [listCases, readCase, importedCases, importedFindings];
+const PUBLISHED: readonly unknown[] = [listCases, readCase, importedFindings];
 /** The four ops that give a document's own words, each stretch with the address of its place as a person reads it, by
  *  which the assistant names it. Words at one place stand together, so that a page is read as one. */
 const placed = (parts: readonly { readonly address: string | null; readonly words: string | null }[]) => {
@@ -325,10 +316,12 @@ function lookOf(level: LookGiven["level"], now: () => Instant, args: Json, answe
 
 // ---- what proposes ----
 
+/** Words in one spelling, as the owners that keep them in one do. */
+const spelled = (words: string): string => words.replace(/\r\n?/gu, "\n").normalize("NFC").trim();
 /** Whether something is held as it was sent: every field that both have reads the same, and one of them at least does.
- *  Its owner may keep it with fields of its own beside, or leave out what the call may not see. */
+ *  Its owner may keep it with fields of its own beside, in another spelling, or leave out what the call may not see. */
 function isAlike(held: Json, sent: Json): boolean {
-  if (typeof held === "string" && typeof sent === "string") return held.trim() === sent.trim();
+  if (typeof held === "string" && typeof sent === "string") return spelled(held) === spelled(sent);
   if (Array.isArray(held) && Array.isArray(sent))
     return held.length === sent.length && held.every((one, n) => isAlike(one, sent[n] as Json));
   if (isObject(held) && isObject(sent)) {
@@ -339,6 +332,17 @@ function isAlike(held: Json, sent: Json): boolean {
   return held === sent;
 }
 
+/** What a comparison is of: its act, its office and, of each norm, what its rows require and name. How a row's two sides
+ *  sit is no part of it, since it may read otherwise once it is held; nor is a portion, which its owner spells anew. */
+// canon:rq3rct — Measuring conduct against a norm
+const compared = (comparison: Json): Json => ({
+  ...{ event: at(comparison, "event"), office: at(comparison, "office") },
+  norms: listAt(comparison, "norms").map((one) => ({
+    norm: at(one, "norm"),
+    rows: listAt(one, "rows").map((row) => ({ requires: at(row, "requires"), did: at(row, "did") })),
+  })),
+});
+
 /** The most that any owner lists at once. */
 const PAGE = 200;
 const proposalOf = (id: string | null): As => (id === null ? null : ({ proposal: id } as As));
@@ -347,8 +351,13 @@ const thingOf = (id: string | null): As => (id === null ? null : ({ thing: id } 
 const held: ProposesOf["made"] = (answer) => proposalOf(textAt(answer, "proposal"));
 
 /** How a proposal is found among the open ones its owner lists, as `kernel/work` has every owner list them: the run's
- *  newest of the same content. `more` is what this owner asks besides, or otherwise. */
-const listed = (op: unknown, more: (proposal: Json) => { readonly [name: string]: Json } = () => ({})): Open => ({
+ *  newest of the same content. `more` is what this owner asks besides, or otherwise; `of` is what of a proposal says
+ *  which it is, where that is less than the whole. */
+const listed = (
+  op: unknown,
+  more: (proposal: Json) => { readonly [name: string]: Json } = () => ({}),
+  of: (proposal: Json) => Json = (proposal) => proposal,
+): Open => ({
   op: op as Open["op"],
   args: (sent) => ({ request: at(sent, "request"), after: null, limit: PAGE, ...more(at(sent, "proposal")) }),
   same: (answer, sent, _run, isOurs) => {
@@ -359,7 +368,7 @@ const listed = (op: unknown, more: (proposal: Json) => { readonly [name: string]
           at(one, "machine") === true &&
           // Of a reading, only whoever asked is told which request it answers.
           [null, request].includes(textAt(one, "request")) &&
-          isAlike(at(one, "proposal"), at(sent, "proposal")) &&
+          isAlike(of(at(one, "proposal")), of(at(sent, "proposal"))) &&
           isOurs(textAt(one, "id") ?? "", textAt(one, "by")),
       )
       .sort((a, b) => String(at(a, "at")).localeCompare(String(at(b, "at"))));
@@ -376,37 +385,69 @@ function questionOfStep(proposal: Json): Json {
   );
 }
 
-type Proposal = readonly [op: unknown, use: Proposing["use"], open: Open | null, made?: ProposesOf["made"]];
+type OfProject = NonNullable<ProposesOf["ofProject"]>;
+/** Puts a project, or none, at one place of what is sent, where the form it is in has that place. */
+const put = (value: Json, [name, ...within]: readonly string[], project: Json): Json => {
+  if (name === undefined) return project;
+  return isObject(value) && name in value ? { ...value, [name]: put(value[name] as Json, within, project) } : value;
+};
+/** Where a proposal names the project it is made for, which is its run's. A project that is only spoken of, as one whose
+ *  conclusion is judged, is as it was sent. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const madeFor =
+  (...place: readonly string[]): OfProject =>
+  (sent, project) =>
+    put(sent, ["proposal", ...place], project);
+const forProject = madeFor("project");
+
+type Proposal = readonly [
+  op: unknown,
+  use: Proposing["use"],
+  open: Open | null,
+  more?: {
+    readonly made?: ProposesOf["made"];
+    readonly ofProject?: OfProject;
+    /** Whether it is offered with the work alone that it receives. */
+    readonly withItsWork?: true;
+  },
+];
 /** Each op that proposes. Where `open` is `null` its owner holds one of a thing, and given the same again makes no
- *  second. */
+ *  second. What a document says is read out of it only for a member who asked for that. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
 const PROPOSALS: readonly Proposal[] = [
-  [proposeCitable, "propose_passage", null, (answer) => thingOf(textAt(answer, "address"))],
+  [proposeCitable, "propose_passage", null, { made: (answer) => thingOf(textAt(answer, "address")) }],
   [proposeForTheme, "propose_connection", null],
-  [suggestHeldCapture, "propose_connection", null, (answer) => thingOf(textAt(answer, "suggestion"))],
+  [suggestHeldCapture, "propose_connection", null, { made: (answer) => thingOf(textAt(answer, "suggestion")) }],
   [suggestResponse, "propose_connection", listed(openSuggestedResponses)],
   [
     proposeReading,
     "propose_reading",
     listed(openReadingProposals, (reading) => ({ request: null, document: at(reading, "document") })),
+    { withItsWork: true, ofProject: madeFor("proposes", "for", "project") },
   ],
-  [proposeStatements, "propose_reading", listed(openStatementProposals)],
-  [proposeToMoney, "propose_reading", listed(openMoneyProposals)],
+  [proposeStatements, "propose_reading", listed(openStatementProposals), { withItsWork: true, ofProject: forProject }],
+  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { withItsWork: true }],
   [
     proposeToNorms,
     "propose_reading",
     {
       ...listed(proposals),
-      args: (sent) => ({
-        ...{ project: at(sent, "proposal", "norm", "project"), state: "open", after: null, limit: PAGE },
-      }),
+      // They are listed by the project each was made for, which only a norm's own form says.
+      args: (_sent, _run, project) => ({ project, state: "open", after: null, limit: PAGE }),
     },
+    { withItsWork: true, ofProject: madeFor("norm", "project") },
   ],
-  [proposeToObligations, "propose_reading", listed(openObligationsProposals)],
-  [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals)],
-  [proposeToTime, "propose_reading", listed(openTimeProposals)],
-  [surfaceQuestion, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
-  [surfaceNoticed, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
+  [
+    proposeToObligations,
+    "propose_reading",
+    listed(openObligationsProposals),
+    { withItsWork: true, ofProject: madeFor("fields", "focus") },
+  ],
+  [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals), { withItsWork: true }],
+  [proposeToTime, "propose_reading", listed(openTimeProposals), { withItsWork: true }],
+  [surfaceQuestion, "propose_question", null, { made: (answer) => thingOf(textAt(answer, "question")) }],
+  [surfaceNoticed, "propose_question", null, { made: (answer) => thingOf(textAt(answer, "question")) }],
   [
     suggestVersion,
     "propose_version",
@@ -416,31 +457,43 @@ const PROPOSALS: readonly Proposal[] = [
     proposeHypothesis,
     "propose_hypothesis",
     listed(openHypothesisProposals, (proposal) => ({ question: at(proposal, "question") })),
+    // Its owner has the project of the run itself, and refuses one that is named.
+    { ofProject: (sent) => forProject(sent, null) },
   ],
-  [proposeStep, "propose_step", listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) }))],
+  [
+    proposeStep,
+    "propose_step",
+    listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) })),
+    { ofProject: madeFor("place", "project") },
+  ],
   [
     proposeJudgment,
     "propose_judgment",
     null,
     // Of a pair for members alone nothing is told but that.
-    (answer) => proposalOf(textAt(answer, "proposal")) ?? thingOf(textAt(answer, "candidate")),
+    { made: (answer) => proposalOf(textAt(answer, "proposal")) ?? thingOf(textAt(answer, "candidate")) },
   ],
   [recommendRespects, "propose_judgment", listed(openRecommendations)],
-  [proposeComparison, "propose_comparison", listed(openComparisons)],
-  [proposeDrafting, "propose_account", listed(openDraftings, (drafting) => ({ project: at(drafting, "project") }))],
+  [proposeComparison, "propose_comparison", listed(openComparisons, undefined, compared), { ofProject: forProject }],
+  [
+    proposeDrafting,
+    "propose_account",
+    listed(openDraftings, (drafting) => ({ project: at(drafting, "project") })),
+    { ofProject: forProject },
+  ],
   [proposeForAction, "propose_for_action", listed(openActionProposals)],
   [proposeForFilings, "propose_for_filing", listed(openFilingsProposals)],
-  [proposeTheory, "propose_for_filing", listed(openTheories)],
-  [proposeStanding, "propose_standing", listed(openStandingProposals)],
-  [proposeFollow, "propose_standing", listed(openFollowProposals)],
-  [proposeForRegisters, "propose_standing", listed(openRegisterProposals)],
+  [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
+  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject }],
+  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject }],
+  [proposeForRegisters, "propose_standing", listed(openRegisterProposals), { ofProject: forProject }],
   [proposeGuide, "propose_guide", listed(openGuideProposals)],
   [
     flagForRedaction,
     "propose_redaction",
     null,
     // The places are in the document, and have no id of their own.
-    (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)),
+    { made: (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)) },
   ],
 ];
 
@@ -454,13 +507,15 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     (args, answer) => ({ ...of(args, answer), own: null, look: null });
   const reads = (op: unknown, of: ReadsOf): ToolGiven => ({
     op: op as Of<"read">["op"],
-    parts: null,
+    parts: partsOf(op),
     use: "read",
     reads: of,
     proposes: null,
   });
+  const apart = new Set([...PUBLISHED, ...OWN_WORDS.map(([op]) => op), ...LOOKS.map(([op]) => op)]);
+  const plain = new Set([...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK].filter((op) => !apart.has(op)));
   return [
-    ...OF_THE_RECORD.map((op) => reads(op, plainly(ofRecord))),
+    ...[...plain].map((op) => reads(op, plainly(ofRecord))),
     ...PUBLISHED.map((op) => reads(op, plainly(ofPublic))),
     ...OWN_WORDS.map(([op, parts]) =>
       reads(op, (args, answer) => {
@@ -483,14 +538,13 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     { op: searchWeb as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
     { op: readWebPage as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
     { op: requestCapture as unknown as Of<"capture">["op"], parts: null, use: "capture", reads: null, proposes: null },
-    // Neither the parts each tool is offered to, nor which of them takes a project, is said here yet.
     ...PROPOSALS.map(
-      ([op, use, open, made = held]): ToolGiven => ({
+      ([op, use, open, { made = held, ofProject = null, withItsWork = false } = {}]): ToolGiven => ({
         op: op as Proposing["op"],
-        parts: null,
+        parts: withItsWork ? [] : null,
         use,
         reads: plainly(ofRecord),
-        proposes: { ofProject: null, made, names: (sent) => ofRecord(sent), open },
+        proposes: { ofProject, made, names: (sent) => ofRecord(sent), open },
       }),
     ),
   ];

@@ -2583,7 +2583,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
     ...{ record: own, whole: common.whole, position, capturing, withholding, filings, clock },
-    actions: actionKeeping.held,
+    ...{ actions: actionKeeping.held, determinations: determining },
   };
   const assistant = kept(
     startAssistant({

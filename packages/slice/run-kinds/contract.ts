@@ -112,7 +112,8 @@ export type ProposedAs =
  *    that reads alike, by its id and who its owner says proposed it (`null` where it doesn't say), since another run
  *    may have proposed the very same.
  *
- *  `parts` are those whose steps are offered it, `null` for every part that has its use: a tool is told to an AI at
+ *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
+ *  its work alone: a tool is told to an AI at
  *  every call, so a part is given what it needs, and what all its tools tell stays under three quarters of what the
  *  part's usual tokens leave each of its usual calls (`PART_BOUNDS` of `fleet/agent`). The op that receives a run's
  *  work is always offered, and so are those that such work alone allows (`WorkTaken`).
@@ -144,7 +145,8 @@ type ReadsOf = (
 ) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null };
 /** What was proposed, by the answer and by what was sent, and how it is found again, as `proposes` says it; and
  *  `ofProject`, which puts the run's project, or none, where the op takes one, in place of whatever the AI wrote there:
- *  `null` for an op that takes none. */
+ *  `null` for an op that takes none. `open.args` is given that project too, since an owner may list what was proposed by
+ *  the project it was made for. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 type ProposesOf = {
   readonly ofProject: ((sent: JsonValue, project: Id<string> | null) => JsonValue) | null;
@@ -152,7 +154,7 @@ type ProposesOf = {
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
     readonly op: OpOf<"look">;
-    readonly args: (sent: JsonValue, run: RunId) => JsonValue;
+    readonly args: (sent: JsonValue, run: RunId, project: Id<string> | null) => JsonValue;
     readonly same: (
       answer: JsonValue,
       sent: JsonValue,
