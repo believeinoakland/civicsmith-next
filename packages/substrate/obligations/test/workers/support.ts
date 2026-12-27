@@ -37,6 +37,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -253,6 +254,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -263,7 +272,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -678,6 +689,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {

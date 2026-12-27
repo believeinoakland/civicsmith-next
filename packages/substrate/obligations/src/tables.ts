@@ -129,7 +129,12 @@ export const PROPOSAL = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`])),
+  ])
+    .concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`]))
+    .concat(
+      // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+      adding(3, (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`]),
+    ),
 );
 
 /** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes); the one it has

@@ -1372,13 +1372,15 @@ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A project it names as focus is one the proposer has joined, and is shown, and taken up,
- *  only to who may see it. A source still a proposal in the norms is held only as a proposal here, and its uptake
+ *  only to who may see it. One of the assistant's is told only to a call that sees the project its run is over, whatever
+ *  focus it names. A source still a proposal in the norms is held only as a proposal here, and its uptake
  *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. A day said to be law's
  *  (`DueBasis`) is judged under such a source by the kind of norm proposed, where it states one, and again by the norm
  *  adopted. The passages it cites are asked of the record as a declaration's are, one it cannot place stated with the
  *  open proposal, and again when it is taken up. A reason that begins with a web address, why it is proposed or why
  *  something is a dependency, is `text_malformed` where a member proposes in their own session, and any other text that
  *  isn't taken is `arguments_malformed`; of what the assistant wrote no reason is judged so. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
