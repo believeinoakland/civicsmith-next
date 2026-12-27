@@ -181,11 +181,11 @@ A timestamp's token tells its own time to the second. So the only one such mater
 
 A **determination** is one act of an office and the rules a member set beside it: \`{determination, act, rests, norms, rules, cause, effect, by, at}\`. It has no strength, and nothing in the case rests on it. The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows; no member chooses or words an outcome. \`rules\` and \`effect\` are absent from the earlier form, whose rules are in \`norms\`; with \`rules\`, \`norms\` is an empty list.
 
-- \`determination\` is its id, and \`act\` is \`{what, office, when, actedBy}\`: the act in words, the office judged, the date or null, and by name those who decided, signed or carried it out.
+- \`determination\` is its id, and \`act\` is \`{what, office, when, actedBy}\`: the act in words, the office, the date or null, and by name those who decided, signed or carried it out.
 - \`rests\` is a list of the findings it rests on: \`{from: "this_case", finding}\`, by the finding's key; \`{from: "published", case, edition, finding, claim, published}\`, of another edition the team published, \`published\` being \`{manifest, address, strength}\`; or \`{from: "accepted", finding, claim, accepted, stake, publishedOn}\`, of another team's, \`accepted\` being what a leg on an \`imported_finding\` states, \`stake\` that team's own declaration as \`{says}\`, \`none_declared\` or \`not_read\`, and \`publishedOn\` a day or null.
 - \`norms\` is a list of \`{norm, title, citedAs, portion, inForce, binding, outcome, asked, done, questions}\`: the norm by its id, title and citation, and its portion or null for the whole; \`inForce\`, \`{answer, because}\`, whether it was in force on the date of the act, \`answer\` being \`in_force\` or \`undetermined\`; \`binding\`, as for a standard; \`outcome\`, \`compliant\`, \`noncompliant\` or \`unclear\`; what it asked, and what was done or null where the record does not show it; and the questions an unclear outcome leaves open.
 - \`rules\` is a list of rules, as below.
-- \`cause\` is why the act fell short, or \`not_established\`; \`effect\` is what came of it, or null. Both are a member's words, and stand only where a rule was not followed. \`by\` is a credit.
+- \`cause\` is why it happened, or \`not_established\`; \`effect\` is what came of it, or null. Both are a member's words, and stand only where a rule was not followed. \`by\` is a credit.
 
 What was asked, what was done and a cause are each \`{says, shownBy}\`. \`shownBy\` is a list of cites to a finding, a leg, a document or observation, a calculation, an item of the timeline or an outward act; or \`{notCarried: true}\`, something in the publisher's record that the case does not carry, of which nothing more is said.
 
@@ -193,7 +193,7 @@ An **outcome** is what a member carried into this edition: \`is\`, \`on\` (the d
 
 - \`success\`, something changed for the better: \`success\`, the record's id;
 - \`harm_addressed\`, one part of what a breach did was addressed: \`consequence\`, the record's id; \`breach\`; and \`how\`, \`remedied\`, \`mitigated\`, \`compensated\`, \`acknowledged\`, \`cannot_be_undone\` or null;
-- \`cure\`, a later act that complied: \`breach\` and \`curedBy\`. Where the dates of the two acts do not show which came first, the page says so.
+- \`cure\`, a later act by which the rule reads followed: \`breach\` and \`curedBy\`. Where the dates of the two acts do not show which came first, the page says so.
 
 \`breach\` and \`curedBy\` are \`{determination, norm}\`, the place of a determination in \`determinations\` and of a rule in its \`rules\`, or of a norm in its \`norms\` where it has none.
 

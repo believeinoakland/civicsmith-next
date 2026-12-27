@@ -92,8 +92,11 @@ export class GivenHere {
       input.files = held.files;
     }
     this.center(within);
-    const lit = within.querySelector(".cs-row[aria-current]");
-    if (lit !== this.#lit) lit?.scrollIntoView({ block: "nearest" });
+    const lit = within.querySelector<HTMLElement>(".cs-row[aria-current]");
+    if (lit !== this.#lit) {
+      lit?.scrollIntoView({ block: "nearest" });
+      if (lit?.matches("[data-brings]")) lit.focus({ preventScroll: true });
+    }
     this.#lit = lit;
     if (this.#sought === null) return;
     const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import {
+  againstOfficePlaces,
   againstOfficeStated,
   CASE_FORMAT,
   type CaseDetermination,
@@ -225,6 +226,10 @@ test("a finding is against an office by a rule not followed or a benchmark not m
     ],
   );
   assert.deepEqual(againstOfficeStated(document, "another"), []);
+  assert.deepEqual(
+    againstOfficePlaces(document),
+    stated.map(({ at, criteria: { as } }) => ({ finding: "lease", at, as })),
+  );
   const page = writeCaseDocument(document);
   for (const key of ["against.had_to_follow", "against.compared_with"] as const)
     assert.ok(page.includes(opening(key)), key);

@@ -210,6 +210,7 @@ export async function readRun(
         question,
         claim: now?.claim ?? null,
         own: strength,
+        removed: now?.removed ?? [],
         by: String(pair.by_actor) as Actor,
         at: String(pair.at) as Instant,
         parts: partsOf(published, strength),

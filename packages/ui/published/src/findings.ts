@@ -12,12 +12,8 @@ import {
   layout,
   link,
   list,
-  madeBy,
-  origin,
-  type Phrase,
   paragraph,
   type Reading,
-  recreated,
   row,
   said,
   state,
@@ -29,7 +25,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { editionAddress } from "./addresses.ts";
-import { chainedOf, documentCalled, findingCalled, materialOf, numberOf } from "./cites.ts";
+import { chainedOf, documentCalled, findingCalled, materialOf, numberOf, theirWork } from "./cites.ts";
 import { gradeOfCopy } from "./evidence.ts";
 import type { Facts } from "./facts.ts";
 import {
@@ -57,30 +53,7 @@ function restsOn(
   leg: CaseLeg,
 ): { readonly icon: IconName | null; readonly is: ViewPart; readonly more: readonly ViewPart[] } {
   if ("accepted" in leg) {
-    const { accepted: work } = leg;
-    return {
-      icon: "elsewhere",
-      // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
-      // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
-      is: madeBy(
-        { by: "elsewhere", team: called(work.team) },
-        line(
-          called(work.case),
-          said({ key: "screen.published.edition", values: { edition: work.edition } }),
-          recreated(work.recreated === "recreated" ? "recreated" : "in_part"),
-          origin({
-            by: "accepted",
-            facts: line(credited(work.accepted.by), when(work.accepted.at), written(work.accepted.reason)),
-          }),
-        ),
-        layout("small", said(work.shownTheirs ? "screen.published.theirs" : "screen.published.theirs-not-shown")),
-        layout("small", identifier(work.address)),
-        notes("screen.published.work-missing", work.missing),
-        notes("screen.published.work-unconfirmed", work.unconfirmed),
-        notes("screen.published.work-issues", work.openIssues),
-      ),
-      more: [],
-    };
+    return { icon: "elsewhere", is: theirWork(leg.accepted), more: [] };
   }
   if ("published" in leg)
     return {
@@ -151,10 +124,6 @@ function restsOn(
 const keyOf = ({ chain }: Held, question: string): string | null =>
   chain?.find(({ inquiry }) => inquiry === question)?.key ?? null;
 
-/** Several short facts under a name, or nothing where there is none. */
-const notes = (name: Phrase, all: readonly string[]): ViewPart =>
-  all.length === 0 ? null : layout("small", named(name, joined(all.map(called), "; ")));
-
 /** A finding's legs, in order, each supporting it or cutting against it. */
 export const legsOf = (facts: Held, { legs }: ChainFinding): View =>
   layout(
@@ -180,7 +149,7 @@ const OFFICE = [
   ["cause", "screen.published.cause"],
   ["effect", "screen.published.effect"],
 ] as const;
-/** The form of a finding against an office: what it was to do, what it did, why, and what came of it. */
+/** The earlier form of a finding against an office, in a member's words: what it was to do, what it did, why, and what came of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
 export const againstOffice = ({ againstOffice: form }: ChainFinding): ViewPart =>
@@ -276,16 +245,21 @@ const dividedOf = (facts: Held, held: DividedFrom, publishedOf: PublishedOf): Vi
     held.othersNotPublished ? layout("small", said("screen.published.divided-others-not")) : null,
   );
 
-/** Everything beneath a finding, a layer for each. */
+/** What Civicsmith states against an office in a finding, by its key, drawn from what the case states of rules. */
+export type AgainstOf = (finding: string) => ViewPart;
+
+/** Everything beneath a finding, a layer for each; but for what stands against an office, which is never folded. */
 export function layersOf(
   facts: Held,
   held: ChainFinding,
   key: string,
   printing: boolean,
+  againstOf: AgainstOf,
   publishedOf: PublishedOf = () => null,
 ): View {
   const at = (name: string): string => `${key}-${name}`;
   return together(
+    againstOf(held.key),
     againstOffice(held),
     layer(printing, at("rests"), "screen.published.rests-on", legsOf(facts, held)),
     layer(printing, at("overturn"), "screen.published.overturn", falsifierOf(held)),
@@ -316,7 +290,7 @@ const groundsOf = ({ grounds }: ChainFinding): View =>
   );
 
 /** The findings the case's own rest on further down, which it reaches and doesn't put forward. */
-export const beneathOf = (facts: Held, printing: boolean, publishedOf?: PublishedOf): ViewPart =>
+export const beneathOf = (facts: Held, printing: boolean, againstOf: AgainstOf, publishedOf?: PublishedOf): ViewPart =>
   (facts.chain ?? []).flatMap((held, at) =>
     numberOf(facts, held.key) !== null
       ? []
@@ -327,7 +301,7 @@ export const beneathOf = (facts: Held, printing: boolean, publishedOf?: Publishe
             finds: called(held.claim),
             body: together(
               paragraph(written(held.question)),
-              layersOf(facts, held, `beneath-${held.key}`, printing, publishedOf),
+              layersOf(facts, held, `beneath-${held.key}`, printing, againstOf, publishedOf),
             ),
           }),
         ],
@@ -379,6 +353,7 @@ export function findingOf(
   opening: FindingOpening,
   at: number,
   publishedOf: PublishedOf,
+  againstOf: AgainstOf,
   printing: boolean,
 ): View {
   const held = chainedOf(facts, opening.key);
@@ -389,7 +364,7 @@ export function findingOf(
     body: together(
       opens(opening),
       elsewhere(page, opening, publishedOf(opening.question)),
-      held === null ? null : layersOf(facts, held, opening.key, printing, publishedOf),
+      held === null ? null : layersOf(facts, held, opening.key, printing, againstOf, publishedOf),
     ),
   });
 }

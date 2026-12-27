@@ -82,6 +82,7 @@ import type {
 import { readBefore as readBeforeImpl } from "./src/before.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
 import {
+  againstOfficePlaces as againstOfficePlacesImpl,
   againstOfficeStated as againstOfficeStatedImpl,
   cureStands as cureStandsImpl,
   fellShort as fellShortImpl,
@@ -389,13 +390,30 @@ export type AgainstOfficeStated = {
   readonly cause: SaidAndShown | "not_established";
   readonly effect: SaidAndShown | null;
 };
-/** Takes a case document and a finding's key, and returns everything stated against an office in it: of each
- *  determination that rests on that finding of this case, each rule that was not followed, and each that is a benchmark
- *  for the office and that the act was not as it asks (`compares`). None where the finding is against nobody. A rule of
- *  which it isn't known whether it binds the office gives none. */
+/** Takes the determinations of a case, or of a draft, and a finding's key, and returns everything stated against an
+ *  office in it: of each determination that rests on that finding of this case, each rule that was not followed, and
+ *  each that is a benchmark for the office and that the act was not as it asks (`compares`). None where the finding is
+ *  against nobody. A rule of which it isn't known whether it binds the office gives none. */
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-export const againstOfficeStated: (document: CaseDocument, finding: string) => readonly AgainstOfficeStated[] =
-  againstOfficeStatedImpl;
+export const againstOfficeStated: (
+  document: Pick<CaseDocument, "determinations">,
+  finding: string,
+) => readonly AgainstOfficeStated[] = againstOfficeStatedImpl;
+
+/** Where one such thing stands: the finding it is stated in, by its key; the rule, by its places in the text; and
+ *  whether the office had to follow it or is only compared with it. Its words are those of the text at that place, so
+ *  whoever holds the text needs no more. */
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+export type AgainstOfficePlace = Pick<AgainstOfficeStated, "at"> & {
+  readonly finding: string;
+  readonly as: AgainstOfficeStated["criteria"]["as"];
+};
+/** Takes the findings of a case, those beneath its own among them, and its determinations, and returns where everything
+ *  stated against an office stands (`againstOfficeStated`), by the finding, in their order. */
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+export const againstOfficePlaces: (
+  document: Pick<CaseDocument, "chain" | "determinations">,
+) => readonly AgainstOfficePlace[] = againstOfficePlacesImpl;
 
 /** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
  *  which are held to what shows it as any sentence is; what shows it; and who carried it, credited as they chose, and
