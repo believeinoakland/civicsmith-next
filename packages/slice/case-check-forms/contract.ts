@@ -530,8 +530,9 @@ export type Waiting = { readonly determination: Id<string> } | { readonly carrie
 
 /** What rests on what is left: a leg, by its finding and its place there; the conflicts on a finding; a calculation; or,
  *  stated or left out, an event of the timeline, a determination or an outcome. `timelineOf` is the timeline as far as it
- *  concerns one whom a finding is about: an event that the letter alone attested, or alone said to concern them, is there
- *  no more. Which event that was isn't said. */
+ *  concerns one whom a finding is about: something that said of an event that it concerns them, or that they took part,
+ *  was read in the letter. An event that nothing else says it of is there no more; one that another record says it of
+ *  stands, and may be told of by itself too. Which event it was, and whether it stands, isn't said. */
 export type RestsOnLeft =
   | { readonly finding: QuestionId; readonly leg: number }
   | { readonly conflictsOn: QuestionId }

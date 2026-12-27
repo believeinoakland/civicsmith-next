@@ -80,7 +80,8 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
     const entity = entityOf(given.entities, making.ctx, making.readAs(id));
     const concerning = eventsOf(making, id);
     if (!entity.ok || concerning === null) return null;
-    // An event that a letter alone attested is gone with the passage, so what went is told of whom it concerned.
+    // An event that a letter alone attested is gone with the passage, so what went is told of whom it concerned, though
+    // the event may stand by another record: nothing beneath tells the two apart.
     making.restsOnLeft(
       { timelineOf: id as EntityId },
       eventsRemoved(given.time, making.ctx, { concerning: id as Id<string>, kind: null }, "party"),
