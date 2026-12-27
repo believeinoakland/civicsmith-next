@@ -185,8 +185,8 @@ test("where a text is cut into units hides nothing, and makes no honest answer f
   assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, first, next] }), both);
   assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, first, "Adjourned."] }), []);
   // Minutes laid in a look by other words name the act by those of another look.
-  const lot = { looked: "b", terms: [{ term: "contract_number", read: read("contract", 0, "Lot 9") }] };
-  const looks = [look({ held: [] }), look(lot)];
+  const party = { looked: "b", terms: [{ term: "other_party", read: read("contract", 0, "Dray and Sons") }] };
+  const looks = [look({ held: [] }), look(party)];
   const apart = told.answers.map((one) => (one.question === "approved_first" ? { ...one, looks } : one));
   const item = { minutes: [...PAGES.minutes, "Item 2. 24-118: approved."] };
   assert.deepEqual(searched(ruled([altered({ answers: apart })]), item), both);
