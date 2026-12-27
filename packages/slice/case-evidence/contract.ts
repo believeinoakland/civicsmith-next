@@ -355,7 +355,8 @@ export type RuleEvidenceReader = (
 export type RuleEvidenceRegistered = "rule_evidence_registered";
 /** Takes the handle and the reader, and registers it; there is one. `slice/case-checks` hands on what
  *  `slice/success-records` gives it (`registerDeterminations`). While none is registered, determinations bring nothing in
- *  and nothing is said to be unread, since no case states an outcome yet. Where the reader answers `null`, the part
+ *  and nothing is said to be unread, and no case is composed (`registerDeterminations` of `slice/case-checks`, which fills
+ *  both). Where the reader answers `null`, the part
  *  `determinations` of what a case reaches is unread. A document that it gives for the record and not for the call makes
  *  `CaseReach.withheld` so, but for one left out of what is reached (`ReachAsked.rules`). */
 // canon:8ghvb1 — Undetermined is a first-class answer

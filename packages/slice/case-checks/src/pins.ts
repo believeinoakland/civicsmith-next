@@ -56,8 +56,9 @@ export type Grounds = {
   readonly mark: Sha256Hex;
 };
 export type Pins = {
-  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do. */
-  readonly form: 3;
+  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
+   *  `heldBack` and `judgedAlone` do. */
+  readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -71,6 +72,14 @@ export type Pins = {
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
+  /** Each document held back from a rule, and whether a member had limited it to named projects. The case says nothing of
+   *  one that nothing else brings: what moves it is never told as a cause, and may let the case state more. */
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  readonly heldBack: readonly { readonly document: string; readonly limited: boolean }[];
+  /** Each document that was judged, may go and isn't carried: what shows how a rule stood, of which bodies the office is
+   *  part, a rule's words, or the act. An outcome may rest on it. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  readonly judgedAlone: readonly string[];
   /** The mark of which texts not known to be free its documents and archives hold, or may, and of the members' words on
    *  what can't be told (`textsMark`), `null` where that couldn't be told. */
   readonly texts: Sha256Hex | null;
@@ -163,5 +172,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 3 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 4 ? (value as unknown as Pins) : null;
 }

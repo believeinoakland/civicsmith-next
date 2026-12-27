@@ -41,6 +41,11 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   actions_misstated: line([], ["actions_changed"], ["outward_acts"]),
   determination_misstated: line([], ["determination_changed"], ["determinations"]),
   outcome_misstated: line([], ["determination_changed"], ["determinations"]),
+  determination_overstated: line([], ["determination_changed"], ["determinations", "now"]),
+  rule_words_differ: lineAs([], ["determination_changed"], ["determinations", "now"], "now", false),
+  answer_words_differ: lineAs([], ["determination_changed"], ["determinations", "pinned"], "now", false),
+  list_not_ours: line([], ["determination_changed"], ["determinations", "now"]),
+  words_accuse: line([], ["check_fails"], ["now"]),
   lens_misstated: line([], ["lens_changed"], ["lens"]),
   searched_misstated: lineAs([], [], [], "prepared", false),
   machine_drafts_misstated: lineAs([], [], [], "prepared", false),
@@ -110,7 +115,8 @@ export const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordChec
   contradictions: "contradiction_undisclosed",
   people: "person_without_basis",
 });
-/** The checks that need the record have a line each; the others of the table are the document's own. */
+/** The checks that need the record, and those of what a case states of rules, have a line each; the others of the table
+ *  are the document's own. */
 const OF_THE_DOCUMENT: ReadonlySet<Checked> = new Set<Checked>([
   "not_publishable",
   "material_not_presentable",
