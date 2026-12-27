@@ -136,6 +136,8 @@ export const Cases = casesObject({
       needed = [[VOTES, 1]];
       const none = await composed(w, draft);
       assert.deepEqual([reached(none), none.evidence.facts.materials?.length], [[lease], 1]);
+      // Nothing rests on what no rule was let have, so what befalls it later ends no case.
+      assert.deepEqual([pinned(none).heldBack.length, pinned(none).judgedAlone], [1, []]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

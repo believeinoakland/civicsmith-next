@@ -198,20 +198,13 @@ export function bindingStated(
   making.rests.measured.push({ body: body.id, by: named.value.map((one) => one.body) });
   // What went is told to the owner as their own sight has it, and is no part of the case.
   legLeft(making, at, bound.value.removed);
-  const { answer, restsOn } = told.read;
-  // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
-  if (!told.isTold || answer === "undetermined" || (answer === "benchmark" && restsOn.some(isAnotherDays)))
+  const { answer, restsOn } = told;
+  if (answer === "undetermined")
     return { answer: "undetermined", body: body.label, because: `as of ${date}, ${UNTOLD_HERE}` };
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
   const because = [...new Set(restsOn.flatMap((basis) => basisWords(making, basis)))].join("; ");
   return { answer, body: body.label, because: `as of ${date}, ${because}` };
 }
-/** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
- *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
-const isAnotherDays = (basis: BindingBasis): boolean =>
-  "incorporatedBy" in basis
-    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
-    : !("benchmark" in basis || "kindDefault" in basis);
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 /** A ground in words; none for what is no ground. */
 function basisWords(making: Making, basis: BindingBasis): readonly string[] {

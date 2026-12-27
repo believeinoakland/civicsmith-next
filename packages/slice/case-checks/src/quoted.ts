@@ -52,9 +52,13 @@ export function asCovered(
   return covered !== null && stands(covered) ? covered : null;
 }
 /** Whether the words at a place of a document stand in what travels of it: whatever stands under what its copy covers, or
- *  leaves out, is told by nothing else of the case either. */
+ *  leaves out, is told by nothing else of the case either. While that copy isn't made, and of a photo with an area covered,
+ *  it can't be told where they stand. */
 export function standsCarried(making: Making, one: Stated, extent: CitedPassage["extent"]): boolean {
-  if (one.travels.as !== "covered_copy") return true;
+  const { travels } = one;
+  if (travels.as === "photo_copy") return !travels.copy.covered;
+  if (travels.as === "waiting" || travels.as === "cannot") return travels.is !== "covered";
+  if (travels.as !== "covered_copy") return true;
   const { given } = making.state;
   const read = passageText(given.text, given.whole(), one.material, extent);
   if (!read.ok) return false;
