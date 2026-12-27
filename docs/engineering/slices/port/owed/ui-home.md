@@ -12,8 +12,6 @@
 ## Owed by others
 
 - `slice/ai-use`: `aiAttention` answers what waits for an account's owners and raises no item, so neither the queue nor its count has it, against `h6zan6` (flaw notice `nw7g5vgd9`). "Let the assistant explore today" and "Add an API key for a project" wait for it.
-
-- `ui/projects`: agreeing to an owner, and voting to remove one, ask no reason on a project's dashboard, and so are refused (flaw notice on `dashboard`).
 - `slice/action-keeping`: `LawForOffice`, which `action_kinds` answers, gives a records law's name and citation and not what they rest on (flaw notice `nb711pwe9`). The help on a records request says of each law that when it was last read isn't told; once it is, `lawsOf` of `src/help-records-requests.ts` shows it by `howCurrent`.
 
 ## Owes
