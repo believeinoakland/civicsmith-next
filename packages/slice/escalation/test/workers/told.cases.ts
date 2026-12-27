@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
 import { preparedOf } from "@civicsmith/world-actions";
+import { OFFICE } from "@civicsmith/world-determinations/cases";
 import {
   ESCALATION_PACKAGE,
   escalationActs,
@@ -100,7 +101,7 @@ export const Cases = casesObject({
       assert.equal(movedAfter(TIPS, null)?.expunged, false);
       assert.deepEqual(await mayTell(), [true, false, true, false, false]);
       assert.ok(read(ctx, TIPS)?.every(({ action }) => action === at.escalation));
-      assert.ok(words().every((what) => what.includes("Harbour Master")));
+      assert.ok(words().every((what) => what.includes(OFFICE)));
 
       // What the team only plans is told by nothing, nor is an action of another project, nor what is kept inside.
       const notice = await started(w, one);

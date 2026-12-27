@@ -175,7 +175,8 @@ const optionAsked: Check = shaped({
   lobbies: orNull(shaped({ restores: orNull(text) })),
   takesUp: orNull(oneOf("document", "chance_to_fix", "recognition")),
 });
-/** What an action states but for its project, which is the plan's. */
+/** What an action states but for its project, which is the plan's, and a claim that a norm was broken, which no start of
+ *  an option makes. */
 const actionAsked: Check = shaped({
   kind: text,
   name: wording,
@@ -185,16 +186,6 @@ const actionAsked: Check = shaped({
     shaped({
       on: either(...["determination", "success", "question", "document"].map((on) => shaped({ [on]: text }))),
       as: oneOf("rests_on", "advances"),
-    }),
-  ),
-  claimsBreach: flag,
-  override: orNull(
-    shaped({
-      ground: either(
-        shaped({ ground: oneOf("legal_deadline"), cites: wording, day: text }),
-        shaped({ ground: oneOf("irreversible_act"), what: wording, when: wording }),
-      ),
-      reason: wording,
     }),
   ),
   replyOwed: orNull(flag),

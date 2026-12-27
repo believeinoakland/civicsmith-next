@@ -12,7 +12,7 @@ type Globals = {
     readonly readable: { getReader(): { read(): Promise<ReadResult> } };
     readonly writable: { getWriter(): { write(chunk: Uint8Array): Promise<void>; close(): Promise<void> } };
   };
-  readonly DecompressionStream: new (format: "deflate" | "deflate-raw") => Recoder;
+  readonly DecompressionStream: new (format: "deflate" | "deflate-raw" | "gzip") => Recoder;
   readonly crypto: { readonly subtle: { digest(name: "SHA-256", data: Uint8Array): Promise<ArrayBuffer> } };
   readonly TextDecoder: new (label: string) => { decode(bytes: Uint8Array): string };
   readonly TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -86,6 +86,69 @@ export async function unpack(packed: Packed): Promise<Uint8Array> {
 export async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
   const Inflater = globals().DecompressionStream;
   return whole(new Inflater("deflate"), [bytes]);
+}
+
+/** Whether `bytes` are one zlib stream and nothing after it but the end of a line, of what comes to `most` bytes at most.
+ *  None of that is held; `spend` is told of it as it is made, and may end it by a throw. */
+export async function isWholeZlib(bytes: Uint8Array, most: number, spend: (bytes: number) => void): Promise<boolean> {
+  const Inflater = globals().DecompressionStream;
+  let end = bytes.length;
+  let spent: unknown = null;
+  let [a, b, size] = [1, 0, 0];
+  const take = (made: Uint8Array): void => {
+    size += made.length;
+    try {
+      spend(made.length);
+    } catch (e) {
+      spent = e;
+      throw e;
+    }
+    if (size > most) throw new RangeError("more than there is to be");
+    for (let i = 0; i < made.length; ) {
+      // As many as can be summed before the sums are too large.
+      for (const to = Math.min(made.length, i + 5552); i < to; i++) b += a += made[i]!;
+      a %= 65521;
+      b %= 65521;
+    }
+  };
+  for (let i = 0; i < 3; i++) {
+    [a, b, size] = [1, 0, 0];
+    try {
+      await through(new Inflater("deflate"), [bytes.subarray(0, end)], take);
+    } catch {
+      if (spent !== null) throw spent;
+      if (size > most) return false;
+      // The platform takes no byte after the end.
+      if (bytes[end - 1] !== 10 && bytes[end - 1] !== 13) return false;
+      end--;
+      continue;
+    }
+    // Where the platform passes over what follows, the sum of all isn't what stands last.
+    const at = end - 4;
+    return (
+      at >= 2 &&
+      ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) === ((b << 16) | a)
+    );
+  }
+  return false;
+}
+
+/** What a zlib or a gzip stream comes to, up to where it passes `most` or can't be read on. */
+export async function inflatedTo(
+  bytes: Uint8Array,
+  most: number,
+  format: "deflate" | "gzip" = "deflate",
+): Promise<Uint8Array> {
+  const Inflater = globals().DecompressionStream;
+  const parts: Uint8Array[] = [];
+  let left = most;
+  const take = (made: Uint8Array): void => {
+    parts.push(made);
+    left -= made.length;
+    if (left < 0) throw new RangeError("more than is asked for");
+  };
+  await through(new Inflater(format), [bytes], take).catch(() => undefined);
+  return concat(parts);
 }
 
 /** The UTF-8 bytes of `text`. */

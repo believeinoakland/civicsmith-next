@@ -209,6 +209,7 @@ import type {
   SentRefused,
   SentWithNext,
 } from "@civicsmith/slice-action-dates";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { Credit } from "@civicsmith/slice-case-facts";
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
@@ -350,6 +351,7 @@ export type FilingsStart = {
   readonly dates: ActionDates;
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;

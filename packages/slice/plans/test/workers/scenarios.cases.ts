@@ -64,7 +64,7 @@ async function chosen(w: World, plan: string, serves: readonly string[], states:
 }
 /** The plan's own action, started from an option already chosen. */
 async function startedBy(w: World, plan: string, id: string, { office, determination }: deeds.Breach) {
-  const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
+  const says = { rests: [{ on: { determination }, as: "rests_on" }], replyOwed: true } as const;
   await deeds.breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, { is: "office", office }, says))).action;
 }

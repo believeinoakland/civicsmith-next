@@ -257,12 +257,12 @@ export const starting = async (
 ) => ({
   ...{ plan, seen: (await reads(w, plan, who)).seen, option: id, whyFirst: words("The lease is signed tomorrow.") },
   states: {
-    ...{ kind: "other", name: words("The lease of the pier"), asks: null, to, rests: [], claimsBreach: false },
-    ...{ override: null, replyOwed: null, follows: null, forStep: null },
+    ...{ kind: "other", name: words("The lease of the pier"), asks: null, to, rests: [] },
+    ...{ replyOwed: null, follows: null, forStep: null },
     ...states,
   },
 });
-/** An option of a plan, written, chosen and started, that addresses the office that acted and claims its breach. */
+/** An option of a plan, written, chosen and started, that addresses the office that acted and rests on its breach. */
 export async function started(
   w: World,
   plan: string,
@@ -272,7 +272,7 @@ export async function started(
   const to = { is: "office", office } as const;
   const { option: id } = await writes(w, plan, option(serves, { to }));
   await decides(w, plan, [id], "chosen");
-  const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
+  const says = { rests: [{ on: { determination }, as: "rests_on" }], replyOwed: true } as const;
   await breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, to, says))).action;
 }

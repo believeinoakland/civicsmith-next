@@ -157,6 +157,17 @@ test("a Flate stream with bytes after its end still decodes; the trailing-byte c
   assert.equal(Buffer.from(await d.streamDecoded(d.resolve(ref(101)))).toString("latin1"), "BT /F1 10 Tf (kept) Tj ET");
 });
 
+test("a Flate stream that looks back further than its header says is read, where its own checksum proves it whole", async () => {
+  // A remark that comes twice, 20,000 bytes apart, under a header that states a window of 256.
+  const remark = `%${Array.from({ length: 4000 }, (_, i) => ((i * 7919 * 7919) % 999_983).toString(36).padStart(5, "0")).join("")}\n`;
+  const narrow = flate(`${remark}${remark}${remark}BT /F1 10 Tf (kept) Tj ET`);
+  narrow.set([0x08, 0x1d]);
+  const read = async (data: Uint8Array) => readPdf(doc([{ content: { dict: "/Filter /FlateDecode", data } }]));
+  assert.equal((await read(narrow)).text.pages[0].text, "kept");
+  narrow[narrow.length - 1]! ^= 1;
+  assert.notEqual((await read(narrow)).text.pages[0].text, "kept");
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a page whose content cannot be read carries a page-level marker, never reads as blank", async () => {
   const whole = flate("BT /F1 10 Tf (lost) Tj ET");
