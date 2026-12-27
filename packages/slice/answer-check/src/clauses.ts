@@ -1,7 +1,8 @@
 // The clauses of a sentence that states nothing outright: a question, or what is put as supposed. Each asks, supposes or
 // takes something for so, and what is taken for so has to be borne out as any statement has.
 
-import { plainly, wordsOf } from "./form.ts";
+import { numbersIn } from "./figures.ts";
+import { blank, plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 
 export type Word = { readonly word: string; readonly from: number; readonly to: number };
@@ -37,6 +38,8 @@ export type Presumed = {
   readonly passing: readonly (readonly string[])[];
   /** That somebody did what a question asks who did, without who: "took the money" of "which clerk took the money?". */
   readonly done: readonly string[];
+  /** Each thing named with something told of it. */
+  readonly things: readonly string[];
 };
 
 /** Takes a sentence that asks or supposes, and returns what it takes for so. */
@@ -47,6 +50,7 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
   const flat: string[] = [];
   const passing: string[][] = [];
   const done: string[] = [];
+  const things: string[] = [];
   const has = (clause: Clause, like: RegExp): boolean =>
     low.slice(clause.words[0]?.from, clause.words.at(-1)?.to).search(like) !== -1;
   const supposes = (clause: Clause): boolean =>
@@ -69,14 +73,19 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
     }
     if (n > 0 && grammar.clauses.has(joint) && !grammar.adds.has(joint) && isSaying) {
       // "Whether" leaves open what follows it; "how" and "when" take it for so.
-      if (grammar.opens.has(joint)) passing.push(...beneath(text, words, lists));
-      else passing.push([spokenOf(text, words.slice(1))]);
+      if (grammar.opens.has(joint)) {
+        passing.push(...beneath(text, words, lists));
+        things.push(...namedBeneath(text, words.slice(1), lists));
+      } else passing.push([spokenOf(text, words.slice(1))]);
       continue;
     }
     if (asks) {
       if (n > 0 && grammar.adds.has(joint) && isSaying && !startsAsking(words.slice(1), lists))
         flat.push(spokenOf(text, words.slice(1)));
-      else passing.push(...unlicensed(text, words, lists, done));
+      else {
+        passing.push(...unlicensed(text, words, lists, done));
+        if (why === null) things.push(...namedBeneath(text, words, lists));
+      }
       continue;
     }
     // Under a supposition stands what follows it with "that" or a colon; "if" bears only what may or would be.
@@ -86,20 +95,105 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
     const isWould = isConditional && words.some(({ word }) => word === "would");
     if (!opened[n] && !isWould) {
       flat.push(spokenOf(text, joint !== "" && !grammar.asides.has(joint) ? words.slice(1) : words));
-    } else if (grammar.opens.has(joint) || has(clause, lists.wholly)) passing.push(...beneath(text, words, lists));
+      continue;
+    }
+    things.push(...namedBeneath(text, grammar.opens.has(joint) ? words.slice(1) : words, lists));
+    if (grammar.opens.has(joint) || has(clause, lists.wholly)) passing.push(...beneath(text, words, lists));
     else passing.push(...unlicensed(text, words, lists));
   }
-  return { flat, passing, done };
+  return { flat, passing, done, things };
 }
 
 /** What a clause that is left open whole, behind "whether" or "perhaps", takes for so all the same: of "whether the
  *  money the mayor took was paid back" that the mayor took it. Its own verb is the one with a form of "be" or "have";
  *  where none has that, any one of them may be, so that of each two one is to be borne out. */
 export function beneath(text: string, words: readonly Word[], lists: WordLists): string[][] {
+  const knows = words.findIndex(({ word }) => lists.tasks.knows.has(word));
+  const known = words.slice(knows + 1);
+  if (knows !== -1 && known.some((one) => isVerb(text, known, one, lists)))
+    return [[spokenOf(text, known)], ...beneath(text, words.slice(0, knows), lists)];
   const found = unlicensed(text, words, lists);
   const isOwnKnown = found.length < words.filter((one) => isVerb(text, words, one, lists)).length;
   if (isOwnKnown) return found;
   return found.flatMap((one, n) => found.slice(n + 1).map((other) => [...one, ...other]));
+}
+
+/** Whether it only names an office or a body, or what each has: "the city's website". */
+export const isOfOffice = (words: readonly { readonly word: string }[], { grammar, tasks }: WordLists): boolean =>
+  words.every(
+    ({ word }) =>
+      [tasks.offices, tasks.having, tasks.topics, tasks.plain, grammar.of].some((set) => set.has(word)) ||
+      (grammar.begins.has(word) && !grammar.denies.has(word)),
+  ) && words.some(({ word }) => tasks.offices.has(word) || (grammar.before.has(word) && words.length > 1));
+
+/** The things that a clause left open names with something told of them, each to be borne out: of "whether the payment to
+ *  the mayor was recorded" that there was one to the mayor; and, where something is said to be so again, or of another,
+ *  the clause without that word, or the thing alone where it asks only whether there is one. What stands before its first
+ *  verb belongs to what it is about, words that lead on from it too. */
+export function namedBeneath(text: string, words: readonly Word[], lists: WordLists): string[] {
+  const { grammar, tasks } = lists;
+  const found: string[] = [];
+  const isEnd = (one: Word): boolean =>
+    grammar.isAux(one.word) || isVerb(text, words, one, lists) || tasks.verbs.has(one.word);
+  /** A verb as it stands after "did" and "must". */
+  const isBase = (word: string): boolean => [`${word}s`, `${word}es`].some((one) => grammar.now.has(one));
+  const isBegun = (at: number): boolean => grammar.begins.has(words[at]?.word ?? "");
+  const [asked] = words.filter(({ word }) => !grammar.leads.has(word));
+  /** After "did" or "must" at the beginning the verb stands bare behind what it is told of: "did the clerk sign it". */
+  const isOfDoing = asked !== undefined && grammar.isAux(asked.word) && !grammar.be.has(asked.word);
+  let isBare = isOfDoing;
+  let isBefore = true;
+  const counts = numbersIn(text).filter(({ keys }) => /^\d+\|$/u.test(keys[0] ?? ""));
+  for (let n = 0; n < words.length; n++) {
+    if (isEnd(words[n] as Word) && words[n] !== asked) isBefore = false;
+    if (!isBegun(n)) {
+      // "Do you mean the lease": whoever is asked stands there.
+      if (words[n] !== asked && !grammar.leads.has(words[n]?.word ?? "")) isBare = false;
+      continue;
+    }
+    let end = n + 1;
+    while (end < words.length) {
+      const one = words[end] as Word;
+      const leads = grammar.leading.has(one.word) || grammar.by.has(one.word);
+      const isVerbBefore = isBare && end - n > 2 && !tasks.papers.has(words[end - 1]?.word ?? "");
+      if (
+        isEnd(one) ||
+        (isBare && end - n > 1 && isBase(one.word)) ||
+        (leads && (!isBefore || isVerbBefore) && !grammar.of.has(one.word))
+      )
+        break;
+      if (isBegun(end) && !grammar.leading.has(words[end - 1]?.word ?? "")) break;
+      end += 1;
+    }
+    const isCut = isBare && end - n > 1 && ![words[end]].some((one) => one && (isEnd(one) || isBase(one.word)));
+    const thing = words.slice(n, isCut ? end - 1 : end);
+    if (isBare) isBefore = false;
+    isBare = false;
+    const own = thing.filter(
+      ({ word, from, to }) => !grammar.begins.has(word) && !counts.some((one) => one.from < to && one.to > from),
+    );
+    if (own.length > 1 && !isOfOffice(thing, lists)) found.push(spokenOf(text, thing));
+    n = end - 1;
+  }
+  const knows = words.findIndex(({ word }) => tasks.knows.has(word));
+  const about = words.slice(knows + 1);
+  if (knows !== -1 && grammar.leading.has(about[0]?.word ?? "") && about.length > 3)
+    found.push(spokenOf(text, about.slice(1)));
+  const without = (is: (word: Word, n: number) => boolean): string => {
+    let left = text;
+    for (const [n, one] of words.entries()) if (is(one, n)) left = blank(left, one.from, one.to, " ");
+    return left.slice(words[0]?.from, words.at(-1)?.to).trim();
+  };
+  const isMore = ({ word }: Word, n: number): boolean =>
+    tasks.oneMore.has(word) &&
+    !tasks.oneMoreThan.has(words[n + 1]?.word ?? "") &&
+    !tasks.vague.has(words[n + 1]?.word ?? "");
+  const more = words.findIndex(isMore);
+  const isDone = isOfDoing || words.some((one) => isVerb(text, words, one, lists));
+  if (more !== -1 && !isDone) found.push(spokenOf(text, words.slice(more + 1, more + 2)));
+  else if (more !== -1 || words.some(({ word }) => tasks.again.has(word)))
+    found.push(without((one, n) => isMore(one, n) || tasks.again.has(one.word)));
+  return found.filter((one) => one !== "");
 }
 
 /** Whether a word is a verb of what was or is, and no name written like one: "Reed". */
@@ -124,6 +218,15 @@ export function rulesAsked(low: string, lists: WordLists, asks: boolean, by: str
     if (words.some(({ word }) => grammar.denies.has(word))) continue;
     left = left.slice(0, from) + said.replace(lists.ruleAsked, (found) => by.repeat(found.length)) + left.slice(to);
   }
+  return left;
+}
+
+/** Takes a sentence, and returns it as long as before with each clause written over that is left open by a word such as
+ *  "if". */
+export function statedIn(low: string, lists: WordLists, by: string): string {
+  let left = low;
+  for (const { words, joint } of clausesOf(low, lists))
+    if (lists.grammar.opens.has(joint)) left = blank(left, words[0]?.from ?? 0, words.at(-1)?.to ?? 0, by);
   return left;
 }
 

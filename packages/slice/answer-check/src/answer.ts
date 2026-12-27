@@ -18,8 +18,8 @@ import { publicOf } from "./addresses.ts";
 import { formed, wordsOf } from "./form.ts";
 import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
+import { quotedOutright } from "./quotes.ts";
 import { Readings } from "./readings.ts";
-import { standsIn } from "./standing.ts";
 
 // ---- the form ----
 
@@ -275,9 +275,8 @@ export function checkProposed(
   for (const one of words) {
     const text = typeof one === "string" ? one : one.quote;
     if (typeof one !== "string") {
-      const sought = formed(text).text.trim();
-      const isRead = readings.all.some(({ parts }) => parts.some((part) => standsIn(sought, part.words) !== null));
-      if (!isRead) why.add("quote_not_read");
+      const found = readings.all.flatMap(({ parts }) => parts.map((part) => quotedOutright(text, part)));
+      if (!found.includes(true)) why.add(found.includes(false) ? "rests_on_nothing" : "quote_not_read");
     } else for (const failed of judge(text, "proposed", [], readings, against.accuses).failed) why.add(failed.why);
     // The finder is asked of both forms, so that no unseen character parts a number that a reader would see whole.
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");

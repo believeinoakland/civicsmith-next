@@ -151,11 +151,43 @@ export type Tasks = {
   readonly particles: ReadonlySet<string>;
   /** The word before another act, for which the first is done: "read the minutes to see". */
   readonly toInfinitive: ReadonlySet<string>;
+  /** Acts by which a thing is told to somebody, so that one named there without "any" is said to be there. */
+  readonly tells: ReadonlySet<string>;
+  /** Acts by which a thing is got or handed over, so that somebody is said to have it. */
+  readonly hands: ReadonlySet<string>;
+  /** Acts by which somebody is asked for a thing, and the word before that. */
+  readonly asksFor: ReadonlySet<string>;
+  readonly asksForBy: ReadonlySet<string>;
+  /** What may be got or asked for so: paper and information, of which nobody is told anything by who has it. */
+  readonly handed: ReadonlySet<string>;
   readonly offices: ReadonlySet<string>;
+  /** What each office or body has: "the city's website". */
+  readonly having: ReadonlySet<string>;
+  /** By which one office is told from another: "the parks department". */
+  readonly topics: ReadonlySet<string>;
+  /** People who may be met with no word that there is one. */
+  readonly people: ReadonlySet<string>;
   /** Kinds of paper and information that may be sought with no word that they are there. */
   readonly papers: ReadonlySet<string>;
   /** Words before a thing by which it isn't said to be there: "any". */
   readonly open: ReadonlySet<string>;
+  /** Of those the ones that leave it open even where the thing is told or asked about. */
+  readonly any: ReadonlySet<string>;
+  /** What a member writes themselves, so that it is no news where it is told of: "write a letter to". */
+  readonly made: ReadonlySet<string>;
+  /** Verbs by which somebody has something in mind that is so: "whether they know the clerk left". */
+  readonly knows: ReadonlySet<string>;
+  /** How old a thing is, which tells one office from another. */
+  readonly dated: ReadonlySet<string>;
+  /** Words by which there was one before: "another". Before one of `oneMoreThan` they count: "more than". */
+  readonly oneMore: ReadonlySet<string>;
+  readonly oneMoreThan: ReadonlySet<string>;
+  /** Words by which the same was so before, or of another: "again", "too". */
+  readonly again: ReadonlySet<string>;
+  /** What there may be more of with none before: "more information". */
+  readonly vague: ReadonlySet<string>;
+  /** Words that set what is sought against somebody: "evidence against the mayor". */
+  readonly opposed: ReadonlySet<string>;
   /** Words beside such a thing that tell nothing of it. */
   readonly plain: ReadonlySet<string>;
   /** Whoever speaks or is spoken to, or was named before, alone. */
@@ -167,6 +199,31 @@ export type Tasks = {
   /** That a thing says something, which tells nothing: "check what the lease says about rent". */
   readonly saying: ReadonlySet<string>;
   readonly about: ReadonlySet<string>;
+  /** By which it is told which of a kind is sought, and the words that may lead on from it: "people who live near". */
+  readonly relates: ReadonlySet<string>;
+  readonly relatesBy: ReadonlySet<string>;
+  /** What whoever does it comes to know by it: "write down what you see". */
+  readonly meets: ReadonlySet<string>;
+  readonly meeting: ReadonlySet<string>;
+  /** What of such a thing is always so, by which its question takes nothing for so: "when it ends", "who owns it". */
+  readonly ordinary: ReadonlySet<string>;
+  /** What is done with paper everywhere, after one of `is`: "how invoices are approved". */
+  readonly routine: ReadonlySet<string>;
+  readonly is: ReadonlySet<string>;
+  /** The word that asks for a reason, and takes for so what it asks it of. */
+  readonly why: ReadonlySet<string>;
+  /** Words that "how" goes with. */
+  readonly howMuch: ReadonlySet<string>;
+  /** What each thing has, which tells nothing of it: "the date of", "the page". */
+  readonly parts: ReadonlySet<string>;
+  /** Words of a question that ask which time of several: "when it was last inspected". */
+  readonly lately: ReadonlySet<string>;
+  /** "Still", where it only asks whether a thing stands: "still in force". */
+  readonly lasting: RegExp;
+  /** Words of what may be asked behind "whether", beside those that every sentence may have. */
+  readonly words: ReadonlySet<string>;
+  /** Verbs of what is that a noun may be written like, before which a thing ends: "whether the invoice matches". */
+  readonly verbs: ReadonlySet<string>;
   /** Before a date: when something is to be done, whatever stands before it. */
   readonly dueBy: ReadonlySet<string>;
 };

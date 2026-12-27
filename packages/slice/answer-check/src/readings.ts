@@ -265,7 +265,7 @@ type HeldThing = {
 };
 
 /** A stretch of a document's own words, its sentences found once. */
-class Part {
+export class Part {
   readonly document: string;
   readonly address: string;
   readonly words: Formed;

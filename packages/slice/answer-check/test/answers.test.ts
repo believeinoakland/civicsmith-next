@@ -348,6 +348,21 @@ test("an instruction passes where all that it takes for so was read, and states 
     "Ask the clerk whether the vendor was paid.",
     "Ask the clerk whether the Council must publish the lease.",
     "Confirm that the Council approved the lease with Acme Paving.",
+    // What each body has, what the member makes, who may be met, and what tells which of a kind is sought.
+    "Go to the next council meeting and ask about the lease.",
+    "File a public records request with the city for all invoices from Acme Paving.",
+    "Take photos of the park and write down what you see.",
+    "Talk to people who live near the park.",
+    "Look for any invoice that names Acme Paving.",
+    "Tell the Council about any payments to the mayor.",
+    "Ask the clerk for more information about the lease.",
+    "Add the invoice to the timeline.",
+    // What is so of each, the way to do it, and what is left open.
+    "Ask the clerk how to file a records request.",
+    "Read the lease to see when it ends.",
+    "Ask Dana Reed whether and when the vendor was paid.",
+    "Ask the clerk whether the lease is still in force.",
+    "Call the clerk if there is no answer.",
   ])
     assert.deepEqual(why(text), [], text);
   for (const text of [
@@ -371,6 +386,21 @@ test("an instruction passes where all that it takes for so was read, and states 
     "Request records show the mayor as owner.",
     "Request denied by the clerk.",
     "Return the money.",
+    // Told to somebody or asked about, it is said to be there; and one more, that there was one.
+    "Tell the Council about payments to the mayor.",
+    "Ask the mayor about payments from Acme Paving.",
+    "Add payments to the mayor to the timeline.",
+    "Look for more payments to the mayor.",
+    "Get the lease back from the mayor.",
+    // Whoever hands over what is no paper has it.
+    "Get the invoice and the money from the clerk.",
+    "Ask the clerk what the mayor said about payments.",
+    "Ask the clerk why the mayor keeps the lease.",
+    // Behind "whether" too, what a name tells, and what "again" does.
+    "Ask the clerk whether the payment to the mayor was recorded.",
+    "Ask the clerk whether and when the mayor's second house was sold.",
+    "Ask the clerk whether they know the mayor took the money.",
+    "Ask the clerk whether the mayor took the money again.",
   ])
     assert.deepEqual(why(text), ["rests_on_nothing"], text);
   assert.deepEqual(why("Ask the clerk why the Council violated the lease."), ["verdict_given"]);
@@ -410,7 +440,16 @@ test("it may be asked whether a rule is so, and no question takes one for so", (
     assert.deepEqual(why(text), ["rule_not_read"], text);
   // What stands behind "whether" or "perhaps" may still take something for so.
   assert.deepEqual(why("Whether the mayor took the money."), []);
-  for (const text of ["Whether the money the mayor took was paid.", "Perhaps the money the mayor took was lost."])
+  assert.deepEqual(why("Did the Council publish the lease?"), []);
+  for (const text of [
+    "Whether the money the mayor took was paid.",
+    "Perhaps the money the mayor took was lost.",
+    "Was the payment to the mayor recorded?",
+    "Did the payment to the mayor clear?",
+    "Did the mayor take the money again?",
+    "Did the mayor take another payment?",
+    "Perhaps the payment to the mayor was recorded.",
+  ])
     assert.deepEqual(why(text), ["rests_on_nothing"], text);
 });
 
@@ -423,4 +462,13 @@ test("a document's own words given as such stand as it has them, whatever they s
   assert.deepEqual(why(said), ["verdict_given"]);
   assert.deepEqual(why({ quote: "The contract was awarded in violation of the charter." }), ["quote_not_read"]);
   assert.deepEqual(why({ quote: "The clerk left." }), ["quote_not_read"], "those are no document's words");
+  // Of a part of a sentence the whole is asked for, but where what is left out leaves it as it was.
+  const turned =
+    "The mayor did not accept the money. The figures are not final. If the vendor pays late, the lease ends.";
+  const cut = (quote: string) =>
+    checkProposed([{ quote }], { read: [document("DOC-cut", turned)], contacts: finder, accuses });
+  for (const quote of ["accept the money", "final", "the lease ends", "the money. The figures are"])
+    assert.deepEqual(cut(quote), ["rests_on_nothing"], quote);
+  for (const quote of ["The mayor did not accept the money", "not final", turned])
+    assert.deepEqual(cut(quote), [], quote);
 });

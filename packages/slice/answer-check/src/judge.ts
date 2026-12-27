@@ -4,7 +4,7 @@
 import type { AccusingFinder, AnswerSentence, SentenceRests, SentenceWithheld } from "../contract.ts";
 import { spelledIn } from "./addresses.ts";
 import { borne, type How } from "./borne.ts";
-import { presumedIn, rulesAsked } from "./clauses.ts";
+import { presumedIn, rulesAsked, statedIn } from "./clauses.ts";
 import { type Numbered, numbersIn } from "./figures.ts";
 import { asWritten, blank, blanked, formed, NAMED, plainly, QUOTED, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
@@ -187,11 +187,14 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
     if (!sourced) return "cause_not_sourced";
   }
 
-  const absent = allOf(lists.absence, open);
+  const task = (free || as === "text") && !quoting ? taskIn(sentence.whole, lists) : null;
+  // What is to be done if there is no answer says of none that there is none.
+  const stated = task === null ? open : statedIn(open, lists, NAMED);
+  const absent = allOf(lists.absence, stated);
   if (as === "not_held") {
     const why = absenceFails(open, lists, asking, sources);
     if (why !== null) return why;
-  } else if ((absent.length > 0 || has(lists.nowhere, open)) && !putBack(absent)) {
+  } else if ((absent.length > 0 || has(lists.nowhere, stated)) && !putBack(absent)) {
     // That a source tells of something absent is that source's to say; that a source doesn't tell of it is a look's.
     const looked =
       absenceFails(open, lists, asking, sources) === null ||
@@ -211,10 +214,7 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
   }
 
   if (as === "not_held") return null;
-  if ((free || as === "text") && !quoting) {
-    const task = taskIn(sentence.whole, lists);
-    if (task !== null && taskStands(task, lists, asking)) return null;
-  }
+  if (task !== null && taskStands(task, lists, asking)) return null;
   // "The cause of the delay is not established" names what has no cause yet, and says nothing else of it.
   let rest = sentence.whole;
   for (const m of low.length === text.length ? low.matchAll(lists.causeOpen) : []) {
@@ -263,7 +263,7 @@ function countsWhatWasRead(number: Numbered, text: string, lists: WordLists, { r
 /** Whether what a question or a supposition takes for so was read, or is what the member said. */
 function presumedStands(sentence: string, lists: WordLists, asking: Asking, asks: boolean): boolean {
   const { readings } = asking;
-  const { flat, passing, done } = presumedIn(sentence, lists, asks);
+  const { flat, passing, done, things } = presumedIn(sentence, lists, asks);
   const how: How = { beside: lists.beside, cause: null, rule: false, names: false, asAsked: false };
   const stands = (text: string, more: Partial<How> = {}): boolean =>
     wordsOf(plainly(text)).every(({ word }) => lists.tying.has(word)) ||
@@ -273,7 +273,10 @@ function presumedStands(sentence: string, lists: WordLists, asking: Asking, asks
       lists,
       { ...how, ...more },
     ) ||
-    borne(text, [readings.said], lists, { ...how, asAsked: true });
+    borne(text, [readings.said], lists, { ...how, names: more.names === true, asAsked: true });
+  /** What the member named so themselves is put back to them. */
+  const isAsked = (thing: string): boolean =>
+    readings.asked.texts.some((of) => standsIn(thing.toLowerCase(), formed(of)) !== null);
   // Of "it", or of whoever it was done to, a question needn't say who or what that is.
   const isOpen = (text: string): boolean =>
     lists.grammar.be.has(wordsOf(text)[0]?.word ?? "") ||
@@ -281,6 +284,7 @@ function presumedStands(sentence: string, lists: WordLists, asking: Asking, asks
   return (
     flat.every((text) => tiesOnly(text, lists, asking, asks)) &&
     passing.every((forms) => forms.some((text) => stands(text))) &&
+    things.every((text) => stands(text, { names: true }) || isAsked(text)) &&
     done.every((text) => stands(text, isOpen(text) ? { names: true } : { anybody: true }))
   );
 }
@@ -305,7 +309,12 @@ function taskStands({ things, told, done, loose }: Taken, lists: WordLists, aski
     things.every((thing) => isPointed(thing) || isName(thing) || stands(thing, { names: true })) &&
     told.every((forms) => forms.some((text) => stands(text))) &&
     done.every((text) => stands(text, { anybody: true })) &&
-    loose.every((word) => each(word, (part) => lists.tying.has(part) || lists.known(part) || isRead(part)))
+    loose.every((word) =>
+      each(
+        word,
+        (part) => [lists.tying, lists.tasks.words].some((set) => set.has(part)) || lists.known(part) || isRead(part),
+      ),
+    )
   );
 }
 

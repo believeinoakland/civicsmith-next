@@ -45,11 +45,25 @@
 // lease.") states nothing, so it passes, resting on nothing named, where an AI's own words may stand: in what it proposes
 // or drafts, and in what only joins others. What it takes for so is borne out as any statement is, by one sentence for
 // each thing: that there is such a thing, where it is named as a known one ("the lease", "its second invoice"), and all
-// that is told of it ("the lease with Acme", "the minutes that the clerk filed"). Three things need nothing: an office
-// or a body; a listed kind of paper or information that isn't said to be there ("any invoice", "copies of"); and what is
-// left open behind "whether". It begins with a listed act of looking, reading or asking. One that begins otherwise
-// ("Return the money.") is withheld, since what it takes for so isn't known. What no sentence may say, such as a cause,
-// a likelihood or whether a rule was followed, no instruction may either.
+// that is told of it ("the lease with Acme", "the minutes that the clerk filed"). What needs nothing is a closed form, and
+// all else is withheld:
+//
+//  - an office or a body, and what each has: "the city's website", "the next council meeting"; and what each thing has,
+//    such as its date, where the thing itself is borne out;
+//  - a listed kind of paper, information or people that is sought and not said to be there ("any invoice", "copies of",
+//    "people who live near"), and what the member makes: "a request", "photos". It is said to be there where it is told to
+//    somebody, or asked about, without "any" ("tell the Council about payments to the mayor"), and one before it is where
+//    it is another, or one more;
+//  - the way to do such an act ("how to file a request"), and what is always so of such a thing: when it ends, what it
+//    covers, who keeps it, but not why;
+//  - what is left open behind "whether" or "if", "whether and when" too; but not what is named there with something told
+//    of it ("whether the payment to the mayor was recorded"), nor what "again", "still" or "too" takes for so there. A
+//    question and a supposition are held to the same.
+//
+// It begins with a listed act that takes nothing else for so. One that begins otherwise ("Return the money.") is
+// withheld, and so is one that has something fetched that isn't of a listed kind ("Get the money from the mayor."), since
+// it says who has it. What no sentence may say, such as a cause, a likelihood or whether a rule was followed, no
+// instruction may either.
 //
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
 // it says otherwise is not looked for. But three things beside it are:
@@ -267,14 +281,16 @@ export type ContactGiven = "contact_given";
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
  *  judged as such; a question, or what is left open behind "whether", may ask whether a rule is so ("must the council
- *  approve it?") and states none; an instruction, as a step mostly is, states nothing (rule: an instruction); what is put as supposed,
- *  as a hypothesis is, states no cause, and that something was not the cause may stand where a source that was read
- *  says so. An answer is not looked through for a telephone number or a street:
- *  it is no part of the record.
+ *  approve it?") and states none; an instruction, as a step mostly is, states nothing (rule: an instruction); what is put
+ *  as supposed, as a hypothesis is, states no cause, and that something was not the cause may stand where a source that
+ *  was read says so. An answer is not looked through for a telephone number or a street: it is no part of the record.
  *
  *  A text given as `quote` is one that is said to be a document's own words, with no mark around it, such as the words
  *  of a passage to be marked: it may stand where one part that was read has it whole, word for word, whatever it says,
- *  and is `quote_not_read` otherwise. A text that isn't given so is the AI's own, though a document has the same. */
+ *  and is `quote_not_read` otherwise. Where it begins or ends within a sentence there, what it takes of that has to
+ *  stand by itself as the document says it (rule: a part told alone): "accept the money" from "did not accept the money"
+ *  is `rests_on_nothing`, by which the whole sentence is asked for. A text that isn't given so is the AI's own, though a
+ *  document has the same. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
