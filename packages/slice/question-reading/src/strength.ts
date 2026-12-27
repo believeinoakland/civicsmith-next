@@ -22,8 +22,9 @@ import type { HeldBasis, HeldLeg, HeldQuestion, LegKey, QuestionUnknown } from "
 import type * as C from "../contract.ts";
 import { basisAsked, chainRead, type Reading } from "./chain.ts";
 import { Look } from "./earns.ts";
+import { Gone } from "./gone.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
-import { basisShown, conditionsTold, legsSeen } from "./show.ts";
+import { basisShown, conditionsTold, goneIn, legsSeen } from "./show.ts";
 import { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 import { walk } from "./walk.ts";
@@ -99,7 +100,7 @@ export const axesRead: typeof C.axesRead = (chain, question) => axesShown(chain,
 // canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
 export function strengthShown(
   { chain }: Pick<Reading, "chain">,
-  of: Pick<C.StrengthShown, "question" | "version" | "structure" | "exploration">,
+  of: Pick<C.StrengthShown, "question" | "version" | "structure" | "exploration" | "removed">,
 ): C.StrengthShown {
   const facts = chain.facts.get(of.question) as readonly LegFacts[];
   const { legs, origins } = chain.findings.get(of.question) as C.FindingResolved;
@@ -171,6 +172,7 @@ export async function strengthRun(
       version,
       structure: structureOf(question, basis),
       exploration: false,
+      removed: await goneIn(state, ctx, read.walked),
     }),
   );
 }
@@ -210,7 +212,8 @@ export async function whatIfRun(
   const { version } = asked;
   const tried = { ...basis, legs };
   const read = await chainRead(state, ctx, { ...FOR_THE_TEAM, question, basis: tried, version, stands: NO_STANCES });
-  return accept(strengthShown(read, { question: question.id, version, structure, exploration: true }));
+  const removed = await goneIn(state, ctx, read.walked);
+  return accept(strengthShown(read, { question: question.id, version, structure, exploration: true, removed }));
 }
 const refused = <K extends C.GroupingRefused>(code: K, name: "leg" | "ground", value: string): Refusal<K> =>
   refuse(code, { facts: [{ name, value }] });
@@ -255,9 +258,11 @@ export const basisRead: typeof C.basisRead = async (reading, ctx, question, aske
   const version = asked === "live" ? null : "proposal" in asked ? asked.proposal : asked.name;
   const read = await chainRead(state, ctx, { ...FOR_THE_TEAM, question, basis, version, stands: NO_STANCES });
   const structure = structureOf(question, basis);
+  const gone = new Gone(state, ctx);
+  const removed = await goneIn(state, ctx, read.walked, gone);
   return {
-    basis: basisShown(state, ctx, question, read.walked, basis),
-    strength: strengthShown(read, { question: question.id, version, structure, exploration: false }),
+    basis: await basisShown(state, ctx, question, read.walked, basis, gone),
+    strength: strengthShown(read, { question: question.id, version, structure, exploration: false, removed }),
   };
 };
 

@@ -4,25 +4,48 @@
 // not used at all and the scan stands, noted. Streams are held to their kind's ceiling before they are held.
 
 import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
-import { getBound, imagePixelsMax, imageRowStrideMax, keyOf, REF_HOPS_MAX, type StreamKind } from "./bounds.ts";
+import {
+  getBound,
+  INDEX_RUNS_MAX,
+  imagePixelsMax,
+  imageRowStrideMax,
+  keyOf,
+  REF_HOPS_MAX,
+  type StreamKind,
+  WEIGHT_MOST,
+} from "./bounds.ts";
 import {
   binaryString,
   firstAscii,
   isJsSpaceByte,
   isWhitespace,
   isWordByte,
+  numbersIn,
   skipWsBytes,
   startsAscii,
 } from "./bytes.ts";
+import { TOKENIZE_COST } from "./content.ts";
 import { type FilesWithin, joinedIn } from "./files.ts";
 import { startOf } from "./filling.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
-import { ObjectTable, replacedStream, WORK_SPENT } from "./object-table.ts";
+import { ObjectTable, replacedStream, WORK_SPENT, weightOf } from "./object-table.ts";
 import { Sha256 } from "./sha256.ts";
 import type { Slicer } from "./text.ts";
-import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseWindow, skipWhite, type WindowParse } from "./values.ts";
+import {
+  isArr,
+  isDict,
+  isRef,
+  isStream,
+  mapOf,
+  nameIn,
+  type Obj,
+  type Over,
+  parseWindow,
+  skipWhite,
+  type WindowParse,
+} from "./values.ts";
 import { filterNames, predictorOf, sameEntry, XrefReader } from "./xref.ts";
 
 /** The most one step of an opening does before it gives the thread back: objects placed, bytes scanned, or object
@@ -48,6 +71,15 @@ const AGAIN_A_BYTE = 2;
 const MARKS_MAX = 200_000;
 /** Inflating a byte costs about a fourth of what parsing one does. */
 const INFLATE_COST = 1 / 4;
+/** What the decoding of one stream costs beside its bytes. */
+const DECODE_COST = 512;
+/** What a reading may cost for each byte of the file, beside `limit.pdf.work_bytes`. */
+const WORK_A_BYTE = 128;
+/** How often a page as large as one may be is inflated and gone through: for its text, whether it shows any, and its
+ *  pictures. No file is too small to hold one. */
+const PAGE_LOOKS = 3;
+/** The ceiling that a value was over. */
+const OVER = { size: "direct_object", weight: "object_weight", depth: "tree_depth" } as const;
 /** The longest comment in an object's header that is read. */
 const HEADER_COMMENT_MAX = 64;
 
@@ -156,14 +188,18 @@ export class PdfDoc implements PdfDocument {
   readonly b: Uint8Array;
   readonly objs: ObjectTable;
   private readonly inners = new Map<number, Uint8Array>();
-  private innerBytesHeld = 0;
   private readonly sticky = new Map<number, Uint8Array>();
   private readonly innerLen = new Map<number, number>();
   private readonly undecodedStreams = new Set<number>();
   private xr: XrefReader | null = null;
-  private encrypted: boolean | undefined;
-  private info: PdfDictMap | null | undefined;
-  private infoLost = false;
+  /** What is found out once, or counted, for this document and every one made `within` it. */
+  private readonly known: {
+    innerBytesHeld: number;
+    encrypted?: boolean;
+    info?: PdfDictMap | null;
+    infoLost: boolean;
+    filesWithin: FilesWithin | null;
+  } = { innerBytesHeld: 0, infoLost: false, filesWithin: null };
   /** Page object number to its index from zero. */
   readonly pageIndexByObj = new Map<number, number>();
   /** Page object numbers in page order. */
@@ -176,8 +212,6 @@ export class PdfDoc implements PdfDocument {
   readonly losing = new Set<string>();
   /** Where each stream already noted for trailing bytes starts. */
   trailingNoted = new Set<number>();
-  /** The files in the document, once they were looked for. */
-  filesWithin: FilesWithin | null = null;
   /** Whether bytes that are no part of the PDF stand before its signature, and after an end of it. */
   joined = { before: false, after: false };
   /** The marks of a file in the bytes of the file (-1) and of each object stream opened, where there are any. */
@@ -205,6 +239,40 @@ export class PdfDoc implements PdfDocument {
       marks: MARKS_MAX,
     };
     this.objs = new ObjectTable({ fileBytes: () => this.b, innerBytes: (stm) => this.innerBytes(stm) });
+  }
+
+  /** The files in the document, once they were looked for. */
+  get filesWithin(): FilesWithin | null {
+    return this.known.filesWithin;
+  }
+
+  set filesWithin(found: FilesWithin) {
+    this.known.filesWithin = found;
+  }
+
+  /** What one part of a reading may cost, in bytes read about. */
+  get readingMost(): number {
+    return getBound("work_bytes") + WORK_A_BYTE * this.b.length;
+  }
+
+  /** The same for what streams hold. */
+  get streamsMost(): number {
+    return PAGE_LOOKS * (INFLATE_COST + TOKENIZE_COST) * getBound("page_content") + WORK_A_BYTE * this.b.length;
+  }
+
+  /** The same document, with all that is known and kept of it, for one part of a reading: what that reads, and reads
+   *  again, is held to those bounds, past which it throws `WORK_SPENT`. Others that use the document meanwhile aren't. */
+  within(): PdfDoc {
+    const doc = Object.create(this) as PdfDoc;
+    const src = { fileBytes: () => this.b, innerBytes: (stm: number) => doc.innerBytes(stm) };
+    return Object.assign(doc, { objs: this.objs.within(this.readingMost, this.streamsMost, src) });
+  }
+
+  /** Notes that this part of a reading ended at its bound, where it did. */
+  noteSpent(textLost: boolean): void {
+    if (!this.objs.isSpent) return;
+    const most = this.objs.left < 0 ? this.readingMost : this.streamsMost;
+    this.noteOnce(`over-bound:work_bytes:${most + 1}:${most}`, textLost, "over-bound:work_bytes");
   }
 
   /** Notes `msg`. `textLost` is whether text may be missing for it that no marker of a page tells of. */
@@ -235,10 +303,15 @@ export class PdfDoc implements PdfDocument {
     this.marks.set(stm, new Marks(found));
   }
 
+  /** Notes that what a part of a reading would have held together weighs too much, where a marker tells what is missing. */
+  noteHeavy(): void {
+    this.noteOnce(`over-bound:object_weight:${WEIGHT_MOST + 1}:${WEIGHT_MOST}`, false, "over-bound:object_weight");
+  }
+
   // Says that a value was over a ceiling, and not read.
-  private overValue(over: "size" | "depth", textLost: boolean): void {
-    const [name, max] =
-      over === "size" ? ["direct_object", getBound("direct_object")] : ["tree_depth", getBound("tree_depth")];
+  private overValue(over: Over, textLost: boolean): void {
+    const name = OVER[over];
+    const max = getBound(name);
     const note = `over-bound:${name}:${max + 1}:${max}`;
     this.noteOnce(note, textLost, `over-bound:${name}`);
     if (textLost) this.losing.add(note);
@@ -369,12 +442,15 @@ export class PdfDoc implements PdfDocument {
     const fixes: [number, { gen: number; bodyStart: number }, { value: Obj; len: number }][] = [];
     let bad = false;
     let count = 0;
+    // What the values read again weigh, all held until the index is known to be whole.
+    let held = 0;
     try {
       const entries: [number, { gen: number; bodyStart: number }][] = [];
       xr.eachEntry((n, e, si) => {
         if (e.type === 0 || (si > 0 && !sameEntry(xr.lookup(n), e))) return;
         if (e.type === 2) {
-          this.named.add(e.stm);
+          if (this.named.size < INDEX_RUNS_MAX) this.named.add(e.stm);
+          else bad = true;
           return;
         }
         const h = objHeaderAt(b, e.off);
@@ -394,8 +470,17 @@ export class PdfDoc implements PdfDocument {
         if (++count % SLICE_OBJECTS === 0) yield;
         if (fence <= h.bodyStart) fence = nextHeaderStart(b, h.bodyStart);
         const r = this.valueAt(h.bodyStart, fence);
-        if (r && "value" in r) this.budget.again -= r.len;
-        if (!r || "over" in r || this.budget.again < 0 || this.objs.size + fixes.length >= getBound("objects")) {
+        if (r && "value" in r) {
+          this.budget.again -= r.len;
+          held += r.weight;
+        }
+        if (
+          !r ||
+          "over" in r ||
+          this.budget.again < 0 ||
+          held > WEIGHT_MOST ||
+          this.objs.size + fixes.length >= getBound("objects")
+        ) {
           bad = true;
           if (r) this.unseen.add("over-bound");
           break;
@@ -427,6 +512,7 @@ export class PdfDoc implements PdfDocument {
   }
 
   resolve(v: unknown): Obj {
+    this.objs.spendStep();
     let x = v as Obj | undefined;
     for (let seen = 0; isRef(x) && seen < REF_HOPS_MAX; seen++) x = this.objs.get(x.n);
     // A chain still a reference after REF_HOPS_MAX hops is a cycle: unresolvable.
@@ -528,6 +614,7 @@ export class PdfDoc implements PdfDocument {
   private async decodeOrThrow(streamObj: PdfStream, kind?: StreamKind, cap?: number): Promise<Decode> {
     let raw = this.streamRawBytes(streamObj);
     if (!raw) return { data: null };
+    this.objs.spend(DECODE_COST);
     const k = this.kindOf(streamObj, kind);
     if (k === "image") {
       const over = this.imageOverBound(streamObj);
@@ -547,16 +634,21 @@ export class PdfDoc implements PdfDocument {
     const names = filterNames((v) => this.resolve(v), streamObj.dict);
     // Bytes held as they stand are held to the same ceiling as bytes inflated.
     if (names.length === 0) return raw.length > bound ? over(raw.length) : { data: raw };
+    this.objs.spendStream(raw.length * INFLATE_COST);
     const un = undoAscii(names, raw);
     if (!un || un.rest.length > 1 || !un.rest.every(isFlate)) return { data: null };
     raw = un.data;
     if (!un.rest.length) return raw.length > bound ? over(raw.length) : this.unpredictedGot(streamObj, raw);
     if (raw.length >= LARGE_RAW_BYTES) {
       const proved = inflateProved(raw, bound);
+      if (proved) this.objs.spendStream(("over" in proved ? bound : proved.data.length) * INFLATE_COST);
       if (proved && "over" in proved) return over(proved.over);
       if (proved) return this.unpredictedGot(streamObj, proved.data);
     }
-    const inflated = await inflate(raw, bound);
+    // What is made of one that is then refused costs as much.
+    const made = { bytes: 0 };
+    const inflated = await inflate(raw, bound, made);
+    this.objs.spendStream(made.bytes * INFLATE_COST);
     if (!inflated) return { data: null };
     if ("over" in inflated) return over(inflated.over);
     if (inflated.trailing > 0 && !this.trailingNoted.has(streamObj.start)) {
@@ -670,12 +762,12 @@ export class PdfDoc implements PdfDocument {
     this.objs.spend(data.length * INFLATE_COST);
     // Room is made before the new one is held, so two large streams are never held at once.
     for (const [k, old] of this.inners) {
-      if (this.innerBytesHeld + data.length <= INNER_CACHE_BYTES || !this.inners.size) break;
+      if (this.known.innerBytesHeld + data.length <= INNER_CACHE_BYTES || !this.inners.size) break;
       this.inners.delete(k);
-      this.innerBytesHeld -= old.length;
+      this.known.innerBytesHeld -= old.length;
     }
     this.inners.set(stm, data);
-    this.innerBytesHeld += data.length;
+    this.known.innerBytesHeld += data.length;
     return data;
   }
 
@@ -702,14 +794,14 @@ export class PdfDoc implements PdfDocument {
       // An object in a stream that could not be decoded is lost to that, already noted, and says nothing of the chain.
       if (this.undecodedStreams.has(e.stm)) return;
       const row = this.objs.row(n);
-      if (row < 0 || this.objs.stm[row] !== e.stm) missing.add(n);
+      if (missing.size < getBound("objects") && (row < 0 || this.objs.stm[row] !== e.stm)) missing.add(n);
     });
     if (missing.size) {
       // Another object of its number, as an earlier saving's, is not the one that is named.
       this.unseen.add("unaccounted");
       this.xrefLost();
       await this.loadStreams(tick, missing);
-      this.misplaced.push(...missing);
+      for (const n of missing) this.misplaced.push(n);
     }
   }
 
@@ -723,6 +815,7 @@ export class PdfDoc implements PdfDocument {
     const at = (n: number): number => this.objs.p[this.objs.row(n)]!;
     streams.sort((a, b) => at(a) - at(b));
     const xr = only ? null : this.xr;
+    const objectsMax = getBound("objects");
     // A stream that was itself replaced places no object; what it held is kept as replaced.
     if (!only) for (const i of this.objs.replacedObjectStreams) streams.push(replacedStream(i));
     let sinceTick = 0;
@@ -731,11 +824,16 @@ export class PdfDoc implements PdfDocument {
         sinceTick = 0;
         await tick();
       }
-      const st = stm < 0 ? this.objs.replacedAt(replacedStream(stm))?.v : this.objs.get(stm);
+      const st = this.unlessSpent(() => (stm < 0 ? this.objs.replacedAt(replacedStream(stm))?.v : this.objs.get(stm)));
       if (!isStream(st)) continue;
       // What only names its type elsewhere may be of another.
       const { Type, First } = st.dict;
-      if (!this.named.has(stm) && First === undefined && nameIn(this.resolve(Type)) !== "ObjStm") continue;
+      if (
+        !this.named.has(stm) &&
+        First === undefined &&
+        this.unlessSpent(() => nameIn(this.resolve(Type))) !== "ObjStm"
+      )
+        continue;
       if (this.budget.inflated < 0) {
         this.lostStream(stm);
         continue;
@@ -754,16 +852,21 @@ export class PdfDoc implements PdfDocument {
           this.budget.inflated -= data.length;
           this.inflated += data.length;
         }
-        const declared = this.resolve(st.dict.N);
-        const first = this.resolve(st.dict.First);
+        const declared = this.unlessSpent(() => this.resolve(st.dict.N));
+        const first = this.unlessSpent(() => this.resolve(st.dict.First));
         if (typeof declared !== "number" || typeof first !== "number") {
           this.lostStream(stm);
           continue;
         }
         this.opened.add(stm);
         this.lookFor(stm, data);
-        const header = binaryString(data.subarray(0, first)).trim().split(/\s+/).map(Number);
         // `/N` is the file's word; the pairs its header holds are what can be read, so a count past them costs nothing.
+        const inner = data;
+        const header = numbersIn(
+          (i) => inner[i]!,
+          Math.min(Math.trunc(first), data.length),
+          2 * Math.min(declared, objectsMax),
+        );
         const n = Math.max(0, Math.min(Math.floor(declared), Math.floor(header.length / 2)));
         const offs: number[] = [];
         for (let i = 0; i < n; i++) {
@@ -786,7 +889,6 @@ export class PdfDoc implements PdfDocument {
           return lo < offs.length ? offs[lo]! : bytes.length;
         };
         let isRead = false;
-        const objectsMax = getBound("objects");
         // Objects that share their bytes are read as often as they are named, up to this.
         let left = AGAIN_BYTES + 4 * bytes.length;
         for (let i = 0; i < n; i++) {
@@ -843,6 +945,32 @@ export class PdfDoc implements PdfDocument {
     }
   }
 
+  // What `fn` gives, or null where the bound on the work ends it.
+  private unlessSpent<T>(fn: () => T): T | null {
+    try {
+      return fn();
+    } catch (e) {
+      if (e !== WORK_SPENT) throw e;
+      return null;
+    }
+  }
+
+  /** Begins one part of the opening, held to what a part of a reading may cost. */
+  beginPart(): void {
+    this.objs.left = this.readingMost;
+    this.objs.streamsLeft = this.streamsMost;
+  }
+
+  /** Ends it, and says so where it ended at that bound: objects, or pages, may be lost for it. */
+  endPart(): void {
+    if (this.objs.isSpent) {
+      this.noteSpent(true);
+      this.unseen.add("over-bound");
+    }
+    this.objs.left = Number.POSITIVE_INFINITY;
+    this.objs.streamsLeft = Number.POSITIVE_INFINITY;
+  }
+
   // Says that what an object stream holds is lost, or what one held that was replaced.
   private lostStream(stm: number): void {
     this.note("objstm-undecodable", stm >= 0);
@@ -871,7 +999,7 @@ export class PdfDoc implements PdfDocument {
     let lost = false;
     const treeMax = getBound("tree_depth");
     const self = this;
-    const walkRef = function* (num: number, seen: Set<number>, depth: number): Generator<void> {
+    const walkRef = function* (num: number, seen: Set<number>, depth: number, above: number): Generator<void> {
       if (++visited % SLICE_OBJECTS === 0) yield;
       const map = self.dictOf({ t: "ref", n: num, g: 0 });
       if (!map) {
@@ -889,11 +1017,18 @@ export class PdfDoc implements PdfDocument {
           self.noteOnce(`over-bound:tree_depth:${depth + 1}:${treeMax}`, true, "over-bound:tree_depth");
           return;
         }
+        // The nodes that lead to a page are held together.
+        const held = above + weightOf({ t: "dict", map });
+        if (held > WEIGHT_MOST) {
+          self.overValue("weight", true);
+          return;
+        }
         for (const kid of kids.items) {
+          self.objs.spendStep();
           if (!isRef(kid)) lost = true;
           else if (!seen.has(kid.n)) {
             seen.add(kid.n);
-            yield* walkRef(kid.n, seen, depth + 1);
+            yield* walkRef(kid.n, seen, depth + 1, held);
           }
         }
       } else if (type === "Pages") lost = true;
@@ -903,7 +1038,13 @@ export class PdfDoc implements PdfDocument {
       }
     };
     const pages = root?.Pages;
-    if (isRef(pages)) yield* walkRef(pages.n, new Set([pages.n]), 0);
+    if (isRef(pages))
+      try {
+        yield* walkRef(pages.n, new Set([pages.n]), 0, 0);
+      } catch (e) {
+        if (e !== WORK_SPENT) throw e;
+        lost = true;
+      }
     let fallback = false;
     if (this.pageIndexByObj.size === 0) {
       const all = this.objs.nums(3, "Page").sort((a, b) => a - b);
@@ -915,8 +1056,7 @@ export class PdfDoc implements PdfDocument {
         fallback = true;
       }
     }
-    const tree = root ? this.dictOf(root.Pages) : null;
-    const declared = tree ? this.resolve(tree.Count) : null;
+    const declared = this.unlessSpent(() => this.resolve(root ? this.dictOf(root.Pages)?.Count : null));
     const counted = typeof declared === "number" && Number.isInteger(declared) ? declared : null;
     const missing = Math.max(0, (counted ?? 0) - this.pageCount);
     if (missing > 0) {
@@ -937,46 +1077,45 @@ export class PdfDoc implements PdfDocument {
   /** Whether the file carries the standard security handler's dictionary (a `/Filter /Standard` beside a numeric
    *  `/R`, which the standard keeps unencrypted), or the newest trailer an `/Encrypt` entry. */
   isEncrypted(): boolean {
-    if (this.encrypted !== undefined) return this.encrypted;
+    if (this.known.encrypted !== undefined) return this.known.encrypted;
     let enc = false;
-    for (const num of this.objs.standard()) {
-      const map = mapOf(this.objs.peek(num));
-      if (map && typeof this.resolve(map.R) === "number") {
-        enc = true;
-        break;
-      }
-    }
+    const doc = this.within();
+    const isHandler = (num: number): boolean => {
+      const map = mapOf(doc.objs.peek(num));
+      return map !== null && typeof doc.resolve(map.R) === "number";
+    };
+    if (this.unlessSpent(() => (enc = this.objs.standard().some(isHandler))) === null) this.unseen.add("over-bound");
     if (!enc) {
       const e = this.trailerValue("Encrypt");
       if (e !== undefined && e !== null) enc = true;
     }
-    this.encrypted = enc;
+    this.known.encrypted = enc;
     return enc;
   }
 
   /** The document information dictionary: the last trailer's `/Info` that resolves, classic or a cross-reference
    *  stream's, an earlier one when the last dangles; null for none. */
   infoDict(): PdfDictMap | null {
-    if (this.info !== undefined) return this.info;
+    if (this.known.info !== undefined) return this.known.info;
     const cands = this.trailers()
       .map((map) => map.Info)
       .filter((v) => v !== undefined && v !== null);
     for (let i = cands.length - 1; i >= 0; i--) {
       const map = isRef(cands[i]) ? this.dictOf(cands[i]) : null;
       if (map) {
-        this.info = map;
+        this.known.info = map;
         return map;
       }
     }
-    this.info = null;
-    this.infoLost = cands.some((v) => this.resolve(v) !== null || this.unread(v));
+    this.known.infoLost = cands.some((v) => this.resolve(v) !== null || this.unread(v));
+    this.known.info = null;
     return null;
   }
 
   /** Whether a trailer names an `/Info` and none could be read: a value that is not a reference to a dictionary, or an
    *  object the reader lost. A reference to an object the file does not have is no `/Info`, as the standard reads it. */
   infoUnreadable(): boolean {
-    return this.infoDict() === null && this.infoLost;
+    return this.infoDict() === null && this.known.infoLost;
   }
 
   /** Whether a value is a reference to an object the reader did not place, in a file some of whose objects it could not
@@ -987,7 +1126,8 @@ export class PdfDoc implements PdfDocument {
       !this.objs.has(v.n) &&
       this.notes.some(
         (n) =>
-          n === "objstm-undecodable" || n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"),
+          n === "objstm-undecodable" ||
+          ["direct_object", "object_weight", "objects"].some((name) => n.startsWith(`over-bound:${name}`)),
       )
     );
   }
@@ -1013,9 +1153,16 @@ export class PdfDoc implements PdfDocument {
   /** Every trailer dictionary in file order: each classic `trailer << … >>` and each `/Type /XRef` stream's own. */
   trailers(): PdfDictMap[] {
     const cands: [number, PdfDictMap][] = this.classicTrailers().map(({ at, map }) => [at, map]);
+    let left = WEIGHT_MOST;
     for (const num of this.objs.nums(2, "XRef")) {
       const v = this.objs.peek(num);
-      if (isStream(v)) cands.push([v.start, v.dict]);
+      if (!isStream(v)) continue;
+      left -= weightOf(v);
+      if (left < 0) {
+        this.overValue("weight", true);
+        break;
+      }
+      cands.push([v.start, v.dict]);
     }
     return cands.sort((a, b) => a[0] - b[0]).map((c) => c[1]);
   }
@@ -1024,6 +1171,8 @@ export class PdfDoc implements PdfDocument {
   classicTrailers(): { readonly at: number; readonly len: number; readonly map: PdfDictMap }[] {
     const found: { at: number; len: number; map: PdfDictMap }[] = [];
     const b = this.b;
+    // They are all held together.
+    let left = WEIGHT_MOST;
     // Each is parsed no further than the next `trailer`, so a file of unclosed ones costs its length once.
     for (let t = firstAscii(b, "trailer", 0); t !== -1; ) {
       const next = firstAscii(b, "trailer", t + 1);
@@ -1032,8 +1181,12 @@ export class PdfDoc implements PdfDocument {
         continue;
       }
       const r = parseWindow(b, t + 7, 512, next === -1 ? b.length : next);
-      if (r && "value" in r && r.value !== null && typeof r.value === "object" && r.value.t === "dict")
-        found.push({ at: t + 7, len: r.len, map: r.value.map });
+      // Another value that follows the word, in a text say, is let go, and takes no room of a trailer's.
+      if (r && "value" in r && isDict(r.value)) left -= r.weight;
+      const isDictionary = startsAscii(b, skipWsBytes(b, t + 7), "<<");
+      if (r && isDictionary && ("over" in r || left < 0)) this.overValue("over" in r ? r.over : "weight", true);
+      if (left < 0) break;
+      if (r && "value" in r && isDict(r.value)) found.push({ at: t + 7, len: r.len, map: r.value.map });
       t = next;
     }
     return found;
@@ -1135,8 +1288,12 @@ export function* boundedSteps<T>(doc: PdfDoc, steps: Generator<void, T>, onSpent
 export async function loadPdf(bytes: Uint8Array): Promise<PdfDoc> {
   const doc = new PdfDoc(bytes);
   for (const _ of doc.scanSteps());
+  doc.beginPart();
   await doc.loadObjectStreams();
+  doc.endPart();
+  doc.beginPart();
   for (const _ of doc.pageIndexSteps());
+  doc.endPart();
   return doc;
 }
 
@@ -1146,9 +1303,13 @@ export async function loadPdfYielding(bytes: Uint8Array, yieldNow: () => unknown
   const doc = new PdfDoc(bytes);
   for (const _ of doc.scanSteps()) await tick();
   await tick();
+  doc.beginPart();
   await doc.loadObjectStreams(tick);
+  doc.endPart();
   await tick();
+  doc.beginPart();
   for (const _ of doc.pageIndexSteps()) await tick();
+  doc.endPart();
   await tick();
   return doc;
 }

@@ -7,7 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill } from "@civicsmith/slice-case-evidence";
-import { tensionsOn } from "@civicsmith/slice-contradiction";
+import { passagesNow, tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
@@ -268,14 +268,16 @@ const EVIDENCE = {
   how_they_know: ["withheld_source_unexplained", "source_lapsed"],
 } as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
 
-/** A conflict that the case states is a cause. So is a duty that isn't resolved, or is held irreconcilable, where one of
+/** A conflict that the case states is a cause. So is a duty that isn't resolved, or any held irreconcilable, where one of
  *  its sides is one that a finding of the case holds; one resolved otherwise is stated in no case. Where a side stands
  *  elsewhere in a document that a leg cites, or in another portion of a standard, it isn't told whether it bears: only
  *  `conflictsToDisclose` tells that. */
 function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"conflicts">, state: State): void {
   const stated = pins.conflicts.filter(({ candidate }) => candidate === entry.candidate);
   for (const { finding } of stated) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
-  if (stated.length > 0 || entry.weight !== "duty" || entry.stale !== null) return;
+  if (stated.length > 0 || entry.stale !== null) return;
+  // One with what isn't the team's own word, as a passage, is no duty, and is owed all the same once it can't be settled.
+  if (entry.weight !== "duty" && entry.state !== "resolved") return;
   const bears = new Set<string>();
   let isNear = false;
   for (const side of ["a", "b"] as const) {
@@ -283,7 +285,7 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
     const keys = new Set([sideKey(of), ...("rule" in of ? [ruleKey(of.rule.norm, null)] : [])]);
     const documents = "passage" in of ? [of.passage.document as string] : (entry.readFrom[side] as readonly string[]);
     for (const { finding, side: held, document } of pins.sides) {
-      if (keys.has(held)) bears.add(finding);
+      if (namesOf(state, held, documents).some((name) => keys.has(name))) bears.add(finding);
       isNear ||= document !== null && documents.includes(document);
       isNear ||= "rule" in of && isOfNorm(held, of.rule.norm);
     }
@@ -294,6 +296,13 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
   else if (!isStated) return;
   else if (bears.size === 0) looking.untold ||= isNear;
   else for (const finding of bears) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+}
+/** Every name by which a side that a finding holds is told of now, if it is a passage of one of these documents: the
+ *  case has the address its leg cites, and a letter's old passage goes by another since. */
+function namesOf({ given }: State, held: string, documents: readonly string[]): readonly string[] {
+  const [kind, document, address] = JSON.parse(held) as readonly [string, string, string];
+  if (kind !== "passage" || !documents.includes(document)) return [held];
+  return passagesNow(given.contradictions, { document, address } as never).map((passage) => sideKey({ passage }));
 }
 /** Whether a conflict that is resolved is held irreconcilable, by its marks on its sides; `null` where a side has more
  *  marks than are told. */

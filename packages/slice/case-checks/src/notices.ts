@@ -300,6 +300,8 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
   outcome_left_out: ({ now: { pins } }) => pins.leftOut.ended.map((carried) => ({ carried })),
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   waits_for_publication: ({ now: { pins } }) => pins.leftOut.waiting.map((what) => ({ what })),
+  // canon:tnxf4b — The removal of cited material is never silent
+  rests_on_what_is_left: ({ now: { making } }) => [...making.left.values()],
   // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
   method_note: ({ now: { making } }) => making.notes.map(({ calculation }) => ({ calculation })),
   calculation_inputs_moved: ({ now: { pins } }) =>

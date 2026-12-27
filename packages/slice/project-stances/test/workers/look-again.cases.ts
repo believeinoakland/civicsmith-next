@@ -3,9 +3,15 @@ import { openToTeam } from "@civicsmith/intake-withholding";
 import { flagOn, onProject, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { moveVersion } from "@civicsmith/slice-citing";
+import { contentNamed } from "@civicsmith/slice-content";
+import { createCalculation } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { opened } from "@civicsmith/world/slice-inquiry";
+import { DAY, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { contentsOf, passage } from "@civicsmith/world/slice-content";
+import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import {
   askStanceWords,
   conclude,
@@ -470,5 +476,49 @@ export const Cases = casesObject({
     assert.deepEqual(await ask(), { held: [act], gone: [] });
     value(await expungeStanceWords(joining, ann, TIPS, [act], ground, "She asked us."));
     assert.deepEqual(await ask(), { held: [], gone: [act] });
+  },
+
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whom a published case let in is told that a calculation moved, and not of the letter that tells of a source": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    analysisOf(w);
+    lettersOf(w);
+    const { document: letter } = await bring(w, "To the harbor: at most three may be late.\n");
+    const [piece] = contentNamed(contentsOf(w), await w.as("ann"), [(await passage(w, letter, 0)) as never]);
+    const ref = (value: string) => ({
+      figure: { value, sign: "+", precision: "exact" },
+      cites: { document: letter, extent: piece?.place },
+    });
+    const { id: calculation } = await w.done("ann", createCalculation, {
+      question: "How many more were late?",
+      terms: { counts: "ferries", population: null, definition: null, measuresOn: null },
+      period: { value: "2025", precision: "edtf", zone: "America/Los_Angeles" },
+      kind: "difference",
+      inputs: ["5", "3"].map((one, n) => ({ name: `n${n}`, ref: ref(one) })),
+      ...{ recipe: null, threshold: null, methodNote: null, evidenceOf: [], focus: null },
+    } as never);
+    const its = await opened(w, "Were too many ferries late?");
+    const letters = { stated: { capture: null, connection: "D" }, note: "It says so." };
+    await cited(w, its, { target: { kind: "calculation", calculation } } as never, letters as never);
+    await accepted(w, its, "They were late");
+    const mine = on(its, MINE);
+    const { stance } = await w.done("ann", drawOn, mine);
+    await w.done("ann", conclude, { ...concluding(its, stance.act), ...mine });
+    aboveOf(w).opened.set(MINE, "team");
+    const note = await passageGone(w, letter);
+    await w.settle();
+    await w.pass(SECOND);
+    await w.settle();
+    const told = async () => {
+      const { causes } = (await w.done("dee", readStance, { ...mine, ...PAGE })).lookAgain;
+      return causes.map((one) => (one.is === "finding" ? (one.cause.removed ?? null) : one.is));
+    };
+    assert.deepEqual(await told(), [[note]]);
+    aboveOf(w).tells.add(letter);
+    assert.deepEqual(await told(), [null]);
   },
 });

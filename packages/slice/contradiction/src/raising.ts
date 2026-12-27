@@ -116,6 +116,9 @@ export function raiseCandidate(
   // canon:wb1wff — The two real cases share a detector, never an obligation
   if (judged !== null && (judged.label === "record" ? !areTeams : judged.label === "world" && areTeams))
     throw new TypeError("contradiction: a judgment was kept under a label that two such sides cannot have");
+  // What joined the two was asked before the judgment was waited for: a passage of a file that gave way since joins none.
+  if (joined !== null && !seesThrough(eyes, joined.through as Joining["through"]))
+    return refuseSides("side_unknown", NAMES);
   const quoted =
     judged === null ? null : { a: placeIn(eyes, one, judged.quoted.a), b: placeIn(eyes, other, judged.quoted.b) };
   const missing = quoted === null ? [] : NAMES.filter((name) => quoted[name] === null);
