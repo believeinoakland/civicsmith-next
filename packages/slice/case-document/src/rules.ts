@@ -112,7 +112,7 @@ function laidLines(
   one: Laid<Sha256Hex>,
 ): readonly Block[] {
   const { say } = teller;
-  const { votes, day } = one;
+  const { votes, day, sums } = one;
   const counts =
     votes === null ? [] : [votes.inFavor, votes.against, ...(votes.present === null ? [] : [votes.present])];
   return [
@@ -121,8 +121,20 @@ function laidLines(
       ...readItem(teller, say("rule.laid_day"), day === null ? [] : [day]),
       ...readItem(teller, say("rule.laid_votes"), counts),
       ...readItem(teller, say("rule.laid_elsewhere"), one.elsewhere),
+      ...(sums === null || sums.each.length === 0
+        ? []
+        : [
+            item(say("rule.laid_sums"), [
+              list(
+                sums.each.flatMap(({ read, said }) => [
+                  readAt(teller, read),
+                  ...(said === null ? [] : [say("rule.sum_said", { says: said })]),
+                ]),
+              ),
+            ]),
+          ]),
       ...documentLines(teller, asked, one.of),
-      ...readThrough(teller, one.through),
+      ...readThrough(teller, one.through ?? sums?.through ?? null),
       ...countedLines(teller, read, one.laid),
     ]),
   ];

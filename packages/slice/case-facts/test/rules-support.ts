@@ -153,6 +153,9 @@ export const laid = (id: string, document: string, as: string, words: string, ov
   votes: null,
   elsewhere: [],
   through: as === "contract" ? "whole" : null,
+  sums: /\$\d/.test(words)
+    ? { each: (words.match(/\$[\d,]+/g) ?? []).map((sum) => ({ read: read(document, sum), said: null })), through: "whole" }
+    : null,
   ...over,
 });
 export const MEETINGS = ["2026-01-13", "2026-02-10", "2026-02-24"];

@@ -5,7 +5,7 @@ import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CaseRule } from "@civicsmith/slice-case-document";
 import type { OutcomeTold } from "@civicsmith/slice-case-facts";
 import { type CheckerWords, runProgram } from "../contract.ts";
-import { altered, byCalendar, PAGES, PLACE_TEXT, REGISTER, ruled, SHAS, STATED } from "./rules-support.ts";
+import { altered, byCalendar, PAGES, PLACE_TEXT, REGISTER, read, ruled, SHAS, STATED } from "./rules-support.ts";
 import { checkOf, codes, keep, of, pack, results } from "./support.ts";
 
 const told = STATED as CaseRule & OutcomeTold;
@@ -71,6 +71,19 @@ test("a list this checker doesn't know, one it can't read, and another calendar 
   const weekend = { ...shipped.weekend, days: ["fri", ...shipped.weekend.days] };
   const profile = canonicalJson({ ...shipped, weekend } as unknown as JsonValue);
   assert.deepEqual(await by(profile), ["rule_calendar_differs"]);
+
+  // A profile that puts the month first makes a sitting in January one in May, which nobody would miss.
+  const sha256 = keep(canonicalJson({ ...shipped, locale: { value: "en-US", basis: "TEST" } } as unknown as JsonValue));
+  const may = { day: "2026-05-01", read: read("calendar", 2, "5/1/2026") };
+  const answers = told.answers.map((one) => ({
+    ...one,
+    looks: one.looks.map((look) => ({ ...look, listed: look.listed.map((l) => ({ ...l, days: [...l.days, may] })) })),
+  }));
+  const sitting = { calendar: [...PAGES.calendar, "5/1/2026"] };
+  const hidden = altered({ answers, by: { ...told.by, place: { ...told.by.place, sha256 } } });
+  const made = await checkOf(ruled([hidden], {}, sitting));
+  assert.deepEqual(of(made, "lease").differs, []);
+  assert.deepEqual(codes(of(made, "lease").missing), ["rule_calendar_differs"]);
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -100,17 +113,22 @@ test("the program prints as Civicsmith's only what came out the same, and of no 
     rows: [],
   };
   const forged = altered({ portion: "a", says: "The rule was followed." });
-  const packed = await pack(ruled([STATED, forged, none as unknown as CaseRule]));
-  const lines: string[] = [];
-  const host = {
-    open: async () => packed.parts[0] ?? null,
-    print: (line: string) => void lines.push(line),
+  const printed = async (...packing: Parameters<typeof pack>) => {
+    const packed = await pack(...packing);
+    const lines: string[] = [];
+    const host = { open: async () => packed.parts[0] ?? null, print: (line: string) => void lines.push(line) };
+    assert.equal(await runProgram(["a.zip"], host, keyed), 1);
+    return lines;
   };
   const keyed = new Proxy({} as CheckerWords, { get: (_, key) => `<${String(key)} {determination}.{rule}> {says}` });
-  assert.equal(await runProgram(["a.zip"], host, keyed), 1);
+  const lines = await printed(ruled([STATED, forged, none as unknown as CaseRule]));
   const starting = (at: string) => lines.filter((line) => line.startsWith(`<rule.none ${at}>`));
   assert.deepEqual(starting("1.1"), [`<rule.none 1.1> - Civicsmith states what the evidence shows: ${told.says}\n`]);
   assert.deepEqual(starting("1.2"), ["<rule.none 1.2> - <rule.case_states -.-> The rule was followed.\n"]);
   assert.deepEqual(starting("1.3"), ["<rule.none 1.3> - Civicsmith states no outcome here.\n"]);
   assert.equal(lines.filter((line) => line.startsWith("<rule.limit.")).length, 6);
+  // What comes out the same from words that don't stand in the document is nothing that Civicsmith says.
+  const pages = { contract: PAGES.contract.map((page) => page.replace("72,000", "27,000")) };
+  const unshown = await printed(ruled([STATED], {}, pages));
+  assert.ok(unshown.some((line) => line.startsWith("<rule.none 1.1> - <rule.case_states")));
 });

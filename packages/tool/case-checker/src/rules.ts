@@ -6,10 +6,12 @@ import { type DayFrom, type RuleList, type Turn, type Worked, workOut } from "@c
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseDocument, CaseRule, JudgedRef } from "@civicsmith/slice-case-document";
 import { askedAgain, civicsmithSays, type OutcomeTold } from "@civicsmith/slice-case-facts";
-import { caseFilePath, readStatedParts, type StatedParts } from "@civicsmith/slice-case-judging";
+import { caseFilePath, readStatedParts, type StatedFault, type StatedParts } from "@civicsmith/slice-case-judging";
 import type { ListStands, Missing, OpenCaseFile, RuleCheck, RuleLimits } from "../contract.ts";
 import { fromUtf8 } from "./platform.ts";
 import { collect } from "./sources.ts";
+
+const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
 
 type RuleWithOutcome = CaseRule & OutcomeTold;
 const hasOutcome = (rule: CaseRule): rule is RuleWithOutcome => !("none" in rule);
@@ -25,8 +27,8 @@ const LIMITS: RuleLimits = Object.freeze([
   "nothing_else_held",
 ] as const);
 
-/** The documents that hold a rule's words, those one that has an outcome was worked out from, and with `isAll` those
- *  left out of it. */
+/** The documents that hold a rule's words, those one that has an outcome was worked out from, those left out as saying
+ *  nothing, and with `isAll` every one left out of it. */
 function documentsOf(rule: CaseRule, isAll: boolean): ReadonlySet<Sha256Hex> {
   const found = new Set(rule.heldIn.map(({ document }) => document));
   if (!hasOutcome(rule)) return found;
@@ -38,7 +40,7 @@ function documentsOf(rule: CaseRule, isAll: boolean): ReadonlySet<Sha256Hex> {
       else gather(one);
   };
   gather([rule.answers, rule.by]);
-  if (isAll) for (const { document } of rule.leftOut) found.add(document);
+  for (const { document, why } of rule.leftOut) if (isAll || why === "says_nothing") found.add(document);
   return found;
 }
 /** Every document a rule names. */
@@ -64,6 +66,36 @@ export async function partsOf(file: OpenCaseFile, most: number): Promise<StatedP
           texts.set(path, isIt && bytes !== null ? fromUtf8(bytes) : null);
         }
   return readStatedParts(file.document, (path) => texts.get(path) ?? null);
+}
+
+const isOurs = (profile: string, carried: Sha256Hex): boolean => {
+  const id = profileId(profile);
+  return id !== null && sha256(asJson(get(id))) === carried;
+};
+/** The same with each profile that isn't as this checker ships it given way to its own, or `null` where all are. A
+ *  profile holds the words a text is read by, so one that somebody changed could hide what a document says. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export function byOurs({ determinations }: CaseDocument, parts: StatedParts): StatedParts | null {
+  const places = new Map(parts.places);
+  for (const { rules = [] } of determinations)
+    for (const rule of rules) {
+      if (!hasOutcome(rule)) continue;
+      const { profile, sha256: carried } = rule.by.place;
+      const id = profileId(profile);
+      if (id === null || !places.has(carried) || isOurs(profile, carried)) continue;
+      const ours = combine([id]);
+      if (ours.ok) places.set(carried, ours);
+    }
+  return [...places].some(([sha, place]) => parts.places.get(sha) !== place) ? { ...parts, places } : null;
+}
+/** The rules in which something is found by this checker's own profiles and isn't by those of the case. */
+export function foundByOurs(theirs: readonly StatedFault[], ours: readonly StatedFault[]): readonly JudgedRef[] {
+  const known = new Set(theirs.map((one) => JSON.stringify(one)));
+  return ours.flatMap((one) =>
+    one.determination === null || one.rule === null || known.has(JSON.stringify(one))
+      ? []
+      : [{ determination: one.determination, norm: one.rule }],
+  );
 }
 
 // ---- how a list stands ----
@@ -118,8 +150,6 @@ function standsOf({ list: named, worked }: RuleWithOutcome, list: RuleList | und
 
 // ---- each rule ----
 
-const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
-
 /** What a rule reads as by a calendar, or `null` where it can't be told. */
 function workedBy(rule: RuleWithOutcome, list: RuleList, place: Parameters<typeof askedAgain>[2]): Worked | null {
   const out = workOut(askedAgain(rule, list, place), rule.worked.method);
@@ -132,7 +162,7 @@ function isByOurs(rule: RuleWithOutcome, list: RuleList, made: Worked | null): b
   const { profile, sha256: carried } = rule.by.place;
   const id = profileId(profile);
   if (id === null) return false;
-  if (sha256(asJson(get(id))) === carried) return true;
+  if (isOurs(profile, carried)) return true;
   const ours = combine([id]);
   return ours.ok && asJson(workedBy(rule, list, ours)) === asJson(made);
 }
@@ -146,6 +176,7 @@ type OfRule = Extract<
 export function checkRules(
   document: CaseDocument,
   parts: StatedParts,
+  otherwise: readonly JudgedRef[],
 ): { readonly rules: readonly RuleCheck[]; readonly missing: readonly OfRule[] } {
   const rules: RuleCheck[] = [];
   const missing: OfRule[] = [];
@@ -178,7 +209,9 @@ export function checkRules(
         made === null
           ? null
           : civicsmithSays(list, made, { what: act.what, office: act.office, reaches, leftOut: others.size });
-      if (!isByOurs(rule, list, made)) missing.push({ code: "rule_calendar_differs", at, place: by.place.profile });
+      const isFound = otherwise.some((one) => one.determination === determination && one.norm === norm);
+      if (isFound || !isByOurs(rule, list, made))
+        missing.push({ code: "rule_calendar_differs", at, place: by.place.profile });
       rules.push({
         at,
         reads: made?.states.is ?? null,

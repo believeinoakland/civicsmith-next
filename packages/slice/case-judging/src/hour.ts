@@ -461,7 +461,12 @@ function* ownOf(document: CaseDocument): Generator<Own> {
     if (cause !== "not_established") yield { text: cause.says, on, at: { determination } };
     if (effect !== null) yield { text: effect.says, on, at: { determination } };
     for (const rule of rules)
-      if ("leftOut" in rule) for (const { says: text } of rule.leftOut) yield { text, on, at: { determination } };
+      if ("leftOut" in rule) {
+        for (const { says: text } of rule.leftOut) yield { text, on, at: { determination } };
+        for (const { laid, keeper } of rule.answers)
+          for (const { said } of [...laid, ...keeper].flatMap(({ sums }) => sums?.each ?? []))
+            if (said !== null) yield { text: said, on, at: { determination } };
+      }
     for (const one of rests)
       if (one.from === "accepted")
         for (const text of saidOfAccepted(one.accepted))

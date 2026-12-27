@@ -39,6 +39,8 @@ export const wordsLaid = ({ shows, day, votes, elsewhere }: Laid<Sha256Hex>): re
 /** All words read in documents for one question. */
 export const wordsOf = (answer: RuleAnswer): readonly Read[] => [
   ...[...answer.laid, ...answer.keeper].flatMap(wordsLaid),
+  // A sum stands here by itself and gives no place at which a question's words stand.
+  ...[...answer.laid, ...answer.keeper].flatMap(({ sums }) => (sums?.each ?? []).map(({ read }) => read)),
   ...answer.looks.flatMap(({ listed, held, terms }) => [
     ...listed.flatMap(({ days, year }) => [...days.map(({ read }) => read), ...(year === null ? [] : [year])]),
     ...held.flatMap(({ named }) => named),
@@ -46,6 +48,23 @@ export const wordsOf = (answer: RuleAnswer): readonly Read[] => [
   ]),
   ...documentsLaid(answer).flatMap(({ marks }) => marks),
 ];
+
+/** Words read before a question that aren't of the document they are laid as: each document's own words speak for it
+ *  alone. The words looked for in a record are another document's. */
+export const ofAnother = ({ laid, looks, keeper }: RuleAnswer): readonly DocumentLaid<Sha256Hex>[] =>
+  [
+    ...[...laid, ...keeper].map((one) => ({
+      of: one.of,
+      words: [...wordsLaid(one), ...one.of.marks, ...(one.sums?.each ?? []).map(({ read }) => read)],
+    })),
+    ...looks.flatMap(({ listed, held }) => [
+      ...listed.map(({ of, days, year }) => ({
+        of,
+        words: [...days.map(({ read }) => read), ...(year === null ? [] : [year]), ...of.marks],
+      })),
+      ...held.map(({ of, named }) => ({ of, words: [...named, ...of.marks] })),
+    ]),
+  ].flatMap(({ of, words }) => (words.some(({ passage }) => passage.document !== of.document) ? [of] : []));
 
 /** Every document an outcome rests on: laid before a question, or giving the day of the act or its own. */
 export const restedOn = ({ answers, by }: RuleWithOutcome): ReadonlySet<Sha256Hex> =>

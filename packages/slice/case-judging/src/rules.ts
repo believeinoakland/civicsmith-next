@@ -11,7 +11,16 @@ import type { StatedCheck, StatedFault, StatedParts } from "../contract.ts";
 import { accusingFaults } from "./accusing.ts";
 import { caseFilePath } from "./case-file.ts";
 import { parseJson } from "./json.ts";
-import { hasOutcome, outcomesOf, type Read, type RuleWithOutcome, rulesOf, statedFault } from "./of-rules.ts";
+import {
+  documentsLaid,
+  hasOutcome,
+  ofAnother,
+  outcomesOf,
+  type Read,
+  type RuleWithOutcome,
+  rulesOf,
+  statedFault,
+} from "./of-rules.ts";
 
 /** The checks in the order of the contract. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
@@ -69,12 +78,12 @@ export function readStatedParts(document: CaseDocument, text: (path: string) => 
 
 const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
 
-/** Whether a rule is stated as whoever prepares a case states it from the same: its questions and what is said of them,
+/** Whether a rule is stated, but for what an earlier edition read of it, as whoever prepares a case states it from the same: its questions and what is said of them,
  *  how it stood and in what order, the ids and the order of what was laid, the outcome, and Civicsmith's sentences. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 function isStatedSo(
-  { rows: _, ...rule }: RuleWithOutcome,
+  { rows: _, before: __, ...rule }: RuleWithOutcome,
   act: { readonly what: string; readonly office: string },
   list: RuleList,
   place: Jurisdiction,
@@ -100,9 +109,14 @@ function isStatedSo(
   return asJson(again) === asJson(rule);
 }
 
-/** Whether a day stands in words that count for something. */
-const givesDay = (reads: readonly Read[], day: string, place: Jurisdiction): boolean =>
-  reads.some(({ words, text }) => text !== "machine" && daysIn(words, place).some((one) => one.day === day));
+/** What is worked out from a key once. */
+function once<K, V>(make: (key: K) => V): (key: K) => V {
+  const known = new Map<K, V>();
+  return (key) => {
+    if (!known.has(key)) known.set(key, make(key));
+    return known.get(key) as V;
+  };
+}
 
 const HOUR = 3_600_000;
 /** The days on which a copy may have been taken, by what its material states of its custody and of who vouches for it:
@@ -117,8 +131,21 @@ function copyDays(material: Material | undefined): ReadonlySet<string> {
   }
   return days;
 }
+const lastOf = (days: Iterable<string>): string | undefined => [...days].sort().at(-1);
 
-/** The documents whose day the case doesn't bear out, with the question each was laid before, and `null` for the act's. */
+type Listed = RuleWithOutcome["answers"][number]["looks"][number]["listed"][number];
+/** Whether a list of a record's days begins by the first that is read there and reaches no further than the last, than
+ *  the day it was made or, where it gives none, than the last on which its copy may have been taken. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+function isReachShown({ of, days, begins, reaches }: Listed, own: readonly string[], copied: Iterable<string>) {
+  const read = days.map(({ day }) => day).sort();
+  const last = read.at(-1);
+  const made = of.dated ?? [...own].sort()[0] ?? lastOf(copied);
+  return last !== undefined && begins === read[0] && reaches <= last && made !== undefined && reaches <= made;
+}
+
+/** The documents whose words or whose day the case doesn't bear out, with the question each was laid before, and `null`
+ *  for the act's. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 function* daysUnshown(
   { answers, by }: RuleWithOutcome,
@@ -127,28 +154,52 @@ function* daysUnshown(
   materials: ReadonlyMap<Sha256Hex, Material>,
 ): Generator<Pick<StatedFault, "question" | "material">> {
   const { act, actShownBy, dated } = by;
+  const daysOf = once((words: string) => daysIn(words, place).map(({ day }) => day));
+  const copied = once((document: Sha256Hex) => copyDays(materials.get(document)));
+  /** The days that words give which count for something: a member's own account and a copy without a letter don't. */
+  const given = (reads: readonly Read[]): readonly (string | null)[] =>
+    reads
+      .filter(({ text, passage }) => {
+        const material = materials.get(passage.document);
+        return (
+          text !== "machine" && (material === undefined || (material.is !== "observation" && material.captureGrade))
+        );
+      })
+      .flatMap(({ words }) => daysOf(words));
+  const ofAct = given(actShownBy);
   const isActShown =
     act === null
       ? actShownBy.length === 0
-      : givesDay(actShownBy, act.first, place) && givesDay(actShownBy, act.last, place);
+      : act.first <= act.last && ofAct.includes(act.first) && ofAct.includes(act.last);
   if (!isActShown) yield { question: null, material: null };
-  for (const { question, laid, looks, keeper } of answers) {
+  const rows = new Map<Sha256Hex, Read[]>();
+  for (const { document, read } of dated) {
+    rows.set(document, [...(rows.get(document) ?? []), read]);
+    if (read.passage.document !== document) yield { question: null, material: document };
+  }
+  // By its own words a document is of one day.
+  const ownDays = once((document: Sha256Hex) => given(rows.get(document) ?? []));
+  for (const answer of answers) {
+    const { question, looks } = answer;
+    for (const { document } of ofAnother(answer)) yield { question, material: document };
     const asked = list.questions.find((one) => one.question === question);
     const isOnlyThere = (as: string): boolean =>
       asked?.settledBy.some(({ document, gives }) => document === as && gives === "by_then") === true;
-    const listed = looks.flatMap((look) => look.listed);
-    for (const { document, as, dated: day } of [
-      ...[...laid, ...keeper, ...listed].map(({ of }) => of),
-      ...looks.flatMap(({ held }) => held.map(({ of }) => of)),
-    ]) {
+    for (const { document, as, dated: day } of documentsLaid(answer)) {
       if (day === null) continue;
-      const own = dated.filter((one) => one.document === document).map(({ read }) => read);
-      const isShown =
-        own.length > 0 ? givesDay(own, day, place) : isOnlyThere(as) && copyDays(materials.get(document)).has(day);
+      const own = ownDays(document);
+      const isShown = rows.has(document)
+        ? own.length > 0 && own.every((one) => one === day)
+        : isOnlyThere(as) && copied(document).has(day);
       if (!isShown) yield { question, material: document };
     }
-    for (const { of, days } of listed)
-      if (days.some(({ day, read }) => !givesDay([read], day, place))) yield { question, material: of.document };
+    for (const listed of looks.flatMap((look) => look.listed)) {
+      const { document } = listed.of;
+      const own = ownDays(document).filter((one) => one !== null);
+      // That a machine read a day there is held against the look by the working itself.
+      const isRead = listed.days.every(({ day, read }) => daysOf(read.words).includes(day));
+      if (!isRead || !isReachShown(listed, own, copied(document))) yield { question, material: document };
+    }
   }
 }
 

@@ -304,12 +304,21 @@ function sayNone(words: Fixed, rule: CaseRule | undefined): string {
 }
 
 /** What came of each rule. A sentence is said to be Civicsmith's only where it came out the same here by a list and a
- *  calendar that this program knows. */
+ *  calendar that this program knows, and what it rests on stands in the case. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, words: Fixed): Generator<string> {
   const unknown = new Set(
     [check, ...check.findings].flatMap(({ missing }) =>
       missing.flatMap((one) => (one.code === "rule_calendar_differs" ? [JSON.stringify(one.at)] : [])),
+    ),
+  );
+  const failing = new Set(
+    [check, ...check.findings].flatMap(({ differs }) =>
+      differs.flatMap((one) =>
+        one.code === "stated_fails" && one.fault.check !== "words_accuse"
+          ? [JSON.stringify([one.fault.determination, one.fault.rule])]
+          : [],
+      ),
     ),
   );
   let limits: readonly RuleLimits[number][] = [];
@@ -322,7 +331,8 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
     }
     const { reads, agrees, list } = one;
     const says = rule !== undefined && "says" in rule ? shown(rule.says) : "";
-    const isCivicsmiths = agrees === true && list.is !== "not_known" && !unknown.has(JSON.stringify(one.at));
+    const isShown = !failing.has(JSON.stringify([one.at.determination, one.at.norm]));
+    const isCivicsmiths = isShown && agrees === true && list.is !== "not_known" && !unknown.has(JSON.stringify(one.at));
     yield `${say("rule.none", at)} ${isCivicsmiths ? words["rule.states"].replace("{says}", () => says) : say("rule.case_states", { says })}`;
     const came = reads === null ? null : say(`rule.reads.${reads}`);
     yield `  ${reads === null ? say("rule.not_worked_out") : say(agrees ? "rule.agrees" : "rule.differs", { reads: came })}`;

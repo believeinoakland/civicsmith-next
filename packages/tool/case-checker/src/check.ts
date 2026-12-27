@@ -29,7 +29,7 @@ import {
   readProgress,
   writeProgress,
 } from "./progress.ts";
-import { documentsOfRules, partsOf } from "./rules.ts";
+import { byOurs, documentsOfRules, foundByOurs, partsOf } from "./rules.ts";
 import { type Called, judgeSignature, signaturesOf } from "./signatures.ts";
 import { collect } from "./sources.ts";
 import { firstDayOf, judgeToken } from "./timestamps.ts";
@@ -43,10 +43,12 @@ class Subject {
   readonly #signatures: ReadonlyMap<string, Called>;
   readonly #passages: ReadonlyMap<string, readonly { readonly at: PassageAt; readonly passage: CitedPassage }[]>;
   readonly #parts: StatedParts;
+  readonly #ours: StatedParts | null;
   readonly #ofRules: ReadonlySet<string>;
 
   constructor(file: OpenCaseFile, parts: StatedParts) {
     this.#parts = parts;
+    this.#ours = byOurs(file.document, parts);
     this.#ofRules = documentsOfRules(file.document);
     const { document, documentSha256 } = file;
     this.#file = file;
@@ -57,6 +59,13 @@ class Subject {
       ),
     );
     this.#passages = passagesOf(document);
+  }
+
+  #judgeAnswers(material: Material["sha256"], text: string) {
+    const { document } = this.#file;
+    const answers = checkAnswerWords(document, this.#parts, material, text);
+    const ours = this.#ours === null ? null : checkAnswerWords(document, this.#ours, material, text);
+    return { ...answers, byOurs: ours === null ? [] : foundByOurs(answers.faults, ours.faults) };
   }
 
   /** How a file is judged beside its digest, or `null` where its digest is all there is to judge. */
@@ -78,9 +87,7 @@ class Subject {
         : (bytes) => ({
             ...judgeText(bytes, cited),
             // Bytes that are no text are no extracted text either.
-            answers: isOfRules
-              ? checkAnswerWords(this.#file.document, this.#parts, material, fromUtf8(bytes) ?? "")
-              : null,
+            answers: isOfRules ? this.#judgeAnswers(material, fromUtf8(bytes) ?? "") : null,
           });
     }
     const material = "material" in entry ? this.#materials.get(entry.material) : undefined;

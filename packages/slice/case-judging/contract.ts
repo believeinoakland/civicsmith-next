@@ -532,7 +532,7 @@ export type RecordCheck =
   // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
   | "independence_misstated"
   /** What the case states of a published edition, its own last one or one a leg or a determination rests on, is not
-   *  what was published. */
+   *  what was published; or of what an earlier one read of a rule (`readBefore` of `slice/case-document`). */
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   | "edition_misstated"
   /** A member who signs has no attestation listed, or a tie disclosed to the project is not. */
@@ -611,7 +611,11 @@ export type StatedCheck =
    *  would tell the record's; or a day is stated that the case itself doesn't bear out: of the act, of a document or of a
    *  record, one that `daysIn` of `found/rule-questions` doesn't find in the words shown for it; or, of a copy, one that
    *  isn't a day its material states, or that is given for a kind that shows more than that it was there. Words that a
-   *  machine read and nobody checked bear out no day. All but the days is told by stating it anew (`stateRule`). */
+   *  machine read and nobody checked bear out no day of the act or of a document, nor do a member's own account and a
+   *  copy without a letter; a document that gives its own day gives that one alone. A list of a record's days begins by
+   *  the first that is read there, and reaches no further than the last, nor than the day it was made or, where it gives
+   *  none, than the last on which its copy may have been taken. Or words are given as a document's that are another's.
+   *  All but the days and that is told by stating it anew (`stateRule`), what an earlier edition read left aside. */
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
   | "determination_overstated"
@@ -620,6 +624,10 @@ export type StatedCheck =
   // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
   | "rule_words_differ"
   /** Words given of a document are not in its text at that place; or the text holds a place that the answer doesn't give:
+   *  of one that an amount was read in, a sum of money, whatever it is called (`sumsIn`), of which the answer tells
+   *  nothing; of a list of a record's days, a day, one that can't be told where the list is said to be read whole, or
+   *  another year than it is said to be of; of a document left out as saying nothing, where what is asked stands, but for a
+   *  question that a record can answer; and
    *  of a document of one act alone, where what a question asks stands (`standsIn`); of a document of a record, where a
    *  term stands (`termStands`), or words that the list itself has it searched by; or a passage laid was cut out of its
    *  sentence (`wholeSentences`); or a document held for a day of a record names no such day. A text is asked unit by unit, and joined: a place that runs over two units, which nothing
@@ -633,8 +641,8 @@ export type StatedCheck =
   /** Words that a member wrote say that somebody violated, broke or failed to follow a rule (`accusingWords`): in the
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
-   *  comment by a member, a calculation's question, terms or disclosure, an outward act, an item of the timeline,
-   *  what is opened of the project's thinking, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
+   *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
+   *  what is opened of the project's thinking but the words of a question, which says nothing, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
    *  or an outcome; and in words quoted of a member's own account. Words in quotation marks are spared where they stand in
    *  a passage, but of such an account, or a rule's words that the case gives, and else are judged as the member's. */
@@ -675,9 +683,9 @@ export const readStatedParts: (document: CaseDocument, text: (path: string) => s
 export const checkStated: (document: CaseDocument, parts: StatedParts) => readonly StatedFault[] = checkStatedImpl;
 
 /** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
- *  being covered, or more being asked of it than one document is given; or `not_carried`, the case having no text of
- *  it. */
-export type AnswerTextSearched = "whole" | "in_part" | "not_carried";
+ *  being covered; `too_long`, more being asked of it than one document is given, as no honest case does; or
+ *  `not_carried`, the case having no text of it. */
+export type AnswerTextSearched = "whole" | "in_part" | "too_long" | "not_carried";
 /** Takes a case document, its parts, a document it lists and that one's extracted text, `null` where the case carries
  *  none, and returns whether all that the rules give of it stands there and nothing asked was passed over
  *  (`answer_words_differ`; `rule_words_differ` for a rule's own words), and how far that could be told. Words of a

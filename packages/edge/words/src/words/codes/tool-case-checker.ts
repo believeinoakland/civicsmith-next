@@ -87,7 +87,7 @@ export const caseChecker = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     place_not_read: "because its calendar can't be read here",
     answer_text_not_searched: "The document was not searched for what else it says.",
     not_carried: "because the case does not carry its text",
-    in_part: "because part of its text is covered, or it is too long",
+    in_part: "because part of its text is covered",
   },
   ELSEWHERE,
 );

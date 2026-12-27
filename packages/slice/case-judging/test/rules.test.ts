@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { OUTCOME_KINDS } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
 import type { OutcomeTold } from "@civicsmith/slice-case-facts";
@@ -12,6 +13,7 @@ import {
   type DocumentCheck,
   readCaseFilePath,
   type StatedFault,
+  writeExtractedText,
 } from "../contract.ts";
 import {
   ANSWERS,
@@ -31,10 +33,11 @@ import {
   ruled,
   SHAS,
   STATED,
+  SUMS,
   stated,
   textOf,
 } from "./rules-support.ts";
-import { ANA, digest, faultsOf, instant, said, unnamed } from "./support.ts";
+import { ANA, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
 
 const told = STATED as CaseRule & OutcomeTold;
 const without = (one: StatedFault): object =>
@@ -153,7 +156,7 @@ test("what a text says besides is found: an amount passed over, one in a table's
   const doc = ruled();
   const more = (...pages: readonly string[]) => ({ contract: [...PAGES.contract, ...pages] });
   const over = differs("contract", "over_limit");
-  assert.deepEqual(searched(doc, more("The Town shall pay a sum not to exceed £48,000.")), [over]);
+  assert.deepEqual(searched(doc, more("In all, a sum not to exceed £48,000.")), [over]);
   // "Contract price" in one cell and the amount in the next stand together in neither.
   assert.deepEqual(searched(doc, more("Contract price", "£48,000")), [over]);
   const cell = { elsewhere: [read("contract", 4, "Contract price"), read("contract", 5, "£48,000")], through: "part" };
@@ -166,6 +169,175 @@ test("what a text says besides is found: an amount passed over, one in a table's
   for (const pages of [[item], ["Item 2. The quay, with Dray", "and Sons: approved."]])
     assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, ...pages] }), both);
   assert.deepEqual(searched(doc, { minutes: ["Minutes of the sitting of 24 February 2026, confirmed."] }), both);
+});
+
+const amount = (over: object) =>
+  restated(answering("over_limit", { laid: [contractLaid(2, "The total price of the works is £72,000.", over)] }));
+
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+test("a sum of money that the case tells nothing of is found, whatever it is called", () => {
+  const more = (...pages: readonly string[]) => ({ contract: [...PAGES.contract, ...pages] });
+  const over = differs("contract", "over_limit");
+  const page = "The price in all is £90,000.";
+  assert.deepEqual(searched(ruled(), more(page)), [over]);
+  // The same sum again needs no answer, and one that is told of has been answered for or the question isn't known.
+  assert.deepEqual(searched(ruled(), more("Paid to date: £72,000.00.")), []);
+  const said = { read: read("contract", 4, "£90,000"), said: "The price of the quay's repair" };
+  const told = ruled([amount({ sums: { ...SUMS, each: [...SUMS.each, said] } })]);
+  assert.deepEqual(searched(told, more(page)), []);
+  assert.deepEqual(judged(told), []);
+  // One that no amount can be read from, and one that runs over two units.
+  assert.deepEqual(searched(ruled(), more("Fee: £3.4567.")), [over]);
+  assert.deepEqual(searched(ruled(), more("Fee, £", "90,000")), [over]);
+  // Why it is another sum is in a member's words, which are judged as any.
+  const accusing = ruled([
+    amount({ sums: { ...SUMS, each: [...SUMS.each, { ...said, said: "The mayor broke the law" }] } }),
+  ]);
+  assert.deepEqual(
+    judged(accusing).map((one) => (one as { check: string }).check),
+    ["words_accuse"],
+  );
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("a document left out as saying nothing that says what is asked is found", () => {
+  const leaving = (question: string, why: string) =>
+    ruled([
+      stated({ leftOut: [{ question, document: SHAS.minutes, why, says: "Nothing on it", checked: false } as never] }),
+    ]);
+  const pages = { minutes: [...PAGES.minutes, "Item 2. The contract price is now £48,000."] };
+  assert.deepEqual(searched(leaving("over_limit", "says_nothing"), pages), [differs("minutes", "over_limit")]);
+  assert.deepEqual(searched(leaving("over_limit", "says_nothing")), []);
+  // That it is about another act nobody can tell from its text, nor what a paper of a record is left out for.
+  assert.deepEqual(searched(leaving("over_limit", "another_act"), pages), []);
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("what a member says of a sum of money doesn't tell the hour an unnamed source's document came in", () => {
+  const saying = (said: string) => {
+    const each = [...SUMS.each, { read: read("contract", 0, "£9"), said }];
+    const doc = ruled([amount({ sums: { ...SUMS, each } })]);
+    return faultsOf({ ...doc, materials: inOrder([...doc.materials, unnamed(digest("a letter"))]) }, "hour_told");
+  };
+  assert.deepEqual(saying("The harbour fee"), []);
+  assert.deepEqual(saying("The fee in the letter that came at 12:00 on 9 March 2024"), [
+    { determination: 0, hour: "record_words" },
+  ]);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a list of a record's days that says more than the look tells is found, and so is one said to reach further", () => {
+  const both = [differs("calendar", "approved_first"), differs("calendar", "named_in_order")];
+  const calendar = (page: string) => ({ calendar: [...PAGES.calendar, page] });
+  assert.deepEqual(searched(ruled(), calendar("24 February 2026")), both);
+  assert.deepEqual(searched(ruled(), calendar("24 February")), both);
+  const [listed] = look().listed;
+  assert.ok(listed);
+  const at = { ...OVERSTATED, question: "approved_first", material: SHAS.calendar };
+  const listing = (over: object, dated?: readonly never[]) => {
+    const answers = answering("approved_first", { looks: [look({ listed: [{ ...listed, ...over }] as never })] });
+    const asked = { ...askedOf(), answers: answers.filter(({ question }) => question !== "named_in_order") };
+    const given = { asked, ...(dated === undefined ? {} : { dated }) };
+    const rule = OUTCOME_KINDS.map((comes) => stated({ ...given, comes })).find((one) => !("none" in one));
+    assert.ok(rule);
+    return judged(ruled([rule]));
+  };
+  assert.deepEqual(listing({}), []);
+  assert.deepEqual(listing({ begins: "2016-01-01" }), [at]);
+  assert.deepEqual(listing({ days: [] }), [at]);
+  assert.deepEqual(listing({ reaches: "2026-05-01" }), [at]);
+  // One said to give no day of its own reaches no further than the day its copy was taken, which its material states.
+  const later = [...listed.days, { day: "2099-01-01", read: read("calendar", 1, "1 January 2099") }];
+  const undated = { of: { ...listed.of, dated: null }, days: later };
+  assert.deepEqual(listing({ ...undated, reaches: "2099-01-01" }, []), [at]);
+  assert.deepEqual(listing({ ...undated, reaches: "2026-04-01" }, []), []);
+  // A day that a machine read counts for nothing already, and isn't told as false.
+  const days = listed.days.map((one) => ({ ...one, read: { ...one.read, text: "machine" } }));
+  assert.deepEqual(listing({ days }), []);
+});
+
+test("minutes of another day are no minutes of this one, though a day in them can't be told", () => {
+  const both = [differs("minutes", "approved_first"), differs("minutes", "named_in_order")];
+  const minutes = (when: string) => ({ minutes: [`Minutes of the sitting of ${when}, confirmed.`] });
+  const found = (when: string) =>
+    searched(ruled(), minutes(when)).filter((one) => (one as { material: string }).material === SHAS.minutes);
+  assert.deepEqual(found("24 February"), both);
+  const named = (when: string) => {
+    const held = [{ ...look().held[0], of: { ...look().held[0]?.of, marks: [] } }];
+    const answers = told.answers.map((one) => ({ ...one, looks: one.looks.map((l) => ({ ...l, held })) }));
+    return searched(ruled([altered({ answers })]), minutes(when));
+  };
+  assert.deepEqual(named("10 February"), []);
+  assert.deepEqual(named("24 February"), both);
+});
+
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("words given as one document's that are another's are found, and so is an act's day from a member's own account", () => {
+  const shows = read("minutes", 1, "The total price of the works is £72,000.");
+  assert.deepEqual(judged(ruled([amount({ shows, sums: { ...SUMS, each: [] } })])), [
+    { ...OVERSTATED, question: "over_limit", material: SHAS.contract },
+  ]);
+  const dated = [{ document: SHAS.calendar, read: read("contract", 0, "made on 1 April 2026") }];
+  assert.deepEqual(judged(ruled([stated({ dated })])), [{ ...OVERSTATED, material: SHAS.calendar }]);
+  const ofAct = (over: object) => judged(ruled([STATED], {}, { contract: over }));
+  assert.deepEqual(ofAct({ captureGrade: null }), [OVERSTATED]);
+  // A document's own words give its day alone.
+  const two = [{ document: SHAS.calendar, read: read("calendar", 0, "from 1 January 2017, made on 1 April 2026") }];
+  assert.deepEqual(
+    judged(ruled([stated({ dated: two })])).map((one) => (one as { material: string }).material),
+    [SHAS.calendar, SHAS.calendar],
+  );
+});
+
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+test("what an earlier edition read of a rule is no part of what is worked out", () => {
+  const before = { edition: 1, at: { determination: 0, norm: 0 }, reads: "undetermined" };
+  assert.deepEqual(judged(ruled([altered({ before })])), []);
+});
+
+test("a term that runs over three units is found, and a passage cut out of a sentence that runs over two", () => {
+  const both = [differs("minutes", "approved_first"), differs("minutes", "named_in_order")];
+  assert.deepEqual(
+    searched(ruled(), { minutes: [...PAGES.minutes, "Item 2. With Dray", "and", "Sons: approved."] }),
+    both,
+  );
+  const laid = [
+    {
+      ...contractLaid(0, ""),
+      of: { ...look().held[0]?.of, as: "confirmed_minutes" },
+      shows: { ...read("minutes", 1, ""), words: "The contract\nwas approved" },
+      through: null,
+    },
+  ];
+  const answers = told.answers
+    .map((one) => (one.question === "approved_first" ? { ...one, laid, looks: [] } : one))
+    .filter(({ question }) => question !== "named_in_order");
+  const whole = {
+    ...read("minutes", 1, "").passage,
+    extent: extent({ kind: "document", ref: "-" }),
+  };
+  const doc = ruled([
+    {
+      ...told,
+      answers: answers.map((one) => ({
+        ...one,
+        laid:
+          one.question === "approved_first"
+            ? one.laid.map((l) => ({ ...l, shows: { ...l.shows, passage: whole } }))
+            : one.laid,
+      })),
+    } as never,
+  ]);
+  const text = writeExtractedText([
+    { extent: extent({ kind: "doc-para", ref: "0", para: 0 }), text: PAGES.minutes[0] },
+    { extent: extent({ kind: "doc-para", ref: "1", para: 1 }), text: "The contract" },
+    {
+      extent: extent({ kind: "doc-para", ref: "2", para: 2 }),
+      text: "was approved, 5 votes to 0, if the auditor agrees.",
+    },
+  ]);
+  const found = checkAnswerWords(doc, partsOf(doc), SHAS.minutes, text).faults.map(without);
+  assert.deepEqual(found, [differs("minutes", "approved_first")]);
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -217,6 +389,11 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   const [one] = doc.chain;
   assert.ok(one);
   assert.deepEqual(accused({ chain: [{ ...one, question: "Did the board violate the charter?" }] }), []);
+  const thought = (is: string) =>
+    ({ thinking: [{ is, text: "Did the mayor violate the charter?", why: null }] }) as never;
+  assert.deepEqual(accused(thought("question")), []);
+  assert.deepEqual(accused(thought("ruled_out")), []);
+  assert.deepEqual(accused(thought("concluded")), ["thinking[0].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
   assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
   assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);

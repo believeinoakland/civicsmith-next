@@ -32,7 +32,7 @@ import type {
   SignatureCheck,
 } from "../contract.ts";
 import type { Done, FileFound, Judged } from "./progress.ts";
-import { checkRules, documentsOfRules } from "./rules.ts";
+import { byOurs, checkRules, documentsOfRules, foundByOurs } from "./rules.ts";
 import { judgeSignature, signaturesOf } from "./signatures.ts";
 import { strengthsOf } from "./strengths.ts";
 import { CHECKER_VERSIONS } from "./versions.ts";
@@ -83,6 +83,9 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
       if (judged.tooMany) to({ missing: { code: "not_checked_here", path, why: "passages_too_many" } });
       if (judged.answers !== null && material !== undefined) {
         tellStated(judged.answers.faults, whose, tell);
+        // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+        if (judged.answers.searched === "too_long")
+          to({ missing: { code: "not_checked_here", path, why: "passages_too_many" } });
         if (judged.answers.searched === "in_part")
           to({ unconfirmed: { code: "answer_text_not_searched", material: material.sha256, why: "in_part" } });
       }
@@ -120,10 +123,21 @@ function tellStated(faults: readonly StatedFault[], whose: Whose, tell: Tell): v
 }
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-function tellRules(file: OpenCaseFile, parts: StatedParts, whose: Whose, tell: Tell): readonly RuleCheck[] {
+function tellRules(
+  file: OpenCaseFile,
+  files: Files,
+  parts: StatedParts,
+  whose: Whose,
+  tell: Tell,
+): readonly RuleCheck[] {
   const { document } = file;
-  tellStated(checkStated(document, parts), whose, tell);
-  const { rules, missing } = checkRules(document, parts);
+  const faults = checkStated(document, parts);
+  tellStated(faults, whose, tell);
+  const ours = byOurs(document, parts);
+  const { rules, missing } = checkRules(document, parts, [
+    ...(ours === null ? [] : foundByOurs(faults, checkStated(document, ours))),
+    ...[...files.values()].flatMap(({ judged }) => (judged?.is === "text" ? (judged.answers?.byOurs ?? []) : [])),
+  ]);
   for (const one of missing) tell({ missing: one }, whose.determination(one.at.determination));
   // A register's row is held to its extract, and a document whose text the case doesn't carry can't be searched.
   const materials = new Map(document.materials.map((one) => [one.sha256 as string, one]));
@@ -433,7 +447,7 @@ export async function answerOf(
 
   tellFiles(file, files, whose, tell);
   tellDocument(file, files, whose, tell);
-  const rules = tellRules(file, parts, whose, tell);
+  const rules = tellRules(file, files, parts, whose, tell);
   const signatures = await judgeSignatures(file, files, publishedKeys);
   tellSignatures(file, signatures, publishedKeys, whose, tell);
   for (const [place, { calculation, inputs }] of document.calculations.entries()) {

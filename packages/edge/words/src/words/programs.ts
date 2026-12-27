@@ -201,7 +201,7 @@ export const CHECKER = {
   "stated.rule_words_differ":
     "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand",
   "stated.answer_words_differ":
-    "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else on the question that the case leaves out",
+    "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":
@@ -222,11 +222,11 @@ export const CHECKER = {
   "rule.list.correction": "Version {version} says: {why}",
   "rule.list.touches": "That may change what comes out here.",
   "rule.limit.rule_stood":
-    "On every rule above, this is the team's word and not shown by the file: that the rule stood as said, bound the office, and was not set aside by another; and the days for which the team corrects the calendar.",
+    "On every rule above, this is the team's word and not shown by the file: that the rule stood as said, bound the office, which belonged that day to the body whose records are asked for, and was not set aside by another; and the days for which the team corrects the calendar.",
   "rule.limit.about_the_act":
     "So is this: that each document is about this act and of the kind said, and that each one left out is not.",
   "rule.limit.days_as_read":
-    "And this: that a day found in the words shown is the day meant, and that a record's list of days has no more.",
+    "And this: that a day found in the words shown is the day meant; that a document held for a day of a record is that day's; that a record's list of days has no more, where the case carries no text of it; and that a sum of money said to be another one is.",
   "rule.limit.read_through":
     "And this: how much of each document was read, and that a member checked the words a machine read.",
   "rule.limit.had_as_said":
@@ -236,7 +236,7 @@ export const CHECKER = {
   "rule_not_worked_out.list_not_read": "its list of questions is in a form this program doesn't read",
   "rule_not_worked_out.place_not_read": "the calendar of its place is in a form this program doesn't read",
   "answer_text_not_searched.not_carried": "the case does not carry its text",
-  "answer_text_not_searched.in_part": "part of its text is covered, or it is too long",
+  "answer_text_not_searched.in_part": "part of its text is covered",
   "seal.holds":
     "{file}: the opened seal agrees with the case. Week {week}, part {part} of {parts}, {lines} lines. Its timestamp says {states}.",
   "seal.timestamp_differs": "{file}: the timestamp is not over this week's list, or gives another time.",

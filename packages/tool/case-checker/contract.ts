@@ -671,12 +671,13 @@ export type CalculationCheck = {
 };
 
 /** What no answer about a rule shows, whatever agrees, always every one: these are the team's word.
- *  - `rule_stood`: whether the rule was in force, bound the office or was overridden, the office's level, and the days for
+ *  - `rule_stood`: that the office belonged that day to the body whose records the list asks for; whether the rule was in force, bound the office or was overridden, the office's level, and the days for
  *    which the team corrects the calendar;
  *  - `about_the_act`: that each document laid is about this act and of the kind said, and each left out as such about
  *    another, of another kind, or saying nothing;
  *  - `days_as_read`: that a day found in the words shown is the one meant, of the act, of the document or of the thing
- *    done, and that a list of a record's days has no more;
+ *    done; that a document held for a day of a record is that day's; that a list of a record's days has no more, where
+ *    the case carries no text of it; and that a sum of money said to be another one than what was asked is that;
  *  - `read_through`: how far each document was read, and that a member checked words that a machine read;
  *  - `had_as_said`: that a copy was had from the body itself, and that an unnamed source's document is genuine by what is
  *    said to show it, where either is said;

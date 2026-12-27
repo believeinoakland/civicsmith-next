@@ -72,8 +72,11 @@ export const contractLaid = (page: number, words: string, over: Partial<Laid<Sha
   votes: null,
   elsewhere: [],
   through: "whole",
+  sums: null,
   ...over,
 });
+/** Every sum of money in the contract. */
+export const SUMS = { each: [{ read: read("contract", 2, "£72,000"), said: null }], through: "whole" } as const;
 /** A look through the board's sittings, in which nothing names the contract. */
 export const look = (over: Partial<RecordLooked<Sha256Hex>> = {}): RecordLooked<Sha256Hex> => ({
   looked: "a",
@@ -81,7 +84,11 @@ export const look = (over: Partial<RecordLooked<Sha256Hex>> = {}): RecordLooked<
     {
       of: laidOf("calendar", "calendar_of_sittings", [read("calendar", 0, "Calendar of sittings")], "2026-04-01"),
       through: "whole",
-      days: [{ day: "2026-02-10", read: read("calendar", 1, "10 February 2026") }],
+      days: [
+        { day: "2017-01-01", read: read("calendar", 0, "1 January 2017") },
+        { day: "2026-04-01", read: read("calendar", 0, "1 April 2026") },
+        { day: "2026-02-10", read: read("calendar", 1, "10 February 2026") },
+      ],
       year: null,
       begins: "2017-01-01",
       reaches: "2026-04-01",
@@ -111,7 +118,9 @@ const answer = (question: string, over: Partial<AnswerGiven<Sha256Hex>>): Answer
   ...over,
 });
 export const ANSWERS: readonly AnswerGiven<Sha256Hex>[] = [
-  answer("over_limit", { laid: [contractLaid(2, "The total price of the works is £72,000.")] }),
+  answer("over_limit", {
+    laid: [contractLaid(2, "The total price of the works is £72,000.", { sums: SUMS })],
+  }),
   answer("approved_first", { looks: [look()] }),
   answer("named_in_order", { looks: [look()] }),
   answer("with_public_body", { laid: [contractLaid(1, "The Supplier is a private company.")] }),

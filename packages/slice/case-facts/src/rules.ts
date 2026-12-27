@@ -64,7 +64,7 @@ const laidDocument = (at: Fingerprint, { document, as, marks, copy, had, dated }
 
 function passageLaid(
   at: Fingerprint,
-  { of, shows, day, votes, elsewhere, through }: Laid,
+  { of, shows, day, votes, elsewhere, through, sums }: Laid,
 ): Omit<Laid<Sha256Hex>, "laid"> {
   const read = words(at);
   return {
@@ -78,6 +78,10 @@ function passageLaid(
     })),
     elsewhere: inOrder(elsewhere.map(read)),
     through,
+    sums: orNull(sums, ({ each, through }) => ({
+      each: inOrder(each.map((one) => ({ read: read(one.read), said: one.said }))),
+      through,
+    })),
   };
 }
 

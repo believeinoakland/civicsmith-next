@@ -34,8 +34,9 @@ type Texts<T, At extends string = ""> = [JsonValue] extends [T]
 type TextPath = Texts<CaseDocument>;
 
 /** Whose words a text holds: a member's, which are judged; those of a document, which are where it is a member's own
- *  account; those of a comment, which are where its writer is of the team; or another's, a record's or Civicsmith's. */
-type Whose = "member" | "quoted" | "comment" | "other";
+ *  account; those of a comment, which are where its writer is of the team; those of something opened of the project's
+ *  thinking, which are where it is what was concluded, and else a question's; or another's, a record's or Civicsmith's. */
+type Whose = "member" | "quoted" | "comment" | "thought" | "other";
 const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "account[].text": "member",
   "acknowledgments.read[].by.recipient": "other",
@@ -65,7 +66,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "calculations[].methodNote.purpose": "member",
   "calculations[].methodNote.sources": "member",
   "calculations[].methodNote.steps": "member",
-  "calculations[].question": "member",
+  // A question says nothing.
+  "calculations[].question": "other",
   "calculations[].results.steps[].step": "other",
   "calculations[].settings.calendar.office": "other",
   "calculations[].settings.calendar.years[].closed[]": "other",
@@ -151,7 +153,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].norms[].done.says": "member",
   "determinations[].norms[].inForce.because": "member",
   "determinations[].norms[].portion": "other",
-  "determinations[].norms[].questions[]": "member",
+  "determinations[].norms[].questions[]": "other",
   "determinations[].norms[].title": "other",
   "determinations[].rests[].accepted.accepted.reason": "member",
   "determinations[].rests[].accepted.address": "other",
@@ -171,6 +173,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].keeper[].of.dated": "other",
   "determinations[].rules[].answers[].keeper[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].keeper[].shows.words": "quoted",
+  "determinations[].rules[].answers[].keeper[].sums.each[].read.words": "quoted",
+  "determinations[].rules[].answers[].keeper[].sums.each[].said": "member",
   "determinations[].rules[].answers[].keeper[].votes.against.words": "quoted",
   "determinations[].rules[].answers[].keeper[].votes.inFavor.words": "quoted",
   "determinations[].rules[].answers[].keeper[].votes.present.words": "quoted",
@@ -181,6 +185,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].laid[].of.dated": "other",
   "determinations[].rules[].answers[].laid[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].laid[].shows.words": "quoted",
+  "determinations[].rules[].answers[].laid[].sums.each[].read.words": "quoted",
+  "determinations[].rules[].answers[].laid[].sums.each[].said": "member",
   "determinations[].rules[].answers[].laid[].votes.against.words": "quoted",
   "determinations[].rules[].answers[].laid[].votes.inFavor.words": "quoted",
   "determinations[].rules[].answers[].laid[].votes.present.words": "quoted",
@@ -286,7 +292,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "statements.what_changed[].text": "member",
   "statements.why_this_subject[].text": "member",
   "team.address": "other",
-  "thinking[].text": "member",
+  "thinking[].text": "thought",
   "thinking[].why": "member",
   "ties[].ties[]": "member",
   "timeline.theyDid[].what": "member",
@@ -329,17 +335,35 @@ function accusedIn(text: string, isGiven: (words: string) => boolean): readonly 
   const read = (one: string) => accusingWords(one, place) ?? [];
   const own = read(text);
   if (text.search(MARK) < 0) return own.map(({ words }) => words);
+  const known = new Set(own.map(({ start }) => start));
   // With each mark a comma nothing is spared as quoted, and nothing said runs over a mark.
-  const spared = read(text.replace(MARK, ",")).filter(({ start }) => !own.some((one) => one.start === start));
+  const spared = read(text.replace(MARK, ",")).filter(({ start }) => !known.has(start));
+  /** The place of the first of them that begins after an offset. */
+  const from = (offset: number): number => {
+    let [low, high] = [0, spared.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((spared[middle] as (typeof spared)[number]).start <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   const quotations = QUOTATIONS.flatMap((form) => [...text.matchAll(form)])
     .map((found) => ({ start: found.index, end: found.index + found[0].length, words: found[1] ?? "" }))
-    .filter(({ start, end }) => spared.some((one) => start < one.start && one.end < end));
+    .filter(({ start, end }) => {
+      const [first, last] = [from(start), from(end)];
+      return spared.slice(first, last).some((one) => one.end < end);
+    });
   const given = quotations.filter(({ words }) => isGiven(words));
-  return [...own, ...spared.filter((one) => !given.some(({ start, end }) => start < one.start && one.end < end))].map(
-    ({ words }) => words,
+  const isSpared = new Set(
+    given.flatMap(({ start, end }) => spared.slice(from(start), from(end)).filter((one) => one.end < end)),
   );
+  return [...own, ...spared.filter((one) => !isSpared.has(one))].map(({ words }) => words);
 }
 
+/** The most of what a case quotes looked through for quotations, in characters, each time it is read counted again. An
+ *  honest case comes nowhere near; past it nothing more is spared. */
+const LOOKED_THROUGH = 2 ** 33;
 /** Whether words stand in something the case quotes: of a document, which a member's own account is not, or of a
  *  rule. */
 function givenBy(document: CaseDocument): (words: string) => boolean {
@@ -363,7 +387,11 @@ function givenBy(document: CaseDocument): (words: string) => boolean {
       ...questions.flatMap(({ quotes }) => quotes),
     ]),
   ].map((one) => plain(one).toLowerCase());
+  let left = LOOKED_THROUGH;
+  const length = held.reduce((sum, one) => sum + one.length, 0);
   return (words) => {
+    left -= length;
+    if (left < 0) return false;
     // A sentence puts its own stop inside the mark that closes.
     const sought = plain(words).replace(/[.,]$/, "").toLowerCase();
     return !blank(sought) && held.some((one) => holds(one, sought));
@@ -391,6 +419,7 @@ export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
   const isGiven = givenBy(document);
   const isMembers = (whose: Whose, within: Row): boolean => {
     if (whose === "comment") return !("recipient" in (within["by"] as Row));
+    if (whose === "thought") return within["is"] === "concluded";
     if (whose !== "quoted") return whose === "member";
     const of = (within["capture"] ?? (within["passage"] as Row | undefined)?.["document"]) as Sha256Hex | undefined;
     return (of === undefined ? within["is"] : materials.get(of)?.is) === "observation";
