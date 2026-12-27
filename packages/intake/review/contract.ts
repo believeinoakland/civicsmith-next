@@ -1008,10 +1008,10 @@ export const suggestHeldCapture: Op<
   "propose"
 > = suggestHeldCaptureImpl;
 
-/** Takes a question, and answers the suggestions standing for it that the call may be told of, none to a member who turned them off. Of several
- *  runs' for one document, one that names nothing an earlier one doesn't is left out. It is read only where the
- *  question is worked, never during a signing or a publication, which its reader sees to. Admitted to a member's
- *  session. */
+/** Takes a question, and answers the suggestions standing for it that the call may be told of, none to a member who
+ *  turned them off. Of several runs' for one document, one that names nothing an earlier one doesn't is left out. It
+ *  is read only where the question is worked, never during a signing or a publication, which its reader sees to.
+ *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const heldSuggestions: Op<
   { readonly question: string },
