@@ -12,8 +12,8 @@ import { runIn, State } from "./state.ts";
 import { DRAWN, FEED, OUTGOING, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
 
-/** No row names a file, a text the record holds or an entry of a history: a text and a template are bundles, whose
- *  histories the record exports, and each of a project says which. */
+/** No row names a file, a text the record holds or an entry of a history: a text is a bundle, whose history the
+ *  record exports, and each of a project says which. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const FILINGS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
