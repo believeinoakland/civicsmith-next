@@ -188,7 +188,8 @@ export function* namedAgain(proceeding: unknown, { text }: TextGiven): Iterable<
     const before = `${last}\n`;
     last = line;
     if (above !== undefined) yield { leads: above, words: line };
-    if (shortly.length > 0 && since <= REACH && hasLong(line)) yield { leads: shortly, words: line, before, isLoose: true };
+    if (shortly.length > 0 && since <= REACH && hasLong(line))
+      yield { leads: shortly, words: line, before, isLoose: true };
     const own = names.get(plain(line));
     const parted = /^([^:\t]*)[:\t]+(.*\S)/.exec(line);
     const leads = names.get(plain(parted?.[1] ?? ""));

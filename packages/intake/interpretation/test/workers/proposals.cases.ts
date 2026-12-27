@@ -215,7 +215,10 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env, { text: true });
     const document = await w.bring("a table");
-    await w.read(document, "pdf", ["Street paving 100 200 Telephone Account 1354679"], { machine: [0], measured: true });
+    await w.read(document, "pdf", ["Street paving 100 200 Telephone Account 1354679"], {
+      machine: [0],
+      measured: true,
+    });
     const place = { kind: "pdf-page", ref: "p. 1", page: 0, rect: [0, 0, 612, 792] };
     const cell = (row: number, column: number, text: string, columns = 1) => ({ row, column, rows: 1, columns, text });
     const table = (...cells: readonly ReturnType<typeof cell>[]) =>

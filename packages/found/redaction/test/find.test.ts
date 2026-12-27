@@ -192,11 +192,7 @@ test("a cell is given its headings and its row's words in each format that has t
       { column: [], row: "Phone", before: "Phone", after: "" },
       "text/csv",
     ],
-    [
-      utf8(`1,Ann,1002345,Cell\n${number},,,Cell\n`),
-      { column: [], row: null, before: "", after: "Cell" },
-      "text/csv",
-    ],
+    [utf8(`1,Ann,1002345,Cell\n${number},,,Cell\n`), { column: [], row: null, before: "", after: "Cell" }, "text/csv"],
     // A row with words of its own is of no row above, and nor is one after it.
     ...[
       [`Telephone,,1234567\n,Subtotal,${number}\n`, "Subtotal"],
