@@ -60,6 +60,7 @@ import {
   linkBeside as linkBesideImpl,
   link as linkImpl,
   list as listImpl,
+  lit as litImpl,
   paragraph as paragraphImpl,
   part as partImpl,
   picture as pictureImpl,
@@ -313,6 +314,10 @@ export type RowParts = {
 };
 /** A row of a list. */
 export const row: (given: RowParts) => View = rowImpl;
+/** Lights a row up among its neighbors, as the one the member asked to be shown, and brings it into view as it is lit. At
+ *  most one row of a screen is lit at a time. */
+// canon:vcecev — Question
+export const lit: (given: View) => View = litImpl;
 
 /** Whether a part of a long task has to be done first, is done, or may be left; or comes `later`, once another is done:
  *  it is then only named, and doesn't open. */

@@ -233,6 +233,18 @@ export const row = (given: RowParts): View => {
   return made(given.key === undefined ? drawn : placed(given.key, drawn));
 };
 
+export const lit = (given: View): View => {
+  const lighten = (one: Content): Content =>
+    one.is === "placed"
+      ? { ...one, content: lighten(one.content) }
+      : one.is === "several"
+        ? { ...one, parts: one.parts.map(lighten) }
+        : one.is === "element"
+          ? { ...one, attributes: { ...one.attributes, "aria-current": "true" } }
+          : one;
+  return made(lighten(contentOf(given)));
+};
+
 // canon:ex0thw — Long tasks are drawn in numbered parts that open and close
 export const part = (
   number: number,

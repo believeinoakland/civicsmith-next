@@ -110,7 +110,7 @@ import type {
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { LegUncitable, LegUnknown, QuestionReading } from "@civicsmith/slice-question-reading";
+import type { LegUncitable, LegUnknown, QuestionReading, StrengthShown } from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
 import {
   applyInProject as applyInProjectImpl,
@@ -817,7 +817,7 @@ export type StanceAside = "stance_aside";
 /** Takes a project and a question the member may see, and has the project draw on it, or draw again on one it left. One
  *  it draws on already is answered as it stands. It copies nothing, asks nobody's leave and is told to no other project
  *  but as `drawingsOf` of `slice/question-reading` has it. A question asked within a project is drawn on by this act
- *  too, which the screen makes with the asking. Rung: reversible. */
+ *  alone: asking it doesn't, so a screen offers this beside the question once it is asked. Rung: reversible. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:gs4p67 — A project does not own a line of inquiry
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
@@ -1037,7 +1037,10 @@ export const stances: Op<
 > = stancesImpl;
 /** Takes a project and a question it draws on or drew on, a position (or `null`) and a limit, and answers the stance,
  *  the question as the project reads it, what is to be looked at again, and its record, newest first: every
- *  act on it. */
+ *  act on it. `axes` says of `reading.strength`, axis by axis, what `strengthOf` of `slice/question-reading` says of the
+ *  team's: the leg that sets it, and what each leg carries, with the project's lens and its stances beneath. A leg kept
+ *  from the caller is left out, and `reading.withheld` says so. It is `null` where the version can't be read. */
+// canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
@@ -1046,6 +1049,7 @@ export const readStance: Op<
   {
     readonly stance: StanceListed;
     readonly reading: ProjectReading;
+    readonly axes: StrengthShown["axes"] | null;
     readonly lookAgain: LookAgain;
     readonly record: ProjectsPage<StanceEntry>;
   },

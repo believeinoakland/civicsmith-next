@@ -10,7 +10,6 @@ import {
   arrivalNamed,
   arrivalsOf,
   type Captured,
-  copiesOf,
   cutArrivals,
   documentCourse,
   documentsDue,
@@ -33,6 +32,7 @@ import {
   registerPaidReader,
   registerWake,
   setDocumentEdge,
+  tiesOf,
   useJudged,
   waitingFiles,
 } from "../../contract.ts";
@@ -417,8 +417,11 @@ export const Cases = casesObject({
     // The archive that has the file in it holds its bytes, and is no copy of it.
     const again = await w.captured("ann", "kept close", given());
     assert.deepEqual(
-      [secret, again, held, open].map(({ document }) => copiesOf(w.capturing, document)),
-      [[again.document], [secret.document], [], []],
+      new Set(tiesOf(w.capturing, [secret.document])),
+      new Set([
+        { document: secret.document, source: again.document, way: "same_bytes" },
+        { document: secret.document, source: held.document, way: "part" },
+      ]),
     );
   },
 

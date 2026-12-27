@@ -9,6 +9,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Declared> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -43,11 +44,25 @@ const file = (t: Creating): readonly Statement[] => [
   sql`CREATE INDEX ${t}_by_data ON ${t} (data)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ];
-export const FILE = table("file", file);
+/** By its bytes a file is found that another document has too. */
+const byBytes = (t: Creating): readonly Statement[] => [sql`CREATE INDEX ${t}_by_bytes ON ${t} (sha256)`];
+export const FILE = table("file", file, {}, byBytes);
+/** Every document that a file was read from, though the file is noted once (`FILE.document`). A row goes with the
+ *  document; what that was to the file, `intake/text` keeps then. For administrators alone, since it tells that a
+ *  document has a file in it, whoever may see either. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const CARRIER = table(
+  "carrier",
+  (t) => [
+    sql`CREATE TABLE ${t} (file INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (file, document)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  forAdministrators,
+);
 /** The files by which nothing goes, and data that no other file holds: only a hidden project's reading found one as it
  *  was, or something is still being kept of it. Each goes to the table above as something goes by it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export const FILE_ALONE = table("file_alone", file, forAdministrators);
+export const FILE_ALONE = table("file_alone", file, forAdministrators, byBytes);
 export const DATA_ALONE = table("data_alone", data, forAdministrators);
 /** What members said of a file, each time whole, the last of them standing. `page` is the document that the words quoted
  *  in it stand in, with which it goes. For administrators alone, since one of a file by which nothing goes would tell of
@@ -138,10 +153,15 @@ export const MOVED = table("moved", (t) => [
  *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
  *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
  *  that is read for the rows it still has. */
-export const KEPT_FILE = table("kept_file", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
-  sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
-]);
+export const KEPT_FILE = table(
+  "kept_file",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
+    sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
+  ],
+  {},
+  (t) => [sql`CREATE INDEX ${t}_by_file ON ${t} (file)`],
+);
 /** A file that a reading was to keep and of which every row had been removed: none was made. For administrators alone,
  *  since it would tell of a hidden project's reading. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -280,6 +300,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_ALONE,
   FILE,
   FILE_ALONE,
+  CARRIER,
   SETTLED,
   PLACED,
   LESSER,

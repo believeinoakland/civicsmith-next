@@ -34,7 +34,7 @@ const work = (life: object = { is: "open" }, more: object = {}) =>
   });
 const who = (all: readonly (readonly [member: string, owner: boolean])[], active = true) =>
   beside(
-    all.map(([member, owner]) => ({ member, owner, joined: true, leaving: null })),
+    all.map(([member, owner]) => ({ member, owner, joined: true, leaving: null, ownership: null })),
     all.filter(([, owner]) => owner).map(([member]) => ({ member, active })),
   );
 type Given = { position?: string; sight?: string; memory?: object; me?: object };
@@ -108,7 +108,7 @@ test("a project is taken on by an administrator once none of its owners is activ
   const dead = seen(who(owners, false));
   assert.ok(dead.says("screen.projects.no-owner") && dead.acts.includes("rescue_project"));
   assert.ok(!seen(who(owners)).acts.includes("rescue_project"));
-  const unread = seen(beside([{ member: "dev", owner: true, joined: true, leaving: null }]));
+  const unread = seen(beside([{ member: "dev", owner: true, joined: true, leaving: null, ownership: null }]));
   assert.ok(!unread.says("screen.projects.no-owner"));
   // To its own members it is said, and offered to none who doesn't administer.
   const inside = shown({ who: who(owners, false) });
@@ -146,7 +146,7 @@ test("an owner who stands down is first told that they leave, and what is left; 
   const weighed = shown({ who: own, ifGone: left }, { position: "owner", memory: { leaving: "ana" } });
   assert.ok(weighed.acts.includes("leave_as_owner") && weighed.says("screen.project.leaving-confidential"));
   assert.ok(weighed.says("screen.project.stand-down-leaves"));
-  const invited = beside([{ member: "root", owner: false, joined: false, leaving: null }]);
+  const invited = beside([{ member: "root", owner: false, joined: false, leaving: null, ownership: null }]);
   assert.ok(!shown({ who: invited }, { position: "invited", me: ADMIN }).says("screen.project.leave-weigh"));
 });
 
@@ -158,10 +158,20 @@ test("a member who owns nothing is offered nothing about another", () => {
 });
 
 // canon:pe4434 — A later owner needs the agreement of every existing owner
-test("an owner's agreement says for whom the change still waits", () => {
-  const owners = { member: "ben", standing: { outstanding: ["dev"], needed: 2, done: false } };
-  const { says } = shown({ who: three }, { position: "owner", memory: { owners } });
-  assert.ok(says("screen.project.owners-waits") && !says("screen.project.owners-done"));
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+test("a change of owners that waits says who acted and who is awaited, and is offered to them alone", () => {
+  const seen = (acted: readonly string[], awaited: readonly string[], owner = false) => {
+    const ownership = { by: "dev", at: AT, tally: { acted, awaited, needed: 2, eligible: 2 } };
+    const asked = { member: owner ? MEMBER.member : "ben", owner, joined: true, leaving: null, ownership };
+    return shown({ who: beside([asked]) }, { position: "owner" });
+  };
+  const mine = seen(["dev"], [MEMBER.member]);
+  assert.ok(mine.says("screen.project.owner-proposed") && mine.says("screen.project.owner-awaits"));
+  assert.ok(mine.acts.includes("agree_owner"));
+  assert.ok(!seen([MEMBER.member], ["dev"]).acts.includes("agree_owner"));
+  assert.ok(seen(["dev", MEMBER.member], [MEMBER.member]).says("screen.project.owner-again"));
+  // One of two owners votes on their own removal too.
+  assert.ok(seen(["dev"], [MEMBER.member], true).acts.includes("vote_owner_removal"));
 });
 
 // canon:zvhwga — No interface overstates what membership or hiding protects
