@@ -3151,6 +3151,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../attestations
+      '@civicsmith/intake-captured-files':
+        specifier: workspace:*
+        version: link:../captured-files
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch

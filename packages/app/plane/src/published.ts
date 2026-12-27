@@ -1,7 +1,7 @@
 // What the published record is told of the team's own: of which bytes a document is, and which archives hold them. By it
 // the record judges what an act would publish; none of it is shown to a reader.
 
-import { arrivalsOf, arrivalsUntold, type Capturing, madeFrom } from "@civicsmith/intake-capture";
+import { arrivalsOf, arrivalsUntold, type Capturing, tiesOf } from "@civicsmith/intake-capture";
 import { filesInArchive, type Gathering } from "@civicsmith/intake-gathering";
 import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -53,8 +53,10 @@ export const archivesHolding =
 function mayBeArchive(given: Parameters<typeof archivesHolding>[0], source: Id<string>): boolean {
   if (filesInArchive(given.gathering, source, null, 1).ok) return true;
   if (given.digests([source])[0] !== null) return false;
-  const made = madeFrom(given.capturing, source);
-  return made.length === 0 || made.some((one) => one.as === "unpacked");
+  const made = tiesOf(given.capturing, [source]).filter(
+    (tie) => tie.source === source && tie.way !== "same_bytes" && tie.way !== "part",
+  );
+  return made.length === 0 || made.some(({ way }) => way === "unpacked");
 }
 
 /** The documents of some bytes, as far as the register can be read. A row that can't be is one the record knows nothing by:
