@@ -27,7 +27,7 @@ export type Reads = ActsReads & {
   readonly listed: Answer<"directory">;
   /** The documents the member may see: how many there are, and how many nobody has looked at. */
   readonly documents: Answer<"browse">;
-  /** The captures the member brought in that nobody has vouched for. */
+  /** The captures the member brought in that nobody has vouched for, asked for whoever may vouch. */
   readonly held?: Answer<"heldCaptures">;
   readonly cases: Answer<"listCases">;
   readonly actions: Answer<"actionsAtAGlance">;
@@ -91,7 +91,7 @@ export const asks = (
       after: null,
       limit: 1,
     }),
-    ...(me !== null && {
+    ...(me?.capabilities.includes("contribute") === true && {
       held: look(OPS.heldCaptures, { of: { member: me.member }, which: "held", after: null, limit: HELD }),
     }),
     cases: look(OPS.listCases, { project: null, after: null, limit: 1 }),

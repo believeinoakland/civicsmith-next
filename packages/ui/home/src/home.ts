@@ -88,7 +88,7 @@ export const home: HomeScreen = {
           who === "new_team" ? null : needsTeam(view, page),
         ),
       ),
-      // An invitation is told by the projects, and stands though the feed could not be read.
+      // Invitations and photos are in reads of their own, and stand though the feed could not be read.
       feed.is === "refused" || feed.is === "unreached" ? needsYou(view, null, isMember) : null,
       who === "new_team" ? null : areas(view),
       isMember || who === null

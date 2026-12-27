@@ -513,6 +513,8 @@ test("where a source failed or a read was refused, the home says so, and never t
     next: null,
   });
   assert.ok(atHome({ readings: { held } }).says("screen.project-dashboard.photos"));
+  const others = yes({ items: [{ held: { mediaType: "text/html" } }], next: "p-2" });
+  assert.ok(atHome({ readings: { held: others } }).says("screen.home.photos-untold"));
   assert.ok(atHome({ readings: { held: { is: "unreached" } } }).says("screen.home.photos-unread"));
 });
 
