@@ -68,6 +68,8 @@ class Told {
   #all(): ReadonlySet<string> {
     if (this.#numbers !== null) return this.#numbers;
     const numbers = new Set<string>();
+    const loose = new Set<string>();
+    const keys = new Set<string>();
     // Whether a name may say so is asked once of each, and once of all that stand over the same cells, since a column has
     // as many cells as its table has rows.
     const names = new Map<string, boolean>([["", true]]);
@@ -77,15 +79,17 @@ class Told {
       return known;
     };
     const asked = new WeakMap<readonly string[], readonly string[]>();
-    for (const { leads, words, isLoose } of this.#beside()) {
+    for (const { leads, words, isLoose, isKey } of this.#beside()) {
+      if (isKey) keys.add(digitsOf(words));
       const telling = asked.get(leads) ?? leads.filter(isName).slice(0, NAMES_ASKED);
       asked.set(leads, telling);
       if (telling.length === 0) continue;
       if (!isLoose) for (const lead of telling) for (const number of this.#after(lead, words)) numbers.add(number);
       else
         for (const number of longNumbersIn(words))
-          if (telling.some((lead) => this.#after(lead, number).length > 0)) numbers.add(digitsOf(number));
+          if (telling.some((lead) => this.#after(lead, number).length > 0)) loose.add(digitsOf(number));
     }
+    for (const digits of loose) if (!keys.has(digits)) numbers.add(digits);
     this.#numbers = numbers;
     return numbers;
   }

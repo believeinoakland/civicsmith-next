@@ -711,10 +711,12 @@ export type PrintedDetails = {
 /** Where a document shows figures that may be telephone numbers, though nothing beside them says so, because no reading
  *  tells there which words are a table's headings: a page of a PDF; a picture whose words a machine read; a paragraph of a
  *  plain text of any kind, markdown and YAML among them, but for what its lines, parted alike, give as cells; or a
- *  paragraph of another document or of a slide that a tab or three blanks part. It is told only of a place with a figure
+ *  paragraph of another document or of a slide that a tab or three blanks part. Of JSON and XML it is a paragraph with such
+ *  a figure as a value, where another value there is a telephone's word, "Home phone" in "label" beside "value", which may
+ *  as well name a request's. It is told only of a place with a figure
  *  that was not found, of 7 digits or more, run together or parted by blanks, as a row's columns are too, or by points,
  *  dashes or slashes, unless `contactFinder` makes no number of it under the document's own heading, as of a date, or it is
- *  years, an amount with cents or one with commas. And it is told only of a document that somewhere there shows a word
+ *  years, an amount with cents or one with commas, which a comma after digits enough for a number is none of. And it is told only of a document that somewhere there shows a word
  *  that would name a telephone over a column, by `contactFinder`: one that does wherever it stands, "Phone", or one that a
  *  heading alone makes so, "Home", where no word in small letters follows it, "Home rule". A letter alone, "M", counts
  *  only alone on its line or beside another, "T M", since it is a person's initial as a rule: so a column that "M" alone

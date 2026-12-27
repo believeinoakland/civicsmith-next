@@ -82,11 +82,17 @@ function toldBeside(finder: ContactFinder, cell: string, beside: CellBeside): re
   leads.delete("");
   const asked = [...leads].map((lead) => [lead, lead + cell] as const);
   if (after !== "") asked.push(["", `${cell}\t${after}`]);
-  return asked.flatMap(([lead, text]) =>
-    contactsIn(finder, text)
-      .map(({ from, to, what }) => ({ from: from - lead.length, to: to - lead.length, what }))
-      .filter(({ from, to, what }) => what === "phone_number" && from >= 0 && to <= cell.length),
-  );
+  const found: Found[] = [];
+  for (const [lead, text] of asked) {
+    found.push(
+      ...contactsIn(finder, text)
+        .map(({ from, to, what }) => ({ from: from - lead.length, to: to - lead.length, what }))
+        .filter(({ from, to, what }) => what === "phone_number" && from >= 0 && to <= cell.length),
+    );
+    // One that takes all the figures of the cell leaves nothing for another word to tell.
+    if (found.some(({ from, to }) => !/\d/.test(cell.slice(0, from) + cell.slice(to)))) break;
+  }
+  return found;
 }
 
 /** What was found, in order and apart: those that share a character are one, taken for what the longest is. */
@@ -103,12 +109,22 @@ function apart(found: readonly Found[]): readonly Found[] {
   return all;
 }
 
-/** Where the figures that no heading was told for are gathered, and whether the file is a plain text. */
-type Gathering = { readonly in: Unheaded; readonly isText: boolean };
+/** Where the figures that no heading was told for are gathered, and whether the file is a plain text, or JSON or XML. */
+type Gathering = { readonly in: Unheaded; readonly isText: boolean; readonly isData: boolean };
 /** Columns that a paragraph sets by its blanks alone. */
 const COLUMNS = /\S(?:\t| {3,})\S/;
-function gather({ in: unheaded, isText }: Gathering, text: string, beside: CellBeside | null, at: Extent): void {
-  if (beside !== null) unheaded.settle(at, text);
+function gather(
+  { in: unheaded, isText, isData }: Gathering,
+  text: string,
+  beside: CellBeside | null,
+  at: Extent,
+): void {
+  if (isData) {
+    if (beside !== null) unheaded.addValue(at, text);
+  } else if (beside !== null) {
+    // A cell under no heading is settled by nothing.
+    if (beside.column.length > 0) unheaded.settle(at, text);
+  }
   // Of a page's menus no place is told, and a picture's words are gathered as they are read.
   else if (at.kind === "pdf-page" || (at.kind !== "document" && (isText || COLUMNS.test(text)))) unheaded.add(at, text);
 }
@@ -162,8 +178,13 @@ const looked = async (
 ): Promise<PlacesFound<Found> | RedactRefusal> => {
   if (file === null) return TOO_LARGE;
   const read = unheaded === null ? null : await detectFormat(file, declaredType);
-  const isText = read?.ok === true && read.format === "text";
-  return findPlaces(file, lookingBy(finder, unheaded && { in: unheaded, isText }), { declaredType });
+  const format = read?.ok === true ? read.format : null;
+  const gathering = unheaded && {
+    in: unheaded,
+    isText: format === "text",
+    isData: format === "json" || format === "xml",
+  };
+  return findPlaces(file, lookingBy(finder, gathering), { declaredType });
 };
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */

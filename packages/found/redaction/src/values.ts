@@ -4,6 +4,7 @@
 import { readCells } from "@civicsmith/found-formats";
 import type { CellBeside } from "../contract.ts";
 import { Table } from "./beside.ts";
+import { asRead, REFERENCE } from "./entities.ts";
 import { utf8 } from "./platform.ts";
 import type { Piece, Stretch } from "./reading.ts";
 import { DELIMITERS, type Field, fieldsOf } from "./text.ts";
@@ -82,16 +83,56 @@ export function valuesIn(pieces: readonly Piece[], format: "json" | "xml"): Read
   );
 }
 
-/** A value's headings: its name, and its name after that of what holds it, as "number" in "phone". */
-const under = (name: string | null, holder: string | null): readonly string[] =>
-  name === null ? [] : holder === null ? [name] : [name, `${holder} ${name}`];
+/** The most names of what holds a value that are told with its own, the nearest. */
+const HOLDERS = 6;
+/** A value's headings: its name, and its name after that of each thing that holds it, as "number" in "phone". */
+const under = (name: string | null, holders: readonly string[]): readonly string[] =>
+  name === null
+    ? []
+    : [
+        ...new Set([
+          name,
+          ...holders
+            .slice(-HOLDERS)
+            .reverse()
+            .map((one) => `${one} ${name}`),
+        ]),
+      ];
+
+const ESCAPES = { json: /\\(?:u[\da-f]{4}|[^])/gi, xml: new RegExp(REFERENCE.source, "g") } as const;
+/** A value as it reads, without the escapes it is written in; and where each of its characters, and its end, stands in it
+ *  as written, `null` where that is the same. */
+export function readValue(
+  written: string,
+  format: keyof typeof ESCAPES,
+): { readonly says: string; readonly at: readonly number[] | null } {
+  if (!written.includes(format === "json" ? "\\" : "&")) return { says: written, at: null };
+  let says = "";
+  const at: number[] = [];
+  let next = 0;
+  const upTo = (end: number): void => {
+    for (; next < end; next++) {
+      says += written.charAt(next);
+      at.push(next);
+    }
+  };
+  for (const { 0: escape, index } of written.matchAll(ESCAPES[format])) {
+    upTo(index);
+    const one = format === "json" ? named(escape) : asRead(escape);
+    for (let i = 0; i < one.length; i++) at.push(index);
+    says += one;
+    next = index + escape.length;
+  }
+  upTo(written.length);
+  return { says, at: [...at, written.length] };
+}
 const besideOf = (column: readonly string[]): CellBeside => ({ column, row: null, before: "", after: "" });
 
-/** An object or a list that is open: the name of its values, and that of what holds it. */
+/** An object or a list that is open: the name of its values, and those of what holds it, the nearest last. */
 type Holder = {
   readonly isList: boolean;
   name: string | null;
-  readonly holder: string | null;
+  readonly holders: readonly string[];
   /** Of a list within a list, its values as a row, each with its place in it. */
   readonly row: { readonly at: number; readonly from: number; readonly to: number }[] | null;
   /** Of a list of lists, the table that they are the rows of. */
@@ -111,7 +152,7 @@ function* jsonValues(text: string): Generator<Told> {
     const holder = open.at(-1);
     if (holder === undefined) return;
     if (holder.row !== null) holder.row.push({ at: holder.at, from, to });
-    else yield { from, to, beside: besideOf(under(holder.name, holder.holder)) };
+    else yield { from, to, beside: besideOf(under(holder.name, holder.holders)) };
   };
   for (const { 0: token, index } of text.matchAll(JSON_TOKEN)) {
     const holder = open.at(-1);
@@ -130,11 +171,12 @@ function* jsonValues(text: string): Generator<Told> {
         const isList = token === "[";
         const isRow = isList && holder?.isList === true;
         // What a list holds goes by the list's own name.
-        const [name, above] = holder === undefined ? [null, null] : [holder.name, holder.holder];
+        const name = holder?.name ?? null;
+        const above = holder?.holders ?? [];
         open.push({
           isList,
           name: isList ? name : null,
-          holder: isList ? above : name,
+          holders: isList || name === null ? above : [...above.slice(1 - HOLDERS), name],
           row: isRow ? [] : null,
           table: null,
           at: 0,
@@ -149,7 +191,7 @@ function* jsonValues(text: string): Generator<Told> {
         if (holder?.row === null || holder?.row === undefined || table === undefined) break;
         table.table ??= new Table();
         const said = table.table.next(holder.row.map(({ at, from, to }) => [at, text.slice(from, to)] as const));
-        const own = under(holder.name, holder.holder);
+        const own = under(holder.name, holder.holders);
         for (const { at, from, to } of holder.row) {
           const beside = said.get(at) ?? besideOf([]);
           yield { from, to, beside: { ...beside, column: [...own, ...beside.column] } };
@@ -183,10 +225,17 @@ const ASIDES = [
   ["<?", "?>"],
   ["<!", ">"],
 ] as const;
+/** The longest attribute that may name what its element holds. */
+const SAYS_MOST = 60;
 const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
 function* xmlValues(text: string): Generator<Told> {
-  const open: string[] = [];
-  const headings = (): readonly string[] => under(open.at(-1) ?? null, open.at(-2) ?? null);
+  // Each element that is open, with what its own attributes say, since one of them may name what it holds.
+  const open: { readonly name: string; readonly says: readonly string[] }[] = [];
+  const holders = (end: number): readonly string[] => open.slice(-1 - HOLDERS, end).map(({ name }) => name);
+  const headings = (): readonly string[] => {
+    const last = open.at(-1);
+    return last === undefined ? [] : [...under(last.name, holders(-1)), ...last.says];
+  };
   // Those of which no end is left, so that none is looked for again.
   const unended = new Set<string>();
   for (let at = 0; at < text.length; ) {
@@ -218,41 +267,46 @@ function* xmlValues(text: string): Generator<Told> {
       continue;
     }
     const begins = lt + 1 + written.length;
+    const says: string[] = [];
     for (const { 0: whole, 1: attribute = "", 2: value = "", index } of attributes.matchAll(ATTRIBUTE)) {
       const to = begins + index + whole.length - 1;
-      yield { from: to - value.length + 2, to, beside: besideOf(under(localOf(attribute), name)) };
+      if (says.length < HOLDERS && value.length <= SAYS_MOST && /\p{L}/u.test(value)) says.push(value.slice(1, -1));
+      yield {
+        from: to - value.length + 2,
+        to,
+        beside: besideOf(under(localOf(attribute), [...holders(open.length), name])),
+      };
     }
-    if (!attributes.endsWith("/")) open.push(name);
+    if (!attributes.endsWith("/")) open.push({ name, says });
   }
 }
 
 // ---- rows of a text ----
 
-/** A row of a text that is parted into cells, by the element it stands in: the row's cells there, and what parts them. */
-export interface TextRow {
-  readonly cells: readonly CellIn[];
-  readonly delimiter: string;
-}
+/** A line of a text as one delimiter parts it: its fields, by their places in the block it is of; and whether it stands
+ *  with another such line, so that the two are rows. */
+type Line = { readonly block: Whole; readonly fields: readonly Field[]; readonly isRow: boolean };
 
-/** The rows of a plain text, by the element they stand in: where lines that follow each other in a paragraph, or in a
- *  text of single lines, are parted alike, as the reader of delimited files tells it. */
-export async function rowsIn(pieces: readonly Piece[]): Promise<ReadonlyMap<number, readonly TextRow[]>> {
-  const out = new Map<number, TextRow[]>();
+/** The rows of a plain text, each its cells, by the element they stand in: lines that follow each other in a paragraph, or
+ *  in a text of single lines, and are parted alike, as the reader of delimited files tells it; and a line apart from those
+ *  with as many fields. All that one delimiter parts is one table, over the lines and gaps between, as a delimited file
+ *  is, so that no number loses its heading. */
+export async function rowsIn(pieces: readonly Piece[]): Promise<ReadonlyMap<number, readonly (readonly CellIn[])[]>> {
   const isOfLines = !pieces.some(({ text }) => text.trim().includes("\n"));
-  const blocks = isOfLines ? [new Whole(pieces)] : pieces.map((piece, i) => new Whole([piece], i));
+  const blocks = (isOfLines ? [new Whole(pieces)] : pieces.map((piece, i) => new Whole([piece], i))).filter(
+    ({ text }) => /[,;\t|]/.test(text),
+  );
+  const delimiters = new Map<Whole, string>();
   for (const block of blocks) {
-    if (!/[,;\t|]/.test(block.text) || !block.text.trim().includes("\n")) continue;
+    if (!block.text.trim().includes("\n")) continue;
     const read = await readCells(utf8(`${block.text}\n`), { whole: "delimited" }, { charset: "utf-8" });
     const name = read.ok ? read.dialect?.delimiter : null;
-    if (name === null || name === undefined) continue;
-    const delimiter = DELIMITERS[name];
-    let table: Table | null = null;
-    for (const fields of partedIn(block.text, delimiter)) {
-      if (fields === null) {
-        table = null;
-        continue;
-      }
-      table ??= new Table();
+    if (name !== null && name !== undefined) delimiters.set(block, DELIMITERS[name]);
+  }
+  const out = new Map<number, (readonly CellIn[])[]>();
+  for (const delimiter of new Set(delimiters.values())) {
+    const table = new Table();
+    for (const { block, fields } of partedBy(delimiter, blocks, delimiters)) {
       const cells = fields.flatMap(({ from, to, column }) => {
         const isQuoted = to - from > 1 && block.text.charAt(from) === '"' && block.text.charAt(to - 1) === '"';
         const inside = trimmed(block.text, from + Number(isQuoted), to - Number(isQuoted));
@@ -260,24 +314,48 @@ export async function rowsIn(pieces: readonly Piece[]): Promise<ReadonlyMap<numb
       });
       const said = table.next(cells.map(({ from, to, column }) => [column, block.text.slice(from, to)] as const));
       const told = cells.flatMap(({ column, ...at }) => block.parts({ ...at, beside: said.get(column) ?? null }));
-      for (const [piece, own] of byPiece(told)) out.set(piece, [...(out.get(piece) ?? []), { cells: own, delimiter }]);
+      for (const [piece, own] of byPiece(told)) {
+        const rows = out.get(piece);
+        if (rows === undefined) out.set(piece, [own]);
+        else rows.push(own);
+      }
     }
   }
   return out;
 }
 
-/** The rows of a text that have several fields and stand with another such row, in their order; null between two that
- *  don't follow each other. */
-function partedIn(text: string, delimiter: string): readonly (readonly Field[] | null)[] {
+/** The lines of a text that are rows by one delimiter, in their order. */
+function partedBy(
+  delimiter: string,
+  blocks: readonly Whole[],
+  delimiters: ReadonlyMap<Whole, string>,
+): readonly Line[] {
+  const lines = blocks.flatMap((block) => {
+    const own = delimiters.get(block);
+    return own === undefined || own === delimiter ? linesOf(block, delimiter, own !== undefined) : [];
+  });
+  // How many fields the row nearest to each line has, before it and after it.
+  const widths = (all: readonly Line[]): readonly number[] => {
+    let width = 0;
+    return all.map(({ fields, isRow }) => (isRow ? (width = fields.length) : width));
+  };
+  const before = widths(lines);
+  const after = widths(lines.toReversed()).toReversed();
+  return lines.filter(({ fields, isRow }, i) => isRow || fields.length === before[i] || fields.length === after[i]);
+}
+function linesOf(block: Whole, delimiter: string, isParted: boolean): readonly Line[] {
+  if (!block.text.includes(delimiter)) return [];
   let fields: Field[];
   try {
-    fields = fieldsOf(text, delimiter);
+    fields = fieldsOf(block.text, delimiter);
   } catch {
     // A quotation mark that nothing closes parts no fields.
     return [];
   }
   const rows: Field[][] = [];
   for (const field of fields) (rows[field.row - 1] ??= []).push(field);
-  const isParted = (row: readonly Field[] | undefined): boolean => (row?.length ?? 0) > 1;
-  return rows.map((row, i) => (isParted(row) && (isParted(rows[i - 1]) || isParted(rows[i + 1])) ? row : null));
+  const isLong = (row: readonly Field[] | undefined): boolean => (row?.length ?? 0) > 1;
+  return rows.flatMap((row, i) =>
+    isLong(row) ? [{ block, fields: row, isRow: isParted && (isLong(rows[i - 1]) || isLong(rows[i + 1])) }] : [],
+  );
 }

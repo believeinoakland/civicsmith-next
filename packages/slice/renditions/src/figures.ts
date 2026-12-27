@@ -1,6 +1,6 @@
 // Figures that may be telephone numbers where no reading tells a table's headings: on a page of a PDF, in the words of a
 // picture, in a text whose lines aren't parted into cells, and in a paragraph set in columns by its blanks.
-import { type ContactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, headingLabel, numberSigns } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { HeadingUnread } from "../contract.ts";
 import { bare } from "./letters.ts";
@@ -15,10 +15,8 @@ const FIGURE = new RegExp(
 );
 /** Its parts that blanks alone part. */
 const PART = /\(?\d+\)?(?:[^\S\r\n]*[./\p{Pd}][^\S\r\n]*\(?\d+\)?)*/gu;
-/** An amount whose thousands are parted by commas; and one that may be the end of a number and the start of the next cell,
- *  "612 345 678,700 100 200", which is none. */
+/** An amount whose thousands are parted by commas. */
 const THOUSANDS = /(?<![\d.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])/g;
-const TWO_CELLS = /(?<=\d[^\S\r\n])\d{3},\d{3}(?=[^\S\r\n]\d{3}(?!\d))/y;
 /** What stands in an amount's place, so that no figure goes on through it. */
 const AMOUNT = "¤";
 const YEAR = /^(?:19|20)\d{2}$/;
@@ -33,6 +31,8 @@ const [FEWEST, MOST] = [7, 15];
 const FEWEST_PARTED = 5;
 /** The longest figure looked at whole, in characters. */
 const LONGEST = 60;
+/** The longest value of data that may name another, in characters; and how many such are asked of. */
+const [LABEL_CHARS, LABELS] = [30, 5000];
 /** The most of a document's headings that a figure is held against. */
 const HEADINGS = 8;
 
@@ -40,18 +40,23 @@ const digitsOf = (text: string): readonly string[] => text.match(/\d+/g) ?? [];
 /** The digits of a text's cell that is a figure and nothing more, or nothing. */
 const digitsAlone = (text: string): string => (/\p{L}/u.test(text) ? "" : digitsOf(text).join(""));
 
-function amountOut(amount: string, at: number, text: string): string {
-  TWO_CELLS.lastIndex = at;
-  return TWO_CELLS.test(text) ? amount : AMOUNT;
-}
-
 /** A figure of a text: its parts, since the columns of a row are parted by blanks as the groups of a number are. */
 type Figure = readonly string[];
 const figuresIn = (text: string): readonly Figure[] =>
-  [...text.replace(THOUSANDS, amountOut).matchAll(FIGURE)].flatMap(([figure]) => {
+  [...numberSigns(text).replace(THOUSANDS, AMOUNT).matchAll(FIGURE)].flatMap(([figure]) => {
     const parts = figure.match(PART) ?? [];
     return parts.join("").replace(/\D/g, "").length >= FEWEST ? [parts] : [];
   });
+
+/** How many digits of a run are none of what is settled, the longest taken out first. */
+function leftOf(digits: string, lengths: readonly number[], isSettled: (digits: string) => boolean): number {
+  let left = digits;
+  for (const length of lengths)
+    for (let at = 0; at + length <= left.length; )
+      if (isSettled(left.slice(at, at + length))) left = left.slice(0, at) + left.slice(at + length);
+      else at++;
+  return left.length;
+}
 
 /** A word of a text as a heading may be written, by whether it stands there as one: followed by no word of a sentence. */
 type Words = Map<string, boolean>;
@@ -78,10 +83,21 @@ export class Unheaded {
 
   add(at: Extent, text: string): void {
     for (const line of text.split(/[\r\n]+/)) headingsIn(line, this.#words);
+    this.#figures(at, text);
+  }
+  #figures(at: Extent, text: string): void {
     const figures = figuresIn(text);
     if (figures.length === 0) return;
     const place = this.#place(at);
     for (const one of figures) place.figures.add(one.join("\n"));
+  }
+
+  /** A value of JSON or XML, which was searched under its own names: another value beside it may name it still, "Home
+   *  phone" in "label" before a number in "value", or one in a list of columns. */
+  addValue(at: Extent, value: string): void {
+    if (/\p{L}/u.test(value)) {
+      if (value.length <= LABEL_CHARS && this.#words.size < LABELS) this.#words.set(value, true);
+    } else this.#figures(at, value);
   }
 
   /** A cell of such a text, which was searched under its headings: a figure alone in it is settled. */
@@ -96,14 +112,14 @@ export class Unheaded {
     if (all.length === 0) return [];
     const headings = this.#headings();
     if (headings.length === 0) return [];
-    const known = [...new Set([...found].map(bare))].filter((letters) => /^\d{5}/.test(letters));
+    const known = new Set([...found].flatMap((words) => /^\d{5,}/.exec(bare(words))?.[0] ?? []));
+    const lengths = [known, ...all.map(({ told }) => told)].flatMap((some) => [...some].map(({ length }) => length));
+    const longest = [...new Set(lengths)].sort((a, b) => b - a);
     return all
       .filter(({ figures, told }) => {
-        const settled = [...known, ...told].sort((a, b) => b.length - a.length);
+        const isSettled = (digits: string): boolean => known.has(digits) || told.has(digits);
         return [...figures].some((figure) =>
-          this.#runs(figure.split("\n"), headings).some(
-            (digits) => settled.reduce((left, one) => left.replace(one, ""), digits).length >= FEWEST,
-          ),
+          this.#runs(figure.split("\n"), headings).some((digits) => leftOf(digits, longest, isSettled) >= FEWEST),
         );
       })
       .map(({ at }) => ({ at, why: "heading_unread" }));

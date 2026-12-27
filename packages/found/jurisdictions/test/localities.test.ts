@@ -8,7 +8,9 @@ import {
   contactFinder,
   hasLeftOut,
   localityReader,
+  numberSigns,
   PHONE_LEFT_OUT,
+  telephoneHeadings,
 } from "../contract.ts";
 import { combine, get, validate } from "./support.ts";
 
@@ -755,6 +757,13 @@ test("a number of any country is found by a word beside it, or by its shape, and
     ["mobile 55 11 91234\n5678", "55 11 91234\n5678"],
     ["mobile 91 123 45 67 12/26/2026", "91 123 45 67"],
     ["case no. 5, mobile 0612 345 678", "0612 345 678"],
+    // Every sign that Unicode has for one, and the comma that parts a number from the next cell.
+    ...["\u2015", "\u2212", "\ufe63", "\uff0d", "\uff0e", "\u2044", "\u00a0", "\u200b", "\u30fb"].map(
+      (sign) => [`Tel: 612${sign}345${sign}678`, `612${sign}345${sign}678`] as const,
+    ),
+    ["Tel: 612 345 678,214", "612 345 678"],
+    // Hours have minutes by fives.
+    ["Home: 2345-1234, office: 0900-1730", "2345-1234"],
     // The nearer word before the digits says what they are.
     ["APN, mobile 024-0481-012", "024-0481-012"],
     ["mobile, APN 225-0110-045"],
@@ -965,4 +974,43 @@ test("a text is cut of every telephone number and street address, each leaving i
     assert.equal(cut(text), text);
     assert.equal(hasLeftOut(text), false);
   }
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("of a line's words those that can head a column of telephone numbers are told, and no piece of a name or a sentence", () => {
+  const { inLine, isTotal } = telephoneHeadings(viewOf("oakland-alameda"));
+  for (const [line, ...headings] of [
+    ["Name Phone 1 Phone 2", "Phone", "Phone"],
+    ["Speaker Phone Room", "Phone"],
+    ["Name,Home,Ext", "Home"],
+    ["Name Home Cell 2025", "Home", "Cell"],
+    ["Home", "Home"],
+    ["Contact number", "Contact", "Contact number"],
+    ["Mobile Home Rent Board"],
+    ["Telephone or Zoom"],
+    ["Home Loans Program"],
+    ["Public Works Office"],
+    ["Cell Phone Policy"],
+    ["Name Home Address"],
+    ["Roll Call"],
+    ["Call to Order"],
+    ["Ask at the front desk by phone."],
+  ] as const)
+    assert.deepEqual(
+      inLine(line),
+      headings.map((one) => `\u2013 ${one}: `),
+      line,
+    );
+  assert.deepEqual(["Grand total", "Ana Lee"].map(isTotal), [true, false]);
+});
+
+test("a comma that parts a number from the next cell is told from an amount's", () => {
+  for (const [text, read] of [
+    ["Ana,612 345 678,214", "Ana,612 345 678;214"],
+    ["Ana,214,612 345 678", "Ana,214;612 345 678"],
+    ["5550142,214", "5550142;214"],
+    ["1,200,300 45,000,000", "1,200,300 45,000,000"],
+    ["1001 234,567", "1001 234,567"],
+  ] as const)
+    assert.equal(numberSigns(text), read);
 });

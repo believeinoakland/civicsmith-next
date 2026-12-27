@@ -269,7 +269,9 @@ export type LookedAt = "passage" | "row";
  *   cell of such a row takes the words at its left, up to 20 columns away, where its column has had no heading in itself;
  *   but not those alone in the first column, which are a title. Of more than twelve the first six and the last six are given, and none of over 120
  *   characters. Empty where no row above has words.
- * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`.
+ * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`. A cell over
+ *   several rows is of each of them. So is one at the left of blank cells, down to the next filled one, where it stood
+ *   before five digits or more, since not every format says how many rows a cell is over.
  * - `before`: its row from the nearest cell before it that has a letter up to it, tabs between; empty where there is none
  *   within 20 columns.
  * - `after`: the next filled cell of its row; empty where there is none.
@@ -277,7 +279,8 @@ export type LookedAt = "passage" | "row";
  * A table is gone through once, from its top, however long or wide, so a cell is told what stands above it and never
  * what stands below; one that goes on over pages is one table, and so are the rows of a web page's tables with nothing
  * between them. A sheet, with all that stands on it, is one table. A cell over several columns or rows stands in the
- * first of them, and those after it in their own; of a web page's table so by HTML's rules, for its first 256 columns:
+ * first of them, and those after it in their own; of a web page's table so by HTML's rules, for its first 256 columns,
+ * where one over several columns heads each of them:
  * such a cell ends with its group of rows (`<thead>`), a row that shows nothing is a row, and a table within a cell has
  * columns of its own, after which the row goes on. Where a page's markup can't be followed, its columns go by the tabs of
  * its rows.
@@ -297,7 +300,7 @@ export interface TableDown {
 }
 
 /** Begins at the top of a table that isn't a file's here, and tells of its cells what `findPlaces` tells of a file's, by
- *  the one rule (`CellBeside`). It holds no more of the table than its columns' headings, and a row costs as much as its
+ *  the one rule (`CellBeside`), but for how many rows or columns a cell is known to be over. It holds no more of the table than its columns' headings, and a row costs as much as its
  *  filled cells, however far apart they stand. */
 export const tableDown: () => TableDown = tableDownImpl;
 
@@ -330,13 +333,16 @@ export interface PlacesFound<T extends Stretch> {
  *
  * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
  * tables are those of a delimited file, a workbook, a web page, a word-processing document and a slide, those in its
- * notes, headers, footers and text boxes among them; and of JSON and XML each value is given as a cell with its name as
- * its heading, wherever between the two a line ends, and after it the name with that of what holds it before it, "phone
- * number" for "number" in "phone"; in JSON a list of lists is a table too. Of a plain text those lines are rows that follow
- * each other and that the reader of delimited files parts alike, by commas, semicolons, tabs or upright strokes. Where
+ * notes, headers, footers and text boxes among them; of a web page's list
+ * each name (`<dt>`) is of the row of what it names (`<dd>`); and of JSON and XML each value is given as a cell, read
+ * without its escapes, with its name as its heading, wherever between the two a line ends, and after it the name with that
+ * of each thing that holds it, six at most, before it, "phone number" for "number" in "phone"; an element's own attributes
+ * head its text too, `<field name="phone">`; in JSON a list of lists is a table. Of a plain text those lines are rows that
+ * follow each other and that the reader of delimited files parts alike, by commas, semicolons, tabs or upright strokes,
+ * and lines apart from them with as many cells: one table for each such sign, over what stands between. Where
  * cells stand among other words of one passage, `look` is asked of what stands around them too, on a slide without the
  * cells and in a text or data with them, and what is found so more than once is given once, the longest; what reaches from
- * one cell of a slide, or of a text parted by tabs, into another is found in their row alone. What a page of a PDF shows as
+ * one cell of a slide into another is found in their row alone, and of a text in the whole of it too, a tab being a blank. What a page of a PDF shows as
  * a table, or a text in any other way, is given as its words are read, and which of them are cells is not told. `at` is what the text is of: a page of a PDF,
  * a paragraph, a slide, a cell, or the whole of a web page for what stands in its menus.
  */

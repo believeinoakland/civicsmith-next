@@ -2,6 +2,7 @@
 // its words against the document's own, and what is left out of all that is named.
 import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
 import { type CivilPeriodUnit, civilPeriod, civilPeriodUnits, namedPeriod, span } from "@civicsmith/found-civil-time";
+import { telephoneHeadings } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import { appendStep, type Cap, type Chain, derivationCap } from "@civicsmith/found-text-chain";
 import type { Purpose } from "@civicsmith/intake-capture";
@@ -11,10 +12,10 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
-import { type Beside, besideCells, headed, namedAgain, QUOTED, saidUnder } from "./beside.ts";
+import { type Beside, besideCells, headed, keysOf, namedAgain, QUOTED, saidUnder } from "./beside.ts";
 import { Contacts } from "./contacts.ts";
 import { CLEANED_MAX, DATA_MAX, NAMES_MAX, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
-import { factsHeld, foundLast } from "./found.ts";
+import { factsHeld, foundLast, thingsHeld } from "./found.ts";
 import { TextGiven } from "./given.ts";
 import { saidOf } from "./measured.ts";
 import { type State, seesPurpose, textStands, unitsAt, WHOLE } from "./state.ts";
@@ -191,7 +192,8 @@ const contactsOf = ({ state, ctx, document, text }: Of, quotes: readonly string[
     for (const words of quotes) yield { leads: QUOTED, words };
     const given = new TextGiven(unitsAt(state, ctx, document, WHOLE) ?? []);
     if (last !== null) yield* namedAgain(factsHeld(state, document).proceeding, given);
-    yield* headed(given);
+    for (const { thing } of last === null ? [] : thingsHeld(state, document, 0)) yield* keysOf([thing]);
+    yield* headed(given, telephoneHeadings(state.given.view()));
   });
   const type = last?.type ?? typeOf(text);
   return (thing: string | null, words: string, beside?: Iterable<Beside>) =>
@@ -405,7 +407,11 @@ function judgeCleaned(
   if (digestAt(state, ctx, document, place.value) === null) return refuse("quote_not_there");
   // Its own rows have headings too, which the page they were read on may not tell apart.
   const cleaned = { kind: "body", says: "document", place: place.value, text: words, machineRead: true } as const;
-  const contact = contactsOf(of)(null, words, headed(new TextGiven([cleaned])));
+  const contact = contactsOf(of)(
+    null,
+    words,
+    headed(new TextGiven([cleaned]), telephoneHeadings(of.state.given.view())),
+  );
   return contact === null ? accept(true) : refuse(contact);
 }
 function judgeParts(of: Of, proposed: C.PartsToInterpret): Judged<C.ContentRefused | PlaceRefused | "purpose_unknown"> {

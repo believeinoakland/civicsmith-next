@@ -662,7 +662,7 @@ export interface Reading {
    *  give the number or the home of the person it names; so an office's own is read in the document alone, and a change
    *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them, in a line whose cells tabs
    *  part also with each heading over a cell put before it (`tableDown` of `found/redaction`). Any other number of seven
-   *  digits or more in a cell or a line is left out too, run together or in groups that signs or blanks part, and isn't
+   *  digits or more in a cell or a line is left out too, run together or in groups that signs or blanks part, whatever cell a comma parts from it, and isn't
    *  named here, since nothing says that it is a telephone's; but none in an e-mail address or a link, nor a date, years,
    *  hours, an amount with its sign, commas or cents, a postal code, a piece of a word, or short numbers in a list. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

@@ -14,8 +14,10 @@ const WIDEST = 256;
 /** The most columns and rows a cell is over, as browsers take it. */
 const MOST = { colspan: 1000, rowspan: 65_534 } as const;
 
-/** A cell: its words, and what stands beside it, once its row was read; and how many columns and rows it is over. */
+/** A cell: its words, and what stands beside it, once its row was read; how many columns and rows it is over; and where
+ *  its own markup begins. */
 interface WebCell {
+  readonly open: number;
   words: string;
   beside: CellBeside | null;
   readonly columns: number;
@@ -41,12 +43,15 @@ function spanOf(m: Markup, e: Element, name: keyof typeof MOST): number {
 class OpenTable {
   /** `null` for what stands in no table. */
   readonly element: Element | null;
-  readonly down: Table;
+  down: Table;
   group: Element | null = null;
   tr: Element | null = null;
+  /** Of a list, whether the row in hand has what its names name. */
+  isNamed = false;
   #row: WebCell[] = [];
-  /** How many of the rows to come each column is taken in by a cell above. */
+  /** How many of the rows to come each column is taken in by a cell above, and which cell. */
   #taken: number[] = [];
+  #above: { readonly at: number; readonly cell: WebCell; left: number }[] = [];
   constructor(element: Element | null, down: Table) {
     this.element = element;
     this.down = down;
@@ -64,33 +69,52 @@ class OpenTable {
     if (this.tr === null && this.#row.length === 0) return;
     const row = this.#row;
     const taken = this.#taken;
+    const above = this.#above.map(({ at, cell }) => [at, cell.words] as const).filter(([, words]) => words !== "");
+    this.#above = this.#above.filter((one) => --one.left > 0);
     const begun: (readonly [from: number, to: number, rows: number])[] = [];
     let column = 0;
     const placed = row.map((cell) => {
       while ((taken[column] ?? 0) > 0) column++;
       const from = column;
       column = from < WIDEST ? Math.min(from + cell.columns, WIDEST) : from + 1;
-      if (cell.rows > 1 && from < WIDEST) begun.push([from, column, cell.rows]);
+      if (cell.rows > 1 && from < WIDEST) {
+        begun.push([from, column, cell.rows]);
+        this.#above.push({ at: from, cell, left: cell.rows - 1 });
+      }
       cell.words = cell.words.replace(/\s+/g, " ").trim();
       return [from, cell] as const;
     });
     for (const [at, left] of taken.entries()) if (left > 0) taken[at] = left - 1;
     for (const [from, to, rows] of begun)
       for (let at = from; at < to; at++) taken[at] = Math.max(taken[at] ?? 0, rows - 1);
-    const beside = this.down.next(placed.flatMap(([at, { words }]) => (words === "" ? [] : [[at, words] as const])));
+    const beside = this.down.next(
+      placed.flatMap(([at, { words, columns }]) =>
+        words === "" ? [] : [[at, words, at < WIDEST ? Math.min(columns, WIDEST - at) : 1] as const],
+      ),
+      above.sort(([a], [b]) => a - b),
+    );
     for (const [at, cell] of placed) cell.beside = beside.get(at) ?? null;
     this.#row = [];
     this.tr = null;
+    this.isNamed = false;
   }
   /** Ends a group of rows, past whose end no cell goes. */
   endGroup(): void {
     this.endRow();
     this.#taken = [];
+    this.#above = [];
     this.group = null;
   }
 }
 
-/** The cells of a page's tables, or `null` where its markup can't be followed. */
+/** How far back from a cell the end of a row is looked for. */
+const ENDS_WITHIN = 200;
+/** Whether a row that no tag began ends between two of its table's cells, none within a table there. */
+const endsBetween = (source: string, before: WebCell | null, { from }: Element): boolean =>
+  before !== null &&
+  /<\/tr\b(?![\s\S]*<\/table\b)/i.test(source.slice(Math.max(before.open, from - ENDS_WITHIN), from));
+
+/** The cells of a page's tables and of its lists of names, or `null` where its markup can't be followed. */
 export function webCellsOf(source: string): WebCells | null {
   const markup = scan(source, "html");
   if (markup === null) return null;
@@ -104,7 +128,7 @@ export function webCellsOf(source: string): WebCells | null {
   const closeTo = (at: number): void => {
     for (let table = top(); table.element !== null && table.element.to <= at; table = top()) {
       table.endRow();
-      last = table.down;
+      last = table.element.local === "dl" ? null : table.down;
       open.pop();
     }
     const { group } = top();
@@ -128,10 +152,26 @@ export function webCellsOf(source: string): WebCells | null {
         table.endRow();
         table.tr = e;
         break;
+      // A list of names and what each names: the names and what follows them are a row, and the next names another.
+      case "dl":
+        open.push(new OpenTable(e, new Table()));
+        last = null;
+        break;
+      case "dt":
+      case "dd":
       case "td":
       case "th": {
-        if (table.tr !== null && table.tr.to <= e.from) table.endRow();
+        const isListed = e.local === "dt" || e.local === "dd";
+        if (isListed !== (table.element?.local === "dl")) break;
+        if (e.local === "dt" && table.isNamed) {
+          table.endRow();
+          table.down = new Table();
+        }
+        table.isNamed ||= e.local === "dd";
+        const isPast = table.tr === null ? endsBetween(source, table.cell, e) : table.tr.to <= e.from;
+        if (isPast) table.endRow();
         const cell = {
+          open: e.open,
           words: "",
           beside: null,
           columns: spanOf(markup, e, "colspan"),
@@ -163,7 +203,7 @@ export function webCellsOf(source: string): WebCells | null {
   return { markup, of, all };
 }
 
-/** What stands beside each cell of the rows among a page's passages, by the passage's place among them: by the cells that
+/** What stands beside each cell of the rows among a page's passages, and beside a passage that a list's name names, by the passage's place among them: by the cells that
  *  its texts stand in, and where no reading tells those, by its tabs alone. */
 export async function besideInWeb(
   pieces: readonly Piece[],
@@ -171,16 +211,21 @@ export async function besideInWeb(
   yieldNow: (() => unknown) | undefined,
 ): Promise<ReadonlyMap<number, readonly (CellBeside | null)[]>> {
   const beside = new Map<number, readonly (CellBeside | null)[]>();
-  if (!pieces.some(({ kind }) => kind === "table-row")) return beside;
+  if (!pieces.some(({ kind }) => kind === "table-row") && cells?.all.some((one) => one.beside?.row != null) !== true)
+    return beside;
   const named = cells === null ? null : await namedTexts(cells.markup, { pieces }, yieldNow);
+  const cellOf = (one: string) => cells?.of.get(Number.parseInt([...one.matchAll(TOKEN)][0]?.[1] ?? "", 36));
   let table: Table | null = null;
   for (const [i, { kind, text }] of pieces.entries()) {
     table = kind === "table-row" ? (table ?? new Table()) : null;
-    if (table === null) continue;
+    if (table === null) {
+      const one = cellOf(named?.pieces[i]?.text ?? "")?.beside;
+      if (one?.row != null) beside.set(i, [one]);
+      continue;
+    }
     const inRow = text.split("\t");
     const texts = named?.pieces[i]?.text.split("\t") ?? [];
     if (named !== null && cells !== null && texts.length === inRow.length) {
-      const cellOf = (one: string) => cells.of.get(Number.parseInt([...one.matchAll(TOKEN)][0]?.[1] ?? "", 36));
       beside.set(
         i,
         texts.map((one) => cellOf(one)?.beside ?? null),

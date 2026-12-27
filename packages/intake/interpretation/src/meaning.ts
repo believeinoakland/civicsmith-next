@@ -128,7 +128,7 @@ export class Telling {
   constructor(view: View, type: string | null, both: Both<Said> | null) {
     const said = both === null ? [] : [both.before, both.after];
     this.#contacts = new Contacts(view, function* () {
-      for (const { given, ran } of said) yield* besideWords(ran.of?.reading, given, ran.type);
+      for (const { given, ran } of said) yield* besideWords(ran.of?.reading, given, ran.type, view);
     });
     this.#type = type;
   }

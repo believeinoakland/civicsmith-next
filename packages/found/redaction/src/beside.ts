@@ -3,9 +3,9 @@
 
 import type { CellBeside, TableDown } from "../contract.ts";
 
-/** The filled cells of a row, from the left, each with its column from 0. A blank one is told what stands beside it, and
- *  counts as nothing beside another. */
-export type RowCells = readonly (readonly [column: number, text: string])[];
+/** The filled cells of a row, from the left, each with its column from 0, and how many columns it is over where that is
+ *  known. A blank one is told what stands beside it, and counts as nothing beside another. */
+export type RowCells = readonly (readonly [column: number, text: string, over?: number])[];
 /** The filled cells of a row given by all its columns, with nothing for one that is empty or not there. */
 export const filledOf = (cells: readonly (string | null | undefined)[]): RowCells =>
   cells.flatMap((cell, at) => (isFilled(cell) ? [[at, cell] as const] : []));
@@ -28,15 +28,31 @@ type Column = {
 
 const isFilled = (cell: string | null | undefined): cell is string => typeof cell === "string" && /\S/.test(cell);
 const hasWords = (cell: string): boolean => /\p{L}/u.test(cell);
+/** The fewest digits that make a row's words the name of what it holds, and no heading. */
+const HOLDS = /(?:\d\D*){5}/;
 
 /** Goes down a table once, row by row, and answers for each filled cell of a row what stands beside it, by its column, so
  *  that nothing of the table is held but its columns' headings, and a cell far to the right costs no more than another. */
 export class Table {
   readonly #columns = new Map<number, Column>();
+  /** The words that stood last in a column before a number in their row, and go on over the blank cells below them, as a
+   *  cell over several rows is written where no reading tells its rows. */
+  #names: RowCells = [];
   #row = 0;
 
-  next(cells: RowCells): ReadonlyMap<number, CellBeside> {
-    const said = this.#beside(cells);
+  /** `above` are the cells known to reach into this row from one above. */
+  next(cells: RowCells, above: RowCells = []): ReadonlyMap<number, CellBeside> {
+    const own = new Set(cells.flatMap(([at, cell]) => (isFilled(cell) ? [at] : [])));
+    const last = Math.max(-1, ...cells.slice(-1).map(([at]) => at));
+    const names = [...above, ...this.#names.filter(([at]) => !above.some(([one]) => one === at))];
+    const over = own.size === 0 ? [] : names.filter(([at]) => at < last && !own.has(at));
+    const said =
+      over.length === 0
+        ? this.#beside(cells)
+        : this.#beside(
+            [...cells.filter(([at]) => !over.some(([one]) => one === at)), ...over].sort(([a], [b]) => a - b),
+          );
+    this.#name(cells, own);
     this.#learn(cells.filter(([, cell]) => isFilled(cell)));
     this.#row++;
     return said;
@@ -46,8 +62,18 @@ export class Table {
   fork(): Table {
     const table = new Table();
     table.#row = this.#row;
+    table.#names = this.#names;
     for (const [at, column] of this.#columns) table.#columns.set(at, { ...column });
     return table;
+  }
+
+  #name(cells: RowCells, own: ReadonlySet<number>): void {
+    if (own.size === 0) return;
+    let holds = Number.NEGATIVE_INFINITY;
+    for (const [at, cell] of cells) if (HOLDS.test(cell)) holds = at;
+    const kept = this.#names.filter(([at]) => !own.has(at));
+    const more = cells.filter(([at, cell]) => at < holds && hasWords(cell) && !HOLDS.test(cell));
+    if (kept.length + more.length > 0 || this.#names.length > 0) this.#names = [...kept, ...more].slice(-REACH);
   }
 
   #column(at: number): Column {
@@ -95,19 +121,27 @@ export class Table {
   }
 
   #learn(cells: RowCells): void {
-    const filled = cells.map(([at, cell]) => ({ at, cell, isFigure: /\p{Nd}/u.test(cell) && !hasWords(cell) }));
+    const filled = cells.map(([at, cell, over = 1]) => ({
+      at,
+      cell,
+      over,
+      isFigure: /\p{Nd}/u.test(cell) && !hasWords(cell),
+    }));
     const isOfWords = !filled.some(({ isFigure }) => isFigure);
-    for (const [i, { at, cell, isFigure }] of filled.entries()) {
+    for (const [i, { at, cell, over: columns, isFigure }] of filled.entries()) {
       const column = this.#column(at);
       if (isFigure) column.hasFigure = true;
       else if (hasWords(cell) && (isOfWords || !column.hasFigure)) {
         this.#head(column, cell);
         column.hasOwn = true;
       }
-      // One over several columns stands in the first of them; but alone in its row's first cell it is a title.
+      // One known to be over several columns heads each of them.
+      if (hasWords(cell) && (isOfWords || !column.hasFigure))
+        for (let over = at + 1; over < at + columns; over++) this.#head(this.#column(over), cell);
+      // Else it stands in the first of them; but alone in its row's first cell it is a title.
       if (!isOfWords || !hasWords(cell) || (at === 0 && filled.length === 1)) continue;
       const end = Math.min(filled[i + 1]?.at ?? Number.POSITIVE_INFINITY, at + 1 + REACH);
-      for (let over = at + 1; over < end; over++) {
+      for (let over = at + columns; over < end; over++) {
         const beneath = this.#column(over);
         if (!beneath.hasOwn) this.#head(beneath, cell);
       }

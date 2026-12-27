@@ -27,7 +27,7 @@ import { findInPdf } from "./pdf/find.ts";
 import { type Piece, readWhole } from "./reading.ts";
 import { bytesOf, formatOf } from "./redact.ts";
 import { Refused, unreadable } from "./refusal.ts";
-import { type CellIn, rowsIn, type TextRow, valuesIn } from "./values.ts";
+import { type CellIn, readValue, rowsIn, valuesIn } from "./values.ts";
 import { besideInWeb, webCellsOf } from "./web.ts";
 import { fold } from "./words.ts";
 import { expand } from "./xml.ts";
@@ -84,9 +84,12 @@ async function findInText<T extends Stretch>(
     if (piece.place.kind === "sheet-range" && piece.kind === "sheet-rows") sheets.add(piece.place.sheet);
     else if (piece.kind === "table-row") found.push(...inWebRow(look, piece, inWeb.get(i) ?? []));
     else if (piece.cells.length > 0) found.push(...amongCells(look, piece));
-    else if (values !== null) found.push(...amongValues(look, piece, values.get(i) ?? []));
+    else if (values !== null) found.push(...amongValues(look, piece, values.get(i) ?? [], format as "json" | "xml"));
     else if (parted?.has(i) === true) found.push(...amongRows(look, piece, parted.get(i) ?? []));
-    else found.push(...at(piece, look(piece.text, "passage", told.beside.get(i) ?? null, piece.place)));
+    else {
+      const beside = told.beside.get(i) ?? inWeb.get(i)?.[0] ?? null;
+      found.push(...at(piece, look(piece.text, "passage", beside, piece.place)));
+    }
     const row = told.rows.get(i);
     if (row !== undefined) found.push(...inRow(look, row));
   }
@@ -274,17 +277,16 @@ function amongRow<T extends Stretch>(found: Among<T>, look: Look<T>, piece: Piec
   found.add(first.from, across);
 }
 
-/** What stands in a text whose lines are rows: in all of it, in each cell by itself, and in each row. */
-function amongRows<T extends Stretch>(look: Look<T>, piece: Piece, rows: readonly TextRow[]): readonly FoundPlace<T>[] {
+/** What stands in a text whose lines are rows: in all of it, tabs being blanks there, as in any other text; and besides
+ *  in each cell by itself, and in each row. */
+function amongRows<T extends Stretch>(
+  look: Look<T>,
+  piece: Piece,
+  rows: readonly (readonly InRow[])[],
+): readonly FoundPlace<T>[] {
   const found = new Among<T>(piece);
-  // Blanks part the groups of a number too, so what a tab parts is read as one by nobody who sees no cells.
-  const byTabs = rows.filter(({ delimiter }) => delimiter === "\t").flatMap(({ cells }) => cells);
-  let next = 0;
-  for (const one of look(piece.text, "passage", null, piece.place)) {
-    while ((byTabs[next]?.to ?? Number.POSITIVE_INFINITY) <= one.from) next++;
-    if ((byTabs[next + 1]?.from ?? Number.POSITIVE_INFINITY) >= one.to) found.add(0, [one]);
-  }
-  for (const { cells } of rows) amongRow(found, look, piece, cells);
+  found.add(0, look(piece.text, "passage", null, piece.place));
+  for (const cells of rows) amongRow(found, look, piece, cells);
   return found.apart();
 }
 
@@ -294,32 +296,44 @@ function amongValues<T extends Stretch>(
   look: Look<T>,
   piece: Piece,
   values: readonly InRow[],
+  format: "json" | "xml",
 ): readonly FoundPlace<T>[] {
   const { text, place } = piece;
   const found = new Among<T>(piece);
   found.add(0, look(text, "passage", null, place));
-  for (const { from, to, beside } of values) found.add(from, look(text.slice(from, to), "passage", beside, place));
+  for (const { from, to, beside } of values) {
+    const { says, at } = readValue(text.slice(from, to), format);
+    const written = look(says, "passage", beside, place);
+    if (at === null) found.add(from, written);
+    else
+      for (const of of written) {
+        const stretch = { ...of, from: at[of.from] ?? 0, to: at[of.to] ?? 0 };
+        found.add(from, [stretch], says.slice(of.from, of.to));
+      }
+  }
   return found.apart();
 }
 
 /** What was found in one element by looking at the whole of it and at parts, each part where it begins. */
 class Among<T extends Stretch> {
   readonly #piece: Piece;
-  readonly #found: { readonly of: T; readonly from: number; readonly to: number }[] = [];
+  readonly #found: { readonly of: T; readonly from: number; readonly to: number; readonly says: string | null }[] = [];
   constructor(piece: Piece) {
     this.#piece = piece;
   }
-  add(from: number, all: readonly T[]): void {
-    for (const of of all) this.#found.push({ of, from: from + of.from, to: from + of.to });
+  /** `says` is how they read, where they are written otherwise. */
+  add(from: number, all: readonly T[], says: string | null = null): void {
+    for (const of of all) this.#found.push({ of, from: from + of.from, to: from + of.to, says });
   }
   /** Each once, in their order: of those within one another the longest. */
   apart(): readonly FoundPlace<T>[] {
     const all = this.#found.sort((a, b) => a.from - b.from || b.to - a.to);
     let reach = -1;
-    return all.flatMap(({ of, from, to }) => {
+    return all.flatMap(({ of, from, to, says }) => {
       if (to <= reach) return [];
       reach = to;
-      return [{ of, ...wordsAt(this.#piece, { from, to }), places: takingOut(this.#piece, { from, to }) }];
+      const { words, at } = wordsAt(this.#piece, { from, to });
+      return [{ of, words: says ?? words, at, places: takingOut(this.#piece, { from, to }) }];
     });
   }
 }

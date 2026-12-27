@@ -231,7 +231,7 @@ export const Cases = casesObject({
         return (await look(w, document)).unheaded.map(({ at, why }) => [at.ref, why]);
       };
       const settled = ["Phone 612 345 678", "Budget 1,200,300 45,000,000", "2023 2024 2025", "12/26/2026 45000.00"];
-      const signed = ["612.345.679", "612-345-679", "12-34-56-79"].map((one) => [`Ann Lee ${one}`]);
+      const signed = ["612.345.679", "612-345-679", "612 345 679,214"].map((one) => [`Ann Lee ${one}`]);
       assert.deepEqual(await untold("staff.pdf", ["Name Phone"], ["Ann Lee 612 345 679"], settled, ...signed), [
         ["page 2", "heading_unread"],
         ["page 4", "heading_unread"],
@@ -258,6 +258,11 @@ export const Cases = casesObject({
         [`# Staff\n\n${joined(" | ", "| ")}\nThe end.\n`, "text/markdown", true],
         [joined("  "), "text/plain", false],
         ["phone:\n  - 612 345 141\n", "application/yaml", false],
+        // Rows after a gap are under the headings before it; and rows under none settle nothing.
+        ["Name,Home phone\n\nAnn,612 345 141\nBo,5\n", "text/plain", true],
+        ["Home phones follow.\n\nAnn,612 345 141\nBo,5\n", "text/plain", false],
+        // A value that names another beside it is told, since it may name a request's as well.
+        [`{"label": "Home phone", "value": "612 345 141"}`, "application/json", false],
       ] as const;
       for (const [n, [text, declared, isFound]] of cases.entries()) {
         const { details, unheaded } = await look(w, await w.fetched("ann", `staff-${n}`, text, declared));
@@ -267,6 +272,13 @@ export const Cases = casesObject({
           text,
         );
       }
+      // A text is searched as a whole too, where a tab is a blank.
+      const tabs = "Name\tCode\tNumber\nAnn\t510\t555\t0142\nBo\t+44 20\t7946 0958\n";
+      const { details } = await look(w, await w.fetched("ann", "staff-tabs", tabs, "text/plain"));
+      assert.deepEqual(
+        details.map(({ words }) => words),
+        ["510 555 0142", "+44 20 7946 0958"],
+      );
     },
 
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":

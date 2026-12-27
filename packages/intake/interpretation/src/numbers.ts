@@ -1,5 +1,7 @@
 // The numbers of a text as somebody writes a telephone's: digits run together, or in groups that blanks and signs part.
-// Whose they are, or that they are a telephone's at all, their digits don't say.
+// Whose they are, or that they are a telephone's at all, their digits don't say. The signs between them, and the comma
+// that parts one from the next cell, are read as `numberSigns` writes them, and every pattern here is of that.
+import { numberSigns } from "@civicsmith/found-jurisdictions";
 
 /** Where a number stands in a text, and its digits alone. */
 export type NumberIn = { readonly digits: string; readonly from: number; readonly to: number };
@@ -11,10 +13,10 @@ const MOST = 15;
 const LONG = 7;
 
 /** What parts the groups of one number. */
-const JOINED = /^[\s().·/–-]{1,3}$/u;
+const JOINED = /^[\s().·/-]{1,3}$/u;
 /** What stands right before or after digits that are part of a sum, a word, an address, an identifier or a file's name. */
-const FOLLOWS = /(?:[\p{L}\p{Sc}_]|\d[.,]|(?:\p{L}|(?<!\d{6})\d)[–-])$/u;
-const GOES_ON = /^(?:[.,]\d|[\p{L}@_]|[–-](?!\d{7})[\p{L}\d]|\.\p{Ll}{1,5}(?![\p{L}\d]))/u;
+const FOLLOWS = /(?:[\p{L}\p{Sc}_]|\d[.,]|(?:\p{L}|(?<!\d{6})\d)-)$/u;
+const GOES_ON = /^(?:[.,]\d|[\p{L}@_]|-(?!\d{7})[\p{L}\d]|\.\p{Ll}{1,5}(?![\p{L}\d]))/u;
 /** A slash parts two numbers of a list, or the parts of an identifier; a short number is taken for the latter. */
 const AFTER_SLASH = /[\p{L}\d]\/$/u;
 const BEFORE_SLASH = /^\/[\p{L}\d]/u;
@@ -25,7 +27,8 @@ export const digitsOf = (words: string): string => words.replace(/\D/g, "");
 
 /** Every number that begins at each group of digits of a text, the longest first; none that is a piece of something
  *  longer that isn't parted by blanks. */
-export function* numbersIn(words: string): Iterable<readonly NumberIn[]> {
+export function* numbersIn(written: string): Iterable<readonly NumberIn[]> {
+  const words = numberSigns(written);
   const groups = [...words.matchAll(/\d+/g)].map(({ 0: digits, index }) => ({
     digits,
     from: index,
@@ -56,25 +59,25 @@ export function* numbersIn(words: string): Iterable<readonly NumberIn[]> {
 /** What is written as a number of another kind is: a date, years, hours, a postal code with four digits more, a docket's
  *  number, a parcel's, and a figure with cents. */
 const OF_ANOTHER_KIND = new RegExp(
-  `(?<![\\p{L}\\d]|\\d[.,/–-])(?:${[
-    /\d{1,2}(?<a>[./–-])\d{1,2}\k<a>(?:19|20)?\d\d/,
-    /(?:19|20)\d\d(?<b>[./–-])\d{1,2}\k<b>\d{1,2}/,
-    /(?:19|20)\d\d(?:\s?[/–-]\s?(?:19|20)?\d\d)+/,
+  `(?<![\\p{L}\\d]|\\d[.,/-])(?:${[
+    /\d{1,2}(?<a>[./-])\d{1,2}\k<a>(?:19|20)?\d\d/,
+    /(?:19|20)\d\d(?<b>[./-])\d{1,2}\k<b>\d{1,2}/,
+    /(?:19|20)\d\d(?:\s?[/-]\s?(?:19|20)?\d\d)+/,
     /\d{1,2}:\d\d(?::\d\d)?/,
-    /[0-2]\d[0-5]\d\s?[–-]\s?[0-2]\d[0-5]\d/,
+    /[0-2]\d[0-5][05]\s?-\s?[0-2]\d[0-5][05]/,
     /\d{5}-\d{4}/,
     /\d\d-\d{4,6}/,
-    /\d{3}(?<c>[–-])\d{4}\k<c>\d{2,3}(?:\k<c>\d\d)?/,
+    /\d{3}-\d{4}-\d{2,3}(?:-\d\d)?/,
     /\d+\.\d\d?/,
   ]
     .map(({ source }) => source)
-    .join("|")})(?![\\p{L}\\d]|[.,/–-]\\d)`,
+    .join("|")})(?![\\p{L}\\d]|[.,/-]\\d)`,
   "gu",
 );
 /** The numbers of a text long enough to be a telephone's by themselves, but those written as another kind is. */
 export function* longNumbersIn(words: string): Iterable<string> {
   if (!/(?:\d\D*){7}/u.test(words)) return;
-  const rest = words.replace(OF_ANOTHER_KIND, (other) => "~".repeat(other.length));
+  const rest = numberSigns(words).replace(OF_ANOTHER_KIND, (other) => "~".repeat(other.length));
   for (const begun of numbersIn(rest))
     for (const { digits, from, to } of begun) if (digits.length >= LONG) yield rest.slice(from, to);
 }

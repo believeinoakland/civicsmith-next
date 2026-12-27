@@ -121,6 +121,21 @@ export const Cases = casesObject({
         ["25-0462", "Jane Doe"],
       ],
     );
+    // What parts its digits, or a comma its cell, hides none; and a piece of a name heads no column.
+    const under = async (heading: string, line: string, key: string) => {
+      const one = await w.bring(`${heading}: ${line}`);
+      await w.read(one, "pdf", [[APPEAL, heading, line, key, "Adjournment"].join("\n")]);
+      const last = (await w.done("ann", contentOf, { document: one, ...first })).items.at(-1);
+      return [last?.key, last?.label];
+    };
+    for (const [heading, line, left] of [
+      ["Name Phone 1 Phone 2025", "Bo Lee 612\u2011345\u2011678", "Bo Lee"],
+      ["Name,Phone,Ext", "Bo Lee,612 345 678,214", "Bo Lee,214"],
+      ["Mobile Home Rent Board", "Fund 700 100 200", "Fund 700 100 200"],
+      ["Telephone or Zoom", "Fund 700 100 200", "Fund 700 100 200"],
+      ["Name Phone Fund", "Grand total 9200300", "Grand total 9200300"],
+    ] as const)
+      assert.deepEqual(await under(heading, line, "25-0464"), ["25-0464", left], heading);
   },
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   "a thing named in the publisher's own text is not told as a machine's for a scanned page beside it": async (

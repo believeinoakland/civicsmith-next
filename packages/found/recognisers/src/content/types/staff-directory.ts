@@ -13,6 +13,7 @@ import {
   type ContactPlace,
   contactFinder,
   headingLabel,
+  numberSigns,
   type View,
 } from "@civicsmith/found-jurisdictions";
 import { type TableDown, tableDown } from "@civicsmith/found-redaction";
@@ -180,7 +181,7 @@ class Rows {
 /** Where the last cell ends that a number begun in a cell goes on over: those right after it that hold digits alone and
  *  stand under no other heading. */
 function splitOver(raw: string, cells: readonly Cell[], first: number): number {
-  const digits = /^\s*[\d()+–-]{1,6}\s*$/;
+  const digits = { test: (cell: string) => /^\s*[\d()+-]{1,6}\s*$/.test(numberSigns(cell)) };
   const { from, to, leads } = cells[first] as Cell;
   let last = to;
   if (!digits.test(raw.slice(from, to))) return last;

@@ -1,7 +1,7 @@
 // What stands beside the words kept of a document and names them, without being in them: the heading of a table's column,
 // the name of a field as the document writes it, and the words that a name was quoted from. `contacts.ts` asks of each
 // whether it says that a number is a telephone's.
-import { headingLabel } from "@civicsmith/found-jurisdictions";
+import { headingLabel, type TelephoneHeadings } from "@civicsmith/found-jurisdictions";
 import type { RegisterProceeding } from "@civicsmith/found-readers-civic";
 import type { Reading } from "@civicsmith/found-recognisers";
 import { type CellBeside, tableDown } from "@civicsmith/found-redaction";
@@ -14,21 +14,29 @@ import { isObject } from "./values.ts";
 /** Some words, and each name that stands beside them, as it is put right before them to be read with them; an empty one
  *  where the words themselves say what a number in them is. `isLoose` where a name may be another number's: then a number
  *  is only looked for that is as long as a telephone's and isn't written as one of another kind is. Words that the same
- *  names stand beside are given the same list. */
-export type Beside = { readonly leads: readonly string[]; readonly words: string; readonly isLoose?: true };
+ *  names stand beside are given the same list. `isKey` where the words are what a reader knows a thing by: an identifier,
+ *  which no loose name makes a telephone's. */
+export type Beside = {
+  readonly leads: readonly string[];
+  readonly words: string;
+  readonly isLoose?: true;
+  readonly isKey?: true;
+};
 type Cell = readonly [column: number, text: string];
 /** Words that say themselves what a number in them is. */
 export const QUOTED: readonly string[] = [""];
 
 /** The fewest digits that a word beside them says are a telephone's. */
 const DIGITS = /(?:\d\D*){5}/u;
-/** The longest cell or line that heads others, in characters, and in words where one line heads several columns. */
+/** The longest cell or line that heads others, in characters. */
 const HEADING_MAX = 120;
-const COLUMNS_MAX = 12;
 /** How many lines without a number a table goes on over, where nothing says which lines are its own. */
 const REACH = 12;
-const isHeading = (text: string): boolean => /\p{L}/u.test(text) && !/\d/.test(text) && text.length <= HEADING_MAX;
 const hasLong = (text: string): boolean => !longNumbersIn(text)[Symbol.iterator]().next().done;
+const count = (text: string, of: RegExp): number => text.match(of)?.length ?? 0;
+/** Whether a line or a cell may head others: "Phone 2" and "Phone 2025" do. */
+const isHeading = (text: string): boolean =>
+  text.length <= HEADING_MAX && count(text, /\p{L}/gu) > count(text, /\d/g) && !hasLong(text);
 
 /** The table a piece of the text is of, `null` for none. A row's line has its cells parted by tabs; a cell of a
  *  word-processing document's table is a piece by itself, which doesn't say its column. */
@@ -41,8 +49,9 @@ function tableOf({ kind, place }: Piece, text: string): string | null {
 /** Every number of a text beside which a heading stands, with each heading that may be its own: the one over its cell,
  *  where the text tells cells apart. Where it doesn't, as in a page of a PDF, on a slide and among the cells of a
  *  word-processing document, and where a page's row has another number of cells than its headings, some being over
- *  several columns, each heading above it may be. */
-export function* headed({ text, pieces }: TextGiven): Iterable<Beside> {
+ *  several columns, each heading above it may be; but of a line that no reading parts into cells only the words that
+ *  `headings` says can head a column. What a total stands before is its sum. */
+export function* headed({ text, pieces }: TextGiven, headings: TelephoneHeadings): Iterable<Beside> {
   for (let n = 0; n < pieces.length; ) {
     const first = pieces[n] as Piece;
     const wordsOf = ({ from, to }: Piece) => text.slice(from, to);
@@ -56,12 +65,21 @@ export function* headed({ text, pieces }: TextGiven): Iterable<Beside> {
     }
     const lines = text.slice(first.from, last.to).split("\n");
     if (table === null || table === "table-cell") {
-      yield* underLines(lines, table === null);
+      yield* underLines(lines, table === null, headings);
       continue;
     }
     const rows = lines.map((line) => line.split("\t"));
-    yield* underHeadings(rows);
-    if (table === "table-row") yield* underAny(rows);
+    if (table !== "table-row") {
+      yield* underHeadings(rows);
+      continue;
+    }
+    // A total's cell may be over several columns, and its sum so stands under another's heading.
+    const width = rows.find((row) => filled(row).length > 1)?.length;
+    const isSum = (row: readonly string[]): boolean =>
+      row.length !== width && headings.isTotal(filled(row)[0]?.[1] ?? "");
+    const told = rows.filter((row) => !isSum(row));
+    yield* underHeadings(told);
+    yield* underAny(told);
   }
 }
 const filled = (row: readonly string[]): readonly Cell[] =>
@@ -92,11 +110,12 @@ function* underAny(rows: readonly (readonly string[])[]): Iterable<Beside> {
     if (widths.size > 1 || !widths.has(row.length))
       for (const words of row) if (hasLong(words)) yield { leads, words, isLoose: true };
 }
-/** The numbers of lines of which nothing tells which are cells, or of which column. The lines without a figure above the
- *  first number of a table are its headings, but for the last of three or more, which names its row; that one and the
- *  line right above any other number are that number's alone. `isPage` where a line may hold several cells, and so the
- *  headings of several columns. */
-function* underLines(lines: readonly string[], isPage: boolean): Iterable<Beside> {
+/** The numbers of lines of which nothing tells which are cells, or of which column. `isPage` where a line may hold several
+ *  cells: its headings are the words above that can head a column, and of a line that is a number alone the line right
+ *  above it. Else each line is a cell, and the lines without a long number above the first of a table are its headings, but
+ *  for the last of three or more, which names its row; that one and the line right above any other number are that
+ *  number's alone. */
+function* underLines(lines: readonly string[], isPage: boolean, headings: TelephoneHeadings): Iterable<Beside> {
   let heads: readonly string[] = [];
   let above: string[] = [];
   let since = Number.POSITIVE_INFINITY;
@@ -110,12 +129,15 @@ function* underLines(lines: readonly string[], isPage: boolean): Iterable<Beside
     }
     const isNew = isPage ? since > REACH : since === Number.POSITIVE_INFINITY;
     const over = above.length > 2 ? above.slice(0, -1) : above;
-    const single = isNew ? labels(over.filter((one) => !isSentence(one))) : heads;
-    const columns = isPage ? above.flatMap(columnsOf) : [];
-    if (isNew || columns.length > 0) heads = [...new Set([...columns, ...single])];
-    const own = labels(above.slice(-1));
+    const found = isPage ? above.flatMap(headings.inLine) : isNew ? labels(over.filter((one) => !isSentence(one))) : [];
+    if (isNew || found.length > 0) heads = [...new Set(found)];
+    const before = line.slice(0, line.search(/\d/));
+    const isAlone = !/\p{L}/u.test(line);
+    const own = !isPage || isAlone ? labels(above.slice(-1)) : [];
+    const isSum = headings.isTotal(isAlone ? (above.at(-1) ?? "") : before);
     above = [];
     since = 0;
+    if (isSum) continue;
     if (own.length > 0) yield { leads: own, words: line, isLoose: true };
     if (heads.length > 0) yield { leads: heads, words: line, isLoose: true };
   }
@@ -125,11 +147,10 @@ function isSentence(line: string): boolean {
   const words = line.trim().split(/\s+/);
   return words.length > 2 && words.filter((word) => /^\p{Ll}/u.test(word)).length * 2 > words.length;
 }
-/** The headings that one line has over several columns, whose ends nothing tells: each of its words, and each two. */
-function columnsOf(line: string): readonly string[] {
-  const words = line.trim().split(/\s+/);
-  if (words.length < 2 || words.length > COLUMNS_MAX || isSentence(line) || /[.;,!?]$/.test(line.trim())) return [];
-  return labels(words.flatMap((word, n) => (n === 0 ? [word] : [word, `${words[n - 1]} ${word}`])));
+
+/** What a reader knows the things of a document by. */
+export function* keysOf(things: Iterable<{ readonly key: string | null }>): Iterable<Beside> {
+  for (const { key } of things) if (key !== null && DIGITS.test(key)) yield { leads: [], words: key, isKey: true };
 }
 
 const isWritten = (value: string | null | undefined): value is string => typeof value === "string";

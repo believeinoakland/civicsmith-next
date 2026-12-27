@@ -178,6 +178,44 @@ test("a cell is given its headings and its row's words in each format that has t
       ]),
       marsh,
     ],
+    // A heading over several rows or columns speaks for each, here and where only blank cells say so; no tag need begin a row.
+    [
+      page(`<table><tr><th rowspan="2">Phone</th><td>5</td></tr><tr><td>${number}</td></tr></table>`),
+      { column: [], row: "Phone", before: "Phone", after: "" },
+    ],
+    [
+      page(`<table><tr><th colspan="2">Phone</th></tr><tr><td>1</td><td>${number}</td></tr></table>`),
+      { column: named, row: null, before: "", after: "" },
+    ],
+    [
+      utf8(`Phone,5550142,\n,${number},\nFund,5,1\n,7,1\n`),
+      { column: [], row: "Phone", before: "Phone", after: "" },
+      "text/csv",
+    ],
+    [
+      page(`<table><th>Name</th><th>Phone</th></tr><td>Ann</td><td>${number}</td></tr></table>`),
+      { column: named, row: "Ann", before: "Ann", after: "" },
+    ],
+    [
+      page(`<dl><dt>Fund<dd>7<dt>Phone</dt><dd>${number}</dd></dl>`),
+      { column: [], row: "Phone", before: "Phone", after: "" },
+    ],
+    [
+      utf8(JSON.stringify({ phone: { home: { value: number.replace(" ", "\t") } } }).replace("\\t", "\\u0020")),
+      { column: ["value", "home value", "phone value"], row: null, before: "", after: "" },
+      "application/json",
+    ],
+    [
+      utf8(`<?xml version="1.0"?><staff><field name="phone">612&#32;345&#32;678</field></staff>`),
+      { column: ["field", "staff field", "phone"], row: null, before: "", after: "" },
+      "application/xml",
+    ],
+    // One table goes on over a gap and another line.
+    [
+      utf8(`Name,Phone\n\nBo,5\nPage 2\nAnn,${number}\nCy,n/a\n`),
+      { column: named, row: "Ann", before: "Ann", after: "" },
+      "text/plain",
+    ],
     [
       utf8(`{"name": "Ann", "home_phone": ["1", "${number}"]}`),
       { column: ["home_phone"], row: null, before: "", after: "" },
@@ -204,7 +242,7 @@ test("a cell is given its headings and its row's words in each format that has t
     ],
     [
       utf8(`<?xml version="1.0"?><staff><name>Ann</name><who phone="${number}">Ann</who></staff>`),
-      { column: ["phone", "who phone"], row: null, before: "", after: "" },
+      { column: ["phone", "who phone", "staff phone"], row: null, before: "", after: "" },
       "application/xml",
     ],
     ...[`\n  ${number}\n`, `<![CDATA[${number}]]>`].map(

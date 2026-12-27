@@ -405,8 +405,9 @@ export const kindsTold: (
  *  and the name of a register's field as the page writes it, but no name of a reader's own. Where the text doesn't tell
  *  cells or their columns apart, as in a page of a PDF, a slide, a word-processing document's cells and a page's row over
  *  several columns, it is any heading shortly above, and the line right above; and then only for seven digits or more
- *  that aren't written as a date, hours, an amount, a docket's or a parcel's number is. A line of a budget keeps its
- *  figures. Such a name only adds a reason to look.
+ *  that aren't written as a date, hours, an amount, a docket's or a parcel's number is, aren't a thing's key and stand
+ *  after no total. Of a line whose cells nothing parts, only the words that `telephoneHeadings` of `found/jurisdictions`
+ *  tells are headings, so none in a name, "Mobile Home Rent Board". A line of a budget keeps its figures. Such a name only adds a reason to look.
  *
  *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
  *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
