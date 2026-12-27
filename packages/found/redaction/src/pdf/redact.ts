@@ -781,7 +781,11 @@ async function proveHidden(
     // Nothing stands after a stream's own end.
     if (!plain || (await g.bare(s)) !== s) throw unproven("still_hidden");
     if (pages.has(n) || isShown) continue;
-    if (painted.has(n) ? await scrubbed(plain, passages, names) : !(own && isAsNamed(plain, own)) && tellsIn(plain, passages))
+    if (
+      painted.has(n)
+        ? await scrubbed(plain, passages, names)
+        : !(own && isAsNamed(plain, own)) && tellsIn(plain, passages)
+    )
       throw unproven("still_hidden");
   }
 }

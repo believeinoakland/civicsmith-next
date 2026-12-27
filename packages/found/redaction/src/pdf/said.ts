@@ -34,14 +34,17 @@ export function tellsIn(plain: Uint8Array, passages: Passages): boolean {
   const said = decodeAs(plain, "latin1");
   for (const [, codes] of said.matchAll(CODES)) {
     const hex = codes!.replace(/\s/g, "");
-    const bytes = Uint8Array.from({ length: hex.length >> 1 }, (_, i) => Number.parseInt(hex.slice(2 * i, 2 * i + 2), 16));
+    const bytes = Uint8Array.from({ length: hex.length >> 1 }, (_, i) =>
+      Number.parseInt(hex.slice(2 * i, 2 * i + 2), 16),
+    );
     if (passages.inBytes(bytes)) return true;
   }
   return said.includes("<") && passages.inHidden(wordsIn(plain));
 }
 
 /** Whether one stands in what a file's properties say under a key. */
-export const wordOf = (v: PdfValue): string => (v !== null && typeof v === "object" && v.t === "name" ? v.v : (textOf(v) ?? ""));
+export const wordOf = (v: PdfValue): string =>
+  v !== null && typeof v === "object" && v.t === "name" ? v.v : (textOf(v) ?? "");
 
 /** Whether bytes that are to be a font's program or a colour profile begin as one does. */
 export function isAsNamed(plain: Uint8Array, use: "font" | "profile"): boolean {

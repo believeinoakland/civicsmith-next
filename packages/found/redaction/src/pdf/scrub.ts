@@ -100,7 +100,9 @@ async function inlineTells(o: Operation, plain: Uint8Array, passages: Passages):
 const INLINE_MOST = 4 * 1024 * 1024;
 
 function fromHex(data: Uint8Array): Uint8Array {
-  const digits = latin1(data).replace(/>[\s\S]*$/, "").replace(/[^0-9A-Fa-f]/g, "");
+  const digits = latin1(data)
+    .replace(/>[\s\S]*$/, "")
+    .replace(/[^0-9A-Fa-f]/g, "");
   return Uint8Array.from({ length: digits.length >> 1 }, (_, i) => Number.parseInt(digits.slice(2 * i, 2 * i + 2), 16));
 }
 

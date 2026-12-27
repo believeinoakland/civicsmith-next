@@ -117,7 +117,10 @@ export async function isWholeZlib(bytes: Uint8Array, most: number): Promise<bool
     }
     // Where the platform passes over what follows, the sum of all isn't what stands last.
     const at = end - 4;
-    return at >= 2 && ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) === ((b << 16) | a);
+    return (
+      at >= 2 &&
+      ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) === ((b << 16) | a)
+    );
   }
   return false;
 }

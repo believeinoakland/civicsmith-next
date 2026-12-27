@@ -89,7 +89,11 @@ function within(
 test("a small PDF of heavy objects is copied whole without what was removed, what no page shows looked through too", () => {
   // One that is changed for the copy stands before the many that are read after it.
   const said = "<</Nums [0 <</S /D /P (12 Quay Street)>>] /Limits [(kept)]>>";
-  const { found, copy } = within(file([said, ...Array.from({ length: COUNT }, () => `<</Limits ${HEAVY}>>`)]), true, true);
+  const { found, copy } = within(
+    file([said, ...Array.from({ length: COUNT }, () => `<</Limits ${HEAVY}>>`)]),
+    true,
+    true,
+  );
   assert.deepEqual([found.found.length, found.unread], [1, []]);
   assert.ok(copy.ok, JSON.stringify(copy));
   assert.ok(copy.leftOut.includes("hidden_words"));

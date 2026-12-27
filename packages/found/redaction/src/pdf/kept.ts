@@ -8,7 +8,19 @@ import type { LeftOut } from "../../contract.ts";
 import type { LeftOuts, Passages } from "../words.ts";
 import type { Walk } from "./content.ts";
 import { emptyText } from "./font-cut.ts";
-import { copyOf, dict, type Graph, isStream, list, name, nameOf, type Obj, type PdfValue, ref, refOf } from "./graph.ts";
+import {
+  copyOf,
+  dict,
+  type Graph,
+  isStream,
+  list,
+  name,
+  nameOf,
+  type Obj,
+  type PdfValue,
+  ref,
+  refOf,
+} from "./graph.ts";
 import type { Names } from "./names.ts";
 import { saidIn } from "./said.ts";
 
@@ -205,7 +217,9 @@ const PAINTED: Sort = {
     return kind === "Image" ? PICTURE : kind === "Form" ? DRAWING : "program_data";
   },
 };
-const GLYPHS: Sort = { rest: { pick: (o, n, { walk }) => (isStream(o) && walk.painted.has(n ?? -1) ? DRAWING : null) } };
+const GLYPHS: Sort = {
+  rest: { pick: (o, n, { walk }) => (isStream(o) && walk.painted.has(n ?? -1) ? DRAWING : null) },
+};
 const SHADING: Sort = {
   use: "figures",
   keys: {
@@ -310,7 +324,9 @@ const RESOURCES: Sort = {
 
 /** One of the pages; one that isn't among them any longer doesn't stay, whatever names it. */
 const PAGE: Sort = { pick: (_o, n, { pages }) => (pages.has(n ?? -1) ? A_PAGE : "hidden_words") };
-const BRANCH: Sort = { pick: (_o, n, { pages, branches }) => (pages.has(n ?? -1) ? A_PAGE : branches.has(n ?? -1) ? PAGES : null) };
+const BRANCH: Sort = {
+  pick: (_o, n, { pages, branches }) => (pages.has(n ?? -1) ? A_PAGE : branches.has(n ?? -1) ? PAGES : null),
+};
 const PAGES: Sort = {
   keys: {
     get Resources() {
@@ -497,7 +513,11 @@ const PART: Sort = {
   },
 };
 const MARKED: Sort = {
-  keys: { Pg: PAGE, Stm: { pick: (o, n, { drawn }) => (isStream(o) && drawn.has(n ?? -1) ? DRAWING : null) }, ...plain("Type MCID") },
+  keys: {
+    Pg: PAGE,
+    Stm: { pick: (o, n, { drawn }) => (isStream(o) && drawn.has(n ?? -1) ? DRAWING : null) },
+    ...plain("Type MCID"),
+  },
 };
 const OBJECT: Sort = {
   keys: {
@@ -712,7 +732,8 @@ export class Kept {
     if (n !== null && (o === null || refOf(o) !== null)) return undefined;
     const number = n === null ? null : (this.first.get(n) ?? n);
     let is: Sort | Why | null = sort;
-    while (is !== null && typeof is === "object" && is.pick && (is.isWhole || !isArray(o))) is = is.pick(o, number, this);
+    while (is !== null && typeof is === "object" && is.pick && (is.isWhole || !isArray(o)))
+      is = is.pick(o, number, this);
     if (is === null) return undefined;
     if (typeof is === "string") {
       this.leftOut.add(is);

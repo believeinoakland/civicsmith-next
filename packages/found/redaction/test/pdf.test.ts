@@ -473,6 +473,189 @@ test("patterns, masks and drawn letters no page paints do not stay, nor a stream
   assert.deepEqual(r.leftOut, ["program_data"]);
 });
 
+/** Two ways a page writes the name that no search of its bytes finds. */
+const CODED_NAME = [
+  `BT /F1 10 Tf <${Buffer.from("Maria Gonzalez").toString("hex")}> Tj ET`,
+  "BT /F1 10 Tf [(Mar)-20(ia Gon)10(zalez)] TJ ET",
+];
+const PACKED = new Uint8Array(deflateSync("left by Maria Gonzalez"));
+const holdsBytes = (b: Uint8Array, one: Uint8Array): boolean => Buffer.from(b).includes(Buffer.from(one));
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("what no page leads to isn't in the copy, whatever still names it", async () => {
+  const note = "/Type /Annot /Rect [300 300 340 320]";
+  const packed = { dict: "", data: PACKED };
+  const gone = (content: string): Record<number, string | { dict: string; data: string }> => ({
+    100: "<</Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 101 0 R /Resources <</Font <</F1 90 0 R>>>>>>",
+    101: { dict: "", data: content },
+    102: "<</Type /Outlines /First 103 0 R /Last 103 0 R /Count 1>>",
+    103: "<</Title (The minutes) /Parent 102 0 R /Dest [100 0 R /Fit]>>",
+  });
+  const field = (more: string) => ({ 100: `<</FT /Tx /T (who) /Subtype /Widget /Rect [0 0 9 9] ${more}>>` });
+  const form = "/AcroForm <</Fields [100 0 R]>>";
+  const ways: Record<string, readonly [Uint8Array, string]> = {
+    "a field": [beside("", {}, field("/V (Maria Gonzalez)"), form), "hidden_words"],
+    "a field's choices": [beside("", {}, field("/Opt [(Maria Gonzalez)]"), form), "hidden_words"],
+    "a comment's window": [
+      beside(
+        "",
+        { extra: "/Annots [100 0 R]" },
+        {
+          100: `<<${note} /Subtype /Text /Contents (See there) /Popup 101 0 R>>`,
+          101: `<<${note} /Subtype /Popup /Contents (Maria Gonzalez) /Parent 100 0 R>>`,
+        },
+      ),
+      "hidden_words",
+    ],
+    "the comment another answers": [
+      beside(
+        "",
+        { extra: "/Annots [100 0 R]" },
+        {
+          100: `<<${note} /Subtype /Text /Contents (I agree) /IRT 101 0 R>>`,
+          101: `<<${note} /Subtype /Text /Contents (Maria Gonzalez)>>`,
+        },
+      ),
+      "hidden_words",
+    ],
+    "a page taken out, in codes": [beside("", {}, gone(CODED_NAME[0]!), "/Outlines 102 0 R"), "hidden_words"],
+    "a page taken out, in pieces": [beside("", {}, gone(CODED_NAME[1]!), "/Outlines 102 0 R"), "hidden_words"],
+    "a key of a page's": [beside("", { extra: "/Vendor 100 0 R" }, { 100: packed }), "program_data"],
+    "a key of the catalog's": [beside("", {}, { 100: packed }, "/URI <</X 100 0 R>>"), "program_data"],
+    "a file a link names": [
+      beside(
+        "",
+        {
+          extra: annotation(
+            "/Subtype /Link /A <</S /GoToR /D [0 /Fit] /F <</Type /Filespec /F (a) /RF <</F [(a) 100 0 R]>>>>>>",
+          ),
+        },
+        { 100: packed },
+      ),
+      "attached_files",
+    ],
+  };
+  for (const [how, [file, told]] of Object.entries(ways)) {
+    const r = copied(await redactFile(file, [NAME]));
+    assert.doesNotMatch(holds(r.bytes), /Maria|\(Mar\)|Gonzalez/, how);
+    assert.ok(!holdsBytes(r.bytes, PACKED), how);
+    assert.deepEqual(r.leftOut, [told], how);
+    assert.equal((await read(r.bytes)).pages, 2, how);
+    if (how.startsWith("a page")) assert.match(holds(r.bytes), /The minutes/, how);
+  }
+});
+
+test("a picture that is cut stays under no other name, nor does what stands behind a picture's points", async () => {
+  const whole = picture("/ColorSpace /DeviceRGB", points(3));
+  const cut = area(0, 90, 90, 155, 130);
+  const other = "q 90 0 0 90 400 300 cm /J Do Q";
+  const mask = picture("/ColorSpace /DeviceGray", points(1));
+  const ways: Record<string, Uint8Array> = {
+    "a part of the structure": pages(
+      [DRAWN],
+      {
+        100: whole,
+        101: "<</Type /StructTreeRoot /K 102 0 R>>",
+        102: "<</Type /StructElem /S /Figure /P 101 0 R /Pg 10 0 R /K <</Type /OBJR /Obj 100 0 R>>>>",
+      },
+      "/StructTreeRoot 101 0 R",
+    ),
+    "another's second form": pages(
+      [{ content: `${DRAWN.content} ${other}`, resources: "/XObject <</I 100 0 R /J 101 0 R>>" }],
+      { 100: whole, 101: picture("/ColorSpace /DeviceGray /Alternates [<</Image 100 0 R>>]", points(1)) },
+    ),
+    "a button's face": pages([{ ...DRAWN, extra: annotation("/Subtype /Widget /FT /Btn /T (b) /MK <</I 100 0 R>>") }], {
+      100: whole,
+    }),
+  };
+  for (const [how, file] of Object.entries(ways)) {
+    const r = copied(await redactFile(file, [cut]));
+    assert.ok(!holdsBytes(bytesOf(holds(r.bytes)), points(3)), how);
+  }
+  // A mask draws what it masks: whole beside another picture, it still shows the part that went.
+  const masked = pages([DRAWN, { content: other, resources: "/XObject <</J 101 0 R>>" }], {
+    100: picture("/ColorSpace /DeviceRGB /SMask 102 0 R", points(3)),
+    101: picture("/ColorSpace /DeviceGray /SMask 102 0 R", new Uint8Array(W * W)),
+    102: mask,
+  });
+  const no = await redactFile(masked, [cut]);
+  assert.ok(!no.ok && no.detail === "still_shown");
+
+  const behind = Buffer.concat([points(3), Buffer.from(" Maria Gonzalez")]);
+  for (const [filter, data] of [
+    ["", behind],
+    ["/Filter /FlateDecode", deflateSync(behind)],
+    ["/Filter /FlateDecode", Buffer.concat([deflateSync(points(3)), Buffer.from(" Maria Gonzalez")])],
+  ] as const) {
+    const file = pages([{ content: NAMED }, DRAWN], {
+      100: picture(`/ColorSpace /DeviceRGB ${filter}`, new Uint8Array(data)),
+    });
+    const r = copied(await redactFile(file, [NAME]));
+    assert.doesNotMatch(holds(r.bytes), /Maria/);
+    assert.deepEqual(await pixels(r.bytes, 1), points(3));
+  }
+});
+
+test("a name is found in the letters of a bookmark's own encoding, between a text's tags and in a packed picture", async () => {
+  const title = (said: string): Record<number, string> => ({
+    100: "<</Type /Outlines /First 101 0 R /Last 101 0 R /Count 1>>",
+    101: `<</Title ${said} /Parent 100 0 R>>`,
+  });
+  // The two letters "fi" are one sign, numbered 0x93 there.
+  const file = pages(
+    [{ content: line(100, 700, "Name: Sofia Zfinner, clerk") }],
+    title("(Of Sofia Z\\223nner)"),
+    "/Outlines 100 0 R",
+  );
+  const r = copied(await redactFile(file, [area(0, 131, 91, 190, 103)]));
+  assert.doesNotMatch(holds(r.bytes), /nner/);
+  // A field's rich value, held above the part of it that a page lists.
+  const rich = beside(
+    "",
+    { extra: "/Annots [100 0 R]" },
+    {
+      100: "<</Type /Annot /Subtype /Widget /Rect [300 300 340 320] /Parent 101 0 R>>",
+      101: "<</FT /Tx /T (who) /Kids [100 0 R] /RV (<p>Ma<b>ria</b> Gonzalez</p>)>>",
+    },
+    "/AcroForm <</Fields [101 0 R]>>",
+  );
+  const left = holds(copied(await redactFile(rich, [NAME])).bytes);
+  assert.doesNotMatch(left, /ria/);
+  assert.match(left, /\/T who/);
+  const inline = `BI /W 5 /H 5 /BPC 8 /CS /G /F /AHx ID ${Buffer.from("left by Maria Gonzalez...").toString("hex")}> EI`;
+  assert.equal(refused(await redactFile(beside(inline), [NAME])), "removal_unproven/still_hidden/null");
+});
+
+test("a form, a structure and bookmarks that lead to the pages stay whole", async () => {
+  const more = {
+    100: "<</Type /Annot /Subtype /Widget /Rect [300 300 340 320] /Parent 101 0 R /MK <</CA (Press)>> /StructParent 1>>",
+    101: "<</FT /Tx /T (clerk) /V (Jane Doe) /Kids [100 0 R]>>",
+    102: "<</Type /StructTreeRoot /K 103 0 R /ParentTree <</Nums [0 [null 103 0 R] 1 104 0 R]>> /RoleMap <</Lead /P>>>>",
+    103: "<</Type /StructElem /S /Lead /P 102 0 R /Pg 12 0 R /Alt (Kept) /K [1 104 0 R]>>",
+    104: "<</Type /StructElem /S /Form /P 103 0 R /Pg 12 0 R /K <</Type /OBJR /Obj 100 0 R>>>>",
+    105: "<</Type /Outlines /First 106 0 R /Last 106 0 R /Count 1>>",
+    106: "<</Title (Page two) /Parent 105 0 R /Dest (two)>>",
+  };
+  const catalog =
+    "/AcroForm <</Fields [101 0 R] /DR <</Font <</Helv 90 0 R>>>> /DA (/Helv 0 Tf)>> /StructTreeRoot 102 0 R /Outlines 105 0 R " +
+    "/Names <</Dests <</Names [(two) [12 0 R /Fit]]>>>> /PageLabels <</Nums [0 <</S /D>>]>> /Lang (en)";
+  const r = copied(await redactFile(beside("", { extra: "/Annots [100 0 R]" }, more, catalog), [NAME]));
+  assert.deepEqual(r.leftOut, []);
+  const now = holds(r.bytes);
+  for (const kept of [
+    /\/Fields \[\d+ 0 R\] \/DR <<\/Font <<\/Helv \d+ 0 R>>>> \/DA/,
+    /\/T clerk \/V Jane Doe \/Kids \[\d+ 0 R\]/,
+    /\/MK <<\/CA Press>>/,
+    /\/Nums \[0 \[null \d+ 0 R\] 1 \d+ 0 R\]>> \/RoleMap <<\/Lead \/P>>/,
+    /\/Alt Kept/,
+    /\/Type \/OBJR \/Obj \d+ 0 R/,
+    /\/Names \[two \[\d+ 0 R \/Fit\]\]/,
+    /\/Dest two/,
+    /\/Nums \[0 <<\/S \/D>>\]/,
+  ])
+    assert.match(now, kept);
+});
+
 test("a name an annotation nobody marked shows refuses the copy, however it holds it, and allowed, stays", async () => {
   const look = { 100: { dict: `/Subtype /Form /BBox [0 0 90 20] ${HELV}`, data: line(0, 5, "Maria Gonzalez") } };
   const ways: Record<string, readonly [string, Record<number, string | { dict: string; data: string }>]> = {
