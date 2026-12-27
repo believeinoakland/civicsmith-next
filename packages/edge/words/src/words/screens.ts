@@ -9676,9 +9676,6 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.faster-suits": { en: "It suits a small set of records that you can describe exactly." },
   "screen.help-records-requests.follows": { en: "it follows a set procedure" },
   "screen.help-records-requests.follows-none": { en: "it follows no set procedure" },
-  "screen.help-records-requests.law-untold": {
-    en: "because when this was last read at its source is not told here",
-  },
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
   "screen.help-records-requests.longer": { en: "Take longer only for a reason that the law lists." },
   "screen.help-records-requests.longer-most": { en: "The most days it may add: {days}" },

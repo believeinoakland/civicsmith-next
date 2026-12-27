@@ -225,10 +225,20 @@ export const Cases = casesObject({
     w.here.projects.get(TIPS)?.invited.add("dee");
     const args = { project: TIPS, after: null, limit: 1 };
     const first = await w.done("dee", projectActions, args);
-    assert.deepEqual(first.items, [{ action: press, kind: "other", to: { is: "press", of: outlet }, state: "active" }]);
+    assert.deepEqual(first.items, [
+      { action: press, kind: "other", label: null, to: { is: "press", of: outlet }, state: "active" },
+    ]);
     const rest = await w.done("dee", projectActions, { ...args, after: first.next, limit: 5 });
     assert.deepEqual(rest, {
-      items: [{ action: sent, kind: "records_request", to: { is: "office", office, ...NOBODY }, state: "active" }],
+      items: [
+        {
+          action: sent,
+          kind: "records_request",
+          label: "request under the records act",
+          to: { is: "office", office, ...NOBODY },
+          state: "active",
+        },
+      ],
       next: null,
     });
     assert.deepEqual(await listed(w, "dee"), []);
