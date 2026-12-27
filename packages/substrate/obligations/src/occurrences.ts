@@ -460,7 +460,7 @@ type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readon
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
  *  it is canceled, else its own period. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
+export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
   const read = factOf(state.money, ctx, fact);
   if (!read.ok) return { when: null, from: [] };
   for (const target of read.value.concerns) {
