@@ -94,3 +94,12 @@
 - Next places: h2; then h3 prep (notices on each package + app/plane; split of slices into units of <=5: determinations first)
 - condition (2) MET: intake/withholding test/workers/passages.cases.ts 'nothing is taken ... nothing at all while nobody says which those are' (name it in 935's description)
 - 965 second mend cb9209c14; THIRD reading started -> read965c.md; then 967+971 in (left.md two holdsFiles lines), land
+- 965 third reading: ONE must-mend (scans in chapters); its reader mends 1,2,4 itself, then I read the diff; then 967+971 in
+- 971 mended 770fcd494; second reading started -> read971b.md
+- raised a notice on found/formats openDocument (html names without white space): mine later unless Arch assigns
+- 967 diff read by me; AUTO-MERGE ON; merged.sh 967 n5ebpyxhx runs. AFTER it closes: raise notice-pdf-time.md anew on found/formats-pdf readPdf (it was joined to n5ebpyxhx), then ns3nzkw7x may start
+- h2 STARTED
+- 967 MERGED, n5ebpyxhx closed; time notice raised anew (id in canon notices found/formats-pdf). ns3nzkw7x free to start
+- 951 third mend a96a844ae; FOURTH reading (short; criterion: worse than main) when a place is free after the slices' first unit; njmnczmqp raised (PrintedDetails: no screen shows unheaded)
+- NOTICES raised for 14 slices + app/plane mainProgram (ids: p19/small-join/notices.txt). Slice units by p19/small-join/slices-brief.md: s2 (contradiction with files:true, contradiction-acts) STARTED; s1 (determinations, following, success-records) after h1 is pushed; s3 (projects, escalation, action, action-keeping, question-reading); s4 (content, case-evidence, reevaluation, case-checks) after 965 lands
+- 01:45 Bob asked for a prompt to refresh me (58%): HANDOVER-PORT-B5.md written; I finish 965, 971, h1, h2, s2 and take nothing new
