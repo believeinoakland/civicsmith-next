@@ -10,9 +10,9 @@ On Matter, whoever takes part in the project can now, for each question that a r
 
 Nobody gives an outcome, a yes or a no. Before something is brought the form tells what would be read there and how that one question would read, and says that what Civicsmith then states is shown after. Of a rule whose answers are withheld the forms tell no reading. A refusal keeps what was chosen, and so does a colleague's act that answers the question meanwhile.
 
-**What the assistant found is brought as its finding.** What a comparison found for a question stands beneath it, marked as machine work, and counts for nothing until a member brings it. The form then begins with its passages; the record, and the page after, say that it began as the assistant's finding and whether the member changed anything of it (`FoundToLay.drafted` of `slice/determinations`).
+**What the assistant found is brought as its finding.** What a comparison found for a question stands beneath it, marked as machine work, and counts for nothing until a member brings it. The form then begins with its passages; the record, and the page after, say that it began as the assistant's finding and whether the member changed anything of it (`FoundToLay.drafted` of `slice/determinations`). It keeps that mark when it is set right, gone on with or begun again, and once brought it is offered no more.
 
-**A refusal to leave something out says what was found:** in which document, and at which words and page, or that it shows the act (`FoundThere` of `slice/norm-answers`). Of a search whose paper is named only by another search's words no paper is named, whoever asks, since those words may be of a document that the member may not see. This settles notice `nch7epqhw`.
+**A refusal to leave something out says what was found:** in which document, and at which words and page, or that it shows the act (`FoundThere` of `slice/norm-answers`); and that a machine read those words, where nobody has checked them. Of a search whose paper is named only by another search's words no paper is named, whoever asks, since those words may be of a document that the member may not see. This settles notice `nch7epqhw`.
 
 Two faults of 10a are mended: a colleague's change back, after the member's own act, was told to nobody; and harm of a rule that isn't withheld could be denied where another rule was.
 

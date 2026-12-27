@@ -22,7 +22,7 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 
 **With Bob:** whether an act undone counts as a cure at all (`qxq2d4wdk`), built as decided meanwhile (item 1014). If he says no, one kind of cure comes out; harm and the other kind don't change.
 
-Closes `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, which land first.
+Meets `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, which land first.
 
 **Checked:** @@
 

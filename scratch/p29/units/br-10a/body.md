@@ -15,7 +15,9 @@ Unit 10a of `docs/engineering/slices/contracts/screens-answers.md` §8, by items
 
 **Decided, with tradeoffs:** "Undetermined" keeps the kit's mark with its reason, so one outcome of five looks different from the rest (`j3jp1x`, `k5yf9r`). Of a withheld rule no question says how it reads, though the reader may see most of them, since the one without a reading would tell which is concerned.
 
-Checked: the tests of `ui/matter`, `edge/words` and `ui/interface`, and the types of `app/plane`. Drawn beside its drawing, on desktop and phone, the form too; what differs stands in `ui-drawings.md`.
+It stands on 8c, which lands first.
+
+**Checked:** @@ Drawn beside its drawing, on desktop and phone, the form too; what differs stands in `ui-drawings.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

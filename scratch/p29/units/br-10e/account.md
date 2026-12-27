@@ -1,4 +1,4 @@
-# Account of 10e (one commit, 28f58e9a4, read by nobody but its writer)
+# Account of 10e (28f58e9a4, read since: findings.md; what the reader changed is read by nobody but them)
 Look first at: `src/standard-acts.ts` of ui/subjects (`outcomeOf`, `actRow`, `actsBeside`), `besideARule` (ui/question concluded.ts), `besideTheRule` (ui/document contradiction.ts), `ofRules` (concluding.ts), and the new words.
 
 ## Decided here

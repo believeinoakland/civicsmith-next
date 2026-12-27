@@ -10,3 +10,4 @@ Not quite blind: account.md, left.md and body.md were printed together with the 
 Faults
 1. Two documents in tension borrows the sentence of the question's page: "this answer can be one of them". That page has no answer. (Words; mended.)
 2. That Standard says the same of a withheld outcome and of none is held by no test, though the listing gives `withheld` beside it: whoever used it would leak, unseen. (Test added.)
+Both are mended in the commit after 28f58e9a4 on claude/br-10e.

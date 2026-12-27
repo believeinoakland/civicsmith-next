@@ -7,13 +7,15 @@
 4. Whoever reads an action is told what was removed of the papers its determinations were worked out from, as far as they may see those papers (`nv6r4x9fw`). A model is told what that means.
 
 `slice/norm-answers`, separate mends
-5. Whoever asks for a statement to stand outside the team is asked only about papers that count in the project. Before, a paper of a hidden project was asked about too, so that its name could reach a member who may not know of it (`n06b9qf4c`). What reads the same without a paper that can't be published is still stated (item 1023).
+5. Whoever asks for a statement to stand outside the team is asked only about papers that count in the project. Unit 3b-3 did this for each paper by itself (`n06b9qf4c`); here it holds also where one thing rests on several papers, of which one is a hidden project's: then none of them is asked about. What reads the same without a paper that can't be published is still stated (item 1023).
 6. When a removed paper holds a question open, a new paper that says the same closes it, though a paper of a hidden project has the same words. Before, that the question stayed open told of the hidden one. A copy of what was left still closes nothing, also while what it was copied from is out of use. *Tradeoff:* a copy of a paper that only other projects have, and that was never here, can close it.
 7. A paper laid or left out in a project can't be limited to other projects any more (`72kdx3`): an outcome rests on it, and the limit is refused as for anything else that rests on a paper, in the one sentence that is always the same. Before, the limit went through, the outcome fell silent, and whoever couldn't see the paper was told that something is withheld. That a paper given in confidence has to be limited before another project lays it is the canon's own rule and no new limit: it may be limited "when bringing it in, or afterward for as long as nothing outside the projects they name rests on it" (`72kdx3`, from item 310). Letters, drafts of a case, review copies and actions that use a paper refuse it alike. A limit that names the project using it still goes through. *Tradeoff:* a paper left out again, or that gave way to another, still counts as used, since the statement or the history tells of it.
 
 `slice/action-keeping`: for a case, each determination of an action was worked out three times over; now once for each reading.
 
-What a run of the assistant proposes for an action is the project's of that run: taken from pull request 1100 as it stands there, and that one's to describe.
+It stands on 3b-4, which lands first.
+
+**Checked:** @@
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

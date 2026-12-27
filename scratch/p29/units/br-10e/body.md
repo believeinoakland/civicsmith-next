@@ -15,7 +15,7 @@ No screen asks a member whether a rule was broken. Each leads instead to Matter,
 
 **Tradeoffs:** the way stands beneath a conclusion also where no office is concerned. A rule's page reads one list more.
 
-Checked: the tests of `ui/question`, `ui/document`, `ui/subjects`, `ui/home` and `edge/words`; no test was added. Drawn on desktop and phone; what differs from the drawings stands in `ui-drawings.md`.
+Checked: the tests of `ui/question`, `ui/document`, `ui/subjects`, `ui/home` and `edge/words`; one test was added: that a rule's page says the same of an outcome withheld as of none stated. Drawn on desktop and phone; what differs from the drawings stands in `ui-drawings.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
