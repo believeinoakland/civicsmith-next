@@ -1,13 +1,13 @@
 // The ids of the interface's screens, for whoever keeps something that names one. The screens run in a browser and can't be
 // imported here, and their words would bring over a megabyte into this program; so the ids stand here, and the types of
-// `edge/words`, where every screen has its title, hold them: a screen added or taken away there doesn't compile until it
-// is here too.
+// `edge/words`, where a screen has its title, hold them: a screen added or taken away there doesn't compile until it is
+// here too. A screen that borrows its title from other words is named by hand below; nothing tells one that is missing.
 import type { ScreenWordKey } from "@civicsmith/edge-words";
 
 type Titled = ScreenWordKey extends infer K ? (K extends `screen.${infer S}.title` ? S : never) : never;
-/** The list of published cases is a title of the screen `published` when it is opened on no case; and an edition, a
- *  screen of its own, has the title of its case. */
-type ScreenId = Exclude<Titled, "cases"> | "published-edition";
+/** The list of published cases is a title of the screen `published` when it is opened on no case. An edition, a
+ *  screen of its own, has the title of its case; and three screens of `ui/home` borrow theirs. */
+type ScreenId = Exclude<Titled, "cases"> | "published-edition" | "elsewhere" | "help-spot-checks" | "more";
 
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
 export const SCREENS: readonly string[] = Object.keys({
@@ -27,6 +27,7 @@ export const SCREENS: readonly string[] = Object.keys({
   document: true,
   doorbell: true,
   "due-date": true,
+  elsewhere: true,
   explore: true,
   file: true,
   find: true,
@@ -34,13 +35,18 @@ export const SCREENS: readonly string[] = Object.keys({
   forgot: true,
   front: true,
   give: true,
+  glossary: true,
   held: true,
+  "help-records-requests": true,
+  "help-spot-checks": true,
+  home: true,
   identity: true,
   inbox: true,
   join: true,
   leads: true,
   members: true,
   money: true,
+  more: true,
   "new-password": true,
   notes: true,
   objective: true,
@@ -55,6 +61,7 @@ export const SCREENS: readonly string[] = Object.keys({
   published: true,
   "published-edition": true,
   question: true,
+  queue: true,
   recovery: true,
   registers: true,
   "review-outside": true,

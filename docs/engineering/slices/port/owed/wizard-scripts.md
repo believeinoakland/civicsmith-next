@@ -19,7 +19,7 @@
 - `ui/wizards`: with its interface, the walk's end calls `finishWizard`, and a script's walk passes over the steps of `tripsGone`.
 - `slice/run-kinds`, `slice/assistant`: the assistant's run for the kind of work `wizard_script` (`SCRIPT_WORK`), which reads the ask and sends `proposeScript`. Until it is there, only a member can answer a request.
 - Every package with an act that takes a member's describing words, a draft's mark and no reason: the act goes into `packages/app/plane/src/drafted.ts` once a wizard is to offer a draft beside it. Until then a script that does so is refused, and nothing else fails.
-- Every package of screens: a new screen's id goes into `packages/app/plane/src/screens.ts`; its type check says so.
+- Every package of screens: a new screen's id goes into `packages/app/plane/src/screens.ts`; its type check says so, but not for a screen that borrows its title from other words (`more`, `elsewhere`, `help-spot-checks`): until its id is there, a script that names it is refused as naming no screen.
 
 ## For the canon
 
