@@ -22,6 +22,7 @@ import {
   weakerGrade as weakerInOrder,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import { derivedRelationshipId as derivedRelationshipIdImpl } from "./src/derived.ts";
 import {
@@ -37,6 +38,7 @@ import {
   NEIGHBOURS_PAGE_MAX as NEIGHBOURS_PAGE_MAXImpl,
   neighbours as neighboursImpl,
   rederive as rederiveImpl,
+  relationshipsRemoved as relationshipsRemovedImpl,
 } from "./src/neighbours.ts";
 import {
   bindDimensionPackage as bindDimensionPackageImpl,
@@ -293,6 +295,19 @@ export const NEIGHBOURS_PAGE_MAX: 1000 = NEIGHBOURS_PAGE_MAXImpl;
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export type NeighboursRead = (ctx: CallContext, ask: NeighboursAsk) => Outcome<NeighboursPage, ForeignCode>;
 
+/** What is asked of an owner on what went from a node's relationships: the node, the kinds asked (or `null` for all the
+ *  owner's), and the inquiry the walk is in, as in `NeighboursAsk`. No moment is asked: when what went held is known to
+ *  nobody any more. */
+export type RelationshipsRemovedAsk = Pick<NeighboursAsk, "node" | "kinds" | "inquiry">;
+
+/** What an owner tells of the relationships at a node that went with what they were read in, a letter whose file gave
+ *  way: that something did, the letter and the day, by `removedNotes` of `kernel/passages`, to a call that would have
+ *  seen them; nothing to any other, and nothing, at no cost, where no file ever gave way. It may tell of one of the
+ *  owner's kinds that wasn't asked, where nothing says any more which it was. It never says which relationship went. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export type RelationshipsRemovedRead = (ctx: CallContext, ask: RelationshipsRemovedAsk) => readonly RemovedNote[];
+
 /** What a checker asks a derived relationship's owner: the kind, the two ends and the derivation it cites. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export type RederiveAsk = {
@@ -482,7 +497,9 @@ export const findParts: (
 
 /** What a dimension, or a slice whose rows a search finds, declares: the record types it owns (which it also gives
  *  `kernel/record`), its relationship kinds, its read for traversal (`null` when it declares no relationship kind), and
- *  its re-derivation, declared exactly when one of its kinds is derived (absent or `null` otherwise), and what it
+ *  its re-derivation, declared exactly when one of its kinds is derived (absent or `null` otherwise), what it
+ *  tells of relationships that went with a letter's file, declared exactly when it has a relationship kind, though none
+ *  of its own can go so (it then answers nothing, and says why where it is declared), and what it
  *  answers to a search (absent or `null` until it answers one, which `findIn` then refuses and `dimensions` shows). Its
  *  package is its hold's. */
 export type DimensionDeclaration = {
@@ -490,6 +507,7 @@ export type DimensionDeclaration = {
   readonly relationshipKinds: readonly RelationshipKind[];
   readonly neighbours: NeighboursRead | null;
   readonly rederive?: RederiveRead | null;
+  readonly removed?: RelationshipsRemovedRead | null;
   readonly find?: FindDeclaration | null;
 };
 
@@ -535,7 +553,8 @@ export type KindNameMalformed = "kind_name_malformed";
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export type KindTaken = "kind_taken";
 /** The declaration has relationship kinds and no read, or a read and no relationship kind; or a derived kind and no
- *  re-derivation, or a re-derivation and no derived kind; or a find declaration and no record type. */
+ *  re-derivation, or a re-derivation and no derived kind; or relationship kinds and nothing that tells what went of
+ *  them, or the reverse; or a find declaration and no record type. */
 export type ReadMismatch = "read_mismatch";
 /** A kind's class is not one of the four, or disagrees with whether the kind is graded: evidenced and derived kinds are
  *  graded, declared and hunch kinds are not. The detail names the kind. */
@@ -633,6 +652,17 @@ export const neighbours: (
   owner: PackageName,
   ask: NeighboursAsk,
 ) => Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> = neighboursImpl;
+
+/** Takes the reader, the call's context, a dimension's package and what is asked, and returns what that dimension tells
+ *  the call of the relationships at the node that went with a letter's file. Asked of a package that registered no
+ *  relationship kind, it is a defect and throws, since silence would read as nothing gone. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const relationshipsRemoved: (
+  reader: DimensionsReader,
+  ctx: CallContext,
+  owner: PackageName,
+  ask: RelationshipsRemovedAsk,
+) => readonly RemovedNote[] = relationshipsRemovedImpl;
 
 /** Takes the reader, the call's context, a derived relationship's owner and what is asked, passes the ask to that
  *  owner's re-derivation, judges its answer against the promise (the relationship asked, with its kind, ends and

@@ -42,7 +42,7 @@ export type Lists = { readonly modalities: readonly string[]; readonly places: r
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_obligation: {
     purpose:
-      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved` and `whyRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
+      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved`, `whyRemoved` and `usesRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
     args: record("The obligation and the date.", { obligation, at: day("The date it is read on") }),
   },
   obligations_of: {
@@ -107,14 +107,16 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   powers_of: {
-    purpose: "Read the powers an office held on a date.",
+    purpose:
+      "Read the powers an office held on a date. `usesRemoved` of one names a letter from which something of an event that used it was removed, and the day: say so.",
     args: record("The office and the date.", {
       office: text("The office's entity id."),
       at: day("The date asked about"),
     }),
   },
   uses_of_power: {
-    purpose: "List the times a power was used.",
+    purpose:
+      "List the times a power was used. `removed` names a letter from which something of an event that used it was removed, and the day: say so.",
     args: record("The power and the days.", {
       obligation: text("The power's id."),
       from: orNull(day("The first day; null for no start")),

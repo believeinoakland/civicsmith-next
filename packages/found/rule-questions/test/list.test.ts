@@ -1,7 +1,7 @@
 // Whether a list is whole: a list with a fault is refused by the fault's code, and one without is taken.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { combine, list as heldProfiles } from "@civicsmith/found-jurisdictions";
+import { combine, list as heldProfiles, ruleList, ruleListsOf } from "@civicsmith/found-jurisdictions";
 import * as rq from "../contract.ts";
 import { outsideQuotes } from "../src/accuse.ts";
 import { contracts, faults, kind, place, usd } from "./support.ts";
@@ -143,15 +143,17 @@ test("words that accuse are found outside quotations alone", () => {
   assert.deepEqual(found("inviolated"), []);
 });
 
-test("every list that is shipped is whole", async () => {
+test("every list that is shipped is whole", () => {
   // The lists are `found/jurisdictions`' data, which can't depend on this package; so they are held to it here.
-  const lists = (await import("@civicsmith/found-jurisdictions")) as Loose;
+  let read = 0;
   for (const { id } of heldProfiles()) {
     const view = combine([id]);
     assert.ok(view.ok);
-    for (const { list } of lists.ruleListsOf?.(view.view) ?? []) {
-      const read = rq.readList(lists.ruleList(list).holds, view);
-      assert.deepEqual(read.ok ? [] : read.faults, [], list);
+    for (const { list } of ruleListsOf(view.view)) {
+      const one = rq.readList(ruleList(list)?.holds as Loose, view);
+      assert.deepEqual(one.ok ? [] : one.faults, [], list);
+      read++;
     }
   }
+  assert.ok(read > 0);
 });

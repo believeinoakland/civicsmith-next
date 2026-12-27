@@ -46,6 +46,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
 } from "@civicsmith/kernel-store";
 import { registerPassageJudge as registerPassageJudgeImpl } from "./src/citing.ts";
 import {
@@ -306,7 +307,8 @@ export const registerEntityRows: (
   record: RecordHold,
 ) => Outcome<true, KindNotDeclared | RowKindTaken> = registerEntityRowsImpl;
 
-/** Takes the handle and entities' holds on the scheduler and the record, and registers the consumer `entities-expunged`
+/** Takes the handle, entities' holds on the scheduler and the record, and the randomness that a secret is drawn from, by
+ *  which a number that went is marked (`entityByIdentifier`), and registers the consumer `entities-expunged`
  *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, it tells the feed
  *  (`resolutionsChangedAfter`) of each entity that the document named or gave an identifier of, and removes what was read
  *  out of it: its references with their resolutions, marks and reports, and each identifier read from it, value and all,
@@ -323,6 +325,7 @@ export const registerEntitiesExpunged: (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
+  randomness: Randomness,
 ) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerEntitiesExpungedImpl;
 
 /** A position in the feed of what entities expunged under a litigation hold, of a type of its own, so that one of
@@ -695,11 +698,13 @@ export type IdentifierFound =
  *  what holds that identifier on that date. A space is unpublished at source only where the active profiles mark it
  *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
  *  `unpublished_at_source`, never `none` or `undetermined`. Admitted to members, the assistant and the scheduler, whose
- *  background writes of a table's rows resolve their parties here. */
+ *  background writes of a table's rows resolve their parties here. `removed` tells that something which said who holds
+ *  the number went with a letter's file, whoever is found, and on whatever date; the scheduler is told nothing. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
+// canon:tnxf4b — The removal of cited material is never silent
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
-  IdentifierFound,
+  IdentifierFound & Removed,
   ArgumentsMalformed | SpaceUnknown,
   "look"
 > = entityByIdentifierImpl;

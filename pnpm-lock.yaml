@@ -3422,6 +3422,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../passages
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -15564,6 +15567,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store

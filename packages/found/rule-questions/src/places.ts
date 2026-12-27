@@ -1,7 +1,8 @@
 // Where in a whole text what a question asks stands, by whole sentences, and where the days of one do.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Day, RuleList } from "../contract.ts";
-import { ownOf, type Stretch } from "./known.ts";
+import { mayTell, ownOf, type Stretch, telling, tellsCount } from "./known.ts";
+import { deedWords } from "./passages.ts";
 import { hits } from "./phrases.ts";
 import { readerOf } from "./reader.ts";
 
@@ -21,9 +22,17 @@ export function standsIn(list: RuleList, question: string, text: string, place: 
     case "named":
     case "done":
     case "vote": {
-      if (takes.kind === "vote" && takes.share) return [];
-      const found = hits(text, { own: own.phrases });
-      return reader.sentences(text, own).filter((s) => found.some((h) => h.start < s.end && s.start < h.end));
+      const vote = takes.kind === "vote";
+      const at = (s: Stretch) => (h: Stretch) => h.start < s.end && s.start < h.end;
+      const found: readonly Stretch[] = hits(text, { own: own.phrases });
+      const told = takes.kind === "named" ? [] : telling(text, deedWords(takes)).covers;
+      return reader.sentences(text, own).filter((s) => {
+        if (found.some(at(s)) || told.some(at(s))) return true;
+        if (takes.kind === "named") return false;
+        const words = text.slice(s.start, s.end);
+        const may = mayTell(words, vote);
+        return may.did || may.undid || (vote && tellsCount(words));
+      });
     }
     default:
       return [];
@@ -48,5 +57,5 @@ export function wholeSentences(
 
 export const daysIn = (text: string, place: Jurisdiction): readonly (Stretch & { readonly day: Day | null })[] =>
   readerOf(place)
-    .dates(text)
+    .daysSeen(text)
     .map(({ start, end, value }) => ({ start, end, day: value }));

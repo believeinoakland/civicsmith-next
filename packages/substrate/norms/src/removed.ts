@@ -2,6 +2,7 @@
 // a bound of its period or from what says whether it is in force, and the day. `kernel/passages` judges who is told, and
 // says it. Every row stays with its documents and its time once the words are taken out (`expunged.ts`), so the rows
 // themselves are handed over and no mark of what went is kept.
+import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
@@ -222,6 +223,25 @@ export const normRemoved = (state: NormsState, ctx: CallContext, norm: Row): rea
     holds: "several",
     rests: (gaveWay) => [...declarationRead(state, ctx, norm), ...besideRead(state, ctx, norm, gaveWay)],
   });
+
+/** What the call is told went of the standing relations of the kinds asked at a norm, or of the events by which they take effect. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationsRemoved(
+  state: NormsState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0 || state.normRow(ctx, node) === null) return [];
+  const rests = state
+    .rows(sql`SELECT * FROM ${RELATION} WHERE from_norm = ${node} OR to_norm = ${node}`)
+    .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
+    .filter((row) => withdrawalOf(state, text(row.id)) === null)
+    .map(relationRead);
+  return [
+    ...told(state, ctx, node, "relations", { holds: "several", rests: () => rests }),
+    ...eventsRemoved(state, ctx, rests),
+  ];
+}
 
 // ---- what bears on whether a norm is in force ----
 

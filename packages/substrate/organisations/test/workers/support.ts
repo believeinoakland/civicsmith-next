@@ -507,7 +507,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       }),
     );
   for (const [name, source] of Object.entries(options.rosters ?? {}))
-    value(registerRosterSource(organisations, name, (_ctx, ask) => source(ask) as never));
+    value(
+      registerRosterSource(organisations, name, (_ctx, ask) => {
+        const read = source(ask);
+        return (read.ok ? { ok: true, value: { rosters: read.value, removed: [] } } : read) as never;
+      }),
+    );
   const positions: World["positions"] = new Map([
     [`ann ${PROJECT_A}`, "joined"],
     [`bo ${PROJECT_B}`, "owner"],

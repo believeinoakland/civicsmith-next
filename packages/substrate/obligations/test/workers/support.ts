@@ -634,7 +634,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       registerOccurrenceEvidence(obligations, "analysis", (ctx, ask) =>
         typeof fakes.evidence === "string"
           ? { ok: false, code: fakes.evidence as ForeignCode }
-          : { ok: true, value: fakes.withheldFrom.has(ctx.caller) ? [] : (fakes.evidence.get(ask.occurrence) ?? []) },
+          : {
+              ok: true,
+              value: {
+                evidence:
+                  ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
+                    ? []
+                    : (fakes.evidence.get(ask.occurrence) ?? []),
+                removed: [],
+              },
+            },
       ),
     );
   const fresh: Fresh = {

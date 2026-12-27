@@ -6,10 +6,13 @@ import { languageWords } from "@civicsmith/found-jurisdictions";
 import { matchersOf } from "@civicsmith/found-recognisers";
 import type { Day } from "../contract.ts";
 import {
+  dayLike,
+  dayOfDeed,
   dayStands,
   daysTold,
   isKnown,
   links,
+  mayGive,
   type Own,
   type Purpose,
   type Stretch,
@@ -31,6 +34,8 @@ export type Reader = {
   readonly daysOfDeed: (text: string, own: Own) => readonly Value<Day>[];
   /** Every day that stands in a text, whatever is said of it. */
   readonly dates: (text: string) => readonly Value<Day>[];
+  /** The same, with what looks like a day and gives none, as "2 March": its value is `null`. */
+  readonly daysSeen: (text: string) => readonly Value<Day>[];
   /** The one whole number that a text gives, in digits or words; `null` for none, and `"several"` for more. */
   readonly count: (text: string) => number | null | "several";
   readonly sentences: (text: string, own: Own) => readonly Stretch[];
@@ -49,6 +54,8 @@ export const figureKey = (f: Figure): string => {
       : [f.precision === "exact" ? plain(f.value) : f.value, f.sign, f.precision],
   ).concat(f.unit ?? "", " ", f.currency ?? "");
 };
+
+const parted = (s: string) => s.replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, " ");
 
 const NAMES = ["short", "long", "shortGeneric", "longGeneric", "shortOffset", "longOffset"] as const;
 /** A clock's zone, as it stands after an hour. */
@@ -124,9 +131,17 @@ export function readerOf(place: Jurisdiction): Reader {
     for (const s of sentences(text, own)) {
       const said = text.slice(s.start, s.end);
       const all = find(said);
-      if (all.length === 0) continue;
-      const between = [...all, ...besides(said)];
       const names = hits(said, { own: own.phrases });
+      // "A $72,000 not-to-exceed amount": the same words, joined by hyphens or not.
+      const hyphened = names.length === 0 && hits(parted(said), { own: own.phrases.map(parted) }).length > 0;
+      if (all.length === 0) {
+        // What isn't read isn't passed over for what isn't there.
+        const named = own.phrases.length > 0;
+        if (named === (names.length > 0 || hyphened) && mayGive(said, kind, named))
+          out.push({ start: s.start, end: s.end, value: null });
+        continue;
+      }
+      const between = [...all, ...besides(said)];
       const mine = all.flatMap((v) => {
         if (own.phrases.length === 0) return [{ v, stands: kind === "figure" || dayStands(said, v.start, own) }];
         const name = names.findLast((n) => n.end <= v.start);
@@ -134,7 +149,7 @@ export function readerOf(place: Jurisdiction): Reader {
         return [{ v, stands: links(said.slice(name.end, v.start), kind) }];
       });
       // One that stands there otherwise ("a $72,000 not-to-exceed amount") isn't passed over.
-      if (mine.length === 0 && names.length > 0) out.push({ start: s.start, end: s.end, value: null });
+      if (mine.length === 0 && (names.length > 0 || hyphened)) out.push({ start: s.start, end: s.end, value: null });
       const keys = new Set(mine.flatMap(({ v }) => (v.value === null ? [] : [keyOf(v.value)])));
       const alone = kind === "day" || all.every((v) => v.value !== null && keys.has(keyOf(v.value)));
       const plain = alone && known(said, kind === "figure" ? "paid" : "filed", own);
@@ -159,23 +174,31 @@ export function readerOf(place: Jurisdiction): Reader {
       value: elsewhere(text, m.start, m.end) ? null : m.date,
     }));
 
+  const daysSeen = (text: string): readonly Value<Day>[] => {
+    const read = dates(text);
+    const more = dayLike(text).filter((d) => !read.some((r) => r.start < d.end && d.start < r.end));
+    return [...read, ...more.map((d) => ({ ...d, value: null }))].sort((a, b) => a.start - b.start);
+  };
+
   return {
     held,
     sentences,
     known,
     dates,
+    daysSeen,
     figures: (text, own) => called(text, amounts, dates, own, "figure", figureKey),
     days: (text, own) =>
       sentences(text, own).flatMap((s) => {
         const said = text.slice(s.start, s.end);
-        const told = held ? daysTold(said, dates(said), own.phrases) : [];
+        const told =
+          held && daysSeen(said).length === dates(said).length ? daysTold(said, dates(said), own.phrases) : [];
         const all = told.length > 0 ? told : called(said, dates, amounts, own, "day", (d) => d);
         return all.map((v) => ({ ...s, value: v.value }));
       }),
     daysOfDeed: (text, own) =>
       sentences(text, own).flatMap((s) => {
         const said = text.slice(s.start, s.end);
-        return dates(said).map((d) => ({ ...s, value: dayStands(said, d.start, own) ? d.value : null }));
+        return daysSeen(said).map((d) => ({ ...s, value: dayOfDeed(said, d, own) ? d.value : null }));
       }),
     count(text) {
       const seen = new Set<number>();
