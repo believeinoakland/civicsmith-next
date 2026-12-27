@@ -1,6 +1,6 @@
 # `b8-strength`: a question's strength on a project says what went of what it is read through
 
-Stands on [`b7-gone.md`](b7-gone.md) and [`b7-pages.md`](b7-pages.md), whose line owed by `slice/project-stances` this meets. Mends `n676jnt0t`.
+Stands on [`b7-gone.md`](b7-gone.md) and [`b7-pages.md`](b7-pages.md), whose line owed by `slice/project-stances` this meets. Mends `n676jnt0t` and `nnnbq0p3c`.
 
 ## Met
 
@@ -9,10 +9,7 @@ Stands on [`b7-gone.md`](b7-gone.md) and [`b7-pages.md`](b7-pages.md), whose lin
 - `slice/projects`: a need on evidence takes what went from the reading that its letters are of. It asked the team's strength before, which may be read by other versions beneath than the project stands on.
 - `ui/projects`: "Questions" on Project says it beside each strength.
 - `ui/question`: where the question was opened from a project, what went of the project's own reading is said with what went of the team's.
-
-## Owed by others
-
-- `slice/import-lens`: `Paired.own`, a project's own strength beside another team's finding in a rerun, comes without what went (`nnnbq0p3c`). `importReader` of `slice/project-stances` hands it on once `OwnReading` has a place for it, and `ui/projects` then shows it.
+- `slice/import-lens`: `Paired.removed` says it of the project's own strength in a rerun, from `OwnReading.removed`, which `importReader` of `slice/project-stances` gives in the call's own sight and nothing keeps. `ui/projects` shows it beside that strength.
 
 ## Must act
 
@@ -20,3 +17,5 @@ Stands on [`b7-gone.md`](b7-gone.md) and [`b7-pages.md`](b7-pages.md), whose lin
 - `slice/project-stances` * -> none: the reads and acts that answer with `ProjectReading`.
 - `slice/question-reading` * -> none: `chainTold` and `ChainTold` are new, and who makes a case goes on asking `chainOf`.
 - `slice/projects` * -> none: a comment.
+- `slice/import-lens` `OwnReading`, `Paired` -> none: `slice/project-stances` gives the one and `ui/projects` shows the other here.
+- `slice/import-lens` * -> none: the reader and the acts that answer with those two.

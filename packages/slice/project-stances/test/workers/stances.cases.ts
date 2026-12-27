@@ -20,6 +20,7 @@ import {
   declareBar,
   drawOn,
   expungeStanceWords,
+  importReader,
   lookedAgain,
   readingOf,
   readStance,
@@ -467,12 +468,16 @@ export const Cases = casesObject({
 
       /** What is told of the question and of the one above it, which every read of either tells alike. */
       const told = async (who: Who, project = TIPS) => {
+        // Nothing in the walk waits for the platform, which gives up a write that it couldn't end for half a minute.
+        await state.storage.sync();
         const listed = await w.done(who, whereEvidenceStands, { project, ...PAGE });
         const all = listed.items.map(({ reading }) => reading.removed);
         for (const { question: one, reading } of listed.items) {
           assert.deepEqual((await w.done(who, readStance, { ...on(one, project), ...PAGE })).reading, reading);
           const given = await readingOf(stancesOf(w), await w.as(who), project as never, one);
           assert.deepEqual(value(given), reading);
+          const beside = await importReader(stancesOf(w)).reading(await w.as(who), project as never, one as never);
+          assert.deepEqual([beside?.strength, beside?.removed], [reading.strength, reading.removed]);
         }
         return all;
       };
