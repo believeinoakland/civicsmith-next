@@ -294,6 +294,9 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
       const c = deref(map.Contents);
       refsIn(c !== null && typeof c === "object" && c.t === "arr" ? c : map.Contents, CONTENT);
     }
+    // An answer to a comment, and the window it opens in, need stand in no page's list.
+    refsIn(map.IRT, ANNOT);
+    refsIn(map.Popup, ANNOT);
     if (map.Thumb) refsIn(map.Thumb, THUMB);
     const parms = isNew(map.DecodeParms, PARMS) ? deref(map.DecodeParms) : null;
     const list = parms !== null && typeof parms === "object" && parms.t === "arr" ? parms.items : [parms];
@@ -358,7 +361,7 @@ function rewrite(v: PdfValue, ed: Edit, annot = false): PdfValue {
       )
         throw refusedAt("embedded-media", "pdf-media-object", { num: ed.num, subtype: sub, type });
       if (v.map.EF) throw refusedAt("embedded-file", "pdf-file-specification", { num: ed.num });
-      const isAnnot = annot || type === "Annot";
+      const isAnnot = annot || type === "Annot" || sub === "Widget";
       const isSig = type === "Sig" || type === "DocTimeStamp";
       const keys = Object.keys(v.map);
       let map: Record<string, PdfValue> | null = null;
