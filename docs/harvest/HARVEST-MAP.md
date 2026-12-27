@@ -1817,6 +1817,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **950** [A text kept inside the team is kept along the line of copies](rulings/950.md). 27 December, a session, under Bob's delegation
 - **951** [What was taken out of a theme, and a change of owners that waits, are told by the ops beneath the screens](rulings/951.md). 27 December, a session, under Bob's delegation
 - **952** [The lowest parts of the assistant may be tried with a real AI before Civicsmith is complete, with limits and budgets first](rulings/952.md). 27 December, Bob
+- **953** [The screen of a question](rulings/953.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
