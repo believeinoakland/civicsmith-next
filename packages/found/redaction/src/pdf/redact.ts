@@ -36,7 +36,7 @@ import {
 import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
 import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
-import { isAsNamed, saidIn, tellsIn, withoutTags, wordsIn } from "./said.ts";
+import { isAsNamed, saidIn, tellsIn, tellsPacked, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
@@ -587,6 +587,8 @@ async function cleanStreams(
     await rest();
     const use = kept.useOf(n);
     if (pages.has(n) || use === "shown") {
+      const plain = use === "shown" ? await g.plain(s) : null;
+      if (use === "shown" && (!plain || (await tellsPacked(plain, passages)))) throw unproven("still_hidden");
       hold(n, s, await g.bare(s));
       continue;
     }
@@ -605,7 +607,7 @@ async function cleanStreams(
       case "profile": {
         // What one says of itself isn't looked through; what only stands in its place is.
         const plain = await g.plain(s);
-        if (plain && !isAsNamed(plain, use) && tellsIn(plain, passages)) throw unproven("still_hidden");
+        if (plain && !isAsNamed(plain, use) && (await tellsIn(plain, passages))) throw unproven("still_hidden");
         hold(n, s, plain ? await g.bare(s) : s);
         break;
       }
@@ -613,7 +615,7 @@ async function cleanStreams(
       case "figures":
       case "hidden": {
         const plain = await g.plain(s);
-        const tells = !plain || tellsIn(plain, passages);
+        const tells = !plain || (await tellsIn(plain, passages));
         // Without its figures a page wouldn't look as it did.
         if (tells && use !== "hidden") throw unproven("still_hidden");
         if (tells) leftOut.add("hidden_words");
@@ -780,11 +782,12 @@ async function proveHidden(
     if (!plain && own) continue;
     // Nothing stands after a stream's own end.
     if (!plain || (await g.bare(s)) !== s) throw unproven("still_hidden");
+    if (isShown && (await tellsPacked(plain, passages))) throw unproven("still_hidden");
     if (pages.has(n) || isShown) continue;
     if (
       painted.has(n)
         ? await scrubbed(plain, passages, names)
-        : !(own && isAsNamed(plain, own)) && tellsIn(plain, passages)
+        : !(own && isAsNamed(plain, own)) && (await tellsIn(plain, passages))
     )
       throw unproven("still_hidden");
   }

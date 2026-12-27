@@ -624,6 +624,22 @@ test("a name is found in the letters of a bookmark's own encoding, between a tex
   assert.match(left, /\/T who/);
   const inline = `BI /W 5 /H 5 /BPC 8 /CS /G /F /AHx ID ${Buffer.from("left by Maria Gonzalez...").toString("hex")}> EI`;
   assert.equal(refused(await redactFile(beside(inline), [NAME])), "removal_unproven/still_hidden/null");
+  // A stream of what a page is read by that is something else, packed or in codes, isn't known for what it is.
+  const packed = { dict: "/N 1", data: PACKED };
+  const map = `1 beginbfchar <7e> <${Buffer.from("Maria Gonzalez", "utf16le").swap16().toString("hex")}> endbfchar`;
+  for (const [resources, more] of [
+    ["/ColorSpace <</C [/ICCBased 100 0 R]>>", { 100: packed }],
+    ["/ExtGState <</G <</TR 100 0 R>>>>", { 100: { ...packed, dict: "/FunctionType 4" } }],
+    [
+      "/Font <</F1 101 0 R>>",
+      { 100: { dict: "", data: map }, 101: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 100 0 R>>" },
+    ],
+  ] as const)
+    assert.equal(
+      refused(await redactFile(beside("", { resources }, more), [NAME])),
+      "removal_unproven/still_hidden/null",
+      resources,
+    );
 });
 
 test("an object that stands for two things keeps in each place what that place holds", async () => {

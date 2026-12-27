@@ -5,8 +5,9 @@ import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, concat, inflatedTo, latin1 } from "../platform.ts";
 import { Room, unproven } from "../refusal.ts";
 import type { Passages } from "../words.ts";
-import { copyOf, type Dict, dict, list, name, nameOf, text, textOf, valueText } from "./graph.ts";
+import { copyOf, type Dict, dict, list, name, nameOf, text, valueText } from "./graph.ts";
 import type { Names } from "./names.ts";
+import { saidIn } from "./said.ts";
 import { type Operation, operations, type Span } from "./syntax.ts";
 
 const KNOWN = new Set(
@@ -116,7 +117,7 @@ function unseen(v: PdfValue, o: Operation, passages: Passages, names: Names, dep
     }
     case "str":
       if (SHOWS.test(o.op) && depth < 2) return v;
-      return passages.inHidden(textOf(v) ?? "") ? text(new Uint8Array(0)) : v;
+      return passages.inHidden(saidIn(v, "")) ? text(new Uint8Array(0)) : v;
     case "arr": {
       const items = v.items.map((x) => unseen(x, o, passages, names, depth + 1));
       return items.some((x, i) => x !== v.items[i]) ? list(items) : v;

@@ -12,7 +12,7 @@ type Globals = {
     readonly readable: { getReader(): { read(): Promise<ReadResult> } };
     readonly writable: { getWriter(): { write(chunk: Uint8Array): Promise<void>; close(): Promise<void> } };
   };
-  readonly DecompressionStream: new (format: "deflate" | "deflate-raw") => Recoder;
+  readonly DecompressionStream: new (format: "deflate" | "deflate-raw" | "gzip") => Recoder;
   readonly crypto: { readonly subtle: { digest(name: "SHA-256", data: Uint8Array): Promise<ArrayBuffer> } };
   readonly TextDecoder: new (label: string) => { decode(bytes: Uint8Array): string };
   readonly TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -133,8 +133,12 @@ export async function isWholeZlib(bytes: Uint8Array, most: number, spend: (bytes
   return false;
 }
 
-/** What a zlib stream comes to, up to where it passes `most` or can't be read on. */
-export async function inflatedTo(bytes: Uint8Array, most: number): Promise<Uint8Array> {
+/** What a zlib or a gzip stream comes to, up to where it passes `most` or can't be read on. */
+export async function inflatedTo(
+  bytes: Uint8Array,
+  most: number,
+  format: "deflate" | "gzip" = "deflate",
+): Promise<Uint8Array> {
   const Inflater = globals().DecompressionStream;
   const parts: Uint8Array[] = [];
   let left = most;
@@ -143,7 +147,7 @@ export async function inflatedTo(bytes: Uint8Array, most: number): Promise<Uint8
     left -= made.length;
     if (left < 0) throw new RangeError("more than is asked for");
   };
-  await through(new Inflater("deflate"), [bytes], take).catch(() => undefined);
+  await through(new Inflater(format), [bytes], take).catch(() => undefined);
   return concat(parts);
 }
 
