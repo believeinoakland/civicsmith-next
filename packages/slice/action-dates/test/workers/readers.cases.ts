@@ -91,7 +91,10 @@ export const Cases = casesObject({
     await changed(w, inside, { set: "confidential", confidential: true });
     const two = {
       is: ["evidence_seeking", "act"],
-      what: ["We sent a records request to Harbour Master", "We sent a complaint under the bylaws to Harbour Master"],
+      what: [
+        "We sent a records request to City of Port Ellery",
+        "We sent a complaint under the bylaws to City of Port Ellery",
+      ],
     };
     assert.deepEqual(await told(), { ...two, risk: "undetermined" });
     await changed(w, claims, { set: "tier", tier: "file_with_caution" });
@@ -102,8 +105,8 @@ export const Cases = casesObject({
       is: [...two.is, "stopped_pursuing", "evidence_seeking"],
       what: [
         ...two.what,
-        "Our complaint under the bylaws to Harbour Master",
-        "Our records request to Harbour Master ended: it was complied with",
+        "Our complaint under the bylaws to City of Port Ellery",
+        "Our records request to City of Port Ellery ended: it was complied with",
       ],
       risk: "file_with_caution",
     });
@@ -116,7 +119,7 @@ export const Cases = casesObject({
     await ended(w, dropped);
     const now = await told();
     assert.ok(now.what?.includes("We sent a message to an audience"));
-    const end = now.what?.indexOf("Our records request to Harbour Master ended: we didn't go on with it") ?? -1;
+    const end = now.what?.indexOf("Our records request to City of Port Ellery ended: we didn't go on with it") ?? -1;
     assert.equal(now.is?.[end], "evidence_seeking");
     // An act may be cited by whoever sees its action, and told outside only where the record holds one of it.
     const ids = [asks, claims, inside, office].map(id);

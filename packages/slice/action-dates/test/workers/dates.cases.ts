@@ -126,7 +126,7 @@ export const Cases = casesObject({
       ...{ level: "city" as never, citation: words(citation), norm: of as never },
     });
     const action = await opened(w, office, {
-      laws: [law("Harbour Ordinance 4", norm), law("A charter nobody holds", null)],
+      laws: [law("P.E.B.L. § 21", norm), law("A charter nobody holds", null)],
     });
     const whole = actionOf(actionsOf(w), await w.as("ann"), action);
     const [held, unheld] = whole.ok ? whole.value.laws.map((each) => each.law) : [];
