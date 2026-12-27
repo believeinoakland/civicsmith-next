@@ -26,7 +26,6 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
-    "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",

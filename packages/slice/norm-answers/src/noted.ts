@@ -9,9 +9,9 @@ import { placesIn, placesRow } from "./found.ts";
 import { asksOf } from "./laid.ts";
 import { type EachNoted, type NotedRow, notedOf } from "./noted-row.ts";
 import { ACT_DAYS, outcomeOf, type Part, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
-import { type Pair, spellingsOf } from "./spelling.ts";
+import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
-import { idOf, runIn, type State } from "./state.ts";
+import { idOf, keep, runIn, type State } from "./state.ts";
 import { CHANGED, FOUND, HAD, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT_PIECE, NOTED, PAIR, REMOVED } from "./tables.ts";
 import { written } from "./values.ts";
 
@@ -20,7 +20,17 @@ export const keepPair = (tx: Transaction, { pair, project, event, office, norm, 
     tx,
     sql`INSERT INTO ${PAIR} (pair, project, event, office, norm, portion) VALUES (${pair}, ${project}, ${event}, ${office}, ${norm}, ${portion}) ON CONFLICT (pair) DO NOTHING`,
   );
+const LAST = "last position";
+/** The next position of the feed. It is made of the clock, so that it is past every one given before in a copy put back
+ *  too, in which neither the feed nor the last position is; and it never stands still where the clock does. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+function nextPosition(state: State, tx: Transaction): number {
+  const next = Math.max(Number(state.kept(LAST) ?? 0) + 1, state.given.clock.now() * 1000);
+  keep(tx, LAST, next);
+  return next;
+}
 export const tell = (
+  state: State,
   tx: Transaction,
   { pair, project }: Pair,
   told: { readonly did: C.NormAnswersChanged["did"]; readonly had: string | null; readonly by: Actor | null },
@@ -28,7 +38,7 @@ export const tell = (
 ): void =>
   void runIn(
     tx,
-    sql`INSERT INTO ${CHANGED} (project, pair, did, had, by_actor, at) VALUES (${project}, ${pair}, ${told.did}, ${told.had}, ${told.by}, ${at})`,
+    sql`INSERT INTO ${CHANGED} (position, project, pair, did, had, by_actor, at) VALUES (${nextPosition(state, tx)}, ${project}, ${pair}, ${told.did}, ${told.had}, ${told.by}, ${at})`,
   );
 
 /** All by which an act and a norm were worked out, as one digest. */
@@ -41,6 +51,17 @@ export function stoodBy(state: State, working: Working): string {
     canonicalJson(all as unknown as JsonValue),
     [...parts.values()].map(({ digest }) => digest).join(),
   );
+}
+
+/** How often what an outcome rests on was found to be another, with what is found now: the same before that is noted as
+ *  after, so that noting a change changes nothing more. */
+const movesOf = (before: NotedRow | null, stood: string): number =>
+  before === null ? 0 : before.moves + (before.stood === stood ? 0 : 1);
+/** What stood behind an outcome: another once anything moved by which it was worked out, though it was put back since,
+ *  as far as an act or a firing noted it between. */
+export function markOf(state: State, working: Working): C.AnswersMark {
+  const stood = stoodBy(state, working);
+  return state.sealed("mark", stood, String(movesOf(notedOf(state, working.pair), stood))) as C.AnswersMark;
 }
 
 /** A document gone for good is removed from what was laid: its id and its day stay. */
@@ -126,20 +147,28 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
       tx,
       sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${before.outcome}, ${before.list}, ${before.version}, ${before.since}, ${at}, ${moved}, ${written(what)}, ${written(before.documents)})`,
     );
-    tell(tx, pair, { did: "restated", had: before.outcome, by }, at);
-  } else if (did || (before !== null && before.stood !== stood)) tell(tx, pair, { did: "answered", had: null, by }, at);
+    tell(state, tx, pair, { did: "restated", had: before.outcome, by }, at);
+  } else if (did || (before !== null && before.stood !== stood))
+    tell(state, tx, pair, { did: "answered", had: null, by }, at);
   // While a norm has no list nothing is compared, and what was noted of its answers stays to be compared with later.
   const parts = "none" in working ? null : [...working.parts.values()];
   const each = parts === null ? (before?.each ?? {}) : eachOf(parts, before);
   const documents = [...new Set((parts ?? []).flatMap(({ counted }) => counted))].sort();
   const since = before === null || isOther ? at : before.since;
+  const moves = movesOf(before, stood);
   for (const one of spellingsOf(state, pair)) runIn(tx, sql`DELETE FROM ${NOTED} WHERE pair = ${one}`);
   runIn(
     tx,
-    sql`INSERT INTO ${NOTED} (pair, project, list, version, outcome, since, stood, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${outcome}, ${since}, ${stood}, ${written(each)}, ${written(documents)})`,
+    sql`INSERT INTO ${NOTED} (pair, project, list, version, outcome, since, stood, moves, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)})`,
   );
   if (!("none" in working)) keepPlaces(state, tx, working);
   return working;
+}
+/** Notes how things stand before an act changes them, of one that was held already: of one named here for the first time
+ *  nothing was stated before. */
+export function noteHeld(state: State, tx: Transaction, pair: Pair): void {
+  if (spellingsOf(state, pair).some((one) => pairNamed(state, one) !== null))
+    note(state, tx, pair, { by: null, did: false });
 }
 /** Keeps where what a question asks stands in each document of one act alone, so that a read needn't search again. */
 function keepPlaces(state: State, tx: Transaction, { list, rows }: WorkedOut): void {

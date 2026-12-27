@@ -84,7 +84,11 @@ function textOf(state: State, document: string): string | null {
 /** Whether a document laid since ends a hold: one that entered the record after the removal, and is of a kind that counts
  *  more than what went, or of one that counts no less, and has another text than every document that the record holds.
  *  So neither a new copy nor a new scan of what was left does. Of one that isn't read whole that can't be told. */
-function isEnded(state: State, { key, all, counts, rows, list }: Given, held: readonly RemovedRow[]): boolean {
+export function isEnded(
+  state: State,
+  { key, all, counts, rows, list }: Pick<Given, "key" | "all" | "counts" | "rows" | "list">,
+  held: readonly Pick<RemovedRow, "at" | "place">[],
+): boolean {
   const last = held
     .map(({ at }) => at)
     .sort()

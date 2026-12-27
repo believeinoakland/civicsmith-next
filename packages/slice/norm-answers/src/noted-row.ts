@@ -17,6 +17,7 @@ export type NotedRow = {
   readonly outcome: string | null;
   readonly since: string;
   readonly stood: string;
+  readonly moves: number;
   readonly each: EachNoted;
   readonly documents: readonly string[];
 };
@@ -31,6 +32,7 @@ export function notedOf(state: State, pair: Pair): NotedRow | null {
       outcome: orNullText(row.outcome),
       since: String(row.since),
       stood: String(row.stood),
+      moves: Number(row.moves),
       each: readAs<EachNoted>(row.each),
       documents: readAs<readonly string[]>(row.documents),
     }));
@@ -41,5 +43,6 @@ export function notedOf(state: State, pair: Pair): NotedRow | null {
     const of = (what: "c" | "u") => [...new Set(all.flatMap(({ each }) => each[key]?.[what] ?? []))].sort();
     return [key, { d: "", c: of("c"), u: of("u") }] as const;
   });
-  return { ...own, each: Object.fromEntries(joined) };
+  const moves = all.reduce((sum, one) => sum + one.moves, 1);
+  return { ...own, moves, each: Object.fromEntries(joined) };
 }

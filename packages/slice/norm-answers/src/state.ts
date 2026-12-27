@@ -24,9 +24,12 @@ export class State {
   readonly given: C.NormAnswersStart;
   /** Which documents may be drawn on besides, `null` for no such bound (`counts.ts`). */
   readonly mayGo: ((document: Id<string>) => boolean) | null;
-  constructor(given: C.NormAnswersStart, mayGo: State["mayGo"] = null) {
+  private constructor(given: C.NormAnswersStart, mayGo: State["mayGo"]) {
     this.given = given;
     this.mayGo = mayGo;
+  }
+  static begin(given: C.NormAnswersStart): State {
+    return new State(given, null);
   }
   /** The same, by which only the documents that may go count: what a statement outside the team is worked out by. What
    *  is worked out once in a call is kept by the state it was worked out by, so the two never meet. */

@@ -7,11 +7,12 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { countsHere, type Eyes, isGone, tellsWords, toldOf } from "./counts.ts";
+import { countsHere, type Eyes, isGone, isSeen, tellsWords, toldOf } from "./counts.ts";
+import { goneSince } from "./gone.ts";
 import { named } from "./named.ts";
 import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
-import { type LaidRow, type LeftOutRow } from "./standing.ts";
+import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, ASKED, HAD, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { normTold } from "./then.ts";
@@ -94,6 +95,12 @@ const shownBy = (state: State, act: string): readonly PieceAsked[] =>
     .rows(sql`SELECT document, address FROM ${LEFT_OUT_PIECE} WHERE act = ${act} ORDER BY n`)
     .map((row) => ({ document: String(row.document), address: String(row.address) }));
 
+/** Every document that something left out names: what was laid, or nobody laid, and what shows why. */
+export const documentsOfOut = (state: State, { laid }: Rows, one: LeftOutRow): readonly string[] => [
+  ...(one.document === null ? [] : [one.document]),
+  ...(laid.find((row) => row.laid === one.laid)?.slots.map(({ document }) => document) ?? []),
+  ...shownBy(state, one.act).map(({ document }) => document),
+];
 type Told = { readonly shown: C.QuestionShown; readonly withheld: boolean };
 /** One question. What a document that the call isn't told of was laid for, or left out of, is no entry. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -104,11 +111,7 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string
   const laidRows = rows.laid.filter((one) => one.question === key);
   const outRows = rows.leftOut.filter((one) => one.question === key);
   const outOf = (one: LeftOutRow) => laidRows.find(({ laid }) => laid === one.laid);
-  const documentsOfLeftOut = (one: LeftOutRow): readonly string[] => [
-    ...(one.document === null ? [] : [one.document]),
-    ...(outOf(one)?.slots.map(({ document }) => document) ?? []),
-    ...shownBy(state, one.act).map(({ document }) => document),
-  ];
+  const documentsOfLeftOut = (one: LeftOutRow) => documentsOfOut(state, rows, one);
   const turnsOn = bearing(working, key);
   const all = [
     ...turnsOn,
@@ -227,6 +230,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const questions = "none" in working ? [] : working.list.list.questions;
   const each =
     "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one.question, one.asks));
+  const days = "none" in working || !eyes.gate.acts.may ? null : working.act.days;
   const { had, withheld: lacksHad } = hadOf(state, eyes, pair);
   const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
   const asked = spellingsOf(state, pair)
@@ -242,9 +246,15 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     shows: showsOf(working, isKept),
     had,
     answers: each.map(({ shown }) => shown),
-    asked: isKept ? asked.filter(isTold) : asked,
+    asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),
+    removedSince: days === null ? null : goneSince(state, eyes, days.first),
     withheld:
-      isKept || lacksHad || then.inForce === null || then.binds === null || each.some(({ withheld }) => withheld),
+      isKept ||
+      lacksHad ||
+      asked.some((one) => !isSeen(state, eyes.ctx, one.question)) ||
+      then.inForce === null ||
+      then.binds === null ||
+      each.some(({ withheld }) => withheld),
   };
 }
 export const runReadNormAnswers = async (

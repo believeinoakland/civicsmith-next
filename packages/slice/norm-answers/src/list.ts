@@ -176,7 +176,7 @@ export function listOf(
 // ---- how the rule stood ----
 
 const NOT_RECORDED: Told = Object.freeze({ reads: "not_known", why: "not_recorded" });
-const documentsOf = (state: State, norm: string): readonly string[] => {
+export const documentsOf = (state: State, norm: string): readonly string[] => {
   const read = normDocuments(state.given.norms, state.given.whole(), norm as NormId);
   return read.ok ? read.value : [];
 };
@@ -247,7 +247,7 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
 }
 /** What a norm's own answer on a day comes to, by what counts here. Another version or an override that doesn't count
  *  here is as none: the version is then read alone, and beside it each override that does. */
-function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+export function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const { norm, portion } = rule;
   const { norms, whole } = state.given;
   const read = inForce(norms, whole(), { norm, path: portion as PortionPath | null, date });
@@ -259,7 +259,7 @@ function forceOn(state: State, within: CallContext | null, rule: Rule, date: str
   const { answer } = alone.value;
   return answer.answer === "in_force" ? (displacedOn(state, within, rule, date) ?? answer) : answer;
 }
-const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
+export const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   if (answer === null) return NOT_RECORDED;
   if (answer.answer === "undetermined")
     return { reads: "not_known", why: Object.keys(answer.reason)[0] ?? "undetermined" };
@@ -267,7 +267,7 @@ const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   return { reads: answer.answer !== "not_in_force" && isIt ? "yes" : "no" };
 };
 /** What two days' answers come to: the one both give, or not known. */
-const onBoth = (first: Told, last: Told): Told => {
+export const onBoth = (first: Told, last: Told): Told => {
   if (first.reads === "not_known") return first;
   if (last.reads === "not_known") return last;
   return first.reads === last.reads ? first : { reads: "not_known", why: "act_undated" };
@@ -406,11 +406,12 @@ export function standsThen(
 }
 
 /** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it in time or
- *  overrides it, and of what makes it bind. */
+ *  overrides it, of what makes it bind, and of the list's other laws. */
 export function ruleDocuments(
   state: State,
   within: CallContext | null,
   { project, norm, portion, office }: Pair,
+  { list }: ListHeld,
   days: Days | null,
 ): readonly string[] {
   const { norms, bindings, whole } = state.given;
@@ -420,9 +421,12 @@ export function ruleDocuments(
   });
   const adoptions = adoptionsOf(bindings, whole(), norm);
   const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
+  const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law).map((rule) => rule.norm));
   const all = [
-    ...documentsOf(state, norm),
-    ...[...factsOf(state, norm).values()].flat(),
+    ...[...new Set([norm, ...laws])].flatMap((one) => [
+      ...documentsOf(state, one),
+      ...[...factsOf(state, one).values()].flat(),
+    ]),
     ...overrides.flatMap(({ by, cites }) => [...documentsIn(cites), ...documentsOf(state, by.norm)]),
     ...(adoptions.ok ? adoptions.value.flatMap(({ adoption }) => documentsIn(adoption.cites)) : []),
     ...(leads.ok ? leads.value : []).flatMap(({ laws, events }) => [

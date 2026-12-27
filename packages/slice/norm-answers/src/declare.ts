@@ -18,7 +18,7 @@ export const NORM_ANSWERS_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
       ...["store", "ops", "record", "scheduler", "work", "authority"].map((name) => `kernel-${name}`),
       ...["capture", "text"].map((name) => `intake-${name}`),
       ...["entities", "norm-binding", "norms", "organisations", "time"].map((name) => `substrate-${name}`),
-      ...["citing", "content", "find", "import", "inquiry", "project-stances"].map((name) => `slice-${name}`),
+      ...["citing", "content", "import", "inquiry", "project-stances"].map((name) => `slice-${name}`),
     ].map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;

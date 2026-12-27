@@ -13,11 +13,11 @@ import { countsHere } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
 import { type Slot, slotsOf } from "./laid.ts";
 import { type Named, named } from "./named.ts";
-import { note } from "./noted.ts";
+import { note, noteHeld } from "./noted.ts";
 import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { isWithheld, normShown } from "./reading.ts";
 import { type LaidRow, laidStill, type Rows } from "./standing.ts";
-import { idOf, runIn, type State } from "./state.ts";
+import { idOf, runIn, State } from "./state.ts";
 import { ACT, LAID, LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
 import { accept, atField, overBound, refuse, written } from "./values.ts";
 
@@ -243,11 +243,11 @@ export async function runReadBeforeLaying(
     outcome: isKept ? null : outcomeOf(tried),
   });
 }
-/** Whether something may be laid, for a comparison that whoever does the work sends. */
-export async function mayBeLaid(state: State, ctx: CallContext, asked: LayAsked) {
-  const now = await judgedFor(state, ctx, asked);
-  return now.ok || now.code === "too_many" ? accept(true as const) : now;
-}
+export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {
+  const now = await judgedFor(State.of(handle), ctx, { ...of, lays });
+  if (now.ok || now.code === "too_many") return accept(true);
+  return now as Extract<Awaited<ReturnType<typeof C.mayBeLaid>>, { readonly ok: false }>;
+};
 
 /** Keeps an act of a member's, and returns its id. */
 export function keepAct(
@@ -300,7 +300,7 @@ export async function runLay(
     const at = acted(state, ctx, of);
     if (!at.ok) return at;
     // What went since the last noting is noted first, before anything laid now could be taken for what was left.
-    note(state, tx, at.value.pair, { by: null, did: false });
+    noteHeld(state, tx, at.value.pair);
     const now = judged(state, at.value, question, lays, taken);
     if (!now.ok) return now;
     const laid = keepLaid(state, tx, keepAct(state, tx, at.value, "lay", mark.value), lays.lays, now.value);

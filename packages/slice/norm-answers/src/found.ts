@@ -105,16 +105,14 @@ export const wordsIn = (document: string, unit: Unit, start = 0, end = unit.text
   words: unit.text.slice(start, end),
   text: unit.machine ? "machine" : "own",
 });
-/** Whether every phrase stands somewhere in a document, or, where it wasn't read whole, may. */
-export function mayHold(
-  state: State,
-  document: string,
-  phrases: readonly string[],
-  stands: (text: string, phrase: string) => boolean,
-): boolean {
-  if (phrases.length === 0) return true;
-  const { units, through } = searchedIn(state, document);
-  if (through === "part") return true;
-  const joined = units.map(({ text }) => text).join("\n");
+type Stands = (text: string, phrase: string) => boolean;
+/** Whether every phrase stands somewhere in what was read of a document. */
+export function holdsAll(state: State, document: string, phrases: readonly string[], stands: Stands): boolean {
+  const joined = searchedIn(state, document)
+    .units.map(({ text }) => text)
+    .join("\n");
   return phrases.every((phrase) => stands(joined, phrase));
 }
+/** The same, or, where it wasn't read whole, whether they may. */
+export const mayHold = (state: State, document: string, phrases: readonly string[], stands: Stands): boolean =>
+  phrases.length === 0 || searchedIn(state, document).through === "part" || holdsAll(state, document, phrases, stands);

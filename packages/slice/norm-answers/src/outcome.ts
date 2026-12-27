@@ -194,12 +194,13 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
     const given = { key, digest, all, noted, rows, counts, list };
-    const lost = lostOf(given);
+    // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
+    const lost = state.mayGo === null ? lostOf(given) : [];
     return { key, counted, unread, digest, lost, held: holds(state, given, lost) };
   };
   const parts = [
     part(ACT_DAYS, act.documents, [], act.days as JsonValue, null),
-    part(RULE, ruleDocuments(state, within, pair, act.days), [], standsAs(left.stands), null),
+    part(RULE, ruleDocuments(state, within, pair, list, act.days), [], standsAs(left.stands), null),
     ...questions.map((question, n) => {
       const { question: key } = question;
       const laid = laidStill(rows, key).flatMap(({ slots }) => slots.map(({ document }) => document));

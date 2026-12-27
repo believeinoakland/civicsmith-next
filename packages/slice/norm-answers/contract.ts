@@ -191,7 +191,6 @@ import type {
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { QuestionOpener } from "@civicsmith/slice-citing";
 import type { Contents, ContentUnknown, NotCitableNow, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
-import type { TeamText } from "@civicsmith/slice-find";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { ProjectStances, TextMalformed, TooMany, Wording, WordsGone } from "@civicsmith/slice-project-stances";
@@ -200,6 +199,15 @@ import type { BindingRead, NormBindings } from "@civicsmith/substrate-norm-bindi
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+import * as declared from "./src/declare.ts";
+import * as expunging from "./src/expunging.ts";
+import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
+import * as above from "./src/for-above.ts";
+import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
+import * as ops from "./src/ops.ts";
+import * as rebuilt from "./src/rebuild.ts";
+import { startNormAnswers as startImpl } from "./src/start.ts";
+import { normStatement as statementImpl } from "./src/statement.ts";
 
 // ---- binding ----
 
@@ -209,13 +217,10 @@ import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
  *  position and the secret never do. A purge of a project's records clears them. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const NORM_ANSWERS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const NORM_ANSWERS_PACKAGE: PackageDeclaration<MeaningScope> = declared.NORM_ANSWERS_PACKAGE;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const NORM_ANSWERS_READINGS: OwnerReadings;
-/** What of these a search of the team's texts may find (`registerTeamText`): why something was left out. */
-// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const NORM_ANSWERS_TEAM_TEXTS: readonly TeamText[];
+export const NORM_ANSWERS_READINGS: OwnerReadings = rebuilt.NORM_ANSWERS_READINGS;
 
 /** The place a list names, by its profile's id: `shipped`, that profile alone, never the team's active ones joined,
  *  with its calendar, zone and language, and the digest of its canonical JSON as a case carries it, `null` for one not
@@ -278,26 +283,26 @@ export type NormAnswersConsumer = "norm-answers";
  *  admits the session of a member who holds contribute and has joined the project. None admits a caller with no
  *  credential. */
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startNormAnswers: (
+export const startNormAnswers: (
   start: NormAnswersStart,
 ) => Outcome<
   NormAnswers,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startImpl;
 /** Takes the handle, and returns what norm-answers does over its own tables once a team's copy is put back: the feed
  *  goes on past the last position given, and how each question reads is noted anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild;
+export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuilt.normAnswersRebuild;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
  *  that are open, as many as an outcome can miss; and the characters of a reason. */
-export declare const NORM_ANSWERS_MAX: {
+export const NORM_ANSWERS_MAX: {
   readonly laid: 200;
   readonly leftOut: 1000;
   readonly asked: 30;
   readonly reason: 2000;
-};
+} = declared.NORM_ANSWERS_MAX;
 
 // ---- the act and the norm ----
 
@@ -386,8 +391,11 @@ export type OutcomeHad = {
 
 /** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `had` are the
  *  outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`,
- *  the team's questions that members opened for what is missing; and `withheld`, whether anything of it is withheld
- *  from the call (rule: what is withheld of it). */
+ *  the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a
+ *  call that may lay here alone, how many documents that it could see were removed from the team's record for good since
+ *  the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm
+ *  before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler
+ *  heard of it; and `withheld`, whether anything of it is withheld from the call (rule: what is withheld of it). */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 export type NormRead = NormThen & {
@@ -398,16 +406,13 @@ export type NormRead = NormThen & {
   readonly had: readonly OutcomeHad[];
   readonly answers: readonly QuestionShown[];
   readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[];
+  readonly removedSince: number | null;
   readonly withheld: boolean;
 };
 /** Takes an act and a norm, and answers what the evidence shows of them, as far as the call may see. */
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
-export declare const readNormAnswers: Op<
-  ActAndNorm,
-  { readonly norm: NormRead },
-  ArgumentsMalformed | PairRefused,
-  "look"
->;
+export const readNormAnswers: Op<ActAndNorm, { readonly norm: NormRead }, ArgumentsMalformed | PairRefused, "look"> =
+  ops.readNormAnswers;
 
 // ---- the answers ----
 
@@ -536,7 +541,7 @@ export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
 /** Takes a question of a norm and what would be laid before it, and answers what would be read there and what the norm
  *  would then read. `outcome` is `null` where none would be stated, and where something that counts is withheld from
  *  the call, so that nobody learns by trying what such a document says. It writes nothing. */
-export declare const readBeforeLaying: Op<
+export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
     readonly question: AsJson<QuestionRead> | null;
@@ -545,18 +550,18 @@ export declare const readBeforeLaying: Op<
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,
   "look"
->;
+> = ops.readBeforeLaying;
 /** Takes a question of a norm, what is laid before it, and the mark of the assistant's finding it began as or `null`,
  *  and records it as the member's: that it is about this act, and of the kind they say. It says nothing of yes or no.
  *  Laid anew, it takes the place of what a slip had laid (rule: what was laid). Rung: reversible. */
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 // canon:6yerxn — A member takes every act that commits the team
-export declare const lay: Op<
+export const lay: Op<
   QuestionOfNorm & { readonly lays: LaidAsked; readonly drafted: DraftMark | null },
   { readonly norm: NormRead; readonly laid: LaidId },
   ActRefused | NothingAsked | PieceRefused | LaidMalformed | LaidAlready | TooMany,
   "authored"
->;
+> = ops.lay;
 /** Nothing of that id stands before the question, or no such document bears on it, for the call; or it was left out
  *  already. */
 export type NothingToLeaveOut = "nothing_to_leave_out";
@@ -575,7 +580,7 @@ export type WordsAccuse = "words_accuse";
  *  it, none where nothing does, and leaves it out: it counts no more there, and stays readable with this. Rung:
  *  reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const leaveOut: Op<
+export const leaveOut: Op<
   QuestionOfNorm & {
     readonly what: { readonly laid: string } | { readonly document: string };
     readonly why: LeftOutWhy;
@@ -585,7 +590,7 @@ export declare const leaveOut: Op<
   { readonly norm: NormRead },
   ActRefused | NothingAsked | NothingToLeaveOut | ReadsThere | WordsAccuse | PieceRefused | TooMany,
   "authored"
->;
+> = ops.leaveOut;
 /** Nothing is missing there now. */
 export type NothingMissing = "nothing_missing";
 /** The question named is answered, set aside or divided. It is reopened first, or another is asked. */
@@ -595,7 +600,7 @@ export type QuestionNotOpen = "question_not_open";
  *  same commit where it is new. What it later finds is laid like anything else. Rung: reversible. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const askForMissing: Op<
+export const askForMissing: Op<
   ActAndNorm & {
     readonly needs: Needed;
     readonly by: { readonly question: string } | { readonly ask: Wording; readonly acknowledged: readonly string[] };
@@ -603,42 +608,42 @@ export declare const askForMissing: Op<
   { readonly norm: NormRead; readonly question: QuestionId },
   ActRefused | NothingMissing | QuestionUnknown | QuestionNotOpen | PersonUnacknowledged | TooMany,
   "authored"
->;
+> = ops.askForMissing;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
  *  or why it is refused, at once, so that it may be asked within a transaction. What several share, as an act, its day,
  *  an office or a norm, is worked out once. */
-export declare const normsRead: (
+export const normsRead: (
   answers: NormAnswers,
   ctx: CallContext,
   of: readonly ActAndNorm[],
-) => readonly Outcome<NormRead, PairRefused>[];
+) => readonly Outcome<NormRead, PairRefused>[] = above.normsRead;
 /** Takes the handle, a transaction, and acts with norms, each as `normNamed` took it, and holds each from then on,
  *  though nothing is laid for it: its outcome is noted, compared at each firing and told in the feed. It joins the
  *  transaction, and of one held already changes nothing. `slice/determinations` asks it as a determination is made, and
  *  again for whichever isn't held, as after a team's copy is put back. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-export declare const keepNorms: (answers: NormAnswers, tx: Transaction, of: readonly ActAndNorm[]) => void;
+export const keepNorms: (answers: NormAnswers, tx: Transaction, of: readonly ActAndNorm[]) => void = above.keepNorms;
 /** Takes the same of one, and returns what the norm said on the day of the act; or refuses one that is not held, that
  *  doesn't count in the project, which answers alike, or that was not in force then, by what counts there, which a
  *  determination can't name. One that doesn't bind the office, or of which that isn't known, is taken: its outcome says
  *  so. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
-export declare const normNamed: (
+export const normNamed: (
   answers: NormAnswers,
   ctx: CallContext,
   of: ActAndNorm,
-) => Outcome<NormThen, PairRefused | NormNotInForce>;
+) => Outcome<NormThen, PairRefused | NormNotInForce> = above.normNamed;
 /** Takes the handle and an event, and returns the first and the last day on which it may have been, by what the event
  *  gives to the whole record, in the team's zone (rule: the day of the act); or `null` for none. Internal: it applies
  *  no sight. */
-export declare const daysOfAct: (
+export const daysOfAct: (
   answers: NormAnswers,
   event: Id<string>,
-) => { readonly first: string; readonly last: string } | null;
+) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
  *  whether it reads or ever read, by its history, that the norm was not followed; and `mark`, opaque and shown to
@@ -653,11 +658,11 @@ export type AnswersMark = Branded<string, "AnswersMark">;
 /** Takes the handle, acts with norms, and the context of the call in which it is asked, `null` for none; and returns
  *  each as it stands for the project, or `null` where the event, the office or the norm isn't held. The context serves
  *  only to find again what the call worked out (rule: asked once). Internal: it applies no sight. */
-export declare const normsHeld: (
+export const normsHeld: (
   answers: NormAnswers,
   of: readonly ActAndNorm[],
   within: CallContext | null,
-) => readonly (NormHeld | null)[];
+) => readonly (NormHeld | null)[] = above.normsHeld;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and
@@ -712,22 +717,23 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  So nothing that speaks otherwise is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export declare const normStatement: (
+export const normStatement: (
   answers: NormAnswers,
   ctx: CallContext,
   of: ActAndNorm,
   mayGo: ((document: Id<string>) => boolean) | null,
-) => Outcome<{ readonly states: NormStatement; readonly mark: AnswersMark }, PairRefused | NoNormStatement>;
+) => Outcome<{ readonly states: NormStatement; readonly mark: AnswersMark }, PairRefused | NoNormStatement> =
+  statementImpl;
 
 /** Takes the handle, the call's context, a question of a norm and what is proposed to be laid before it, and returns
  *  whether it could be: for a comparison that whoever does the work sends. It is a promise, and writes nothing. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-export declare const mayBeLaid: (
+export const mayBeLaid: (
   answers: NormAnswers,
   ctx: CallContext,
   of: QuestionOfNorm,
   lays: LaidAsked,
-) => Promise<Outcome<true, PairRefused | NothingAsked | PieceRefused | LaidMalformed | LaidAlready>>;
+) => Promise<Outcome<true, PairRefused | NothingAsked | PieceRefused | LaidMalformed | LaidAlready>> = mayBeLaidImpl;
 
 /** A position in the feed of what happened here. Positions only increase. */
 export type NormAnswersPosition = Branded<number, "NormAnswersPosition">;
@@ -745,31 +751,32 @@ export type NormAnswersChanged = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
  *  order. Internal: it applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const normAnswersChangedAfter: (
+export const normAnswersChangedAfter: (
   answers: NormAnswers,
   after: NormAnswersPosition | null,
   limit: number,
-) => { readonly changes: readonly NormAnswersChanged[]; readonly next: NormAnswersPosition | null };
+) => { readonly changes: readonly NormAnswersChanged[]; readonly next: NormAnswersPosition | null } = changedAfterImpl;
 
 // ---- removing what may not be held ----
 
 /** Takes the handle, the call's context and an act's id from outside, and returns what it wrote here on, or `null` for
  *  none such that the call sees; and whether its words are there still. */
-export declare const answersWrote: (
+export const answersWrote: (
   answers: NormAnswers,
   ctx: CallContext,
   act: string,
-) => { readonly of: ActAndNormRead; readonly stands: boolean } | null;
-/** Takes the handle, a transaction, the call's context, acts and the ground, and removes for good the words that these
- *  acts wrote, on why something was left out, leaving a tombstone; or answers why the store refused. What was left out
+) => { readonly of: ActAndNormRead; readonly stands: boolean } | null = expunging.answersWrote;
+/** Takes the handle, a transaction, the call's context, acts of one project and the ground, with what the hold's check
+ *  answered of that project (`askHold`), and removes for good the words that these acts wrote, on why something was
+ *  left out, leaving a tombstone; or answers why the store refused. What was left out
  *  stays so. It joins the transaction. `slice/determinations` alone asks it, within its own expunging, which judged the
  *  caller and asked the holds. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const removeAnswers: (
+export const removeAnswers: (
   answers: NormAnswers,
   tx: Transaction,
   ctx: CallContext,
   acts: readonly string[],
   on: { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readonly reason: string },
-) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
+) => GroundIncomplete | HoldInPlace | HoldUnknown | null = expunging.removeAnswers;

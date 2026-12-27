@@ -10,12 +10,13 @@ const table = (
   create: (table: Creating) => readonly Statement[],
   exportClass: ExportClass,
   bundleColumn: string | null = "project",
+  key: readonly string[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
       name,
       mode: "mutable",
-      key: [],
+      key,
       purge: "clear",
       exportClass,
       derivedFrom: [],
@@ -49,6 +50,8 @@ export const WORDS = table(
   "answers_words",
   (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT NOT NULL, words TEXT NOT NULL)`],
   "exported",
+  "project",
+  ["act"],
 );
 /** One thing laid: `gave_way` is the one that took its place. */
 export const LAID = table(
@@ -119,11 +122,12 @@ export const ASKED = table(
   ],
   "exported",
 );
-/** What was noted of a norm at the last act or firing (`noted.ts`). Its digests are under this copy's secret. */
+/** What was noted of a norm at the last act or firing (`noted.ts`). Its digests are under this copy's secret; `moves` is
+ *  how often `stood` was found to be another. */
 export const NOTED = table(
   "answers_noted",
   (t) => [
-    sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, moves INTEGER NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
   ],
   "never",
 );
@@ -139,9 +143,17 @@ export const FOUND = table(
 export const CHANGED = table(
   "answers_changed",
   (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
   ],
   "never",
+);
+/** Each document of the team's record that was removed from it for good, by its id, with when: whoever lays answers is
+ *  told how many of these they could see went since the act (`gone.ts`). It is no project's. */
+export const GONE = table(
+  "answers_gone",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, at TEXT NOT NULL)`, sql`CREATE INDEX ${t}_at ON ${t} (at)`],
+  "exported",
+  "document",
 );
 export const KEPT = table(
   "answers_kept",
@@ -151,6 +163,6 @@ export const KEPT = table(
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, REMOVED, HAD, ASKED],
+  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, REMOVED, HAD, ASKED, GONE],
   ...[NOTED, FOUND, CHANGED, KEPT],
 ]);

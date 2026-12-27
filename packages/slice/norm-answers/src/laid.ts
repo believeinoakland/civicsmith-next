@@ -168,12 +168,17 @@ function hadFrom(state: State, { list, place }: ListHeld, document: string): Doc
   };
   return fetched.ok && fetched.value.some(({ servedFrom }) => isOwn(servedFrom)) ? "from_body" : "otherwise";
 }
+/** The words by which a document gives its own day, `null` where none were given or they don't give one day. */
+export function datedBy(state: State, held: ListHeld, { pieces }: Slot): Read | null {
+  const read = pieceRead(state, pieces.get("dated"));
+  return oneDay(held, read?.words) === null ? null : read;
+}
 /** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
  *  none itself. */
 function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean): DocumentLaid<Id<string>> {
   const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(slot.document));
   const letter = grade.ok ? grade.value.letter : null;
-  const given = oneDay(held, pieceRead(state, slot.pieces.get("dated"))?.words);
+  const given = oneDay(held, datedBy(state, held, slot)?.words);
   return {
     document: idOf(slot.document),
     as: slot.as,
