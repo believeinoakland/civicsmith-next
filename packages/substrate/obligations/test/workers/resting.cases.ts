@@ -804,10 +804,10 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "an occurrence met by an event that a letter alone attested says to whoever sees the letter that it went, and so does a duty that such an event started one of":
+  "an occurrence met by an event that a letter or a document alone attested says to whoever could see that one that it went, and so does a duty that such an event started one of":
     async (s) => {
       const w = await world(s);
-      const [letter, sealed, confidence] = [captured(w), captured(w, true), captured(w)];
+      const [letter, sealed, confidence, whole] = [captured(w), captured(w, true), captured(w), captured(w)];
       await expunged(w, confidence, { ground: "confidential" });
       const [office, n] = [await entity(w), await norm(w)];
       const met = async (doc: string) => {
@@ -815,7 +815,7 @@ export const Cases = casesObject({
         await matched(w, duty, { event: await eventIn(w, doc, "vote") });
         return duty;
       };
-      const duties = [await met(letter), await met(sealed)];
+      const duties = [await met(letter), await met(sealed), await met(whole)];
       const started = await declared(
         w,
         fields(office, n, { trigger: { kind: "event", eventKind: "meeting", entity: office } }),
@@ -831,25 +831,29 @@ export const Cases = casesObject({
         return all;
       };
       const before = await told();
-      assert.deepEqual(before.slice(0, 2), [
+      assert.deepEqual(before.slice(0, 3), [
+        ["met", []],
         ["met", []],
         ["met", []],
       ]);
-      assert.deepEqual([before[2]?.[0] !== undefined, before[2]?.[1]], [true, []]);
+      assert.deepEqual([before[3]?.[0] !== undefined, before[3]?.[1]], [true, []]);
       const later = () => w.clock.set(w.clock.now() + 1000);
       later();
       await firePass(w);
       later();
       for (const one of [letter, sealed]) await givesWay(w, one, confidence);
+      await expunged(w, whole, { ground: "unlawful_to_hold" });
       const gone = [
         [
           ["overdue", [letter]],
           ["overdue", [sealed]],
+          ["overdue", [whole]],
           [undefined, [letter]],
         ],
         [
           ["overdue", [letter]],
           ["overdue", []],
+          ["overdue", [whole]],
           [undefined, [letter]],
         ],
       ];
@@ -975,17 +979,19 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-  "whom a norm binds says that a commitment went with a letter's old file, or the clause of one that stays, and so does a walk from who owed it":
+  "whom a norm binds says that a commitment went with a letter's old file or with a document, or the clause of one that stays, and so does a walk from who owed it":
     async (s) => {
       const w = await world(s);
-      const [letter, follows, office] = [captured(w), captured(w), await entity(w)];
+      const [letter, whole, follows, office] = [captured(w), captured(w), captured(w), await entity(w)];
       await expunged(w, follows, { ground: "unlawful_to_hold" });
       const standard = await norm(w, { citation: "P.E.B.L. § 20" });
       const one = await contractClause(w);
       const under = { source: { kind: "clause", clause: one.clause, contract: one.contract }, commitsTo: standard.id };
       await declared(w, fields(office, standard, under));
-      const exceptions = [{ words: "in winter", cites: page(letter) }];
-      await declared(w, fields(office, standard, { ...under, exceptions }));
+      for (const document of [letter, whole]) {
+        const exceptions = [{ words: "in winter", cites: page(document) }];
+        await declared(w, fields(office, standard, { ...under, exceptions }));
+      }
       const told = async () => {
         const { commitments, commitmentsRemoved } = await looked(w, whomItBinds, { norm: standard.id });
         const node = { node: office as Id<string>, kinds: null };
@@ -993,15 +999,17 @@ export const Cases = casesObject({
         const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document }) => document);
         return [(commitments as readonly unknown[]).length, names(commitmentsRemoved), names(walked)];
       };
-      assert.deepEqual(await told(), [2, [], []]);
+      assert.deepEqual(await told(), [3, [], []]);
       const later = () => w.clock.set(w.clock.now() + 1000);
       later();
       await givesWay(w, letter, follows);
-      assert.deepEqual(await told(), [1, [letter], [letter]]);
+      await expunged(w, whole, { ground: "unlawful_to_hold" });
+      const both = [letter, whole].toSorted();
+      assert.deepEqual(await told(), [1, both, both]);
       later();
       await firePass(w);
-      assert.deepEqual(await told(), [1, [letter], [letter]], "told alike once it is removed");
+      assert.deepEqual(await told(), [1, both, both], "told alike once it is removed");
       await givesWay(w, one.document, follows);
-      assert.deepEqual(await told(), [1, [letter, one.document].toSorted(), [letter]]);
+      assert.deepEqual(await told(), [1, [...both, one.document].toSorted(), both]);
     },
 });

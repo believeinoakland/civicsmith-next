@@ -201,6 +201,19 @@ test("two that conflict carry the mark with its clarifier, and one that couldn't
   assert.ok(shown(UNREAD).says("screen.question.marks-unread"));
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("what one document took from a rule and from its marks is said once, and still where the marks are unread", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-27" }];
+  const legs = [leg("1", { target: { kind: "standard", norm: "NRM-1", portion: "4.2" } })];
+  const rule = yes({ of: "rule", rule: { norm: { citation: "§ 12", removed } }, words: [] });
+  const marks = yes({ of: "marks", marks: [{ marks: [], more: false, removed }] });
+  const said = (one: Reading<never>) =>
+    drawn({
+      readings: { ...read({}, legs), question: naming(asked({}, legs), [rule, one]) },
+    }).keys.filter((key) => key === "screen.subject.removed-with-document").length;
+  assert.deepEqual([said(marks), said(UNREAD)], [1, 1]);
+});
+
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 test("what one project made of the question is shown there alone", () => {
   const aside = { by: "mai", at: AT, why: { act: "x", drafted: null, words: "Waiting.", gone: null } };

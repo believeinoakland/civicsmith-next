@@ -301,8 +301,8 @@ export type NeighboursRead = (ctx: CallContext, ask: NeighboursAsk) => Outcome<N
 export type RelationshipsRemovedAsk = Pick<NeighboursAsk, "node" | "kinds" | "inquiry">;
 
 /** What an owner tells of the relationships at a node that went with what they were read in, a letter whose file gave
- *  way: that something did, the letter and the day, by `removedNotes` of `kernel/passages`, to a call that would have
- *  seen them; nothing to any other, and nothing, at no cost, where no file ever gave way. It may tell of one of the
+ *  way or a document since gone: that something did, which, and the day, by `removedNotes` of `kernel/passages`, to a call that would have
+ *  seen them; nothing to any other, and nothing, at no cost, where no file ever gave way and no document went. It may tell of one of the
  *  owner's kinds that wasn't asked, where nothing says any more which it was. It never says which relationship went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
@@ -498,7 +498,7 @@ export const findParts: (
 /** What a dimension, or a slice whose rows a search finds, declares: the record types it owns (which it also gives
  *  `kernel/record`), its relationship kinds, its read for traversal (`null` when it declares no relationship kind), and
  *  its re-derivation, declared exactly when one of its kinds is derived (absent or `null` otherwise), what it
- *  tells of relationships that went with a letter's file, declared exactly when it has a relationship kind, though none
+ *  tells of relationships that went with a letter's file or a document, declared exactly when it has a relationship kind, though none
  *  of its own can go so (it then answers nothing, and says why where it is declared), and what it
  *  answers to a search (absent or `null` until it answers one, which `findIn` then refuses and `dimensions` shows). Its
  *  package is its hold's. */
@@ -654,7 +654,7 @@ export const neighbours: (
 ) => Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> = neighboursImpl;
 
 /** Takes the reader, the call's context, a dimension's package and what is asked, and returns what that dimension tells
- *  the call of the relationships at the node that went with a letter's file. Asked of a package that registered no
+ *  the call of the relationships at the node that went with a letter's file or a document. Asked of a package that registered no
  *  relationship kind, it is a defect and throws, since silence would read as nothing gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const relationshipsRemoved: (

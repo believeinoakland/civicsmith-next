@@ -1,8 +1,9 @@
-// What money tells of what it read in a letter whose file gave way since: that a fact of an entity went, one in a set, or
-// one beside another fact; what a source said of a figure's standing; what a fund's type rested on; or a fact of the
-// letter's own; and the day. `kernel/passages` judges who is told and says it; here is where each is noted. A payment
-// joins two parties, so what stands on one is told of as on a party, and so are the sets of them. Every row stays with
-// its document and its time, only its words going, so the one mark left is of the entities a fact named.
+// What money tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that a
+// fact of an entity went, one in a set, or one beside another fact; what a source said of a figure's standing; what a
+// fund's type rested on; or a fact of the letter's own; and the day. `kernel/passages` judges who is told and says it;
+// here is where each is noted. A payment joins two parties, so what stands on one is told of as on a party, and so are
+// the sets of them. Every row stays with its document and its time, only its words going, so the one mark left is of
+// the entities a fact named.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -13,8 +14,9 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { eventsRemoved } from "@civicsmith/substrate-time";
 import { concernsOf, factSight, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
@@ -27,31 +29,38 @@ type Noted = "facts" | "asked" | "standing" | "beside" | "states" | "acts" | "ba
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 const keeps = ({ store, record }: MoneyState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 
-/** The letters of which a file ever gave way. */
+/** The letters of which a file ever gave way, and the documents that are gone themselves. */
 type GaveWay = ReadonlySet<Id<string>>;
 
 /** What something was read in, and when. */
 export type Read = { readonly document: string; readonly at: Instant };
 
+/** When what was read in a document went: each time, and which of them took all that was left, `-1` while it is held. */
+function endsOf({ record }: MoneyState, document: Id<string>) {
+  const each = wentAt(record, document).map((one) => Date.parse(one));
+  return { each, last: expungedAt(record, document) === null ? -1 : each.length - 1 };
+}
+
 /** The things read, but of those read in one file of a document only the first: a ledger's facts are many, and all that
- *  was read in one file is told alike. One whose file still stands is left out, since it tells nothing. */
+ *  was read in one file is told alike. One whose file still stands is left out, since it tells nothing. What no file took
+ *  of a document that is gone went with the document, though its time be a moment ahead. */
 function readsOf(state: MoneyState, reads: Iterable<Read>): readonly ReadThen[] {
-  const files = new Map<string, readonly number[]>();
+  const ends = new Map<string, ReturnType<typeof endsOf>>();
   const once = new Map<string, ReadThen>();
   for (const { document, at } of reads) {
-    const readIn = [document as Id<string>];
-    const gone =
-      files.get(document) ?? originalsGone(state.record, document as Id<string>).map((one) => Date.parse(one.at));
-    files.set(document, gone);
-    const file = gone.findIndex((until) => Date.parse(at) <= until);
-    const key = `${document} ${file}`;
-    if (file >= 0 && !once.has(key)) once.set(key, { readIn, seenBy: [], at });
+    const bundle = document as Id<string>;
+    const gone = ends.get(document) ?? endsOf(state, bundle);
+    ends.set(document, gone);
+    const file = gone.each.findIndex((until) => Date.parse(at) <= until);
+    const end = file < 0 ? gone.last : file;
+    const key = `${document} ${end}`;
+    if (end >= 0 && !once.has(key)) once.set(key, { readIn: [bundle], seenBy: [], at });
   }
   return [...once.values()];
 }
 
 /** What the call is told went from a field, given how what was read there and no longer stands is found, which is looked
- *  for only where a file ever gave way, by the letters of which one did. */
+ *  for only where a file ever gave way or a document went, by which of them did. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 const toldOf = (
@@ -122,7 +131,7 @@ export const askedRemoved = (state: MoneyState, ctx: CallContext, gone: readonly
 };
 
 /** What the call is told went of facts that count together, as one payment's do, and of the events by which those left
- *  are dated: nothing where it doesn't see each of them, or didn't till the file it was read in gave way. A withdrawn
+ *  are dated: nothing where it doesn't see each of them, or didn't till what it was read in, a file or a document, went. A withdrawn
  *  one counts, since whoever holds its id is answered it still. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:m3nb22 — A count is a disclosure
@@ -133,7 +142,7 @@ export function togetherRemoved(state: MoneyState, ctx: CallContext, rows: reado
     const source = sourceSight(state, ctx, row);
     const sight = factSight(state, ctx, row, stands, source);
     if (sight === "seen") left.push(row);
-    else if (sight === "gone" && source.document !== null && state.sees(ctx, source.document))
+    else if (sight === "gone" && source.document !== null && sawDocument(state, ctx, source.document))
       gone.push({ document: source.document, at: text(row.made_at) as Instant });
     else return [];
   }
@@ -144,6 +153,10 @@ export function togetherRemoved(state: MoneyState, ctx: CallContext, rows: reado
     ...datesRemoved(state, ctx, left),
   ]);
 }
+
+/** Whether the call sees a document, or could see one that is gone as it went. */
+const sawDocument = (state: MoneyState, ctx: CallContext, document: string): boolean =>
+  state.sees(ctx, document) || expungedSeen(state.record, ctx, document as Id<string>) !== null;
 
 /** Each letter once, by its id, with the last day told of it. */
 export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {

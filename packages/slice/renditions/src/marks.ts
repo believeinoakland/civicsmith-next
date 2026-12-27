@@ -90,7 +90,7 @@ export const isMarkedSince = (state: RenditionsState, document: string, since: n
 async function isNoPhoto(state: RenditionsState, ctx: CallContext, { document, held }: Seen): Promise<boolean> {
   const { bytes, mediaType } = held;
   if (bytes === null) return true;
-  const is = await lookAt(state, ctx, document, { bytes, mediaType });
+  const { is } = await lookAt(state, ctx, document, { bytes, mediaType });
   return is === null ? mediaType !== null && !mediaType.startsWith("image/") : is !== "photo";
 }
 

@@ -721,7 +721,7 @@ export type CaseNotice =
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   | { readonly notice: "waits_for_publication"; readonly what: Waiting }
-  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds: the
+  /** These documents, or a passage of these letters, were removed since, and something read there bore on this, as whether a norm binds: the
    *  case may go by an older answer. It is this call's alone and in no case. No act ends it: on a norm or a duty it may
    *  stand for good. */
   // canon:tnxf4b — The removal of cited material is never silent

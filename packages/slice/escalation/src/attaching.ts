@@ -124,7 +124,7 @@ function judged(state: State, one: Seen, asked: Omit<C.AttachAsked, "reason">): 
 
 export const beforeAttaching: typeof C.beforeAttaching = look("before_attaching", PARSE.before, {
   purpose:
-    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that broke the rule. `removed` names a letter from which something was removed that said who oversees that office, or whom it oversees, and the day: say so, and that the answer is what is left.",
+    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that broke the rule. `removed` names a document from which something was removed that said who oversees that office, or whom it oversees, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which attachment.", {
     escalation: shapes.text("The escalation's id."),
     action: shapes.text("The action's id."),

@@ -1,4 +1,4 @@
-// What this package tells of an adoption or an imposition that it read in a letter whose file gave way since: that one
+// What this package tells of an adoption or an imposition that it read in a letter whose file gave way since, or in a document that is gone itself: that one
 // went from what binds a body, or from whom a norm binds, and the day. `kernel/passages` judges who is told and says it.
 // Each row keeps its document, what else it names and its instant once its passage is taken out, so the rows themselves
 // are handed over. One that was withdrawn is missed by nobody.
