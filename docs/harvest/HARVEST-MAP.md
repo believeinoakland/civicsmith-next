@@ -1832,6 +1832,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **965** [The screens of AI](rulings/965.md). 27 December, a session, under Bob's delegation
 - **966** [Every table's cells are searched for telephone numbers with their headings, and where no heading can be read the member is told](rulings/966.md). 27 December, a session, under Bob's delegation
 - **967** [Captures that wait for somebody to vouch for them don't reach the queue](rulings/967.md). 27 December, a session, under Bob's delegation
+- **968** [The home, the queue, and where to look something up](rulings/968.md). 27 December, a session, under Bob's delegation
+- **969** [A to-do that names no act is marked done, and an invitation is a to-do](rulings/969.md). 27 December, a session, under Bob's delegation
+- **970** [A file written in a document's own characters is told by its first bytes, and never opened](rulings/970.md). 27 December, a session, under Bob's delegation
+- **971** [A whole copy of a sold standard isn't published on a docket, and a file that can't be told waits for a member's look](rulings/971.md). 27 December, a session, under Bob's delegation
+- **972** [A team's own wizard scripts](rulings/972.md). 27 December, a session, under Bob's delegation
+- **973** [People may be compared by race, ethnicity, sex, age or the like inside the team, and outside it only anonymized or as figures](rulings/973.md). 27 December, Bob
 
 ### Leaning, not yet firm
 
