@@ -242,6 +242,7 @@ const FINISH_CODES = [
   "restriction_not_project",
   "projects_unreadable",
   "held_openly",
+  "letter_as_sent",
   "files_unavailable",
 ] as const;
 

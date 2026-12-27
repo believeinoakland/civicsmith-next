@@ -208,7 +208,8 @@ export const HELD_LIST = table("held_list", "append-only", ["list", "first"], (t
   sql`CREATE TABLE ${t} (list TEXT NOT NULL, first INTEGER NOT NULL, count INTEGER NOT NULL, items TEXT NOT NULL)`,
 ]);
 
-/** How far datasets has read the record's feed of what is expunged, and each expunged document it holds something of. */
+/** How far datasets has read the record's feed of what is expunged, and each expunged document, and each file of one that
+ *  gave way, that it holds something of. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -226,4 +227,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HELD_LIST,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

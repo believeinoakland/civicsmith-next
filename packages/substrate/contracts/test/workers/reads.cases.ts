@@ -34,6 +34,7 @@ const MONEY: ContractMoney = {
   chosen: NATURAL,
   committed: { sum: figure("2000000"), facts: [FACT], leftOut: [] },
   paid: { refused: "axes_differ" as ForeignCode, ...WAITS },
+  removed: [],
 };
 const ROWS: DebtService["rows"] = [
   {
@@ -49,7 +50,10 @@ const ROWS: DebtService["rows"] = [
     facts: [FACT],
   },
 ];
-const SCHEDULE: DebtService = { chosen: NATURAL, rows: ROWS, undated: [{ fact: FACT, why: "event_put_off" }] };
+const SCHEDULE: DebtService = {
+  ...{ chosen: NATURAL, removed: [], rows: ROWS },
+  undated: [{ fact: FACT, why: "event_put_off" }],
+};
 
 /** A money reader answering what the case sets, and noting who asked about which contract, and what was chosen. */
 function moneyReader() {
@@ -76,27 +80,31 @@ function moneyReader() {
 
 export const Cases = casesObject({
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
-  "a read says whether any party is recorded, through the party reader with the call's sight, and says none is recorded":
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a read says whether any party is recorded, through the party reader with the call's sight, and says none is recorded, with what went of who was":
     async (s) => {
       const asked: string[] = [];
       const answers = new Map<string, ReturnType<PartyReader>>();
       const reader: PartyReader = (ctx, made) => {
         asked.push(`${ctx.caller} ${made}`);
-        return answers.get(made) ?? { ok: true, value: false };
+        return answers.get(made) ?? { ok: true, value: { recorded: false, removed: [] } };
       };
       const w = await world(s, (contracts) => value(registerPartyReader(contracts, reader)));
-      const [some, none, refused] = [await contract(w), await contract(w), await contract(w)];
-      answers.set(some, { ok: true, value: true });
+      const [some, none, refused, went] = [await contract(w), await contract(w), await contract(w), await contract(w)];
+      const removed = [{ went: "passage", document: FACT, on: "2026-12-21" }] as const;
+      answers.set(some, { ok: true, value: { recorded: true, removed: [] } });
+      answers.set(went, { ok: true, value: { recorded: false, removed } });
       answers.set(refused, { ok: false, code: "lines_unreadable" as ForeignCode });
       const parties = async (made: string) => value(await act(w, readContract, { contract: made }, w.ctx.bo)).parties;
       assert.deepEqual(await parties(some), { parties: "recorded" });
-      assert.deepEqual(await parties(none), { parties: "none_recorded" });
+      assert.deepEqual(await parties(none), { parties: "none_recorded", removed: [] });
+      assert.deepEqual(await parties(went), { parties: "none_recorded", removed });
       assert.deepEqual(await parties(refused), { parties: "unread", refused: "lines_unreadable" });
-      assert.deepEqual(asked, [`bo ${some}`, `bo ${none}`, `bo ${refused}`]);
+      assert.deepEqual(asked, [`bo ${some}`, `bo ${none}`, `bo ${went}`, `bo ${refused}`]);
     },
 
   "each slot takes one reader, and closes once contracts has served a call": async (s) => {
-    const party: PartyReader = () => ({ ok: true, value: true });
+    const party: PartyReader = () => ({ ok: true, value: { recorded: true, removed: [] } });
     const { reader } = moneyReader();
     await world(s, (contracts) => {
       value(registerPartyReader(contracts, party));
@@ -188,6 +196,7 @@ export const Cases = casesObject({
           leftOut: [],
           waitsOn: [{ why: "choice_meets_several", states }],
         },
+        removed: [],
       };
       fake.money = { ok: true, value: settled };
       assert.deepEqual(value(await act(w, contractValue, { contract: bond, chosen })), settled);

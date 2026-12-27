@@ -40,7 +40,12 @@ export const Cases = casesObject({
     const held = await at("2019-06-01");
     assert.equal(held.holder, pat);
     assert.equal((held as unknown as { line: Line }).line.id, first);
-    assert.deepEqual(await at("2017-06-01"), { holder: null, undetermined: "no_line_covers", lines: [first, second] });
+    assert.deepEqual(await at("2017-06-01"), {
+      holder: null,
+      undetermined: "no_line_covers",
+      lines: [first, second],
+      removed: [],
+    });
     const open = await at("2022-06-01");
     assert.equal(open.holder, null);
     assert.equal(open.undetermined, "line_undetermined", "a missing end is not stated, never current, nor no line");

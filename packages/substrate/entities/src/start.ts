@@ -34,6 +34,7 @@ import {
   parseLabels,
   RELATION_KINDS,
   readEntity,
+  referencesRemoved,
   relationsOf,
   reportWrongResolution,
   resolutionsFor,
@@ -59,7 +60,9 @@ import {
   withdrawAliasRun,
 } from "./registry.ts";
 import { declareRelationRun, reachOf, standingRelations, withdrawRelationRun } from "./relations.ts";
+import { referencesRemoved as removedOfLetter } from "./removed.ts";
 import { markStaleRun, reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
+import { documentId } from "./shapes.ts";
 import { EntitiesState, type KindNames } from "./state.ts";
 
 /** The most ids one `labelsOf` call takes. */
@@ -148,6 +151,19 @@ export function startEntities(
       null,
       null,
     ),
+    provideOp(
+      ops,
+      referencesRemoved,
+      looked(parseDocument, (ctx, args) => {
+        const document = documentId(args.document);
+        if (document === null) return refuse("arguments_malformed");
+        return state.sees(ctx, document)
+          ? accept({ removed: removedOfLetter(state, ctx, document) })
+          : refuse("document_unknown");
+      }),
+      null,
+      null,
+    ),
     provideOp(ops, concerns, (ctx, args) => concernsRun(state, ctx, args), null, null),
     provideOp(ops, namingDocuments, (ctx, args) => namingDocumentsRun(state, ctx, args), null, null),
     provideOp(ops, subjectsNamed, (ctx, args) => subjectsNamedRun(state, ctx, args), null, null),
@@ -208,5 +224,8 @@ export const registerEntitiesExpunged = (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
-): ReturnType<typeof registerConsumer> =>
-  registerConsumer(scheduler, entitiesExpunged(EntitiesState.of(entities), record));
+): ReturnType<typeof registerConsumer> => {
+  const state = EntitiesState.of(entities);
+  state.record = record;
+  return registerConsumer(scheduler, entitiesExpunged(state, record));
+};

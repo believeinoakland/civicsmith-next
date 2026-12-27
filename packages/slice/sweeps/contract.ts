@@ -201,7 +201,8 @@ export type SweepsConsumer =
 
 /** Takes what is given; registers with `slice/standing-acts` the kind `sweep` and the words of a proposal; with fetch
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
- *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer; registers its
+ *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
+ *  words of one whose file alone goes; registers its
  *  consumers (`SweepsConsumer`) and the producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle,
  *  or refuses. Called once by the composition root, at startup, after `startOperations` of `slice/operations`. Nothing
  *  here fetches, writes or stops anything in a call made for a member who is away.
@@ -449,7 +450,8 @@ export type LinkSkipped =
   | AddressClosed;
 
 /** One link a run passed over: its address, the listing page that carried it, and why; and for `later_held` the document
- *  held, as it stood when the run came to the link, `null` once the call may not see that document or it was removed.
+ *  held, as it stood when the run came to the link, `null` once the call may not see that document, it was removed, or a
+ *  passage was taken out of it and its file gave way.
  *  For every other reason `held` is `null`. The words by which that document says how settled its data is are `null`
  *  where any of its text is kept from the call (`keptFrom` of `intake/text`), since nothing tells where they stand. */
 // canon:1g9bz7 — What a sweep's run does

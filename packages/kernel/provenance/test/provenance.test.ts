@@ -10,6 +10,7 @@ for (const cases of [
   "restriction",
   "expunge",
   "removals",
+  "gave-way",
   "cut",
   "readings",
   "homes",

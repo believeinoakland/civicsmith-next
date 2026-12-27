@@ -10,7 +10,7 @@ import type {
   RelationshipId,
   RelationshipKindName,
 } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId, RelationKind, ResolutionMethod } from "../contract.ts";
@@ -64,12 +64,14 @@ function declared(
   kind: RelationKind,
   name: RelationshipKindName,
 ) {
+  const stands = state.standing();
   return state
     .rows(
-      sql`SELECT id, from_entity, to_entity, cites FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL ORDER BY id`,
+      sql`SELECT id, from_entity, to_entity, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND kind = ${kind} AND withdrawn_at IS NULL ORDER BY id`,
     )
     .map((row): Relationship => {
-      const cited = citedIfSeen(row.cites, (document) => state.sees(ctx, document));
+      const at = text(row.made_at) as Instant;
+      const cited = citedIfSeen(row.cites, (document) => stands(document, at) && state.sees(ctx, document));
       return {
         id: text(row.id) as RelationshipId,
         from: text(row.from_entity) as Id<string>,
@@ -84,10 +86,15 @@ function declared(
     });
 }
 
-/** The strongest resolution that the call is given of each entity that a document with something kept from it names, of
- *  those with the node at one end. */
+/** The strongest resolution that the call is given of each entity that a document names of which something is kept from
+ *  it or may no longer stand, of those with the node at one end. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function strongestGiven(state: EntitiesState, isKept: IsKept, node: string, document: DocumentId): readonly Row[] {
+function strongestGiven(
+  state: EntitiesState,
+  isKept: IsKept | null,
+  node: string,
+  document: DocumentId,
+): readonly Row[] {
   const { given } = resolutionsApart(state, isKept, document, document === node ? null : (node as EntityId));
   const first = new Map<string, Row>();
   for (const row of given) if (!first.has(text(row.entity))) first.set(text(row.entity), row);
@@ -96,7 +103,7 @@ function strongestGiven(state: EntitiesState, isKept: IsKept, node: string, docu
 
 /** How many documents and entities the node is joined to by resolution, for documents the call may see and by no
  *  reference kept from it: read as one count per document, so the rows themselves are read only for a node within the
- *  hub bound, and of a document with something kept. */
+ *  hub bound, and of a document of which something is kept or may no longer stand. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 function resolvesCount(state: EntitiesState, ctx: CallContext, keptOf: KeptOf, node: string): number {
@@ -108,7 +115,8 @@ function resolvesCount(state: EntitiesState, ctx: CallContext, keptOf: KeptOf, n
       const document = text(row.document) as DocumentId;
       if (!state.sees(ctx, document)) return sum;
       const isKept = keptOf(document);
-      return sum + (isKept === null ? Number(row.n) : strongestGiven(state, isKept, node, document).length);
+      const isWhole = isKept === null && state.since(document) === null;
+      return sum + (isWhole ? Number(row.n) : strongestGiven(state, isKept, node, document).length);
     }, 0);
 }
 
@@ -120,15 +128,16 @@ function resolves(state: EntitiesState, ctx: CallContext, keptOf: KeptOf, node: 
   const rows = state.rows(
     sql`SELECT * FROM (SELECT document, entity, method, author, row_number() OVER (PARTITION BY document, entity ORDER BY rank DESC, made_at, ref_key) AS pick FROM ${RESOLUTION} WHERE document = ${node} OR entity = ${node}) WHERE pick = 1`,
   );
-  const withKept = new Map<DocumentId, IsKept>();
+  const inPart = new Map<DocumentId, IsKept | null>();
   const wholly = rows.filter((row) => {
     const document = text(row.document) as DocumentId;
     if (!state.sees(ctx, document)) return false;
     const isKept = keptOf(document);
-    if (isKept !== null) withKept.set(document, isKept);
-    return isKept === null;
+    const isWhole = isKept === null && state.since(document) === null;
+    if (!isWhole) inPart.set(document, isKept);
+    return isWhole;
   });
-  const partly = [...withKept].flatMap(([document, isKept]) => strongestGiven(state, isKept, node, document));
+  const partly = [...inPart].flatMap(([document, isKept]) => strongestGiven(state, isKept, node, document));
   return [...wholly, ...partly].map((row): Relationship => {
     const grade: Grade = gradeOf(
       text(row.method) as ResolutionMethod,

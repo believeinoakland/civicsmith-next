@@ -144,7 +144,10 @@ function standingOf(
   if (!calendarDate(date)) return refuse("date_malformed");
   const treatments = treatmentsRead(state, ctx, decision);
   const read = answer(state, ctx, treatments, path, date);
-  return accept({ decision, path, date, answer: read.answer, treatments, changed: read.changed });
+  // A treatment that went with a letter's old file was told of both judgments, so of this one too.
+  // canon:tnxf4b — The removal of cited material is never silent
+  const { removed } = norm.value;
+  return accept({ decision, path, date, answer: read.answer, treatments, changed: read.changed, removed });
 }
 
 export async function stillStandingRun(

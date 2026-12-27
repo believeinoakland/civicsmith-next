@@ -22,7 +22,7 @@ import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDec
 import { tell } from "./feed.ts";
 import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
-import { holdsKept, normFrom } from "./norms.ts";
+import { type BoundHeld, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused } from "./refusals.ts";
 import {
@@ -174,9 +174,11 @@ function copyOf(value: unknown): Judged<C.Copy> {
 /** One bound of a period. */
 // canon:wa4gnv — Period, of a version
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
-function boundOf(value: unknown): Judged<C.PeriodBound> {
+function boundOf(value: unknown): Judged<BoundHeld> {
   if (!isObject(value) || typeof value.stated !== "boolean") return refuse("arguments_malformed");
-  if (!value.stated) return keysAre(value, ["stated"]) ? accept({ stated: false }) : refuse("arguments_malformed");
+  // A bound that went says so as it is read (`PeriodBound`), and is given back as read, which states nothing.
+  if (!value.stated)
+    return keysAre(value, ["stated"], ["removed"]) ? accept({ stated: false }) : refuse("arguments_malformed");
   if (keysAre(value, ["stated", "event"])) {
     return typeof value.event === "string"
       ? accept({ stated: true, event: value.event as EventId })
@@ -190,7 +192,7 @@ function boundOf(value: unknown): Judged<C.PeriodBound> {
 }
 
 /** The period, its end not before its start where both are dates. */
-function periodOf(value: unknown): Judged<C.Period> {
+function periodOf(value: unknown): Judged<PeriodHeld> {
   if (!isObject(value) || !keysAre(value, ["start", "end"])) return refuse("arguments_malformed");
   const start = boundOf(value.start);
   if (!start.ok) return start;
@@ -200,7 +202,7 @@ function periodOf(value: unknown): Judged<C.Period> {
 }
 
 /** Whether a period's stated end falls wholly before its stated start. */
-function inverted(period: C.Period): boolean {
+function inverted(period: PeriodHeld): boolean {
   if (!period.start.stated || !period.end.stated || !("date" in period.start) || !("date" in period.end)) return false;
   const start = dayBand(period.start.date as AsJson<DateTime>).earliest;
   const end = dayBand(period.end.date as AsJson<DateTime>).latest;
@@ -232,7 +234,7 @@ function basisOf(value: unknown): Judged<C.VersionBasis | null> {
 export function passagesNamed(
   held: C.Held,
   copy: C.Copy,
-  period: C.Period,
+  period: PeriodHeld,
   basis: C.VersionBasis | null,
 ): CitedPassage[] {
   const out: CitedPassage[] = [];
@@ -253,7 +255,7 @@ export function passagesNamed(
 }
 
 /** Every event a declaration names. */
-export function eventsNamed(period: C.Period, basis: C.VersionBasis | null): string[] {
+export function eventsNamed(period: PeriodHeld, basis: C.VersionBasis | null): string[] {
   const out: string[] = [];
   for (const bound of [period.start, period.end]) if (bound.stated && "event" in bound) out.push(bound.event);
   if (basis !== null && "enactment" in basis && "event" in basis.enactment) out.push(basis.enactment.event);
@@ -381,7 +383,7 @@ export type Declaration = {
   readonly issuer: C.Issuer;
   readonly held: C.Held;
   readonly copy: C.Copy;
-  readonly period: C.Period;
+  readonly period: PeriodHeld;
   readonly basis: C.VersionBasis | null;
   readonly supersedes: string | null;
   readonly corrects: boolean | null;
@@ -551,7 +553,7 @@ export function writeNorm<K extends string>(
   const written = state.transact<string, C.SupersessionRefused | C.RestrictionRefused | K>(ctx, (tx: Transaction) => {
     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
       return refuse("supersession_refused");
-    const at = state.now();
+    const at = state.readAt(documentsNamed(d));
     const body = {
       citation: d.citation,
       kind: d.kind,

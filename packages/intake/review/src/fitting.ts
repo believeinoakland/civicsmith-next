@@ -68,41 +68,35 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
   }
 };
 
+/** What was read or made of the document's file and is kept as said: words of the file stand in each. */
+const OF_THE_FILE = [FURNITURE, SUGGESTION, VERDICT, VERDICT_RESTS] as const;
+/** What members said of the document itself. */
+const OF_THE_DOCUMENT = [ASIDE_ACT, MATCH_ACT, RELEASED_TOGETHER, ORIGIN, BROUGHT_IN, ACCOUNT, ACCOUNT_WORDS] as const;
 /** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself. An act on a
  *  match of another document in hand with this one is that document's, as its edge is, and a verdict of another page that
  *  was given on this one is that page's: each stays, with this one's bare id, and nobody is told of it, since nobody sees
- *  this one any more. */
+ *  this one any more. Where the file alone goes, the document is there to be seen, and what is of it and not of the
+ *  file stays, a verdict of another page that was given on it too. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:59fezs — Verdicts are dated and appended, never overwritten
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold) => {
+export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold, goes) => {
   const state = State.of(handle);
   const tx = state.join(open);
   const elsewhere = runIn(
     tx,
     sql`SELECT DISTINCT document FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
   );
-  runIn(tx, sql`UPDATE ${VERDICT_RESTS} SET capture = NULL WHERE held = ${document} AND document <> ${document}`);
+  if (goes === "document")
+    runIn(tx, sql`UPDATE ${VERDICT_RESTS} SET capture = NULL WHERE held = ${document} AND document <> ${document}`);
   for (const { document: page } of elsewhere) judgeLater(state, tx, "page", String(page));
-  const said = [
-    ASIDE_ACT,
-    MATCH_ACT,
-    RELEASED_TOGETHER,
-    ORIGIN,
-    BROUGHT_IN,
-    ACCOUNT,
-    ACCOUNT_WORDS,
-    FURNITURE,
-    SUGGESTION,
-    VERDICT,
-    VERDICT_RESTS,
-  ];
-  for (const table of said) {
+  for (const table of goes === "file" ? OF_THE_FILE : [...OF_THE_DOCUMENT, ...OF_THE_FILE]) {
     const gone = expunge(tx, table, { document }, ground, by, hold);
     if (!gone.ok && gone.code !== "nothing_to_expunge") throw new TypeError(`review: an expunging, ${gone.code}`);
   }
   dropMade(tx, document);
-  for (const table of [FOLDER, BESIDE]) runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
+  if (goes === "document")
+    for (const table of [FOLDER, BESIDE]) runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
   runIn(tx, sql`DELETE FROM ${TO_JUDGE} WHERE of_what = 'page' AND what = ${document}`);
 };
 

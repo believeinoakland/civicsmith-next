@@ -253,21 +253,24 @@ const heldOn = (state: DatasetsState, declaration: number): readonly Row[] =>
     sql`SELECT seq, part, said, author, made_at FROM ${TABLE_SAID} WHERE declaration = ${declaration} ORDER BY seq`,
   );
 
-/** The last thing said of each part of a declaration's data, a standing's by a passage that `sees` answers yes to. */
+/** The last thing said of each part of a declaration's data, a standing's by a passage that `sees`, given when it was
+ *  read, answers yes to. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function lastOf(rows: readonly Row[], sees: (document: string) => boolean): ReadonlyMap<Part, Held> {
+function lastOf(rows: readonly Row[], sees: (passage: CitedPassage, at: Instant) => boolean): ReadonlyMap<Part, Held> {
   const last = new Map<Part, Held>();
   for (const row of rows) {
     const part = text(row.part) as Part;
     const said = json<JsonValue>(row.said);
-    if (part === "standing" && said !== null && !sees((said as unknown as StandingHeld).passage.document)) continue;
-    last.set(part, { part, said, by: text(row.author), at: text(row.made_at) });
+    const at = text(row.made_at);
+    if (part === "standing" && said !== null && !sees((said as unknown as StandingHeld).passage, at as Instant))
+      continue;
+    last.set(part, { part, said, by: text(row.author), at });
   }
   return last;
 }
 
 const toldTo = (state: DatasetsState, ctx: CallContext, declaration: number) =>
-  lastOf(heldOn(state, declaration), (document) => state.sees(ctx, document));
+  lastOf(heldOn(state, declaration), (passage, at) => state.sees(ctx, passage.document) && state.stands(passage, at));
 
 /** Holds what was said, after what is held of a declaration already. */
 function holdSaid(tx: Transaction, declaration: number, held: number, said: readonly Held[]): void {
@@ -355,12 +358,32 @@ export function emptied(row: Row): JsonValue {
 }
 
 /** The document of the passage that each standing said of a declaration rests on, whoever may see it, the last said first
- *  and `null` for one taken back: a call is told the first of them that it sees. */
+ *  and `null` for one taken back: a call is told the first of them that it sees. One whose passage stands no more is
+ *  told to nobody, and isn't among them. */
 export const standsBy = (state: DatasetsState, declaration: number): readonly (string | null)[] =>
   heldOn(state, declaration)
     .filter(({ part }) => part === "standing")
-    .map(({ said }) => json<StandingHeld | null>(said)?.passage.document ?? null)
+    .map(({ said, made_at }) => ({ passage: json<StandingHeld | null>(said)?.passage, at: text(made_at) as Instant }))
+    .filter(({ passage, at }) => passage === undefined || state.stands(passage, at))
+    .map(({ passage }) => passage?.document ?? null)
     .toReversed();
+
+/** Where each standing said of a declaration after the last that the call is told was read, and when: of those that are
+ *  answered to it no more, and that nothing said since stands in for. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function standingsGone(
+  state: DatasetsState,
+  ctx: CallContext,
+  declaration: number,
+): readonly { readonly document: string; readonly at: Instant }[] {
+  const said = heldOn(state, declaration)
+    .filter(({ part }) => part === "standing")
+    .map((row) => ({ passage: json<StandingHeld | null>(row.said)?.passage, at: text(row.made_at) as Instant }));
+  const last = said.findLastIndex(
+    ({ passage, at }) => passage === undefined || (state.sees(ctx, passage.document) && state.stands(passage, at)),
+  );
+  return said.slice(last + 1).flatMap(({ passage, at }) => (passage ? [{ document: passage.document, at }] : []));
+}
 
 /** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
 export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
