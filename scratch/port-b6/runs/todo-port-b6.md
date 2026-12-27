@@ -33,3 +33,11 @@
 - cut of determinations: contracts/determinations-answers.md on claude/br-contracts §7 (fixed names), §8 (units); send branch to Port #26. two closes also ns2gwprd0,nwm90013f,n8s85ms61
 - votes-reason DONE 7416fa82d (question q3gmgt43r). cutting STARTED (ntxpxn199, sm-b6-cutting)
 - 1016 diff read, READY, merged.sh runs
+- pdf DONE db9f92135; raised nkt2rzrjt (found/redaction findPlaces holds all objects parsed; own unit, claude/sm-b6-...)
+- 1002 diff read, READY, merged.sh runs (nv0f7djw4,ntjtxs6x5,nqs54v8c4). redact STARTED (nkt2rzrjt, sm-b6-redact, off sm-b5-pdftime)
+- 1013 mends' diff read, READY, merged.sh runs (ids in p19/b5-slices/close.txt). After: (a) 2 cuts (determinations -> breach-effects; case-checks), (b) gone U2-U4 (needs two too), (c) action, action-dates, action-keeping, escalation tell what went of a breach's norm+day (b5-s1.md; waits for/with the cut? Port #26 has nb711pwe9 in action-keeping), slice/docket contract is 100,660 bytes (over the limit, on main), n4fh9ga3g + ncg7qyzzt (slice/action) open
+- effects STARTED (cut 1, sm-b6-effects off slices)
+- 1013 MERGED
+- 1016 MERGED
+- question on x2qz0s: reset link for another administrator (decided: stays)
+- 1002 MERGED (tell Arch with the next landing)

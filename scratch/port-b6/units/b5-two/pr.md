@@ -1,20 +1,28 @@
-Four more answers of the substrate say that something they rested on, read in a letter, went (`tnxf4b`), where an older or emptier answer stood in silence. The call of `registerSentLetters` waited for the first two.
+Every answer of the substrate that said less, or an older thing, in silence once something it rests on went with a letter's old file now says so (`tnxf4b`), once for each letter, only to whoever could see it. The call of `registerSentLetters` waited for the first two.
 
-- **Occurrences** (`ncxgxxaj9`): one that a measured calculation met says that the calculation went, and so does the list of the duty's occurrences.
-- **Staffing** (`neg6msza3`): an office's staffing says that a roster read in a letter went, or a crosswalk by which a roster's rows were matched.
-- **Powers**: how often a power was used, and the list of its uses, say that an act went.
-- **Lists of calculations**, by project or by input, say that one went.
+- **Occurrences** (`ncxgxxaj9`): one that a measured calculation met, and the list of the duty's occurrences.
+- **Staffing** (`neg6msza3`): an office's rosters, and a crosswalk by which a roster's rows were matched.
+- **Walks** (`nwm90013f`): Explore's walk, following money, and where two people overlap. Each of the ten packages that own connections tells of its own.
+- **Chain of authority** (`n8s85ms61`): the events of the chain, and what said that one authorizes another.
+- **Time** (`ns2gwprd0`): the timeline, an entity's events, its statements.
+- **Who holds a number**, the **placings** of a progression, the **commitments** to a norm, a provision's **discretion**, a **court citation** that isn't verified, a **power's uses**, and **lists of calculations**.
 
-They were found by a walk over every answer of the substrate that can lose what it rests on. What it found in other packages stands under "Owed by others" of `docs/engineering/slices/port/owed/b5-two.md`.
+Stands on `claude/sm-b5-slices` (1013), which is merged in and lands first. The screens that must show a new note are under "Must act" of `docs/engineering/slices/port/owed/b5-two.md`.
 
 **Decided, each a ruling:**
-1. What went of measured evidence is told only where no member's match governs, since evidence is read only then. *Tradeoff:* it is told too where another calculation counts now, or where the one gone was stale.
-2. A calculation that rests on a letter only through a payment read there is told of from the next pass on, any other at once. *Tradeoff:* until that pass its occurrence reads as overdue without the note.
-3. A roster that went is told on whatever day is asked, only to whoever saw its project and what matched its rows, and as of the organisation: where the source went as confidential, only to whoever could see the document that was removed too. *Tradeoff:* it is told too where the roster had no bearing on that day.
-4. What went of a power's uses is told whatever days are asked for; `heldUses` says nothing, since what is made of it is kept.
+1. A calculation that rests on the letter by another package's row alone (a payment, an event, a duty) is told of from the moment the file gives way: that package is asked, only where a letter gave way, and only until the next pass. The pass names for such a row the letter it was read in, and no other that went at the same time.
+2. What went of measured evidence is told only where no member's match governs, since evidence is read only then. *Tradeoff:* it is told too where another calculation counts now, or where the one gone was stale.
+3. A walk tells it once for each letter, and neither where nor which connection. This replaces what `flb2-p1` decided. *Tradeoff:* it is told too for a connection of a kind or a day that wasn't asked for, since nothing says any more which it was.
+4. An event that went is told on the lists of whom it concerned and on the timeline, and no longer on the letter alone. This replaces what `flb2-p2` decided. *Tradeoff:* it is told whatever days are asked for, and stays though the copy is read again.
+5. A number that went is known again by a digest under a secret, which leaves in the team's own copy for administrators alone (items 925, 936) and goes once the letter is expunged. *Tradeoff:* whoever sees the letter and tries a number learns whether one that stood there went, as with an edition of a dataset.
+6. A roster that went is told on whatever day is asked, as of the organisation: where the source went as confidential, only to whoever could see the document that was removed too. *Tradeoff:* it is told too where the roster had no bearing on that day.
+7. What went of a power's uses is told whatever days are asked for; `heldUses`, and whatever else is kept or published, holds no note.
+8. `placingsOf` tells nothing: it is asked of an item the caller sees, and all its stages are answered.
 
-Closes `ncxgxxaj9` and `neg6msza3`.
+Raised beside it, in the slices: a flaw on `slice/contradiction` (its own connection in a walk) and one on `slice/case-checks` (the timeline of a case being prepared).
+
+Closes `ncxgxxaj9`, `neg6msza3`, `ns2gwprd0`, `nwm90013f` and `n8s85ms61`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT
+https://claude.ai/code/session_018BhcedioVDbsu6ue5ZyAux
