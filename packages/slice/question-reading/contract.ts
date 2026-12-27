@@ -85,7 +85,6 @@ import type {
   LetterNotOnAxis,
   LetterWithoutReferent,
   LoweredBy,
-  OfficeKept,
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
@@ -851,11 +850,9 @@ export const whatIf: Op<
 // ---- a question's own conclusion ----
 
 /** A question's own conclusion as it is read: as it was made (`ConclusionMade` of `slice/question-keeping`), and,
- *  worked out at each reading, what has become of what its legs name, of those the caller may see; and its answer on an
- *  office, `withheld` whole where a leg it names is withheld from the caller. */
+ *  worked out at each reading, what has become of what its legs name, of those the caller may see. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export type OwnConclusion = Omit<ConclusionMade, "againstOffice"> & {
-  readonly againstOffice: OfficeKept | "withheld";
+export type OwnConclusion = ConclusionMade & {
   readonly conditions: readonly { readonly leg: LegKey; readonly conditions: readonly LegCondition[] }[];
 };
 
