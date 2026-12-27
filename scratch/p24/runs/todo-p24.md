@@ -42,3 +42,7 @@
 - 23:40 966 at 196b8dfea read by the coordinator, sound; merged.sh runs. Then case-signing joined on it (+ sm-b4-docket).
 - 23:45 966 (b3) MERGED: unit B whole.
 - 23:55 case-signing joined at d322ceff6; once 965 (sm-b4-docket) is on main: SAY="$(cat say-24-signing-land.txt)" python3 land.py six-pieces-4-case-signing six-case-signing land.
+- (27 Dec) 00:13 969 = ui-projects, being landed. STARTED screens-home. Assistant in its FIX, question in its CHECK, ai 4/5.
+- 00:17 969: bd276528b (1,400 lines of mends) being READ; auto-merge OFF; then merged.sh 969 with no ids. Raised by it: n59dfs6yy,nwst7cwaf,n1rd8y401,n6818t4c7 (flaws beneath: give each a job).
+- 00:24 969 at bebf2c1c5 read; merged.sh runs. Its four flaws offered to Port B through Arch.
+- 00:26 the four flaws are OURS: claude/sm-24-d STARTED.
