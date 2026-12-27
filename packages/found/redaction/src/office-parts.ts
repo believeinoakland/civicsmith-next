@@ -3,10 +3,10 @@
 import { formatRows } from "@civicsmith/found-formats";
 import { parseRels } from "@civicsmith/found-formats-container";
 import type { LeftOut } from "../contract.ts";
-import { type OfficeFormat, type Parts, setText } from "./package.ts";
+import type { OfficeFormat, Parts } from "./package.ts";
 import { unproven } from "./refusal.ts";
 import type { LeftOuts } from "./words.ts";
-import { Edits, expand, valueOf } from "./xml.ts";
+import { expand, valueOf } from "./xml.ts";
 
 // What is left out, by where it stands. A store of bound data, a thumbnail and a kept calculation order repeat what the
 // document says; a shared workbook's log of changes, what its cells said before; a macro is a program and may hold its words in a form that cannot be judged.
@@ -35,19 +35,19 @@ export const PICTURE = /\.(?:png|jpe?g|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|h
 
 /** Takes out of the package every part a copy never carries, with its listing, the relationships to it and what names
  *  those. A part whose content cannot be judged refuses the copy. */
-export function dropParts(format: OfficeFormat, parts: Parts, leftOut: LeftOuts): void {
+export async function dropParts(format: OfficeFormat, parts: Parts, leftOut: LeftOuts): Promise<void> {
   const odf = format.startsWith("od");
   const gone = new Set<string>();
   const drop = (name: string, as: LeftOut): void => {
     gone.add(name);
     leftOut.add(as);
   };
-  const charts = new Set(odf ? [] : embeddedByCharts(parts));
-  for (const [name, part] of parts) {
+  const charts = new Set(odf ? [] : await embeddedByCharts(parts));
+  for (const name of parts.names()) {
     const rule = (odf ? ODF : OOXML).find(([where]) => where.test(name));
     if (rule) drop(name, rule[1]);
     else if (charts.has(name)) drop(name, "attached_files");
-    else if (!part.markup && part.bytes.length > 0 && name !== "mimetype" && !PICTURE.test(name))
+    else if (!parts.isMarkup(name) && parts.size(name) > 0 && name !== "mimetype" && !PICTURE.test(name))
       throw unproven("part_unread");
   }
   for (const name of gone) {
@@ -55,11 +55,8 @@ export function dropParts(format: OfficeFormat, parts: Parts, leftOut: LeftOuts)
     const rels = relsOf(name);
     if (parts.delete(rels)) gone.add(rels);
   }
-  if (odf) unlist(parts, gone);
-  else {
-    unlist(parts, gone);
-    unrelate(parts, gone);
-  }
+  await unlist(parts, gone);
+  if (!odf) await unrelate(parts, gone);
 }
 
 // The words programs name their parts by, which a passage of the same word is not looked for among.
@@ -81,7 +78,8 @@ const PART_WORDS = new RegExp(
 /** What of a part's name, or a path to one, is its file's own. */
 export const ownWords = (name: string): string => name.replace(PART_WORDS, " ");
 
-const relsOf = (name: string): string => name.replace(/([^/]*)$/, "_rels/$1.rels");
+/** The name of the part that states a part's relationships. */
+export const relsOf = (name: string): string => name.replace(/([^/]*)$/, "_rels/$1.rels");
 
 // The part a relationships part is of; the empty name for the package's own.
 const sourceOf = (rels: string): string => rels.replace(/(^|\/)_rels\/([^/]*)\.rels$/, "$1$2");
@@ -96,45 +94,72 @@ export function targetOf(source: string, target: string): string {
   return base.join("/");
 }
 
-/** Every relationship of the package, with the part that states it and the one it is of. */
-export function* relationships(parts: Parts) {
-  for (const [name, part] of parts) {
-    if (!name.endsWith(".rels") || !part.markup) continue;
-    const read = parseRels(part.markup.source);
-    if (!read.ok) throw unproven("part_unread");
-    for (const r of read.relationships) yield { rels: name, source: sourceOf(name), ...r };
+/** A target as the name of a part it may be: written with an address's codes or without. */
+export function decoded(target: string): string {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    return target;
   }
 }
 
-const embeddedByCharts = (parts: Parts): string[] =>
-  [...relationships(parts)]
-    .filter((r) => !r.external && /(?:^|\/)charts?\//.test(r.source) && /(?:^|\/)embeddings\//.test(r.target))
-    .map((r) => targetOf(r.source, r.target));
+/** What a relationship weighs in memory as it is read, in bytes about. */
+const RELATIONSHIP_WEIGHT = 300;
+
+/** Every relationship of the package, with the part that states it and the one it is of. */
+export async function* relationships(parts: Parts) {
+  for (const name of parts.names()) {
+    if (!name.endsWith(".rels")) continue;
+    // They are read all at once, so they are counted first.
+    let weight = 0;
+    const read = await parts.read(name, (m) => {
+      weight = RELATIONSHIP_WEIGHT * m.elements.length;
+      parts.room.take(weight);
+      return parseRels(m.source);
+    });
+    if (read?.ok === false) throw unproven("part_unread");
+    for (const r of read?.relationships ?? []) yield { rels: name, source: sourceOf(name), ...r };
+    parts.room.give(weight);
+  }
+}
+
+async function embeddedByCharts(parts: Parts): Promise<string[]> {
+  const out: string[] = [];
+  for await (const r of relationships(parts))
+    if (!r.external && /(?:^|\/)charts?\//.test(r.source) && /(?:^|\/)embeddings\//.test(r.target))
+      out.push(targetOf(r.source, r.target));
+  return out;
+}
 
 // Takes the parts out of the package's list of them; a main part that said it held macros says it holds none.
-function unlist(parts: Parts, gone: ReadonlySet<string>): void {
-  for (const name of ["[Content_Types].xml", "META-INF/manifest.xml"]) {
-    const part = parts.get(name);
-    if (!part?.markup) continue;
-    const m = part.markup;
-    const e = new Edits();
-    for (const x of m.elements) {
-      const listed = valueOf(m, x, x.local === "file-entry" ? "full-path" : "PartName")?.replace(/^\//, "");
-      if (listed === undefined || listed === "") continue;
-      if (
-        gone.has(listed) ||
-        (listed.endsWith("/") &&
-          listed !== "/" &&
-          [...gone].some((g) => g.startsWith(listed)) &&
-          ![...parts.keys()].some((p) => p.startsWith(listed)))
-      )
-        e.put(x.from, x.to, "");
-      const type = x.attrs.find((a) => a.name === "ContentType");
-      const plain = type && withoutMacros(m.source.slice(type.from, type.to));
-      if (plain) e.put(type.from, type.to, plain);
-    }
-    if (e.any) setText(part, e.apply(m.source));
+async function unlist(parts: Parts, gone: ReadonlySet<string>): Promise<void> {
+  const [kept, went] = [parts.names().sort(), [...gone].sort()];
+  for (const name of ["[Content_Types].xml", "META-INF/manifest.xml"])
+    await parts.read(name, async (m) => {
+      const e = parts.edits();
+      for (const x of m.elements) {
+        const listed = valueOf(m, x, x.local === "file-entry" ? "full-path" : "PartName")?.replace(/^\//, "");
+        if (listed === undefined || listed === "") continue;
+        // A folder is listed while a part stands in it.
+        if (gone.has(listed) || (listed.endsWith("/") && isUnder(went, listed) && !isUnder(kept, listed)))
+          e.put(x.from, x.to, "");
+        const type = x.attrs.find((a) => a.name === "ContentType");
+        const plain = type && withoutMacros(m.source.slice(type.from, type.to));
+        if (plain) e.put(type.from, type.to, plain);
+      }
+      if (e.any) await parts.write(name, m, e);
+    });
+}
+
+// Whether one of these names, in the order of their letters, begins with `folder`.
+function isUnder(names: readonly string[], folder: string): boolean {
+  let [lo, hi] = [0, names.length];
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (names[mid]! < folder) lo = mid + 1;
+    else hi = mid;
   }
+  return names[lo]?.startsWith(folder) ?? false;
 }
 
 const OPEN = "application/vnd.openxmlformats-officedocument";
@@ -154,37 +179,69 @@ const OWNERS = /^(?:externalData|embedRegular|embedBold|embedItalic|embedBoldIta
 
 // Takes out every relationship to a part that is gone, and an outward one that nothing in its part uses any longer; and
 // what in the part names one.
-function unrelate(parts: Parts, gone: ReadonlySet<string>): void {
+async function unrelate(parts: Parts, gone: ReadonlySet<string>): Promise<void> {
   const lost = new Map<string, Set<string>>();
-  for (const r of relationships(parts)) {
+  const outward = new Map<string, Set<string>>();
+  const add = (all: Map<string, Set<string>>, rels: string, id: string): void => {
+    let ids = all.get(rels);
+    if (!ids) all.set(rels, (ids = new Set()));
+    if (ids.has(id)) return;
+    parts.room.take(ID_WEIGHT + 2 * id.length);
+    ids.add(id);
+  };
+  for await (const r of relationships(parts)) {
     if (r.id === null) continue;
-    const own = parts.get(r.source)?.markup;
-    const unused = r.external && own != null && !own.source.includes(`"${r.id}"`) && !own.source.includes(`'${r.id}'`);
-    if (!(r.external ? unused : gone.has(targetOf(r.source, r.target)))) continue;
-    const set = lost.get(r.rels) ?? new Set();
-    set.add(r.id);
-    lost.set(r.rels, set);
+    if (r.external) add(outward, r.rels, r.id);
+    else if (gone.has(targetOf(r.source, r.target))) add(lost, r.rels, r.id);
   }
-  for (const [rels, ids] of lost) {
-    const part = parts.get(rels)!;
-    const m = part.markup!;
-    const e = new Edits();
-    for (const x of m.elements)
-      if (x.local === "Relationship" && ids.has(valueOf(m, x, "Id") ?? "")) e.put(x.from, x.to, "");
-    setText(part, e.apply(m.source));
-    const source = parts.get(sourceOf(rels));
-    if (!source?.markup) continue;
-    const s = source.markup;
-    const edits = new Edits();
-    for (const x of s.elements)
-      for (const a of x.attrs) {
-        if (!/^r:/.test(a.name) || !ids.has(expand(s.source.slice(a.from, a.to)))) continue;
-        const owner = OWNERS.test(x.local) ? (x.parent?.local === "embeddedFont" ? x.parent : x) : null;
-        if (owner) edits.put(owner.from, owner.to, "");
-        else edits.put(a.from - a.name.length - 2, a.to + 1, "");
+  for (const [rels, ids] of outward)
+    await parts.read(sourceOf(rels), (m) => {
+      const used = quotedIn(m.source, ids);
+      for (const id of ids) if (!used.has(id)) add(lost, rels, id);
+    });
+  for (const rels of parts.names()) {
+    const ids = lost.get(rels);
+    if (!ids) continue;
+    await parts.read(rels, async (m) => {
+      const e = parts.edits();
+      for (const x of m.elements)
+        if (x.local === "Relationship" && ids.has(valueOf(m, x, "Id") ?? "")) e.put(x.from, x.to, "");
+      await parts.write(rels, m, e);
+    });
+    await parts.read(sourceOf(rels), async (m) => {
+      const e = parts.edits();
+      for (const x of m.elements)
+        for (const a of x.attrs) {
+          if (!/^r:/.test(a.name) || !ids.has(expand(m.source.slice(a.from, a.to)))) continue;
+          const owner = OWNERS.test(x.local) ? (x.parent?.local === "embeddedFont" ? x.parent : x) : null;
+          if (owner) e.put(owner.from, owner.to, "");
+          else e.put(a.from - a.name.length - 2, a.to + 1, "");
+        }
+      if (e.any) await parts.write(sourceOf(rels), m, e);
+    });
+  }
+}
+
+/** What an identifier kept weighs in memory beside its letters, in bytes about. */
+const ID_WEIGHT = 80;
+
+// Which of `ids` stand somewhere in `source` between two quotation marks of a kind, gone through once however many
+// there are.
+function quotedIn(source: string, ids: ReadonlySet<string>): ReadonlySet<string> {
+  const longest = [...ids].reduce((n, id) => Math.max(n, id.length), 0);
+  const out = new Set(
+    [...ids].filter((id) => /["']/.test(id) && (source.includes(`"${id}"`) || source.includes(`'${id}'`))),
+  );
+  for (const quote of ['"', "'"])
+    for (let at = source.indexOf(quote); at >= 0; ) {
+      const next = source.indexOf(quote, at + 1);
+      if (next >= 0 && next - at - 1 <= longest) {
+        const says = source.slice(at + 1, next);
+        if (ids.has(says)) out.add(says);
       }
-    if (edits.any) setText(source, edits.apply(s.source));
-  }
+      at = next;
+    }
+  return out;
 }
 
 /** The media type a copy of `format` is served as. */

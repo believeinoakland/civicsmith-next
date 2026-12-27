@@ -14,6 +14,7 @@ import {
   link,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   said,
   section,
@@ -42,6 +43,7 @@ import {
   inLine,
   moneyAt,
   note,
+  removedSaid,
   timelineOf,
   UNTOLD,
   wordFor,
@@ -191,7 +193,7 @@ const followed = ({ id }: TimelineItem): View =>
     ),
   );
 
-function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: number): ViewPart {
+function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: number, language: string): ViewPart {
   const whole = known.all.get(item.id);
   return together(
     inLine(
@@ -199,6 +201,7 @@ function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: numb
       ...(item.source !== "time" ? [] : whole === undefined ? [untoldSaid(known)] : partsIn(whole)),
       ...documentsOf(item).map((document) => documentIn(line.more, document)),
     ),
+    whole === undefined ? null : removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], language),
     others === 0
       ? null
       : layout("small", undetermined(said({ key: "screen.timeline.order-others", values: { count: String(others) } }))),
@@ -342,12 +345,12 @@ function covering({ memory, remember }: TimelineView): View {
 // canon:v6yft8 — The two lanes are never interleaved as one
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 export function lanesOn(view: TimelineView): View {
-  const { memory, remember, readings } = view;
+  const { memory, remember, readings, liking } = view;
   const known = knownIn(view);
   return together(
     daysShown(memory),
     state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
-      const { whatTheyDid, whatWeDid, refused } = line.given;
+      const { whatTheyDid, whatWeDid, refused, removed } = line.given;
       const placed = (items: readonly TimelineItem[]): readonly TimelineItem[] =>
         items.filter(({ when }) => when !== null);
       const nowhere = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
@@ -357,7 +360,7 @@ export function lanesOn(view: TimelineView): View {
         key: `${item.source} ${item.id} ${item.kind}`,
         when: whenOf(item, known.all.get(item.id)),
         what: strong(nameOf(item)),
-        says: saysOf(line, known, item, item.source === "time" ? (others.get(item.id) ?? 0) : 0),
+        says: saysOf(line, known, item, item.source === "time" ? (others.get(item.id) ?? 0) : 0, liking.language),
         ours: item.lane === "what_we_did",
       });
       const cut = [whatTheyDid, whatWeDid].some(({ length }) => length >= memory.most);
@@ -370,6 +373,7 @@ export function lanesOn(view: TimelineView): View {
               ? "screen.timeline.none-in-days"
               : "screen.timeline.none";
       return together(
+        removedSaid(removed, liking.language),
         both.length === 0
           ? note(none)
           : lanes({
@@ -405,7 +409,7 @@ export function lanesOn(view: TimelineView): View {
                     mark: withIcon("timeline"),
                     words: strong(nameOf(item)),
                     end: said("screen.timeline.undated-apart"),
-                    beneath: saysOf(line, known, item, 0),
+                    beneath: saysOf(line, known, item, 0, liking.language),
                   }),
                 ),
               ),
@@ -417,9 +421,12 @@ export function lanesOn(view: TimelineView): View {
 }
 
 export const factsKey = (document: string): string => `facts ${document}`;
+export const wentKey = (document: string): string => `went ${document}`;
 type Dated = {
   readonly documents: readonly string[];
   readonly more: Readonly<Record<string, Reading<FactAsked>>>;
+  /** What went by which a document named it: that document's dates may be missing here. */
+  readonly removed: readonly RemovedFrom[];
   readonly isCut: boolean;
 };
 /** What was read of the documents about everything the timeline is of, each document once. */
@@ -436,6 +443,7 @@ function datedIn({ readings }: TimelineView): Reading<Dated> | undefined {
     value: {
       documents: [...new Set(read.flatMap(({ given }) => given.items.map(({ document }) => document)))],
       more: Object.assign({}, ...read.map(({ more }) => more)),
+      removed: read.flatMap(({ given }) => given.removed),
       isCut: read.some(({ given }) => given.next !== null),
     },
   };
@@ -449,14 +457,22 @@ export function datedOn(view: TimelineView): View {
     ),
   );
   const dated = datedIn(view);
-  const drawn = ({ documents, more, isCut }: Dated): View => {
+  const drawn = ({ documents, more, removed, isCut }: Dated): View => {
     const facts = documents.flatMap((document) => {
       const reading = more[factsKey(document)];
       return reading?.is === "read" && "facts" in reading.value ? reading.value.facts : [];
     });
-    const asks = documents.map((document) => more[factsKey(document)]?.is ?? "waiting");
+    // An event that such a letter alone attested is gone whole, and is told of nowhere but here.
+    const went = documents.flatMap((document) => {
+      const reading = more[wentKey(document)];
+      return reading?.is === "read" && "removed" in reading.value ? reading.value.removed : [];
+    });
+    const asks = documents.flatMap((document) =>
+      [factsKey, wentKey].map((key) => more[key(document)]?.is ?? "waiting"),
+    );
     const open = facts.filter(({ id }) => !used.has(id));
     return together(
+      removedSaid([...removed, ...went], view.liking.language),
       open.length > 0
         ? layout(
             "sheet",

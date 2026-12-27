@@ -2,7 +2,7 @@
 // closes, each as a member who sees less of it reads it too; and the walk of every table of states.
 import assert from "node:assert/strict";
 import { stateClock } from "@civicsmith/slice-action-dates";
-import { endCure } from "@civicsmith/slice-determinations";
+import { endCure } from "@civicsmith/slice-breach-effects";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
 import { linkWatch, unlinkWatch } from "@civicsmith/slice-watches";
 import { declareObligation } from "@civicsmith/substrate-obligations";

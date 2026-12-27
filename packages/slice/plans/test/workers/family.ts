@@ -24,6 +24,11 @@ import {
 } from "@civicsmith/slice-case-preparation";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
 import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
+import {
   FILINGS_ITEMS,
   FILINGS_PACKAGE,
   FILINGS_TYPES,
@@ -62,7 +67,15 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import {
+  breachEffectsOf,
+  determinationsOf,
+  docketOf,
+  importingOf,
+  stancesOf,
+  stepsOf,
+  successesOf,
+} from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import { startFollowingFamily } from "@civicsmith/world-following";
 import { startStandingActsFamily } from "@civicsmith/world-standing-acts";
@@ -202,6 +215,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
       ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      time: timeOf(w),
       ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
       ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
       ...{
@@ -217,6 +231,16 @@ export const datesOf = starter("slice-action-dates", (w) => {
   );
 });
 
+const templatesOf = starter("slice-filing-templates", (w) => {
+  const own = w.holds(FILING_TEMPLATES_PACKAGE);
+  return value(
+    startFilingTemplates({
+      ...{ store: own.store, ops: own.ops, record: own.record(FILING_TEMPLATES_TYPES), actions: actionsOf(w) },
+      ...{ profiles: () => w.jurisdiction(), contribute: w.authority.contribute },
+      ...{ jurisdiction: () => w.jurisdiction() as never, whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
 /** The words the team sends. */
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
@@ -230,6 +254,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       scheduler: own.scheduler,
       work: own.work([FILINGS_WORK]),
       items: own.items(FILINGS_ITEMS),
+      templates: templatesOf(w),
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
@@ -340,6 +365,7 @@ export const escalationsOf = starter("slice-escalation", (w) => {
       stances: stancesOf(w),
       actions: actionsOf(w),
       dates: datesOf(w),
+      effects: breachEffectsOf(w),
       determinations: determinationsOf(w),
       organisations: organisationsOf(w),
       entities: entitiesOf(w),

@@ -103,6 +103,7 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
+  type DatedFactId,
   type Event,
   holdEvent,
   recordDatedFacts,
@@ -650,12 +651,18 @@ export async function givesWay(w: World, document: string, follows: string): Pro
 /** A document that states the day it was issued on. */
 export async function issued(w: World, day: string): Promise<string> {
   const doc = document(w);
-  await wrote(w, recordDatedFacts, {
+  await dated(w, doc, day);
+  return doc;
+}
+
+/** Holds a day that a document states as its own, drawn for an inquiry that cites it; answers the dated fact's id. */
+export async function dated(w: World, doc: string, day: string): Promise<DatedFactId> {
+  const [fact] = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
     facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
   });
-  return doc;
+  return fact?.id ?? assert.fail("a day is held");
 }
 
 /** Says of facts that they state one figure, or each a figure of its own. */

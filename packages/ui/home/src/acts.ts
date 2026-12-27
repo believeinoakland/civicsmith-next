@@ -19,6 +19,7 @@ import {
   reminding,
   settingAside,
   settling,
+  stopping,
   takingUp,
   waiting,
   writing,
@@ -96,6 +97,16 @@ const PRESSED: readonly Row[] = [
   },
   { op: OPS.answerRequest, draw: answeringRequest },
   {
+    op: OPS.joinProject,
+    draw: (view, _, project) =>
+      act(OPS.joinProject, {
+        on: project,
+        label: "screen.projects.join",
+        args: () => ({ project }),
+        ...toldOf(view, OPS.joinProject),
+      }),
+  },
+  {
     op: OPS.agreeOwner,
     draw: about("who", (member, view, project) =>
       act(OPS.agreeOwner, {
@@ -118,12 +129,15 @@ const PRESSED: readonly Row[] = [
     ),
   },
   {
+    // Of somebody not yet a member the last one's word answers their link, once, which Members shows (`ELSEWHERE`).
     op: OPS.endorseAdministrator,
     draw: (view, { subject: { kind, id } }) =>
-      act(OPS.endorseAdministrator, {
-        args: () => ({ candidate: kind === "invitee" ? { cover: id } : { member: id } }),
-        ...toldOf(view, OPS.endorseAdministrator),
-      }),
+      kind === "invitee"
+        ? null
+        : act(OPS.endorseAdministrator, {
+            args: () => ({ candidate: { member: id } }),
+            ...toldOf(view, OPS.endorseAdministrator),
+          }),
   },
   {
     op: OPS.voteAdministratorRemoval,
@@ -153,10 +167,6 @@ const PRESSED: readonly Row[] = [
   },
   { op: OPS.checkNow, draw: (_, __, on) => act(OPS.checkNow, { on, args: () => ({ act: on }) }) },
   { op: OPS.takeOverAct, draw: (_, __, on) => act(OPS.takeOverAct, { on, args: () => ({ act: on }) }) },
-  {
-    op: OPS.stopAct,
-    draw: (_, __, on) => act(OPS.stopAct, { on, tone: "quiet", args: () => ({ act: on, reason: null }) }),
-  },
   {
     op: OPS.takeOverFollow,
     draw: (_, __, followed) => act(OPS.takeOverFollow, { args: () => ({ followed }) }),
@@ -246,6 +256,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.writeToSharers, draw: writing },
   { op: OPS.answerStage, draw: answering },
   { op: OPS.stopFollow, draw: ending },
+  { op: OPS.stopAct, draw: stopping },
   { op: OPS.decideNoticed, draw: deciding },
   { op: OPS.askOfNoticed, draw: asking },
   { op: OPS.dismissLead, draw: dismissing },
@@ -293,15 +304,30 @@ const onQuestion =
         : `${page("question", question.id)}/${encodeURIComponent(project)}`;
   };
 
+/** The page of `ui/case` about the draft that an act is on, which names its project too. */
+const onDraft =
+  (screen: "case" | "publish") =>
+  (item: Item, draft: string): string | null => {
+    const project = projectOf(item);
+    return project === null ? null : `${page(screen, project)}/${encodeURIComponent(draft)}`;
+  };
+/** The docket of the case that something was sent to. */
+const onDocketOf = ({ basis }: Item): string | null => {
+  const of = basis.rests.find((one) => one?.kind === "case")?.id;
+  return of === undefined ? null : page("docket", of);
+};
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
   ask_for_check: onQuestion(),
   ask_to_resolve: onIt("contradiction"),
+  before_deletion: onIt("docket"),
   capture_address: at("add"),
   change_password: at("account"),
   change_standing: onIt("ask"),
+  check_case: onDraft("case"),
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
@@ -311,22 +337,33 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   conclude_for_project: onQuestion("project"),
   connect_register_alerts: at("registers"),
   deactivate_member: onMember,
-  disclose_tie: at("ties"),
+  decline_filing: onIt("docket"),
+  delete_for_cause: onIt("docket"),
   discard_items: onIt("inbox"),
+  disclose_tie: at("ties"),
+  docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
+  endorse_administrator: ({ subject }) => (subject.kind === "invitee" ? page("members") : null),
+  export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
-  export_log: at("team"),
   file_safety_of: onDocument("file"),
+  file_submission: onDocketOf,
   hold_hypothesis: onQuestion("project"),
+  import_from_address: onIt("imported-case"),
   import_register: at("registers"),
+  imported_edition: onIt("imported-case"),
   judge_step_outcome: onQuestion(),
+  keep_acceptance: onIt("imported-case"),
   lock_my_part: at("team"),
   looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
   open_question: onProject("project"),
+  place_entry: onIt("docket"),
+  prepare_case: onDraft("publish"),
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
+  read_prepared: onIt("publish"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
   record_reevaluation: onQuestion("project"),
@@ -340,13 +377,17 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
   set_capabilities: onMember,
+  set_claim_aside: onDocketOf,
   set_condition: onProject("objective"),
   set_join_link: at("members"),
   set_key_status: onMember,
   set_milestone: onProject("project"),
   set_question_aside: onQuestion(),
+  settle_case_numbers: onIt("docket"),
   settle_consent: onIt("source"),
+  sign_case: onIt("publish"),
   standing_news: onIt("ask"),
+  start_case_draft: onProject("case"),
   state_objective: onProject("objective"),
   stop_standing: onIt("ask"),
   sweep_runs: onIt("watched"),
@@ -356,6 +397,8 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   test_security_tool: at("security"),
   watch_document: onDocument("document"),
   watch_work: onProject("project"),
+  withdraw_acceptance: onIt("imported-case"),
+  withdraw_editions: onIt("docket"),
   withdraw_invitation: at("members"),
   withdraw_project_conclusion: onQuestion("project"),
   withdraw_website_key: at("members"),
@@ -366,16 +409,29 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
 /** The kinds of duty that a contradiction in the record is: each leaves only once it is settled. */
 const DUTIES = ["machine_duties", "member_duties", "unseen_conflicts"];
 
+/** Marking a to-do done whose kind names no act of its own. The item says so itself. */
+// canon:aaf77f — A surface never infers a To-do's resolving act from its class
+const ended = (view: ActsView, reader: Reader, item: Item): readonly View[] =>
+  item.door === "general_resolve" && view.offers(OPS.markItemsDone)
+    ? [
+        act(OPS.markItemsDone, {
+          key: `done-${nameOf(item)}`,
+          names: () => itemNamed(reader, item),
+          args: () => ({ items: [item.id] }),
+        }),
+      ]
+    : [];
+
 /** Everything a member can do about an item, the act it leads with first. */
 // canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 // canon:z23afj — An item's door belongs to its producer
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-export function actsOf(view: ActsView, item: Item): ViewPart {
+export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   const all = leadsTo(item).map(({ op, on }) => ({ name: op.name, on: on?.id ?? item.subject.id }));
   const rowFor = (rows: readonly Row[], { name }: { readonly name: string }) => rows.find(({ op }) => op.name === name);
   const drawn: View[] = [];
   // Acts of one press stand in one line, up to the next that asks something first.
-  let line: View[] = [];
+  let line: View[] = [...ended(view, reader, item)];
   const end = () => {
     if (line.length > 0) drawn.push(layout("acts", ...line));
     line = [];
@@ -440,6 +496,7 @@ const WORDED = [
   OPS.dismissLead,
   OPS.endorseAdministrator,
   OPS.forwardTask,
+  OPS.joinProject,
   OPS.putTaskAside,
   OPS.recordCheck,
   OPS.settleClock,

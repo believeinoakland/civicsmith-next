@@ -6,9 +6,11 @@ import type { CallContext, Op } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
+import { cannotCarry } from "./cannot-carry.ts";
 import { askOf, isHeld, type Named, namedIn, type Standing, standingOf, stoodOf, wordId } from "./credit.ts";
 import { askedOf, doorFor, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_PAGE_MAX, CASE_PREPARATION_TEXT_MAX } from "./limits.ts";
+import { materialIn } from "./material.ts";
 import { reachIn, seesMaterial } from "./reach.ts";
 import { askedOfSource, sightNoted } from "./said.ts";
 import { isSession, moved, placeAfter, placeOf, positionAt, positionIn, runIn, type State } from "./state.ts";
@@ -117,6 +119,28 @@ function isToAsk(state: State, ctx: CallContext, draft: C.DraftHere, named: Name
   return asked === null || notes.includes(null);
 }
 
+/** Every contribution of a case that a member may be asked for, but for one to a document that only a determination brings
+ *  and that can carry no outcome: nobody is told that a case may carry their word where none will. */
+// canon:9xr2xx — Choose how I am named for my observation in a case
+async function askable(state: State, ctx: CallContext, draft: C.DraftHere, reach: C.CaseReach) {
+  const all = reach.contributions.flatMap(({ of, seen, attests }) => {
+    const material = "observation" in of ? of.observation : attests;
+    return seen && material !== null && isHeld(state, draft.project, of) ? [{ of, material }] : [];
+  });
+  const byRulesAlone = new Set<string>(
+    reach.materials.filter(({ by }) => by.every((way) => way === "determination")).map(({ material }) => material),
+  );
+  const judged = all.filter(
+    ({ of, material }) => byRulesAlone.has(material) && isToAsk(state, ctx, draft, namedIn(state, draft.project, of)),
+  );
+  if (judged.length === 0) return all;
+  const told = await materialIn(state, ctx, reach, unique(judged.map(({ material }) => material)));
+  const barred = new Set<string>(
+    told.materials.filter((one) => cannotCarry(one) !== null).map(({ material }) => material),
+  );
+  return all.filter(({ material }) => !barred.has(material));
+}
+
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:m3nb22 — A count is a disclosure
 export async function askRun(state: State, ctx: CallContext, args: C.DraftNamed) {
@@ -124,11 +148,12 @@ export async function askRun(state: State, ctx: CallContext, args: C.DraftNamed)
   if (!door.ok) return door;
   const { project, here } = door.value;
   const reach = await reachIn(state, ctx, askedOf(door.value));
+  const mayAsk = await askable(state, ctx, here, reach);
   return state.transact(ctx, project, (tx) => {
     const again = ownerOn(state, ctx, args);
     if (!again.ok) return again;
-    const asked = reach.contributions
-      .filter(({ of, seen }) => seen && ("observation" in of || "attested" in of) && isHeld(state, project, of))
+    const asked = mayAsk
+      .filter(({ of }) => isHeld(state, project, of))
       .map(({ of }) => namedIn(state, project, of))
       .filter((named) => isToAsk(state, ctx, here, named));
     if (asked.length > 0) {

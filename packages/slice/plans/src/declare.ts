@@ -70,6 +70,7 @@ export const PLANS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
       "kernel-work",
       "slice-action",
       "slice-action-dates",
+      "slice-breach-effects",
       "slice-determinations",
       "slice-escalation",
       "slice-filings",

@@ -25,7 +25,13 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/instance"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/record"

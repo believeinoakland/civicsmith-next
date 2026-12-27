@@ -55,6 +55,7 @@ import {
   type Turned,
   turning,
   type WithProjects,
+  wentFrom,
   withProjects,
 } from "./parts.ts";
 import { documentsFound, type Finds, subjectsFound } from "./picking.ts";
@@ -185,8 +186,8 @@ const unsettled = (why: keyof typeof UNSTATED): View =>
 
 /** One side as it is written, with where it is from, its date, its kind and how settled it is said to be. */
 // canon:8x26f7 — Two documents in tension
-export function sideShown(title: Phrase, one: Side, held: boolean): View {
-  const { words, wordsAbsent, readInPart, date, kind, by } = one;
+export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, one: Side, held: boolean): View {
+  const { words, wordsAbsent, readInPart, date, kind, by, standingRemoved = [] } = one;
   const standing = settled(one);
   return layout(
     "box",
@@ -216,15 +217,16 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
       ),
     ),
     standing === null ? null : layout("small", standing),
+    wentFrom(view, standingRemoved),
     held ? null : tag("screen.contradiction.held-no-longer", { as: "attention" }),
   );
 }
 
-const bothSides = ({ a, b, held }: Candidate): View =>
+const bothSides = (view: TensionView, { a, b, held }: Candidate): View =>
   layout(
     "areas",
-    sideShown("screen.contradiction.first", a, held.a),
-    sideShown("screen.contradiction.second", b, held.b),
+    sideShown(view, "screen.contradiction.first", a, held.a),
+    sideShown(view, "screen.contradiction.second", b, held.b),
   );
 
 // ---- why they stand beside each other ----
@@ -562,7 +564,8 @@ function asks(
 
 const whole = (view: TensionView, candidate: Candidate): View =>
   together(
-    bothSides(candidate),
+    wentFrom(view, candidate.removed),
+    bothSides(view, candidate),
     whyTogether(view, candidate),
     standing(view, candidate),
     acts(view, candidate),

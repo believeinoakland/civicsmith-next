@@ -622,6 +622,7 @@ test("an unscheduled address is listed with why, and each look says what it can'
     last: null,
     lastReached: null,
     failing: null,
+    reliedOn: false,
   };
   const paused = { by: "bo", at: AT, reason: null };
   const watches = yes({ items: [watch], next: null, paused, standings: [] });
@@ -634,6 +635,20 @@ test("an unscheduled address is listed with why, and each look says what it can'
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+  const told = (over: object) => {
+    const each = { ...watch, ...over };
+    const [listed, alone] = [
+      drawn(watched, { readings: { watches: yes({ items: [each], next: null, paused, standings: [] }) } }),
+      drawn(watched, { subject: "WATCH-1", readings: { watch: yes({ ...each, standings: [] }) } }),
+    ];
+    const relied = "screen.watched.relied-on";
+    return [listed.keys.includes(relied), alone.keys.includes(relied), alone.acts.includes(OPS.stopAct.name)];
+  };
+  assert.deepEqual(told({}), [false, false, true]);
+  assert.deepEqual(told({ reliedOn: true }), [true, true, false]);
+  const stopped = { ...watch.running, why: ["stopped"] };
+  assert.deepEqual(told({ reliedOn: true, running: stopped }), [false, false, false]);
   const came = { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE };
   const added = drawn(add, {
     memory: {

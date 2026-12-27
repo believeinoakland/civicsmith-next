@@ -37,7 +37,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   lines_of_entity: {
     purpose:
-      "List the lines of an entity: its posts, parts, funders, relations and the like. `removed` names a letter from which a line read there was removed, and the day, here and in the reads below: say so.",
+      "List the lines of an entity: its posts, parts, funders, relations and the like. `removed` names a document from which a line read there was removed, and the day, here and in the reads below: say so.",
     args: record("Whose lines.", {
       entity,
       kinds: orNull(list("The kinds; null for all.", word("A kind.", lists.lineKinds))),
@@ -85,7 +85,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   sector_removed: {
     purpose:
-      "Read whether what an organization's sector rested on went because a passage of a letter was removed: `removed` names the letter and the day, and is empty where nothing did.",
+      "Read whether what an organization's sector rested on went because a document, or a passage of one, was removed: `removed` names the document and the day, and is empty where nothing did.",
     args: record("The organization.", { entity }),
   },
   offices_as_held: {

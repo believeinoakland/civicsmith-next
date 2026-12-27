@@ -68,6 +68,7 @@ import {
   picture as pictureImpl,
   quiet as quietImpl,
   row as rowImpl,
+  sealedPage as sealedPageImpl,
   section as sectionImpl,
   strong as strongImpl,
   subsection as subsectionImpl,
@@ -91,6 +92,7 @@ import {
   origin as originImpl,
   outward as outwardImpl,
   recreated as recreatedImpl,
+  removedSaid as removedSaidImpl,
   strength as strengthImpl,
   tag as tagImpl,
   tension as tensionImpl,
@@ -391,6 +393,12 @@ export const placeRows: (places: readonly { readonly place: Place; readonly to: 
  *  is, or `small`, at the head of a row. */
 export const picture: (address: string, says: Phrase, options?: { readonly small?: true }) => View = pictureImpl;
 
+/** Shows, in a frame of its own, a page the program gives (`fileAddress`) that isn't this team's, such as another team's
+ *  published edition, with what it is in words. Nothing in it runs, loads or leads anywhere. The screen says around it whose
+ *  it is, since the page says it only in its own words. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export const sealedPage: (address: string, says: Phrase) => View = sealedPageImpl;
+
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
 export const withIcon: (name: IconName, ...given: readonly ViewPart[]) => View = withIconImpl;
@@ -510,6 +518,26 @@ export const outward: View = outwardImpl;
 /** Says, in place of words that were expunged, that they were removed for good (`words` of `kernel/authority`, where it
  *  is `"expunged"`). */
 export const expunged: View = expungedImpl;
+
+/** What an answer tells of something read in a document that went: with a passage removed from a letter that stays, or
+ *  with the document itself, which is gone; which document; and the day, `YYYY-MM-DD` (`RemovedNote` of
+ *  `kernel/passages`). */
+export type RemovedFrom = {
+  readonly went: "passage" | "document";
+  readonly document: string;
+  readonly on: string;
+};
+/** Says beside whatever may lack it that something read in a letter was removed, never what: a line for each letter,
+ *  with the last of its days in the member's language, leading to `letterAt` of it, or nowhere where that is `null`,
+ *  which is on the letter's own page; and of documents that are gone one line, however many went, with the last of
+ *  their days, leading nowhere, since no page is left of one. Notes of several answers may be given together. It is `null` where there is none,
+ *  and an answer that gives notes is never drawn without them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const removedSaid: (
+  removed: readonly RemovedFrom[],
+  letterAt: (letter: string) => string | null,
+  language: string,
+) => View | null = removedSaidImpl;
 
 /** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
 export type LadderName = "stage" | "readiness" | "identity";
@@ -1095,6 +1123,9 @@ export type SignsIn = "own_device" | "shared_device";
  *    is one, the act weighs as one that can never be undone does: by its mark, its dialog, which gives the sentences, and
  *    on a phone. It is asked anew at each drawing and as the member gives something. Once answered the button is ready
  *    again, unless the op itself is done for good.
+ *  - `warns`, for an act that can be done again until something else makes what stands then permanent, such as a
+ *    publication: the sentences that say so. The act opens the full dialog, which gives them, and keeps its own weight, so
+ *    it is done on a phone too.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
@@ -1121,6 +1152,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
   readonly forGood?: (given: Given) => readonly Phrase[];
+  readonly warns?: readonly Phrase[];
   readonly phone?: "larger";
   readonly label?: Phrase;
   readonly icon?: IconName;

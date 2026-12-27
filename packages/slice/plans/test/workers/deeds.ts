@@ -11,13 +11,8 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
-import {
-  type DeterminationId,
-  determine,
-  linkCure,
-  recordConsequence,
-  supersede,
-} from "@civicsmith/slice-determinations";
+import { linkCure, recordConsequence } from "@civicsmith/slice-breach-effects";
+import { type DeterminationId, determine, supersede } from "@civicsmith/slice-determinations";
 import {
   changePursuit,
   type EscalationEnding,

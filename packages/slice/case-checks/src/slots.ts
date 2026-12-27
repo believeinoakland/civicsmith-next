@@ -41,6 +41,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     "determinations",
     () => determinations?.read(making.ctx, making.project, of, statedIn(making, chain)) ?? null,
   );
+  if (answered !== null) await making.part("determinations", () => leftUnder(making, answered));
   // One made over another team's work that the case couldn't state says of it what isn't so.
   const read = making.undrawn.has("determinations") ? null : answered;
   if (read === null) making.unread("outcomes");
@@ -71,6 +72,24 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     carried: read?.carried ?? [],
     leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
   };
+}
+
+/** Keeps for the owner what went of the determinations and the outcomes that the case states, or leaves out since they
+ *  hold no more or wait for another case. */
+// canon:tnxf4b — The removal of cited material is never silent
+function leftUnder(making: Making, { determinations, undetermined, carried, ended, waiting }: Read): true | null {
+  const named: Parameters<C.DeterminationsForCases["sees"]>[2] = [
+    ...determinations.map(({ determination }) => ({ determination })),
+    ...undetermined.map((determination) => ({ determination })),
+    ...[...carried, ...ended].map((act) => ({ carried: act })),
+    ...waiting,
+  ];
+  const all = making.state.determinations?.removed(making.ctx, making.project, named);
+  if (all?.length !== named.length) return null;
+  named.forEach((one, place) => {
+    making.restsOnLeft(one, all[place] ?? []);
+  });
+  return true;
 }
 
 /** How this case states what the record holds, given to whoever states a determination in it. */

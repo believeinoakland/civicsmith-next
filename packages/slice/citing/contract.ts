@@ -812,12 +812,13 @@ export const askForVersions: Op<
   "authored"
 > = askForVersionsImpl;
 
-/** Answers the suggested versions no member has decided on that name nothing the call may not see. */
+/** Takes a question, or `null` for any, and what is asked of open proposals, and answers those of its suggested versions
+ *  that no member has decided on and that name nothing the call may not see. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedVersions: Op<
-  OpenProposalsAsked,
+  OpenProposalsAsked & { readonly question: string | null },
   readonly OpenProposal<VersionProposal>[],
-  ArgumentsMalformed,
+  ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openSuggestedVersionsImpl;
 
@@ -1154,10 +1155,12 @@ export type OfficeFound = {
  *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
  *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
  *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
- *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once, whether what a leg rests on is a
- *  rule that binds the office named on the day of the call, or of which that is undetermined, or that the record puts in
- *  force for it on another day, since the day of the act isn't told; or an occurrence of a duty that it owes, itself or
- *  by who acts for it: never a benchmark, nor a passage. */
+ *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once and never of a question, whether
+ *  what a leg rests on may be what the office named had to do: a rule that binds it on the day of the call, or of
+ *  which that is undetermined, or that the record puts in force for it on another day, since the day of the act isn't
+ *  told; or an occurrence of a duty that it owes, itself or by who acts for it. It is `false` only where the record
+ *  shows otherwise: of a benchmark, of another's duty, of a passage of which it holds such rules and duties alone, and
+ *  of a calculation or a connection, which are neither; and never where that can't be told. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 export type OfficeFinder = {
@@ -1199,27 +1202,31 @@ export const againstOffice: Op<
 /** What is named as the office is neither an office nor a body that may be a public one (`OfficeFinder.isOffice`); until
  *  there is a finder, an office alone is one. */
 export type NotAnOffice = "not_an_office";
-/** A yes names no leg for what the office had to do, though a leg of the version that the caller sees, which a fact tells,
- *  is on a rule that binds that office or may, or on a duty it owes (`OfficeFinder.mayBind`): a finding published so would
- *  say that none is cited. The member names it, or concludes on a version without it. */
-// canon:nh6ewp — The published form of an obligation-against-act finding
+/** A yes names no leg for what the office had to do, or the member says that what they named didn't apply to what the
+ *  office did: nothing says then what the office is measured against. The member names a rule or a duty that did apply,
+ *  or concludes what happened, as a fact against no office, and answers no, which is always taken. */
+// canon:wbsmnh — A finding against an office names what the office is measured against
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export type OfficeDutyUnnamed = "office_duty_unnamed";
-/** A yes names, for what the office had to do, a leg, which a fact tells, on a policy or a standard that is a benchmark
- *  for that office (`OfficeFinder.mayBind`): it had to meet none. The member takes it out of what the office had to do,
- *  or first records that the office adopted it or that a law imposes it. */
+/** A yes names, for what the office had to do, a leg, which a fact tells, on what doesn't bind that office by what the
+ *  record holds (`OfficeFinder.mayBind`), such as a policy or a standard that is a benchmark for it, or on a question
+ *  with a conclusion of its own whose accepted versions all rest on such things alone. The member takes it out and names what does, answers no, or first records what makes
+ *  it bind, as that the office adopted it. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 export type OfficeDutyBenchmark = "office_duty_benchmark";
 /** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
  *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
- *  version's that the caller sees; the office is none; a rule or duty that is cited isn't named;
- *  or one named is a benchmark. A member may answer where nothing is asked, and may name an office that wasn't found. */
+ *  version's that the caller sees; the office is none; no rule or duty that applied is named; or
+ *  one named doesn't bind the office. A no is taken whatever the version cites. A member may answer where nothing is
+ *  asked, and may name an office that wasn't found. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export type OfficeAnswerRefused =
   OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed | OfficeDutyBenchmark;
 /** Takes the handle, the call's context, a question, a version of it and what the member answered, `null` for nothing,
  *  and returns the answer as it is to be kept, with what each leg it names rests on; or refuses. It waits for nothing.
- *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion. */
+ *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion, and for `slice/case-checks`,
+ *  which asks again as a case is composed whether an answer kept would be taken as the record stands then. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export const judgeOfficeAnswer: (
   citing: Citing,
@@ -1380,8 +1387,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
  *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
- *  notes and reasons, a divided one's among them. It leaves a tombstone that says which act, on what ground, by whom
- *  and when.
+ *  notes and reasons, a divided one's among them. With no place named, all that goes, and nothing that it shows now
+ *  goes: so a member who has reworded a question removes what it said before. It leaves a tombstone that says which act, on
+ *  what ground, by whom and when.
  *
  *  A version goes whole: no read answers it, and those derived from it stand unchanged and are answered as derived
  *  from none. To that end the name of one that a version held was derived from stays held, and is not given again;
@@ -1390,8 +1398,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  on nothing it can read, and is told. Under a litigation hold the confidential ground waits, and the other three go
  *  on. No published edition changes. The removal of a suggestion that not everybody who sees the question may see, being
  *  held to a hidden project or resting on something limited, is told in a line of the history that only those who
- *  could see it are given, and where nothing else is named, nothing else of the question goes. Rung:
- *  terminal; it can never be undone. */
+ *  could see it are given; and where such suggestions alone are named, nothing else of the question goes, what it shows no
+ *  longer included. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

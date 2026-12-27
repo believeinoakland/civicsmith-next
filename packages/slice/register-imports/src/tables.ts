@@ -84,7 +84,8 @@ const runTable = (name: string, more: Partial<Spec>) =>
 /** One file of a run. `number` narrows the filter where the file is an answer for one; `covers`, `shown` and
  *  `confirmed` are what a member confirmed of its part and what they had been shown then; `stated` what they said of its
  *  date and standing besides; `said` what the file says of itself, once it was opened; `data`, `dated` and `standing`
- *  what it is taken to be; `served` how its source gave it and the validators it gave it with; `unchanged` the file held
+ *  what it is taken to be; `got` from where it came, which has its id in the place of its digest once that document is
+ *  expunged; `served` how its source gave it and the validators it gave it with; `unchanged` the file held
  *  that its source said it still is, whose words, date and data it then has; `reason` why a member
  *  brings it in beside a better one, with the files they saw then until it is known which is the better. The figures are
  *  counted anew where it begins anew, but for the rows it marked as gone or not found, whose marks stay; `kept_rows` is
@@ -104,7 +105,7 @@ export const COUNT_FILE = fileTable("count_file", NEVER);
 
 /** By what number each file whose first rows were marked was asked, `null` as JSON for the whole filter: asked for as long
  *  as the file is held, so it stays where the reading began that file anew. Two numbers whose answers are the same bytes
- *  are answered by one file, which has a row for each. */
+ *  are answered by one file, which has a row for each. The rows of a reading go once the document it read is expunged. */
 export const ASKED = table(
   "asked",
   (t) => [

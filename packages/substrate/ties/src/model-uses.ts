@@ -28,7 +28,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     args: record("The document.", { document: text("The document's id."), limit: limit(2000) }),
   },
   overlaps: {
-    purpose: "Find where two people overlap, such as a shared employer or board, at a moment.",
+    purpose:
+      "Find where two people overlap, such as a shared employer or board, at a moment. `removed` names a document from which something an overlap may rest on was removed, and the day: say so.",
     args: record("The two people and the moment.", {
       a: text("One person's entity id."),
       b: text("The other's."),
@@ -38,7 +39,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   connection_rules: { purpose: "Read the rules by which connections are derived.", args: record("Nothing.", {}) },
   read_theme: {
     purpose:
-      "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed and what a member took out or rejected, with the reason. `removed` names a letter from which something placed there, or taken out, was removed, and the day: say so.",
+      "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed and what a member took out or rejected, with the reason. `removed` names a document from which something placed there, or taken out, was removed, and the day: say so.",
     args: record("The theme.", { theme, limit: limit(2000) }),
   },
   themes: {

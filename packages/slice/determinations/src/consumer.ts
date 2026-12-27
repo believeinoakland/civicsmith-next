@@ -14,7 +14,6 @@ import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
-import { tellCures } from "./cures.ts";
 import { wholeEyes } from "./eyes.ts";
 import { takeEditions, tell } from "./feed.ts";
 import { clearSpent } from "./flags.ts";
@@ -22,7 +21,7 @@ import { type DeterminationKept, determinationKept, latestLook, supersededBy } f
 import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
 import { arrivalsKept, documentsClosed } from "./named.ts";
 import { mayBeKept } from "./norms.ts";
-import { harmReadUnder, noteFallen, standingOf } from "./standing.ts";
+import { noteFallen, standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
 import { DETERMINATION, KEPT, NOTED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
@@ -181,20 +180,27 @@ function noteStanding(state: State, tx: Transaction, kept: DeterminationKept): v
     case "nothing":
   }
 }
+type Harm = Awaited<ReturnType<C.EffectsOfBreach["compared"]>>;
 /** Works out how one stands within the transaction, so that whatever a member recorded meanwhile wins. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-function lookAt(state: State, tx: Transaction, determination: string, found: readonly Compared[]): void {
+function lookAt(
+  state: State,
+  tx: Transaction,
+  determination: string,
+  found: readonly Compared[],
+  harm: Harm | null,
+): void {
   const kept = determinationKept(state, determination);
   if (kept === null) return;
   keepCompared(state, tx, kept, found);
+  harm?.keep(tx);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);
-  const whole = wholeEyes(state, kept.project);
-  for (const bundle of [kept.determination, ...harmReadUnder(state, kept).map(({ consequence }) => consequence)])
-    clearSpent(whole, tx, bundle);
+  clearSpent(wholeEyes(state, kept.project), tx, kept.determination);
+  state.effects?.clearSpent(tx, kept.determination);
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   renewBundle(state, tx, null, determination);
-  if (supersededBy(state, determination) === null) tellCures(state, tx, kept.line);
+  if (supersededBy(state, determination) === null) state.effects?.lineMoved(tx, kept.determination);
 }
 
 // ---- a firing ----
@@ -226,12 +232,16 @@ async function goRound(state: State, round: Round): Promise<void> {
   const batch = batchAfter(state, round.after);
   let left = COMPARED;
   for (const { n, determination } of batch) {
-    const { found, isAll } = round.isWhole
-      ? await compared(state, determination, round.began, left)
-      : { found: [], isAll: true };
-    left -= found.length;
+    const own = round.isWhole ? await compared(state, determination, round.began, left) : { found: [], isAll: true };
+    left -= own.found.length;
+    const harm =
+      round.isWhole && own.isAll && state.effects !== null
+        ? await state.effects.compared(determination as C.DeterminationId, round.began, left)
+        : null;
+    left -= harm?.found ?? 0;
+    const isAll = own.isAll && (harm?.isAll ?? true);
     state.transact(null, (tx) => {
-      lookAt(state, tx, determination, found);
+      lookAt(state, tx, determination, own.found, harm);
       return accept(isAll ? keep(tx, ROUND, written({ ...round, after: n })) : undefined);
     });
     if (!isAll) return;

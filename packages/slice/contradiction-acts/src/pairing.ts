@@ -5,6 +5,7 @@ import { compare, type DateTime } from "@civicsmith/found-civil-time";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   type AboutAsked,
@@ -16,7 +17,7 @@ import {
   type SideAsked,
   type SideShown,
 } from "@civicsmith/slice-contradiction";
-import { type AccountingPeriod, statesOf } from "@civicsmith/substrate-money";
+import { type AccountingPeriod, type StatesHeld, statesOf } from "@civicsmith/substrate-money";
 import { reconcile } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import { KEYS_AWAITING_TEST, PAIRING_KEYS } from "./keys.ts";
@@ -29,7 +30,9 @@ import { HELD_ABOUT, HELD_AMOUNT, HELD_CLAIM, HELD_CONCERN, HELD_CONCLUSION, HEL
 import { asData, idOf, plain } from "./values.ts";
 
 /** Two sides a key joins, as they stand for the call, and what of them the call sees already. */
-export type Formed = JoinedBy & Pick<PairStanding, "a" | "b" | "candidate" | "noConflict" | "membersOnly">;
+export type Formed = JoinedBy &
+  Pick<PairStanding, "a" | "b" | "candidate" | "noConflict" | "membersOnly"> &
+  Pick<C.Pair, "removed">;
 /** Two sides a key brings together, before anything is asked of them; what joins two amounts is read with them. */
 type Found = {
   readonly key: PairingKey;
@@ -160,16 +163,22 @@ const kindOf = (side: SideShown | null) => stated(side?.kind ?? null) as { reado
 const periodOf = (period: AccountingPeriod | undefined): DateTime | null =>
   period?.period == null ? null : (plain<never>(period.period) as DateTime);
 
+/** Several answers' notes of what went as one's: one of each letter, with its last day. */
+function togetherOf(notes: readonly (readonly RemovedNote[])[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const one of notes.flat()) if ((last.get(one.document)?.on ?? "") < one.on) last.set(one.document, one);
+  return [...last.values()].sort((one, other) => (one.document < other.document ? -1 : 1));
+}
+
 /** Whether something in what the call sees tells two amounts that differ apart: how settled their sources call them; or
  *  what members said of the two, that they are two payments, or one whose sources' dates say which is its later state.
  *  A standing nobody stated, or that the call may not see, tells nothing apart, and nor do dates alone. */
 // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
 // canon:qbpers — A contradiction is conditional: two assertions conflict only if they cannot both hold in the same respect
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-function areToldApart({ state, ctx }: Reads, a: Id<string>, b: Id<string>, standings: readonly string[]): boolean {
+function areToldApart(a: Id<string>, b: Id<string>, standings: readonly string[], held: StatesHeld | null): boolean {
   const [one = "undetermined", other = "undetermined"] = standings;
   if (one !== "undetermined" && other !== "undetermined" && one !== other) return true;
-  const [held = null] = statesOf(state.given.money, ctx, [a, b]).held;
   if (held === null) return false;
   if (held.others.some((each) => each === b)) return true;
   const isLater = (later: string, earlier: string): boolean =>
@@ -183,11 +192,14 @@ function areToldApart({ state, ctx }: Reads, a: Id<string>, b: Id<string>, stand
 async function judge(reads: Reads, found: Found, standing: PairStanding): Promise<Judged> {
   const { key, through } = found;
   const { a, b, turned, candidate, noConflict, membersOnly } = standing;
-  const formedThrough = (joined: JoinedBy["through"]): Judged => {
+  const formedThrough = (joined: JoinedBy["through"], removed: C.Pair["removed"] = []): Judged => {
     const roles = found.roles === null || !turned ? found.roles : { a: found.roles.b, b: found.roles.a };
     const sides = turned ? { a: b, b: a } : { a, b };
     return {
-      formed: { key, through: joined, roles, ...sides, candidate, noConflict, ...(membersOnly && { membersOnly }) },
+      formed: {
+        ...{ key, through: joined, roles, ...sides, candidate, noConflict, ...(membersOnly && { membersOnly }) },
+        ...(removed.length > 0 && { removed }),
+      },
     };
   };
   if (key === "same_payment" && "amount" in a && "amount" in b) {
@@ -202,8 +214,12 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
     const read = await call(reads.state.given.ops, reads.ctx, reconcile, { a: a.amount, b: b.amount });
     if (!read.ok || read.value.consistent !== false) return null;
     const standings = [first.standing.standing, second.standing.standing];
-    if (areToldApart(reads, idOf(a.amount), idOf(b.amount), standings)) return { apart: true };
-    return formedThrough({ entity: payer });
+    const { state, ctx } = reads;
+    const [held = null] = statesOf(state.given.money, ctx, [a.amount, b.amount]).held;
+    if (areToldApart(idOf(a.amount), idOf(b.amount), standings, held)) return { apart: true };
+    // What told the two apart may be what went.
+    // canon:tnxf4b — The removal of cited material is never silent
+    return formedThrough({ entity: payer }, read.value.removed);
   }
   if (through === null) return null;
   if (key === "same_subject" && "entity" in through) {
@@ -335,7 +351,9 @@ async function runKey(reads: Reads, key: PairingKey, about: AboutAsked | null): 
     // canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case
     if (!isAwaiting) pairs.push({ ...rest, through: asData(rest.through), a, b });
   }
-  const report = { key, ran: true, formed: formed.length, truncated, unstated, unread, toldApart, none: none() };
+  const removed = togetherOf(formed.map((one) => one.removed ?? []));
+  const counted = { formed: formed.length, truncated, unstated, unread, toldApart, none: none() };
+  const report = { key, ran: true, ...counted, ...(removed.length > 0 && { removed }) };
   return { report, pairs };
 }
 

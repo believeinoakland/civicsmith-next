@@ -27,12 +27,11 @@ const table = (
 
 // ---- acts and their words ----
 
-/** Each act here, by whom and when: the one place that says either. `bundle` is the text or the team's template it was
- *  on, `null` for a review of a starter one. */
+/** Each act here, by whom and when: the one place that says either. `bundle` is the text it was on. */
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
   { key: ["act"], bundleColumn: "bundle" },
 );
@@ -40,7 +39,7 @@ export const ACT = table(
 export const SAID = table(
   "said",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, drafted TEXT, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, drafted TEXT, UNIQUE (act, slot))`,
   ],
   { key: ["act", "slot"], bundleColumn: "bundle" },
 );
@@ -48,39 +47,9 @@ export const SAID = table(
 export const WORDS = table(
   "words",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, words TEXT NOT NULL, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, words TEXT NOT NULL, UNIQUE (act, slot))`,
   ],
   { mode: "mutable", key: ["act", "slot"], bundleColumn: "bundle" },
-);
-
-// ---- templates ----
-
-/** A team's template: `act` first wrote it and gave its title, `retired` ended it. */
-export const TEMPLATE = table(
-  "template",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT PRIMARY KEY, kind TEXT NOT NULL, use TEXT NOT NULL, purpose TEXT, profiles TEXT, act TEXT NOT NULL, retired TEXT)`,
-  ],
-  { mode: "mutable", key: ["template"], bundleColumn: "template" },
-);
-/** A version of a team's template: what it was made from; `starter_born`, fixed as it is written, whether at whatever
- *  remove that is a starter one (rule: the label); and whether a member has it in use. */
-export const TEMPLATE_VERSION = table(
-  "template_version",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, made_from TEXT, starter_born INTEGER NOT NULL, in_use INTEGER NOT NULL, PRIMARY KEY (template, version))`,
-  ],
-  { mode: "mutable", key: ["template", "version"], bundleColumn: "template" },
-);
-/** A review a member recorded of a version, of a starter one too, which its digest names beside its number. `own` is
- *  whether it is the member's, or a professional's they recorded. */
-export const REVIEW = table(
-  "review",
-  (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, template TEXT NOT NULL, version INTEGER NOT NULL, digest TEXT, own INTEGER NOT NULL, as_lawyer INTEGER NOT NULL, found TEXT NOT NULL, whole INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_template ON ${t} (template, version)`,
-  ],
-  { key: ["act"], bundleColumn: "bundle" },
 );
 
 // ---- texts ----
@@ -221,14 +190,15 @@ export const EMPTIED = table(
 );
 
 /** What was taken out of the document of a letter that was sent, by the document whose words it was, in the order it
- *  went; and the documents that might hold it still (`removePassage`). A document named here goes on being a letter sent. */
+ *  went; the documents that might hold it still (`removePassage`); and which passages were known to be of that one then
+ *  (`knownBy`), since more may be known later, which goes in its turn. A document named here goes on being a letter sent. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const TAKEN = table(
   "taken",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, outgoing TEXT NOT NULL, elsewhere TEXT NOT NULL, UNIQUE (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, outgoing TEXT NOT NULL, elsewhere TEXT NOT NULL, known TEXT NOT NULL, UNIQUE (document, source, known))`,
   ],
-  { key: ["document", "source"], bundleColumn: "outgoing" },
+  { key: ["document", "source", "known"], bundleColumn: "outgoing" },
 );
 
 /** Each secret under which a passage is known again, and the print of an approval once words of it went; no answer,
@@ -274,14 +244,22 @@ export const EXPUNGED = declareExpungedTables();
 
 /** What is still to be taken out of the document of a letter that was sent, by the document whose words it is, and when
  *  that is next tried; how often it was put off because the text of the letter was still to be read (`waited`); and
- *  whether it was `asked` for with nothing kept yet of what came of that. A copy put back works it out anew
+ *  whether it was `asked` for with nothing kept yet of what came of that, with the passages that were `known` to be of that
+ *  document as it first was (`TAKEN`), since only those are gone if it went then. A copy put back works it out anew
  *  (`followCopy`). */
 export const LEAVING = table(
   "leaving",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, known TEXT, PRIMARY KEY (document, source))`,
   ],
   { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
+);
+/** The document of a letter whose sendings were all taken back after a passage went, while something stops the digest of
+ *  what came from being forgotten, and when that is next tried. */
+export const FORGETTING = table(
+  "forgetting",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, again_at TEXT NOT NULL)`],
+  { mode: "mutable", key: ["document"], bundleColumn: "document", exportClass: "never" },
 );
 /** A proposal of sentences to point out, and by whom it was made: `machine` for the assistant's work. It outlives what it
  *  says, so that one removed is known as such. */
@@ -306,21 +284,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[
-    ACT,
-    SAID,
-    WORDS,
-    TEMPLATE,
-    TEMPLATE_VERSION,
-    REVIEW,
-    OUTGOING,
-    OUTGOING_VERSION,
-    FILL,
-    PASSAGE,
-    MARK,
-    CITE,
-    COVERED,
-  ],
+  ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, MARK, CITE, COVERED],
   ...[
     APPROVAL,
     SENDING,
@@ -332,11 +296,13 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
     FEED,
     DRAWN,
     LEAVING,
+    FORGETTING,
     PROPOSAL,
     PROPOSED,
     KEPT,
     EXPUNGED.read,
     EXPUNGED.gone,
     EXPUNGED.gaveWay,
+    EXPUNGED.notes,
   ],
 ]);

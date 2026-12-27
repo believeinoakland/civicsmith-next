@@ -46,12 +46,12 @@ export type Lists = {
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
     purpose:
-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a letter from which something was removed that stood beside the fact or said how settled it is, and the day: say so.",
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so.",
     args: oneFact,
   },
   money_of: {
     purpose:
-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a letter from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them.",
+      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them.",
     args: record("Whose facts.", {
       entity: text("The entity's id."),
       period: orNull(period("The period they fall in; null for every one.")),
@@ -68,7 +68,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   money_facts_removed: {
     purpose:
-      "Read whether any money fact read in a letter went because a passage of it was removed: `removed` names the letter and the day, and is empty where nothing did.",
+      "Read whether any money fact read in a document went because a passage of it was removed: `removed` names the document and the day, and is empty where nothing did.",
     args: record("The document.", { document: text("The document's id.") }),
   },
   money_fact_labels: {
@@ -80,12 +80,12 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   fund_type_of: {
     purpose:
-      "Read a fund's type, who set it and on what basis. `removed` names a letter from which that basis was removed, and the day: say so.",
+      "Read a fund's type, who set it and on what basis. `removed` names a document from which that basis was removed, and the day: say so.",
     args: record("The fund.", { fund: text("The fund's entity id.") }),
   },
   read_money_set: {
     purpose:
-      "Read a set of money facts a member gathered, such as a money trail, as it stood at a moment. `removed` names a letter from which a fact in it was removed, and the day: say so.",
+      "Read a set of money facts a member gathered, such as a money trail, as it stood at a moment. `removed` names a document from which a fact in it was removed, and the day: say so.",
     args: record("The set.", {
       set: text("The set's id."),
       at: orNull(text("The moment, as YYYY-MM-DDTHH:MM:SSZ; null for now.")),
@@ -102,11 +102,13 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   authority_chain: {
-    purpose: "Follow a money fact up to the acts that authorized the spending.",
+    purpose:
+      "Follow a money fact up to the acts that authorized the spending. `removed` names a document from which something of those acts was removed, and the day: say so, since one may be missing.",
     args: oneFact,
   },
   follow_flow: {
-    purpose: "Follow money from one entity to others, payment by payment, each hop cited.",
+    purpose:
+      "Follow money from one entity to others, payment by payment, each hop cited. `removed` names a document from which something this rests on was removed, and the day: say so, since a payment may be missing.",
     args: record("The flow.", {
       from: text("The entity id it starts from."),
       to: orNull(text("The entity id it must reach; null for every flow within the depth.")),

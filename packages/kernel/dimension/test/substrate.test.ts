@@ -148,6 +148,7 @@ test("each kind is listed with its class; absent, a graded kind is evidenced and
         { name: "cited_too", graded: true, hubBound: 100 },
         { name: "shares_officer", graded: true, hubBound: 100, class: "derived" },
       ],
+      removed: () => [],
       neighbours: empty,
       rederive: noRederive,
     }),
@@ -188,22 +189,30 @@ test("a class that disagrees with the kind's grading, or is none of the four, is
       {
         recordTypes: [],
         relationshipKinds: [kind("fine", true, "evidenced"), kind("odd", graded, kindClass)],
+        removed: () => [],
         neighbours: empty,
       },
       { code: "kind_class_malformed", kind: "odd" },
     ]),
     [
-      { recordTypes: [], relationshipKinds: [kind("made", true, "derived")], neighbours: empty },
+      { recordTypes: [], relationshipKinds: [kind("made", true, "derived")], removed: () => [], neighbours: empty },
       { code: "read_mismatch" },
     ],
     [
-      { recordTypes: [], relationshipKinds: [kind("made", true, "derived")], neighbours: empty, rederive: null },
+      {
+        recordTypes: [],
+        relationshipKinds: [kind("made", true, "derived")],
+        removed: () => [],
+        neighbours: empty,
+        rederive: null,
+      },
       { code: "read_mismatch" },
     ],
     [
       {
         recordTypes: [],
         relationshipKinds: [kind("cited", true, "evidenced")],
+        removed: () => [],
         neighbours: empty,
         rederive: noRederive,
       },
@@ -218,6 +227,7 @@ test("a class that disagrees with the kind's grading, or is none of the four, is
     registerDimension(hold, {
       recordTypes: [],
       relationshipKinds: [kind("made", true, "derived")],
+      removed: () => [],
       neighbours: empty,
       rederive: noRederive,
     }),
@@ -244,6 +254,7 @@ function registered(read: NeighboursRead, rederiveRead: RederiveRead = noRederiv
     registerDimension(holdOf(registry, "sample"), {
       recordTypes: [type("seat")],
       relationshipKinds: CLASSED,
+      removed: () => [],
       neighbours: read,
       rederive: rederiveRead,
     }),
@@ -473,6 +484,7 @@ test("re-deriving from an owner with no re-derivation, or a malformed ask, is re
     registerDimension(holdOf(plain, "sample"), {
       recordTypes: [],
       relationshipKinds: [{ name: "holds_seat", graded: true, hubBound: 10 }],
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -562,6 +574,7 @@ test("a re-derivation closes registration, as a first neighbours read does", asy
     registerDimension(holdOf(registry, "sample"), {
       recordTypes: [],
       relationshipKinds: CLASSED,
+      removed: () => [],
       neighbours: empty,
       rederive: noRederive,
     }),

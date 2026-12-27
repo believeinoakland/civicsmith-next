@@ -8,7 +8,7 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import {
   heldAndVisible,
   type MechanicalOperation,
-  originalsOf,
+  originalsGone,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -87,7 +87,7 @@ export class ContractsState {
    *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   readAt(...documents: readonly string[]): Instant {
-    const since = documents.flatMap((one) => originalsOf(this.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    const since = documents.flatMap((one) => originalsGone(this.record, one as Id<string>).at(-1)?.at ?? []);
     return instantAt(Math.max(this.#clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 

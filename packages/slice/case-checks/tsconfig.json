@@ -19,10 +19,10 @@
       "path": "../../found/passages"
     },
     {
-      "path": "../../intake/capture"
+      "path": "../../intake/file-safety"
     },
     {
-      "path": "../../intake/file-safety"
+      "path": "../../intake/gathering"
     },
     {
       "path": "../../intake/review"
@@ -44,6 +44,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -91,6 +94,9 @@
       "path": "../bias"
     },
     {
+      "path": "../case-check-forms"
+    },
+    {
       "path": "../case-document"
     },
     {
@@ -113,6 +119,9 @@
     },
     {
       "path": "../contradiction"
+    },
+    {
+      "path": "../docket"
     },
     {
       "path": "../docket-signing"

@@ -173,12 +173,13 @@ export class Look {
   }
 }
 
-/** Whether something rests on a document, in whole or in part, as its owner tells, though the document is gone: how it
- *  would stand were that limited says it. What its owner can't tell rests on none that is known. */
+/** Whether something rests on a document, in whole or in part, as its owner tells, though the document is gone: asked of it
+ *  with no project named, nothing else that the thing rests on is limited or gone in the answer (`StandsOutside` of
+ *  `kernel/passages`). What its owner can't tell rests on none that is known. */
 export function restingOn(state: State, document: string): (id: string) => boolean {
   const { everyProject, stands } = state.given;
   const projects = everyProject() as readonly Id<string>[];
-  const how = stands({ documents: [document as Id<string>], within: projects, projects });
+  const how = stands({ documents: [document as Id<string>], within: [], projects });
   const told = new Map<string, boolean>();
   return (id) => {
     let rests = told.get(id);

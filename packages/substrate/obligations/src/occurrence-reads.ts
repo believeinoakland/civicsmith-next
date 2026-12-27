@@ -190,6 +190,7 @@ async function readArising(
           key: o.key,
           trigger: o.trigger,
           triggerRemoved: o.triggerRemoved,
+          matchRemoved: o.matchRemoved,
           due: o.due,
           state: o.state,
         })),

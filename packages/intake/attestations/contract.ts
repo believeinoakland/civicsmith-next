@@ -35,6 +35,7 @@ import type {
 import {
   armAttestations as armAttestationsImpl,
   attestationsOf as attestationsOfImpl,
+  forgetAttested as forgetAttestedImpl,
   forgetDocument as forgetDocumentImpl,
   keepArrivalPlace as keepArrivalPlaceImpl,
   oweAttestations as oweAttestationsImpl,
@@ -408,6 +409,13 @@ export const armAttestations: (attesting: Attesting) => Promise<Instant | null> 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetDocument: (attesting: Attesting, tx: Transaction, document: Id<string>) => void = forgetDocumentImpl;
 
+/** Takes the handle, the open transaction, which it joins, and a document that stays, and removes everything that is
+ *  attested or owed of its captures, as `forgetDocument` does; but what is remembered for a member at the places it came
+ *  through stays. For a document whose first file gave way and whose fingerprint may be kept no more (`coverCame` of
+ *  `intake/capture`): a token is made over that fingerprint, and states it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const forgetAttested: (attesting: Attesting, tx: Transaction, document: Id<string>) => void = forgetAttestedImpl;
+
 /** Takes the handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as from
  *  now on, and drops the longer, in that transaction, from everything held here and in the two packages this one rests
  *  on: attempts are kept under the shorter, without where they led; what asking the longer came to, the archives' index
@@ -457,7 +465,8 @@ export const timestampToken: (
 
 /** Takes the handle, the context of a member's session and a capture, asks now for whichever of its attestations is
  *  not held, but never for a timestamp of a day's end, and returns its attestations as they then stand; for a cut file
- *  it asks for its containers'. An archive is asked only where a member had asked for that save, at the capture or
+ *  it asks for its containers', or, where the caller may see a receipt of none, as once each was expunged, for a
+ *  timestamp of its own, since none stands for it. An archive is asked only where a member had asked for that save, at the capture or
  *  since, or where the team's setting asked for it then and is on now, so nothing is made public that neither a member
  *  nor the team chose; the act that calls this still says so to its member. Over the team's own copy of a letter it asks
  *  nothing (`TeamsOwnCopy`). It is for the retry before a case is signed. */

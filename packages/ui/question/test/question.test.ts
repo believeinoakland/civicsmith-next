@@ -160,6 +160,16 @@ test("a reason that is enough beside another doesn't take the answer with it, an
   assert.ok(drawn({ readings: read() }).says("screen.question.answer-falls"));
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("a strength says what went of all it was read through, and a thing cited what went of itself", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (given: object) =>
+    drawn({ readings: { ...read(), ...given } }).keys.filter((key) => key === "screen.subject.removed-from-letter")
+      .length;
+  const cited = naming(asked({}, [leg("1", { removed })]));
+  assert.deepEqual([told({}), told({ strength: yes(worth({ removed })) }), told({ question: cited })], [0, 1, 1]);
+});
+
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
 test("what would be left is labeled as exploration", () => {
   const given = { ...read(), whatIf: yes(worth({ exploration: true })) };
@@ -199,6 +209,19 @@ test("two that conflict carry the mark with its clarifier, and one that couldn't
   const shown = (one: Reading<never>) => drawn({ readings: { ...given, question: naming(asked(), each(one)) } });
   assert.ok(shown(marks).says("screen.question.how-differ") && shown(marks).says("screen.question.see-both"));
   assert.ok(shown(UNREAD).says("screen.question.marks-unread"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what one document took from a rule and from its marks is said once, and still where the marks are unread", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-27" }];
+  const legs = [leg("1", { target: { kind: "standard", norm: "NRM-1", portion: "4.2" } })];
+  const rule = yes({ of: "rule", rule: { norm: { citation: "§ 12", removed } }, words: [] });
+  const marks = yes({ of: "marks", marks: [{ marks: [], more: false, removed }] });
+  const said = (one: Reading<never>) =>
+    drawn({
+      readings: { ...read({}, legs), question: naming(asked({}, legs), [rule, one]) },
+    }).keys.filter((key) => key === "screen.subject.removed-with-document").length;
+  assert.deepEqual([said(marks), said(UNREAD)], [1, 1]);
 });
 
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance

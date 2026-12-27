@@ -243,7 +243,15 @@ export const PARSE = {
     return !given.ok || versionProposal(given.value.proposal) ? given : refuse("arguments_malformed");
   },
   askForVersions: parser<ArgsOf<typeof C.askForVersions>>({ question: text }),
-  openSuggestedVersions: parseOpenProposalsAsked,
+  openSuggestedVersions: (input: unknown): Outcome<ArgsOf<typeof C.openSuggestedVersions>, "arguments_malformed"> => {
+    if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
+    const { question, ...rest } = input as { readonly question?: unknown };
+    const given = parseOpenProposalsAsked(rest);
+    if (!given.ok) return given;
+    return orNull(text)(question)
+      ? accept({ ...given.value, question: question as string | null })
+      : refuse("arguments_malformed");
+  },
   acceptSuggestedVersion: acceptance,
   acceptSuggestedForTeam: (input: unknown): Outcome<ArgsOf<typeof C.acceptSuggestedForTeam>, "arguments_malformed"> => {
     if (typeof input !== "object" || input === null || !("reason" in input)) return refuse("arguments_malformed");
@@ -394,7 +402,17 @@ export const askForVersions: typeof C.askForVersions = act("ask_for_versions", P
 export const openSuggestedVersions: typeof C.openSuggestedVersions = look(
   "open_suggested_versions",
   PARSE.openSuggestedVersions,
-  { purpose: "Lists the suggested accounts that no member has decided on yet.", args: openProposalsShape },
+  {
+    purpose: "Lists the suggested accounts that no member has decided on yet.",
+    args: {
+      ...openProposalsShape,
+      properties: {
+        ...openProposalsShape.properties,
+        question: shapes.orNull(shapes.text("The question's id, or null for those of any question.")),
+      },
+      required: [...openProposalsShape.required, "question"],
+    },
+  },
 );
 export const acceptSuggestedVersion: typeof C.acceptSuggestedVersion = act(
   "accept_suggested_version",

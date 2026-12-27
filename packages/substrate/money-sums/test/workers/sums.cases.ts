@@ -1,11 +1,21 @@
 // Whether facts may be summed, and reconciling two readings.
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { readFact, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
+import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { contractChecks, reconcile, type Suggested, type SumChosen, summable } from "../../contract.ts";
+import {
+  contractChecks,
+  contractMoneyReader,
+  reconcile,
+  type Suggested,
+  type SumChosen,
+  summable,
+} from "../../contract.ts";
 import {
   act,
+  dated,
   day,
   document,
   entity,
@@ -582,5 +592,61 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
       assert.deepEqual([await read(), await read(w.ctx.bo)], [[[letter], [letter], [letter]], NONE]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "where a contract's payment, its award or the day of its debt went with a letter's old file, its checks and its money say so":
+    async (s) => {
+      const w = await world(s);
+      const [report, letter, gone] = [document(w), document(w), document(w)];
+      await expunged(w, gone, { ground: "unlawful_to_hold" });
+      const datedFact = await dated(w, letter, "2026-03-02");
+      const stated = async (kind: string, contract: string) =>
+        (
+          await wrote(w, holdEvent, {
+            ...{ kind, status: "scheduled", where: null, concerns: [contract], within: null },
+            attestation: { datedFact, passage: onPage(letter) },
+          })
+        ).id;
+      const contracts = await Promise.all(["Paving", "Dredging", "Bond"].map((name) => entity(w, "contract", name)));
+      const [paving, dredging, bond] = contracts as [EntityId, EntityId, EntityId];
+      const paidTo = async (name: string) => party(await entity(w, "body", name));
+      await fact(w, report, { figure: "$100", concerns: [paving], payee: await paidTo("Acme") });
+      await fact(w, letter, { figure: "$700", concerns: [paving], payee: await paidTo("Bolt") });
+      const award = await stated("award", dredging);
+      await fact(w, report, { stage: "encumbered", basis: "budgetary", figure: "$900", concerns: [award] });
+      const due = await stated("meeting", bond);
+      await fact(w, report, {
+        ...{ kind: "debt", phase: "adopted", stage: null, debtPart: "principal" },
+        ...{ figure: "$50", concerns: [bond, due] },
+      });
+      const { money, debtService } = contractMoneyReader(w.sums);
+      const told = async () => {
+        const all = [];
+        for (const contract of [paving, dredging, bond]) {
+          const checks = await looked(w, contractChecks, { contract, chosen: null });
+          const { paid, committed, removed } = value(money(w.ctx.ann, contract, null));
+          const debts = value(debtService(w.ctx.ann, contract, null));
+          all.push([
+            "sum" in paid && "value" in paid.sum ? paid.sum.value : null,
+            "sum" in committed && "value" in committed.sum ? committed.sum.value : null,
+            debts.rows.length,
+            ...[checks[0]?.removed ?? [], removed, debts.removed].map((notes) => notes.map((one) => one.document)),
+          ]);
+        }
+        return all;
+      };
+      assert.deepEqual(await told(), [
+        ["800", null, 0, [], [], []],
+        [null, "900", 0, [], [], []],
+        [null, null, 1, [], [], []],
+      ]);
+      w.clock.advance(1000);
+      await givesWay(w, letter, gone);
+      assert.deepEqual(await told(), [
+        ["100", null, 0, [letter], [letter], []],
+        [null, null, 0, [letter], [letter], []],
+        [null, null, 0, [], [], [letter]],
+      ]);
     },
 });

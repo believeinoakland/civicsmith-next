@@ -12,6 +12,7 @@ import type {
   Entity,
   EntityKind,
   Page,
+  Removed,
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
@@ -67,31 +68,36 @@ export type Memory = {
   readonly following: { readonly register: string; readonly is: string; readonly value: string } | "incomplete" | null;
 };
 
+/** The lines at somebody or something, with what went from them. */
+export type LinesRead = Page<Line> & Removed;
+
 /** What is asked of one document that may name them: what the record holds of it, and what it names. */
 export type NamingAsked =
   { readonly held: HeldDocument } | { readonly references: readonly (Resolution | Unresolved)[] };
-export type Naming = Bundle<Page<DocumentId>, Readonly<Record<string, NamingAsked>>>;
+export type Naming = Bundle<Page<DocumentId> & Removed, Readonly<Record<string, NamingAsked>>>;
 /** The offices in an organization, and of each who holds it today and the records it keeps. */
 export type OfficeAsked =
-  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<Page<Line>> };
-export type Offices = Bundle<Page<Line>, Readonly<Record<string, OfficeAsked>>>;
+  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<LinesRead> };
+export type Offices = Bundle<LinesRead, Readonly<Record<string, OfficeAsked>>>;
 
 /** What is asked about whom the page is about, once it is known what they are. */
 export type More = {
-  readonly lines: Named<Page<Line>>;
+  readonly lines: Named<LinesRead>;
   readonly relations: Named<readonly DeclaredRelation[]>;
-  readonly documents: Named<Page<ConcernedDocument>>;
+  readonly documents: Named<Page<ConcernedDocument> & Removed>;
   /** The first of the same documents, however the list is turned, for how many they are. */
-  readonly count: Page<ConcernedDocument>;
+  readonly count: Page<ConcernedDocument> & Removed;
   readonly naming: Naming;
-  readonly events: Named<Page<Event>>;
+  readonly events: Named<Page<Event> & Removed>;
   readonly graph: Named<Walked>;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: Named<IdentityCluster>;
+  /** That some of the facts went with a passage of a letter. */
+  readonly factsWent?: Removed["removed"];
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
-  readonly officeNames?: Named<Page<Line>>;
+  readonly officeNames?: Named<LinesRead>;
   readonly follows?: Page<Follow>;
   /** Where an office came from, and the places by their names, for an office and for an organization's. */
   readonly origins?: OriginsRead;

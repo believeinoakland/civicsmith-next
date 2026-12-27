@@ -113,6 +113,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 - `slice/plans` `PlanAct`, `PutByAct`, `planHistory` -> none: the act has a new field (`put`), by which the promises that what stood before stays in the history, that an option's earlier wording stays readable and that a scenario's earlier layout does are kept. `slice/plan-replies` reads no history of a plan.
 - `slice/plans` `startPlans`, `PlansStart` -> none: it is given `joinedSince` and `lastDeparture` too, by which a reminder ends as its member leaves the project, and an owner is told each time a member leaves the team. `app/plane` gives both here.
+- `slice/plans` `PlansStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.
 - `slice/plans` `ScenarioShown`, `layOutScenario` -> none: a checkpoint as it is read gives its days (`afterDays`), so that it can be given back as it was; and an occurrence that can't be told to be the duty's is `occurrence_unread`.
 - `slice/plans` `remindMeOfOption`, `PlanCheck`, `repliesThatMarked`, `PLAN_ITEMS`, `adoptInto` -> none: comments say when a reminder ends, of what nothing is pointed out, that a reply whose routes ended is told, that a leaving is told each time, and that whoever adopts arms the scheduler. `slice/plan-replies`, the one user of the last, has no code yet and is told on this page, under "Owes".
 - `slice/plans` `OfferUnknown` -> none: an offer given back is judged anew less often.

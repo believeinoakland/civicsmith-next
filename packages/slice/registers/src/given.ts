@@ -38,7 +38,12 @@ import { wordsOf } from "./words.ts";
 export function noteGiven(state: State, tx: Transaction, reading: C.ReadingId, file: FileRow, at: Instant): void {
   const { register, part, data } = file;
   const n = noteFile(state, tx, register, {
-    from: { ...file.from, arrival: null, document: null, at },
+    // Only a file read at its source can be given again, and the digest of one never goes.
+    from: {
+      ...file.from,
+      ...{ arrival: null, document: null, at },
+      sha256: there(file.sha256, "the digest of a file given again"),
+    },
     data: { part, covers: file.covers },
     confirmed: file.confirmed,
     dated: { dated: "served", on: at },

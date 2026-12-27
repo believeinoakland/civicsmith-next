@@ -8,6 +8,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../edge/words"
+    },
+    {
       "path": "../../kernel/members"
     },
     {
@@ -188,6 +191,9 @@
       "path": "../../slice/case-preparation"
     },
     {
+      "path": "../../slice/case-signing"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -198,6 +204,9 @@
     },
     {
       "path": "../../slice/contradiction-acts"
+    },
+    {
+      "path": "../../slice/breach-effects"
     },
     {
       "path": "../../slice/determinations"
@@ -329,6 +338,9 @@
       "path": "../../slice/web-search"
     },
     {
+      "path": "../../slice/wizard-scripts"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
@@ -402,6 +414,9 @@
     },
     {
       "path": "../../slice/counsel-packets"
+    },
+    {
+      "path": "../../slice/filing-templates"
     },
     {
       "path": "../../slice/filings"

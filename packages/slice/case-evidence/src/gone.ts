@@ -9,30 +9,42 @@ import type { State } from "./state.ts";
 
 const PAGE = 200;
 
+type Remains = ReturnType<typeof documentsGone>["gone"][number]["remains"];
+/** What the removal of a document no longer held says of it; `null` where nothing is told. */
+function remainsOf({ given }: State, id: Id<string>): Remains {
+  let after: Parameters<typeof documentsGone>[1] = null;
+  for (;;) {
+    const { gone, next } = documentsGone(given.withholding, after, PAGE);
+    const one = gone.find(({ document }) => document === id);
+    if (one !== undefined) return one.remains;
+    if (gone.length === 0 || next === null) return null;
+    after = next;
+  }
+}
+
 /** Whether a document no longer held was one the call could have seen, as its removal says; `false` too where that isn't
  *  told, and for an observation, whose removal tells no readers. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function goneFor(state: State, ctx: CallContext, id: Id<string>): boolean {
-  const { capturing, withholding } = state.given;
-  if (id.startsWith("OBS") || documentFacts(capturing, [id])[0] != null) return false;
-  let after: Parameters<typeof documentsGone>[1] = null;
-  for (;;) {
-    const { gone, next } = documentsGone(withholding, after, PAGE);
-    const one = gone.find(({ document }) => document === id);
-    if (one !== undefined) {
-      const { remains } = one;
-      if (remains === null) return false;
-      const { projects } = ctx.sight;
-      const { limitedTo } = remains;
-      return (
-        limitedTo === null ||
-        projects === "all" ||
-        limitedTo.some((project) => (projects as readonly string[]).includes(project))
-      );
-    }
-    if (gone.length === 0 || next === null) return false;
-    after = next;
-  }
+  if (id.startsWith("OBS") || documentFacts(state.given.capturing, [id])[0] != null) return false;
+  const remains = remainsOf(state, id);
+  if (remains === null) return false;
+  const { projects } = ctx.sight;
+  const { limitedTo } = remains;
+  return (
+    limitedTo === null ||
+    projects === "all" ||
+    limitedTo.some((project) => (projects as readonly string[]).includes(project))
+  );
+}
+
+/** Whether a member limited a document to named projects, or had when it was removed, whoever asks; also of one removed
+ *  of which that isn't told. An observation is no such material. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function isLimited(state: State, id: Id<string>): boolean {
+  if (id.startsWith("OBS")) return false;
+  const held = documentFacts(state.given.capturing, [id])[0];
+  return (held ?? remainsOf(state, id))?.limitedTo !== null;
 }
 
 /** Whether an observation was expunged, asked of its owner's feed, whoever may see it. */

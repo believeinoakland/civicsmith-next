@@ -100,7 +100,8 @@ export async function differRun(
   const one = first.value;
   const read = differRead(one, args);
   if (!read.ok) return read;
-  // What may take waiting is asked before the act's transaction opens.
+  // What may take waiting is asked before the act's transaction opens, which refuses what went meanwhile.
+  const asOf = state.instant();
   const isFact = args.respects.some(({ shownBy }) => shownBy.some((each) => "fact" in each));
   const facts = isFact ? (await shownNow(state, ctx, one.candidate)).facts : [];
   const shown = new Map<Respect, Evidence[]>();
@@ -118,7 +119,7 @@ export async function differRun(
       accepted,
       shownBy: shown.get(respect) ?? [],
     }));
-    return accept({ did: "said_to_differ", respects, words: args.words, said: args.said });
+    return accept({ did: "said_to_differ", respects, words: args.words, said: args.said, asOf });
   });
 }
 

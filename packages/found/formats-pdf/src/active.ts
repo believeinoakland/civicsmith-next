@@ -9,6 +9,7 @@ import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
 import { boundedSteps, own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { embeddedName, type FilesWithin, type FileWithin, filesWithinSteps, textIn, WALK_DEPTH } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
+import { WORK_SPENT } from "./object-table.ts";
 import type { Slicer } from "./text.ts";
 import { isArr, isRef, isStr, isStream, mapOf, type Obj } from "./values.ts";
 
@@ -125,20 +126,32 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
 }
 
 /** Every active-content finding of an opened document, as steps of SLICE_OBJECTS pages or objects. */
-function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
+function* activeSteps(whole: PdfDoc): Generator<void, ActiveItem[]> {
+  const doc = whole.within();
   const pageOf = new Map<number, number>();
+  let isShort = false;
   for (let idx = 0; idx < doc.pageCount; idx++) {
     const num = doc.pageOrder[idx]!;
     if (!pageOf.has(num)) pageOf.set(num, idx);
   }
   for (let idx = 0; idx < doc.pageCount; idx++) {
     if (idx && idx % SLICE_OBJECTS === 0) yield;
-    const pm = doc.pageDict(idx);
-    const annots = pm ? doc.resolve(pm.Annots) : null;
-    if (!isArr(annots)) continue;
-    for (const a of annots.items) if (isRef(a) && !pageOf.has(a.n)) pageOf.set(a.n, idx);
+    try {
+      const pm = doc.pageDict(idx);
+      const annots = pm ? doc.resolve(pm.Annots) : null;
+      if (!isArr(annots)) continue;
+      for (const a of annots.items) {
+        doc.objs.spendStep();
+        if (isRef(a) && !pageOf.has(a.n)) pageOf.set(a.n, idx);
+      }
+    } catch (e) {
+      // What follows is told without its page, and that the document wasn't looked through.
+      if (e !== WORK_SPENT) throw e;
+      isShort = true;
+      break;
+    }
   }
-  const files = yield* filesWithinSteps(doc);
+  const files = yield* filesWithinSteps(whole);
   // The list of files and the attachment annotations tell the first stream of each file they name; any other is told
   // with the object that names it first, after what else that holds; the object may be one that none stands for now.
   const due = new Map<number | null, FileWithin[]>();
@@ -166,14 +179,16 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   };
   let walked = 0;
   const walk = function* (): Generator<void, void> {
-    for (const { num, old, v } of doc.objs.definitions()) {
+    for (const { num, old, v } of doc.objs.definitions("acts")) {
       if (++walked % SLICE_OBJECTS === 0) yield;
       if (old < 0) walkActive(doc, v, files, 0, emitOf(num, itemsOf(num)));
     }
   };
+  // What follows is held to no bound of its own: it tells each file once.
   yield* boundedSteps(doc, walk(), () => {
     doc.unseen.add("over-bound");
   });
+  doc.objs.left = Number.POSITIVE_INFINITY;
   for (const [object, told] of due)
     if (object !== null) for (const { key, name } of told) emitOf(object, itemsOf(object))("embedded-file", key, name);
   const items = [...byObject].sort(([a], [b]) => a - b).flatMap(([, told]) => told);
@@ -188,6 +203,7 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   // An object past the direct-object or object ceiling was never placed, and a value nested past the depth walked was
   // never reached, so neither was examined: said, never read as clean.
   if (
+    isShort ||
     doc.unseen.has("over-bound") ||
     doc.notes.some((n) => n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"))
   )

@@ -30,7 +30,7 @@ export function keepPages(w: Writing, held: Body, body: Body, pages: readonly nu
   const spots = JSON.stringify(pages.map(pageSpot));
   for (const page of pages) dropUnits(w, body, page);
   w.run(
-    sql`INSERT INTO ${UNIT[body.side]} SELECT ${body.body}, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words, try FROM ${UNIT[held.side]} WHERE body = ${held.body} AND at_seq = 0 AND page IN (SELECT value FROM json_each(${kept}))`,
+    sql`INSERT INTO ${UNIT[body.side]} SELECT ${body.body}, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words, try, machine FROM ${UNIT[held.side]} WHERE body = ${held.body} AND at_seq = 0 AND page IN (SELECT value FROM json_each(${kept}))`,
   );
   w.run(
     sql`INSERT OR REPLACE INTO ${PAGE[body.side]} SELECT ${body.body}, page, document, half, record, digest_checked FROM ${PAGE[held.side]} WHERE body = ${held.body} AND page IN (SELECT value FROM json_each(${kept}))`,

@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. It holds nothing read from storage, so nothing
-// outlives a request. Whoever reads or writes names a project, and every row is that project's.
+// The state, which the handle is: what the composition root gave, and the one reader registered since. It holds nothing
+// read from storage, so nothing outlives a request. Whoever reads or writes names a project, and every row is that project's.
 import { canonicalJson, type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -24,6 +24,8 @@ const ITSELF = must(parseActor("case-evidence"), "the package's own name as an a
 
 export class State {
   readonly given: C.CaseEvidenceStart;
+  /** What determinations bring into a case, once the package that reads them has registered it. */
+  ruleEvidence: C.RuleEvidenceReader | null = null;
   constructor(given: C.CaseEvidenceStart) {
     this.given = given;
   }

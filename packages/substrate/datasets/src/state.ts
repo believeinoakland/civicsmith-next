@@ -8,7 +8,9 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
+  expungedSeen,
   heldAndVisible,
+  originalsGone,
   originalsOf,
   purgedBundle,
   type RecordHold,
@@ -107,6 +109,11 @@ export class DatasetsState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** Whether the call sees the document, or could as it was expunged. */
+  saw(ctx: CallContext, document: string): boolean {
+    return this.sees(ctx, document) || expungedSeen(this.record, ctx, document as Id<string>) !== null;
+  }
+
   /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
    *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
    *  that was only purged is hidden by sight alone. */
@@ -146,7 +153,7 @@ export class DatasetsState {
    *  same place may hold other words since, so the act judges again what it cites. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   fileMoved(document: string | null): () => boolean {
-    const times = () => (document === null ? 0 : originalsOf(this.record, document as Id<string>).gone.length);
+    const times = () => (document === null ? 0 : originalsGone(this.record, document as Id<string>).length);
     const before = times();
     return () => times() !== before;
   }
@@ -172,7 +179,7 @@ export class DatasetsState {
    *  since what is made up to that instant counts as read in it (`readBefore`). */
   nowOf(documents: readonly string[]): Instant {
     const gone = documents.flatMap((document) =>
-      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+      originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
     return instantAt(Math.max(this.#clock.now(), ...gone), "millisecond");
   }

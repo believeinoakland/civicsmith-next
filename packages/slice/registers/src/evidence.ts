@@ -121,11 +121,12 @@ function cellsNamed(place: unknown, { lines, columns }: KeptRow) {
   return at === Number(end) && at >= 2 && at <= lines && upTo <= columns.length ? { line: at, from, upTo } : null;
 }
 
-/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. */
+/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. Of one that
+ *  has no fingerprint any more the size, by which its content could be tested too, isn't told either. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 function traveling(told: C.SourceFile, isCut: boolean): C.FileTraveling {
   const { data, origin, inside, of, confirmed, dated, standing, ...file } = told;
-  const isTold = of !== "answer" || !isCut;
+  const isTold = file.sha256 !== null && (of !== "answer" || !isCut);
   return {
     data,
     origin,

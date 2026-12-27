@@ -2,7 +2,8 @@
 // that takes a citation asks the record first and admits what the record cannot tell as unchecked; what is held already
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, relationshipsRemoved } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
 import { fire } from "@civicsmith/kernel-scheduler";
@@ -242,6 +243,19 @@ export const Cases = casesObject({
       const day = "2026-12-21";
       const TOLD = [day, day, day, day];
       assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, [day, "", "", ""]]);
+      const walked = (ctx: CallContext) =>
+        [theme, person].map((node) =>
+          relationshipsRemoved(w.reader, ctx, TIES_PACKAGE.name, { node: node as Id<string>, kinds: null }).map(
+            ({ on }) => on,
+          ),
+        );
+      assert.deepEqual(
+        [walked(w.ctx.ann), walked(w.ctx.bo)],
+        [
+          [[day], [day]],
+          [[day], []],
+        ],
+      );
       assert.deepEqual(await notes(w.ctx.assistant), [day, "", "", ""], "a page of connections says `membersOnly`");
       const up = { proposal: hunch, taken: { uptake: "as_proposed" } };
       refusedWith(await act(w, acceptThemeProposal, up), "proposal_unknown");
@@ -293,13 +307,15 @@ export const Cases = casesObject({
       await expungeCapture(w, letter, { ground: "unlawful_to_hold" });
       const [{ derivations }] = [derivationsMade(w.ties, null, 100)];
       assert.deepEqual([stepSourcesOf(w.ties, w.ctx.ann, relation), derivations.at(-1)?.strongest], [[], null]);
+      const went = async () =>
+        [
+          value(await act(w, readTheme, { theme, limit: 10 })).removed,
+          value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
+        ].map((notes) => notes.map((one) => [one.went, one.document]));
+      const gone = [[["document", letter]], [["document", letter]]];
+      assert.deepEqual(await went(), gone);
       await fire(w.scheduler);
-      assert.deepEqual(standing(), []);
-      const [placed, ofItem] = [
-        value(await act(w, readTheme, { theme, limit: 10 })).removed,
-        value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
-      ];
-      assert.deepEqual([placed, ofItem], [[], []], "of a letter held no more nobody is told");
+      assert.deepEqual([standing(), await went()], [[], gone], "told alike once it is removed");
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

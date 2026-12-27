@@ -5,7 +5,7 @@ import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@c
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { determinationOf } from "@civicsmith/slice-determinations";
-import { gate, thingsSeen } from "@civicsmith/slice-project-stances";
+import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { successOf } from "@civicsmith/slice-success-records";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -15,6 +15,7 @@ import { Eyes, holderToday } from "./eyes.ts";
 import { STATES } from "./fold.ts";
 import { type HeldAction, heldAction, standingOf } from "./held.ts";
 import { mayGoOut } from "./judged.ts";
+import { kindNow } from "./kinds.ts";
 import { readAs } from "./letters.ts";
 import type { ActionParts } from "./parts.ts";
 import { briefShown, statesOf } from "./shown.ts";
@@ -122,12 +123,25 @@ export function actionsHeld(
   });
 }
 
-/** Whom an action speaks to, with no word a member wrote. */
+/** Whom an action speaks to, with no word a member wrote. `tells` says what would tell of a source to a reader whom a
+ *  published case alone let in. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
-function outlineOf(state: State, ctx: CallContext, to: ActionParts["to"]): C.ActionOutline["to"] {
+function outlineOf(
+  state: State,
+  ctx: CallContext,
+  to: ActionParts["to"],
+  tells: (what: Id<string>) => boolean,
+): C.ActionOutline["to"] {
   switch (to.is) {
-    case "office":
-      return { ...to, heldBy: holderToday(state, ctx, to.office) };
+    case "office": {
+      const { holder, removed } = holderToday(state, ctx, to.office);
+      return {
+        ...to,
+        heldBy: holder === null || tells(holder) ? null : holder,
+        holderRemoved: removed.filter(({ document }) => !tells(document)),
+      };
+    }
     case "press":
       return { is: to.is, of: to.outlet };
     case "organization":
@@ -147,6 +161,9 @@ export async function projectActionsRun(
   const let_in = gate(state.given.stances, ctx, args.project);
   // Whoever is invited and has not joined is whom this is for.
   if (!let_in.ok && let_in.code !== "not_joined") return refuse(let_in.code, { items: [args.project as Id<string>] });
+  const isOpened = let_in.ok && let_in.value.reads === "opened";
+  const tells = (what: Id<string>): boolean =>
+    isOpened && tellsOfSource(state.given.stances, args.project as Id<string>, what, []);
   const find = (before: number, many: number) =>
     sql`SELECT action, n FROM ${STANDING} WHERE project = ${args.project} AND sent = 1 AND n < ${before} ORDER BY n DESC LIMIT ${many}`;
   return pageOfActions(
@@ -160,7 +177,8 @@ export async function projectActionsRun(
       const stands = standingOf(state, held.action)?.state ?? "planned";
       const to = held.part("to")?.value;
       if (stands === "planned" || to === undefined || !mayGoOut(state, held.action)) return null;
-      return { action: held.action, kind: held.kind, to: outlineOf(state, ctx, to), state: stands };
+      const label = kindNow(state, held.kind)?.label ?? null;
+      return { action: held.action, kind: held.kind, label, to: outlineOf(state, ctx, to, tells), state: stands };
     },
   );
 }

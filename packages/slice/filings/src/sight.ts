@@ -23,12 +23,12 @@ export const actionSeen = (state: State, ctx: CallContext, action: unknown): Act
         return held.ok ? held.value : null;
       });
 
-/** What a call sees through, made once a call for one action, or for templates, which every member sees. Everything
+/** What a call sees through, made once a call for one action, or for words that are of none. Everything
  *  shown goes by it, so that what is left out is told of (`withheld`) and never passed over in silence. */
 export class Eyes {
   readonly state: State;
   readonly ctx: CallContext;
-  /** `null` for the templates. */
+  /** `null` for words of no action. */
   readonly action: ActionHeld | null;
   /** Whether a published case alone lets the call in, from whom what would tell of a source is kept. */
   private readonly opened: boolean;
@@ -49,7 +49,7 @@ export class Eyes {
     const sight = state.once(ctx, `sight ${seen.action}`, () => sightOf(actions, ctx, seen.action));
     return new Eyes(state, ctx, seen, sight !== "sees");
   }
-  static onTemplates(state: State, ctx: CallContext): Eyes {
+  static onNone(state: State, ctx: CallContext): Eyes {
     return new Eyes(state, ctx, null, false);
   }
 

@@ -45,6 +45,12 @@ test("no street and no telephone number stands in a row, in whatever column each
     under.cut(["612 345 678", "612 345 678", "(207) 555-0100", "612 345 678"]).map((cell) => cell.written),
     [PHONE_LEFT_OUT, "612 345 678", PHONE_LEFT_OUT, "612 345 678"],
   );
+  // What a cell of the row that names the number's kind says, kept or not; the way a request came in says nothing.
+  const kinds = rowCutter(VIEW, ["left_out", "words", "words", "words"], ["Kind", "Value", "Source", "Request"]);
+  assert.deepEqual(
+    kinds.cut(["Home phone", "5550142", "Phone", "5550142"]).map((cell) => cell.written),
+    [PHONE_LEFT_OUT, "Phone", "5550142"],
+  );
   // However long a cell is.
   const blanks = " ".repeat(500_000);
   assert.deepEqual(written(["words"], `20 Quay Street${blanks}x`), [`${ADDRESS_LEFT_OUT}${blanks}x`]);

@@ -17,8 +17,8 @@ import type { Eyes } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
 import type { State } from "./state.ts";
-import { LONG, wordingOf } from "./templates.ts";
 import { accept, asJson, filled, refuse, sentenceKey } from "./values.ts";
+import { LONG, wordingOf } from "./wording.ts";
 import type { MarkKept } from "./write.ts";
 
 type Cited = MarkHeld["cites"][number];

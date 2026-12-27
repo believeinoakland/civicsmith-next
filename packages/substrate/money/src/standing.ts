@@ -5,6 +5,7 @@ import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type * as C from "../contract.ts";
@@ -186,6 +187,7 @@ export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?
  *  somebody says something later; and, where its table's own standing would govern, what went from that. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function standingRemoved(state: MoneyState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const stands = state.standing();
   const gone: Read[] = [];
   for (const one of saidIn([...[...saidRows(state, text(row.id))].reverse(), row])) {

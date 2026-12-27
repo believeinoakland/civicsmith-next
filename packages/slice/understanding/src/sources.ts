@@ -3,6 +3,7 @@
 // alone, by its owner's own word of its rate. A source that doesn't answer is said to be unread, never empty.
 import { compareInstants, type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type CheckId, checkNoticedBy, interestChecks } from "@civicsmith/substrate-interest-checks";
 import { type DetectorId, detectorNoticedBy, detectors } from "@civicsmith/substrate-money-sums";
@@ -52,13 +53,24 @@ export function newestFirst(a: Dated, b: Dated): number {
   return a.key < b.key ? -1 : a.key === b.key ? 0 : 1;
 }
 /** An instance's key is what it is about and what it rests on, never when it was found: an interest check tells that by
- *  who asks. */
+ *  who asks; nor what went of it, which is told to one call alone. */
 const instanceOf = (
   subject: Id<string> | null,
   rests: readonly Id<string>[],
   at: Instant | null,
+  removed: readonly RemovedNote[],
   apart: string | number = "",
-): Instance => ({ key: sha256(JSON.stringify([subject, [...rests].sort(), apart])), subject, rests, at, foundBy: at });
+): Instance => ({
+  key: sha256(JSON.stringify([subject, [...rests].sort(), apart])),
+  ...{ subject, rests, at, foundBy: at },
+  removed: oneEach(removed),
+});
+/** Each letter once, with the last day told of it. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
 
 // ---- the gate ----
 
@@ -114,7 +126,7 @@ const CHECKED: Readonly<Record<CheckedName, Checked>> = {
     page: ({ given }, ctx, { check, ...asked }) =>
       paged(
         detectorNoticedBy(given.moneySums, ctx, { ...asked, detector: check as DetectorId, limit: PAGE }),
-        ({ facts, found, subject }) => instanceOf(subject, facts, found),
+        ({ facts, found, subject }) => instanceOf(subject, facts, found, []),
       ),
   },
   interest_check: {
@@ -133,7 +145,7 @@ const CHECKED: Readonly<Record<CheckedName, Checked>> = {
     page: ({ given }, ctx, { check, ...asked }) =>
       paged(
         checkNoticedBy(given.checks, ctx, { ...asked, check: check as CheckId, limit: PAGE }),
-        ({ derivation, found }) => instanceOf(null, derivation, found),
+        ({ derivation, found, removed }) => instanceOf(null, derivation, found, removed),
       ),
   },
   pattern: {
@@ -145,7 +157,7 @@ const CHECKED: Readonly<Record<CheckedName, Checked>> = {
     page: ({ given }, ctx, { check, ...asked }) =>
       paged(
         patternNoticedBy(given.patterns, ctx, { ...asked, pattern: check as PatternId, limit: PAGE }),
-        ({ found, restsOn, subject }) => instanceOf(subject, restsOn, found),
+        ({ found, restsOn, subject }) => instanceOf(subject, restsOn, found, []),
       ),
   },
 };
@@ -203,6 +215,13 @@ async function readChecked(
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 const timesEnded = ({ occurrence }: OverdueOccurrence): number =>
   occurrence.transitions.filter(({ state }, i, all) => state !== "overdue" && all[i - 1]?.state === "overdue").length;
+/** What the call is told went of what set an occurrence running, of what met it and of whether its source is in force. */
+// canon:tnxf4b — The removal of cited material is never silent
+function overdueLeft({ occurrence }: OverdueOccurrence): readonly RemovedNote[] {
+  const { derivation, matchRemoved, triggerRemoved } = occurrence;
+  const source = derivation.sourceInForce;
+  return [...triggerRemoved, ...matchRemoved, ...("answer" in source ? (source.answer.removed ?? []) : [])];
+}
 async function readOverdue(state: State, ctx: CallContext, only: Only | null): Promise<SourceRead> {
   const by = new Map<ObligationId, OverdueOccurrence[]>();
   let isUnread = false;
@@ -222,7 +241,7 @@ async function readOverdue(state: State, ctx: CallContext, only: Only | null): P
     const instances = all.map((one) => {
       const { key, trigger } = one.occurrence;
       const rests = trigger.kind === "event" ? [obligation, trigger.ref as Id<string>] : [obligation];
-      return instanceOf(key as string as Id<string>, rests, one.since, timesEnded(one));
+      return instanceOf(key as string as Id<string>, rests, one.since, overdueLeft(one), timesEnded(one));
     });
     return {
       key: keyOf(source, { check: obligation, version: null }, null),
@@ -297,7 +316,9 @@ async function readRegistered(
     }
     const whole = all.filter(isHeld);
     isUnread ||= whole.length < all.length;
-    const instances = whole.map(({ at, rests, subject }) => instanceOf(subject, rests, at)).sort(newestFirst);
+    const instances = whole
+      .map(({ at, rests, removed, subject }) => instanceOf(subject, rests, at, removed))
+      .sort(newestFirst);
     if (instances.length > 0)
       found.push({
         ...{ key, source, check, version, project, label: null, derivation, denominator, falseAlarms, grade, level },

@@ -83,7 +83,7 @@ async function chain(w: World) {
 export const Cases = casesObject({
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  "a norm binds the body that issued it while it is in force; another body by its kind's default": async (s) => {
+  "a norm binds the body that issued it while it is in force; of another body that is undetermined": async (s) => {
     const w = await world(s);
     const board = await entity(w);
     const other = await entity(w, "body", "Marlow County Commission");
@@ -113,9 +113,9 @@ export const Cases = casesObject({
     });
   },
 
-  // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+  // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
   // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
-  "unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind":
+  "nothing recorded, whether a policy or a law binds is undetermined; either is a benchmark by a member's declaration alone, which never makes it bind":
     async (s) => {
       const w = await world(s);
       const board = await entity(w);
@@ -126,21 +126,22 @@ export const Cases = casesObject({
         doc,
       );
       assert.deepEqual(bound(w, policy, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [{ kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [{ kindDefault: "undetermined" }],
       });
       const law = await norm(w, { period: period(doc, "2020-01-01", "2030-12-31") }, doc);
-      const declared = await wrote(w, declareBenchmark, { norm: law.id, body: board, reason: "Compared against it." });
-      assert.deepEqual(bound(w, law, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [{ benchmark: declared.id }],
-      });
-      await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
-      assert.equal(bound(w, law, board, "2022-01-01").answer, "undetermined");
+      for (const { id } of [policy, law]) {
+        const answer = () => value(binds(w.bindings, w.ctx.ann, { norm: id, body: board, date: "2022-01-01" }));
+        const declared = await wrote(w, declareBenchmark, { norm: id, body: board, reason: "Compared against it." });
+        assert.deepEqual(answer(), { answer: "benchmark", restsOn: [{ benchmark: declared.id }], removed: [] });
+        await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
+        assert.equal(answer().answer, "undetermined");
+      }
     },
 
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-  "an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined":
+  "an adoption binds from its start while the version is in force; before it, and once the version ended, nothing recorded does; an undated start is undetermined":
     async (s) => {
       const w = await world(s);
       const board = await entity(w);
@@ -163,10 +164,12 @@ export const Cases = casesObject({
       });
       assert.deepEqual(bound(w, code, board, "2025-01-01"), { answer: "binds", restsOn: [{ adoption: adoption.id }] });
       assert.deepEqual(bound(w, code, board, "2024-12-31"), {
-        answer: "benchmark",
-        restsOn: [{ adoption: adoption.id }, { kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [{ adoption: adoption.id }, { kindDefault: "undetermined" }],
       });
-      assert.equal(bound(w, code, board, "2031-01-01").answer, "benchmark");
+      const later = bound(w, code, board, "2031-01-01");
+      assert.equal(later.answer === "undetermined" && later.why, "not_recorded");
       const undated = await event(w, null, "vote");
       const second = await wrote(w, recordAdoption, {
         norm: code.id,
@@ -303,7 +306,7 @@ export const Cases = casesObject({
       reason: "The Act requires it.",
     });
     assert.deepEqual(bound(w, code, board, "2023-01-01"), { answer: "binds", restsOn: [{ imposition: imposed.id }] });
-    assert.equal(bound(w, code, board, "2021-01-01").answer, "benchmark");
+    assert.equal(bound(w, code, board, "2021-01-01").answer, "undetermined");
   },
 
   "a norm incorporated by a norm that binds the body binds it while its own version is in force": async (s) => {
@@ -337,7 +340,7 @@ export const Cases = casesObject({
       answer: "binds",
       restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id, restsOn: [{ issued: true }] } }],
     });
-    assert.equal(bound(w, code, board, "2019-01-01").answer, "benchmark");
+    assert.equal(bound(w, code, board, "2019-01-01").answer, "undetermined");
   },
 
   "binds and bindsAt refuse an unknown norm, an unknown body and a malformed date": async (s) => {
@@ -414,7 +417,9 @@ export const Cases = casesObject({
       before: (bindings) =>
         value(
           registerCommitmentsReader(bindings, (_ctx, n) =>
-            n === closed ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
+            n === closed
+              ? { ok: false, code: "commitments_closed" as ForeignCode }
+              : { ok: true, value: { commitments: [], removed: [] } },
           ),
         ),
     });
@@ -478,7 +483,12 @@ export const Cases = casesObject({
     });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
     const toBo = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
-    assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }], removed: [] });
+    assert.deepEqual(toBo, {
+      answer: "undetermined",
+      why: "not_recorded",
+      restsOn: [{ kindDefault: "undetermined" }],
+      removed: [],
+    });
   },
 
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
@@ -526,19 +536,26 @@ export const Cases = casesObject({
     const imposition = await wrote(w, recordImposition, imposed);
     const relation = await takesIn(w, untold, ended);
     assert.deepEqual(bound(w, ended, board, "2022-01-01"), {
-      answer: "benchmark",
+      answer: "undetermined",
+      why: "not_recorded",
       restsOn: [
         { adoption: adoption.id },
         { imposition: imposition.id },
         { incorporatedBy: { relation, norm: untold.id, restsOn: [{ issued: true }] } },
-        { kindDefault: "benchmark" },
+        { kindDefault: "undetermined" },
       ],
     });
-    assert.equal(bound(w, ended, board, "2015-01-01").answer, "undetermined", "in force, each of them decides");
-    // What is only undetermined by way of a norm out of force is not undetermined either.
+    const inForce = bound(w, ended, board, "2015-01-01");
+    assert.equal(
+      inForce.answer === "undetermined" && inForce.why,
+      "date_undetermined",
+      "in force, each of them decides",
+    );
+    // Nor does what can't be told of it reach what it incorporates.
     const further = await code("MHS 300");
     await takesIn(w, ended, further);
-    assert.equal(bound(w, further, board, "2022-01-01").answer, "benchmark");
+    const beyond = bound(w, further, board, "2022-01-01");
+    assert.equal(beyond.answer === "undetermined" && beyond.why, "not_recorded");
     assert.equal(bound(w, bylaw, board, "2022-01-01").answer, "binds");
   },
 
@@ -554,8 +571,9 @@ export const Cases = casesObject({
         incorporatedBy: { relation, norm: from.id, restsOn },
       });
       assert.deepEqual(bound(w, one, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [by(back, two, [by(there, one, null)]), { kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [by(back, two, [by(there, one, null)]), { kindDefault: "undetermined" }],
       });
       const relation = await takesIn(w, bylaw, one);
       assert.deepEqual(bound(w, one, board, "2022-01-01"), {

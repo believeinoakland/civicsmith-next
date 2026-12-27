@@ -7,7 +7,7 @@ import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-c
 import { importRegister, planImport } from "@civicsmith/slice-register-imports";
 import { nameRegister } from "@civicsmith/slice-register-list";
 import { citeRow, searchRegisters } from "@civicsmith/slice-registers";
-import type { ToCover } from "@civicsmith/slice-renditions";
+import { type SoldText, saySoldText, soldTextSaid, type ToCover } from "@civicsmith/slice-renditions";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { declareTable } from "@civicsmith/substrate-datasets";
@@ -19,6 +19,8 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
+import type { State } from "../../src/state.ts";
+import { soldTextOf } from "../../src/unfree.ts";
 import { checksOf } from "./world.ts";
 
 /** Ends one storage operation, which the platform allows thirty seconds, as requests in production are apart. */
@@ -184,7 +186,7 @@ export async function sheet(
     vintage: null,
     focus: null,
   });
-  return { document, ref: { table: key } };
+  return { document, capture: sha256(bytes), ref: { table: key } };
 }
 /** A calculation a member made. */
 export const calculated = async (w: World, given: object): Promise<Id<"CALC">> =>
@@ -235,6 +237,37 @@ export async function normIn(w: World, document: string, given: object, paragrap
     ...given,
   } as never);
   return id;
+}
+
+/** What a docket is told of the text of each of these: whether a case would hold it back, whether a whole copy of a
+ *  standard that is sold is in it, and what is to be opened with it. Each is an outsider's that has `sent` these there
+ *  before, nothing where it isn't given, or the team's, for the docket of a case. */
+export function textsAsked(
+  w: World,
+  documents: readonly string[],
+  by: { readonly sent: readonly string[] } | { readonly case: string } = { sent: [] },
+) {
+  const whose = "sent" in by ? { sentHere: () => by.sent as readonly Id<string>[] } : { case: by.case as Id<"CASE"> };
+  const asked = documents.map((document) => ({ document: document as Id<string>, itself: true, ...whose }));
+  return soldTextOf(checksOf(w) as unknown as State)(asked);
+}
+export const textsKnown = (w: World, documents: readonly string[]) =>
+  textsAsked(w, documents).map(({ heldBack, whole }) => [heldBack, whole]);
+/** Says in ann's name what is in a document's file, or in it and these beside it, or without what is `lacking`. */
+export async function sold(
+  w: World,
+  says: SoldText,
+  of: string | { readonly document: string; readonly lacking: string | null },
+  ...beside: readonly string[]
+): Promise<void> {
+  const { document, lacking } = typeof of === "string" ? { document: of, lacking: null } : of;
+  const opened = async (one: string) => {
+    const { capture } = await w.done("ann", soldTextSaid, { document: one, beside: [], lacking: null });
+    return { document: one, capture: capture ?? assert.fail("no file") };
+  };
+  const others = [];
+  for (const one of beside) others.push(await opened(one));
+  await w.done("ann", saySoldText, { ...(await opened(document)), beside: others, lacking, says });
 }
 
 // ---- a register ----
