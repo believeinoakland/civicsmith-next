@@ -306,11 +306,16 @@ export const Cases = casesObject({
       assert.equal(refusedWith(await w.choose(ann, ask()), "provider_down").account, projects.account);
       const others = await w.seam.others(await w.admit(ann), ask());
       assert.deepEqual(
-        others.map((one) => [one.account.account, one.recipientToTell, one.adds.known]),
+        others.map((one) => [one.account.account, one.payerAgreed, one.recipientToTell, one.adds.known]),
         [
-          [own.account, null, false],
-          [team.account, null, false],
+          [own.account, false, null, false],
+          [team.account, false, null, false],
         ],
+      );
+      const agreed = await w.seam.others(await w.admit(ann), { ...ask(), agreed: [members("ann")] });
+      assert.deepEqual(
+        agreed.map(({ payerAgreed }) => payerAgreed),
+        [true, false],
       );
       refusedWith(await w.choose(ann, { ...ask(), instead: own.account }), "payer_not_agreed");
       refusedWith(await w.choose(ann, { ...ask(), instead: projects.account }), "pick_not_open");

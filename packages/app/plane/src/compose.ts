@@ -4,10 +4,12 @@
 //
 // A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
+import { ADAPTERS } from "@civicsmith/fleet-agent";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
-import { type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
+import { contactFinder, type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
 import { partLocks } from "@civicsmith/found-part-locks";
+import { accusingWords } from "@civicsmith/found-rule-questions";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
@@ -111,6 +113,7 @@ import {
   joinedSinceReader,
   lastJoinedReader,
   lifecycleReader,
+  materialForAi,
   ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
@@ -132,17 +135,20 @@ import {
   awayCredentials,
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
+  exploringRuns,
   firstEntry,
   liveToken,
   ownerKeyReader,
   pendingKeysReader,
   registerQuestionCheck,
   registerSecurityItems,
+  runBearers,
   SECURITY_ITEMS,
+  sessionReader,
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
@@ -186,6 +192,7 @@ import {
   registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
+  serve,
 } from "@civicsmith/kernel-ops";
 import {
   type OutsideReader,
@@ -239,13 +246,14 @@ import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
+  exploringAccounts,
   type FederatedAccount,
   gatewayKeys,
   startAiAccounts,
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
-import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
+import { AI_USE_PACKAGE, accountsForWork, startAiUse } from "@civicsmith/slice-ai-use";
 import { guideRules } from "@civicsmith/slice-answer-check";
 import {
   ASPIRATIONS_PACKAGE,
@@ -257,6 +265,13 @@ import {
   startAspirations,
   workServes,
 } from "@civicsmith/slice-aspirations";
+import {
+  ASSISTANT_ITEMS,
+  ASSISTANT_PACKAGE,
+  type AssistantStart,
+  assistantDesk,
+  startAssistant,
+} from "@civicsmith/slice-assistant";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -784,10 +799,20 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
+import {
+  assistantReaders,
+  DRAFTED,
+  explorersOf,
+  handOverJudge,
+  knownIds,
+  OFFERED,
+  requestConcerns,
+  WORK_TAKEN,
+} from "./assisting.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
-import { DRAFTED } from "./drafted.ts";
+import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
@@ -798,7 +823,11 @@ import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
 import { Strangers } from "./strangers.ts";
+import { toolsGiven } from "./tools.ts";
 import { watchedByAny } from "./watched.ts";
+
+/** What an op answers at the door, as `slice/assistant` reads it. */
+type Answered = Awaited<ReturnType<AssistantStart["door"]>>;
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
 
@@ -990,8 +1019,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         tester: fleet.tester,
         send,
       },
-      // With no adapter no AI is offered for any work.
-      adapters: [],
+      // With no adapter no AI is offered for any work, as where no worker is there to ask one.
+      adapters: env.AGENT === undefined ? [] : ADAPTERS.map(({ name, version }) => ({ name, version })),
       marks: PASS_MARKS,
       listKeys: release.listKeys,
       shippedList: release.list,
@@ -1018,7 +1047,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
     }),
   );
-  kept(
+  const aiUse = kept(
     startAiUse({
       ...holds(AI_USE_PACKAGE),
       ...common,
@@ -2553,13 +2582,64 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(WIZARD_SCRIPTS_PACKAGE, SCRIPT_ITEMS),
       screens: () => SCREENS,
       acts: (ctx) => offered(ops, ctx),
-      drafted: () => DRAFTED,
+      drafted: () => WIZARD_DRAFTED,
       // Civicsmith's own scripts come with the interface, which has none yet.
       library: () => [],
       team,
       demandKind: profiles.demandKnown,
     }),
   );
+
+  // ---- the assistant, and the open web in a run of its ----
+
+  const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
+  const read = {
+    ...{ record: own, whole: common.whole, position, capturing, withholding, filings, clock },
+    ...{ actions: actionKeeping.held, determinations: determining },
+  };
+  const assistant = kept(
+    startAssistant({
+      ...holds(ASSISTANT_PACKAGE),
+      ...common,
+      items: itemsOf(ASSISTANT_PACKAGE, ASSISTANT_ITEMS),
+      door: async (request) => (await serve(ops, { ...request, dryRun: false, target: undefined })) as Answered,
+      agent: fleet.agent,
+      accounts: accountsForWork(aiUse),
+      bearers: runBearers(credentials.root),
+      exploring: exploringRuns(credentials.root),
+      sessionLive: sessionReader(credentials.root),
+      materialForAi: materialForAi(projects),
+      suggestions: suggestionsReader(aiAccounts),
+      serves: (over, project) => workServes(aspiring, over, project),
+      ...{ inquiries, stances, steps, bias, looks, guides, signIns, capturing, gathering, withholding },
+      projects: pursued,
+      web: runWeb,
+      tools: toolsGiven(knownIds(read), () => new Date(clock.now()).toISOString() as Instant),
+      takes: WORK_TAKEN,
+      // No package here has a recorded reply start a run yet.
+      replies: null,
+      drafts: DRAFTED,
+      offers: OFFERED,
+      explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
+      // The profiles may be chosen anew at any time. Where none is, every one held stands in, or no word of an AI could be
+      // judged and none would ever be shown.
+      accuses: (words) => accusingWords(words, { ...jurisdiction(), view: profiles.view() }),
+      contacts: {
+        in: (text) => contactFinder(profiles.view()).in(text),
+        get readsStreets() {
+          return contactFinder(profiles.view()).readsStreets;
+        },
+      },
+      demandKinds: profiles.demandKnown,
+      concerns: requestConcerns(read),
+      mayHandOver: handOverJudge(contradictionActs, read.record, keepAwayReader(aiCatalog)),
+    }),
+  );
+  for (const register of assistantReaders(assistant, {
+    ...{ ops, work: bound.work, provenance, looks, fetching, gathering, acquiring, renditions, bias },
+    ...{ contradictionActs, understanding, standing },
+  }))
+    kept<unknown>(register());
 
   // ---- what a litigation hold covers, asked of each purge and expunging, and what was removed all the same ----
 
@@ -2593,14 +2673,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, scripts, actions, dates, escalations, filings, packets },
+    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
-
-  // ---- the open web, in a run of the assistant's ----
-
-  const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
 
   // ---- the slots: what one package makes for another ----
 
@@ -2949,6 +3025,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   return {
     ops,
     scheduler: bound.schedulerNow(),
+    /** What the assistant's worker is answered. */
+    desk: assistantDesk(assistant),
     exporting,
     restoring,
     publicRead,

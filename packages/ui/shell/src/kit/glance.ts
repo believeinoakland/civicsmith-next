@@ -312,6 +312,8 @@ export const ranked = (rows: readonly { readonly name: ViewPart; readonly count:
   );
 };
 
+export const message = (...given: readonly ViewPart[]): View =>
+  made(element("div", { class: "mk-msg me" }, given.flatMap(parts)));
 export const machineWork = (by: ViewPart, ...body: readonly ViewPart[]): View =>
   made(
     element("div", { class: "cs-machinework" }, [

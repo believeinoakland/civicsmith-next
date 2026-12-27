@@ -129,6 +129,7 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
+import { assistant, assistantNewsNotRead, assistantRunEndWhy, assistantRunWaitFor } from "./slice-assistant.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
@@ -422,6 +423,10 @@ export const VOCABULARIES = {
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
   "answer-check": answerCheck,
+  assistant,
+  "assistant.run-wait.for": assistantRunWaitFor,
+  "assistant.run-end.why": assistantRunEndWhy,
+  "assistant.news-not-read": assistantNewsNotRead,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,

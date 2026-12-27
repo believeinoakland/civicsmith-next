@@ -14,7 +14,7 @@ import { accept, refuse } from "./outcome.ts";
 import { isHidden } from "./owners.ts";
 import { json } from "./running.ts";
 import { isAsked, onPlan, servedBy } from "./serving.ts";
-import { said } from "./shapes.ts";
+import { said, whole } from "./shapes.ts";
 import { maySee } from "./standing.ts";
 import type { UseState } from "./state.ts";
 import { EXPLORE_ASK } from "./tables.ts";
@@ -40,8 +40,13 @@ export async function chooseToExplore(
   ctx: CallContext,
   asked: ExploreAsked,
 ): Promise<Outcome<C.Chosen, ExploreCode, C.ChooseDetail>> {
-  const { account, act, question, asker, project, room } = asked;
-  if (said(ID_MAX)(act) === undefined || said(ID_MAX)(question) === undefined || !isRoom(room))
+  const { account, act, question, asker, project, room, reads } = asked;
+  if (
+    said(ID_MAX)(act) === undefined ||
+    said(ID_MAX)(question) === undefined ||
+    !isRoom(room) ||
+    whole(0)(reads) === undefined
+  )
     return refuse("arguments_malformed", {});
   const exploring: Accounts.WorkToPay = { member: null, project, part: "explore", use: "explore", unattended: true };
   const before = state.accounts.forWork(account, exploring);
@@ -53,7 +58,7 @@ export async function chooseToExplore(
   const waited = await ready(state, ctx, { project: member === null ? null : project, member });
   const pay = state.accounts.forWork(account, exploring);
   if (pay === null) return refuse("account_absent", {});
-  const work: Work = { ...exploring, answers: member, act, room };
+  const work: Work = { ...exploring, answers: member, act, room, reads };
   const refused = barred(state, ctx, { ...work, member }, waited);
   if (refused !== null) return refused;
   if (pay.exploring === "no") return refuse("use_switched_off", { account, payer: owner });
@@ -183,6 +188,7 @@ export async function chooseToTest(
     project: null,
     unattended: false,
     room: TEST_ROOM,
+    reads: TEST_READS,
   };
   const pay = state.accounts.forWork(account, work);
   if (pay === null) return refuse("account_absent", {});
@@ -225,3 +231,5 @@ const UNREACHED: ReadonlySet<Catalog.NotOffered["why"]> = new Set<Catalog.NotOff
 
 /** The room of a connection's test: one short question and its answer. */
 const TEST_ROOM = Object.freeze({ tokens: 2000, calls: 1 });
+/** More than such a question sends. */
+const TEST_READS = 100;

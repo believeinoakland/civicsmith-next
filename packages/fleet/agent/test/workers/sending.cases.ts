@@ -531,7 +531,7 @@ export const Cases = casesObject({
     assert.deepEqual(
       refused.came.calls.map(({ call, metered }) => [call, metered.input]),
       [
-        ["call-1:opening", null],
+        ["call-1:opening", 0],
         ["call-1", 0],
       ],
     );

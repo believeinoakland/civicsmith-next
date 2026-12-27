@@ -445,22 +445,28 @@ export const Cases = casesObject({
 
   "other trouble is told and not tried again: the step is given in with no answer, for the main program to judge":
     async (state) => {
-      for (const [status, what] of [
+      for (const [status, what, body = {}] of [
         [401, "credential_refused"],
         [402, "no_credit"],
         [404, "model_gone"],
         [413, "too_long"],
         [400, "form_refused"],
         [429, "limit"],
+        [429, "limit", { usage: { input_tokens: 3, output_tokens: 1 } }],
       ] as const) {
         await state.storage.deleteAll();
-        const { ai, heard } = gateway(() => new Response("{}", { status }));
+        const { ai, heard } = gateway(() => Response.json(body, { status }));
         const { as, asked } = desk([order()]);
         const w = world(state, { desk: as, ai });
         await w.takeUp();
         await w.run(1);
         assert.equal(heard.length, 1, what);
-        assert.equal(only(asked, "told")[0]?.call.trouble?.what, what);
+        const { trouble, metered } = only(asked, "told")[0]?.call ?? assert.fail("it was not told of");
+        // Refused by its status, it took what is stated, or nothing.
+        assert.deepEqual(
+          [trouble?.what, metered.input, metered.output],
+          [what, ...("usage" in body ? [3, 1] : [0, 0])],
+        );
         assert.deepEqual(dids(asked).at(-1), { step: "STEP-1", answer: null, cut: false });
       }
     },
