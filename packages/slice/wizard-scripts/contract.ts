@@ -771,6 +771,7 @@ export const scriptWordsExpungedUnderHold: (
 export type ScriptItemCode = "wizard_broken" | "broken_since_unknown";
 /** The kind of item it puts before members, for the composition root to bind to the catalog: a to-do, resolved by
  *  revising the script, putting another version in use or retiring it, and addressed to the member who put the version
- *  in use or, once that member isn't active, to nobody yet, so that any member may take it. */
+ *  in use or, once that member isn't active, to nobody yet, so that any member may take it. It is answered to a member's
+ *  own session alone, since nobody else is offered the acts a script is judged by. */
 // canon:33gkza — A required wizard that fails blocks the release; a broken optional one is withdrawn until fixed
 export const SCRIPT_ITEMS: readonly [ItemKind<ScriptItemCode>] = SCRIPT_ITEMSImpl;
