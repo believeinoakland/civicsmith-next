@@ -2,9 +2,14 @@
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { endCure, reviseConsequence, supersede } from "@civicsmith/slice-determinations";
+import { endCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
+import { supersede } from "@civicsmith/slice-determinations";
+import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   carryOutcome,
@@ -13,6 +18,7 @@ import {
   recordSuccess,
   withdrawCarried,
 } from "../../contract.ts";
+import { caseOf } from "./given.ts";
 import {
   answered,
   breach,
@@ -40,6 +46,38 @@ const why = (w: World, its: Its, what: OutcomeCarriedAsked, who: Who = "ann") =>
   w.refused(who, carryOutcome, carrying(what, its));
 
 export const Cases = casesObject({
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "where something a norm rested on went with a letter's old file, who carries an outcome or prepares the case is told, and the case is given the same":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const { document: letter } = await bring(w, "To the league: your circular says that the rule stands.");
+      const its = await breach(w);
+      const known = {
+        through: "2024-12-31",
+        source: { document: letter, extent: paragraph(0) },
+        reason: "It says so.",
+      };
+      await w.done("ann", recordKnownThrough, { norm: its.norm, ...known });
+      const part = await harm(w, its);
+      await putRight(w, its, part);
+      const { carried: id } = await carried(w, its, { addressed: part });
+      const given = caseOf(w, its.found);
+      const read = async () => {
+        const named = [{ determination: its.id as Id<string> }, { carried: id }];
+        const [one] = await waiting(w, its);
+        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named)];
+      };
+      const before = await given.read();
+      assert.deepEqual([before?.determinations.length, before?.outcomes.length], [1, 1]);
+      assert.deepEqual(await read(), [true, [], [], []]);
+
+      const note = [await passageGone(w, letter)];
+      assert.deepEqual(await read(), [true, note, note, note]);
+      assert.deepEqual(await given.read(), before);
+    },
+
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   "a success, a harm put right and a cure each wait for the case's next edition, with a day and what shows them":
     async (state, env) => {

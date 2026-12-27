@@ -1,39 +1,31 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 05:50 UTC, by **Arch #18**. `main` holds every pull request up to 1020, by GitHub, but 1002, 1013, 1014, 1016 and 1019, which are open. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
+As of 27 December 2026, 07:25 UTC, for **Arch #19**, from **Arch #18** (`session_018Bhceghb9Fx3DpE1TGq1aa`). **Bob is away** since 05:19 UTC. `main` holds every pull request up to 1027, and 1033 to 1036, but 1014. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## The sessions
 
-Arch alone watches them, and the two ports don't write to each other (Bob: "Arch will be the sole session watching both").
+Arch alone watches them. Bob, 27 December, going away: "Tell all development sessions to continue development. But its essential that the watch when their context gets to 50% or above. When it does they can refresh themselves and cleanly close out the work their doing so that the refreshed session can continue." So `get_session` on each about once an hour (`send_later`): one Port and one Port B at work, none past 50% without closing, none idle.
 
-Bob, 27 December, away: "Tell all development sessions to continue development. But its essential that the watch when their context gets to 50% or above. When it does they can refresh themselves and cleanly close out the work their doing so that the refreshed session can continue."
+- **Port #27** (`session_018Bhced4gYCXcEAFj7r1ePD`), the main chain, in Bob's order:
+  1. **The evidence decides** ([`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): nine of its eleven jobs, with jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) in them. 3a has landed (1026); 1a is 1028. New packages: `found/rule-questions` (`v0b54y`), `slice/norm-answers` (`twrmqr`). It knows what items [1010](rulings/1010.md) and [1014](rulings/1014.md) ask of 3b-4 and job 8.
+  2. Then `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, the assistant (`claude/six-assistant`), last the installer.
+  3. Also its: six packages of pages that hand on the note that something went; with the assistant `nwf3867d3`, `ne4qycd8t`, `n58czv8kk`; `nch41e74t` (`slice/registers`). The dozen rule lists on `claude/br-lists` are drafts that nobody has checked.
+- **Port #26** (`session_018BhcegpRA9n3KSAxbGLuaL`) finishes 1028, `br-3b`, `br-4b` and `br-8`, and stops.
+- **Port B #6** (`session_018BhcedioVDbsu6ue5ZyAux`), the repairs; it starts Port B #7 at about half its context, soon:
+  1. The two cuts: `slice/determinations` into `slice/breach-effects` (1032, `f2sm77`), and `slice/case-checks` into `slice/case-check-forms` (1030, `k4c3mz`). Both drafts, being read blind; the main chain waits for them.
+  2. 1029, the last silences (`ncxgxxaj9`, `neg6msza3`); 1031, `nkt2rzrjt`, a small PDF that ends the redaction.
+  3. **Next:** jobs 1 and 2 of `repeated-reads.md` (`kernel/store`, `kernel/ops`, one pull request), by the interface at the end of §4 of `determinations-answers.md` on `claude/br-3b`.
+  4. Then `nka772ee5` (`found/images`), what was read from expunged documents (`nedtcxjvg`, with `n07cr9b1j`), closed days (`nnnrew9xp`), `nv0f7djw4`, and what else its handover names. `app/plane` calls `registerSentLetters` last of all, alone, once 1029 and `ntxpxn199` are in.
 
-- **Port #26** (`session_018BhcegpRA9n3KSAxbGLuaL`), the main chain; Port #25 (`session_018BhceeJEABVR49faWuQ39m`) still finishes what [`HANDOFF.md`](HANDOFF.md) lists:
-  1. `slice/case-signing` has landed (991, item [980](rulings/980.md)).
-  2. `slice/filings` has landed (998, item [1003](rulings/1003.md)). `ntxpxn199` has to be settled before `app/plane` calls `registerSentLetters`.
-  3. **Then the evidence decides** ([`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), item [995](rulings/995.md)): nine of its eleven jobs, with jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) in them.
-  4. Then `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, the assistant (`claude/six-assistant`); last the installer, not begun.
-  5. Also its: six packages of pages that hand on the note that something went.
-  6. The flaws `nwf3867d3` (`slice/run-kinds`), `ne4qycd8t` (`slice/web-search`) and `n58czv8kk` (`substrate/analysis`).
-- **Port B #6** (`session_018BhcedioVDbsu6ue5ZyAux`), the repairs:
-  1. **935 has landed** (item [981](rulings/981.md), with [930](rulings/930.md) and [931](rulings/931.md)). No `files: false` may stand in a package that reads from documents (item [525](rulings/525.md)).
-  2. The slices that hand the note on are 1013, open; `n8rz1eg7e` (`slice/action-dates`); `nghpmpx7h` waits for `slice/projects` (item [998](rulings/998.md)). `app/plane` calls `registerSentLetters` last of all, in a pull request of its own; it waits also for `ncxgxxaj9` and `neg6msza3`.
-     **After 1013, the two cuts** of `civicsmith-states-breach.md`, jobs 2 and 5: `slice/determinations` into `slice/breach-effects`, and `slice/case-checks`; and jobs 1 and 2 of `repeated-reads.md`, as before.
-  3. 982 is merged; `nv0f7djw4`, a small PDF that keeps the reader at work, is left of it.
-  4. The telephone rule for a kept row has landed (992, item [983](rulings/983.md)), and so have the receipts' digests (1000, item [988](rulings/988.md)). What was read from expunged documents (`nedtcxjvg`); last `nnnrew9xp`, closed days.
-  5. The flaws `nb711pwe9` and `n30sb1md6` (`slice/action-keeping`). `njmnczmqp` is met by 999, `ncaq60bhb` by 994, and `n5d9tr7mw` and `n0tw934wq` by 1015 (item [1002](rulings/1002.md)).
-  6. After the fifteen slices, as one unit: `nec51mt2e` (`ui/feed`) and `ngfq61qks` (`ui/projects`), on what owners are told of a vote.
-- **Port B #4** (`session_018BhcedpBCJyzLgpHHJ36Bo`) has stopped. 988, its last, is merged, and `nnp66pceb` is closed.
+**After the main chain, before the trial installation** (Bob, item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), six units, with `nv1kw2js3` in unit 6 (a published list of private persons by race covers who they are, item [984](rulings/984.md)), and [what a government is held to](../engineering/slices/port/owed/held-to.md).
 
-**After the main chain, before the trial installation** (Bob, item [954](rulings/954.md)): [the comparison of like cases](../engineering/slices/port/owed/like-cases.md), six units, and [what a government is held to](../engineering/slices/port/owed/held-to.md), six more.
+**The order of merges is Arch's.** What is ready goes; the main chain before a repair. **Before a pull request with code merges,** whoever lands it looks whether code has come onto `main` since its `ci` ran; if so, `main` is taken in, `ci` runs once more, and only then is auto-merge turned on (item [1005](rulings/1005.md)).
 
-**New, and Arch assigns** (the first is being built, in 1016): `ng18f7qjq` (`kernel/members`, with `kernel/authority`, `ui/feed`, `ui/home`, `ui/settings`, `edge/words`): an administrator facing removal votes, and all see the reason (item [985](rulings/985.md)); it touches what `nec51mt2e` does. `nv1kw2js3` (`slice/case-facts` and eight more, with `ui/case`): a published list of private persons by race covers who they are (item [984](rulings/984.md)); with unit 6 of like cases. `nk605np49` (`slice/import`), raised by 999. A flaw notice stands on its first package alone: tell the others.
+**1014 waits for Bob's own word:** the permission check refused its merge. Its last commit is read without fault, and `main` is taken in. Nobody merges it for him.
 
-**Key lists:** the folds of item 995 put the lists of `slice/determinations` and `slice/success-records` out of date; 998 has brought the other four into step. Whoever changes either package runs `canon package-keys` on it before the merge, or `ci` refuses.
+**Canon folds are asked of Arch,** and a new package needs its entry before `ci` passes. After a fold that retitles, whoever changes a package runs `canon package-keys` on it (`slice/determinations`, `slice/success-records` and `ui/ai` are out of date). A flaw notice stands on its first package alone: tell the others.
 
-**The order of merges is Arch's** (Bob: "You make the decisions about what to merge first"). What is ready goes; the main chain before a repair; of two changes to one package, the second takes `main` in first. Twice on 26 December two pull requests passed alone and failed together on `main`. If it happens a third time, bring Bob the question of GitHub's merge queue, as he was told.
-
-**On nobody's list:** many notices on the changed words of `5871np` and `vkn739`, a few on `t0cxsk`, and those of the folds of items 984 to 986; changed rules, none a flaw.
+**On nobody's list:** many notices on changed rules (`5871np`, `vkn739`, `t0cxsk`, items 984 to 986); none a flaw.
 
 ## What isn't in the repository
 
@@ -44,15 +36,15 @@ Bob, 27 December, away: "Tell all development sessions to continue development. 
 ## To do first
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers.
-2. One short message to Port #25 and to Port B #6: you have taken over, and the next free item.
-3. Number what has merged since 998, at 05:41 UTC (1017, 1018 and 1020 hold documents alone). **Next free item: 1004.** Items [1002](rulings/1002.md) and [1003](rulings/1003.md) are pull requests 1015 and 998, and items [997](rulings/997.md) to [1000](rulings/1000.md) are pull requests 1001, 1006, 997 and 1012, [987](rulings/987.md) to [989](rulings/989.md) are pull requests 995, 1000 and 999, [980](rulings/980.md) to [983](rulings/983.md) are pull requests 991, 935, 994 and 992, [977](rulings/977.md) to [979](rulings/979.md) are 982, 987 and 988, [968](rulings/968.md) to [972](rulings/972.md) are 984, 985, 971, 965 and 986, and [962](rulings/962.md) to [966](rulings/966.md) are 977, 967, 981, 980 and 951: say which number you mean.
-4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December. `qjkha8p9e` is item [996](rulings/996.md). `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` are only not marked applied.
+2. One short message to Port #27 and to Port B #6 (or #7): you have taken over, and the next free item. Then the hourly look (above).
+3. Number what the ports have merged since 1026. **Next free item: 1015.** The index of §6 says which item is which pull request; say which number you mean.
+4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December.
 
-A fresh worker makes each recording. Its pull request subscribes this session: end that at once with `unsubscribe_pr_activity`.
+A fresh worker makes each recording. Its pull request subscribes this session: end that at once with `unsubscribe_pr_activity`. A worker's worktree under `.claude/worktrees` is taken away once its branch is on `main`. The old repository is cloned at `/home/user/neobobkrause/civicsmith-copy` by `add_repo` (read), for the maps.
 
 ## Folds
 
-Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** item 995's folds; `xr88q9` and `ej45e4`, built in filings, until `app/plane` calls `registerSentLetters`; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases; `6gpj97`, `x2qz0s` and `yf9zdg` (`ng18f7qjq`). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
+Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** the folds of items 995, 1004, 1010 and 1014; `xr88q9` and `ej45e4`, built in filings, until `app/plane` calls `registerSentLetters`; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
 
 **To make one:** a worker makes it from the family's page under `port/owed/`. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` where a list is out of date; `canon applied <question> <change> --as architect`.
 
@@ -60,14 +52,28 @@ Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `c
 
 ## With Bob
 
-**The evidence decides whether a rule was broken** (his words, item [995](rulings/995.md)), and Civicsmith states what it shows. Decided and folded; it is built next, now that filings has landed. Never write "Civicsmith decides", nor that a member does. The hold on whatever lets a member pick an outcome or word a breach ends only with those jobs: `ui/matter`'s act of judging (`claude/ui-matter`, `src/making*.ts`) is made in job 10, not before.
+**How he wants to be asked** (27 December): "Why are you presenting this as a question? You know the answer". First see whether his words already answer it; then decide, record it, and tell him in a line. Before every reminder look in the viewer whether he has answered.
 
-**One question is open in the viewer:** `qhkday6kv`, on `c6wr2r`, whether he agrees that the founder of a team can be voted out as an administrator like any other. It was decided so while he was away, and is folded (item [1001](rulings/1001.md)); if he agrees, mark it applied by `csxebj54w`; if not, the sentence goes back and the program needs one check. One change waits there for his approval: `cakxx5xdx`, on `70jx38` in the Foundation, which still says that a member makes every determination. He often answers in chat: then record it in his words with `canon answer ... --as architect`. Look in the viewer again before every reminder. His "As recommended." means the recommendation in the viewer's text.
+**The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), bare figures in a draft; [936](rulings/936.md), the keyed digest for every removed document with a copy still held, and that a member who brings a removed file in again may tell; [945](rulings/945.md) (3); [966](rulings/966.md) (7); [967](rulings/967.md). **Not told yet:** [995](rulings/995.md) (1) to (5); [984](rulings/984.md) (1), (3) and (4); [986](rulings/986.md), what is built more narrowly; [1003](rulings/1003.md) (8), what a member writes of an act goes with the passage it changes.
+**Open in the viewer,** each decided meanwhile as its text says, told to him in chat, and nothing waits:
 
-- **"update port state"** comes often: a fresh worker each time, six to eight minutes. Last done 03:15 UTC on 27 December.
-- **Each thing is worked out once** (item [993](rulings/993.md), [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md)): jobs 1 and 2 go to Port B #6 now; 3 to 6 go into the rebuild of item 995. Who keeps the lists that Civicsmith publishes isn't decided (item [994](rulings/994.md)).
-- **First tries of a real AI** (item [952](rulings/952.md)): the harness is on `claude/ai-first-tests`, with Port #25. No real call before Bob says so. He is preparing an OpenAI key with a spending limit, and tells Port #25 when it is in Cloudflare's gateway.
-- **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
-- **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
+| Question | On | What | Built | This session's view |
+|---|---|---|---|---|
+| `qggegaq87` | `x2qz0s` | A password reset link by one administrator for another | Allowed | **Not allowed:** it gets around the vote, and puts a vote under another's name |
+| `qkm4h3vs8` | `m8t6ry` | A hidden document of the same team shows otherwise | Nobody is told | **Tell a member who may see both** |
+| `q37s8m4vz` | `dd0nv6` | A public "not followed" on an unnamed source's unproven document | No | Agreed |
+| `qfyvrj1mv` | `m8t6ry` | Does a published case say why it states no outcome | No | Agreed |
+| `qxq2d4wdk` | `vs0tsj` | An act undone by the office is a cure | Yes (item [1014](rulings/1014.md), `csy192gka`) | Its own |
+| `qhkday6kv` | `c6wr2r` | The founder can be voted out as an administrator | Yes (item [1001](rulings/1001.md), `csxebj54w`) | Its own |
+| `q3gmgt43r` | `yf9zdg` | Whoever is voted on erases the reason meanwhile | No | Agreed |
+
+Besides: his approval of `cakxx5xdx`, on `70jx38` in the Foundation (the evidence decides, not a member), and his word on 1014. If he agrees with a question, mark it applied by its fold. He often answers in chat: record it in his words with `canon answer ... --as architect`.
+
+**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), [936](rulings/936.md), [945](rulings/945.md) (3), [966](rulings/966.md) (7), [967](rulings/967.md); and on 27 December [984](rulings/984.md) (1), (3), (4), [986](rulings/986.md), [995](rulings/995.md) (1) to (5), [1003](rulings/1003.md) (8), [1005](rulings/1005.md), [1010](rulings/1010.md) with [1014](rulings/1014.md). **Not told:** nothing.
+
+- **"Update port state"** comes often: a fresh worker each time, some four to eight minutes. Last done 05:28 UTC on 27 December.
+- **First tries of a real AI** (item [952](rulings/952.md)): the harness is on `claude/ai-first-tests`, with the main chain's session. No real call before Bob says so. He has a prompt for ChatGPT on making an OpenAI key with a spending limit. Then come two steps at Cloudflare, by `tools/ai-first-tests/README.md` there: the key under an alias, and a gateway token that may only run.
+- **To put to him when the last packages are in:** one reading across all packages for what can't be undone, before a first team publishes. This session recommends it: item [980](rulings/980.md) names what no test tries of a signing.
+- **Not decided:** who keeps the lists of rules (item [994](rulings/994.md)); a lawyer's look at Civicsmith's own statements before a first case; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
+- **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; the pass marks; the signing keys; the procedure guides.

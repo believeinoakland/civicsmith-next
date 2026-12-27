@@ -4,19 +4,14 @@
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import {
-  consequenceOf,
-  cureOf,
-  type DeterminationActId,
-  determinationOf,
-  type Evidence,
-  outcomeStands,
-} from "@civicsmith/slice-determinations";
+import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
+import { type DeterminationActId, determinationOf, type Evidence } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
+import { removedBeneath } from "./removed.ts";
 import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
 import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
 import { CARRIED } from "./tables.ts";
@@ -102,16 +97,16 @@ export const evidenceOf = (state: State, success: string): readonly Evidence[] =
 /** How an outcome of a determination that rests on a held finding stands, of which `outcomeStands` tells nothing, so
  *  that no prepared case asks another in turn. This is asked for a member who carries or reads one, never for a case. */
 function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
-  const { determinations, whole } = state.given;
+  const { determinations, effects, whole } = state.given;
   const isLive = (determination: string) => {
     const held = determinationOf(determinations, whole(), determination);
     return held.ok && held.value.standing.is === "live";
   };
   if (kind === "cure") {
-    const cure = cureOf(determinations, whole(), id);
+    const cure = cureOf(effects, whole(), id);
     return cure.ok && cure.value.stands && isLive(cure.value.breach);
   }
-  const part = consequenceOf(determinations, whole(), id);
+  const part = consequenceOf(effects, whole(), id);
   if (!part.ok || part.value.replacedBy !== null) return false;
   const [latest] = part.value.addressed;
   return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
@@ -133,7 +128,7 @@ export function outcomeRefused(
     if (later !== null) return refuse("nothing_to_carry", { items: [later] });
     return ownActRefused(state, ctx, gathered.get(of.id) ?? { project, rests: new Map() }, evidenceOf(state, of.id));
   }
-  const now = outcomeStands(state.given.determinations, of.id as Id<"HARM"> | DeterminationActId);
+  const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
   return same && (now.stands ?? standsOnHeld(state, of)) ? null : refuse("nothing_to_carry");
 }
@@ -148,19 +143,19 @@ export function outcomeSeen(
   { of }: Carried,
 ): { on: string; shownBy: readonly Evidence[] } | null {
   const { ctx } = showing;
-  const { determinations } = state.given;
+  const { determinations, effects } = state.given;
   if (of.kind === "success") {
     const held = successHeld(state, of.id);
     return held === null ? null : { on: held.day, shownBy: showing.evidence(evidenceOf(state, of.id)) };
   }
   if (of.kind === "addressed") {
-    const part = consequenceOf(determinations, ctx, of.id);
+    const part = consequenceOf(effects, ctx, of.id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === of.statement) : undefined;
     if (said === undefined || !part.ok) return null;
     showing.withheld ||= part.value.withheld;
     return { on: dayOf(state, said.at), shownBy: said.shownBy };
   }
-  const cure = cureOf(determinations, ctx, of.id);
+  const cure = cureOf(effects, ctx, of.id);
   if (!cure.ok) return null;
   // What shows a cure is what shows the later act that is one.
   const by = determinationOf(determinations, ctx, cure.value.by);
@@ -192,6 +187,7 @@ function carriedShown(
     at: one.at,
     holds,
     withheld: showing.withheld,
+    removed: removedBeneath(state, ctx, one).filter(({ document }) => !showing.tells(document)),
   };
 }
 
@@ -259,7 +255,7 @@ function subjectSeen(
   { readonly project: Id<string>; readonly of: Subject },
   "success_unknown" | "consequence_unknown" | "cure_unknown"
 > {
-  const { determinations, whole } = state.given;
+  const { determinations, effects, whole } = state.given;
   if ("success" in what) {
     const seen = successSeen(state, ctx, what.success);
     if (seen === null) return refuse("success_unknown", { items: [idOf(what.success)] });
@@ -268,13 +264,13 @@ function subjectSeen(
   }
   const projectOf = (breach: string) => must(determinationOf(determinations, whole(), breach), "a breach").project;
   if ("addressed" in what) {
-    const part = consequenceOf(determinations, ctx, what.addressed);
+    const part = consequenceOf(effects, ctx, what.addressed);
     if (!part.ok) return refuse("consequence_unknown", { items: [idOf(what.addressed)] });
     const { consequence: id, determination } = part.value;
-    const statement = outcomeStands(determinations, id)?.statement ?? null;
+    const statement = outcomeStands(effects, id)?.statement ?? null;
     return accept({ project: projectOf(determination), of: { kind: "addressed", id, statement } });
   }
-  const cure = cureOf(determinations, ctx, what.cure);
+  const cure = cureOf(effects, ctx, what.cure);
   if (!cure.ok) return refuse("cure_unknown", { items: [idOf(what.cure)] });
   return accept({ project: projectOf(cure.value.breach), of: { kind: "cure", id: cure.value.cure, statement: null } });
 }

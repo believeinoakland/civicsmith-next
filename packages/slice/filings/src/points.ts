@@ -3,10 +3,9 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { kindNow } from "@civicsmith/slice-action";
+import { type ConsequenceShown, consequencesOf } from "@civicsmith/slice-breach-effects";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import {
-  type ConsequenceShown,
-  consequencesOf,
   type DeterminationShown,
   determinationWhole as determinationShown,
   type RestsOn,

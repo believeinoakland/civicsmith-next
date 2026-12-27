@@ -434,7 +434,7 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * carries it too. Never throws.
  *
  * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, which joins those of
- * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
+ * the profiles that differ by "; "; its `labels`, each different one apart, more than one where they differ; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
  * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
  * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
  * profiles disagree on is left out of both, so `templates` may be empty or missing.

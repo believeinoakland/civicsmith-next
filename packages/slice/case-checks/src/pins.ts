@@ -2,8 +2,10 @@
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
 // no name and no source, and no digest of a file but what only the project's secret reads, since it leaves with the
 // team's record and stays once a document is expunged. Only this package reads it.
+
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import type { ConflictStated, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -78,7 +80,7 @@ export type Pins = {
     readonly candidate: string;
     readonly finding: string;
     readonly act: number | null;
-    readonly stated: C.ConflictStated;
+    readonly stated: ConflictStated;
     readonly unseen: boolean;
     readonly readInPart: boolean;
   }[];
@@ -145,7 +147,7 @@ export type Pins = {
     readonly looks: readonly string[];
     readonly undetermined: readonly string[];
     readonly ended: readonly string[];
-    readonly waiting: readonly C.Waiting[];
+    readonly waiting: readonly Waiting[];
   };
 };
 

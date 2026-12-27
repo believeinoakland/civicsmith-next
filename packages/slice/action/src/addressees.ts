@@ -5,6 +5,7 @@ import { validAt } from "@civicsmith/found-civil-time";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { ActionSays as Says } from "@civicsmith/slice-action-keeping";
 import { type EntityId, type EntityKind, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
@@ -170,7 +171,11 @@ export async function suggestOfficesRun(
   ctx: CallContext,
   { about }: { readonly about: string },
 ): Promise<
-  Outcome<{ readonly offices: readonly C.OfficeSuggested[] }, ArgumentsMalformed | EntityUnknown, OffendingItems>
+  Outcome<
+    { readonly offices: readonly C.OfficeSuggested[]; readonly removed: readonly RemovedNote[] },
+    ArgumentsMalformed | EntityUnknown,
+    OffendingItems
+  >
 > {
   const { entities, organisations, record } = state.given;
   const thing = entityOf(entities, ctx, about);
@@ -189,11 +194,15 @@ export async function suggestOfficesRun(
     [first, last].every(
       (value) => validAt(valid, { value, precision: "day", zone: zone ?? "Etc/UTC" }, { jurisdiction }) === "out",
     );
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed: RemovedNote[] = [];
   let after: string | null = null;
   do {
     const read = linesConcerning(organisations, ctx, about as Id<string>, KEEPS, "to", after, LINES);
     if (!read.ok) break;
     const { lines, more } = read.value;
+    // The first page alone tells of any.
+    removed.push(...read.value.removed);
     for (const { id, kind, from, valid } of lines) {
       if (!("entity" in from) || isOver(valid as Parameters<typeof validAt>[0])) continue;
       const by = entityOf(entities, ctx, from.entity);
@@ -201,5 +210,5 @@ export async function suggestOfficesRun(
     }
     after = more ? (lines.at(-1)?.id ?? null) : null;
   } while (after !== null);
-  return accept({ offices: [...offices.values()] });
+  return accept({ offices: [...offices.values()], removed });
 }

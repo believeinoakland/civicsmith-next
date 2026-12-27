@@ -1,9 +1,8 @@
 // What an act of a member's settles of what moved under a record: whatever that member was shown, by name, and nothing
 // else. Each pin that an act makes in the place of an older one comes from here, or, of a norm, from `changed.ts`, of a
 // question, from `questions.ts`, and of a finding, from `findings.ts`; what stood under a flag is `flags.ts`'. A look,
-// a determination in another's place and a part of a harm in another's place go by it alike.
+// and a determination in another's place, go by it alike.
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type * as C from "../contract.ts";
 import { newerCopies } from "./evidence.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureNow } from "./figures.ts";
@@ -36,13 +35,23 @@ export function goneIn(
       )
       .map((row) => [String(row.copy), Number(row.stands) === 1] as const),
   );
+  return without(state, document, { known, gone }, stands, sees);
+}
+/** The same, by what is settled of a piece and how it stands in the copies compared. */
+export function without(
+  state: State,
+  document: string,
+  { known, gone }: CopiesPin,
+  stands: ReadonlyMap<string, boolean>,
+  sees: (document: string) => boolean,
+): readonly string[] {
   const settled = new Set([...known, ...gone]);
-  const without = [...stands].flatMap(([copy, isThere]) => (isThere || settled.has(copy) || !sees(copy) ? [] : [copy]));
-  const newer: readonly string[] | null = without.length === 0 ? [] : newerCopies(state, document);
-  if (newer === null) return without;
+  const lacking = [...stands].flatMap(([copy, isThere]) => (isThere || settled.has(copy) || !sees(copy) ? [] : [copy]));
+  const newer: readonly string[] | null = lacking.length === 0 ? [] : newerCopies(state, document);
+  if (newer === null) return lacking;
   const newest = newer.findLast((copy) => (settled.has(copy) || stands.has(copy)) && sees(copy));
   const isGone = newest !== undefined && !known.includes(newest) && (gone.includes(newest) || !stands.get(newest));
-  return isGone ? without.filter((copy) => newer.includes(copy)) : [];
+  return isGone ? lacking.filter((copy) => newer.includes(copy)) : [];
 }
 /** What is settled of the copies of a piece's document, as a record names it, once this member looked: what was before,
  *  and each copy by which they are told that the piece is gone. */
@@ -88,10 +97,3 @@ export function copiesTakenOver(
     );
   }
 }
-/** The figures that a record names, pinned as this member settles them. */
-export const figuresSettled = (eyes: Eyes, about: string): readonly Pinned[] =>
-  figuresPinned(eyes.state, about).map(({ name, from, pin }) => ({
-    what: "figure",
-    name,
-    pin: must(figureNow(eyes, from, pin), "a figure pinned before").pin satisfies C.FigurePin,
-  }));

@@ -150,6 +150,21 @@ test("an owner who stands down is first told that they leave, and what is left; 
   assert.ok(!shown({ who: invited }, { position: "invited", me: ADMIN }).says("screen.project.leave-weigh"));
 });
 
+// canon:1yhsmv — Removing ownership leaves the person a participant
+test("an owner may begin the vote to stop being one and stay, told apart from standing down, unless nobody else is one", () => {
+  const seen = (owners: readonly string[]) =>
+    shown({ who: who(owners.map((one) => [one, true] as const)) }, { position: "owner" });
+  const [two, alone] = [seen([MEMBER.member, "dev"]), seen([MEMBER.member])];
+  for (const word of ["stop-owning", "stop-owning-says"] as const)
+    assert.deepEqual(
+      [two, alone].map(({ says }) => says(`screen.project.${word}`)),
+      [true, false],
+      word,
+    );
+  assert.ok(two.says("screen.project.stand-down-weigh") && alone.says("screen.project.stand-down-weigh"));
+  assert.ok(!alone.acts.includes("vote_owner_removal"));
+});
+
 // canon:r8gy5z — Only an owner removes a participant
 test("a member who owns nothing is offered nothing about another", () => {
   const { acts } = shown({ who: three });
@@ -181,10 +196,16 @@ test("an owner whose removal is voted on votes too, and sees the reason given, o
     const tally = { acted: ["dev"], awaited: [MEMBER.member, "kai"], needed: 2, eligible: 3 };
     const ownership = { by: "dev", at: AT, reason, tally };
     const mine = { member: MEMBER.member, owner: true, joined: true, leaving: null, ownership };
-    return shown({ who: beside([mine]) }, { position: "owner" });
+    const others = ["dev", "kai"].map((member) => ({ ...mine, member, ownership: null }));
+    return shown({ who: beside([mine, ...others]) }, { position: "owner" });
   };
   const held = seen("Absent since May.");
   assert.ok(held.acts.includes("vote_owner_removal") && held.says("screen.project.owner-why"));
+  // Removing that reason is another owner's while the vote is open.
+  assert.ok(
+    held.says("screen.project.votes-words-own") &&
+      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-own"),
+  );
   assert.ok(!held.says("screen.shell.expunged") && seen(null).says("screen.shell.expunged"));
 });
 

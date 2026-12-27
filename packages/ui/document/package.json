@@ -39,8 +39,11 @@
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-renditions": "workspace:*",
+    "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*",
     "@civicsmith/ui-signing": "workspace:*"
   },

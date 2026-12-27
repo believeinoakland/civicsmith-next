@@ -5,9 +5,9 @@ import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { Wording } from "@civicsmith/slice-action";
+import { consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
   breachStands,
-  consequencesOf,
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,

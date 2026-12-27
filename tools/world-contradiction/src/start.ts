@@ -129,6 +129,7 @@ export function startContradictionFamily(given: ContradictionFamilyGiven): Contr
       ...rest,
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       acting,
+      record: recordOf(CONTRADICTION_ACTS_PACKAGE),
       work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
       items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
       opener: openerOf(CONTRADICTION_ACTS_PACKAGE.name),

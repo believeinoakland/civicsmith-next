@@ -267,6 +267,12 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
+import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_TEAM_TEXTS,
+  BREACH_EFFECTS_TYPES,
+  startBreachEffects,
+} from "@civicsmith/slice-breach-effects";
 import { CASE_CHECKS_PACKAGE, registerDeterminations, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
@@ -1714,6 +1720,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       norms,
       obligations,
+      time,
       analysis,
     }),
   );
@@ -1763,6 +1770,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
+      record: recordOf(CONTRADICTION_ACTS_PACKAGE),
       work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
       items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
       acting,
@@ -2138,6 +2146,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
+  // Nothing reads or writes a determination before this: the page of one shows what is answered here.
+  const effects = kept(
+    startBreachEffects({
+      ...holds(BREACH_EFFECTS_PACKAGE),
+      ...common,
+      record: recordOf(BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES),
+      determinations: determining,
+      inquiries,
+      stances,
+      contents,
+      reviewing,
+      time,
+      entities,
+      organisations,
+    }),
+  );
   determiningMade = determining;
   const successes = kept(
     startSuccessRecords({
@@ -2145,6 +2169,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES),
       determinations: determining,
+      effects,
       stances,
       inquiries,
       reading,
@@ -2391,6 +2416,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       steps,
       norms,
       calendar,
+      time,
       entities,
       obligations,
       stances,
@@ -2407,7 +2433,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
       items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
-      ...{ stances, actions, dates, organisations, entities, time },
+      ...{ stances, actions, dates, organisations, entities, time, effects },
       determinations: determining,
       profiles: jurisdiction,
     }),
@@ -2694,6 +2720,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
+    ...BREACH_EFFECTS_TEAM_TEXTS,
     ...SUCCESS_RECORDS_TEAM_TEXTS,
     ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
@@ -2784,6 +2811,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reevaluating,
     stances,
     determining,
+    effects,
     successes,
     actions,
     evidencing,
@@ -2850,6 +2878,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     safety,
     views,
     renditions,
+    importing,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

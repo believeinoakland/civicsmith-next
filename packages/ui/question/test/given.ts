@@ -24,6 +24,7 @@ export function drawn({ memory, readings = {}, within = null }: Given) {
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...question.memory, ...memory },
     remember: () => {},
+    liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     offers: () => true,
     go: () => {},
     now: () => Date.parse(AT),

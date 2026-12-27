@@ -45,6 +45,13 @@ export function lawsOf(view: Row, given: Row | undefined): readonly Row[] {
   return listOf(view.records_laws).filter((law) => named.includes(law.name));
 }
 
+/** What the profiles call a kind; `null` where they differ. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function labelOf(given: Row | undefined): string | null {
+  const [label, ...others] = Array.isArray(given?.labels) ? given.labels : [];
+  return others.length === 0 ? textOf(label) : null;
+}
+
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 export function kindNow(state: State, kind: string): ReturnType<typeof C.kindNow> {
@@ -64,6 +71,7 @@ export function kindNow(state: State, kind: string): ReturnType<typeof C.kindNow
     .flatMap(({ status }) => (typeof status === "string" ? [status] : []));
   return {
     kind: kind as C.ActionKind,
+    label: labelOf(given),
     tier: TIERS[String(given?.tier)] ?? "undetermined",
     evidenceSeeking: own !== null && OWN[own].evidenceSeeking,
     recognition: given?.shape === "recognition",

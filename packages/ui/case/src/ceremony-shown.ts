@@ -2,7 +2,7 @@
 // leaves out, whom it names, its documents with what confirms each, its declared bias, and the page itself.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { DraftSentence } from "@civicsmith/slice-case-drafts";
 import {
   act,

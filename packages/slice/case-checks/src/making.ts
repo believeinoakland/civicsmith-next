@@ -1,9 +1,12 @@
 // One case being composed: what every part of it goes by, and what it gathers. A part states what it can, wants what
 // it can't yet say, and names itself unread where something of it could not be read; it never fills a gap by a guess.
+
 import type { ContentAddress, Extent } from "@civicsmith/found-passages";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
+import type { CaseWant, RestsOnLeft, Wanted } from "@civicsmith/slice-case-check-forms";
 import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import {
@@ -30,7 +33,7 @@ import type { How, State } from "./state.ts";
 export type Stated = Exclude<MaterialHere, { readonly is: "unseen" | "gone" | "unread" }>;
 /** Who may be told that each thing is wanted. */
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
+export const TOLD_WANT: Readonly<Record<Wanted["want"], MissingToldTo>> = {
   credit: "members",
   credit_asked: "members",
   photo_check: "readers",
@@ -101,7 +104,7 @@ export type Acknowledgeable = How & { readonly asked: boolean };
 export const thingKey = ({ kind, thing, finding }: Thing): string => JSON.stringify([kind, thing, finding]);
 
 export class Making {
-  readonly wants: C.CaseWant[] = [];
+  readonly wants: CaseWant[] = [];
   readonly undrawn = new Set<EvidencePart>();
   /** What the parts rest on, each put here as it is composed. */
   readonly rests: Gathering = {
@@ -134,6 +137,8 @@ export class Making {
   /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
   readonly rowNames = new Map<string, readonly string[]>();
   readonly signedIn = new Set<string>();
+  /** What this call is told went of what the case rests on, for the owner alone: neither the case nor a pin has it. */
+  readonly left = new Map<string, { readonly what: RestsOnLeft; readonly removed: readonly RemovedNote[] }>();
   readonly #drafted = new Map<string, MachineDraft>();
   /** The files the case would carry, each put here with the part that states it. */
   readonly files: FileBehind[] = [];
@@ -186,7 +191,7 @@ export class Making {
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   moment = (at: Instant): CaseMoment => momentOf(this.#days, at);
   /** Something the case needs, once. A word for a document tells that it came off the record: to owners alone. */
-  want(wanted: C.Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
+  want(wanted: Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
     const same = JSON.stringify(wanted);
     if (!this.wants.some(({ told: _, ...one }) => JSON.stringify(one) === same)) this.wants.push({ ...wanted, told });
   }
@@ -205,6 +210,17 @@ export class Making {
     } catch {
       return this.unread(part);
     }
+  }
+  /** Keeps for the owner what a package beneath tells this call went of a thing: one note for each letter, by its id, with
+   *  the last day. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  restsOnLeft(what: RestsOnLeft, notes: readonly RemovedNote[]): void {
+    if (notes.length === 0) return;
+    const key = JSON.stringify(what);
+    const last = new Map<string, RemovedNote>();
+    for (const note of [...(this.left.get(key)?.removed ?? []), ...notes])
+      if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+    this.left.set(key, { what, removed: [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1)) });
   }
   quote = (one: Quoted): void => void this.quoted.set(JSON.stringify(one), one);
   /** A document or an observation the case can state, or `null`. */

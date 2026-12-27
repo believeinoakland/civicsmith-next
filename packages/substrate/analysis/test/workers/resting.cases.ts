@@ -25,6 +25,7 @@ import {
   analysesResting,
   bindWorkbookInput,
   calculationForCase,
+  calculationRemoved,
   calculationsOf,
   calculationsOutside,
   createCalculation,
@@ -857,7 +858,10 @@ export const Cases = casesObject({
       /** The letters that those told of are said to have gone with. */
       const noted = (ctx: typeof w.ctx.ann) =>
         value(staleSince(w.analysis, ctx, null, 100))
-          .items.map(({ calculation, removed }) => [calculation, ...removed.map(({ document }) => document)].join(" "))
+          .items.map(({ calculation, removed }) => {
+            assert.deepEqual(calculationRemoved(w.analysis, ctx, calculation), removed);
+            return [calculation, ...removed.map(({ document }) => document)].join(" ");
+          })
           .toSorted();
       const evidence = async () => (await looked(w, readCalculation, { calculation: measured })).evidenceOf.length;
       const fired = async () => {
@@ -1015,8 +1019,8 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await read(w.ctx.ann), await read(w.ctx.bo)],
         [
-          [false, [minutes]],
-          [false, []],
+          ["undetermined", [minutes]],
+          ["undetermined", []],
         ],
       );
 
@@ -1051,6 +1055,8 @@ export const Cases = casesObject({
         for (const calculation of made) {
           const { figuresRemoved, targetRemoved } = await looked(w, readCalculation, { calculation }, ctx);
           read.push([targetRemoved, figuresRemoved].map((notes) => notes?.map(({ document }) => document)));
+          const all = [...(targetRemoved ?? []), ...(figuresRemoved ?? [])];
+          assert.deepEqual(calculationRemoved(w.analysis, ctx, calculation), all);
         }
         return read;
       };
