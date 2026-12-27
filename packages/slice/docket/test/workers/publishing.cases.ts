@@ -14,9 +14,9 @@ import {
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type EntryBody, letInAgain } from "@civicsmith/slice-public-docket";
-import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
+import { markPhoto, originalShown, saySoldText, soldTextSaid } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { actor, bytesOf, type CallerName, TIPS, value } from "@civicsmith/world-docket";
+import { actor, bytesOf, type CallerName, DUES, TIPS, value } from "@civicsmith/world-docket";
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
@@ -377,6 +377,45 @@ export const Cases = casesObject({
       w.sold(last.document, { heldBack: null, whole: null }, [asSubject, asOther]);
       const shown = await w.done("ann", readFiling, { filing: last.filing });
       assert.deepEqual([shown.bars, shown.lookWith], [["standard_not_looked_for"], [asSubject, asOther]]);
+    },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a member is told why a word given before doesn't answer, and that another has to look where they can't see all of it, and one expunged is among what is public":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { from, received } = w.states("response");
+      const sent = async (name: string) => {
+        const text = w.letter();
+        held(text);
+        const document = await w.fetched(name, text);
+        return { document, filing: (await w.file(w.states("response"), w.on(document))).filing };
+      };
+      const listed = async (name: string) => {
+        const { document, filing } = await sent(name);
+        const { captured } = goes(await judge(w, { filing, as: "whole" }));
+        await w.placed({ kind: "response", shelf: "listed", from, received, captured } as EntryBody, document);
+        return document;
+      };
+      const [first, second] = [await listed("first"), await listed("second")];
+      const last = await sent("last");
+      const told = async (who: CallerName) => {
+        const { lookWith, lookTold } = await w.done(who, readFiling, { filing: last.filing });
+        return [lookWith, lookTold];
+      };
+      w.sold(last.document, { heldBack: null, whole: null }, [first, second]);
+      assert.deepEqual(await told("ann"), [[first, second], []]);
+      const { capture } = await w.done("ann", soldTextSaid, { document: last.document, beside: [] });
+      await w.done("ann", saySoldText, { document: last.document, capture: capture ?? "", beside: [], says: "quoted" });
+      assert.deepEqual(await told("ann"), [[first, second], ["said_before"]]);
+      await w.limit(first, [DUES]);
+      assert.deepEqual(await told("bo"), [[second], ["said_before", "one_not_yours"]]);
+      assert.deepEqual(await told("ann"), [[first, second], ["said_before"]]);
+      await w.purged(first);
+      await told("ann");
+      assert.deepEqual(w.whose(last.document), [first, second]);
+      w.sold(last.document, { heldBack: false, whole: false }, [first, second]);
+      assert.deepEqual(await told("ann"), [[], []]);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

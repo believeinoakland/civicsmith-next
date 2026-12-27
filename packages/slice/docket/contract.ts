@@ -77,15 +77,21 @@
 // Rule: a standard that is sold. What a document holds of a standard whose text isn't known to be free goes by one
 // judgment, that a published case is held to too (`registerSoldTexts`). It can't be told of a file whose words aren't all
 // read, or that has other files in it, or may, until a member who opened it says (`saySoldText` of `slice/renditions`).
-// What a standard repeats of a text that is free, as of a law, counts for nothing.
+// What a standard repeats of a text that is free, as of a law, counts for nothing. Where the team declared only some
+// passages as a standard's text, nobody but a member can say whether these are all of it, so each file that quotes them
+// all is looked at once.
 //
 // So that none goes in chapters, each is judged beside what is public already, and by whoever published it. A response
 // or a statement goes by its own file, with every file in it: that is one sending. Only a member's word holds it back
 // for what the same sender, known by the name alone, has on that docket already, and it is asked once: where this one
-// adds text of a standard that isn't public there and brings that to nearly all of it, or where that can't be told, since
-// one of these files couldn't be read. The word is of these files together, and says nothing of any of them. What the team
+// adds text of a standard that isn't public there and brings that to nearly all of it, or where that can't be told. It
+// can't once a file that is public there, or this one, couldn't be read or has others in it, whenever it was published,
+// until a member's word on that file alone says that no such text is in it: then each later one that adds a line is
+// looked at with all of these. The word is of these files together, and says nothing of any of them. What the team
 // adds is judged beside all that it published of that case, in every edition and on the docket, as one publication: what
-// adds text to half of a standard, or brings it there, is held. Another case is another publication. What waits, and what
+// adds text to half of a standard, or brings it there, is held, and what adds text waits for a word on each public file
+// that can't be told. A public file expunged from the record since can't be told for good: it holds what the team adds,
+// and is left out of a sender's look. Another case is another publication. What waits, and what
 // was declined, listed as received or kept to the record, isn't public and counts for nothing.
 //
 // | The document of | Barred | Goes |
@@ -818,10 +824,10 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  call isn't told it, `removed` being `null` (rule: who sees a filing); the document it rests on, `null` for none and
  *  for one that a purge took; the item it was sent as, where its contact is; its capture's grade and archive copy,
  *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed
- *  it and when; how it stands, and what keeps it from being placed; the documents of the same sender's that are public there and
- *  that a member opens with this one, to say of all of them together whether a whole standard is in them (`saySoldText`
- *  of `slice/renditions`), none where this one alone is looked at or nobody has to look, and none that the call may not
- *  see; the day its sender withdrew it, where a withdrawal
+ *  it and when; how it stands, and what keeps it from being placed; the documents that are public there and that a member opens with
+ *  this one, to say of all of them together whether a whole standard is in them (`saySoldText` of `slice/renditions`),
+ *  or, of the team's, of each by itself, none where nobody has to look at another, and none that the call may not see;
+ *  what is told of that look (`LookTold`); the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; whether it can't be told whether they did (rule: whether its sender withdrew a response), and
  *  `false` for anything but a response; whether the same document was sent as a response to the same case before and
  *  withdrawn (`withdrawnOnce` of `MayPublish`); whether the docket owes it; its mark of pressure; the case's project, by its
@@ -846,6 +852,7 @@ export type FilingShown = {
   readonly stands: FilingStands;
   readonly bars: readonly PlacingBar[];
   readonly lookWith: readonly Id<string>[];
+  readonly lookTold: readonly LookTold[];
   readonly withdrawn: EntryDay | null;
   readonly senderUntold: boolean;
   readonly withdrawnOnce: boolean;
@@ -1167,18 +1174,21 @@ export const receiptFits: (docket: Docket, ctx: CallContext, weighed: WeighedToP
  *  case would hold the document to the passages relied on, for what the team published of it already too; and `whole`,
  *  whether a whole copy of one is in it, or by a member's word is made up with what its sender has there. Each is `null`
  *  where it can't be told and no member's word answers, and `lookWith` then names what is opened with it, of what the
- *  sender has there. Both are `false` where the team never held such a standard. */
+ *  sender has there, or first, of what the team published of the case; `lacking` says that something public there is left
+ *  out, since nobody can open it. The first two are `false` where the team never held such a standard. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type SoldTextKnown = {
   readonly heldBack: boolean | null;
   readonly whole: boolean | null;
   readonly lookWith: readonly Id<string>[];
+  readonly lacking: boolean;
 };
 
 /** Takes documents that are held, each with whether its own file would go, or a copy of it, and with whose it is: the
  *  team's, on the docket of that `case`; or an outsider's, `sentHere` giving the documents of theirs that are public
- *  there (rule: a standard that is sold). It answers what is known of each now, in that order. It waits for nothing, so
- *  that what is weighed is judged anew in the turn that places it, and applies no sight: the docket asks of nothing that
+ *  there, one expunged since too (rule: a standard that is sold). It answers what is known of each now, in that order. It waits for nothing, so
+ *  that what is weighed is judged anew in the turn that places it; each asking reads again the words of what it is asked
+ *  of and, where one shares a line with a standard, of what is public there and of each free norm held. It applies no sight: the docket asks of nothing that
  *  the call may not see, and shows a member of `lookWith` what they may see. */
 export type SoldTextReader = (
   documents: readonly ({ readonly document: Id<string>; readonly itself: boolean } & (
@@ -1197,6 +1207,17 @@ export type SoldTextsRegistered = "sold_texts_registered";
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export const registerSoldTexts: (docket: Docket, reads: SoldTextReader) => Outcome<true, SoldTextsRegistered> =
   registerSoldTextsImpl;
+
+/** What is told of a member's look that a filing waits for (`standard_not_looked_for`):
+ *  - `said_before`: a member's word on this file, which the call may see, doesn't answer: it wasn't of just the files
+ *    that are to be opened now, or another standard was declared since;
+ *  - `each_alone`: a word is wanted on each file of `lookWith` by itself;
+ *  - `one_not_yours`: another file is to be opened too, public there, which the call may not see in the record, so that
+ *    its word can't answer: a member who may see them all gives it. Which file it is isn't told;
+ *  - `one_nobodys`: another file of theirs is public there that nobody can open any more, so the word is of the others. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type LookTold = "said_before" | "each_alone" | "one_not_yours" | "one_nobodys";
 
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see

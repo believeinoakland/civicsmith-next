@@ -153,6 +153,7 @@ import {
   docketFilingStandsIs,
   docketHomeDetails,
   docketHomeDetailsPrinted,
+  docketLookTold,
   docketPressureKind,
 } from "./slice-docket.ts";
 import {
@@ -438,6 +439,7 @@ export const VOCABULARIES = {
   "docket.filing-act.did": docketFilingActDid,
   "docket.home-details": docketHomeDetails,
   "docket.home-details-printed": docketHomeDetailsPrinted,
+  "docket.look-told": docketLookTold,
   "docket.pressure-kind": docketPressureKind,
   "docket-signing": docketSigning,
   "docket-signing.deletion-told.own-words": docketSigningDeletionToldOwnWords,

@@ -1,9 +1,8 @@
 // What one sender has in public on a case's docket, by which a standard that is sold is known again though it is sent in
 // chapters: the documents of the responses and statements placed there with their files, one taken back since too. What
 // waits, is declined, listed as received or kept to the record isn't public, and what is placed last is judged beside
-// all that went before it. A sender is known by the name alone, whichever part they are said to have in the case.
+// all that went before it. One expunged from the record since is public there still, so it is among them. A sender is known by the name alone, whichever part they are said to have in the case.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { bundleHeld } from "@civicsmith/kernel-record";
 import { docketOf, documentBroughtBy, type PublishedPosition } from "@civicsmith/slice-public-docket";
 import type { State } from "./state.ts";
 import { nameOf } from "./values.ts";
@@ -21,7 +20,7 @@ export function publicOf(state: State): (of: string, name: string) => readonly I
     return sent.get(nameOf(name)) ?? [];
   };
 }
-function sentTo({ given: { docket, record } }: State, of: Id<"CASE">): Sent {
+function sentTo({ given: { docket } }: State, of: Id<"CASE">): Sent {
   const sent = new Map<string, readonly Id<string>[]>();
   for (let after: PublishedPosition | null = null; ; ) {
     const page: ReturnType<typeof docketOf> = docketOf(docket, of, after, BATCH);
@@ -30,7 +29,7 @@ function sentTo({ given: { docket, record } }: State, of: Id<"CASE">): Sent {
       const { body } = says.entry;
       if ((body.kind !== "response" && body.kind !== "statement") || copyDeleted !== null) continue;
       const document = documentBroughtBy(docket, { case: of, entry });
-      if (document === null || !bundleHeld(record, document)) continue;
+      if (document === null) continue;
       const name = nameOf(body.from.name);
       sent.set(name, [...new Set([...(sent.get(name) ?? []), document])]);
     }

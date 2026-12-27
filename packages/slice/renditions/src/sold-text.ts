@@ -86,6 +86,15 @@ export function saySoldText(
   return accept(saidOf(state, ctx, one, others));
 }
 
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const soldTextLooked: typeof C.soldTextLooked = (renditions, ctx, document) => {
+  const state = RenditionsState.of(renditions);
+  const one = seenNow(state, ctx, document);
+  if (one === null || one.capture === null) return false;
+  const rows = state.rows(sql`SELECT DISTINCT document FROM ${SOLD_TEXT_WORD} WHERE capture = ${one.capture}`);
+  return rows.some((row) => row.document === document || seenNow(state, ctx, String(row.document)) !== null);
+};
+
 export const soldTextWords: typeof C.soldTextWords = (renditions, ctx, asked) => {
   const state = RenditionsState.of(renditions);
   return asked.map((documents) => {

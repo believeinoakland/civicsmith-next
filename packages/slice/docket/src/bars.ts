@@ -8,10 +8,10 @@ import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Carried, carry } from "@civicsmith/slice-renditions";
+import { type Carried, carry, soldTextLooked } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { publicOf } from "./beside.ts";
-import { type Held, removedFrom, statedTo } from "./held.ts";
+import { type Held, holdsDocument, removedFrom, statedTo } from "./held.ts";
 import type { State } from "./state.ts";
 import { withdrawalOf } from "./withdrawal.ts";
 
@@ -121,9 +121,31 @@ export function textsIn(state: State, ctx: CallContext, copies: Copies, among: r
   const told = asked.size === 0 ? [] : (state.soldText?.([...asked.values()]) ?? []);
   return new Map([...asked.keys()].flatMap((key, at) => (told[at] === undefined ? [] : [[key, told[at]] as const])));
 }
-/** The documents that a member opens with a filing's own, to say of all together what stands in them. */
-export const lookWith = (held: Held, { texts }: Known): readonly Id<string>[] =>
-  texts.get(textKey(held))?.lookWith ?? [];
+/** The documents that a member opens with a filing's own, or first, as far as the call may see them, and what it is told
+ *  of that look: why a word given before doesn't answer, and whether another has to give it. Nothing where no look is
+ *  waited for. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function lookOf(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  { texts }: Known,
+  bars: readonly C.PlacingBar[],
+): Pick<C.FilingShown, "lookWith" | "lookTold"> {
+  const known = texts.get(textKey(held));
+  const { document } = held.stated;
+  if (known === undefined || document === null || !bars.includes("standard_not_looked_for"))
+    return { lookWith: [], lookTold: [] };
+  const lookWith = known.lookWith.filter((one) => holdsDocument(state, ctx, one));
+  const isTeams = TEXT_RULE[held.kind]?.asks === "heldBack";
+  const told: readonly (readonly [C.LookTold, boolean])[] = [
+    ["said_before", soldTextLooked(state.given.renditions, ctx, document)],
+    ["each_alone", isTeams && lookWith.length > 0],
+    ["one_not_yours", lookWith.length < known.lookWith.length],
+    ["one_nobodys", known.lacking],
+  ];
+  return { lookWith, lookTold: told.flatMap(([code, is]) => (is ? [code] : [])) };
+}
 /** Whether what bars a filing of that kind for a text in its document is so, by the rule of its kind; `null` where that
  *  can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer

@@ -454,7 +454,8 @@ export type Wanted =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | { readonly want: "home_details_check"; readonly document: Id<string> }
   /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
-   *  others in it, or may: of an archive, a file there. A member opens it and says so (`saySoldText` of
+   *  others in it, or may: of an archive, a file there. It may be one published in an earlier edition or on the docket,
+   *  where a document of this one adds to a text that may be in it. A member opens it and says so (`saySoldText` of
    *  `slice/renditions`). It is wanted only where the team holds or held such a standard, and again once another is
    *  declared. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -924,7 +925,8 @@ export type CaseNotice =
   /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
    *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One that only
    *  may, or does by a member's word, or brings one to half of it with what the case and the team's entries on its docket
-   *  carry already, in every edition, or an archive for a file in it, is cited as itself, and how it may be had is
+   *  carry already, in every edition, or adds to one where nobody can tell how much of it that is, or an archive for a
+   *  file in it, is cited as itself, and how it may be had is
    *  undetermined. Another case is another publication, and isn't counted. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | {

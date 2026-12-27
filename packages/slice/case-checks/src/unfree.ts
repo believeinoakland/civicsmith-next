@@ -30,12 +30,18 @@
 // |---|---|---|---|
 // | anybody's | a file with every file in it | nothing | nearly all: a whole copy is in it. Half, or parts that can't be joined, since a member alone found one: it can't be told until a member's word on the archive |
 // | an outsider's (`#beside`) | the same | what is public of the same sender on that docket | nothing by itself: a member's word is asked on all these files together, where this one brings a standard to nearly all, or where that can't be told |
-// | the team's (`publicOf`) | each document of a case, and each archive that goes beside one, least first; and a document for its docket | what the team published of that case, in every edition and on the docket | half: what brings it there, or adds to it, is held to its passages |
+// | the team's (`publicOf`) | each document of a case, and each archive that goes beside one, least first; and a document for its docket | what the team published of that case, in every edition and on the docket | half: what brings it there, or adds to it, is held to its passages. It can't be told: the same, or, of a public file that nobody opened, once a member has said what is in that one |
+//
+// How much of a standard is in a public file that can't be told by itself nobody knows, so with one there nothing that
+// adds text can be told either (`#unknownOf`): until a member's word `none` on that file, or on the archive it is in,
+// whatever word it was given with others, and whenever it was published. So it is of one that nobody can open any more,
+// being expunged or out of use, on which no word is given or stands.
 //
 // A word on several files is of just these, and says nothing of one of them, but for the one it was asked for: that no
 // whole copy is in all of them says so of that one. Only a file that has text of the standard, or of which that can't be
 // told, is ever among them, so that nothing else voids it.
 
+import { useOf } from "@civicsmith/intake-file-safety";
 import { type ArchiveEntry, archiveEntries, filesInArchive } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { besideOf, passageParts, type TextHeld, textsHeld } from "@civicsmith/intake-text";
@@ -255,17 +261,28 @@ function unfreeDeclared(state: State): Declared | null {
 /** A member's word on a file, and when they gave it. */
 type Word = { readonly says: SoldText; readonly at: number };
 /** What of a case is held to its passages for what the rest of it has, and what is public of it: documents, and archives
- *  that would go along. */
-type HeldBeside = { readonly documents: ReadonlySet<string>; readonly archives: ReadonlySet<string> };
+ *  that would go along; and, of each document that waits for that, the public files to be opened first (`opens`). */
+type HeldBeside = {
+  readonly documents: ReadonlySet<string>;
+  readonly archives: ReadonlySet<string>;
+  readonly opens: ReadonlyMap<string, readonly Id<string>[]>;
+};
 /** The most that is so of any. */
 const mostOf = (shares: Iterable<boolean | null>): boolean | null => {
   const all = [...shares];
   return all.includes(true) ? true : all.includes(null) ? null : false;
 };
 const filesOf = ({ material, inside }: Reached): readonly string[] => [material, ...(inside ?? [])];
-/** What an outsider's file is judged beside: the files that a member opens with it, and since when their word is to be. */
-type LookAt = { readonly documents: readonly Id<string>[]; readonly since: number };
-type Public = () => readonly string[];
+/** What an outsider's file is judged beside: the files that a member opens with it, whether one that is public is left out
+ *  since nobody can open it, and since when their word is to be. */
+type LookAt = { readonly documents: readonly Id<string>[]; readonly lacking: boolean; readonly since: number };
+type Files = () => readonly string[];
+type Public = () => readonly Reached[];
+/** Whether a file can be opened by anybody now. */
+const isOpenable = ({ given }: State, document: Id<string>): boolean => {
+  const use = useOf(given.safety, given.whole(), document, null);
+  return use.ok && use.value.use !== "held";
+};
 
 /** What is known of the texts in some documents, each read once, and of any other as it is asked of. */
 class Texts {
@@ -288,10 +305,13 @@ class Texts {
   }
   /** Takes in what is asked of, all at once. */
   take(reached: readonly Reached[]): void {
-    for (const one of reached.flatMap(({ opened }) => opened)) this.#opened.add(one);
+    this.#open(reached);
     const asked = reached.flatMap(askedOf).filter((one) => !this.#norms.has(one));
     const told = this.#reading.told(asked);
     for (const one of asked) this.#norms.set(one, told.get(one) ?? []);
+  }
+  #open(reached: readonly Reached[]): void {
+    for (const one of reached.flatMap(({ opened }) => opened)) this.#opened.add(one);
   }
   #normsIn(one: string): readonly TextIn[] {
     const norms = this.#norms.get(one) ?? this.#reading.told([one]).get(one) ?? [];
@@ -362,13 +382,21 @@ class Texts {
 
   /** What files that go out add to what is public, of each standard that they add to; what is public is asked for only
    *  where they have a part of one. */
-  #adds(out: Public, going: readonly string[]): ReturnType<ReturnType<typeof textsTogether>["together"]> {
+  #adds(out: Files, going: readonly string[]): ReturnType<ReturnType<typeof textsTogether>["together"]> {
     const alone = this.#declared === null ? new Map() : this.#reading.together([], going);
     if (alone.size === 0) return alone;
     const before = out();
     return before.length === 0 ? alone : this.#reading.together(before, going);
   }
   #hasPart = (file: string): boolean => this.#adds(NOTHING, [file]).size > 0;
+  /** The document and each file in it of which it can't be told how much of such a text is there, with what a member's word
+   *  says, which is never that there is none: a quotation that somebody found has no measure. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  #unknownOf(reached: Reached): ReturnType<Texts["untold"]> {
+    const { material, inside } = reached;
+    const itself = inside === null ? ([[material, this.#said(material, material)]] as const) : [];
+    return [...itself, ...this.untold(reached)].filter(([, said]) => said !== "none");
+  }
   /** Whether a member alone found a part in a file nobody could read, which can't be joined with any other. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   #isUnjoined = (file: string): boolean => this.#found(file) === "quoted" && this.#isUntold(file, true);
@@ -410,7 +438,7 @@ class Texts {
    *  half, or adds to that. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   heldBeside(reached: readonly Reached[], out: Public): HeldBeside {
-    const held = { documents: new Set<string>(), archives: new Set<string>() };
+    const held = { documents: new Set<string>(), archives: new Set<string>(), opens: new Map<string, Id<string>[]>() };
     const isWhole = (one: Reached): boolean =>
       one.goes !== null &&
       heldToIn(this.standards, one).length === 0 &&
@@ -427,43 +455,66 @@ class Texts {
       const has = [...this.#adds(NOTHING, one.files).values()].reduce((sum, { adds }) => sum + adds, 0);
       return this.#adds(NOTHING, one.files).size === 0 ? [] : [{ ...one, has }];
     });
-    const isPublic = all.length === 0 ? [] : [...out()];
+    const there = all.length === 0 ? [] : out();
+    const isPublic = [...there.flatMap(filesOf)];
     for (const { into, of, files } of all.sort((a, b) => a.has - b.has)) {
-      if (this.#addsToHalf(() => isPublic, files)) into.add(of);
+      const first = this.#besideTeam(
+        () => there,
+        () => isPublic,
+        files,
+      );
+      if (first === null || (first.length > 0 && into === held.archives)) into.add(of);
       else isPublic.push(...files);
+      if (first !== null && first.length > 0) held.opens.set(of, [...first]);
     }
     return held;
   }
-  #addsToHalf = (out: Public, files: readonly string[]): boolean =>
-    [...this.#adds(out, files).values()].some(({ whole }) => whole !== false);
+  /** Of files that the team adds to what is public of a case: `null` where they are held for what that has, since they add
+   *  to half of a standard, or since nobody can say how much of it is there; else the public files that a member opens
+   *  first, each by itself, none where they go. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  #besideTeam(there: Public, out: Files, files: readonly string[]): readonly Id<string>[] | null {
+    const adds = [...this.#adds(out, files).values()];
+    if (adds.length === 0) return [];
+    if (adds.some(({ whole }) => whole !== false)) return null;
+    this.#open(there());
+    const unknown = there().flatMap((one) => this.#unknownOf(one));
+    const isNobodys = ([one, said]: (typeof unknown)[number]): boolean =>
+      said !== null || !isOpenable(this.#state, one as Id<string>);
+    return unknown.some(isNobodys) ? null : [...new Set(unknown.map(([one]) => one as Id<string>))];
+  }
 
   /** What an outsider's file is to be looked at with, of what they have in public on that docket, `null` where nobody has
-   *  to: where it brings a standard to nearly all, what has a part of that; and where that can't be told, since a part
-   *  stands in a file that nobody could read, or this one may have one, whatever has a part. */
+   *  to: where it brings a standard to nearly all, what has a part of that; and where that can't be told, since it can't be
+   *  told of this one or of one that is public, each such and whatever has a part. */
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   // canon:8ghvb1 — Undetermined is a first-class answer
   #beside(reached: Reached, sent: () => readonly Reached[]): LookAt | null {
     if (this.#declared === null) return null;
     const files = filesOf(reached);
-    const isUnknown = this.untold(reached).some(([, said]) => said === null) || files.some(this.#isUnjoined);
+    const isUnknown = this.#unknownOf(reached).length > 0;
     if (!isUnknown && !files.some(this.#hasPart)) return null;
     const before = sent();
     // What is public already adds nothing.
     if (before.some(({ material }) => material === reached.material)) return null;
     this.take(before);
     const adds = this.#adds(() => before.flatMap(filesOf), files);
-    const those = (has: (file: string) => boolean) =>
-      before.filter((one) => filesOf(one).some(has)).map(({ material }) => material as Id<string>);
+    const lookAt = (those: readonly Reached[], since: number): LookAt => {
+      const all = those.map(({ material }) => material as Id<string>);
+      const documents = all.filter((one) => isOpenable(this.#state, one));
+      return { documents, lacking: documents.length < all.length, since };
+    };
     const { last, of } = this.#declared;
-    if (isUnknown || (adds.size > 0 && before.flatMap(filesOf).some(this.#isUnjoined))) {
-      const documents = those((file) => this.#isUnjoined(file) || this.#hasPart(file));
-      return documents.length === 0 ? null : { documents, since: last };
+    const unknown = isUnknown || adds.size > 0 ? before.filter((one) => this.#unknownOf(one).length > 0) : [];
+    if (isUnknown || unknown.length > 0) {
+      const those = before.filter((one) => unknown.includes(one) || filesOf(one).some(this.#hasPart));
+      return those.length === 0 ? null : lookAt(those, last);
     }
     const brought = [...adds].filter(([, { brings }]) => brings);
     const among = new Set(brought.flatMap(([, one]) => one.among));
-    const documents = those((file) => among.has(file));
-    if (documents.length === 0) return null;
-    return { documents, since: Math.max(...brought.map(([norm]) => of.get(norm) ?? last)) };
+    const those = before.filter((one) => filesOf(one).some((file) => among.has(file)));
+    return those.length === 0 ? null : lookAt(those, Math.max(...brought.map(([norm]) => of.get(norm) ?? last)));
   }
 
   /** Whether a case would hold a document back, and whether a whole copy of such a standard is in it, each `null` where
@@ -479,12 +530,10 @@ class Texts {
     const onAll = isAnswered ? word : null;
     const untold = this.untold(reached, onAll);
     const own = heldToIn(this.standards, reached);
-    const isHeld =
-      own.length > 0 ||
-      this.isInsideHeld(reached) ||
-      this.isSaidHeld(reached) ||
-      ("team" in by && this.#addsToHalf(by.team, filesOf(reached)));
-    const heldBack = isHeld ? true : untold.some(([, said]) => said === null) ? null : false;
+    const there = "team" in by ? by.team : null;
+    const first = there === null ? [] : this.#besideTeam(there, () => there().flatMap(filesOf), filesOf(reached));
+    const isHeld = own.length > 0 || this.isInsideHeld(reached) || this.isSaidHeld(reached) || first === null;
+    const heldBack = isHeld ? true : untold.some(([, said]) => said === null) || first.length > 0 ? null : false;
     const wholes = [
       ...own.map(({ id, whole }) => [whole, this.#said(material, material, id, onAll)] as const),
       ...(inside ?? []).flatMap((one) =>
@@ -499,12 +548,18 @@ class Texts {
       [isAnswered ? false : null, onAll?.says ?? null] as const,
     ];
     if (wholes.some(([whole, said]) => whole === true || said === "whole"))
-      return { heldBack, whole: true, lookWith: [] };
+      return { heldBack, whole: true, lookWith: [], lacking: false };
     const isUnknown = wholes.some(([whole, said]) => whole === null && said === null);
-    return { heldBack, whole: isUnknown ? null : false, lookWith: isUnknown ? (look?.documents ?? []) : [] };
+    const isAsked = "team" in by ? heldBack === null : isUnknown;
+    const lookWith = "team" in by ? (first ?? []) : (look?.documents ?? []);
+    return {
+      ...{ heldBack, whole: isUnknown ? null : false },
+      ...{ lookWith: isAsked ? lookWith : [], lacking: isAsked && look?.lacking === true },
+    };
   }
 }
-const NOTHING: Public = () => [];
+const NOTHING: Files = () => [];
+const NONE: Public = () => [];
 
 /** How a document travels where its file goes along, or a copy of it. */
 const CARRIED: ReadonlySet<string> = new Set(["whole", "photo_copy", "cleaned_copy", "covered_copy"]);
@@ -512,16 +567,18 @@ const CARRIED: ReadonlySet<string> = new Set(["whole", "photo_copy", "cleaned_co
  *  one publication, to which whatever is added counts. What only passages stand in for isn't among it. */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 function publicOf(state: State, of: string | null, last: number): Public {
-  if (of === null) return NOTHING;
-  let files: readonly string[] | null = null;
+  if (of === null) return NONE;
+  let there: readonly Reached[] | null = null;
   return () => {
-    files ??= filesPublic(state, of as Id<"CASE">, last);
-    return files;
+    there ??= teamsPublic(state, of as Id<"CASE">, last);
+    return there;
   };
 }
-function filesPublic(state: State, of: Id<"CASE">, last: number): readonly string[] {
+function teamsPublic(state: State, of: Id<"CASE">, last: number): readonly Reached[] {
   const { publication, docket, provenance, whole } = state.given;
-  const documents = new Set<string>();
+  const documents = new Map<string, Reached["goes"]>();
+  const add = (document: string, isCopy: boolean): void =>
+    void documents.set(document, isCopy && documents.get(document) !== "itself" ? "copy" : "itself");
   for (const { edition } of editionsOf(publication, of)) {
     const at = { case: of, edition };
     const signed = edition > last ? null : editionAsSigned(publication, at);
@@ -529,10 +586,10 @@ function filesPublic(state: State, of: Id<"CASE">, last: number): readonly strin
     const gone = new Set<string>(removed.ok ? removed.value?.by.map(({ material }) => material) : []);
     for (const { is, document, sha256, travels } of signed?.ok ? signed.value.document.materials : []) {
       if (is === "observation" || !CARRIED.has(travels.as) || gone.has(sha256)) continue;
-      documents.add(document);
+      add(document, travels.as !== "whole");
       const archive = travels.as === "whole" ? travels.container : null;
       for (const held of archive === null || gone.has(archive) ? [] : receiptsOf(provenance, whole(), archive))
-        documents.add(held.document);
+        add(held.document, false);
     }
   }
   for (let after: PublishedPosition | null = null; ; ) {
@@ -542,12 +599,18 @@ function filesPublic(state: State, of: Id<"CASE">, last: number): readonly strin
       const { body } = says.entry;
       if ((body.kind !== "outcome" && body.kind !== "disclosure") || !body.captured?.carried) continue;
       const document = copyDeleted === null ? documentBroughtBy(docket, { case: of, entry }) : null;
-      if (document !== null) documents.add(document);
+      if (document !== null) add(document, body.captured.copy !== null);
     }
     after = page.value.next;
     if (after === null) break;
   }
-  return [...documents].flatMap((one) => [one, ...(filesHeld(state, one, new Set()) ?? [])]);
+  return [...documents].map(([one, goes]) => ({ ...asHeld(state, one), goes }));
+}
+/** A document with its files, as it is held. */
+function asHeld(state: State, material: string): Reached {
+  const opened = new Set<string>();
+  const inside = filesHeld(state, material, opened);
+  return { material, behind: [], inside, archive: null, opened: [...opened], goes: "itself" };
 }
 
 /** The mark of how each document of a case is held to such texts, and each archive with them, and of what can't be told
@@ -568,6 +631,7 @@ function markOf(
       reached.map((one) => [
         one.material,
         beside.documents.has(one.material),
+        beside.opens.get(one.material) ?? [],
         one.archive !== null && beside.archives.has(one.archive.document),
         [...new Set(heldToIn(texts.standards, one).map((held) => `${isSaid(held)} ${held.id}`))].sort(),
         texts.isInsideHeld(one),
@@ -731,20 +795,25 @@ export class UnfreeTexts {
       known.push(isSaid(held) ? await this.#unfreeOf(held.id) : UNTOLD);
     if (reached !== undefined && (this.#texts.isInsideHeld(reached) || this.#texts.isSaidHeld(reached)))
       known.push(UNTOLD);
-    if (this.#beside.documents.has(material)) known.push(UNTOLD);
+    // Nor does one go whose owner may not see a public file that is to be opened first: which that is isn't told.
+    const isSeen = (one: Id<string>) => useOf(this.#making.state.given.safety, this.#making.ctx, one, null).ok;
+    if (this.#beside.documents.has(material) || !(this.#beside.opens.get(material) ?? []).every(isSeen))
+      known.push(UNTOLD);
     // Of several, one that says most of how the text may be had.
     const one =
       known.find(({ access }) => access !== "undetermined") ?? known.find((one) => one.citedAs !== null) ?? known[0];
     if (one === undefined) return null;
     return passagesOnly(one.citedAs ?? (await heldAs(this.#making, material))?.name ?? stated, one.access);
   }
-  /** The files that a member has to open before a document goes along: itself, or those in it where it is an archive. */
+  /** The files that a member has to open before a document goes along: itself, or those in it where it is an archive; and
+   *  public ones of the case, where nobody can tell how much of a text this one adds to is there. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   toOpen({ material }: Stated): readonly Id<string>[] {
     const reached = this.#reached.get(material);
     const untold = reached === undefined ? [] : this.#texts.untold(reached);
-    return untold.flatMap(([document, said]) => (said === null ? [document as Id<string>] : []));
+    const own = untold.flatMap(([document, said]) => (said === null ? [document as Id<string>] : []));
+    return [...own, ...(this.#beside.opens.get(material) ?? [])];
   }
   /** The archive that travels with a document, `null` for none, for one that has a file in it that holds such a text, or
    *  may, for one of which that can't be told, and for one held for what the rest of the case has. */
@@ -790,10 +859,7 @@ export const soldTextOf =
     const reachedAs = (material: Id<string>, itself: boolean): Reached => {
       let one = held.get(material);
       if (one === undefined) {
-        const opened = new Set<string>();
-        const inside = filesHeld(state, material, opened);
-        const behind = materialBehind(state.given.evidencing, material);
-        one = { material, behind, inside, archive: null, opened: [...opened] };
+        one = { ...asHeld(state, material), behind: materialBehind(state.given.evidencing, material) };
         held.set(material, one);
       }
       return { ...one, goes: itself ? "itself" : "copy" };
@@ -841,7 +907,10 @@ export function unfreeAmong(
   const texts = new Texts(state, reached);
   const beside = texts.heldBeside(reached, publicOf(state, draft === null ? null : caseOf(draft), LAST));
   const isUnfree = (one: Reached) =>
-    heldToIn(texts.standards, one).length > 0 || texts.isSaidHeld(one) || beside.documents.has(one.material);
+    heldToIn(texts.standards, one).length > 0 ||
+    texts.isSaidHeld(one) ||
+    beside.documents.has(one.material) ||
+    beside.opens.has(one.material);
   return new Set(reached.filter(isUnfree).map(({ material }) => material));
 }
 

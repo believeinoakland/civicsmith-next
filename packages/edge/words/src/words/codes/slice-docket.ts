@@ -82,9 +82,9 @@ export const docket = vocabulary<Met>()({
   holds_whole_standard:
     "A whole copy of a standard that is sold is in it, or a member says that it makes one up with what the same sender has on this docket already, so it can only be listed as received, without its text.",
   holds_unfree_text:
-    "Text of a standard that isn't free to publish stands in this document, or may, or too much of it together with what the team has published of this case. Bring another file, or list this without one.",
+    "Text of a standard that isn't free to publish stands in this document, or may, or too much of it together with what the team has published of this case, or nobody can tell how much. Bring another file, or list this without one.",
   standard_not_looked_for:
-    "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what this sender has on this docket already. A member has to open it, with any files shown beside it, and say.",
+    "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what is public here already. A member has to open it, with any files shown beside it, and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",
@@ -124,6 +124,17 @@ export const docketFilingActDid = vocabulary<Codes<At<Docket.FilingAct, "did">>>
   received: "Listed as received, without its text",
   withdrawal_listed: "Said on the public docket to have been withdrawn",
   expunged: "Words were removed for good.",
+});
+
+/** What is told beside a filing of the look that it waits for. */
+export const docketLookTold = vocabulary<Codes<Docket.LookTold>>()({
+  said_before:
+    "Somebody has said what is in this file. That isn't enough now: it wasn't about just the files shown here, or your team has declared another standard since. Open them and say it again.",
+  each_alone: "Open each of the files shown beside it, and say what is in each one.",
+  one_not_yours:
+    "One more file that is public here has to be opened too, and you can't see it in the record. A member who can has to say this.",
+  one_nobodys:
+    "The same sender has one more file in public here that nobody can open any more. Say what is in the others.",
 });
 
 export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({

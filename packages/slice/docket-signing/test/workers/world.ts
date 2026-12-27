@@ -54,7 +54,7 @@ async function started<T>(
     }),
   );
   const sold: World["sold"] = new Map();
-  const nothing = { heldBack: false, whole: false, lookWith: [] };
+  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: false };
   value(registerSoldTexts(docket, (asked) => asked.map(({ document }) => sold.get(document) ?? nothing)));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   value(registerPublishedReader(w.gives.withholding, publishedPlaces(w.publication)));

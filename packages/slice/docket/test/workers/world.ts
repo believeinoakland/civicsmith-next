@@ -88,7 +88,11 @@ type Own = {
   /** Says that a new source gave one arrival of a document that ann brought in, and answers the source. */
   readonly gave: (document: string, arrived: string) => Promise<string>;
   /** Says what is known from now on of a standard that is sold in a document; until then nothing of one is in any. */
-  readonly sold: (document: string, known: Omit<SoldTextKnown, "lookWith">, lookWith?: readonly string[]) => void;
+  readonly sold: (
+    document: string,
+    known: Omit<SoldTextKnown, "lookWith" | "lacking">,
+    lookWith?: readonly string[],
+  ) => void;
   /** Whose a document was said to be, as it was last asked what is known of such a standard in it: the team's, for a case,
    *  or a sender's, with what of theirs is public there. */
   readonly whose: (document: string) => string | readonly string[] | undefined;
@@ -103,7 +107,7 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
   const { store, ops } = w.holds(DOCKET_PACKAGE);
   const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
   const known = new Map<string, SoldTextKnown>();
-  const nothing = { heldBack: false, whole: false, lookWith: [] };
+  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: false };
   const whose = new Map<string, string | readonly string[]>();
   const reads: SoldTextReader = (asked) =>
     asked.map((one) => {
@@ -269,8 +273,8 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     above,
     placed,
     gave,
-    sold: (document: string, its: Omit<SoldTextKnown, "lookWith">, lookWith: readonly string[] = []) =>
-      void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[] }),
+    sold: (document: string, its: Omit<SoldTextKnown, "lookWith" | "lacking">, lookWith: readonly string[] = []) =>
+      void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[], lacking: false }),
     whose: (document: string) => whose.get(document),
     withdrew,
   });
