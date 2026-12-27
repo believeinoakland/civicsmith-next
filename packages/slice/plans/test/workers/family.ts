@@ -251,6 +251,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
+      effects: breachEffectsOf(w),
       determinations: determinationsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
