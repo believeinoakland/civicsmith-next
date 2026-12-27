@@ -139,7 +139,9 @@ function spoken(state: State, eyes: Eyes, rows: Rows, asked: WorkedOut["asked"])
             ? null
             : {
                 ...laid.sums,
-                each: laid.sums.each.map((one) => (one.said === null || kept.has(one.said) ? one : { ...one, said: null })),
+                each: laid.sums.each.map((one) =>
+                  one.said === null || kept.has(one.said) ? one : { ...one, said: null },
+                ),
               },
       })),
     })),
@@ -212,6 +214,7 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) =>
   if (isHeldBack(state, all, outs, mayGo)) return refuse("not_publishable");
   const narrowed = state.narrowed(mayGo);
   const may = workingOf(narrowed, null, pair);
-  if ("none" in may || !isActShown(may) || may.worked === null || readingsOf(may) !== readingsOf(all)) return refuse("not_publishable");
+  if ("none" in may || !isActShown(may) || may.worked === null || readingsOf(may) !== readingsOf(all))
+    return refuse("not_publishable");
   return accept({ states: stated(narrowed, eyes, may, outs), mark });
 };

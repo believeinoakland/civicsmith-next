@@ -229,8 +229,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const then = normTold(state, eyes.ctx, pair, pair);
   const isKept = isWithheld(state, eyes, working);
   const questions = "none" in working ? [] : working.list.list.questions;
-  const each =
-    "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one));
+  const each = "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one));
   const since = "none" in working || !eyes.gate.acts.may || working.act.days === null ? null : working;
   const { had, withheld: lacksHad } = hadOf(state, eyes, pair);
   const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
@@ -248,8 +247,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     had,
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),
-    removedSince:
-      since === null ? null : goneSince(state, eyes, since.act.days?.first ?? "", since.list.zone),
+    removedSince: since === null ? null : goneSince(state, eyes, since.act.days?.first ?? "", since.list.zone),
     withheld:
       isKept ||
       lacksHad ||

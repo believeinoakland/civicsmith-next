@@ -755,6 +755,10 @@ export const ACTS = {
     "Leave this out of the question",
     "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
   ],
+  say_of_sums: [
+    "Say what this other sum of money is",
+    "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
+  ],
   ask_for_missing: [
     "Ask about what is missing",
     "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",

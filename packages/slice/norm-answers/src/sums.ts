@@ -75,12 +75,7 @@ function othersIn(state: State, { pair, rows, list, asked }: WorkedOut, { questi
   });
 }
 /** The same, as a call reads them; none of a document of which it isn't told. */
-export function sumsShown(
-  state: State,
-  eyes: Eyes,
-  working: WorkedOut,
-  question: RuleQuestion,
-): readonly C.SumShown[] {
+export function sumsShown(state: State, eyes: Eyes, working: WorkedOut, question: RuleQuestion): readonly C.SumShown[] {
   const all = othersIn(state, working, question);
   const told = toldOf(
     state,

@@ -22,7 +22,19 @@ import {
   readBeforeLaying,
   removeAnswers,
 } from "../../contract.ts";
-import { begun, certified, contract, eventAlso, expunge, laid, laying, leaving, questionOf, read, says } from "./support.ts";
+import {
+  begun,
+  certified,
+  contract,
+  eventAlso,
+  expunge,
+  laid,
+  laying,
+  leaving,
+  questionOf,
+  read,
+  says,
+} from "./support.ts";
 import { answersOf, storeOf, world } from "./world.ts";
 
 const told = (w: Parameters<typeof answersOf>[0]) => normAnswersChangedAfter(answersOf(w), null, 100).changes;

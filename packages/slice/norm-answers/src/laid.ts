@@ -23,7 +23,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, earnedBy, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { type Asks, overUnitsBy, placesIn, runsOver, searchedIn, wordsIn } from "./found.ts";
+import { type Asks, overUnitsBy, placesIn, runningOver, runsOver, searchedIn, wordsIn } from "./found.ts";
 import type { ListHeld } from "./list.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
@@ -224,9 +224,7 @@ function sumsLaid(
 ): Laid<Id<string>>["sums"] {
   const { units, through } = searchedIn(state, document);
   const find = (text: string) => sumsIn(text, place);
-  const within = units.flatMap((unit) =>
-    find(unit.text).map(({ start, end }) => wordsIn(document, unit, start, end)),
-  );
+  const within = units.flatMap((unit) => find(unit.text).map(({ start, end }) => wordsIn(document, unit, start, end)));
   const { held, isOther } = overUnitsBy(state, document, { key: "sums", find }, laid);
   const each = [...within, ...held].map((read) => {
     const [{ figure = null } = {}] = find(read.words);
@@ -290,6 +288,8 @@ function yearRead(document: string, units: ReturnType<typeof searchedIn>["units"
 /** Whether a text names a day, or one that can't be told and may be that by its numbers. */
 function namesDay(units: ReturnType<typeof searchedIn>["units"], day: string, { place }: ListHeld): boolean {
   const [year = 0, , date = 0] = day.split("-").map(Number);
+  const isOver = runningOver(units, (text) => daysIn(text, place)).some((one) => one.day === day);
+  if (isOver) return true;
   return units.some(({ text }) =>
     daysIn(text, place).some((one) => {
       if (one.day !== null) return one.day === day;
@@ -322,7 +322,10 @@ export function lookLaid(
     const document = documentLaid(state, held, slot, false);
     const found = units.map((unit) => ({ unit, days: daysIn(unit.text, held.place) }));
     // A day that can't be told may be one of the record's, so of a list that holds one only a part was read.
-    const isUntold = found.some((one) => one.days.some(({ day }) => day === null));
+    // So may one that runs over two units, as a month in one cell and its day in the next.
+    const isUntold =
+      found.some((one) => one.days.some(({ day }) => day === null)) ||
+      runningOver(units, (text) => daysIn(text, held.place)).some(({ day }) => day !== null);
     const days = found.flatMap(({ unit, days: all }) =>
       all.flatMap(({ start, end, day }) =>
         day === null ? [] : [{ day, read: wordsIn(slot.document, unit, start, end) }],

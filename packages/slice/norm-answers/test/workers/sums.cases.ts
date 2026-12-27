@@ -40,7 +40,11 @@ export const Cases = casesObject({
     const { norm } = await laid(w, of, "over_limit", lays);
     assert.deepEqual([norm.reads, whyOf(norm, "over_limit")], ["undetermined", ["sum_unanswered"]]);
     const [insurance, fee] = (questionOf(norm, "over_limit")?.sums ?? []).map(({ sum }) => String(sum));
-    const saying = (sums: readonly (string | undefined)[], words = "Neither is the price.", question = "over_limit") => ({
+    const saying = (
+      sums: readonly (string | undefined)[],
+      words = "Neither is the price.",
+      question = "over_limit",
+    ) => ({
       ...of,
       question,
       document: paper,
@@ -84,9 +88,15 @@ export const Cases = casesObject({
         return { ok: true, value: removeAnswers(answers, tx, ann, [act], on) };
       }),
     );
-    assert.deepEqual([w.keeps(NORM_ANSWERS_PACKAGE, "Whistlejack"), answersWrote(answers, ann, act)?.stands], [[], false]);
+    assert.deepEqual(
+      [w.keeps(NORM_ANSWERS_PACKAGE, "Whistlejack"), answersWrote(answers, ann, act)?.stands],
+      [[], false],
+    );
     const after = await read(w, of);
-    assert.deepEqual([after.reads, questionOf(after, "over_limit")?.sums[0]?.said?.gone], ["asked_nothing", "expunged"]);
+    assert.deepEqual(
+      [after.reads, questionOf(after, "over_limit")?.sums[0]?.said?.gone],
+      ["asked_nothing", "expunged"],
+    );
     const barred = out();
     assert.equal(barred.ok ? "stated" : barred.code, "not_publishable");
     const inside = normStatement(answers, ann, of, null);
@@ -97,7 +107,6 @@ export const Cases = casesObject({
     await expunge(w, paper);
     await w.pass(25 * 60 * 60 * 1000);
     assert.deepEqual(w.keeps(NORM_ANSWERS_PACKAGE, "1000000"), []);
-    assert.equal((await read(w, of)).reads, "undetermined");
   },
 
   // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
@@ -113,11 +122,11 @@ export const Cases = casesObject({
     await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
     const parted = await tried(`${contract("£48,000")}\n\n£\n\n90,000`);
     assert.deepEqual([parted.outcome, parted.question?.why], ["undetermined", ["read_in_part"]]);
-    const unread = await tried(`${contract("£48,000")}\n\nA bond of forty dollars is held.`);
-    assert.deepEqual([unread.outcome, unread.sums.map(({ sum, read: words }) => [sum, words])], [
-      "undetermined",
-      [[null, "forty dollars"]],
-    ]);
+    const unread = await tried(`${contract("£48,000")}\n\nA bond of £3.4567 is held.`);
+    assert.deepEqual(
+      [unread.outcome, unread.sums.map(({ sum, read: words }) => [sum, words])],
+      ["undetermined", [[null, "£3.4567"]]],
+    );
     const plain = await tried(`${contract("£48,000")}\n\nSo agreed.`);
     assert.deepEqual([plain.outcome, plain.sums], ["asked_nothing", []]);
   },

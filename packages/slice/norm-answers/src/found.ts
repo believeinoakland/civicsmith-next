@@ -109,7 +109,11 @@ export function overUnitsBy(state: State, document: string, asks: Asks, laid: re
   const { text } = joinedUnits(all.units);
   const spans = laid.flatMap((read) => {
     const at: (Stretch & { readonly read: LaidThere })[] = [];
-    for (let start = text.indexOf(read.words); start >= 0 && read.words !== ""; start = text.indexOf(read.words, start + 1))
+    for (
+      let start = text.indexOf(read.words);
+      start >= 0 && read.words !== "";
+      start = text.indexOf(read.words, start + 1)
+    )
       at.push({ start, end: start + read.words.length, read });
     return at;
   });
@@ -118,6 +122,21 @@ export function overUnitsBy(state: State, document: string, asks: Asks, laid: re
     return by === undefined ? null : { ...by.read, words: text.slice(start, end) };
   });
   return { held: each.filter((one) => one !== null), isOther: each.includes(null) };
+}
+/** The places at which something runs over units and takes in no part of what stands whole in one: of "2" and then "March
+ *  10, 2026" the number is a row's. */
+export function runningOver<T extends Stretch>(units: readonly Unit[], find: (text: string) => readonly T[]) {
+  const { text, unitAt } = joinedUnits(units);
+  let from = 0;
+  const within = units.flatMap((unit) => {
+    const starts = find(unit.text).map(({ start }) => from + start);
+    from += unit.text.length + 1;
+    return starts;
+  });
+  return find(text).filter(
+    ({ start, end }) =>
+      unitAt(start) !== unitAt(Math.max(start, end - 1)) && !within.some((one) => one >= start && one < end),
+  );
 }
 /** Whether a term runs over from one unit to the next, or further where those between are short, though it may stand
  *  whole in another as well. */
@@ -130,8 +149,11 @@ export function runsOver(units: readonly { readonly text: string }[], term: stri
     let next = "";
     for (let on = n + 1; on < texts.length && next.length < reach; on++)
       next += `${next === "" ? "" : "\n"}${(texts[on] ?? "").slice(0, reach)}`;
-    const end = text.slice(-reach);
-    return next !== "" && stands(`${end}\n${next}`, term) && !stands(end, term) && !stands(next, term);
+    // One that stands whole at an end says nothing of whether another runs over there.
+    let [end, start] = [text.slice(-reach), next];
+    while (stands(end, term)) end = end.includes(" ") ? end.slice(end.indexOf(" ") + 1) : "";
+    while (stands(start, term)) start = start.slice(0, Math.max(0, start.search(/\s\S*$/)));
+    return start !== "" && stands(`${end}\n${start}`, term);
   });
 }
 /** The row by which what was found is kept, for whoever writes. */

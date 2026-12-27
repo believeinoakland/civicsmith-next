@@ -1744,6 +1744,10 @@ export const REFUSALS = {
     "It can't be left out for this reason: the document itself says otherwise.",
     "Bring it to the question as what it is. If it records another event, split that off first.",
   ],
+  no_such_sum: [
+    "No such other sum of money stands in that document before this question, or none was named.",
+    "Reload the page to see the sums that still need a word from you.",
+  ],
   words_accuse: [
     "Your words say that somebody broke a rule. Only Civicsmith states that, from the evidence.",
     "Say what happened, or place Civicsmith's own statement.",

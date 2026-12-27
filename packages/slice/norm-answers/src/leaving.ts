@@ -1,12 +1,7 @@
 // Leaving something out of a question: something laid before it, or a document that bears on it and that nobody laid. The
 // reason is one of three, two of which the copy looks into itself: it refuses what it finds otherwise, and says of the rest
 // whether it found it so or has only the member's word.
-import {
-  type RuleQuestion,
-  readLaid,
-  type Settling,
-  termStands,
-} from "@civicsmith/found-rule-questions";
+import { type RuleQuestion, readLaid, type Settling, termStands } from "@civicsmith/found-rule-questions";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";

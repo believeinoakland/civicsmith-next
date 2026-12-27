@@ -49,7 +49,7 @@
 // |---|---|
 // | counts, or is unread, or its going leaves a question not known | how that question reads, the outcome, one it had, nor what was asked for it |
 // | was left out, or went and changed nothing | that it was laid, left out or removed |
-// | counted while an outcome stood that the norm had | that outcome (`OutcomeHad`) |
+// | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`) |
 //
 // Never its id, nor what of it is withheld.
 //
@@ -100,6 +100,10 @@
 // reading and never in words, so that a read doesn't search again; another reading is searched anew, and until it was,
 // the read that meets it searches. A checker cuts a text alike, and finds the same.
 //
+// A record's paper is searched so too. Where a term or a day runs from one unit into the next, or a paper held for a day
+// names days and not that one, it was read in `part`. A document laid in a look of which not every page was read leaves the
+// question not known (`held_unread`), though another covers its days, since it may list a day or name the act there.
+//
 // Rule: every sum is answered for. Of a document from which an amount is laid each sum of money in its current reading
 // is handed on (`sumsIn` of `found/rule-questions`, `Laid.sums`), and while one is neither laid as an amount too nor
 // said by a member to be something else (`sayOfSums`), or can't be read, the question isn't known (`sum_unanswered`). A sum
@@ -111,7 +115,8 @@
 // Rule: the day of the act. For the outcome, the first and the last day that the event's attestations by documents
 // give, of those that count here: every one of them and not the one that governs, since which governs is a member's
 // choice. One that rests on no document gives none; nor does one of the day from which the event was put off, nor any
-// while it is canceled or its new day not known; and one less exact, within which a more exact one lies, adds nothing.
+// while it is canceled or its new day not known; nor one by a copy without a capture letter, which is evidence of nothing.
+// While a paper was read anew and no longer gives its day, or a machine alone read it, none is known; and one less exact, within which a more exact one lies, adds nothing.
 // One that is of another event is split off (`splitEvent` of `substrate/time`). Each is a day of the zone of the list's
 // place. The norm is then read on both, and is not known where the two differ. What the norm said on the day of the act
 // as it is shown (`NormThen`) is read on the day the event gives (`dateGiven` of `substrate/time`), in the team's zone,
@@ -531,7 +536,7 @@ export type SumShown = {
 };
 /** One question of a norm's list as it is read: its key and what it asks; how it reads, `null` where something that
  *  counts is withheld; what was laid, and what was left out; the documents that bear on it by the record and that
- *  nobody laid or left out; of each document from which an amount is laid, every other sum of money (rule: every sum is
+ *  nobody laid or left out, or of which what was laid can't be read now; of each document from which an amount is laid, every other sum of money (rule: every sum is
  *  answered for); and the last day on which something laid was removed for good, though that changed nothing.
  *  A document that the call may not see is no entry in any of the four, and sets `withheld`. */
 export type QuestionShown = {
@@ -751,13 +756,15 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *
  *  - every question of the list reads as it does from all that counts: the same answer, by the same amounts and days
  *    and for the same reasons, though other documents show it;
- *  - the act's first and last day are the same;
+ *  - the act's first and last day are the same, and stand in the words that give them, as `daysIn` finds them: a month
+ *    alone is read within the team, and no reader finds its days;
  *  - whether the norm was in force, whether it bound the office, what overrode it, and whether each other law of the
  *    list was in force, each rest, as worked out from all that counts, on no adoption, imposition, bound or
  *    known-through day that stands in a document that may not go; nor does the list found, on a line by which the
  *    office is part of a body (`stillPartOf` among them). The office's level is the profile's own, and rests on none;
  *  - nothing before a question is unread, and no removal holds one or the act's days;
- *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
+ *  - none left out as saying nothing says something by its text as it reads now; and
+ *    each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
  *    (rule: a removal gives no outcome). Where the words went, it is laid again and left out anew;
  *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.

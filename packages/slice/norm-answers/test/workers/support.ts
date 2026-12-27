@@ -11,7 +11,11 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { lay, readNormAnswers } from "../../contract.ts";
 
 const ZONE = "America/Halifax";
-export const day = (written: string) => ({ value: written, precision: "day", zone: ZONE });
+export const day = (written: string) => ({
+  value: written,
+  precision: written.length === 10 ? "day" : "edtf",
+  zone: ZONE,
+});
 /** The words of the bylaw on contracts, letter for letter. */
 const BYLAW =
   "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.";
@@ -30,26 +34,36 @@ export async function eventOn(w: World, document: string, date: string): Promise
   return String(id);
 }
 /** Another paper whose first paragraph attests an event held, on the day it gives. */
-export async function eventAlso(w: World, event: string, document: string, date: string): Promise<void> {
+export async function eventAlso(w: World, event: string, document: string, date: string) {
   const its = { document, extent: paragraph(0) };
-  const fact = await w.done("ann", askForDate, { passage: its, kind: "meeting", value: date, method: "read" });
-  await w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
+  const fact = await w.done("ann", askForDate, {
+    passage: its,
+    kind: "meeting",
+    value: day(date),
+    method: "read",
+  } as never);
+  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
 }
-/** The city as an office, the bylaw in force and adopted by it, and the signing of a contract that a paper dates. */
-export async function begun(w: World, paper: string = contract("£72,000")) {
-  const office = await entity(w, "office", "City of Port Ellery");
-  const { document: text } = await bring(w, BYLAW);
-  const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
-  const adopted = await eventOn(w, adoption, "2019-05-01");
-  const cites = { document: text, extent: paragraph(0) };
+/** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is named. */
+export async function declared(
+  w: World,
+  document: string,
+  from: string,
+  ends?: { readonly on: string; readonly by: string },
+) {
+  const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
+  const ended =
+    ends === undefined
+      ? bound("2027-12-31")
+      : { stated: true, date: day(ends.on), cites: { document: ends.by, extent: paragraph(0) } };
   const { id: norm } = await w.done("ann", declareNorm, {
     citation: "P.E.B.L. § 21",
     kind: "policy",
     issuer: { name: "The Selectboard" },
     held: { state: "text", text: [cites] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: bound("2019-05-01"), end: bound("2027-12-31") },
+    period: { start: bound(from), end: ended },
     basis: null,
     supersedes: null,
     reason: "The city measures itself by it.",
@@ -57,6 +71,21 @@ export async function begun(w: World, paper: string = contract("£72,000")) {
     restrictedTo: null,
     detail: null,
   } as never);
+  return String(norm);
+}
+/** The city as an office, the bylaw in force and adopted by it, and the signing of a contract that a paper dates. */
+export async function begun(
+  w: World,
+  paper: string = contract("£72,000"),
+  date = "2026-03-03",
+  repeal: string | null = null,
+) {
+  const office = await entity(w, "office", "City of Port Ellery");
+  const { document: text } = await bring(w, BYLAW);
+  const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
+  const adopted = await eventOn(w, adoption, "2019-05-01");
+  const by = repeal === null ? null : (await bring(w, repeal)).document;
+  const norm = await declared(w, text, "2019-05-01", by === null ? undefined : { on: "2026-02-01", by });
   await w.done("ann", recordAdoption, {
     norm,
     body: office,
@@ -67,9 +96,15 @@ export async function begun(w: World, paper: string = contract("£72,000")) {
     reason: "The minutes say so.",
   } as never);
   const { document } = await bring(w, paper);
-  const event = await eventOn(w, document, "2026-03-03");
+  const event = await eventOn(w, document, date);
   const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
-  return { of, contract: document as string, text: text as string, adoption: adoption as string };
+  return {
+    of,
+    contract: document as string,
+    text: text as string,
+    adoption: adoption as string,
+    repeal: by as string | null,
+  };
 }
 /** The things of a project as they are held in another. */
 export const inProject = <O extends { readonly project: string }>(of: O, project: string): O => ({ ...of, project });
