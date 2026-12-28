@@ -58,7 +58,7 @@ const draw = option("draw");
 const secret = draw === undefined ? randomBytes(32).toString("hex") : sha256(draw);
 /** `--papers=<folder>`: items on real papers, kept on this machine alone, are asked in place of the invented ones. */
 const papers = option("papers");
-const drawn = papers === undefined ? drawSet(secret, EACH, sha256, instructionsFor) : { ok: true as const, ...papersIn(papers, GATE_VERSION) };
+const drawn = papers === undefined ? drawSet(secret, EACH, sha256, instructionsFor) : { ok: true as const, ...papersIn(papers, GATE_VERSION, EACH) };
 if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
 const { set, answers } = drawn;
 const expects = (item: Item) => answers.expects[item.id] ?? [];
@@ -397,7 +397,7 @@ for (const form of new Set(pages.map((page) => page.form))) {
   const wrong = own.flatMap((page) => page.wrong);
   console.log(`  ${form}: ${wrong.length} of ${own.reduce((sum, { of }) => sum + of, 0)} lines wrong${EACH > 3 ? "" : wrong.map((line) => `\n    ${line}`).join("")}`);
 }
-if (EACH === 1) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
+if (EACH <= 3 || papers !== undefined) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);

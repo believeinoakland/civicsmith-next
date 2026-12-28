@@ -146,8 +146,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
   });
 }
 
-/** The set that a folder holds, in the form `drawSet` gives. */
-export function papersIn(folder: string, version: string): { readonly set: ItemSet; readonly answers: SetAnswers } {
+/** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. */
+export function papersIn(folder: string, version: string, each: number): { readonly set: ItemSet; readonly answers: SetAnswers } {
   const kept: { readonly [id: string]: Kept } = JSON.parse(readFileSync(join(folder, "passages.json"), "utf8"));
   const written: readonly Written[] = JSON.parse(readFileSync(join(folder, "items.json"), "utf8"));
   const pick = (ids: readonly string[] = []): readonly Passage[] =>
@@ -159,10 +159,11 @@ export function papersIn(folder: string, version: string): { readonly set: ItemS
   const counted = new Map<string, number>();
   const expects: { [item: string]: readonly Expect[] } = {};
   const wrong: string[] = [];
-  const items = written.map((one): Item => {
+  const items = written.flatMap((one): readonly Item[] => {
     const form = FORMS[one.form];
     if (form === undefined) throw new Error(`there is no form ${one.form}`);
     const at = counted.get(one.form) ?? 0;
+    if (at >= each) return [];
     counted.set(one.form, at + 1);
     const asked = [one.asked ?? form.asked ?? "", one.form === "real_trail" ? SEARCHING : ""].filter((words) => words !== "").join(" ");
     const isReached = one.held !== undefined;
@@ -182,7 +183,7 @@ export function papersIn(folder: string, version: string): { readonly set: ItemS
     expects[item.id] = one.expects;
     if (asked === "") wrong.push(`${item.id}: nothing is asked`);
     wrong.push(...slips(item, one.expects).map((slip) => `${item.id}: the key is wrong: ${slip}`));
-    return item;
+    return [item];
   });
   if (wrong.length > 0) throw new Error(wrong.join("\n"));
   const name = createHash("sha256").update(JSON.stringify([items, expects])).digest("hex");
