@@ -35,6 +35,12 @@ const FORMS: { readonly [name: string]: Form } = {
   real_policy: { part: "extract", answer: ["rules"], asked: wordsOf("Read this policy into its rules") },
   real_note: { part: "draft", answer: ["note"] },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  // Harder ones, for what nearly all pass. Each item brings its own question.
+  hard_history: { part: "ask", answer: ANSWERING },
+  hard_rule: { part: "explain_rule", answer: ANSWERING },
+  hard_doubts: { part: "case_account", answer: ["doubts"] },
+  hard_differ: { part: "check", answer: ["raised"] },
+  hard_register: { part: "extract", answer: ["labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
@@ -143,6 +149,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.links.flatMap(({ question, passage }) => no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`));
       case "doubts":
         return expect.doubts.flatMap(({ sentence, words }) => [...no(textOf(sentence) !== "", `doubts ${sentence}`), ...words.flatMap((one) => no(holds(everything, one), `doubts ${one}`))]);
+      case "labels":
+        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id), `labels ${id}`));
       default:
         return [];
     }
