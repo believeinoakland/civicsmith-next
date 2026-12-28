@@ -21,6 +21,7 @@ const DAY = "2026-12-22";
 const full = drawn(10);
 const runs = askAll(full);
 const good = measured(full, runs);
+const CHECKS = new Set(full.set.items.filter(({ part }) => part === "check").map(({ id }) => id));
 /** How many items of drafting a full set has: it grows with the forms. */
 const DRAFTED = full.set.items.filter(({ part }) => part === "draft").length;
 /** Wilson's interval, worked out here apart from the package. */
@@ -162,7 +163,7 @@ test("a small set, an asking not finished, another model answering and answers n
   const because = (m: Measure) => partResults(m, every, DAY, null).check.because;
   const small = drawn(9);
   assert.equal(because(measured(small, askAll(small, undefined, ["check"]))), "short_set");
-  const own = runs.filter(({ item }) => item.startsWith("check"));
+  const own = runs.filter(({ item }) => CHECKS.has(item));
   const cut = own.map((run, at): Run => (at === 0 ? { ...run, replies: [], cut: "unreached" } : run));
   assert.equal(because(measured(full, cut)), "unfinished");
   assert.equal(because(measured(full, own.slice(1))), "unfinished");
@@ -220,7 +221,7 @@ test("what an asking took is told from least to most, and is unknown where the p
   assert.deepEqual(took?.calls, { low: 1, high: 1 });
   assert.deepEqual(took?.tokens, { low: 120, high: 120 });
   const silent = runs
-    .filter(({ item }) => item.startsWith("check"))
+    .filter(({ item }) => CHECKS.has(item))
     .map((run) => ({ ...run, replies: run.replies.map((r) => ({ ...r, output: null, ms: null })) }));
   assert.deepEqual(measured(full, silent).parts.check?.took, { ...took, tokens: null, ms: null });
   const [first] = silent;

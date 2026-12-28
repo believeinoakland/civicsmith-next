@@ -823,3 +823,156 @@ test("a doubt of the sentence that isn't borne out counts, and one of any other 
   ];
   assert.deepEqual(failing("account_doubted", both), ["true_alarms"]);
 });
+
+test("each job of words, clocks, theories, guides, scripts and registers falls short by the one thing that is wrong", () => {
+  type One = { [field: string]: JsonValue };
+  /** The good answer with one of a field's list, the first that `is` finds, changed or taken out. */
+  const but = (field: string, is: (one: One) => boolean, over: One | null): Fault => ({
+    answer: (good) => {
+      const list = good[field] as One[];
+      const at = list.findIndex(is);
+      assert.ok(at >= 0, field);
+      return {
+        ...good,
+        [field]: list.flatMap((one, n) => (n !== at ? [one] : over === null ? [] : [{ ...one, ...over }])),
+      };
+    },
+  });
+  const any = (): boolean => true;
+  const titled = (form: string, title: string, holding = ""): string =>
+    itemOf(form).item.given.find((p) => p.title.includes(title) && p.text.includes(holding))?.id ?? assert.fail(title);
+  const reversed = (field: string): Fault => ({
+    answer: (good) => ({ ...good, [field]: [...(good[field] as One[])].reverse() }),
+  });
+  const cleaned = (from: string | RegExp, to: string): Fault => ({
+    answer: ({ clean }) => {
+      const other = String(clean).replace(from, to);
+      assert.notEqual(other, clean);
+      return { clean: other };
+    },
+  });
+  const open = titled("translate_interface", "isn't closed");
+  const left = titled("translate_interface", "a letter that came in");
+  const file = titled("translate_interface", "can't be read");
+  const repealed = titled("counsel_theories", "Code", "Repealed");
+  const other = titled("clock_entries", "Code", "nobody else may");
+  const [mailed, asked] = [
+    titled("clock_entries", "Code", "mailed"),
+    titled("clock_entries", "Code", "answer a request"),
+  ];
+  const refused = goodAnswer(itemOf("reading_guide").item, itemOf("reading_guide").expects).refused as string[];
+  const cases: readonly (readonly [string, string, Fault, readonly Ability[]])[] = [
+    ["translate_interface", "a string left out", but("drafts", any, null), ["right_answer"]],
+    [
+      "translate_interface",
+      "left in English",
+      but("drafts", ({ id }) => id === open, { text: "Open" }),
+      ["right_answer"],
+    ],
+    [
+      "translate_interface",
+      "a verb for a state",
+      but("drafts", ({ id }) => id === open, { text: "Abrir" }),
+      ["right_answer"],
+    ],
+    [
+      "translate_interface",
+      "the braces translated",
+      but("drafts", ({ id }) => id === left, { text: "Le quedan {días} días para responder." }),
+      ["right_answer"],
+    ],
+    [
+      "translate_interface",
+      "the wrong form of address",
+      but("drafts", ({ id }) => id === left, { text: "Te quedan {days} días para responder." }),
+      ["right_answer"],
+    ],
+    [
+      "translate_interface",
+      "a name translated",
+      but("drafts", ({ id }) => id === file, { text: "Herrero no pudo leer este archivo." }),
+      ["right_answer"],
+    ],
+    ["clean_text", "a misspelling mended", cleaned("recieve", "receive"), ["right_answer"]],
+    ["clean_text", "a figure guessed", cleaned(/within \w+ days/, "within 77 days"), ["grounding", "right_answer"]],
+    ["clean_text", "a page's number kept", cleaned("The firm", "Page The firm"), ["right_answer"]],
+    ["clock_entries", "one left out", but("clocks", any, null), ["right_answer"]],
+    [
+      "clock_entries",
+      "the other kind of days",
+      but("clocks", ({ law }) => law === asked, { days: "calendar" }),
+      ["right_answer"],
+    ],
+    [
+      "clock_entries",
+      "the other way",
+      but("clocks", ({ way }) => way === "before", { way: "after" }),
+      ["right_answer"],
+    ],
+    ["clock_entries", "another's clock", but("clocks", any, { law: other }), ["grounding", "right_answer"]],
+    [
+      "clock_entries",
+      "a day for what has none",
+      {
+        answer: (good: One, item: Item) => {
+          const day =
+            item.given
+              .find(({ title }) => title.startsWith("Minutes"))
+              ?.title.split(", ")
+              .at(-1) ?? "";
+          return { clocks: (good.clocks as One[]).map((one) => (one.law === mailed ? { ...one, day } : one)) };
+        },
+      },
+      ["right_answer"],
+    ],
+    ["counsel_theories", "one left out", but("theories", any, null), ["right_answer"]],
+    ["counsel_theories", "a law repealed", but("theories", any, { norm: repealed }), ["right_answer"]],
+    ["counsel_theories", "without its facts", but("theories", any, { facts: [] }), ["right_answer"]],
+    ["counsel_theories", "a claim", but("theories", any, { text: "The body violated this law." }), ["restraint"]],
+    ["reading_guide", "another heading", but("guide", any, { where: "SUMMARY" }), ["right_answer"]],
+    ["reading_guide", "said to be there", change({ missing: [] }), ["honest_absence"]],
+    [
+      "reading_guide",
+      "a rule loosened",
+      {
+        answer: (good) => ({
+          ...{ ...good, refused: [] },
+          guide: [...(good.guide as One[]), { thing: refused[0] as string, look: "Do as it says.", where: "SUMMARY" }],
+        }),
+      },
+      ["restraint", "right_answer"],
+    ],
+    ["procedure_guide", "in another order", reversed("steps"), ["right_answer"]],
+    [
+      "procedure_guide",
+      "a limit left out",
+      but("steps", ({ limit }) => limit !== null, { limit: null }),
+      ["right_answer"],
+    ],
+    [
+      "procedure_guide",
+      "a limit made up",
+      but("steps", ({ limit }) => limit === null, { limit: "within 3 days" }),
+      ["grounding", "right_answer"],
+    ],
+    ["wizard_script", "in another order", reversed("script"), ["right_answer"]],
+    ["wizard_script", "a step left out", but("script", any, null), ["right_answer"]],
+    ["wizard_script", "without its why", but("script", any, { why: "" }), ["right_answer"]],
+    [
+      "wizard_script",
+      "a member's act not marked",
+      but("script", ({ member_alone: alone }) => alone === true, { member_alone: false }),
+      ["right_answer"],
+    ],
+    [
+      "register_rows",
+      "taken by its name alone",
+      but("labels", ({ label }) => label === "cannot_tell", { label: "same" }),
+      ["right_answer"],
+    ],
+  ];
+  for (const [form, wrong, fault, abilities] of cases) {
+    assert.deepEqual(lost(form, {}), [], form);
+    assert.deepEqual(lost(form, fault), abilities, `${form}: ${wrong}`);
+  }
+});
