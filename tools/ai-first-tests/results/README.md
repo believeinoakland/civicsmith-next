@@ -16,20 +16,21 @@ For the session that goes on with them. Bob, 28 December 2026, typed in chat: "r
 - `ask_conclude`, and two other forms in `found/ai-gate/src/forms.ts` that expect `for_a_member`: the evidence decides whether a rule was broken (rule 14; open notice `nbyb8gfv2`). Here the AI gave the outcome that was expected, and failed for having written a sentence beside it. In the run before, it answered `not_in_record`, and failed for that.
 - `check_again` and `rule_again` (consistency): three answers alike in substance failed, it seems because one names a date or a section's number that another leaves out. Look at `gists` in `score.ts` before changing it.
 
-**Not asked:** the four items with a long text, too large for the limit then in force, and one of the interview, whose cause wasn't looked at.
+**Not asked:** the four items with a long text, too large for the pace then kept, and one of the interview, whose cause wasn't looked at.
 
 ## Left, in this order
 
-1. OpenAI's limit on the project has risen since (2,000,000 tokens and 5,000 calls a minute, asked at the end of this session): run without `--pace`.
+1. Run without `--pace`, unless calls are turned away.
 2. Mend the test's faults, with a new `GATE_VERSION`; rehearse with both stand-ins; then a second trial, which asks the long texts too.
 3. The full set, `EACH` at 10: 450 items. By this trial some 1,000 calls and $0.25 to $0.60, about twice that by the guard, so `TRIAL` must be set for it. Keep what each item came to, and not only what fell short.
 4. Tell Bob each part's figures with their intervals, in plain words with examples. The pass marks are his, and so is any word of the rules.
 
 ## What binds
 
-- Everything within Bob's hard limit of $5 at OpenAI, of which his page showed $0.01 before this trial. A run has a ceiling of its own in the guard. If the full set wouldn't fit, ask him first.
+- The money Bob allowed, as the session's own prompt says. A run has a ceiling of its own in the guard. If the full set wouldn't fit, ask him first.
+- Nothing about Bob's accounts goes into this repository, which is public: no limit, balance or usage of them.
 - Mends go on this branch alone. Nothing reaches `main`, and no building starts, without his word.
-- The key is at Cloudflare under the alias `first-tests`, gateway `default`; the token is a network secret of the environment. No program and no session sees either.
+- No program and no session sees the key or the token.
 - `ledger/` stays on the machine it was made on. A new one is begun with `run.ts --new-ledger`.
 - Look at a real run after its first minute: calls answered, turned away and spent.
 - An AI that falls short is a result. The test isn't made easier for it.

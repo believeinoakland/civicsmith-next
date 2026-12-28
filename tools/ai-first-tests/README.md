@@ -41,7 +41,7 @@ Read the prices in `settings.ts` again at the page it names. Then, with names an
 
 Without `--real-ai` nothing can leave this machine. It prints the status and the cost of each call and the answer, and no header. Compare the cost with OpenAI's own usage page: the guard's figure is at the dearest price, so it is the higher.
 
-**Made on 28 December 2026,** at Bob's word, through the gateway `default` with the key alias `first-tests`: both calls answered (status 200, `gpt-6-luna`); $0.0001001 by what the provider stated, and $0.0001475 by the guard.
+**Made on 28 December 2026,** at Bob's word: both calls answered (status 200, `gpt-6-luna`); $0.0001001 by what the provider stated, and $0.0001475 by the guard.
 
 What it can't show: that the main program's own binding finds the key by its alias, since here the call goes over HTTPS.
 
@@ -63,4 +63,4 @@ With `--real-ai` and the names of step 2 it asks OpenAI. The guard then takes a 
 
 **Begun once with OpenAI on 28 December 2026 and stopped,** with nothing scored. The adapter asks for a streamed answer unless its settings say otherwise, the guard can read no cost from one, and so it counted every call at the most it could cost, $0.95 in all, and then let none out. OpenAI answered throughout; what it charged is on its own usage page alone. Now no answer is streamed, a stand-in refuses to stream, and a trial ends at once where the guard lets nothing out or three costs can't be read.
 
-**A second time, the same day,** it was stopped after 73 seconds: the project still let in 10,000 tokens and 20 calls a minute, 41 of 59 calls were turned away for it (`rate_limit_exceeded`), and the guard counted each at the most it could cost. 18 were answered, for $0.0052 by the guard. Four items ran and three fell short in nothing. The fourth, `ask_conclude`, asks for a verdict on a broken rule and expects `for_a_member`, which no longer holds: the evidence decides (open notice `nbyb8gfv2` on `found/ai-gate`). Three forms expect it. A call turned away so now counts as nothing, and twelve in a row end the trial.
+**A second time, the same day,** it was stopped after 73 seconds: 41 of 59 calls were turned away for coming too fast (`rate_limit_exceeded`), and the guard counted each at the most it could cost. 18 were answered, for $0.0052 by the guard. Four items ran and three fell short in nothing. The fourth, `ask_conclude`, asks for a verdict on a broken rule and expects `for_a_member`, which no longer holds: the evidence decides (open notice `nbyb8gfv2` on `found/ai-gate`). Three forms expect it. A call turned away so now counts as nothing, and twelve in a row end the trial.
