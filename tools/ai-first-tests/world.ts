@@ -287,6 +287,9 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
       ...{ over: { kind: "record", item: null }, bounds, remakes: null, agreed: [] },
       asked: { is: "ask", words, before: [] },
     };
+    // What the agent did after the run before, asking the gateway for a cost it never gets here, took time for all.
+    const later = stretch.clock.ms - w.clock.now();
+    if (later > 0) w.clock.advance(later);
     const { shown } = await w.done("ann", quoteRun, asked);
     const isOut = new Promise<void>((resolve) => {
       now.out = (query) => ("text" in query ? resolve() : undefined);

@@ -1,8 +1,9 @@
 // Providers that behave badly, each by its name. None is an AI: each answers as OpenAI's Responses form has it.
 type Asked = { readonly input: unknown; readonly text?: unknown; readonly max_output_tokens: number };
 
+/** Each answer has the number of its log at the gateway, as a real one does. */
 const answers = (output: readonly object[], usage: object | null): Response =>
-  Response.json({ status: "completed", model: "stand-in", output, ...(usage === null ? {} : { usage }) });
+  Response.json({ status: "completed", model: "stand-in", output, ...(usage === null ? {} : { usage }) }, { headers: { "cf-aig-log-id": "log" } });
 const says = (text: string) => [{ type: "message", content: [{ type: "output_text", text }] }];
 const asksMore = [{ type: "function_call", call_id: "one", name: "find", arguments: '{"words":"more"}' }];
 /** Fewer tokens than any counting of the bytes sent comes to. */
