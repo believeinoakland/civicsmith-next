@@ -33,6 +33,9 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly interrupted: AbortSignal;
   /** Told of a failure of this program's own, which ends the test. */
   readonly broke: (failure: unknown) => void;
+  /** Where it is given, only the items it holds for are asked, of the set drawn as ever. For trying: what is left out
+   *  counts as unfinished. */
+  readonly only?: (item: Item) => boolean;
 };
 
 /** How many askings are under way at once. */
@@ -137,7 +140,7 @@ class Test {
   async #whole(): Promise<Said> {
     const { asked, service } = this.#given;
     const { own } = asked;
-    const { send, pause, limit, random } = this.#deps;
+    const { send, pause, limit, random, only = () => true } = this.#deps;
     const isOwnSet = own !== undefined && own.secret !== null;
     const secret = own?.secret ?? Buffer.from(random(32)).toString("hex");
     const drawn = drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor);
@@ -152,7 +155,7 @@ class Test {
       if (isTold && this.#isOpen() && asked.parts.includes(part))
         await this.#ask(
           part,
-          set.items.filter((item) => item.part === part),
+          set.items.filter((item) => item.part === part && only(item)),
         );
 
     if (this.#isStopped) return this.#failed("stopped");

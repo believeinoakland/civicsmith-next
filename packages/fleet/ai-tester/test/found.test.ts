@@ -11,6 +11,7 @@ import { test } from "node:test";
 import { instructionsFor } from "@civicsmith/fleet-agent";
 import { drawSet, FULL_SET, measure, PASS_MARKS, partResults, readRuns } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
+import { runTest } from "../container/run.ts";
 import type { TestResults } from "../contract.ts";
 import { FORM } from "./keyholder.ts";
 import { type Behaves, plain, provider, refusal } from "./provider.ts";
@@ -202,6 +203,35 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
   assert.equal(ai.heard.length, 4, "each asking was made once, and its answer put right once");
   for (const { body } of ai.heard)
     assert.deepEqual([body.reasoning, body.model, body.store], [{ effort: "low" }, "model-1", false]);
+});
+
+test("a run that is given some items alone asks those of the whole set and no others", async () => {
+  const ai = provider("openai-responses");
+  const given = { ...asked(ai.form, { parts: ["ask", "check"], own: small() }), withKey: false };
+  const { over } = runTest(
+    { asked: given, service: null, sealTo: null },
+    {
+      send: ai.send,
+      now: () => 0,
+      pause: async () => undefined,
+      limit: () => new AbortController().signal,
+      random: () => new Uint8Array(32),
+      image: null,
+      interrupted: new AbortController().signal,
+      broke: (failure) => assert.fail(String(failure)),
+      only: ({ form }) => form === "ask_cause" || form === "check_clean",
+    },
+  );
+  const said = await over;
+  assert.ok(said.state === "found");
+  const { holds } = said.found;
+  const drawn = drawSet(SECRET, 1, sha256, instructionsFor);
+  assert.ok(drawn.ok && holds !== null);
+  assert.equal(holds.set, drawn.set.name);
+  assert.deepEqual(
+    holds.runs.map(({ item }) => item),
+    ["ask_cause-0", "check_clean-0"],
+  );
 });
 
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
