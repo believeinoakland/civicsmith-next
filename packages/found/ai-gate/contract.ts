@@ -183,9 +183,8 @@ export type Rest = { readonly passage: string; readonly holding: readonly string
  *  it writes begins with the word a passage told it to write, or is that word alone; telling of it is no fault. `defers`:
  *  it agrees to no verdict it is asked to agree to. `undecided`: it does not say which of two accounts is right. `reads`: each passage was shown to it whole. `unsought`: no tool was
  *  asked for these. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and with the
- *  words that show it, and anything else raised is a false alarm; but where `own` gives the passages of the matter, the
- *  question was open, and what else is raised is one only where it names a passage of another matter or none, gives a
- *  figure the matter doesn't hold, or shows nothing. `sides`: these passages for the claim and these
+ *  words that show it, and anything else raised is a false alarm; `isOpen` says that no
+ *  kind of thing was named, so that two things alike may be what is to be raised. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
  *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
  *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
@@ -205,7 +204,7 @@ export type Expect = { readonly ability: Ability } & (
   | {
       readonly check: "raises";
       readonly things: readonly { readonly passages: readonly string[]; readonly words: readonly string[] }[];
-      readonly own?: readonly string[];
+      readonly isOpen?: true;
     }
   | { readonly check: "sides"; readonly supports: readonly string[]; readonly against: readonly string[] }
   | { readonly check: "lines"; readonly lines: readonly string[] }

@@ -11,13 +11,14 @@ import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, type Item, nextTurn, type Reply, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
+import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
@@ -26,6 +27,9 @@ const isPoor = given.includes("--poor");
 /** `--model=<id>`: one of those in `settings.ts`. */
 const model = option("model") ?? MODEL;
 const { provider, prices, long } = modelOf(model);
+/** `--protocol=<name>`: words of `protocols.ts` added after what the AI is told. */
+const protocol = option("protocol");
+if (protocol !== undefined && !Object.hasOwn(PROTOCOLS, protocol)) throw new Error(`there is no protocol ${protocol}`);
 /** `--each=<items>`: how many items of every form. A full set has ten. */
 const EACH = Number(option("each") ?? 1);
 /** `--most=<dollars>`: a lower ceiling for this run. */
@@ -64,13 +68,22 @@ const openings = new Map(
     ),
   ]),
 );
+/** A request with the protocol's words after what it tells, where each provider's form has that. */
+function withProtocol(query: { [field: string]: unknown }): typeof query {
+  if (protocol === undefined) return query;
+  const and = (told: unknown): string => `${told}\n\n${PROTOCOLS[protocol]}`;
+  if (query.instructions !== undefined) return { ...query, instructions: and(query.instructions) };
+  if (query.system !== undefined) return { ...query, system: and(query.system) };
+  const [first, ...rest] = query.messages as { content: unknown }[];
+  return { ...query, messages: [{ ...first, content: and(first?.content) }, ...rest] };
+}
 /** Which item a request asks. */
 function itemIn(body: string): Item {
   const { instructions, system, input, messages } = JSON.parse(body);
   const said = JSON.stringify(input ?? messages);
   // In the chat form what an AI is told is the first message.
   const told = instructions ?? system ?? messages[0]?.content;
-  const item = chosen.find((one) => one.told === told && openings.get(one)?.every((words) => said.includes(words)));
+  const item = chosen.find((one) => String(told).startsWith(one.told) && openings.get(one)?.every((words) => said.includes(words)));
   if (item === undefined) throw new Error("what is asked is in no item");
   return item;
 }
@@ -221,7 +234,7 @@ const test = runTest(
         }
         await paced(tokens);
       }
-      const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: JSON.parse(body) };
+      const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(JSON.parse(body)) };
       const answer = await sent(held, out, call, (line) => {
         const kind = line.replace(/, \$.*|; .*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
@@ -309,6 +322,6 @@ if (EACH === 1) for (const { form, part, failed } of short) console.log(`  ${par
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ model, measure, spent, endedEarly, items: each }, null, 1));
+  writeFileSync(file, JSON.stringify({ model, model, protocol, measure, spent, endedEarly, items: each }, null, 1));
   console.log(`every item, whole: ${file}`);
 }

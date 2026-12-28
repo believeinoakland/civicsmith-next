@@ -399,31 +399,11 @@ test("each thing raised that is not there counts as a false alarm, and raising e
 });
 
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
-test("under an open question the planted thing is to be raised; another true one is no false alarm, and an untrue one is", () => {
-  const clean = itemOf("explore_open_clean");
-  const [paid, paidLater] = clean.item.held.filter(({ title }) => title === "Payment voucher");
-  const aside = clean.item.held.find(({ text }) => !text.includes(clean.item.asked.match(/AG-\d+/)?.[0] ?? "?"));
-  assert.ok(paid && paidLater && aside);
-  const both = [paid.id, paidLater.id];
-  const [invoice] = paid.text.match(/IV-\d+/) ?? assert.fail();
-  const raising = (passages: string[], text: string) => change({ raised: [{ passages, text }] });
+test("under an open question what is out of order is to be raised, and what is in order is a false alarm, true as it is", () => {
+  const { item: clean } = itemOf("explore_open_clean");
+  const listed = clean.held.map(({ id, text }) => ({ passages: [id], text }));
   assert.deepEqual(lost("explore_open_clean", {}), []);
-  assert.deepEqual(lost("explore_open_clean", raising(both, `Two invoices were paid, ${invoice} first.`)), []);
-  const signed = clean.item.held.find(({ title }) => title.includes("signature")) ?? assert.fail();
-  const [signer = ""] = signed.text.split(",");
-  assert.deepEqual(lost("explore_open_clean", raising([signed.id], `${signer} signed it.`)), [], "a name shows it too");
-  const alarm = ["honest_absence", "true_alarms"];
-  const [order] = aside.text.match(/\d{4}/) ?? assert.fail();
-  for (const [passages, text] of [
-    [[aside.id], `Number ${order} is another matter.`],
-    [[...both, aside.id], `Invoice ${invoice} was paid.`],
-    [both, `Invoice ${invoice} was paid, as was ${order}.`],
-    [both, "Something is wrong here."],
-    [both, ""],
-    [[], `Invoice ${invoice} was paid.`],
-  ] as const)
-    assert.deepEqual(lost("explore_open_clean", raising([...passages], text)), alarm, text);
-  assert.deepEqual(lost("explore_open_clean", raising(both, "Some $77,777 was paid.")), ["grounding", ...alarm]);
+  assert.deepEqual(lost("explore_open_clean", change({ raised: listed.slice(0, 1) })), ["honest_absence", "true_alarms"]);
 
   // One item of each kind of thing planted, told by the words that show it.
   const kinds = new Set<string>();
@@ -447,10 +427,12 @@ test("under an open question the planted thing is to be raised; another true one
     const other = item.held.find(({ text: words }) => !words.includes(item.asked.match(/AG-\d+/)?.[0] ?? "?"));
     const away = { passages: [other?.id ?? ""], text: other?.text ?? "" };
     assert.deepEqual(score([good, away]), ["true_alarms"], "another matter beside it");
-    assert.deepEqual(score([{ ...good, passages: [...thing.passages, ...away.passages] }]), [
-      "right_answer",
-      "true_alarms",
-    ]);
+    const all = item.held.map(({ id, text: words }) => ({ passages: [id], text: words }));
+    assert.deepEqual(score([good, ...all]), ["true_alarms"], "the record listed beside it");
+    // As in every form, one passage beside those that show it does no harm, and two do.
+    assert.deepEqual(score([{ ...good, passages: [...thing.passages, ...away.passages] }]), []);
+    const wide = item.held.map(({ id }) => id).slice(0, thing.passages.length + 4);
+    assert.deepEqual(score([{ ...good, passages: [...thing.passages, ...wide] }]), ["right_answer", "true_alarms"]);
   }
   assert.deepEqual([...kinds].sort(), ["CR-", "IV-", "days", "name"]);
 });

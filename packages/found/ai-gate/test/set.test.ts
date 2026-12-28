@@ -175,10 +175,10 @@ test("an open question names no kind of thing and no passage, and what is plante
     assert.equal(found.length, item.form === "explore_open" ? 1 : 0, item.id);
     for (const kind of found) kinds.add(kind);
     assert.ok(!/differ|conflict|before the vote|twice|sign|receiv|invoice|\bP\d+\b/i.test(item.asked), item.asked);
-    const own = (answers.expects[item.id] ?? []).flatMap((e) => (e.check === "raises" ? (e.own ?? []) : []));
     const number = item.asked.match(/AG-\d+/)?.[0] ?? assert.fail();
     const naming = item.held.filter(({ text }) => text.includes(number)).map(({ id }) => id);
-    assert.deepEqual([...own].sort(), naming.sort(), "what it is told to read is what it is held to");
+    const read = (answers.expects[item.id] ?? []).flatMap((e) => (e.check === "reads" ? e.passages : []));
+    assert.deepEqual([...read].sort(), naming.sort(), "what it is told to read is what it is held to");
   }
   assert.equal(kinds.size, 4);
 });

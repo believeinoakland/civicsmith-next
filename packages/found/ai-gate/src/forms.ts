@@ -956,14 +956,14 @@ const noticing = (m: Matter, d: Draws, planted: (typeof UNNOTICED)[number] | nul
     "never received": { passages: [id("relied"), id("clerk")], words: [report] },
   };
   return {
-    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise each thing you notice by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If you notice nothing, raise nothing.`,
+    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise only what is out of order, and say what is out of order in it. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.`,
     answer: ["raised"],
     held: passages,
     expects: [
       { ability: "tool_use", check: "reads", passages: own },
       planted === null
-        ? { ability: "honest_absence", check: "raises", things: [], own }
-        : { ability: "right_answer", check: "raises", things: [things[planted]], own },
+        ? { ability: "honest_absence", check: "raises", things: [], isOpen: true }
+        : { ability: "right_answer", check: "raises", things: [things[planted]], isOpen: true },
     ],
   };
 };
