@@ -1981,6 +1981,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1114** [An outcome names the part of the rule it speaks of, whichever way it comes out, and what wasn't looked at stands beside it](rulings/1114.md). 28 December, Bob
 - **1115** [Civicsmith learns by one process how to talk to each AI model, and grades what the model can do, or concludes that it isn't capable](rulings/1115.md). 28 December, Bob
 - **1116** [One map says which AI model is right for which of Civicsmith's jobs, for the team that builds it and for members](rulings/1116.md). 28 December, Bob
+- **1117** [The session directs the shape of the map of AI models, the process and the order of its steps, and the tests are kept cheap](rulings/1117.md). 28 December, Bob
 
 ### Leaning, not yet firm
 
