@@ -74,7 +74,10 @@ for (const form of FORMS) {
     await tester.start({ ...asked(form), withKey: false, own: small() });
     const { holds, spent } = await found();
     assert.deepEqual([holds?.runs[0]?.replies[0]?.input, holds?.runs[0]?.replies[0]?.output], [null, null]);
-    assert.deepEqual(spent, { calls: 4, tokens: 0, callsWithoutTokens: 4, money: [], callsWithoutMoney: 4 });
+    // Each asking is answered twice: "{}" is no answer, and is handed back once.
+    const calls = (holds?.runs.length ?? 0) * 2;
+    assert.ok(calls > 0);
+    assert.deepEqual(spent, { calls, tokens: 0, callsWithoutTokens: calls, money: [], callsWithoutMoney: calls });
   });
 }
 

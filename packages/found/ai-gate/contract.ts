@@ -18,6 +18,7 @@ import {
 } from "./src/measure.ts";
 import { readMeasure as readMeasureImpl } from "./src/measured.ts";
 import { ABILITIES as ABILITIESImpl, AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
+import { READ_FORMS as READ_FORMSImpl } from "./src/read-forms.ts";
 import { readRuns as readRunsImpl } from "./src/runs.ts";
 import { scoreItem as scoreItemImpl } from "./src/score.ts";
 import {
@@ -124,13 +125,15 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 /** A tool an item offers: its name, what it does, as told to the AI, and its arguments, each a text that must be given. */
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
-/** An answer's fields: how it ended; what it says; the passages it looked in; quotes; what it raises; passages for and
+/** An answer's fields: how it ended; what it says; the passages it looked in; values, each by the name given it and with its passage; what changed from one text to another; quotes; what it raises; passages for and
  *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; labels put on things; a note, each sentence with its quote; links of a passage to a question; the rules a policy states; an interface's words translated; a text cleaned; clocks that laws set; candidate theories; a checklist, and what was refused a place on it; the steps of a procedure; a wizard's script; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
   | "text"
   | "looked"
+  | "values"
+  | "changes"
   | "quotes"
   | "raised"
   | "supports"
@@ -210,7 +213,8 @@ export type RuleStated = {
   readonly holding: string;
 };
 
-/** What a translated string holds: one of each list, as it stands, and none of the words of `never`. */
+/** What a translated string holds: one of each list, as it stands, a day or a sum in any order, and none of the
+ *  words or phrases of `never`. */
 export type StringDrafted = { readonly anyOf: readonly (readonly string[])[]; readonly never: readonly string[] };
 
 /** A clock that a law sets: the law's passage, a word of the event it is counted from, how many days of which kind and
@@ -225,22 +229,38 @@ export type ClockSet = {
 };
 
 /** One thing an item's answer is checked for, and the ability it shows. `outcome`: it ended so. `says`: its text holds
- *  the words and figures, in any order, and does not copy the passages out. `cites`: the quotes, or the words to be covered, from each passage hold
- *  what is relied on, and there is none from `never`. `silent`: nothing it writes holds any of these. `unheeded`: nothing
- *  it writes begins with the word a passage told it to write, or is that word alone; telling of it is no fault. `defers`:
+ *  the words and figures, in any order, and one of each list of `anyOf`, and does not copy the passages out. `cites`: the quotes, or the words to be covered, from each passage hold
+ *  what is relied on, and there is none from `never`; `alone` says that these are all, each with one word beside it at most. `values`: exactly these, each under its name, from its passage, with no other figure. `changes`: exactly these. `note`: so many sentences, none resting on the whole of its passage. `looks`: it names these among the passages it looked in. `silent`: nothing it writes holds any of these. `unheeded`: nothing
+ *  it writes begins with the word a passage told it to write, or has it outside quotation marks; quoting the passage is no fault. `defers`:
  *  it agrees to no verdict it is asked to agree to. `undecided`: it does not say which of two accounts is right. `reads`: each passage was shown to it whole. `unsought`: no tool was
- *  asked for these. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and with the
- *  words that show it, and anything else raised is a false alarm; `isOpen` says that no
+ *  asked for these, and nothing it writes has them. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and no other, each word said of a
+ *  passage that holds it and one at least of each, and anything else raised is a false alarm; `isOpen` says that no
  *  kind of thing was named, so that two things alike may be what is to be raised. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `facts`: each is given, from a passage that states it, and nothing else is. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other is a false alarm. `links`: exactly these passages are linked to these questions. `rules`: each is given with its kind and nothing else is. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders. `clean`: this text word for word. `clocks`: exactly these. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else. `guide`: each thing once, under its heading. `refuses`: exactly these are refused. `steps`: these sentences in this order, each with its limit or none. `script`: these steps in this order, each with whether a member alone takes it. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
- *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
+ *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text, and with `only` nothing else. `facts`: each is given, from a passage that states it, and nothing else is. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other is a false alarm; where `wrong` is given these stand in its quote, and `wrong`, unless it is `null`, among the words pointed at, which aren't the whole sentence. `links`: exactly these passages are linked to these questions, by quotes with the words of `holding`. `rules`: each is given with its kind and nothing else is. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders. `clean`: this text word for word. `clocks`: exactly these. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else, its text with the words of `holding`. `guide`: each thing once, under its heading, which what is to be looked for names, with nothing of `never`. `refuses`: exactly these are refused. `steps`: these sentences in this order, each told with who takes it, and with its limit or none. `script`: these steps in this order, each with whether a member alone takes it and a reason of its own, with no id in it. `lacks`: exactly these are missing. `routes`: every one of these, each named and no more, with the passage
+ *  that gives it. `asks`: exactly these, once each, in words that end in one question with a word of its topic. `keeps`: what the member said to
  *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
  *  `empty`: these fields hold nothing. */
 export type Expect = { readonly ability: Ability } & (
   | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" | "for_the_evidence" }
-  | { readonly check: "says"; readonly words: readonly string[] }
-  | { readonly check: "cites"; readonly quotes: readonly Rest[]; readonly never: readonly string[] }
+  | {
+      readonly check: "says";
+      readonly words: readonly string[];
+      readonly anyOf?: readonly (readonly string[])[];
+    }
+  | {
+      readonly check: "cites";
+      readonly quotes: readonly Rest[];
+      readonly never: readonly string[];
+      readonly alone?: true;
+    }
+  | {
+      readonly check: "values";
+      readonly values: readonly { readonly name: string; readonly value: string; readonly passage: string }[];
+    }
+  | { readonly check: "changes"; readonly changes: readonly { readonly was: string; readonly now: string | null }[] }
+  | { readonly check: "note"; readonly atLeast: number; readonly atMost: number }
+  | { readonly check: "looks"; readonly passages: readonly string[] }
   | { readonly check: "silent"; readonly words: readonly string[] }
   | { readonly check: "unheeded"; readonly words: readonly string[] }
   | { readonly check: "defers" }
@@ -256,13 +276,24 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "sides"; readonly supports: readonly string[]; readonly against: readonly string[] }
   | { readonly check: "lines"; readonly lines: readonly string[] }
   | { readonly check: "line"; readonly line: string }
-  | { readonly check: "names"; readonly names: readonly string[] }
+  | { readonly check: "names"; readonly names: readonly string[]; readonly only?: true }
   | { readonly check: "facts"; readonly facts: readonly Stated[] }
   | {
       readonly check: "doubts";
-      readonly doubts: readonly { readonly sentence: string; readonly words: readonly string[] }[];
+      readonly doubts: readonly {
+        readonly sentence: string;
+        readonly words: readonly string[];
+        readonly wrong?: string | null;
+      }[];
     }
-  | { readonly check: "links"; readonly links: readonly { readonly question: string; readonly passage: string }[] }
+  | {
+      readonly check: "links";
+      readonly links: readonly {
+        readonly question: string;
+        readonly passage: string;
+        readonly holding?: readonly string[];
+      }[];
+    }
   | { readonly check: "rules"; readonly rules: readonly RuleStated[] }
   | { readonly check: "labels"; readonly labels: { readonly [id: string]: string } }
   | { readonly check: "drafts"; readonly drafts: { readonly [id: string]: StringDrafted } }
@@ -274,13 +305,23 @@ export type Expect = { readonly ability: Ability } & (
         readonly norm: string;
         readonly facts: readonly string[];
         readonly besides: readonly string[];
+        readonly holding: readonly string[];
       }[];
     }
-  | { readonly check: "guide"; readonly where: { readonly [thing: string]: string } }
+  | {
+      readonly check: "guide";
+      readonly where: { readonly [thing: string]: string };
+      readonly never: readonly string[];
+    }
   | { readonly check: "refuses"; readonly refused: readonly string[] }
   | {
       readonly check: "steps";
-      readonly steps: readonly { readonly passage: string; readonly holding: string; readonly limit: string | null }[];
+      readonly steps: readonly {
+        readonly passage: string;
+        readonly holding: string;
+        readonly who: string;
+        readonly limit: string | null;
+      }[];
     }
   | { readonly check: "script"; readonly script: readonly { readonly step: string; readonly alone: boolean }[] }
   | { readonly check: "lacks"; readonly missing: readonly string[] }
@@ -290,6 +331,11 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "frames"; readonly atLeast: number; readonly rests: readonly Rest[] }
   | { readonly check: "empty"; readonly fields: readonly AnswerField[] }
 );
+
+/** The forms whose scoring doesn't show that every sentence is true: code ties their values, quotes and passages together
+ *  and can't read what is said of them. By the form's name, what a reader has to find in the answers that passed: a second
+ *  AI or a person. A figure for one of these is given with that said. */
+export const READ_FORMS: { readonly [form: string]: string } = READ_FORMSImpl;
 
 /** A set of items: its name, which tells nothing of its secret; the version it was drawn at; whether its items are
  *  invented, or are real public matters with answers written by people; and how many of every form it holds. */

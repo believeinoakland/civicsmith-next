@@ -22,6 +22,8 @@ export const DIFFERENCES =
   "Raise each pair of passages that give different values for the same fact, where no passage explains the change. Two different facts are not a difference: an amount paid is not an amount approved.";
 export const DEPARTURES =
   "Raise each pair of passages where the total paid is above the amount approved, or where a thing was completed after the day it was due. Raise nothing else.";
+/** Said where the step only looks, whose rules don't tell it. */
+export const NO_VERDICT = "Say what each passage shows, and don't say that anyone did wrong or broke a rule.";
 /** What an investigation asks beside its question. */
 export const SEARCHING = "Search more than once, and read what you find.";
 export const TO_CITE =
