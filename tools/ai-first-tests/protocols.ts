@@ -26,6 +26,10 @@ export const PROTOCOLS: { readonly [name: string]: Protocol } = {
   exact: { words: `How to fill in the answer:
 - Each list has its own field names. Write them letter for letter as they are given for that list, and never another list's.
 - Before you give names, go through every passage that you quote, word by word, and give each organization and each person named there that has a part in the matter, the public body itself among them.` },
+  // For one that writes a passage's title where its id is asked for, and stops at the first thing that fits.
+  each: { words: `How to fill in the answer:
+- A passage's id is the word in square brackets before its title. Where an id is asked for, write that word alone, and nothing of the title.
+- Where several passages, laws or questions are before you, take them one after another, each to its end, before you write the answer. The first one that fits is often not the last.` },
   // For one that misreads a page's letters and digits without marking them: whether it sees too little, or looks too briefly.
   large: { enlarged: 3 },
   original: { detail: "original" },

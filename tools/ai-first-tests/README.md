@@ -58,7 +58,7 @@ The assistant is asked to look three times in a record that holds nothing, and t
 
     node --no-warnings tools/ai-first-tests/trial.ts [--poor]
 
-`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form, 49 in all; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. Its other options:
+`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. Its other options:
 
 - `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`, and a Gemini model by `openai-chat` (see below).
 - `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked.
@@ -66,6 +66,7 @@ The assistant is asked to look three times in a record that holds nothing, and t
 - `--protocol=<name>`: a way of asking from `protocols.ts`.
 - `--draw=<name>`: the same items each time, so that two ways of asking or two models meet the same ones. For practice; what a model is judged by is drawn anew.
 - `--print=typed` or `--print=copied`: the words of the pages in ordinary print, clean or as a poor photocopy. For practice alone.
+- `--papers=<folder>`: items on real papers or kept web pages, which stay on this machine, in place of the invented ones (`papers.ts`); `--each` takes the first so many of every form.
 - `--pace=<tokens>`: no more than so many in a minute.
 
 The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` or `gemini-helium` doesn't fit in `TRIAL`, and is asked by a few forms or a part at a time.

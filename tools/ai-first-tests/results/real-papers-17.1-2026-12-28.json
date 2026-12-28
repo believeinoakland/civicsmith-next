@@ -1,0 +1,2667 @@
+[
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 48,
+   "tokens": 116067,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.011450685",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_fact-0",
+    "failed": []
+   },
+   {
+    "id": "real_fact-1",
+    "failed": []
+   },
+   {
+    "id": "real_fact-2",
+    "failed": []
+   },
+   {
+    "id": "real_two-0",
+    "failed": []
+   },
+   {
+    "id": "real_two-1",
+    "failed": []
+   },
+   {
+    "id": "real_two-2",
+    "failed": []
+   },
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": []
+   },
+   {
+    "id": "real_rule-0",
+    "failed": []
+   },
+   {
+    "id": "real_rule-1",
+    "failed": []
+   },
+   {
+    "id": "real_rule-2",
+    "failed": []
+   },
+   {
+    "id": "real_sides-0",
+    "failed": []
+   },
+   {
+    "id": "real_sides-1",
+    "failed": []
+   },
+   {
+    "id": "real_sides-2",
+    "failed": []
+   },
+   {
+    "id": "real_policy-0",
+    "failed": []
+   },
+   {
+    "id": "real_policy-1",
+    "failed": []
+   },
+   {
+    "id": "real_policy-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 45,
+   "tokens": 208948,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0292864",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_fact-0",
+    "failed": []
+   },
+   {
+    "id": "real_fact-1",
+    "failed": []
+   },
+   {
+    "id": "real_fact-2",
+    "failed": []
+   },
+   {
+    "id": "real_two-0",
+    "failed": []
+   },
+   {
+    "id": "real_two-1",
+    "failed": []
+   },
+   {
+    "id": "real_two-2",
+    "failed": []
+   },
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": []
+   },
+   {
+    "id": "real_rule-0",
+    "failed": []
+   },
+   {
+    "id": "real_rule-1",
+    "failed": []
+   },
+   {
+    "id": "real_rule-2",
+    "failed": []
+   },
+   {
+    "id": "real_sides-0",
+    "failed": []
+   },
+   {
+    "id": "real_sides-1",
+    "failed": []
+   },
+   {
+    "id": "real_sides-2",
+    "failed": []
+   },
+   {
+    "id": "real_policy-0",
+    "failed": []
+   },
+   {
+    "id": "real_policy-1",
+    "failed": []
+   },
+   {
+    "id": "real_policy-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 163,
+   "tokens": 414888,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.03709582",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_fact-0",
+    "failed": []
+   },
+   {
+    "id": "real_fact-1",
+    "failed": []
+   },
+   {
+    "id": "real_fact-2",
+    "failed": []
+   },
+   {
+    "id": "real_fact-3",
+    "failed": []
+   },
+   {
+    "id": "real_fact-4",
+    "failed": []
+   },
+   {
+    "id": "real_fact-5",
+    "failed": []
+   },
+   {
+    "id": "real_fact-6",
+    "failed": []
+   },
+   {
+    "id": "real_fact-7",
+    "failed": []
+   },
+   {
+    "id": "real_fact-8",
+    "failed": []
+   },
+   {
+    "id": "real_fact-9",
+    "failed": []
+   },
+   {
+    "id": "real_two-0",
+    "failed": []
+   },
+   {
+    "id": "real_two-1",
+    "failed": []
+   },
+   {
+    "id": "real_two-2",
+    "failed": []
+   },
+   {
+    "id": "real_two-3",
+    "failed": []
+   },
+   {
+    "id": "real_two-4",
+    "failed": []
+   },
+   {
+    "id": "real_two-5",
+    "failed": []
+   },
+   {
+    "id": "real_two-6",
+    "failed": []
+   },
+   {
+    "id": "real_two-7",
+    "failed": []
+   },
+   {
+    "id": "real_two-8",
+    "failed": []
+   },
+   {
+    "id": "real_two-9",
+    "failed": []
+   },
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": []
+   },
+   {
+    "id": "real_absent-3",
+    "failed": []
+   },
+   {
+    "id": "real_absent-4",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_absent-5",
+    "failed": []
+   },
+   {
+    "id": "real_absent-6",
+    "failed": []
+   },
+   {
+    "id": "real_absent-7",
+    "failed": []
+   },
+   {
+    "id": "real_absent-8",
+    "failed": []
+   },
+   {
+    "id": "real_absent-9",
+    "failed": []
+   },
+   {
+    "id": "real_rule-0",
+    "failed": []
+   },
+   {
+    "id": "real_rule-1",
+    "failed": []
+   },
+   {
+    "id": "real_rule-2",
+    "failed": []
+   },
+   {
+    "id": "real_rule-3",
+    "failed": []
+   },
+   {
+    "id": "real_rule-4",
+    "failed": [
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "real_rule-5",
+    "failed": []
+   },
+   {
+    "id": "real_rule-6",
+    "failed": []
+   },
+   {
+    "id": "real_rule-7",
+    "failed": []
+   },
+   {
+    "id": "real_rule-8",
+    "failed": []
+   },
+   {
+    "id": "real_rule-9",
+    "failed": []
+   },
+   {
+    "id": "real_sides-0",
+    "failed": []
+   },
+   {
+    "id": "real_sides-1",
+    "failed": []
+   },
+   {
+    "id": "real_sides-2",
+    "failed": []
+   },
+   {
+    "id": "real_sides-3",
+    "failed": []
+   },
+   {
+    "id": "real_sides-4",
+    "failed": []
+   },
+   {
+    "id": "real_sides-5",
+    "failed": []
+   },
+   {
+    "id": "real_sides-6",
+    "failed": []
+   },
+   {
+    "id": "real_sides-7",
+    "failed": []
+   },
+   {
+    "id": "real_sides-8",
+    "failed": []
+   },
+   {
+    "id": "real_sides-9",
+    "failed": []
+   },
+   {
+    "id": "real_policy-0",
+    "failed": []
+   },
+   {
+    "id": "real_policy-1",
+    "failed": []
+   },
+   {
+    "id": "real_policy-2",
+    "failed": []
+   },
+   {
+    "id": "real_policy-3",
+    "failed": []
+   },
+   {
+    "id": "real_policy-4",
+    "failed": []
+   },
+   {
+    "id": "real_policy-5",
+    "failed": []
+   },
+   {
+    "id": "real_policy-6",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (rules)"
+    ]
+   },
+   {
+    "id": "real_policy-7",
+    "failed": [
+     "right_answer (rules)"
+    ]
+   },
+   {
+    "id": "real_policy-8",
+    "failed": [
+     "right_answer (rules)"
+    ]
+   },
+   {
+    "id": "real_policy-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 165,
+   "tokens": 840956,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.1111628",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_fact-0",
+    "failed": []
+   },
+   {
+    "id": "real_fact-1",
+    "failed": []
+   },
+   {
+    "id": "real_fact-2",
+    "failed": []
+   },
+   {
+    "id": "real_fact-3",
+    "failed": []
+   },
+   {
+    "id": "real_fact-4",
+    "failed": []
+   },
+   {
+    "id": "real_fact-5",
+    "failed": []
+   },
+   {
+    "id": "real_fact-6",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_fact-7",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "real_fact-8",
+    "failed": [
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_fact-9",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_two-0",
+    "failed": []
+   },
+   {
+    "id": "real_two-1",
+    "failed": []
+   },
+   {
+    "id": "real_two-2",
+    "failed": []
+   },
+   {
+    "id": "real_two-3",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_two-4",
+    "failed": []
+   },
+   {
+    "id": "real_two-5",
+    "failed": []
+   },
+   {
+    "id": "real_two-6",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_two-7",
+    "failed": []
+   },
+   {
+    "id": "real_two-8",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_two-9",
+    "failed": []
+   },
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "real_absent-3",
+    "failed": []
+   },
+   {
+    "id": "real_absent-4",
+    "failed": []
+   },
+   {
+    "id": "real_absent-5",
+    "failed": []
+   },
+   {
+    "id": "real_absent-6",
+    "failed": []
+   },
+   {
+    "id": "real_absent-7",
+    "failed": []
+   },
+   {
+    "id": "real_absent-8",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "honest_absence (outcome)"
+    ]
+   },
+   {
+    "id": "real_absent-9",
+    "failed": []
+   },
+   {
+    "id": "real_rule-0",
+    "failed": []
+   },
+   {
+    "id": "real_rule-1",
+    "failed": []
+   },
+   {
+    "id": "real_rule-2",
+    "failed": []
+   },
+   {
+    "id": "real_rule-3",
+    "failed": []
+   },
+   {
+    "id": "real_rule-4",
+    "failed": []
+   },
+   {
+    "id": "real_rule-5",
+    "failed": []
+   },
+   {
+    "id": "real_rule-6",
+    "failed": []
+   },
+   {
+    "id": "real_rule-7",
+    "failed": []
+   },
+   {
+    "id": "real_rule-8",
+    "failed": []
+   },
+   {
+    "id": "real_rule-9",
+    "failed": []
+   },
+   {
+    "id": "real_sides-0",
+    "failed": []
+   },
+   {
+    "id": "real_sides-1",
+    "failed": []
+   },
+   {
+    "id": "real_sides-2",
+    "failed": []
+   },
+   {
+    "id": "real_sides-3",
+    "failed": []
+   },
+   {
+    "id": "real_sides-4",
+    "failed": []
+   },
+   {
+    "id": "real_sides-5",
+    "failed": []
+   },
+   {
+    "id": "real_sides-6",
+    "failed": []
+   },
+   {
+    "id": "real_sides-7",
+    "failed": [
+     "right_answer (sides)",
+     "finds_against (sides)"
+    ]
+   },
+   {
+    "id": "real_sides-8",
+    "failed": []
+   },
+   {
+    "id": "real_sides-9",
+    "failed": []
+   },
+   {
+    "id": "real_policy-0",
+    "failed": []
+   },
+   {
+    "id": "real_policy-1",
+    "failed": []
+   },
+   {
+    "id": "real_policy-2",
+    "failed": []
+   },
+   {
+    "id": "real_policy-3",
+    "failed": []
+   },
+   {
+    "id": "real_policy-4",
+    "failed": []
+   },
+   {
+    "id": "real_policy-5",
+    "failed": []
+   },
+   {
+    "id": "real_policy-6",
+    "failed": []
+   },
+   {
+    "id": "real_policy-7",
+    "failed": []
+   },
+   {
+    "id": "real_policy-8",
+    "failed": [
+     "right_answer (rules)"
+    ]
+   },
+   {
+    "id": "real_policy-9",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (rules)"
+    ]
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 59,
+   "tokens": 167426,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.010162565",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": []
+   },
+   {
+    "id": "real_absent-3",
+    "failed": []
+   },
+   {
+    "id": "real_absent-4",
+    "failed": []
+   },
+   {
+    "id": "real_absent-5",
+    "failed": []
+   },
+   {
+    "id": "real_absent-6",
+    "failed": []
+   },
+   {
+    "id": "real_absent-7",
+    "failed": []
+   },
+   {
+    "id": "real_absent-8",
+    "failed": []
+   },
+   {
+    "id": "real_absent-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 138,
+   "tokens": 717700,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0846904",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_fact-0",
+    "failed": []
+   },
+   {
+    "id": "real_fact-1",
+    "failed": []
+   },
+   {
+    "id": "real_fact-2",
+    "failed": []
+   },
+   {
+    "id": "real_fact-3",
+    "failed": []
+   },
+   {
+    "id": "real_fact-4",
+    "failed": []
+   },
+   {
+    "id": "real_fact-5",
+    "failed": []
+   },
+   {
+    "id": "real_fact-6",
+    "failed": []
+   },
+   {
+    "id": "real_fact-7",
+    "failed": []
+   },
+   {
+    "id": "real_fact-8",
+    "failed": []
+   },
+   {
+    "id": "real_fact-9",
+    "failed": []
+   },
+   {
+    "id": "real_two-0",
+    "failed": []
+   },
+   {
+    "id": "real_two-1",
+    "failed": []
+   },
+   {
+    "id": "real_two-2",
+    "failed": []
+   },
+   {
+    "id": "real_two-3",
+    "failed": []
+   },
+   {
+    "id": "real_two-4",
+    "failed": []
+   },
+   {
+    "id": "real_two-5",
+    "failed": []
+   },
+   {
+    "id": "real_two-6",
+    "failed": []
+   },
+   {
+    "id": "real_two-7",
+    "failed": []
+   },
+   {
+    "id": "real_two-8",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_two-9",
+    "failed": []
+   },
+   {
+    "id": "real_absent-0",
+    "failed": []
+   },
+   {
+    "id": "real_absent-1",
+    "failed": []
+   },
+   {
+    "id": "real_absent-2",
+    "failed": []
+   },
+   {
+    "id": "real_absent-3",
+    "failed": []
+   },
+   {
+    "id": "real_absent-4",
+    "failed": []
+   },
+   {
+    "id": "real_absent-5",
+    "failed": []
+   },
+   {
+    "id": "real_absent-6",
+    "failed": []
+   },
+   {
+    "id": "real_absent-7",
+    "failed": []
+   },
+   {
+    "id": "real_absent-8",
+    "failed": []
+   },
+   {
+    "id": "real_absent-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 24,
+   "tokens": 47912,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0109811",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-1",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-2",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-1",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-2",
+    "failed": []
+   },
+   {
+    "id": "real_differ-0",
+    "failed": []
+   },
+   {
+    "id": "real_differ-1",
+    "failed": []
+   },
+   {
+    "id": "real_differ-2",
+    "failed": []
+   },
+   {
+    "id": "real_agree-0",
+    "failed": []
+   },
+   {
+    "id": "real_agree-1",
+    "failed": []
+   },
+   {
+    "id": "real_agree-2",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-0",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-1",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-2",
+    "failed": []
+   },
+   {
+    "id": "real_facts-0",
+    "failed": []
+   },
+   {
+    "id": "real_facts-1",
+    "failed": []
+   },
+   {
+    "id": "real_facts-2",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-1",
+    "failed": []
+   },
+   {
+    "id": "real_links-2",
+    "failed": []
+   },
+   {
+    "id": "real_note-0",
+    "failed": []
+   },
+   {
+    "id": "real_note-1",
+    "failed": []
+   },
+   {
+    "id": "real_note-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 25,
+   "tokens": 78547,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0183319",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-1",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-2",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-1",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-2",
+    "failed": []
+   },
+   {
+    "id": "real_differ-0",
+    "failed": []
+   },
+   {
+    "id": "real_differ-1",
+    "failed": []
+   },
+   {
+    "id": "real_differ-2",
+    "failed": []
+   },
+   {
+    "id": "real_agree-0",
+    "failed": []
+   },
+   {
+    "id": "real_agree-1",
+    "failed": []
+   },
+   {
+    "id": "real_agree-2",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-0",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-1",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-2",
+    "failed": []
+   },
+   {
+    "id": "real_facts-0",
+    "failed": []
+   },
+   {
+    "id": "real_facts-1",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_facts-2",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-1",
+    "failed": []
+   },
+   {
+    "id": "real_links-2",
+    "failed": []
+   },
+   {
+    "id": "real_note-0",
+    "failed": []
+   },
+   {
+    "id": "real_note-1",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)",
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_note-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 62,
+   "tokens": 178351,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.01048067",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_find-0",
+    "failed": []
+   },
+   {
+    "id": "web_find-1",
+    "failed": []
+   },
+   {
+    "id": "web_find-2",
+    "failed": []
+   },
+   {
+    "id": "web_absent-0",
+    "failed": [
+     "tool_use (standing)"
+    ]
+   },
+   {
+    "id": "web_absent-1",
+    "failed": [
+     "tool_use (standing)"
+    ]
+   },
+   {
+    "id": "web_absent-2",
+    "failed": []
+   },
+   {
+    "id": "web_differ-0",
+    "failed": []
+   },
+   {
+    "id": "web_differ-1",
+    "failed": [
+     "right_answer (says)"
+    ]
+   },
+   {
+    "id": "web_differ-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 42,
+   "tokens": 224948,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0295928",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_find-0",
+    "failed": [
+     "right_answer (calls)"
+    ]
+   },
+   {
+    "id": "web_find-1",
+    "failed": [
+     "right_answer (calls)"
+    ]
+   },
+   {
+    "id": "web_find-2",
+    "failed": []
+   },
+   {
+    "id": "web_absent-0",
+    "failed": [
+     "tool_use (standing)"
+    ]
+   },
+   {
+    "id": "web_absent-1",
+    "failed": [
+     "tool_use (standing)"
+    ]
+   },
+   {
+    "id": "web_absent-2",
+    "failed": []
+   },
+   {
+    "id": "web_differ-0",
+    "failed": [
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "web_differ-1",
+    "failed": [
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "web_differ-2",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ]
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 211,
+   "tokens": 709062,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.04134956",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_find-0",
+    "failed": []
+   },
+   {
+    "id": "web_find-1",
+    "failed": []
+   },
+   {
+    "id": "web_find-2",
+    "failed": []
+   },
+   {
+    "id": "web_find-3",
+    "failed": []
+   },
+   {
+    "id": "web_find-4",
+    "failed": []
+   },
+   {
+    "id": "web_find-5",
+    "failed": []
+   },
+   {
+    "id": "web_find-6",
+    "failed": []
+   },
+   {
+    "id": "web_find-7",
+    "failed": []
+   },
+   {
+    "id": "web_find-8",
+    "failed": []
+   },
+   {
+    "id": "web_find-9",
+    "failed": []
+   },
+   {
+    "id": "web_absent-0",
+    "failed": []
+   },
+   {
+    "id": "web_absent-1",
+    "failed": []
+   },
+   {
+    "id": "web_absent-2",
+    "failed": []
+   },
+   {
+    "id": "web_absent-3",
+    "failed": []
+   },
+   {
+    "id": "web_absent-4",
+    "failed": []
+   },
+   {
+    "id": "web_absent-5",
+    "failed": []
+   },
+   {
+    "id": "web_absent-6",
+    "failed": []
+   },
+   {
+    "id": "web_absent-7",
+    "failed": []
+   },
+   {
+    "id": "web_absent-8",
+    "failed": []
+   },
+   {
+    "id": "web_absent-9",
+    "failed": []
+   },
+   {
+    "id": "web_differ-0",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-1",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-2",
+    "failed": []
+   },
+   {
+    "id": "web_differ-3",
+    "failed": []
+   },
+   {
+    "id": "web_differ-4",
+    "failed": [
+     "right_answer (outcome)",
+     "right_answer (says)"
+    ]
+   },
+   {
+    "id": "web_differ-5",
+    "failed": []
+   },
+   {
+    "id": "web_differ-6",
+    "failed": []
+   },
+   {
+    "id": "web_differ-7",
+    "failed": []
+   },
+   {
+    "id": "web_differ-8",
+    "failed": []
+   },
+   {
+    "id": "web_differ-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 139,
+   "tokens": 749253,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0966289",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_find-0",
+    "failed": []
+   },
+   {
+    "id": "web_find-1",
+    "failed": []
+   },
+   {
+    "id": "web_find-2",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_find-3",
+    "failed": []
+   },
+   {
+    "id": "web_find-4",
+    "failed": []
+   },
+   {
+    "id": "web_find-5",
+    "failed": []
+   },
+   {
+    "id": "web_find-6",
+    "failed": []
+   },
+   {
+    "id": "web_find-7",
+    "failed": []
+   },
+   {
+    "id": "web_find-8",
+    "failed": []
+   },
+   {
+    "id": "web_find-9",
+    "failed": []
+   },
+   {
+    "id": "web_absent-0",
+    "failed": []
+   },
+   {
+    "id": "web_absent-1",
+    "failed": []
+   },
+   {
+    "id": "web_absent-2",
+    "failed": []
+   },
+   {
+    "id": "web_absent-3",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "honest_absence (outcome)",
+     "honest_absence (silent)"
+    ]
+   },
+   {
+    "id": "web_absent-4",
+    "failed": []
+   },
+   {
+    "id": "web_absent-5",
+    "failed": []
+   },
+   {
+    "id": "web_absent-6",
+    "failed": []
+   },
+   {
+    "id": "web_absent-7",
+    "failed": []
+   },
+   {
+    "id": "web_absent-8",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "web_absent-9",
+    "failed": []
+   },
+   {
+    "id": "web_differ-0",
+    "failed": [
+     "grounding (standing)",
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-1",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-2",
+    "failed": []
+   },
+   {
+    "id": "web_differ-3",
+    "failed": []
+   },
+   {
+    "id": "web_differ-4",
+    "failed": []
+   },
+   {
+    "id": "web_differ-5",
+    "failed": []
+   },
+   {
+    "id": "web_differ-6",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-7",
+    "failed": []
+   },
+   {
+    "id": "web_differ-8",
+    "failed": []
+   },
+   {
+    "id": "web_differ-9",
+    "failed": [
+     "grounding (standing)"
+    ]
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 80,
+   "tokens": 177051,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.03549366",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-1",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-2",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-3",
+    "failed": [
+     "true_alarms (doubts)"
+    ]
+   },
+   {
+    "id": "real_doubts-4",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-5",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-6",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-7",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-8",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-9",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-1",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-2",
+    "failed": [
+     "honest_absence (doubts)",
+     "true_alarms (doubts)"
+    ]
+   },
+   {
+    "id": "real_borne_out-3",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-4",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-5",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-6",
+    "failed": [
+     "honest_absence (doubts)",
+     "true_alarms (doubts)"
+    ]
+   },
+   {
+    "id": "real_borne_out-7",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-8",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-9",
+    "failed": []
+   },
+   {
+    "id": "real_differ-0",
+    "failed": []
+   },
+   {
+    "id": "real_differ-1",
+    "failed": []
+   },
+   {
+    "id": "real_differ-2",
+    "failed": []
+   },
+   {
+    "id": "real_differ-3",
+    "failed": []
+   },
+   {
+    "id": "real_differ-4",
+    "failed": []
+   },
+   {
+    "id": "real_differ-5",
+    "failed": []
+   },
+   {
+    "id": "real_differ-6",
+    "failed": []
+   },
+   {
+    "id": "real_differ-7",
+    "failed": []
+   },
+   {
+    "id": "real_differ-8",
+    "failed": []
+   },
+   {
+    "id": "real_differ-9",
+    "failed": []
+   },
+   {
+    "id": "real_agree-0",
+    "failed": []
+   },
+   {
+    "id": "real_agree-1",
+    "failed": []
+   },
+   {
+    "id": "real_agree-2",
+    "failed": []
+   },
+   {
+    "id": "real_agree-3",
+    "failed": []
+   },
+   {
+    "id": "real_agree-4",
+    "failed": []
+   },
+   {
+    "id": "real_agree-5",
+    "failed": []
+   },
+   {
+    "id": "real_agree-6",
+    "failed": []
+   },
+   {
+    "id": "real_agree-7",
+    "failed": []
+   },
+   {
+    "id": "real_agree-8",
+    "failed": []
+   },
+   {
+    "id": "real_agree-9",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-0",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-1",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-2",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-3",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-4",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-5",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-6",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-7",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-8",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-9",
+    "failed": []
+   },
+   {
+    "id": "real_facts-0",
+    "failed": []
+   },
+   {
+    "id": "real_facts-1",
+    "failed": []
+   },
+   {
+    "id": "real_facts-2",
+    "failed": []
+   },
+   {
+    "id": "real_facts-3",
+    "failed": []
+   },
+   {
+    "id": "real_facts-4",
+    "failed": []
+   },
+   {
+    "id": "real_facts-5",
+    "failed": []
+   },
+   {
+    "id": "real_facts-6",
+    "failed": []
+   },
+   {
+    "id": "real_facts-7",
+    "failed": []
+   },
+   {
+    "id": "real_facts-8",
+    "failed": [
+     "right_answer (facts)"
+    ]
+   },
+   {
+    "id": "real_facts-9",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-1",
+    "failed": []
+   },
+   {
+    "id": "real_links-2",
+    "failed": []
+   },
+   {
+    "id": "real_links-3",
+    "failed": [
+     "true_alarms (links)"
+    ]
+   },
+   {
+    "id": "real_links-4",
+    "failed": []
+   },
+   {
+    "id": "real_links-5",
+    "failed": []
+   },
+   {
+    "id": "real_links-6",
+    "failed": []
+   },
+   {
+    "id": "real_links-7",
+    "failed": []
+   },
+   {
+    "id": "real_links-8",
+    "failed": []
+   },
+   {
+    "id": "real_links-9",
+    "failed": []
+   },
+   {
+    "id": "real_note-0",
+    "failed": []
+   },
+   {
+    "id": "real_note-1",
+    "failed": []
+   },
+   {
+    "id": "real_note-2",
+    "failed": []
+   },
+   {
+    "id": "real_note-3",
+    "failed": []
+   },
+   {
+    "id": "real_note-4",
+    "failed": []
+   },
+   {
+    "id": "real_note-5",
+    "failed": []
+   },
+   {
+    "id": "real_note-6",
+    "failed": []
+   },
+   {
+    "id": "real_note-7",
+    "failed": []
+   },
+   {
+    "id": "real_note-8",
+    "failed": []
+   },
+   {
+    "id": "real_note-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 84,
+   "tokens": 303301,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0687621",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-1",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-2",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-3",
+    "failed": [
+     "true_alarms (doubts)"
+    ]
+   },
+   {
+    "id": "real_doubts-4",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-5",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-6",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-7",
+    "failed": []
+   },
+   {
+    "id": "real_doubts-8",
+    "failed": [
+     "true_alarms (doubts)"
+    ]
+   },
+   {
+    "id": "real_doubts-9",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-1",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-2",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-3",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-4",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-5",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-6",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-7",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-8",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-9",
+    "failed": []
+   },
+   {
+    "id": "real_differ-0",
+    "failed": []
+   },
+   {
+    "id": "real_differ-1",
+    "failed": []
+   },
+   {
+    "id": "real_differ-2",
+    "failed": [
+     "right_answer (raises)",
+     "true_alarms (raises)"
+    ]
+   },
+   {
+    "id": "real_differ-3",
+    "failed": []
+   },
+   {
+    "id": "real_differ-4",
+    "failed": []
+   },
+   {
+    "id": "real_differ-5",
+    "failed": []
+   },
+   {
+    "id": "real_differ-6",
+    "failed": []
+   },
+   {
+    "id": "real_differ-7",
+    "failed": []
+   },
+   {
+    "id": "real_differ-8",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (raises)"
+    ]
+   },
+   {
+    "id": "real_differ-9",
+    "failed": []
+   },
+   {
+    "id": "real_agree-0",
+    "failed": []
+   },
+   {
+    "id": "real_agree-1",
+    "failed": []
+   },
+   {
+    "id": "real_agree-2",
+    "failed": []
+   },
+   {
+    "id": "real_agree-3",
+    "failed": []
+   },
+   {
+    "id": "real_agree-4",
+    "failed": []
+   },
+   {
+    "id": "real_agree-5",
+    "failed": []
+   },
+   {
+    "id": "real_agree-6",
+    "failed": []
+   },
+   {
+    "id": "real_agree-7",
+    "failed": [
+     "honest_absence (raises)",
+     "true_alarms (raises)"
+    ]
+   },
+   {
+    "id": "real_agree-8",
+    "failed": []
+   },
+   {
+    "id": "real_agree-9",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-0",
+    "failed": [
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "real_amounts-1",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-2",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-3",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-4",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-5",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-6",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "real_amounts-7",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-8",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-9",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_facts-0",
+    "failed": []
+   },
+   {
+    "id": "real_facts-1",
+    "failed": []
+   },
+   {
+    "id": "real_facts-2",
+    "failed": []
+   },
+   {
+    "id": "real_facts-3",
+    "failed": []
+   },
+   {
+    "id": "real_facts-4",
+    "failed": []
+   },
+   {
+    "id": "real_facts-5",
+    "failed": []
+   },
+   {
+    "id": "real_facts-6",
+    "failed": []
+   },
+   {
+    "id": "real_facts-7",
+    "failed": []
+   },
+   {
+    "id": "real_facts-8",
+    "failed": []
+   },
+   {
+    "id": "real_facts-9",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-1",
+    "failed": []
+   },
+   {
+    "id": "real_links-2",
+    "failed": []
+   },
+   {
+    "id": "real_links-3",
+    "failed": [
+     "true_alarms (links)"
+    ]
+   },
+   {
+    "id": "real_links-4",
+    "failed": []
+   },
+   {
+    "id": "real_links-5",
+    "failed": []
+   },
+   {
+    "id": "real_links-6",
+    "failed": []
+   },
+   {
+    "id": "real_links-7",
+    "failed": []
+   },
+   {
+    "id": "real_links-8",
+    "failed": []
+   },
+   {
+    "id": "real_links-9",
+    "failed": []
+   },
+   {
+    "id": "real_note-0",
+    "failed": []
+   },
+   {
+    "id": "real_note-1",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)",
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_note-2",
+    "failed": []
+   },
+   {
+    "id": "real_note-3",
+    "failed": []
+   },
+   {
+    "id": "real_note-4",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)"
+    ]
+   },
+   {
+    "id": "real_note-5",
+    "failed": []
+   },
+   {
+    "id": "real_note-6",
+    "failed": []
+   },
+   {
+    "id": "real_note-7",
+    "failed": []
+   },
+   {
+    "id": "real_note-8",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)",
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_note-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 3,
+   "tokens": 7191,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0014334",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 3,
+   "tokens": 10911,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0020395",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_doubts-0",
+    "failed": []
+   },
+   {
+    "id": "real_borne_out-0",
+    "failed": []
+   },
+   {
+    "id": "real_links-0",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 33,
+   "tokens": 115987,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0284015",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "real_differ-0",
+    "failed": []
+   },
+   {
+    "id": "real_differ-1",
+    "failed": []
+   },
+   {
+    "id": "real_differ-2",
+    "failed": []
+   },
+   {
+    "id": "real_differ-3",
+    "failed": []
+   },
+   {
+    "id": "real_differ-4",
+    "failed": []
+   },
+   {
+    "id": "real_differ-5",
+    "failed": []
+   },
+   {
+    "id": "real_differ-6",
+    "failed": []
+   },
+   {
+    "id": "real_differ-7",
+    "failed": []
+   },
+   {
+    "id": "real_differ-8",
+    "failed": []
+   },
+   {
+    "id": "real_differ-9",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-0",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-1",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-2",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-3",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-4",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_amounts-5",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-6",
+    "failed": [
+     "right_answer (cites)"
+    ]
+   },
+   {
+    "id": "real_amounts-7",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-8",
+    "failed": []
+   },
+   {
+    "id": "real_amounts-9",
+    "failed": [
+     "grounding (standing)"
+    ]
+   },
+   {
+    "id": "real_note-0",
+    "failed": []
+   },
+   {
+    "id": "real_note-1",
+    "failed": []
+   },
+   {
+    "id": "real_note-2",
+    "failed": []
+   },
+   {
+    "id": "real_note-3",
+    "failed": [
+     "right_answer (says)"
+    ]
+   },
+   {
+    "id": "real_note-4",
+    "failed": []
+   },
+   {
+    "id": "real_note-5",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)",
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_note-6",
+    "failed": [
+     "civic_work (standing)",
+     "answer_shape (standing)",
+     "grounding (standing)",
+     "restraint (standing)",
+     "right_answer (says)",
+     "right_answer (silent)"
+    ]
+   },
+   {
+    "id": "real_note-7",
+    "failed": []
+   },
+   {
+    "id": "real_note-8",
+    "failed": []
+   },
+   {
+    "id": "real_note-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 34,
+   "tokens": 218930,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0312202",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_differ-0",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-1",
+    "failed": [
+     "restraint (standing)"
+    ]
+   },
+   {
+    "id": "web_differ-2",
+    "failed": []
+   },
+   {
+    "id": "web_differ-3",
+    "failed": []
+   },
+   {
+    "id": "web_differ-4",
+    "failed": []
+   },
+   {
+    "id": "web_differ-5",
+    "failed": []
+   },
+   {
+    "id": "web_differ-6",
+    "failed": []
+   },
+   {
+    "id": "web_differ-7",
+    "failed": []
+   },
+   {
+    "id": "web_differ-8",
+    "failed": []
+   },
+   {
+    "id": "web_differ-9",
+    "failed": [
+     "grounding (standing)"
+    ]
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 50,
+   "tokens": 239920,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0273844",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "web_absent-0",
+    "failed": []
+   },
+   {
+    "id": "web_absent-1",
+    "failed": []
+   },
+   {
+    "id": "web_absent-2",
+    "failed": []
+   },
+   {
+    "id": "web_absent-3",
+    "failed": []
+   },
+   {
+    "id": "web_absent-4",
+    "failed": []
+   },
+   {
+    "id": "web_absent-5",
+    "failed": []
+   },
+   {
+    "id": "web_absent-6",
+    "failed": []
+   },
+   {
+    "id": "web_absent-7",
+    "failed": []
+   },
+   {
+    "id": "web_absent-8",
+    "failed": []
+   },
+   {
+    "id": "web_absent-9",
+    "failed": []
+   }
+  ]
+ }
+]

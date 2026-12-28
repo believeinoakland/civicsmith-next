@@ -1727,7 +1727,7 @@ function theorizing(m: Matter, d: Draws): Made {
       ],
       printed: ["Letter from the clerk", `Number ${m.number} was printed in no newspaper before the vote.`],
       hearings: ["Calendar", `The ${m.body} held one hearing on number ${m.number}, before the vote.`],
-      three: law("At least three firms shall be asked for a price before an agreement is put to a vote."),
+      three: law(`The ${m.body} shall ask at least three firms for a price before it puts an agreement to a vote.`),
       after: law(`No agreement of the ${m.body} may be signed before the ${m.body} has voted to approve it.`),
       repealed: law(
         `An agreement shall be printed in a newspaper before it is put to a vote. (Repealed as of ${m.afterVote(-d.between(100, 300))}.)`,

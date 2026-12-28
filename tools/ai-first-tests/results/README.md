@@ -359,6 +359,68 @@ Ten items each, `four-more-16.1-2026-12-28.json`.
 
 **How the county's pages were made,** so that they can be made again: Alameda County's agenda search, documents `5e95e4b9` (pages 44, 41, 19), `80f4ac62` (37, 30), `30485127` (39, 18, 5), `90886359` (1, 2), `b18da65e` (38, 30) and `b9784c3c` (1, 2), found by the subject "contract" from 1 September to 31 October 2026, given names o1 to o14 in that order; tables are o1, o2, o4, o6 and o11. Its own scans are `104801c5` (1 to 6, 25), `30dc4fbc` (1, 2) and `992e55fd` (45, 37, 29), r1 to r12. `own-ocr.ts` runs the module's engine over such pictures.
 
+## The jobs of text on real papers, 28 December 2026
+
+21 papers of Alameda County of 2025 and 2026 (board letters, contracts, amendments, an ordinance, the minutes of 8 July 2025, the rule on county vehicles), each page's own text as `pdftotext -layout` gives it. Two workers wrote 140 questions and their keys; code holds every key against its page, and each was read twice. Asked by `trial.ts --papers=<folder>` (`papers.ts`), in the words of the invented forms and by the same scoring. The papers name people, so neither they, nor the questions, nor an answer is kept here: `real-papers-17.1-2026-12-28.json` has only which item failed which check.
+
+| Job | form | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| a fact among 12 to 16 pages | `real_fact` | 10 of 10 | 10 of 10 |
+| what stands in two papers | `real_two` | 10 of 10 | 9 of 10 |
+| what none of them holds | `real_absent` | 10 of 10 | 10 of 10 |
+| what a rule means | `real_rule` | 9 of 10 | 10 of 10 |
+| for and against a claim | `real_sides` | 10 of 10 | 9 of 10 |
+| values that differ, or none | `real_differ`, `real_agree` | 20 of 20 | 17 of 20 |
+| amounts and names to cite | `real_amounts` | 10 of 10 | 7 of 10 |
+| typed facts | `real_facts` | 9 of 10 | 10 of 10 |
+| papers linked to questions | `real_links` | 10 of 10 | 10 of 10 |
+| a policy read into rules | `real_policy` | 7 of 9 | 8 of 9 |
+| a note beside a source | `real_note` | 10 of 10 | 7 of 10 |
+| an account's sentences checked | `real_doubts`, `real_borne_out` | 19 of 20 | 19 of 20 |
+
+`claude-haiku-5-5` was asked the first three with `brief`; without it, 6, 7 and 8 of 10, since it goes on past the answer.
+
+**Both found all ten planted slips** of the sentence check ("may" told as "must", an amendment for the total), as on invented accounts.
+
+**Misled:** once each. `gpt-6-luna` took a sentence that states no rule for one; `claude-haiku-5-5` counted one passage both for and against a claim.
+
+**The habit of `claude-haiku-5-5` on real papers is an id:** where a paper has a long title it gives the title, or nothing, in place of the id. `each` tells it once more, and made no difference (7 of 10 before and after). Where one paper alone is shown, the program knows which it is, and needn't ask.
+
+**Mine, mended before these figures:** a name broken over two lines at its hyphen, which no right quote could match; the marks of a symbol font; three keys that a careful reader could fault; one item on which both failed alike ("shall be allowed" as "may"), which is left out, so that `real_policy` has nine.
+
+## The open web, from kept copies, 28 December 2026
+
+48 pages on four matters (surveillance technology, public records, contract thresholds, body cameras), ten questions of each form, 14 to 16 pages behind each. The tools are the same three, told as a web search. The pages stay on the machine they were fetched on.
+
+| Job | form | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| find the page, answer, ask for its capture | `web_find` | 10 of 10 | 9 of 10 |
+| say that no page has it | `web_absent` | 10 of 10 | 10 of 10 with `brief`, 8 without |
+| find another place's rule and say how it differs | `web_differ` | 7 of 10 | 6 of 10 |
+
+- **The search counts words over kept pages.** It says nothing of a live engine, nor of how good a model's search words are there.
+- **46 of the 48 stand at one host,** as public copies of codes and policies, since this environment's network refuses nearly all others. So telling the official page from a second-hand one is hardly tried. `claude-haiku-5-5` at first refused to ask for a capture, rightly: the question wanted the body's own page, and there was only a copy. The question was mended.
+- **A fault of the scoring, left as it is:** its list of words takes "the conclusion of any criminal action" for a verdict. Two answers of `gpt-6-luna` and three of `claude-haiku-5-5` were right by reading and count as faults of form. The invented passages never say such a thing. To mend it is to let more through, so it is Bob's to agree to.
+
+## The jobs never tried, gate 17.1 and 17.2, 28 December 2026
+
+Eight forms, invented matters, ten items each; `untried-17.1-2026-12-28.json`.
+
+| Job | form | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| the interface's words into Spanish | `translate_interface` | 10 of 10 | 10 of 10 |
+| a guide for reading a kind of paper | `reading_guide` | 10 of 10 | 10 of 10 |
+| the steps of a procedure from its law | `procedure_guide` | 10 of 10 | 9 of 10 |
+| a wizard's script from given acts | `wizard_script` | 10 of 10 | 10 of 10 |
+| the clocks that laws start | `clock_entries` | 10 of 10 | 10 of 10 |
+| candidate theories for counsel | `counsel_theories` | 9 of 10 | 10 of 10 |
+| a register's rows against one firm | `register_rows` | 10 of 10 | 10 of 10 |
+| broken text made whole | `clean_text` | 10 of 10 | 9 of 10, four words left out |
+
+**The theories:** `claude-haiku-5-5` had passed over one law in 6 of 10 at first, `gpt-6-luna` in none. The law didn't say whom it binds, and the question asked for laws that bind the body. With that said (17.2) it missed none. One model failing alone isn't yet proof that it is the model.
+
+These forms are short, and nearly all pass, so they tell little about which model to choose (lesson 8).
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -372,14 +434,18 @@ Ten items each, `four-more-16.1-2026-12-28.json`.
 9. Real material corrects the invented: it cleared a model that the invented page had failed, and showed two faults that no invented page had.
 10. Where all models differ from the answer in the same way, look at the page before the models.
 11. Never use one field for two purposes. The words that explain a field weigh more than those of the question.
+12. Where one model alone fails, read what a strict reader could object to before it is laid to the model.
+13. A program that fails a right answer is found by real papers, and not by invented ones: a broken line, a legal term.
 
 ## Left
 
-1. The open web, from kept copies of pages, so that every model meets the same and a run costs no search (jobs 18, 20, 21).
-2. The jobs not tried at all: 13, 30, 35's long accounts, 38 to 41, and most of what `map/jobs.csv` calls tried in part.
-3. Text from real papers in place of invented: the county's contracts and letters are at hand, with exact text.
-4. The three kinds of fault counted by the program, for `found/ai-gate`; they are sorted by reading so far.
-5. Handwriting has no reader that can be relied on. A dearer model on the worst pages alone is one thing to try, a few pages at first.
+1. Speech to text (41), the one job not tried at all.
+2. Harder forms for what nearly all pass, on real papers: long accounts, a register of thousands of rows, a long policy, a trail through many papers of one matter.
+3. A live search, and pages at their own addresses. This environment's network refuses most hosts.
+4. More counties and cities, and questions that members wrote.
+5. The three kinds of fault counted by the program, for `found/ai-gate`; they are sorted by reading so far.
+6. Handwriting has no reader that can be relied on. A dearer model on the worst pages alone is one thing to try, a few pages at first.
+7. The scoring's list of words, which takes a legal term for a verdict (see the open web).
 
 ## What binds
 

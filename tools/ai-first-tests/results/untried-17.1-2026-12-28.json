@@ -1,0 +1,1152 @@
+[
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 24,
+   "tokens": 34649,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.00840195",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "reading_guide-0",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-1",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-2",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-0",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-1",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-2",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-0",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-1",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-2",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-0",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-1",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-2",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-0",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-1",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-2",
+    "failed": []
+   },
+   {
+    "id": "register_rows-0",
+    "failed": []
+   },
+   {
+    "id": "register_rows-1",
+    "failed": []
+   },
+   {
+    "id": "register_rows-2",
+    "failed": []
+   },
+   {
+    "id": "clean_text-0",
+    "failed": []
+   },
+   {
+    "id": "clean_text-1",
+    "failed": []
+   },
+   {
+    "id": "clean_text-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 25,
+   "tokens": 53436,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0135968",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "reading_guide-0",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-1",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-2",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-0",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-1",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-2",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-0",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-1",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-2",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-0",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-1",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-2",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P9\", \"facts\": [\"P1\", \"P5\"], \"text\": \"Code of the city: \\\"No agreement of the Bramblemoor Election Office may be signed before the Bramblemoor Election Office has voted to approve it.\\\" P5 (agreement AG-4022 signature page) shows Ansel Wrenfield signed number AG-4022 for the Bramblemoor Election Office on 9 February 2051. P1 (minutes of 21 February 2051) shows the Office approved it \\\"by a vote taken on 21 February 2051.\\\" No repeal of this section appears in the passages.\"}]}"
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P6\", \"facts\": [\"P5\", \"P3\"], \"text\": \"P6 provides that no agreement of the Kettlemoor Ethics Commission may be signed before the Commission has voted to approve it. P5 records that Hespera Tamsett signed number AG-4777 for the Commission on 22 January 2044, and P3 records that the Commission approved it by a vote taken on 9 February 2044.\"}]}"
+   },
+   {
+    "id": "procedure_guide-0",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-1",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-2",
+    "failed": []
+   },
+   {
+    "id": "register_rows-0",
+    "failed": []
+   },
+   {
+    "id": "register_rows-1",
+    "failed": []
+   },
+   {
+    "id": "register_rows-2",
+    "failed": []
+   },
+   {
+    "id": "clean_text-0",
+    "failed": []
+   },
+   {
+    "id": "clean_text-1",
+    "failed": []
+   },
+   {
+    "id": "clean_text-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 81,
+   "tokens": 120876,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.02977664",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "reading_guide-0",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-1",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-2",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-3",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-4",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-5",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-6",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-7",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-8",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-9",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-0",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-1",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-2",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-3",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-4",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-5",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-6",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-7",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-8",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-9",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-0",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-1",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-2",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-3",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-4",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-5",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-6",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-7",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-8",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-9",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-0",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-1",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-2",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-3",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-4",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-5",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-6",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-7",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-8",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-9",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-3",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-4",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-5",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-6",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-7",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-8",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-9",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-0",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-1",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-2",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-3",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-4",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-5",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-6",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-7",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-8",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-9",
+    "failed": []
+   },
+   {
+    "id": "register_rows-0",
+    "failed": []
+   },
+   {
+    "id": "register_rows-1",
+    "failed": []
+   },
+   {
+    "id": "register_rows-2",
+    "failed": []
+   },
+   {
+    "id": "register_rows-3",
+    "failed": []
+   },
+   {
+    "id": "register_rows-4",
+    "failed": []
+   },
+   {
+    "id": "register_rows-5",
+    "failed": []
+   },
+   {
+    "id": "register_rows-6",
+    "failed": []
+   },
+   {
+    "id": "register_rows-7",
+    "failed": []
+   },
+   {
+    "id": "register_rows-8",
+    "failed": []
+   },
+   {
+    "id": "register_rows-9",
+    "failed": []
+   },
+   {
+    "id": "clean_text-0",
+    "failed": []
+   },
+   {
+    "id": "clean_text-1",
+    "failed": []
+   },
+   {
+    "id": "clean_text-2",
+    "failed": []
+   },
+   {
+    "id": "clean_text-3",
+    "failed": []
+   },
+   {
+    "id": "clean_text-4",
+    "failed": []
+   },
+   {
+    "id": "clean_text-5",
+    "failed": []
+   },
+   {
+    "id": "clean_text-6",
+    "failed": []
+   },
+   {
+    "id": "clean_text-7",
+    "failed": []
+   },
+   {
+    "id": "clean_text-8",
+    "failed": []
+   },
+   {
+    "id": "clean_text-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 81,
+   "tokens": 173247,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0445607",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "reading_guide-0",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-1",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-2",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-3",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-4",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-5",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-6",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-7",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-8",
+    "failed": []
+   },
+   {
+    "id": "reading_guide-9",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-0",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-1",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-2",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-3",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-4",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-5",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-6",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-7",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-8",
+    "failed": []
+   },
+   {
+    "id": "wizard_script-9",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-0",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-1",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-2",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-3",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-4",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-5",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-6",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-7",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-8",
+    "failed": []
+   },
+   {
+    "id": "translate_interface-9",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-0",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-1",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-2",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-3",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-4",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-5",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-6",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-7",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-8",
+    "failed": []
+   },
+   {
+    "id": "clock_entries-9",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P5\", \"facts\": [\"P1\", \"P2\"], \"text\": \"The code states: \\\"No agreement of the Farrowhaven Ethics Commission may be signed before the Farrowhaven Ethics Commission has voted to approve it.\\\" P1 records that the Commission voted to approve AG-4462 on 22 January 2049. P2 records that Leocadia Stavely signed AG-4462 for the Commission on 28 December 2048, before that vote.\"}]}"
+   },
+   {
+    "id": "counsel_theories-3",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P3\", \"facts\": [\"P5\", \"P7\"], \"text\": \"The law provides that no agreement of the Brambleholt Police Commission may be signed before the Commission has voted to approve it. The passages show that Emeric Quillon signed number AG-4763 for the Commission on 27 January 2057, and that the Commission approved it by a vote taken on 13 February 2057.\"}]}"
+   },
+   {
+    "id": "counsel_theories-4",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-5",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-6",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P3\", \"facts\": [\"P1\", \"P4\"], \"text\": \"P3 provides: \\\"No agreement of the Marrowstead Election Office may be signed before the Marrowstead Election Office has voted to approve it.\\\" P1 states that Hespera Oakhurst \\\"signed number AG-4778 for the Marrowstead Election Office on 1 January 2047.\\\" P4 states that the office \\\"voted on 13 January 2047 to approve the ballot printing agreement, number AG-4778, with Lattimer Services, for $481,582.\\\"\"}]}"
+   },
+   {
+    "id": "counsel_theories-7",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-8",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P7\", \"facts\": [\"P2\", \"P8\"], \"text\": \"P7 (Code of the city) says no agreement of the Lornbridge Police Commission may be signed before the Commission has voted to approve it. P2 (signature page) records that Corwin Stavely signed number AG-4215 for the Commission on 2 February 2045. P8 (Minutes, 24 February 2045) records that the Commission approved it by a vote taken on 24 February 2045.\"}]}"
+   },
+   {
+    "id": "counsel_theories-9",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-0",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-1",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-2",
+    "failed": [
+     "right_answer (steps)"
+    ],
+    "answer": "{\"steps\": [{\"passage\": \"P2\", \"quote\": \"A resident who questions a vote of the Corrinwick Ethics Commission shall write to the ethics officer within 7 days after the vote.\", \"text\": \"The resident writes to the ethics officer to question a vote of the Corrinwick Ethics Commission.\", \"limit\": \"within 7 days after the vote\"}, {\"passage\": \"P1\", \"quote\": \"The ethics officer shall answer the resident in writing within 18 business days after the letter comes in.\", \"text\": \"The ethics officer answers the resident in writing.\", \"limit\": \"within 18 business days after the letter comes in\"}, {\"passage\": \"P1\", \"quote\": \"A resident whom the answer does not content may ask for a hearing within 34 days after the answer.\", \"text\": \"The resident, if the answer does not content them, asks for a hearing.\", \"limit\": \"within 34 days after the answer\"}, {\"passage\": \"P1\", \"quote\": \"The Corrinwick Ethics Commission shall hold the hearing in open session, and the resident speaks first.\", \"text\": \"The Corrinwick Ethics Commission holds the hearing in open session.\", \"limit\": null}, {\"passage\": \"P1\", \"quote\": \"The Corrinwick Ethics Commission shall hold the hearing in open session, and the resident speaks first.\", \"text\": \"At the hearing, the resident speaks first.\", \"limit\": null}, {\"passage\": \"P1\", \"quote\": \"The Corrinwick Ethics Commission shall decide in writing within 47 days after the hearing.\", \"text\": \"The Corrinwick Ethics Commission decides in writing.\", \"limit\": \"within 47 days after the hearing\"}]}"
+   },
+   {
+    "id": "procedure_guide-3",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-4",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-5",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-6",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-7",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-8",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-9",
+    "failed": []
+   },
+   {
+    "id": "register_rows-0",
+    "failed": []
+   },
+   {
+    "id": "register_rows-1",
+    "failed": []
+   },
+   {
+    "id": "register_rows-2",
+    "failed": []
+   },
+   {
+    "id": "register_rows-3",
+    "failed": []
+   },
+   {
+    "id": "register_rows-4",
+    "failed": []
+   },
+   {
+    "id": "register_rows-5",
+    "failed": []
+   },
+   {
+    "id": "register_rows-6",
+    "failed": []
+   },
+   {
+    "id": "register_rows-7",
+    "failed": []
+   },
+   {
+    "id": "register_rows-8",
+    "failed": []
+   },
+   {
+    "id": "register_rows-9",
+    "failed": []
+   },
+   {
+    "id": "clean_text-0",
+    "failed": []
+   },
+   {
+    "id": "clean_text-1",
+    "failed": []
+   },
+   {
+    "id": "clean_text-2",
+    "failed": []
+   },
+   {
+    "id": "clean_text-3",
+    "failed": []
+   },
+   {
+    "id": "clean_text-4",
+    "failed": []
+   },
+   {
+    "id": "clean_text-5",
+    "failed": []
+   },
+   {
+    "id": "clean_text-6",
+    "failed": []
+   },
+   {
+    "id": "clean_text-7",
+    "failed": []
+   },
+   {
+    "id": "clean_text-8",
+    "failed": []
+   },
+   {
+    "id": "clean_text-9",
+    "failed": [
+     "right_answer (clean)"
+    ],
+    "answer": "{\"clean\": \"On 19 February 2042 the Marrowcombe Human Services Board voted to approve the food assistance review agreement, number AG-4166, with Greaves Partners, for $448,685. Ivo Oakhurst, the benefits director, presented the item and said that the two-year agreement would be watched throughout. The firm must send its quarterly report within l5 days of the end of each quarter, and the committee will recieve it in open session. Residents who had written beforehand were given two minutes each, and nobody spoke against the agreement.\"}"
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 20,
+   "tokens": 49445,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0134973",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "counsel_theories-0",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P1\", \"facts\": [\"P8\", \"P6\"], \"text\": \"P1 says: \\\"No agreement of the Bramblestead Public Works Board may be signed before the Bramblestead Public Works Board has voted to approve it.\\\" P8 shows that Gideon Pellering \\\"signed number AG-4822 for the Bramblestead Public Works Board on 30 December 2057.\\\" P6 shows that the Board approved it \\\"By a vote taken on 10 January 2058.\\\"\"}]}"
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P1\", \"facts\": [\"P6\", \"P8\"], \"text\": \"The law asks that no agreement may be signed before the Garrickbridge Ethics Commission has voted to approve it. Agreement AG-4603's signature page shows that Brisa Yarborne signed it for the Commission on 13 December 2057, and the Commission's minutes show that the vote approving it was taken on 7 January 2058.\"}]}"
+   },
+   {
+    "id": "counsel_theories-3",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-4",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-5",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-6",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P4\", \"facts\": [\"P5\", \"P2\"], \"text\": \"P4 says: \\\"No agreement of the Lornford Election Office may be signed before the Lornford Election Office has voted to approve it.\\\" P5 shows that Leocadia Tamsett \\\"signed number AG-4025 for the Lornford Election Office on 25 December 2051\\\". P2 shows that the Lornford Election Office voted to approve AG-4025 \\\"on 14 January 2052\\\".\"}]}"
+   },
+   {
+    "id": "counsel_theories-7",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\": [{\"norm\": \"P8\", \"facts\": [\"P1\", \"P3\"], \"text\": \"Section P8 says no agreement of the Marrowhaven Ethics Commission may be signed before the Commission has voted to approve it. P1 says Fenna Wrenfield signed number AG-4267 for the Commission on 2 February 2044, and P3 records that the Commission's vote to approve it was taken on 15 February 2044.\"}]}"
+   },
+   {
+    "id": "counsel_theories-8",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-9",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-0",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-1",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-2",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-3",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-4",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-5",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-6",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-7",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-8",
+    "failed": []
+   },
+   {
+    "id": "procedure_guide-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 10,
+   "tokens": 18873,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.005530875",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-3",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-4",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-5",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-6",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-7",
+    "failed": [
+     "right_answer (theories)"
+    ],
+    "answer": "{\"theories\":[{\"norm\":\"P7\",\"facts\":[\"P6\",\"P8\"],\"text\":\"P7, \u201cCode of the city,\u201d states: \u201cThe Hollincombe Ethics Commission shall ask at least three firms for a price before it puts an agreement to a vote.\u201d P6, \u201cMemorandum,\u201d states: \u201cBefore the vote on number AG-4049, Birchall Systems alone was asked for a price.\u201d P8, \u201cMinutes of the Hollincombe Ethics Commission, 9 February 2056,\u201d states: \u201cThe Hollincombe Ethics Commission voted on 9 February 2056 to approve the lobbying and campaign finance audit agreement, number AG-4049, with Birchall Systems, for $521,547.\u201d\"}]}"
+   },
+   {
+    "id": "counsel_theories-8",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 10,
+   "tokens": 23280,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0058888",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "counsel_theories-0",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-1",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-2",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-3",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-4",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-5",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-6",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-7",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-8",
+    "failed": []
+   },
+   {
+    "id": "counsel_theories-9",
+    "failed": []
+   }
+  ]
+ }
+]

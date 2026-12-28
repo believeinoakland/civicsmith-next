@@ -84,9 +84,12 @@ type Written = {
   readonly expects: readonly Expect[];
 };
 
-/** A page's own lines, as its file has them, without the blank ones and the wide gaps that only place them on the page. */
+/** A page's own lines, as its file has them, without the blank ones, the wide gaps that only place them on the page, and
+ *  the marks of a symbol font, which stand for no character. A name with a hyphen that was broken there is whole again. */
 const laidOut = (text: string): string =>
   text
+    .replaceAll(/\p{Co}/gu, "")
+    .replaceAll(/(\p{L})-\n\s*(\p{Lu})/gu, "$1-$2")
     .split("\n")
     .map((line) => line.trim().replace(/ {3,}/g, "  "))
     .filter((line) => line !== "")
