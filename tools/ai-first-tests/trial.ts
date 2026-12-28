@@ -12,7 +12,7 @@ import { AI_PARTS, drawSet, type Item, nextTurn, type Reply, scoreItem } from ".
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger } from "./guard.ts";
 import { type Call, overHttps, sent } from "./send.ts";
-import { CALL_MS, CEILINGS, inDollars, MODEL, PRICES, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { CALL_MS, inDollars, MODEL, PRICES, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const isReal = process.argv.includes("--real-ai");
@@ -37,7 +37,8 @@ const expects = (item: Item) => answers.expects[item.id] ?? [];
 
 /** Answers as an AI that knows every answer would, by which item was asked and how far it has come. */
 function standIn(body: string): Response {
-  const { instructions, input } = JSON.parse(body);
+  const { instructions, input, stream } = JSON.parse(body);
+  if (stream !== false) throw new Error("the guard can read no cost from an answer that is streamed");
   const said = JSON.stringify(input);
   // An item is known by all that it opens with, its page's picture among it.
   const item = set.items.find(
@@ -71,12 +72,17 @@ const ledger = isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledg
 if (!isReal) newLedger(ledger);
 const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
 if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set");
+const step = `trial-${Date.now()}`;
+const already = guard({ ledger, stop: join(here, "ledger", "STOP") }).spent();
 const held = guard({
   ...{ ledger, stop: join(here, "ledger", "STOP"), mostWritten: TRIAL_WRITES, mostBytes: TRIAL_BYTES, pictures: true },
-  // The whole trial is one step to the guard, so that its one ceiling is that for all calls ever.
-  ceilings: { step: CEILINGS.all, all: CEILINGS.all },
+  // One trial is one step to the guard, with a ceiling of its own over all that was counted before it.
+  ceilings: { step: TRIAL, all: already + TRIAL },
 });
 const before = held.spent();
+/** Ends the trial at once: the guard lets nothing more out, or costs can't be read, and trying again would change nothing. */
+const ending = new AbortController();
+let unread = 0;
 const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
   : async (_: Call, body: string) => standIn(body);
@@ -93,17 +99,22 @@ const test = runTest(
           value: Object.entries(PRICES).map(([metered, amount]) => ({ metered, units: 1_000_000, price: { amount, currency: "USD" }, aboveInput: null })) as never,
         },
       },
-      ceiling: { amount: ((CEILINGS.all - before) / 1e9).toFixed(6), currency: "USD" },
-      own: { secret, each: EACH, answersAs: [], settings: null },
+      ceiling: { amount: (TRIAL / 1e9).toFixed(6), currency: "USD" },
+      own: { secret, each: EACH, answersAs: [], settings: { stream: false } },
     },
     ...{ service: null, sealTo: null },
   },
   {
     send: (_, { headers, body }) => {
-      const call = { step: "trial", provider: "openai", endpoint: "responses", headers: { ...headers, ...GATEWAY }, query: JSON.parse(body) };
+      const call = { step, provider: "openai", endpoint: "responses", headers: { ...headers, ...GATEWAY }, query: JSON.parse(body) };
       return sent(held, out, call, (line) => {
         const kind = line.replace(/, \$.*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
+        if (line.startsWith("sent: status 200, cost not stated")) unread += 1;
+        if ((line.startsWith("not sent") || unread > 2) && !ending.signal.aborted) {
+          console.log(`stopped: ${line}`);
+          ending.abort();
+        }
       });
     },
     now: Date.now,
@@ -115,12 +126,12 @@ const test = runTest(
       }),
     limit: (ms) => AbortSignal.timeout(Math.min(ms, ms > CALL_MS ? ms : CALL_MS)),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: new AbortController().signal, broke: (failure) => console.error(failure) },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure) },
   },
 );
 const ticking = setInterval(() => {
   const said = test.said();
-  if (said.state === "running") console.log(`  ${Math.round((Date.now() - began) / 1000)} s: ${said.partsDone.length} of ${AI_PARTS.length} parts, ${said.spent.calls} calls`);
+  if (said.state === "running") console.log(`  ${Math.round((Date.now() - began) / 1000)} s: ${said.partsDone.length} of ${AI_PARTS.length} parts, ${said.spent.calls} calls, ${inDollars(held.spent() - before)}`);
 }, 30_000);
 const over = await test.over;
 clearInterval(ticking);
