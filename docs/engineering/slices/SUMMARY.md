@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417, 418, 543, 544, 546, 558, 559, 596 to 598, 882, 957 to 961, 990, 991, 994 to 996, 1057, 1058, 1063 and 1070 to 1114. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417, 418, 543, 544, 546, 558, 559, 596 to 598, 882, 957 to 961, 990, 991, 994 to 996, 1057, 1058, 1063 and 1070 to 1117. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -45,7 +45,9 @@
 
 A member who leaves a project before collecting an answer they asked for there still gets it, without anything that rests on the project's documents, and is told that something was left out *(your ruling)*.
 
-The assistant searches no register yet, and doesn't judge how two documents sit together: both wait until an AI is tested for them. No real AI has been tried.
+The assistant searches no register yet, and doesn't judge how two documents sit together: both wait until an AI is tested for them. A few real AIs have been tried in Civicsmith's own tests, and none is offered yet.
+
+One map will show members which AI is right for which of Civicsmith's jobs: whether it isn't up to a job, meets the bar or goes beyond it, on how many tests that rests, and its price, speed and consistency. What wasn't tested is shown as not tested *(your ruling; not built yet)*.
 
 **AI accounts.** Members, projects and teams connect their own accounts, by subscription or API key, or use Cloudflare's built-in AI. All are in the first build *(your ruling)*.
 - A personal subscription serves only its holder. A member may lend an API account to projects they've joined, with a limit on what teammates spend *(your ruling)*.
