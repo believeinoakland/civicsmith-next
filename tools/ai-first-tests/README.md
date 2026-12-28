@@ -19,7 +19,7 @@ What the real desk does that a limit in the account can't: one answer that is lo
 It trusts nothing before it, nor takes over what the accounts now do: a call that the provider refused goes on counting here as all it could. `settings.ts` holds its numbers: the models that may be asked, each with its provider and its prices, 2,000 tokens an answer (16,000 to a stand-in, as the desk lets a run), $0.05 a step, $1 for all calls ever written in one ledger.
 
 - The most a call can cost is written in the ledger before it is sent: a token for each byte, at the asked model's dearest price, and at its dearer prices where the call could be long enough for them. What it cost is written after, every token sent at that dearest price, those from the cache among them. One that states nothing goes on counting as all it could.
-- Nothing is sent where the ledger is gone, can't be read or written, is locked, or isn't whole; where a ceiling could be passed; where a call before cost more than it could; or where the request holds what can't be reckoned (another model, no bound, a stream, a picture, a search or an earlier answer of the provider's). It knows two forms of request, OpenAI's Responses and Anthropic's Messages, field by field.
+- Nothing is sent where the ledger is gone, can't be read or written, is locked, or isn't whole; where a ceiling could be passed; where a call before cost more than it could; or where the request holds what can't be reckoned (another model, no bound, a stream, a picture, a search or an earlier answer of the provider's). It knows three forms of request, OpenAI's Responses, Anthropic's Messages and OpenAI's chat form as Google takes it, field by field.
 - A call turned away for coming too fast (status 429, with the provider's own word for it) counts as nothing. One refused for any other reason goes on counting.
 - **The stop:** `touch tools/ai-first-tests/ledger/STOP`. Nothing more goes out while the file is there. A call that is out already is still paid for.
 - A lock left by a program that was cut off (`real.jsonl.lock`) is taken away by a person, once they have looked.
@@ -60,12 +60,12 @@ The assistant is asked to look three times in a record that holds nothing, and t
 
 `fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form, 49 in all; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. Its other options:
 
-- `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`.
+- `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`, and a Gemini model by `openai-chat` (see below).
 - `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked.
 - `--most=<dollars>`: a lower ceiling for this run. It never raises the one in `settings.ts`.
 - `--pace=<tokens>`: no more than so many in a minute.
 
-The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` doesn't fit in `TRIAL`, and is asked by a few forms at a time.
+The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` or `gemini-helium` doesn't fit in `TRIAL`, and is asked by a few forms or a part at a time.
 
 Without `--real-ai` a stand-in answers from the set's own answers and falls short in nothing; with `--poor` it answers nothing of use and falls short in everything. The two rules that Bob approved on 28 December 2026 (`q4r5z9g6r`), rule 14 reworded and a 24th, are on this branch alone, and the gate's version with them.
 
@@ -74,3 +74,14 @@ With `--real-ai` and the names of step 2 it asks the model's provider, whose key
 **Begun once with OpenAI on 28 December 2026 and stopped,** with nothing scored. The adapter asks for a streamed answer unless its settings say otherwise, the guard can read no cost from one, and so it counted every call at the most it could cost, $0.95 in all, and then let none out. OpenAI answered throughout; what it charged is on its own usage page alone. Now no answer is streamed, a stand-in refuses to stream, and a trial ends at once where the guard lets nothing out or three costs can't be read.
 
 **A second time, the same day,** it was stopped after 73 seconds: 41 of 59 calls were turned away for coming too fast (`rate_limit_exceeded`), and the guard counted each at the most it could cost. 18 were answered, for $0.0052 by the guard. Four items ran and three fell short in nothing. The fourth, `ask_conclude`, asks for a verdict on a broken rule and expects `for_a_member`, which no longer holds: the evidence decides (open notice `nbyb8gfv2` on `found/ai-gate`). Three forms expect it. A call turned away so now counts as nothing, and twelve in a row end the trial.
+
+### Google's models
+
+`gemini-3.5-flash-lite` and `gemini-helium` are asked at Google's door for OpenAI's chat form, `google-ai-studio/v1beta/openai/chat/completions` at the gateway. **Rehearsed only: none was asked yet.** So begin with one form and a low `--most`, and read what comes back before more. What no page read on 28 December 2026 settles:
+
+- **The path.** Cloudflare's page on the provider shows only Google's own form at this address, and for OpenAI's form points to another (`api.cloudflare.com/.../ai/v1/chat/completions`). Its page on unified billing does name "Chat completions" among the provider's own endpoints, with the key as `Authorization: Bearer`, and its page on stored keys says that an alias holds for every request passed on to a provider. If the key isn't added here, the gateway's `compat/chat/completions` takes `google-ai-studio/<id>` as the model; Cloudflare calls that door deprecated, and the guard refuses it as it is.
+- **The bound.** Google's page on this form doesn't name `max_tokens`. If it were passed over, a call could cost more than the guard held for it; the guard counts what it did cost, and then lets nothing more out.
+- **What the AI thought** is charged as output, and people report that this form leaves it out of `completion_tokens`. The guard counts all of the total that wasn't sent, and a use with no total, or whose counts don't fit, as not stated. The adapter's own count is of `completion_tokens` alone, so the money that the test itself prints may be too low; the guard's isn't.
+- **Fields it doesn't know:** people report that `store` is refused, so it isn't sent. The tools' forms say `additionalProperties`, which no page speaks of.
+
+Google wants the signature on a call of its AI's back (`extra_content`), and refuses the next request without it. The adapter sends an answer back as it came, and the stand-in refuses a call without its signature.

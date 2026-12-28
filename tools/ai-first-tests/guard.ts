@@ -9,7 +9,7 @@ const each = (price: string): number => Math.ceil(Number(price) * 1000);
 /** The prices that hold for a call that sends so many tokens. */
 function pricesFor(id: string, sent: number): Prices {
   const { prices, long } = modelOf(id);
-  return sent > long.above ? long.prices : prices;
+  return long !== null && sent > long.above ? long.prices : prices;
 }
 /** What so many tokens sent and written cost at the most: each sent at the dearest price there is for one. */
 function dearest(id: string, sent: number, wrote: number): number {
@@ -43,9 +43,10 @@ type Form = {
   readonly isOurTool: (tool: Fields) => boolean;
   readonly holds: (given: Fields) => Holds;
   readonly use: (usage: Fields) => Use | null;
-  /** Whether an error of status 429 says that the call came too fast. */
-  readonly isTooFast: (error: Fields) => boolean;
+  /** Whether what came with status 429 says that the call was turned away before the AI was given it. */
+  readonly isTooFast: (answer: unknown) => boolean;
 };
+const errorIn = (answer: unknown): Fields => (isFields(answer) && isFields(answer.error) ? answer.error : {});
 const words = (list: string): ReadonlySet<string> => new Set(list.split(" "));
 const BASE64 = /^[A-Za-z0-9+/]+=*$/;
 /** A count that may be left out, which is then nothing. One that is there and is no count leaves the use unknown. */
@@ -57,6 +58,7 @@ const useOf = (use: { readonly [M in keyof Prices]: unknown }): Use | null =>
  *  by its id costs more than its bytes tell. */
 const KINDS = words("message reasoning function_call function_call_output input_text output_text");
 const PICTURE_URL = "data:image/png;base64,";
+const isPictureUrl = (url: string): boolean => url.startsWith(PICTURE_URL) && BASE64.test(url.slice(PICTURE_URL.length));
 
 /** The blocks of an answer of Anthropic's that may be sent back to it, as they came. */
 const SENT_BACK = words("text tool_use thinking redacted_thinking");
@@ -78,6 +80,35 @@ function pictureIn({ type, source, ...more }: Fields): string | null {
   return isWhole && typeof data === "string" && BASE64.test(data) ? data : null;
 }
 
+const hasOnly = (one: Fields, fields: ReadonlySet<string> | undefined): boolean =>
+  fields !== undefined && Object.keys(one).every((field) => fields.has(field));
+/** What a message of ours, a tool's answer and a tool may have in the chat form. */
+const [SAID, TOLD, FUNCTION] = [words("role content"), words("role tool_call_id content"), words("type function")];
+/** The signature of what Google's AI thought, which it asks to have back. */
+const isExtra = (extra: unknown): boolean =>
+  isFields(extra) &&
+  hasOnly(extra, words("google")) &&
+  isFields(extra.google) &&
+  hasOnly(extra.google, words("thought_signature thought")) &&
+  Object.values(extra.google).every((value) => typeof value === "string" || typeof value === "boolean");
+/** An answer in the chat form that is sent back as it came: words, and calls of our own tools. What else it has is empty. */
+function isChatAnswer(message: Fields): boolean {
+  const { role: _, content, refusal, tool_calls: calls, extra_content: extra, ...more } = message;
+  const isCall = (call: unknown): boolean =>
+    isFields(call) &&
+    hasOnly(call, words("id type function index extra_content")) &&
+    call.type === "function" &&
+    isFields(call.function) &&
+    hasOnly(call.function, words("name arguments")) &&
+    (call.extra_content === undefined || isExtra(call.extra_content));
+  return (
+    [content ?? "", refusal ?? ""].every((text) => typeof text === "string") &&
+    (calls === undefined || calls === null || (Array.isArray(calls) && calls.every(isCall))) &&
+    (extra === undefined || extra === null || isExtra(extra)) &&
+    Object.values(more).every((value) => value === null)
+  );
+}
+
 const FORMS: { readonly [P in Provider]: Form } = {
   openai: {
     fields: words("model instructions input tools text max_output_tokens safety_identifier store stream reasoning include"),
@@ -92,8 +123,7 @@ const FORMS: { readonly [P in Provider]: Form } = {
         (isFields(one) && KINDS.has(String(one.type ?? "message")) && typeof (one.output ?? "") === "string");
       const pictures = parts.flatMap((one) => {
         const url = isFields(one) && one.type === "input_image" ? one.image_url : null;
-        const isWhole = typeof url === "string" && url.startsWith(PICTURE_URL) && BASE64.test(url.slice(PICTURE_URL.length));
-        return isWhole ? [url] : [];
+        return typeof url === "string" && isPictureUrl(url) ? [url] : [];
       });
       return { isKnown: items.every(isKnown) && parts.filter((one) => !isKnown(one)).length === pictures.length, pictures };
     },
@@ -105,7 +135,7 @@ const FORMS: { readonly [P in Provider]: Form } = {
       const input = sent - cache_read - cache_write;
       return useOf({ input, cache_read, cache_write, cache_write_long: 0, output });
     },
-    isTooFast: ({ code }) => code === "rate_limit_exceeded",
+    isTooFast: (answer) => errorIn(answer).code === "rate_limit_exceeded",
   },
   anthropic: {
     fields: words("model system messages tools max_tokens stream metadata"),
@@ -143,7 +173,51 @@ const FORMS: { readonly [P in Provider]: Form } = {
       const cache_write = Math.max(all - long, short);
       return useOf({ input, cache_read, cache_write, cache_write_long: long, output });
     },
-    isTooFast: ({ type }) => type === "rate_limit_error",
+    isTooFast: (answer) => errorIn(answer).type === "rate_limit_error",
+  },
+  "google-ai-studio": {
+    // Without `store`, `reasoning_effort` and `extra_body`, by which a cache that is paid by the hour could be named.
+    fields: words("model messages tools max_tokens stream"),
+    bound: "max_tokens",
+    // Its page of prices says that its own words on tools are charged, and not how many they are.
+    adds: 2_000,
+    isOurTool: (tool) => tool.type === "function" && hasOnly(tool, FUNCTION) && isFields(tool.function),
+    holds({ messages }) {
+      const pictures: string[] = [];
+      const isPart = (part: unknown): boolean => {
+        if (!isFields(part)) return false;
+        if (part.type === "text") return hasOnly(part, OURS.text) && typeof part.text === "string";
+        const { type, image_url: image, ...more } = part;
+        if (type !== "image_url" || !isFields(image) || Object.keys(more).length > 0) return false;
+        const { url, ...other } = image;
+        if (typeof url !== "string" || Object.keys(other).length > 0 || !isPictureUrl(url)) return false;
+        pictures.push(url);
+        return true;
+      };
+      const isKnown = (message: unknown): boolean => {
+        if (!isFields(message)) return false;
+        const { role, content } = message;
+        if (role === "assistant") return isChatAnswer(message);
+        if (role === "tool") return hasOnly(message, TOLD) && typeof content === "string";
+        if (!hasOnly(message, SAID) || (role !== "system" && role !== "user")) return false;
+        return typeof content === "string" || (role === "user" && Array.isArray(content) && content.every(isPart));
+      };
+      return { isKnown: Array.isArray(messages) && messages.every(isKnown), pictures };
+    },
+    use({ prompt_tokens: sent, prompt_tokens_details: given, completion_tokens: said, completion_tokens_details: made, total_tokens: all }) {
+      const cache_read = orNone(isFields(given) ? given.cached_tokens : 0);
+      const thought = orNone(isFields(made) ? made.reasoning_tokens : 0);
+      if (!isCount(sent) || !isCount(cache_read) || !isCount(said) || !isCount(thought) || !isCount(all)) return null;
+      // What the AI thought is charged and may be left out of what it said, so all that wasn't sent counts as written.
+      const output = all - sent;
+      if (output < said || output < thought) return null;
+      // What was written to the cache isn't stated; the guard counts all that was sent at the dearest price anyway.
+      return useOf({ input: sent - cache_read, cache_read, cache_write: 0, cache_write_long: 0, output });
+    },
+    // Its page on billing says that a call refused with a status of 400 to 599 isn't charged. Only its own word for one over
+    // a limit is let off, whose answer may stand in a list by itself.
+    isTooFast: (answer) =>
+      errorIn(Array.isArray(answer) && answer.length === 1 ? answer[0] : answer).status === "RESOURCE_EXHAUSTED",
   },
 };
 
@@ -271,7 +345,7 @@ export function guard({ ledger, stop, model = MODEL, ceilings = CEILINGS, mostWr
      *  could. Fails where that can't be written: what was held then stands. */
     settle(call: string, answer: unknown, status = 200): number | null {
       // A call turned away for coming too fast was never given to the AI, and so cost nothing. Nothing else is let off.
-      if (status === 429 && isFields(answer) && isFields(answer.error) && form.isTooFast(answer.error)) {
+      if (status === 429 && form.isTooFast(answer)) {
         alone((_, add) => add({ at: now(), call, took: 0 }));
         return 0;
       }

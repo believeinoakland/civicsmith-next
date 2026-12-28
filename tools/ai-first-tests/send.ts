@@ -1,5 +1,5 @@
-// What a call goes to once the guard let it: OpenAI or Anthropic through Cloudflare's gateway, over HTTPS, or a stand-in. The token that
-// opens the gateway is added on the way by this environment's own proxy, and never comes here.
+// What a call goes to once the guard let it: its provider through Cloudflare's gateway, over HTTPS, or a stand-in. The token that opens
+// the gateway is added on the way by this environment's own proxy, and never comes here.
 import type { Guard } from "./guard.ts";
 import { CALL_MS, inDollars, type Provider } from "./settings.ts";
 
@@ -16,8 +16,13 @@ export type Send = (call: Call, body: string) => Promise<Response>;
 /** The headers of the agent's that go out. */
 const GOES = /^(content-type|anthropic-version|cf-aig-(byok-alias|no-wholesale|collect-log|collect-log-payload|skip-cache|max-attempts))$/i;
 
-/** The one door of each provider at the gateway. */
-export const DOORS: { readonly [P in Provider]: string } = { openai: "responses", anthropic: "v1/messages" };
+/** The one door of each provider at the gateway. Google's is its door for OpenAI's chat form
+ *  (https://aistudio.google.com/docs/openai), which the gateway passes on as it does Google's others. */
+export const DOORS: { readonly [P in Provider]: string } = {
+  openai: "responses",
+  anthropic: "v1/messages",
+  "google-ai-studio": "v1beta/openai/chat/completions",
+};
 const isDoor = (provider: string, endpoint: string): boolean =>
   Object.hasOwn(DOORS, provider) && DOORS[provider as Provider] === endpoint;
 
@@ -55,10 +60,11 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
   }
   const took = guard.settle(held.call, answer, response.status);
   if (!response.ok) {
-    // The gateway's own errors are a list, and a provider's is one.
-    const [error] = [(answer as { readonly error?: unknown } | null)?.error].flat() as { readonly [field: string]: unknown }[];
+    // The gateway's own errors are a list, and a provider's is one; Google's may stand in a list of one answer.
+    const [first] = [answer].flat() as ({ readonly error?: unknown } | null | undefined)[];
+    const [error] = [first?.error].flat() as { readonly [field: string]: unknown }[];
     const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|anthropic-ratelimit-|retry-after)/.test(name));
-    tell(`refused: ${String(error?.type)}, ${String(error?.code)}, ${String(error?.message).slice(0, 200)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
+    tell(`refused: ${String(error?.type ?? error?.status)}, ${String(error?.code)}, ${String(error?.message).slice(0, 200)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
   }
   tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);
   const kept = ["content-type", "retry-after", "cf-aig-log-id"].flatMap((name) => {

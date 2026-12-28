@@ -176,8 +176,103 @@ export function checkGuard(folder: string, say: (line: string) => void): void {
   for (const most of ["", "0", "-1", "much"]) assert.throws(() => lowered(FULL_TRIAL, most));
   for (const [model, { prices, long }] of Object.entries(MODELS))
     for (const metered of Object.keys(prices) as (keyof typeof prices)[])
-      assert.ok(Number(long.prices[metered]) >= Number(prices[metered]) && Number(prices[metered]) > 0, `${model} ${metered}`);
+      assert.ok(Number((long?.prices ?? prices)[metered]) >= Number(prices[metered]) && Number(prices[metered]) > 0, `${model} ${metered}`);
   say("Anthropic's form is held to as strictly, and each model to its own prices, a long call to its dearer ones");
+
+  // The chat form, as Google's AIs are asked in it.
+  const HELIUM = "gemini-helium";
+  const chat = (more: object = {}) =>
+    JSON.stringify({ model: HELIUM, messages: [{ role: "system", content: "Look." }, { role: "user", content: "chairs" }], max_tokens: 1000, stream: false, ...more });
+  const only = (message: object) => ({ messages: [message] });
+  const drawn = (image_url: unknown, more: object = {}) => only({ role: "user", content: [{ type: "image_url", image_url, ...more }] });
+  const url = `data:image/png;base64,${whole.data}`;
+  const signed = { extra_content: { google: { thought_signature: "a" } } };
+  const call = { id: "one", type: "function", function: { name: "search", arguments: "{}" } };
+  const search = { type: "function", function: { name: "search", description: "Finds.", parameters: { type: "object" } } };
+  const goes: readonly object[] = [
+    {},
+    { tools: [search] },
+    drawn({ url }),
+    only({ role: "user", content: [{ type: "text", text: "chairs" }] }),
+    only({ role: "tool", tool_call_id: "one", content: "none" }),
+    only({ role: "assistant", tool_calls: [{ ...call, ...signed }, call] }),
+    only({ role: "assistant", content: "Seven.", refusal: null, audio: null, ...signed }),
+  ];
+  for (const more of goes) assert.equal(why(of(HELIUM).hold("A", chat(more))), "sent", JSON.stringify(more));
+  const stays: readonly object[] = [
+    { model: "gemini-4-carbon" },
+    { model: "gemini-3.5-flash-lite" },
+    { model: MODEL },
+    { max_tokens: undefined },
+    { max_tokens: 0 },
+    { max_tokens: 2_001 },
+    { max_tokens: undefined, max_completion_tokens: 1000 },
+    { stream: true },
+    ...["service_tier", "extra_body", "google", "cached_content", "reasoning_effort", "web_search_options", "n", "modalities", "store", "stream_options"].map((field) => ({ [field]: "any" })),
+    { tools: [{ type: "google_search" }] },
+    { tools: [{ google_search: {} }] },
+    { tools: [{ ...search, google_search: {} }] },
+    { tools: [{ type: "function" }] },
+    { messages: "chairs" },
+    { messages: ["chairs"] },
+    only({ role: "developer", content: "chairs" }),
+    only({ role: "system", content: [{ type: "text", text: "Look." }] }),
+    only({ role: "user", content: "chairs", name: "a" }),
+    only({ role: "user", content: [{ type: "text", text: "chairs", cache_control: {} }] }),
+    only({ role: "user", content: [{ type: "input_audio", input_audio: { data: "a", format: "wav" } }] }),
+    only({ role: "user", content: [{ type: "file", file: { file_id: "a" } }] }),
+    only({ role: "tool", tool_call_id: "one", content: [{ type: "image_url", image_url: { url } }] }),
+    only({ role: "assistant", content: [{ type: "image_url", image_url: { url } }] }),
+    only({ role: "assistant", content: "Seven.", audio: { id: "a" } }),
+    only({ role: "assistant", tool_calls: [{ ...call, type: "custom" }] }),
+    only({ role: "assistant", tool_calls: [{ ...call, extra_content: { google: { file: { uri: "a" } } } }] }),
+    drawn({ url: "https://example.org/a.png" }),
+    drawn({ url: "data:image/jpeg;base64,iVBORw0KGgo=" }),
+    drawn({ url, detail: "high" }),
+    drawn({ url }, { media_resolution: "ultra_high" }),
+    drawn(url),
+    only({ role: "user", content: "x".repeat(1_000_000) }),
+  ];
+  for (const more of stays) assert.notEqual(why(of(HELIUM).hold("A", chat(more))), "sent", JSON.stringify(more).slice(0, 80));
+  assert.notEqual(why(guard({ ledger: join(folder, "guard-1"), stop: "no", model: HELIUM }).hold("A", chat(drawn({ url })))), "sent");
+  const LITE = "gemini-3.5-flash-lite";
+  assert.equal(holding(HELIUM, chat()), (chat().length + 2_000) * 1_875 + 1000 * 7_500);
+  assert.equal(holding(LITE, chat({ model: LITE })), (chat({ model: LITE }).length + 2_000) * 300 + 1000 * 2_500);
+  assert.equal(holding(HELIUM, chat(drawn({ url }))), (chat(drawn({ url })).length - url.length + 30_000 + 2_000) * 1_875 + 1000 * 7_500);
+  // What was thought is charged as written, whether it is in the total alone or in what was said too.
+  const apart = { prompt_tokens: 100, completion_tokens: 10, total_tokens: 150, prompt_tokens_details: { cached_tokens: 60 } };
+  assert.equal(took(HELIUM, chat(), apart), 100 * 1_875 + 50 * 7_500);
+  assert.equal(statedCost(HELIUM, { usage: apart }), 40 * 1_500 + 60 * 75 + 50 * 7_500);
+  assert.equal(took(HELIUM, chat(), { ...apart, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 40 } }), 100 * 1_875 + 50 * 7_500);
+  const unsure: readonly object[] = [
+    { total_tokens: undefined },
+    { completion_tokens: undefined },
+    { prompt_tokens: "100" },
+    { total_tokens: 105 },
+    { total_tokens: 90 },
+    { completion_tokens_details: { reasoning_tokens: 60 } },
+    { prompt_tokens_details: { cached_tokens: 101 } },
+  ];
+  for (const more of unsure) assert.equal(took(HELIUM, chat(), { ...apart, ...more }), null, JSON.stringify(more));
+  // Its own word for a call over a limit is let off, by itself or in a list of one, and nothing else.
+  const limit = { error: { code: 429, message: "Slow down.", status: "RESOURCE_EXHAUSTED" } };
+  const turned = (answer: unknown, status: number) => {
+    const one = of(HELIUM);
+    const it = one.hold("A", chat());
+    assert.ok(it.ok);
+    return one.settle(it.call, answer, status);
+  };
+  assert.deepEqual([turned(limit, 429), turned([limit], 429)], [0, 0]);
+  for (const [answer, status] of [
+    [limit, 503],
+    [[limit, limit], 429],
+    [{ error: { code: 429 } }, 429],
+    [{ success: false, error: [{ code: 2003, message: "Rate limited" }] }, 429],
+    [{ error: { code: 400, status: "INVALID_ARGUMENT" } }, 400],
+    [null, 429],
+  ] as const)
+    assert.equal(turned(answer, status), null, JSON.stringify(answer));
+  say("the chat form of Google's AIs is held to as strictly, and what the AI thought counts as written");
 }
 
 /** What goes out by HTTPS, with nothing let out: each provider's one door, and no header but those named. */
@@ -194,12 +289,14 @@ export async function checkDoors(say: (line: string) => void): Promise<void> {
     const call = { step: "A", headers, query: {} };
     await send({ ...call, provider: "openai", endpoint: "responses" }, "{}");
     await send({ ...call, provider: "anthropic", endpoint: "v1/messages" }, "{}");
-    for (const [provider, endpoint] of [["anthropic", "responses"], ["openai", "v1/messages"], ["anthropic", "v1/messages/batches"], ["toString", ""]] as const)
+    await send({ ...call, provider: "google-ai-studio", endpoint: "v1beta/openai/chat/completions" }, "{}");
+    for (const [provider, endpoint] of [["google-ai-studio", "v1beta/openai/images/generations"], ["compat", "chat/completions"], ["anthropic", "responses"], ["openai", "v1/messages"], ["anthropic", "v1/messages/batches"], ["toString", ""]] as const)
       assert.throws(() => send({ ...call, provider, endpoint }, "{}"), /another door/);
   } finally {
     globalThis.fetch = real;
   }
-  assert.deepEqual(went.map(({ url }) => new URL(url).pathname), ["/v1/an-account/a-gateway/openai/responses", "/v1/an-account/a-gateway/anthropic/v1/messages"]);
+  assert.deepEqual(went.map(({ url }) => new URL(url).pathname), ["/v1/an-account/a-gateway/openai/responses", "/v1/an-account/a-gateway/anthropic/v1/messages", "/v1/an-account/a-gateway/google-ai-studio/v1beta/openai/chat/completions"]);
   assert.deepEqual(went[1]?.headers, { "anthropic-version": "2023-06-01", "content-type": "application/json", "cf-aig-byok-alias": "an-alias" });
+  assert.deepEqual(Object.keys(went[2]?.headers ?? {}).filter((name) => /key|auth/i.test(name)), []);
   say("each provider has one door at the gateway, and no key goes with a call");
 }
