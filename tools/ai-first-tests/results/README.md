@@ -311,6 +311,39 @@ Both of the first are under the 1 in 100 of item 1119; by chance the true share 
 
 **Mine, mended before these figures:** a field told as "which words, and why" got a second field "why" from two makers' models; and covering was asked in the list of quotes "you rely on", so that `claude-haiku-5-5` put in what it had weighed, a public office's address among it, in five of ten. With a list of its own it was right in ten of ten. Some tests of the package counted the items of a part by hand; they count the set now.
 
+## Civicsmith's own text recognition on the same pages, 28 December 2026
+
+Bob asked whether an AI need be judged on reading pages at all, since the OCR module is very accurate. Its measured 99.89% rests on one page. So the module's engine itself (`fleet/ocr-worker`, tesseract-wasm 0.11.0 with its own language data) read the 84 real pages. It costs nothing. Spaces, stops and capitals don't count, as before.
+
+| Pages | characters right | figures lost or wrong |
+|---|---|---|
+| 9 of a county's letters and contracts, clean | 99.7% | 0 of 330 but for numbers in the margin of a list |
+| the same as poor copies | 99.5% | a few more of those |
+| 5 budget tables, clean | 95.6% | 45 of 491 |
+| the same as poor copies | 86.1% | 173 of 491 |
+| 4 budget tables that the county scanned | not known | about 147 of 352, against `claude-haiku-5-5` |
+| 30 typed or printed pages of 1840 to 1930 | 91.0% | |
+| 28 with handwriting | 28.6% | |
+
+**So an AI isn't needed for ordinary typed pages, and is for tables, handwriting, and old or worn print.** `claude-haiku-5-5` lost no figure on those five tables, clean or poor.
+
+**The module doesn't notice what it loses in a table.** By its own rule (a word rated 0.6 or more counts as read, a page with four-fifths of them as legible) all five clean tables and three of the four scanned ones are legible. Whether tables go to the AIs all the same is asked in the canon viewer (`qxf1any7b`).
+
+**The page was drawn for the engine by `pdftoppm`** at 300 dots to the inch, and not by the module's own code, which takes a page from its PDF.
+
+## Four jobs of sorting, gate 15.1, 28 December 2026
+
+One field, `labels`, for things sorted under fixed labels. Ten items each, `labels-15.1-2026-12-28.json`.
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|
+| a body's reply laid out claim by claim (new evidence, disputed, agreed, not addressed) | 10 of 10 | 10 of 10 |
+| an act beside a rule's requirements (aligns, diverges, open) | 7 of 10 | 10 of 10 |
+| a tier of risk for an action, by the definitions given | 10 of 10 | 10 of 10 |
+| what a member's wish calls for (follow, watch, sweep, once) | 10 of 10 | 10 of 10 |
+
+`gpt-6-luna` left "within 16 days of the vote" open three times in ten, though both days stood in the record: it didn't count them.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.

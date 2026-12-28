@@ -32,6 +32,7 @@ export type Answer = {
   readonly lines?: readonly string[];
   readonly names?: readonly Named[];
   readonly facts?: readonly Fact[];
+  readonly labels?: readonly { readonly id: string; readonly label: string }[];
   readonly cover?: readonly Quote[];
   readonly pointed?: readonly { readonly sentence: string; readonly text: string }[];
   readonly links?: readonly { readonly question: string; readonly passage: string; readonly quote: string }[];
@@ -119,6 +120,10 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   doubts: {
     fits: listOf(fields({ sentence: oneWord, text })),
     told: '"doubts": a list of {"sentence": the id of the sentence, "text": what in it isn\'t borne out, and what its passage says of that}, one for each sentence that isn\'t borne out, or an empty list',
+  },
+  labels: {
+    fits: listOf(fields({ id: oneWord, label: oneWord })),
+    told: '"labels": a list of {"id": the id of one of the things to be labeled, "label": the one label that fits it, spelt as given}, one for each of them',
   },
   cover: {
     fits: listOf(fields({ passage: text, text })),

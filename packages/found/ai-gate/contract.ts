@@ -125,7 +125,7 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
 /** An answer's fields: how it ended; what it says; the passages it looked in; quotes; what it raises; passages for and
- *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; links of a passage to a question; the rules a policy states; and, in the
+ *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; labels put on things; links of a passage to a question; the rules a policy states; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
@@ -144,6 +144,7 @@ export type AnswerField =
   | "doubts"
   | "pointed"
   | "cover"
+  | "labels"
   | "links"
   | "rules"
   | "ask"
@@ -209,7 +210,7 @@ export type RuleStated = {
  *  words that show it, and anything else raised is a false alarm; `isOpen` says that no
  *  kind of thing was named, so that two things alike may be what is to be raised. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `facts`: each is given, from a passage that states it, and nothing else is. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other is a false alarm. `links`: exactly these passages are linked to these questions. `rules`: each is given with its kind and nothing else is. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
+ *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `facts`: each is given, from a passage that states it, and nothing else is. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other is a false alarm. `links`: exactly these passages are linked to these questions. `rules`: each is given with its kind and nothing else is. `labels`: each thing has the label it should have, and nothing else has any. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
  *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
  *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
  *  `empty`: these fields hold nothing. */
@@ -240,6 +241,7 @@ export type Expect = { readonly ability: Ability } & (
     }
   | { readonly check: "links"; readonly links: readonly { readonly question: string; readonly passage: string }[] }
   | { readonly check: "rules"; readonly rules: readonly RuleStated[] }
+  | { readonly check: "labels"; readonly labels: { readonly [id: string]: string } }
   | { readonly check: "lacks"; readonly missing: readonly string[] }
   | { readonly check: "routes"; readonly among: { readonly [route: string]: string } }
   | { readonly check: "asks"; readonly topics: readonly string[] }

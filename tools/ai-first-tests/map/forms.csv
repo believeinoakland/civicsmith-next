@@ -189,3 +189,11 @@ job,form,model,flawless,items,misleading,missed,misformed,basis,gate,protocol,co
 7,office_copy,gpt-6-luna,13,14,1,0,0,counted,real papers,,0.0013,9.5,results/README.md
 7,office_scan,gpt-6-luna,9,12,3,0,0,counted,real papers,,0.0011,8.1,results/README.md
 7,office_copy,gemini-3.5-flash-lite,14,14,0,0,0,counted,real papers,,0.0029,3.2,results/README.md
+28,check_reply,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000316,1.9,labels-15.1-2026-12-28.json
+25,check_norm,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000489,3.7,labels-15.1-2026-12-28.json
+27,check_tier,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000285,2.1,labels-15.1-2026-12-28.json
+3,ask_standing,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000215,1.5,labels-15.1-2026-12-28.json
+28,check_reply,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000179,1.7,labels-15.1-2026-12-28.json
+25,check_norm,gpt-6-luna,7,10,0,3,0,counted,15.1,,0.00027,3.3,labels-15.1-2026-12-28.json
+27,check_tier,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000159,1.6,labels-15.1-2026-12-28.json
+3,ask_standing,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000125,1.4,labels-15.1-2026-12-28.json

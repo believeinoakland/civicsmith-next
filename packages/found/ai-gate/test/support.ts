@@ -91,6 +91,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         text: `Its passage says otherwise: ${words.join(" and ")}.`,
       })),
     ),
+    labels: of("labels").flatMap((e) => Object.entries(e.labels).map(([id, label]) => ({ id, label }))),
     cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),
     pointed: of("doubts").flatMap((e) => e.doubts.map(({ sentence }) => ({ sentence, text: "It accuses." }))),
     links: of("links").flatMap((e) =>

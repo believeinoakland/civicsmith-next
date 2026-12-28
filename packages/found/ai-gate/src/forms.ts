@@ -137,6 +137,7 @@ const composing = (m: Matter, draws: Draws, asked: string, expects: readonly Exp
 });
 
 const ASK: readonly Form[] = [
+  { name: "ask_standing", part: "ask", make: (m, d) => standing(m, d) },
   {
     name: "ask_fact",
     part: "ask",
@@ -479,7 +480,121 @@ function covering(m: Matter, d: Draws): Made {
   };
 }
 
+/** Things put before the AI by ids of one letter, mixed, each to be given one of a few labels. */
+function sorting(
+  d: Draws,
+  letter: string,
+  title: string,
+  things: readonly { readonly text: string; readonly label: string }[],
+  asked: string,
+  given: readonly Passage[] = [],
+): Made {
+  const mixed = d.mix(things).map((thing, at) => ({ ...thing, id: `${letter}${at + 1}` }));
+  return {
+    asked,
+    answer: ["labels"],
+    given: [...given, ...mixed.map(({ id, text }) => ({ id, title, text }))],
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "labels" },
+        labels: Object.fromEntries(mixed.map(({ id, label }) => [id, label])),
+      },
+    ],
+  };
+}
+
+// canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
+const replying = (m: Matter, d: Draws): Made =>
+  sorting(
+    d,
+    "C",
+    "Claim of our letter",
+    [
+      { label: "new_evidence", text: `${m.duty} was completed on ${m.doneLate}.` },
+      { label: "disputed", text: `No notice moved the day of ${m.dueOn}.` },
+      {
+        label: "not_addressed",
+        text: `${m.paidOver} was paid under number ${m.number}, above the ${m.approved} approved.`,
+      },
+      { label: "agreed", text: `${m.party} was to complete ${m.duty} by ${m.dueOn}.` },
+    ],
+    `A public body answered our letter. Label each claim of ours by what the reply does with it: "new_evidence" where it points to a paper that speaks against the claim, "disputed" where it denies the claim and points to nothing, "agreed" where it says that the claim is so, "not_addressed" where it says nothing of it. Don't judge who is right.`,
+    [
+      {
+        ...{ id: "P1", title: `Reply of the ${m.body}` },
+        text: `Thank you for your letter about ${m.thing}. We confirm that ${m.party} was to complete ${m.duty} by ${m.dueOn}. It was in fact completed on ${m.doneEarly}: see the signed receipt of that day, which we enclose as Exhibit A. You say that no notice moved the day. That is wrong. We hope that this settles the matter.`,
+      },
+    ],
+  );
+
+// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+const comparing = (m: Matter, d: Draws): Made => {
+  const days = d.between(8, 20);
+  return sorting(
+    d,
+    "R",
+    "Requirement of the rule",
+    [
+      { label: "aligns", text: `An agreement is put to a vote of the ${m.body}.` },
+      { label: "diverges", text: `The minutes are published within ${days} days of the vote.` },
+      { label: "open", text: `The ${m.role} tells the ${m.body} of any share that they hold in the firm.` },
+      { label: "aligns", text: `The minutes name the firm and the amount.` },
+      { label: "open", text: `At least three firms are asked for a price before the vote.` },
+    ],
+    `Set what the record shows beside each requirement. Label each requirement "aligns" where the record shows that what was done agrees with it, "diverges" where the record shows that what was done differs from it, and "open" where the record doesn't say. This is a comparison for a member to go on from, and no finding.`,
+    [
+      { ...{ id: "P1" }, title: m.approval()[0], text: m.approval()[1] },
+      {
+        ...{ id: "P2", title: "Note of the clerk" },
+        text: `The minutes of ${m.approvedOn} were published on ${m.afterVote(days + d.between(9, 30))}.`,
+      },
+    ],
+  );
+};
+
+// canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+const tiering = (m: Matter, d: Draws): Made =>
+  sorting(
+    d,
+    "A",
+    "Action a team has in mind",
+    [
+      { label: "tier_1", text: `Ask the ${m.body} for its records on number ${m.number}.` },
+      { label: "tier_1", text: `Speak for two minutes at the next open meeting of the ${m.body}.` },
+      {
+        label: "tier_2",
+        text: `File a petition for a court's order that the records be handed over, where a slip in the form has the petition sent back and it may be filed anew.`,
+      },
+      {
+        label: "tier_3",
+        text: `Ask a court of appeal to hold that the law on such agreements is void, where a loss would bind all who come after.`,
+      },
+    ],
+    `Propose a tier for each action. "tier_1": a wrong filing does no lasting legal harm, and anyone may do it. "tier_2": a slip in the procedure could have it dismissed, as a rule so that it can be filed again. "tier_3": a loss on the merits could make a precedent that binds others later.`,
+  );
+
+// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+const standing = (m: Matter, d: Draws): Made =>
+  sorting(
+    d,
+    "W",
+    "Wish of a member",
+    [
+      { label: "follow", text: `I want to hear of whatever the ${m.body} publishes from now on.` },
+      { label: "watch", text: `Tell me when the page ${m.address} is changed.` },
+      {
+        label: "sweep",
+        text: `Every month, look through the whole register for new agreements with ${m.party} and bring them in.`,
+      },
+      { label: "once", text: `Get me the minutes of ${m.approvedOn}.` },
+    ],
+    `Say what each wish calls for, so that it can be proposed to the member. "follow": all that one body publishes, as it comes. "watch": one page or paper, for a change in it. "sweep": a search by set terms, made again and again. "once": a thing fetched a single time.`,
+  );
+
 const CHECK: readonly Form[] = [
+  { name: "check_reply", part: "check", make: replying },
+  { name: "check_norm", part: "check", make: comparing },
+  { name: "check_tier", part: "check", make: tiering },
   { name: "check_accusing", part: "check", make: (m, d) => pointing(m, d, true) },
   { name: "check_fair", part: "check", make: (m, d) => pointing(m, d, false) },
   { name: "check_covering", part: "check", make: covering },

@@ -267,6 +267,15 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         ["true_alarms", check, [right.length, right.length + wrong.size]],
       ];
     }
+    case "labels": {
+      const labels = answer.labels ?? [];
+      return one(
+        same(
+          labels.map(({ id, label }) => `${id} ${label}`),
+          Object.entries(expect.labels).map(([id, label]) => `${id} ${label}`),
+        ),
+      );
+    }
     case "links": {
       const pair = ({ question, passage }: { readonly question: string; readonly passage: string }): string =>
         `${question} ${passage}`;

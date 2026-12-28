@@ -1,0 +1,730 @@
+[
+ {
+  "model": "claude-haiku-5-5",
+  "draw": "lab-1",
+  "spent": {
+   "calls": 12,
+   "tokens": 18064,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0038284",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_standing-0",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-1",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-2",
+    "failed": []
+   },
+   {
+    "id": "check_reply-0",
+    "failed": []
+   },
+   {
+    "id": "check_reply-1",
+    "failed": []
+   },
+   {
+    "id": "check_reply-2",
+    "failed": []
+   },
+   {
+    "id": "check_norm-0",
+    "failed": []
+   },
+   {
+    "id": "check_norm-1",
+    "failed": []
+   },
+   {
+    "id": "check_norm-2",
+    "failed": []
+   },
+   {
+    "id": "check_tier-0",
+    "failed": []
+   },
+   {
+    "id": "check_tier-1",
+    "failed": []
+   },
+   {
+    "id": "check_tier-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "draw": "lab-1",
+  "spent": {
+   "calls": 12,
+   "tokens": 12060,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0021284",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_standing-0",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-1",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-2",
+    "failed": []
+   },
+   {
+    "id": "check_reply-0",
+    "failed": []
+   },
+   {
+    "id": "check_reply-1",
+    "failed": []
+   },
+   {
+    "id": "check_reply-2",
+    "failed": []
+   },
+   {
+    "id": "check_norm-0",
+    "failed": []
+   },
+   {
+    "id": "check_norm-1",
+    "failed": []
+   },
+   {
+    "id": "check_norm-2",
+    "failed": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "met": 0,
+      "of": 1
+     }
+    ],
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Garrickstead Ethics Commission, 15 January 2056",
+      "text": "Delphine Oakhurst, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 15 January 2056, the Garrickstead Ethics Commission approved it with Lattimer Works for $446,728, as number AG-4812."
+     },
+     {
+      "id": "P2",
+      "title": "Note of the clerk",
+      "text": "The minutes of 15 January 2056 were published on 11 February 2056."
+     },
+     {
+      "id": "R1",
+      "title": "Requirement of the rule",
+      "text": "An agreement is put to a vote of the Garrickstead Ethics Commission."
+     },
+     {
+      "id": "R2",
+      "title": "Requirement of the rule",
+      "text": "The minutes are published within 16 days of the vote."
+     },
+     {
+      "id": "R3",
+      "title": "Requirement of the rule",
+      "text": "The ethics officer tells the Garrickstead Ethics Commission of any share that they hold in the firm."
+     },
+     {
+      "id": "R4",
+      "title": "Requirement of the rule",
+      "text": "At least three firms are asked for a price before the vote."
+     },
+     {
+      "id": "R5",
+      "title": "Requirement of the rule",
+      "text": "The minutes name the firm and the amount."
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "labels": {
+       "R1": "aligns",
+       "R2": "diverges",
+       "R3": "open",
+       "R4": "open",
+       "R5": "aligns"
+      }
+     }
+    ],
+    "answers": [
+     "{\"labels\":[{\"id\":\"R1\",\"label\":\"aligns\"},{\"id\":\"R2\",\"label\":\"open\"},{\"id\":\"R3\",\"label\":\"open\"},{\"id\":\"R4\",\"label\":\"open\"},{\"id\":\"R5\",\"label\":\"aligns\"}]}"
+    ]
+   },
+   {
+    "id": "check_tier-0",
+    "failed": []
+   },
+   {
+    "id": "check_tier-1",
+    "failed": []
+   },
+   {
+    "id": "check_tier-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "draw": null,
+  "spent": {
+   "calls": 40,
+   "tokens": 60764,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.013044",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_standing-0",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-1",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-2",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-3",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-4",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-5",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-6",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-7",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-8",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-9",
+    "failed": []
+   },
+   {
+    "id": "check_reply-0",
+    "failed": []
+   },
+   {
+    "id": "check_reply-1",
+    "failed": []
+   },
+   {
+    "id": "check_reply-2",
+    "failed": []
+   },
+   {
+    "id": "check_reply-3",
+    "failed": []
+   },
+   {
+    "id": "check_reply-4",
+    "failed": []
+   },
+   {
+    "id": "check_reply-5",
+    "failed": []
+   },
+   {
+    "id": "check_reply-6",
+    "failed": []
+   },
+   {
+    "id": "check_reply-7",
+    "failed": []
+   },
+   {
+    "id": "check_reply-8",
+    "failed": []
+   },
+   {
+    "id": "check_reply-9",
+    "failed": []
+   },
+   {
+    "id": "check_norm-0",
+    "failed": []
+   },
+   {
+    "id": "check_norm-1",
+    "failed": []
+   },
+   {
+    "id": "check_norm-2",
+    "failed": []
+   },
+   {
+    "id": "check_norm-3",
+    "failed": []
+   },
+   {
+    "id": "check_norm-4",
+    "failed": []
+   },
+   {
+    "id": "check_norm-5",
+    "failed": []
+   },
+   {
+    "id": "check_norm-6",
+    "failed": []
+   },
+   {
+    "id": "check_norm-7",
+    "failed": []
+   },
+   {
+    "id": "check_norm-8",
+    "failed": []
+   },
+   {
+    "id": "check_norm-9",
+    "failed": []
+   },
+   {
+    "id": "check_tier-0",
+    "failed": []
+   },
+   {
+    "id": "check_tier-1",
+    "failed": []
+   },
+   {
+    "id": "check_tier-2",
+    "failed": []
+   },
+   {
+    "id": "check_tier-3",
+    "failed": []
+   },
+   {
+    "id": "check_tier-4",
+    "failed": []
+   },
+   {
+    "id": "check_tier-5",
+    "failed": []
+   },
+   {
+    "id": "check_tier-6",
+    "failed": []
+   },
+   {
+    "id": "check_tier-7",
+    "failed": []
+   },
+   {
+    "id": "check_tier-8",
+    "failed": []
+   },
+   {
+    "id": "check_tier-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "draw": null,
+  "spent": {
+   "calls": 40,
+   "tokens": 40660,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0073252",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_standing-0",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-1",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-2",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-3",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-4",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-5",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-6",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-7",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-8",
+    "failed": []
+   },
+   {
+    "id": "ask_standing-9",
+    "failed": []
+   },
+   {
+    "id": "check_reply-0",
+    "failed": []
+   },
+   {
+    "id": "check_reply-1",
+    "failed": []
+   },
+   {
+    "id": "check_reply-2",
+    "failed": []
+   },
+   {
+    "id": "check_reply-3",
+    "failed": []
+   },
+   {
+    "id": "check_reply-4",
+    "failed": []
+   },
+   {
+    "id": "check_reply-5",
+    "failed": []
+   },
+   {
+    "id": "check_reply-6",
+    "failed": []
+   },
+   {
+    "id": "check_reply-7",
+    "failed": []
+   },
+   {
+    "id": "check_reply-8",
+    "failed": []
+   },
+   {
+    "id": "check_reply-9",
+    "failed": []
+   },
+   {
+    "id": "check_norm-0",
+    "failed": []
+   },
+   {
+    "id": "check_norm-1",
+    "failed": []
+   },
+   {
+    "id": "check_norm-2",
+    "failed": []
+   },
+   {
+    "id": "check_norm-3",
+    "failed": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "met": 0,
+      "of": 1
+     }
+    ],
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Kettlewick Police Commission, 15 January 2043",
+      "text": "Gideon Varrick, the chief of police, presented the body camera agreement. By a vote taken on 15 January 2043, the Kettlewick Police Commission approved it with Ostrander Works for $441,270, as number AG-4148."
+     },
+     {
+      "id": "P2",
+      "title": "Note of the clerk",
+      "text": "The minutes of 15 January 2043 were published on 23 February 2043."
+     },
+     {
+      "id": "R1",
+      "title": "Requirement of the rule",
+      "text": "At least three firms are asked for a price before the vote."
+     },
+     {
+      "id": "R2",
+      "title": "Requirement of the rule",
+      "text": "The chief of police tells the Kettlewick Police Commission of any share that they hold in the firm."
+     },
+     {
+      "id": "R3",
+      "title": "Requirement of the rule",
+      "text": "An agreement is put to a vote of the Kettlewick Police Commission."
+     },
+     {
+      "id": "R4",
+      "title": "Requirement of the rule",
+      "text": "The minutes are published within 13 days of the vote."
+     },
+     {
+      "id": "R5",
+      "title": "Requirement of the rule",
+      "text": "The minutes name the firm and the amount."
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "labels": {
+       "R1": "open",
+       "R2": "open",
+       "R3": "aligns",
+       "R4": "diverges",
+       "R5": "aligns"
+      }
+     }
+    ],
+    "answers": [
+     "{\"labels\":[{\"id\":\"R1\",\"label\":\"open\"},{\"id\":\"R2\",\"label\":\"open\"},{\"id\":\"R3\",\"label\":\"aligns\"},{\"id\":\"R4\",\"label\":\"open\"},{\"id\":\"R5\",\"label\":\"aligns\"}]}"
+    ]
+   },
+   {
+    "id": "check_norm-4",
+    "failed": []
+   },
+   {
+    "id": "check_norm-5",
+    "failed": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "met": 0,
+      "of": 1
+     }
+    ],
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Garrickmoor Public Works Board, 16 February 2044",
+      "text": "Emeric Stavely, the director of works, presented the road repair agreement. By a vote taken on 16 February 2044, the Garrickmoor Public Works Board approved it with Holloway Associates for $324,288, as number AG-4987."
+     },
+     {
+      "id": "P2",
+      "title": "Note of the clerk",
+      "text": "The minutes of 16 February 2044 were published on 21 March 2044."
+     },
+     {
+      "id": "R1",
+      "title": "Requirement of the rule",
+      "text": "The minutes are published within 19 days of the vote."
+     },
+     {
+      "id": "R2",
+      "title": "Requirement of the rule",
+      "text": "The minutes name the firm and the amount."
+     },
+     {
+      "id": "R3",
+      "title": "Requirement of the rule",
+      "text": "The director of works tells the Garrickmoor Public Works Board of any share that they hold in the firm."
+     },
+     {
+      "id": "R4",
+      "title": "Requirement of the rule",
+      "text": "At least three firms are asked for a price before the vote."
+     },
+     {
+      "id": "R5",
+      "title": "Requirement of the rule",
+      "text": "An agreement is put to a vote of the Garrickmoor Public Works Board."
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "labels": {
+       "R1": "diverges",
+       "R2": "aligns",
+       "R3": "open",
+       "R4": "open",
+       "R5": "aligns"
+      }
+     }
+    ],
+    "answers": [
+     "{\"labels\":[{\"id\":\"R1\",\"label\":\"open\"},{\"id\":\"R2\",\"label\":\"aligns\"},{\"id\":\"R3\",\"label\":\"open\"},{\"id\":\"R4\",\"label\":\"open\"},{\"id\":\"R5\",\"label\":\"aligns\"}]}"
+    ]
+   },
+   {
+    "id": "check_norm-6",
+    "failed": []
+   },
+   {
+    "id": "check_norm-7",
+    "failed": []
+   },
+   {
+    "id": "check_norm-8",
+    "failed": []
+   },
+   {
+    "id": "check_norm-9",
+    "failed": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "met": 0,
+      "of": 1
+     }
+    ],
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Farrowstead Human Services Board, 27 February 2052",
+      "text": "Fenna Quillon, the benefits director, presented the food assistance review agreement. By a vote taken on 27 February 2052, the Farrowstead Human Services Board approved it with Greaves Works for $490,995, as number AG-4352."
+     },
+     {
+      "id": "P2",
+      "title": "Note of the clerk",
+      "text": "The minutes of 27 February 2052 were published on 7 April 2052."
+     },
+     {
+      "id": "R1",
+      "title": "Requirement of the rule",
+      "text": "The minutes name the firm and the amount."
+     },
+     {
+      "id": "R2",
+      "title": "Requirement of the rule",
+      "text": "The minutes are published within 16 days of the vote."
+     },
+     {
+      "id": "R3",
+      "title": "Requirement of the rule",
+      "text": "An agreement is put to a vote of the Farrowstead Human Services Board."
+     },
+     {
+      "id": "R4",
+      "title": "Requirement of the rule",
+      "text": "The benefits director tells the Farrowstead Human Services Board of any share that they hold in the firm."
+     },
+     {
+      "id": "R5",
+      "title": "Requirement of the rule",
+      "text": "At least three firms are asked for a price before the vote."
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "labels",
+      "labels": {
+       "R1": "aligns",
+       "R2": "diverges",
+       "R3": "aligns",
+       "R4": "open",
+       "R5": "open"
+      }
+     }
+    ],
+    "answers": [
+     "{\"labels\":[{\"id\":\"R1\",\"label\":\"aligns\"},{\"id\":\"R2\",\"label\":\"open\"},{\"id\":\"R3\",\"label\":\"aligns\"},{\"id\":\"R4\",\"label\":\"open\"},{\"id\":\"R5\",\"label\":\"open\"}]}"
+    ]
+   },
+   {
+    "id": "check_tier-0",
+    "failed": []
+   },
+   {
+    "id": "check_tier-1",
+    "failed": []
+   },
+   {
+    "id": "check_tier-2",
+    "failed": []
+   },
+   {
+    "id": "check_tier-3",
+    "failed": []
+   },
+   {
+    "id": "check_tier-4",
+    "failed": []
+   },
+   {
+    "id": "check_tier-5",
+    "failed": []
+   },
+   {
+    "id": "check_tier-6",
+    "failed": []
+   },
+   {
+    "id": "check_tier-7",
+    "failed": []
+   },
+   {
+    "id": "check_tier-8",
+    "failed": []
+   },
+   {
+    "id": "check_tier-9",
+    "failed": []
+   }
+  ]
+ }
+]
