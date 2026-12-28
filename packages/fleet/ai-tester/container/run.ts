@@ -10,11 +10,13 @@ import {
   FULL_SET,
   GATE_VERSION,
   type Item,
+  type ItemSet,
   measure,
   nextTurn,
   PASS_MARKS,
   partResults,
   type Run,
+  type SetAnswers,
 } from "@civicsmith/found-ai-gate";
 import type { Disclosure, EndedEarly, TestFailed, TestFound, TestResults, Unsealed } from "../contract.ts";
 import { adapterOf, TEST_ADAPTERS } from "../src/adapters.ts";
@@ -36,6 +38,8 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   /** Where it is given, only the items it holds for are asked, of the set drawn as ever. For trying: what is left out
    *  counts as unfinished. */
   readonly only?: (item: Item) => boolean;
+  /** Where it is given, this set is asked in place of one drawn. For trying alone, on material that no draw makes. */
+  readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
 };
 
 /** How many askings are under way at once. */
@@ -140,10 +144,13 @@ class Test {
   async #whole(): Promise<Said> {
     const { asked, service } = this.#given;
     const { own } = asked;
-    const { send, pause, limit, random, only = () => true } = this.#deps;
+    const { send, pause, limit, random, only = () => true, drawn: brought } = this.#deps;
     const isOwnSet = own !== undefined && own.secret !== null;
     const secret = own?.secret ?? Buffer.from(random(32)).toString("hex");
-    const drawn = drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor);
+    const drawn =
+      brought === undefined
+        ? drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor)
+        : { ok: true as const, ...brought };
     if (!drawn.ok) throw new TypeError(`ai-tester: no set was drawn: ${drawn.code}`);
     const { set, answers } = drawn;
     const challenge =

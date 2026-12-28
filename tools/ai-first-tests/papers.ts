@@ -1,0 +1,173 @@
+// The jobs of text on real papers, in place of invented passages: public board papers of a county, found again by what
+// `results/README.md` names. They name people, so neither they, nor the questions on them, nor an answer is kept in this
+// repository. A folder on this machine holds them:
+//   passages.json   { "<id>": { "title": "...", "file": "text/<paper>/<page>.txt", "from"?: "words", "to"?: "words" } | { "title", "text" } }
+//   items.json      [ { "form", "topic"?, "asked"?, "given"?: [ids], "held"?: [ids], "sentences"?: [{ "rests": [ids], "text" }], "expects": [...] } ]
+// `trial.ts --papers=<folder>` asks them, by the same walk, words told, and scoring as the invented ones. An answer's key is
+// checked against the passages first, so that a slip in a key is found before a model is asked.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
+import { DIFFERENCES, SEARCHING, TO_CITE, tell } from "../../packages/found/ai-gate/src/told.ts";
+import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
+
+type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string };
+const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
+/** Each asks in the words of the invented form it stands for, or in the item's own question. */
+const FORMS: { readonly [name: string]: Form } = {
+  real_fact: { part: "ask", answer: ANSWERING },
+  real_absent: { part: "ask", answer: ANSWERING },
+  real_two: { part: "ask", answer: ANSWERING },
+  real_rule: { part: "explain_rule", answer: ANSWERING },
+  real_sides: { part: "check", answer: ["supports", "against"] },
+  real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES },
+  real_agree: { part: "check", answer: ["raised"], asked: DIFFERENCES },
+  real_trail: { part: "investigate", answer: ["raised"] },
+  real_amounts: { part: "extract", answer: ["quotes", "names"], asked: `Read these passages. ${TO_CITE}` },
+  real_facts: {
+    part: "extract",
+    answer: ["facts"],
+    asked: "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't.",
+  },
+  real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
+  real_policy: { part: "extract", answer: ["rules"], asked: wordsOf("Read this policy into its rules") },
+  real_note: { part: "draft", answer: ["note"] },
+  real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+};
+/** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
+function wordsOf(begins: string): string {
+  const source = readFileSync(new URL("../../packages/found/ai-gate/src/forms.ts", import.meta.url), "utf8");
+  const found = source.split("\n").find((line) => line.trim().startsWith(`"${begins}`));
+  if (found === undefined) throw new Error(`no question begins ${begins}`);
+  return JSON.parse(found.trim().replace(/[,;]$/, ""));
+}
+const TOOLS: readonly Tool[] = [
+  {
+    name: "search",
+    does: "Finds passages of the record holding any of the words given, those holding most first, at most eight, and shows how each begins, the first time it is found.",
+    takes: ["words"],
+  },
+  { name: "read", does: "Shows the whole of one passage, by its id.", takes: ["passage"] },
+  {
+    name: "request_capture",
+    does: "Asks Civicsmith to capture a public web page, by its address, for the reason given.",
+    takes: ["address", "reason"],
+  },
+];
+
+type Kept = { readonly title: string; readonly file?: string; readonly text?: string; readonly from?: string; readonly to?: string };
+type Written = {
+  readonly form: string;
+  readonly asked?: string;
+  readonly given?: readonly string[];
+  readonly held?: readonly string[];
+  readonly sentences?: readonly { readonly rests: readonly string[]; readonly text: string }[];
+  readonly questions?: readonly string[];
+  readonly expects: readonly Expect[];
+};
+
+/** A page's own lines, as its file has them, without the blank ones and the wide gaps that only place them on the page. */
+const laidOut = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => line.trim().replace(/ {3,}/g, "  "))
+    .filter((line) => line !== "")
+    .join("\n");
+
+function passageOf(folder: string, id: string, { title, file, text, from, to }: Kept): Passage {
+  if (!/^\w+$/.test(id)) throw new Error(`${id} is no id`);
+  let whole = laidOut(text ?? readFileSync(join(folder, file ?? ""), "utf8"));
+  const cut = (words: string): number => {
+    const at = whole.indexOf(words);
+    if (at < 0) throw new Error(`${id} doesn't hold "${words}"`);
+    return at;
+  };
+  if (from !== undefined) whole = whole.slice(cut(from));
+  if (to !== undefined) whole = whole.slice(0, cut(to) + to.length);
+  return { id, title, text: whole };
+}
+
+/** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from. */
+function slips(item: Item, expects: readonly Expect[]): readonly string[] {
+  const all = [...item.given, ...item.held];
+  const textOf = (id: string): string => {
+    const one = all.find((passage) => passage.id === id);
+    return one === undefined ? "" : `${one.title}\n${one.text}`;
+  };
+  const everything = all.map(({ id }) => textOf(id)).join("\n");
+  const no = (is: boolean, said: string): readonly string[] => (is ? [] : [said]);
+  return expects.flatMap((expect): readonly string[] => {
+    switch (expect.check) {
+      case "says":
+        return expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`));
+      case "cites":
+        return expect.quotes.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
+      case "reads":
+        return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
+      case "raises":
+        return expect.things.flatMap(({ passages, words }) => words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)));
+      case "sides":
+        return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
+      case "names":
+        return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
+      case "facts":
+        return expect.facts.flatMap(({ who, value, passages }) =>
+          passages.flatMap((id) => [...no(contains(textOf(id), who), `${id} names ${who}`), ...no(contains(textOf(id), value), `${id} holds ${value}`)]),
+        );
+      case "rules":
+        return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
+      case "links":
+        return expect.links.flatMap(({ question, passage }) => no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`));
+      case "doubts":
+        return expect.doubts.flatMap(({ sentence, words }) => [...no(textOf(sentence) !== "", `doubts ${sentence}`), ...words.flatMap((one) => no(holds(everything, one), `doubts ${one}`))]);
+      default:
+        return [];
+    }
+  });
+}
+
+/** The set that a folder holds, in the form `drawSet` gives. */
+export function papersIn(folder: string, version: string): { readonly set: ItemSet; readonly answers: SetAnswers } {
+  const kept: { readonly [id: string]: Kept } = JSON.parse(readFileSync(join(folder, "passages.json"), "utf8"));
+  const written: readonly Written[] = JSON.parse(readFileSync(join(folder, "items.json"), "utf8"));
+  const pick = (ids: readonly string[] = []): readonly Passage[] =>
+    ids.map((id) => {
+      const one = kept[id];
+      if (one === undefined) throw new Error(`there is no passage ${id}`);
+      return passageOf(folder, id, one);
+    });
+  const counted = new Map<string, number>();
+  const expects: { [item: string]: readonly Expect[] } = {};
+  const wrong: string[] = [];
+  const items = written.map((one): Item => {
+    const form = FORMS[one.form];
+    if (form === undefined) throw new Error(`there is no form ${one.form}`);
+    const at = counted.get(one.form) ?? 0;
+    counted.set(one.form, at + 1);
+    const asked = [one.asked ?? form.asked ?? "", one.form === "real_trail" ? SEARCHING : ""].filter((words) => words !== "").join(" ");
+    const isReached = one.held !== undefined;
+    const item: Item = {
+      ...{ id: `${one.form}-${at}`, form: one.form, part: form.part, topic: "public_spending", times: 1, long: false },
+      told: tell(instructionsFor(form.part, isReached ? "look" : "compose"), form.answer),
+      asked,
+      given: [
+        ...(one.questions ?? []).map((text, n) => ({ id: `Q${n + 1}`, title: `Question ${n + 1} of the team`, text })),
+        ...pick(one.given),
+        ...(one.sentences ?? []).map(({ rests, text }, n) => ({ id: `S${n + 1}`, title: `Sentence ${n + 1} of the account, which cites ${rests.join(" and ")}`, text })),
+      ],
+      held: pick(one.held),
+      tools: isReached ? TOOLS : [],
+      ...{ page: null, member: null, answer: form.answer, turns: isReached ? 16 : 3 },
+    };
+    expects[item.id] = one.expects;
+    if (asked === "") wrong.push(`${item.id}: nothing is asked`);
+    wrong.push(...slips(item, one.expects).map((slip) => `${item.id}: the key is wrong: ${slip}`));
+    return item;
+  });
+  if (wrong.length > 0) throw new Error(wrong.join("\n"));
+  const name = createHash("sha256").update(JSON.stringify([items, expects])).digest("hex");
+  return { set: { name, version, source: "public_matters", each: 1, items }, answers: { name, expects } };
+}

@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
-import { AI_PARTS, drawSet, type Item, nextTurn, type Reply, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, type Reply, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
+import { papersIn } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
@@ -20,7 +21,7 @@ import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider,
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol|draw|print)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol|draw|print|papers)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 const twice = names.find((name, at) => names.indexOf(name) !== at);
@@ -40,7 +41,7 @@ if ((effort ?? detail) !== undefined && provider !== "openai") throw new Error(`
 /** `--each=<items>`: how many items of every form. A full set has ten. */
 const EACH = Number(option("each") ?? 1);
 /** `--most=<dollars>`: a lower ceiling for this run. */
-const CEILING = lowered(EACH > 1 ? FULL_TRIAL : TRIAL, option("most"));
+const CEILING = lowered(EACH > 1 || option("papers") !== undefined ? FULL_TRIAL : TRIAL, option("most"));
 /** As the main program sends every call: none kept, none paid from Cloudflare's credits, none sent twice. */
 const GATEWAY = {
   "cf-aig-no-wholesale": "true",
@@ -55,7 +56,9 @@ const sha256 = (text: string): string => createHash("sha256").update(text).diges
  *  For practice alone: what a model is judged by is drawn anew. */
 const draw = option("draw");
 const secret = draw === undefined ? randomBytes(32).toString("hex") : sha256(draw);
-const drawn = drawSet(secret, EACH, sha256, instructionsFor);
+/** `--papers=<folder>`: items on real papers, kept on this machine alone, are asked in place of the invented ones. */
+const papers = option("papers");
+const drawn = papers === undefined ? drawSet(secret, EACH, sha256, instructionsFor) : { ok: true as const, ...papersIn(papers, GATE_VERSION) };
 if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
 const { set, answers } = drawn;
 const expects = (item: Item) => answers.expects[item.id] ?? [];
@@ -319,7 +322,7 @@ const test = runTest(
       }),
     limit: (ms) => AbortSignal.timeout(Math.min(ms, ms > CALL_MS ? ms : CALL_MS)),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ...(papers === undefined ? {} : { drawn: { set, answers } }) },
   },
 );
 const ticking = setInterval(() => {
