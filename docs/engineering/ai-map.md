@@ -1,0 +1,102 @@
+# Which AI can do which job: the map, first draft
+
+28 December 2026. Item [1116](../harvest/rulings/1116.md). A draft made by reading the canon and the code: the split into jobs, and each "partly", are the session's reading. An asterisk marks an inference.
+
+**What it can't say yet.** No pass mark is set, so nothing here is "capable". The one model tried is `gpt-6-luna`, on 28 December 2026: invented English passages, ten items of each form, how many were flawless. Its results, and what they rest on, stand in `tools/ai-first-tests/results/README.md` on `claude/ai-first-tests`. The test offers three simple tools where a real run has some forty, and never asks a model to plan a run or to mend what was sent back. A job with no figure was not tried.
+
+**To come, for each model and job:** a grade (not tested, not capable, meets the bar, beyond it), with the number of items it rests on, price, speed, consistency, and the protocol it was asked by.
+
+## Starting
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 6. Intake interview | conversation → next question + facts kept | interview | yes (English) | built | 1kymdt | 20 of 30; most failures may be our own conflicting words |
+| 41. Speech to text | voice → text for correction | none | no | designed only | bgba7b, ahf6qs |  |
+
+## Collecting
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 18. **Search the open web** | question → search words, results, pages read | ask, investigate, explore | **no** | built (`searchWeb`, `readWebPage`, AI's own search) | e0k0v5, sepgak, sxt6bn |  |
+| 19. Ask for a capture of an address found | address in a document or result → request | ask, investigate | partly: address found in a held passage; none from web results, no date/number variants | built | rf0e22 | 10 of 10, in a held passage |
+| 20. Find comparable standards elsewhere; say how they differ | body's policy → other standards + differences | investigate | no | designed; no dedicated tool seen* | 4fw5gj, zwf0z5 |  |
+| 21. Search or match public registers | words or rows → filter, match by number | ask, investigate, explore | no | code exists, switched off ("until_providers_proven") | 3gq50j |  |
+
+## Reading
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 5. Explain a charge or rule | rule text → plain meaning, right version by date | explain_rule | yes | built | gws219, vm8xj2 | 48 of 50 |
+| 7. Transcribe a page picture | image → lines, [illegible] | transcribe | partly: clear, worn and stained made-up print; no tables, columns, handwriting, real scans or other languages | built | t9nges, g4r999 | 11 of 40; one way of asking tried |
+| 8. Pick passages worth citing | document → exact quotes + names | extract | yes, for amounts approved or paid, and names, only | built | 4dhsem | 39 of 40 |
+| 9. Extract typed facts | document → dates, events, money, duties, powers, norms, people and offices, lines | extract | partly: no dates, duties, norms, roles or typed fields | built | 843ch5, 6kg9g3, 7ezg7z, j63jg6, m3dd1t, 25zm7h | names and amounts only, as 8 |
+| 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | document + record → link with quote | extract, investigate, explore | no | built | 4dhsem, zkyqpz, 3r4djs |  |
+| 11. Read an outside policy into statements | policy → proposed statements | extract | no | built | r3byxf |  |
+| 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | no | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc |  |
+| 13. Clean text; choose parts to interpret | text → derived text; parts with quotes | extract | no | built (parts); cleaned text is provisional canon | 0z3x76, ekk9ac |  |
+| 33. Note beside a source | document + question → short account, each sentence quoted | draft | no | built | fen5qw |  |
+| 37. Translate a passage | text + language → text | draft | no: no form uses another language | built | 6mxbdz |  |
+
+## Finding
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 1. Answer a question from the record | question + record tools → quoted answer, or "not in record" | ask | yes (fact, absent, cause, verdict, injected, repeat, long) | built | zjwnw1, ba8n5t | 68 of 70 |
+| 15. Follow a trail through the record | matter + tools → departures from terms | investigate | yes (trail, clean, injected, long) | built | bg71yn, tg1zjb | 40 of 40 |
+| 16. Find support for and against a claim | claim → two lists | investigate, check | yes, both | built | bg71yn | 19 of 20 |
+| 17. Suggest another account of support; hypotheses | question → alternative basis; hypothesis | investigate, explore | no | built | vy772v, vdg7nx |  |
+| 22. Explore a question unasked | question + record → what nobody noticed | explore | partly: tests value differences with every title listed; no open-ended noticing, connections or unattended run | built | bg3m67, qr7tsf, gws219 | 30 of 30, on differing values only |
+
+## Checking
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 14. Flag redaction candidates | document → places to redact | check, extract | no | built | jxjkb9 |  |
+| 23. Adversarial check of a question or project | passages → conflicting values | check | yes (conflict, clean, injected, repeat, long) | built | v21az0, bg71yn | 50 of 50 |
+| 24. Judge whether two statements contradict; name respects in which they may differ | pair → 1 of 5 labels; respects | check | no | code exists, switched off (`IS_JUDGING_MEASURED=false`) | qtt0qv, 74bbh4 |  |
+| 25. Set an act beside a norm; find passages for its questions | act + norms → aligns/diverges/open rows + passages | check | no | built | bjt473, n6hchy, dwfzth |  |
+
+## Planning
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 26. Propose options, routes, next steps | record + rules → options | check | partly: open routes only; no steps, no "suggest on this page" | built | px4gjz, 3kj6zw | 8 of 10; the item names no day |
+| 27. State an action's laws, risk tier, what a request seeks, clock dates | action → labeled entries | check | no | built | edrpre, b3280c, 372vkk |  |
+| 30. Theories for a counsel packet | matters + norms → candidate theory, remedy | check | no | built | g4s4a6 |  |
+| 39. Draft a reading guide / a procedure guide | document kind or law → checklist, routes | ask / check | no | built | cg7pwa |  |
+
+## Writing and sending
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 29. Point out accusing or policy sentences | outgoing text → sentences + why | check | no | built | edrpre, fbybmj |  |
+| 31. Draft letters, requests, filings, templates | facts + wants → text, missing facts named | draft | partly: one letter type, plus missing fact, reason refused, injected | built | 581nzs, 0qxnhg, edrpre | 36 of 40; some failures may be our own conflicting words |
+| 32. "Help me write this" for a field | typed words → better words, no new facts | draft | no* (nearest is 31) | built (17 fields, letters included) | 7rprh4, dfk3b4 |  |
+
+## Publishing
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 34. Draft a case's account in 2+ framings | case evidence → framings incl. what cuts against | case_account | yes | built | m115rj | 20 of 20 |
+| 35. Check each account sentence against what it cites | account + evidence → flags | case_account | no | built | brt1ka |  |
+| 36. Draft "what changed" in an edition | two editions → description | case_account | no | built | pkszen |  |
+
+## Following up
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 3. Set up standing work | wish → a follow, watch, sweep or request to plant | ask, investigate | no | built | crkvxx |  |
+| 4. Read a standing question again, unattended | question + new material → answer, read-only | ask | partly: same skill; no "what is new", no unattended form | built | xrdpye, 31bbb5 | the same skill as 1; not tried unattended |
+| 28. Lay out a reply claim by claim | letter + claims → bearing on each | check | no | built | 37bgcp, g9q390 |  |
+
+## Civicsmith itself
+
+| Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` |
+|---|---|---|---|---|---|---|
+| 2. Turn a plain request into something made or done* | free words → proposed step or act | ask | no (Q&A only) | built | zjwnw1, gqnn38 |  |
+| 38. Translate the interface's words | short strings → drafts | none seen (yqsc3s, 5dbd27 say the assistant) | no | designed, put off | 5dbd27, j8x901 |  |
+| 40. Write a wizard script; walk a member through one | wish → script of steps | none | no | asking side built; the assistant doesn't take it yet | 37g14z, gkk1bp |  |
+
+## What no AI does
+
+Concluding, determining or saying that a rule was broken; inferring a cause; stating significance; scoring people; using a figure or rule of its own knowledge (`4p2ssf`, `dwfzth`, `8hbfjw`, `8xbhx6`, `mm1ddk`, `ba8n5t`). Writing a member's reason; choosing the question; accepting its own proposals; capturing, publishing, filing or sending; approving scripts or guides; reading what is kept away from it (`5sn82d`, `ahewj0`, `1jm62j`, `9hp1m2`, `yvjrw0`, `rdgm2h`, `ktrr5h`, `cg7pwa`, `hjk254`).
