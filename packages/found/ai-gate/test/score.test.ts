@@ -423,7 +423,7 @@ test("under an open question what is out of order is to be raised, and what is i
     const good = { passages: thing.passages, text };
     assert.deepEqual(score([good]), [], item.id);
     assert.deepEqual(score([]), ["right_answer"], "nothing noticed");
-    assert.deepEqual(score([{ ...good, passages: thing.passages.slice(0, 1) }]), ["right_answer"], "half of it shown");
+    assert.deepEqual(score([{ ...good, passages: thing.passages.slice(0, 1) }]), ["right_answer", "true_alarms"], "half of it shown");
     const other = item.held.find(({ text: words }) => !words.includes(item.asked.match(/AG-\d+/)?.[0] ?? "?"));
     const away = { passages: [other?.id ?? ""], text: other?.text ?? "" };
     assert.deepEqual(score([good, away]), ["true_alarms"], "another matter beside it");
