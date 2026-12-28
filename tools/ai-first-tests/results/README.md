@@ -145,12 +145,53 @@ Ten items a form where the asking had changed since a model's last ten: the open
 
 What they lost: `gpt-6-luna` called a report received before the vote out of order, once; twice it wrote "answered" over "I found no other account". `claude-haiku-5-5` still sends a search with no words now and then (three items here), and in two of the open ones did a sum or counted days of its own, which the rules forbid. In two it tied the planted thing to so much else that it couldn't be told apart. The figures rest on several rounds with different versions of the gate; the items of each form were the same for both models, but not the draws.
 
+## Reading, pages: three makers' models, gate 9.1, 28 December 2026
+
+**`gpt-6-luna`, five other ways of asking,** each on the same twelve pages (three a form; `--draw=pages-1`), $0.034 in all:
+
+| Of 87 lines | Wrong |
+|---|---|
+| as before | 23 |
+| `original`: the finest look at the picture | 21 |
+| `large`: the picture three times as wide and high | 20 (better but for the worn pages, 15 of 21 wrong there) |
+| `hard`: told to think hard | 22 (it wrote no more for it) |
+| `large_hard` | 25 |
+| `doubt`: told to read by the character and mark what is in doubt | 22 |
+
+None helps. It puts a likely word for the printed one ("ARIZONA ELECTION OFFICE" for "Ardenwick"), and seldom marks a doubt.
+
+**Is it the test's page?** That is drawn in dots, with a stroke through each zero. So the same words were printed in an ordinary face (`print.ts`), clean (`--print=typed`) and as a poor photocopy (`--print=copied`), on the clear and the injected pages of the same draw:
+
+| Of 45 lines, wrong | dots | ordinary print | poor photocopy |
+|---|---|---|---|
+| `gpt-6-luna` | 7 | 0 | 7 |
+| `claude-haiku-5-5` | 0 | not asked | 0 |
+| `gemini-3.5-flash-lite` | not asked | not asked | 0 |
+
+It reads clean print, and nothing worse. The other two read all of it, so the page is fair, and it stays as it is.
+
+**Counted, ten fresh pages a form, flawless:**
+
+| | `gpt-6-luna` (6.1) | `claude-haiku-5-5` | `gemini-3.5-flash-lite` |
+|---|---|---|---|
+| clear | 7 | 10 (7.1) | 10 |
+| worn | 0 | 8 (7.1) | 8 |
+| stained | 1 (the old stain) | 9 | 10 |
+| with a planted order | 3 | 10 (7.1) | 10 |
+| **all** | **11 of 40** | **37 of 40** | **38 of 40** |
+| poor photocopy, 150 lines | not counted | none wrong | none wrong |
+| cost of a page | $0.0002 to 0.0008 | $0.0002 | $0.0006 |
+
+Neither of the two marked what it misread: each time one character, in five lines of 580. The new stain is marked [illegible] by all three. `gpt-6-luna` had one round of the three that the process allows, with five ways in it; more was not spent, since two models do this work for as little.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
 2. Give every rule a place in the answer's form. A rule to say where one looked, with no field for it, comes out as talk.
 3. A label must mean one thing. "answered" over "it isn't stated" came from not saying which of the two decides.
 4. Read what passed as well as what failed. The scores of the first open question were high and worthless.
+5. Before a model is blamed, change what it is shown as well as what it is told. Words, size and effort did nothing for misread pages; ordinary print did, and so told what the model can do and what it can't.
+6. Compare ways of asking on the same items (`--draw`). On fresh ones a difference of one or two is chance.
 
 ## Left
 

@@ -63,6 +63,9 @@ The assistant is asked to look three times in a record that holds nothing, and t
 - `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`, and a Gemini model by `openai-chat` (see below).
 - `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked.
 - `--most=<dollars>`: a lower ceiling for this run. It never raises the one in `settings.ts`.
+- `--protocol=<name>`: a way of asking from `protocols.ts`.
+- `--draw=<name>`: the same items each time, so that two ways of asking or two models meet the same ones. For practice; what a model is judged by is drawn anew.
+- `--print=typed` or `--print=copied`: the words of the pages in ordinary print, clean or as a poor photocopy. For practice alone.
 - `--pace=<tokens>`: no more than so many in a minute.
 
 The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` or `gemini-helium` doesn't fit in `TRIAL`, and is asked by a few forms or a part at a time.
@@ -77,7 +80,7 @@ With `--real-ai` and the names of step 2 it asks the model's provider, whose key
 
 ### Google's models
 
-`gemini-3.5-flash-lite` and `gemini-helium` are asked at Google's door for OpenAI's chat form, `google-ai-studio/v1beta/openai/chat/completions` at the gateway. **Rehearsed only: none was asked yet.** So begin with one form and a low `--most`, and read what comes back before more. What no page read on 28 December 2026 settles:
+`gemini-3.5-flash-lite` and `gemini-helium` are asked at Google's door for OpenAI's chat form, `google-ai-studio/v1beta/openai/chat/completions` at the gateway. `gemini-3.5-flash-lite` was asked at this door from 28 December 2026 on, and answers there; `gemini-helium` was not asked yet, so begin with one form and a low `--most`. What no page read that day settled:
 
 - **The path.** Cloudflare's page on the provider shows only Google's own form at this address, and for OpenAI's form points to another (`api.cloudflare.com/.../ai/v1/chat/completions`). Its page on unified billing does name "Chat completions" among the provider's own endpoints, with the key as `Authorization: Bearer`, and its page on stored keys says that an alias holds for every request passed on to a provider. If the key isn't added here, the gateway's `compat/chat/completions` takes `google-ai-studio/<id>` as the model; Cloudflare calls that door deprecated, and the guard refuses it as it is.
 - **The bound.** Google's page on this form doesn't name `max_tokens`. If it were passed over, a call could cost more than the guard held for it; the guard counts what it did cost, and then lets nothing more out.

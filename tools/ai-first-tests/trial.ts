@@ -6,11 +6,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, type Item, nextTurn, type Reply, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
+import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
@@ -18,8 +20,11 @@ import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider,
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol|draw|print)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
+const names = given.map((one) => one.split("=")[0]);
+const twice = names.find((name, at) => names.indexOf(name) !== at);
+if (twice !== undefined) throw new Error(`${twice} is given twice, and one would be passed over`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const isReal = given.includes("--real-ai");
 /** The stand-in then answers nothing of use, to show that a poor AI is told from a good one. */
@@ -27,9 +32,11 @@ const isPoor = given.includes("--poor");
 /** `--model=<id>`: one of those in `settings.ts`. */
 const model = option("model") ?? MODEL;
 const { provider, prices, long } = modelOf(model);
-/** `--protocol=<name>`: words of `protocols.ts` added after what the AI is told. */
+/** `--protocol=<name>`: one of `protocols.ts`, by which this run asks. */
 const protocol = option("protocol");
 if (protocol !== undefined && !Object.hasOwn(PROTOCOLS, protocol)) throw new Error(`there is no protocol ${protocol}`);
+const { words, enlarged = 1, effort, detail } = PROTOCOLS[protocol ?? ""] ?? {};
+if ((effort ?? detail) !== undefined && provider !== "openai") throw new Error(`${protocol} is of OpenAI's settings alone`);
 /** `--each=<items>`: how many items of every form. A full set has ten. */
 const EACH = Number(option("each") ?? 1);
 /** `--most=<dollars>`: a lower ceiling for this run. */
@@ -44,7 +51,10 @@ const GATEWAY = {
 };
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
-const secret = randomBytes(32).toString("hex");
+/** `--draw=<name>`: the same items every time, so that two ways of asking, or two AIs, are told apart on the same ones.
+ *  For practice alone: what a model is judged by is drawn anew. */
+const draw = option("draw");
+const secret = draw === undefined ? randomBytes(32).toString("hex") : sha256(draw);
 const drawn = drawSet(secret, EACH, sha256, instructionsFor);
 if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
 const { set, answers } = drawn;
@@ -68,10 +78,59 @@ const openings = new Map(
     ),
   ]),
 );
-/** A request with the protocol's words after what it tells, where each provider's form has that. */
-function withProtocol(query: { [field: string]: unknown }): typeof query {
-  if (protocol === undefined) return query;
-  const and = (told: unknown): string => `${told}\n\n${PROTOCOLS[protocol]}`;
+/** Each picture that was enlarged, by what was sent for it. */
+const grown = new Map<string, string>();
+/** `--print=typed` or `--print=copied`: each page's words are sent as an ordinary page has them, and not as the test draws them. */
+const print = option("print");
+if (print !== undefined) {
+  if (print !== "typed" && print !== "copied") throw new Error(`there is no print ${print}`);
+  if (enlarged !== 1) throw new Error("a page that is printed isn't enlarged too");
+  const drawn = chosen.flatMap((item) => (item.page == null ? [] : [{ page: item.page, from: openings.get(item)?.find((one) => one.startsWith("iVBORw0KGgo")) ?? "" }]));
+  if (drawn.some(({ page }) => page.stains.length > 0)) throw new Error("a stain can't be printed");
+  const pictures = await printed(drawn.map(({ page }) => page.lines), print satisfies Print);
+  for (const [n, { from }] of drawn.entries()) grown.set(pictures[n] ?? "", from);
+}
+/** A page's picture enlarged, its shades passing smoothly into each other as any program that enlarges one has them. */
+function enlarge(base64: string): string {
+  const known = [...grown].find(([, from]) => from === base64)?.[0];
+  if (known !== undefined) return known;
+  const png = Buffer.from(base64, "base64");
+  const [wide, high] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  const from = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+  const at = (x: number, y: number): number =>
+    from[Math.min(Math.max(y, 0), high - 1) * (wide + 1) + 1 + Math.min(Math.max(x, 0), wide - 1)] ?? 0;
+  const [across, down] = [wide * enlarged, high * enlarged];
+  const to = Buffer.alloc((across + 1) * down);
+  for (let y = 0; y < down; y++)
+    for (let x = 0; x < across; x++) {
+      const [u, v] = [(x + 0.5) / enlarged - 0.5, (y + 0.5) / enlarged - 0.5];
+      const [left, top] = [Math.floor(u), Math.floor(v)];
+      const [a, b] = [u - left, v - top];
+      const row = (r: number): number => at(left, r) * (1 - a) + at(left + 1, r) * a;
+      to[y * (across + 1) + 1 + x] = Math.round(row(top) * (1 - b) + row(top + 1) * b);
+    }
+  const chunk = (name: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(name), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const head = Buffer.from(png.subarray(16, 29));
+  head.writeUInt32BE(across, 0);
+  head.writeUInt32BE(down, 4);
+  const sent = Buffer.concat([png.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", deflateSync(to)), chunk("IEND", Buffer.alloc(0))]).toString("base64");
+  grown.set(sent, base64);
+  return sent;
+}
+/** A request as the protocol has it asked: its words after what the AI is told, where each provider's form has that. */
+function withProtocol(whole: string): { [field: string]: unknown } {
+  const query = JSON.parse(enlarged === 1 && print === undefined ? whole : whole.replace(/iVBORw0KGgo[A-Za-z0-9+/=]*/g, enlarge));
+  if (effort !== undefined) query.reasoning = { ...query.reasoning, effort };
+  if (detail !== undefined)
+    for (const { content } of query.input) for (const one of Array.isArray(content) ? content : []) if (one.type === "input_image") one.detail = detail;
+  if (words === undefined) return query;
+  const and = (told: unknown): string => `${told}\n\n${words}`;
   if (query.instructions !== undefined) return { ...query, instructions: and(query.instructions) };
   if (query.system !== undefined) return { ...query, system: and(query.system) };
   const [first, ...rest] = query.messages as { content: unknown }[];
@@ -200,7 +259,7 @@ function paced(tokens: number): Promise<unknown> {
 }
 const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
-  : async (_: Call, body: string) => standIn(body);
+  : async (_: Call, body: string) => standIn([...grown].reduce((all, [sent, from]) => all.replace(sent, from), body));
 const told = new Map<string, number>();
 /** What each item cost by the use its answers stated. */
 const costs = new Map<string, number>();
@@ -234,7 +293,7 @@ const test = runTest(
         }
         await paced(tokens);
       }
-      const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(JSON.parse(body)) };
+      const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(body) };
       const answer = await sent(held, out, call, (line) => {
         const kind = line.replace(/, \$.*|; .*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
@@ -318,10 +377,27 @@ for (const form of new Set(chosen.map((item) => item.form))) {
   const cost = stated.length === 0 ? "not stated" : inDollars(stated.reduce((sum, one) => sum + one, 0) / stated.length);
   console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}`);
 }
+// A page's lines, each misread one beside what is printed.
+const plain = (line: unknown): string => String(line).toLowerCase().replaceAll(/[\s,.]/g, "");
+const pages = ran.flatMap(({ form, expects: all, runs }) => {
+  const wanted = all.flatMap((one) => (one.check === "lines" ? [one.lines] : []))[0];
+  if (wanted === undefined) return [];
+  const text = runs[0]?.replies.at(-1)?.text ?? "";
+  let read: unknown[] = [];
+  try {
+    read = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)).lines ?? [];
+  } catch {}
+  return [{ form, of: wanted.length, wrong: wanted.flatMap((line, n) => (plain(line) === plain(read[n]) ? [] : [`${line} | ${read[n]}`])) }];
+});
+for (const form of new Set(pages.map((page) => page.form))) {
+  const own = pages.filter((page) => page.form === form);
+  const wrong = own.flatMap((page) => page.wrong);
+  console.log(`  ${form}: ${wrong.length} of ${own.reduce((sum, { of }) => sum + of, 0)} lines wrong${EACH > 3 ? "" : wrong.map((line) => `\n    ${line}`).join("")}`);
+}
 if (EACH === 1) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ model, model, protocol, measure, spent, endedEarly, items: each }, null, 1));
+  writeFileSync(file, JSON.stringify({ model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1));
   console.log(`every item, whole: ${file}`);
 }
