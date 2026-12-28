@@ -20,7 +20,19 @@
 .mm-t{width:100%;border-collapse:collapse;font-size:15px}
 .mm-t th,.mm-t td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top}
 .mm-t thead th{font-size:13px;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
-.mm-t .stage td{padding-top:22px;font-weight:var(--cds-font-weight-medium)}
+.mm-t .stage>td,.mm-t .stage>th{padding-top:14px;padding-bottom:14px;font-weight:var(--cds-font-weight-medium);font-size:15px;color:var(--color-fg)}
+.mm-stage{all:unset;cursor:pointer;display:grid;grid-template-columns:18px 1fr;align-items:baseline}
+.mm-stage::before{content:"";width:0;height:0;border:5px solid transparent;border-left-color:currentColor;border-right:0;align-self:center}
+.mm-stage[aria-expanded=true]::before{transform:rotate(90deg)}
+.mm-stage:hover span{text-decoration:underline}.mm-stage:focus-visible,.mm-btn:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.mm-stage small{grid-column:2;color:var(--color-fg-muted);font-size:13px;font-weight:400}
+.mm-over{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.mm-over small{color:var(--color-fg-muted);font-size:13px;font-weight:400}
+.mm-t .stage .mm-none{font-weight:400}.mm-t .stage>td:first-child{min-width:124px}
+.mm-t .in>td:first-child{padding-left:18px}
+.mm-t .sum>td{background:var(--color-panel);font-size:14px;padding-top:6px;padding-bottom:6px}
+.mm-t .sum>td:first-child{padding-left:18px;color:var(--color-fg-muted)}
+.mm-btn{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border:1px solid var(--color-border-line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
 .mm-t .num{text-align:right;font-variant-numeric:tabular-nums}
 .mm-job{all:unset;cursor:pointer;display:block}
 .mm-job:hover{text-decoration:underline}.mm-job:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
@@ -54,14 +66,15 @@
 
   <section id="map" data-embeddable>
     <h2 class="mm-h2">The map</h2>
-    <p class="mm-sub">How many answers had no fault of any kind, of those asked. Press a job to see the tests behind it.</p>
+    <p class="mm-sub">The share of answers without a fault of any kind. Open a group for its jobs, and a job for its tests. A group’s share gives each of its counted jobs the same weight, and leaves out those that had only a first look, unless it has no others. A model suits a group only once every job in it is counted and passed, which is when its dot is green.</p>
     <div class="mm-bar">
+      <button type="button" class="mm-btn" id="mm-fold">Open all groups</button>
       <label><input type="checkbox" id="mm-all"> Show the jobs not tried too</label>
       <span class="mm-key">
         <span class="g-good"><i></i> 90 in 100 or better</span>
-        <span class="g-short"><i></i> under 90 in 100</span>
+        <span class="g-short"><i></i> under 90 in 100, or a job in the group is</span>
         <span class="g-bad"><i></i> not capable, as asked</span>
-        <span class="g-look"><i class="open"></i> first look, too few to count</span>
+        <span class="g-look"><i class="open"></i> not enough counted yet</span>
       </span>
     </div>
     <div class="mm-scroll"><table class="mm-t" data-draw="matrix" data-source="grid" data-row-key="job"></table></div>
@@ -86,6 +99,7 @@
         <li>Each fault was read and sorted: it misled, it missed something, or it was right in the wrong form. “Misled” stands beside each result. The colors go by the 90 in 100 alone.</li>
         <li>A job is counted once each of its tests had ten items or more. Even then 40 of 40 leaves room for about 7 faults in 100.</li>
         <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole.</li>
+        <li>“On the same tests” compares models only counted on at least half of the group’s tried jobs, and only on the counted tests they share. It is the fairest line for choosing one model for a group.</li>
         <li>“Asked with” names words added to a model’s instructions to cure a habit. The rules every AI is told stay the same.</li>
       </ul>
     </section>
@@ -113,6 +127,47 @@ dash.calc('grid', {
     }
     return row;
   }),
+});
+dash.calc('groups', {
+  title: 'Results by group and model',
+  description: 'For each group of jobs and each tested model: how many of the group’s jobs are counted and how many of those passed, the mean share of answers without fault over the counted jobs (over the first looks where none is counted), the answers that misled, and the share, cost and time on the counted tests shared by the models counted on at least half of the group’s tried jobs.',
+  inputs: ['jobs', 'forms', 'models', 'judged'],
+  fn: (jobs, forms, models, judged) => {
+    const tested = models.filter((m) => m.asked === 'yes').map((m) => m.model);
+    const sum = (fs, k) => fs.reduce((n, f) => n + Number(f[k]), 0);
+    const share = (fs) => sum(fs, 'flawless') / sum(fs, 'items');
+    const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    return [...new Set(jobs.map((j) => j.stage))].flatMap((stage) => {
+      const inside = jobs.filter((j) => j.stage === stage);
+      const all = forms.filter((f) => inside.some((j) => j.job === f.job));
+      const tried = inside.filter((j) => all.some((f) => f.job === j.job)).length;
+      const asked = (model) => inside.map((j) => ({job: j, fs: all.filter((f) => f.job === j.job && f.model === model)})).filter(({fs}) => fs.length);
+      const isCounted = (one) => one.fs.every((f) => f.basis === 'counted');
+      const compared = tested.filter((m) => asked(m).some(isCounted) && asked(m).filter(isCounted).length * 2 >= tried);
+      const of = (model, form) => all.find((f) => f.model === model && f.form === form && f.basis === 'counted');
+      const shared = compared.length < 2 ? [] : [...new Set(all.map((f) => f.form))].filter((form) => compared.every((m) => of(m, form)));
+      const priced = shared.filter((form) => compared.every((m) => of(m, form).cost && of(m, form).seconds));
+      return tested.map((model) => {
+        const met = asked(model), counted = met.filter(isCounted), own = counted.length ? counted : met, fs = own.flatMap((one) => one.fs), isIn = compared.includes(model);
+        const verdicts = judged.filter((v) => v.model === model && inside.some((j) => j.job === v.job));
+        const isJudged = (job) => verdicts.some((v) => v.job === job.job);
+        const passed = counted.filter((one) => share(one.fs) >= 0.9 && !isJudged(one.job));
+        const worst = [...own].sort((a, b) => share(a.fs) - share(b.fs))[0];
+        const both = isIn ? shared.map((form) => of(model, form)) : [];
+        const paid = isIn ? priced.map((form) => of(model, form)) : [];
+        const cost = mean(paid.map((f) => Number(f.cost))), seconds = mean(paid.map((f) => Number(f.seconds)));
+        return {
+          stage, model, jobs: inside.length, tried, asked: met.length, counted: counted.length, passed: passed.length,
+          share: own.length ? Math.round(mean(own.map((one) => share(one.fs))) * 1000) / 10 : null,
+          flawless: sum(fs, 'flawless'), items: sum(fs, 'items'), misled: sum(met.flatMap((one) => one.fs), 'misleading'), missed: sum(met.flatMap((one) => one.fs), 'missed'),
+          weakest: worst && share(worst.fs) < 1 ? worst.job.name + ', ' + sum(worst.fs, 'flawless') + ' of ' + sum(worst.fs, 'items') : null,
+          state: verdicts.some((v) => v.verdict === 'not capable') ? 'bad' : verdicts.length || counted.length > passed.length ? 'short' : passed.length === inside.length ? 'good' : 'look',
+          same: both.length ? sum(both, 'flawless') : null, sameOf: both.length ? sum(both, 'items') : null,
+          cost: cost === null ? null : Math.round(cost * 1e7) / 1e5, seconds: seconds === null ? null : Math.round(seconds * 10) / 10,
+        };
+      });
+    });
+  },
 });
 dash.calc('totals', {
   title: 'Totals',
@@ -166,19 +221,62 @@ const nice = (m) => NICE[m] || m;
 const head = (cells) => { const t = el('thead'), r = el('tr'); for (const [text, field, cls] of cells) { const h = el('th', cls, text); h.scope = 'col'; if (field) h.dataset.field = field; r.append(h); } t.append(r); return t; };
 let opened = null;
 let showAll = false;
+const unfolded = new Set();
+// Never a full hundred where one answer had a fault.
+const inHundred = (x) => (x < 100 ? Math.min(99, Math.round(x)) : 100);
+const stages = () => [...new Set(dash.data('groups').data.map((g) => g.stage))];
+for (const fold of document.querySelectorAll('#mm-fold')) fold.addEventListener('click', () => {
+  if (dash.data('groups').status !== 'ok') return;
+  const isAll = stages().every((s) => unfolded.has(s));
+  unfolded.clear();
+  if (!isAll) for (const s of stages()) unfolded.add(s);
+  dash.draw('matrix');
+});
+// A group's own row, and beneath it, once it is open, what a choice of one model for the whole group rests on.
+const groupRows = (stage, groups, models) => {
+  const own = models.map((m) => groups.find((g) => g.stage === stage && g.model === m)), isOpen = unfolded.has(stage);
+  const row = el('tr', 'stage'), first = el('td'), button = el('button', 'mm-stage');
+  row.dataset.key = 'group ' + stage;
+  button.type = 'button'; button.setAttribute('aria-expanded', String(isOpen));
+  button.append(el('span', '', stage), el('small', '', own[0].tried + ' of ' + own[0].jobs + ' jobs tried'));
+  button.onclick = () => { if (isOpen) unfolded.delete(stage); else unfolded.add(stage); dash.draw('matrix'); };
+  first.append(button); row.append(first);
+  for (const g of own) {
+    const td = el('td');
+    if (g.share === null) td.append(el('span', 'mm-none', 'not asked'));
+    else {
+      const box = el('span', 'mm-over'), cell = el('span', 'mm-cell g-' + g.state);
+      cell.append(el('i', g.state === 'look' ? 'open' : ''), el('span', '', inHundred(g.share) + ' in 100'));
+      box.append(cell, el('small', '', (g.counted ? g.counted + ' of ' + g.jobs + ' jobs counted' : 'first look at ' + g.asked + ' of ' + g.jobs + ' jobs') + (g.misled ? ', ' + g.misled + ' misled' : '')));
+      td.append(box);
+    }
+    row.append(td);
+  }
+  if (!isOpen) return [row];
+  const line = (label, value) => { const tr = el('tr', 'sum'); tr.append(el('td', '', label)); for (const g of own) { const v = g.share === null ? null : value(g); tr.append(el('td', v === null ? 'mm-none' : '', v === null ? '–' : v)); } return tr; };
+  return [row,
+    line('Jobs counted and passed', (g) => g.passed + ' of ' + g.jobs),
+    line('Answers without fault', (g) => g.flawless + ' of ' + g.items),
+    line('Misled; missed something, first looks too', (g) => g.misled + '; ' + g.missed),
+    line('On the same tests', (g) => (g.same === null ? null : inHundred((100 * g.same) / g.sameOf) + ' in 100 (' + g.same + ' of ' + g.sameOf + ')')),
+    line('Weakest job', (g) => g.weakest || 'none below 100 in 100'),
+    line('Cost and time an answer', (g) => (g.cost === null ? null : g.cost.toFixed(3) + '¢, ' + g.seconds.toFixed(1) + ' s'))];
+};
 for (const box of document.querySelectorAll('#mm-all')) box.addEventListener('change', () => { showAll = box.checked; dash.draw('matrix'); });
 dash.draw('matrix', (table) => {
-  if (failed(table, ['grid', 'forms', 'models', 'judged', 'jobs'])) return;
+  if (failed(table, ['grid', 'groups', 'forms', 'models', 'judged', 'jobs'])) return;
   const models = dash.data('models').data.filter((m) => m.asked === 'yes').map((m) => m.model);
   const forms = dash.data('forms').data, judged = dash.data('judged').data, jobs = dash.data('jobs').data;
   const body = el('tbody');
+  const groups = dash.data('groups').data;
+  for (const fold of document.querySelectorAll('#mm-fold')) fold.textContent = stages().every((s) => unfolded.has(s)) ? 'Close all groups' : 'Open all groups';
   let stage = null;
   for (const row of dash.data('grid').data) {
     const isTried = row.covers !== 'not tried';
-    if (!isTried && !showAll) continue;
-    if (row.stage !== stage) { stage = row.stage; const s = el('tr', 'stage'), c = el('td', '', stage); c.colSpan = models.length + 1; s.append(c); body.append(s); }
+    if (row.stage !== stage) { stage = row.stage; body.append(...groupRows(stage, groups, models)); }
+    if (!unfolded.has(stage) || (!isTried && !showAll)) continue;
     const own = forms.filter((f) => f.job === row.job);
-    const tr = el('tr'); tr.dataset.key = row.job;
+    const tr = el('tr', 'in'); tr.dataset.key = row.job;
     const first = el('td'), button = el('button', 'mm-job', row.name);
     button.type = 'button';
     if (own.length) { button.setAttribute('aria-expanded', String(opened === row.job)); button.onclick = () => { opened = opened === row.job ? null : row.job; dash.draw('matrix'); }; }
@@ -214,7 +312,7 @@ dash.draw('matrix', (table) => {
       t.append(b); const w = el('div', 'mm-scroll'); w.append(t); td.append(w); d.append(td); body.append(d);
     }
   }
-  table.replaceChildren(head([['Job', 'name'], ...models.map((m) => [nice(m), m])]), body);
+  table.replaceChildren(head([['Group and job', 'name'], ...models.map((m) => [nice(m), m])]), body);
 });
 dash.draw('bymodel', (table) => {
   if (failed(table, ['bymodel'])) return;
