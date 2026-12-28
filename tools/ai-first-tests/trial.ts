@@ -84,6 +84,28 @@ const before = held.spent();
 const ending = new AbortController();
 let unread = 0;
 let turnedAway = 0;
+/** `--pace=<tokens>`: no more than so many go out in a minute, for an account that lets in few. What is larger by itself is
+ *  not sent, and its item isn't reached. */
+const pace = Number(process.argv.find((one) => one.startsWith("--pace="))?.slice(7) ?? 0);
+const MINUTE = isReal ? 61_000 : 60;
+const gone: { at: number; tokens: number }[] = [];
+let turn: Promise<unknown> = Promise.resolve();
+const weighed = (body: string): number =>
+  Math.ceil(body.replace(/data:image[^"]*/g, "").length / 4) + (body.match(/data:image/g)?.length ?? 0) * 1_500 + 500;
+/** Waits its turn, one after another, until so many tokens fit the minute. */
+function paced(tokens: number): Promise<unknown> {
+  const wait = async (): Promise<void> => {
+    for (;;) {
+      const now = Date.now();
+      while (gone[0] !== undefined && now - gone[0].at > MINUTE) gone.shift();
+      if (gone.reduce((sum, one) => sum + one.tokens, 0) + tokens <= pace || ending.signal.aborted) break;
+      await new Promise((resolve) => setTimeout(resolve, isReal ? 500 : 1));
+    }
+    gone.push({ at: Date.now(), tokens });
+  };
+  turn = turn.then(wait);
+  return turn;
+}
 const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
   : async (_: Call, body: string) => standIn(body);
@@ -106,7 +128,15 @@ const test = runTest(
     ...{ service: null, sealTo: null },
   },
   {
-    send: (_, { headers, body }) => {
+    send: async (_, { headers, body }) => {
+      if (pace > 0) {
+        const tokens = weighed(body);
+        if (tokens > pace) {
+          told.set("too large for the pace, not sent", (told.get("too large for the pace, not sent") ?? 0) + 1);
+          return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429, headers: { "retry-after": "0" } });
+        }
+        await paced(tokens);
+      }
       const call = { step, provider: "openai", endpoint: "responses", headers: { ...headers, ...GATEWAY }, query: JSON.parse(body) };
       return sent(held, out, call, (line) => {
         const kind = line.replace(/, \$.*|; .*/, "");
