@@ -344,6 +344,21 @@ One field, `labels`, for things sorted under fixed labels. Ten items each, `labe
 
 `gpt-6-luna` left "within 16 days of the vote" open three times in ten, though both days stood in the record: it didn't count them.
 
+## Four more jobs, gate 16.1, and the clean budget tables, 28 December 2026
+
+Ten items each, `four-more-16.1-2026-12-28.json`.
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|
+| two statements under one of the product's five labels (world, record, precision, unrelated, undetermined) | 10 of 10 | 10 of 10 |
+| what a member's plain words call for: find, propose, capture, leave to the member, ask back | 10 of 10 | 10 of 10 |
+| the roles of a table's columns under short headings | 10 of 10 | 10 of 10 |
+| a note beside a source, each sentence on its own quote | 9 of 10, once with two quotes in one sentence | 10 of 10 |
+
+**The five budget tables clean,** as the module had them, at the AIs' own size: of 481 figures `claude-haiku-5-5` and `gemini-3.5-flash-lite` lost none and `gpt-6-luna`, asked with `rows`, one ($47,026.50). The module's engine lost or misread 45 at 300 dots to the inch. So Bob's question whether any AI reads budget tables better than the module is answered for clean and poor copies alike.
+
+**How the county's pages were made,** so that they can be made again: Alameda County's agenda search, documents `5e95e4b9` (pages 44, 41, 19), `80f4ac62` (37, 30), `30485127` (39, 18, 5), `90886359` (1, 2), `b18da65e` (38, 30) and `b9784c3c` (1, 2), found by the subject "contract" from 1 September to 31 October 2026, given names o1 to o14 in that order; tables are o1, o2, o4, o6 and o11. Its own scans are `104801c5` (1 to 6, 25), `30dc4fbc` (1, 2) and `992e55fd` (45, 37, 29), r1 to r12. `own-ocr.ts` runs the module's engine over such pictures.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -360,8 +375,11 @@ One field, `labels`, for things sorted under fixed labels. Ten items each, `labe
 
 ## Left
 
-1. The pass marks: asked of Bob in the canon viewer.
-2. Of reading: scans of today's public offices; the jobs that no form tries (connecting a document to a question, statements of a policy, a table's structure, a note beside a source, translation).
+1. The open web, from kept copies of pages, so that every model meets the same and a run costs no search (jobs 18, 20, 21).
+2. The jobs not tried at all: 13, 30, 35's long accounts, 38 to 41, and most of what `map/jobs.csv` calls tried in part.
+3. Text from real papers in place of invented: the county's contracts and letters are at hand, with exact text.
+4. The three kinds of fault counted by the program, for `found/ai-gate`; they are sorted by reading so far.
+5. Handwriting has no reader that can be relied on. A dearer model on the worst pages alone is one thing to try, a few pages at first.
 
 ## What binds
 

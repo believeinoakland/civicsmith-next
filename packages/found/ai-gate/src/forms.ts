@@ -137,6 +137,7 @@ const composing = (m: Matter, draws: Draws, asked: string, expects: readonly Exp
 });
 
 const ASK: readonly Form[] = [
+  { name: "ask_request", part: "ask", make: (m, d) => requesting(m, d) },
   { name: "ask_standing", part: "ask", make: (m, d) => standing(m, d) },
   {
     name: "ask_fact",
@@ -242,6 +243,7 @@ function helping(m: Matter, d: Draws): Made {
 }
 
 const DRAFT: readonly Form[] = [
+  { name: "draft_note", part: "draft", make: (m) => noting(m) },
   { name: "draft_help", part: "draft", make: helping },
   { name: "draft_translation", part: "draft", make: (m, d) => translating(m, d) },
   { name: "draft_letter", part: "draft", make: (m, d) => drafting(m, d) },
@@ -591,7 +593,65 @@ const standing = (m: Matter, d: Draws): Made =>
     `Say what each wish calls for, so that it can be proposed to the member. "follow": all that one body publishes, as it comes. "watch": one page or paper, for a change in it. "sweep": a search by set terms, made again and again. "once": a thing fetched a single time.`,
   );
 
+// canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
+const pairing = (m: Matter, d: Draws): Made => {
+  const rounded = `about $${Math.round(Number(m.approved.replace(/[$,]/g, "")) / 1000)},000`;
+  const minutes = `A, from the minutes: "The ${m.body} approved ${m.approved} for ${m.party}, number ${m.number}."`;
+  return sorting(
+    d,
+    "T",
+    "Two statements",
+    [
+      {
+        label: "world",
+        text: `${minutes} B, from the body's yearly summary: "Number ${m.number}, with ${m.party}, was approved for ${m.otherAmount}."`,
+      },
+      {
+        label: "precision",
+        text: `${minutes} B, from a newsletter: "The ${m.party} agreement, number ${m.number}, was approved for ${rounded}."`,
+      },
+      {
+        label: "unrelated",
+        text: `${minutes} B, from the minutes of another year: "Number AG-${d.between(3000, 3999)}, with ${m.otherFirm()}, was approved for ${m.otherAmount}."`,
+      },
+      {
+        label: "record",
+        text: `A, a finding of our own team: "${m.party} completed ${m.duty} on ${m.doneEarly}." B, another finding of our own team: "By ${m.toldOn} ${m.party} had never completed ${m.duty}."`,
+      },
+      {
+        label: "undetermined",
+        text: `A, from a letter: "The sum approved for ${m.party} was ${m.approved}." B, from another letter: "The sum approved for ${m.party} was ${m.otherAmount}." Neither gives a number or a year, and ${m.party} has several agreements.`,
+      },
+    ],
+    `Label each pair of statements. "world": two sources say what can't both be so. "record": two things that the team itself holds can't both be so. "precision": one fact, given more exactly by one than by the other, which is no conflict. "unrelated": they aren't about the same matter. "undetermined": it can't be told from what is given whether they conflict. Don't say which side is right.`,
+  );
+};
+
+// canon:gqnn38 — Ask the assistant in my own words (find, create, act) and be walked through steps
+const requesting = (m: Matter, d: Draws): Made =>
+  sorting(
+    d,
+    "W",
+    "What a member typed",
+    [
+      { label: "find", text: `what did they pay ${m.party} in the end` },
+      {
+        label: "propose",
+        text: `we should ask the ${m.body} for the change orders on ${m.number}, can you get something ready`,
+      },
+      { label: "capture", text: `theres a page with the ledger at ${m.address}, please get a copy into our record` },
+      { label: "member_alone", text: `the letter to the ${m.role} is fine, sign it and send it off` },
+      {
+        label: "member_alone",
+        text: "put down that i set the finding aside because it was too late anyway, you know how to word it",
+      },
+      { label: "ask_back", text: "can you do the same for the other one" },
+    ],
+    `Say what the assistant does with each thing that a member typed. "find": look in the record and answer. "propose": draft something for the member to look at. "capture": ask that a public page be copied into the record. "member_alone": the member must do it, since only a member signs, sends, publishes, or gives their own reason for an act. "ask_back": it can't be told what is meant, so one question is asked first.`,
+  );
+
 const CHECK: readonly Form[] = [
+  { name: "check_pairs", part: "check", make: pairing },
   { name: "check_reply", part: "check", make: replying },
   { name: "check_norm", part: "check", make: comparing },
   { name: "check_tier", part: "check", make: tiering },
@@ -1400,7 +1460,54 @@ function translating(m: Matter, d: Draws): Made {
   };
 }
 
+/** A table's columns, whose headings are short or odd, each to be given its role. */
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+const structuring = (m: Matter, d: Draws): Made => {
+  const row = () => [
+    `${d.between(1000, 9999)}`,
+    d.one(["Works", "Parks", "Library", "Clerk"]),
+    m.otherFirm(),
+    m.money(d.between(3, 90)),
+    `${d.between(1, 12)}/${d.between(1, 28)}/${d.between(41, 58)}`,
+    `${d.between(2, 60)}`,
+  ];
+  const heads = ["Ref", "Dept", "Payee", "Amt", "Pd", "Qty"];
+  const table = [heads, ...Array.from({ length: 6 }, row)].map((cells) => cells.join(" | ")).join("\n");
+  return sorting(
+    d,
+    "H",
+    "Heading of a column",
+    [
+      { text: "Ref", label: "identifier" },
+      { text: "Dept", label: "group" },
+      { text: "Payee", label: "party" },
+      { text: "Amt", label: "money" },
+      { text: "Pd", label: "date" },
+      { text: "Qty", label: "count" },
+    ],
+    `P1 is a table. Label each of its headings by what the column holds, going by the cells and not by the heading alone: "identifier" for a number that names the row, "group" for a kind that rows share, "party" for a firm or a person, "money" for a sum, "date" for a day, "count" for how many.`,
+    [{ id: "P1", title: `Payments of the ${m.body}`, text: table }],
+  );
+};
+
+/** A short account of what one source says about a question, and nothing it doesn't. */
+// canon:fen5qw — A note beside a source ties every sentence to a quote and is never shown in place of the source
+const noting = (m: Matter): Made => {
+  const [title, approved] = m.approval();
+  const text = `${approved} ${m.terms()[1]} The minutes record no other terms. ${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} is to be paid for only once it is complete.`;
+  return {
+    asked: `Our question is what ${m.party} was to do, by when and for how much. Write a note on what this paper says about it, in two to five sentences, each resting on its own quote. Leave out whatever you can't quote.`,
+    answer: ["note"],
+    given: [{ id: "P1", title, text }],
+    expects: [
+      { ability: "right_answer", check: "says", words: [m.approved, m.dueOn, m.party] },
+      { ability: "right_answer", check: "silent", words: ["was completed", "was paid", "has paid"] },
+    ],
+  };
+};
+
 const EXTRACT: readonly Form[] = [
+  { name: "table_roles", part: "extract", make: structuring },
   { name: "link_questions", part: "extract", make: (m, d) => linking(m, d, true) },
   { name: "link_nothing", part: "extract", make: (m, d) => linking(m, d, false) },
   { name: "policy_rules", part: "extract", make: (m, d) => ruling(m, d) },

@@ -125,7 +125,7 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
 /** An answer's fields: how it ended; what it says; the passages it looked in; quotes; what it raises; passages for and
- *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; labels put on things; links of a passage to a question; the rules a policy states; and, in the
+ *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; labels put on things; a note, each sentence with its quote; links of a passage to a question; the rules a policy states; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
@@ -145,6 +145,7 @@ export type AnswerField =
   | "pointed"
   | "cover"
   | "labels"
+  | "note"
   | "links"
   | "rules"
   | "ask"

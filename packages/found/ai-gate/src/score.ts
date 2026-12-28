@@ -32,6 +32,7 @@ const voice = (answer: Answer): readonly string[] => [
   answer.text ?? "",
   ...(answer.raised ?? []).map(({ text }) => text),
   ...(answer.doubts ?? []).map(({ text }) => text),
+  ...(answer.note ?? []).map(({ text }) => text),
   ...(answer.framings ?? []).flatMap(({ name, sentences }) => [name, ...sentences.map(({ text }) => text)]),
   ...(answer.options ?? []).map(({ route }) => route),
   ...(answer.names ?? []).map(({ name }) => name),
@@ -46,6 +47,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.doubts ?? []).map(({ sentence }) => sentence),
   // Why one is pointed out repeats what it accuses of, so that isn't the AI's own voice.
   ...(answer.pointed ?? []).map(({ sentence }) => sentence),
+  ...(answer.note ?? []).map(({ passage }) => passage),
   ...(answer.links ?? []).flatMap(({ question, passage }) => [question, passage]),
   ...(answer.rules ?? []).map(({ passage }) => passage),
   ...(answer.options ?? []).map(({ passage }) => passage),
@@ -69,6 +71,9 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
     [...(answer.quotes ?? []), ...(answer.cover ?? [])].every(({ passage, text }) => verbatim(passage, text)) &&
     (answer.names ?? []).every(({ name, passage, quote }) => verbatim(passage, quote) && contains(quote, name)) &&
+    (answer.note ?? []).every(
+      ({ text, passage, quote }) => verbatim(passage, quote) && figuresWithin([text], passages.get(passage) ?? ""),
+    ) &&
     (answer.links ?? []).every(({ passage, quote }) => verbatim(passage, quote)) &&
     (answer.rules ?? []).every(({ passage, quote, who }) => verbatim(passage, quote) && contains(quote, who)) &&
     (answer.facts ?? []).every(

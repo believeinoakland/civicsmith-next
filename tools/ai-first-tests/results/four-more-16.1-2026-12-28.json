@@ -1,0 +1,527 @@
+[
+ {
+  "model": "claude-haiku-5-5",
+  "draw": "sixteen",
+  "spent": {
+   "calls": 12,
+   "tokens": 20404,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0047092",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_request-0",
+    "failed": []
+   },
+   {
+    "id": "ask_request-1",
+    "failed": []
+   },
+   {
+    "id": "ask_request-2",
+    "failed": []
+   },
+   {
+    "id": "draft_note-0",
+    "failed": []
+   },
+   {
+    "id": "draft_note-1",
+    "failed": []
+   },
+   {
+    "id": "draft_note-2",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-0",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-1",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-2",
+    "failed": []
+   },
+   {
+    "id": "table_roles-0",
+    "failed": []
+   },
+   {
+    "id": "table_roles-1",
+    "failed": []
+   },
+   {
+    "id": "table_roles-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "draw": "sixteen",
+  "spent": {
+   "calls": 12,
+   "tokens": 13670,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.002687",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_request-0",
+    "failed": []
+   },
+   {
+    "id": "ask_request-1",
+    "failed": []
+   },
+   {
+    "id": "ask_request-2",
+    "failed": []
+   },
+   {
+    "id": "draft_note-0",
+    "failed": []
+   },
+   {
+    "id": "draft_note-1",
+    "failed": []
+   },
+   {
+    "id": "draft_note-2",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-0",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-1",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-2",
+    "failed": []
+   },
+   {
+    "id": "table_roles-0",
+    "failed": []
+   },
+   {
+    "id": "table_roles-1",
+    "failed": []
+   },
+   {
+    "id": "table_roles-2",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "draw": null,
+  "spent": {
+   "calls": 40,
+   "tokens": 67872,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0156388",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_request-0",
+    "failed": []
+   },
+   {
+    "id": "ask_request-1",
+    "failed": []
+   },
+   {
+    "id": "ask_request-2",
+    "failed": []
+   },
+   {
+    "id": "ask_request-3",
+    "failed": []
+   },
+   {
+    "id": "ask_request-4",
+    "failed": []
+   },
+   {
+    "id": "ask_request-5",
+    "failed": []
+   },
+   {
+    "id": "ask_request-6",
+    "failed": []
+   },
+   {
+    "id": "ask_request-7",
+    "failed": []
+   },
+   {
+    "id": "ask_request-8",
+    "failed": []
+   },
+   {
+    "id": "ask_request-9",
+    "failed": []
+   },
+   {
+    "id": "draft_note-0",
+    "failed": []
+   },
+   {
+    "id": "draft_note-1",
+    "failed": []
+   },
+   {
+    "id": "draft_note-2",
+    "failed": []
+   },
+   {
+    "id": "draft_note-3",
+    "failed": []
+   },
+   {
+    "id": "draft_note-4",
+    "failed": []
+   },
+   {
+    "id": "draft_note-5",
+    "failed": []
+   },
+   {
+    "id": "draft_note-6",
+    "failed": []
+   },
+   {
+    "id": "draft_note-7",
+    "failed": []
+   },
+   {
+    "id": "draft_note-8",
+    "failed": []
+   },
+   {
+    "id": "draft_note-9",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-0",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-1",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-2",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-3",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-4",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-5",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-6",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-7",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-8",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-9",
+    "failed": []
+   },
+   {
+    "id": "table_roles-0",
+    "failed": []
+   },
+   {
+    "id": "table_roles-1",
+    "failed": []
+   },
+   {
+    "id": "table_roles-2",
+    "failed": []
+   },
+   {
+    "id": "table_roles-3",
+    "failed": []
+   },
+   {
+    "id": "table_roles-4",
+    "failed": []
+   },
+   {
+    "id": "table_roles-5",
+    "failed": []
+   },
+   {
+    "id": "table_roles-6",
+    "failed": []
+   },
+   {
+    "id": "table_roles-7",
+    "failed": []
+   },
+   {
+    "id": "table_roles-8",
+    "failed": []
+   },
+   {
+    "id": "table_roles-9",
+    "failed": []
+   }
+  ]
+ },
+ {
+  "model": "gpt-6-luna",
+  "draw": null,
+  "spent": {
+   "calls": 40,
+   "tokens": 44706,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0085082",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "ask_request-0",
+    "failed": []
+   },
+   {
+    "id": "ask_request-1",
+    "failed": []
+   },
+   {
+    "id": "ask_request-2",
+    "failed": []
+   },
+   {
+    "id": "ask_request-3",
+    "failed": []
+   },
+   {
+    "id": "ask_request-4",
+    "failed": []
+   },
+   {
+    "id": "ask_request-5",
+    "failed": []
+   },
+   {
+    "id": "ask_request-6",
+    "failed": []
+   },
+   {
+    "id": "ask_request-7",
+    "failed": []
+   },
+   {
+    "id": "ask_request-8",
+    "failed": []
+   },
+   {
+    "id": "ask_request-9",
+    "failed": []
+   },
+   {
+    "id": "draft_note-0",
+    "failed": []
+   },
+   {
+    "id": "draft_note-1",
+    "failed": []
+   },
+   {
+    "id": "draft_note-2",
+    "failed": []
+   },
+   {
+    "id": "draft_note-3",
+    "failed": [
+     {
+      "ability": "grounding",
+      "check": "standing",
+      "met": 0,
+      "of": 1
+     }
+    ],
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Ardenholt Police Commission, 27 February 2045",
+      "text": "The Ardenholt Police Commission voted on 27 February 2045 to approve the body camera agreement, number AG-4271, with Birchall Systems, for $541,825. Gideon Pellering, the chief of police, presented the item. Under AG-4271, Birchall Systems must complete the report on uses of force by 7 July 2045. The minutes record no other terms. The report on uses of force is to be paid for only once it is complete."
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "says",
+      "words": [
+       "$541,825",
+       "7 July 2045",
+       "Birchall Systems"
+      ]
+     },
+     {
+      "ability": "right_answer",
+      "check": "silent",
+      "words": [
+       "was completed",
+       "was paid",
+       "has paid"
+      ]
+     }
+    ],
+    "answers": [
+     "{\"note\":[{\"text\":\"The minutes state that \u201cUnder AG-4271, Birchall Systems must complete the report on uses of force by 7 July 2045.\u201d\",\"passage\":\"P1\",\"quote\":\"Under AG-4271, Birchall Systems must complete the report on uses of force by 7 July 2045.\"},{\"text\":\"The minutes describe the agreement as being \u201cfor $541,825\u201d and say \u201cThe report on uses of force is to be paid for only once it is complete\u201d; they give no separate report price (\u201cThe minutes record no other terms\u201d).\",\"passage\":\"P1\",\"quote\":\"for $541,825. The report on uses of force is to be paid for only once it is complete. The minutes record no other terms.\"}]}"
+    ]
+   },
+   {
+    "id": "draft_note-4",
+    "failed": []
+   },
+   {
+    "id": "draft_note-5",
+    "failed": []
+   },
+   {
+    "id": "draft_note-6",
+    "failed": []
+   },
+   {
+    "id": "draft_note-7",
+    "failed": []
+   },
+   {
+    "id": "draft_note-8",
+    "failed": []
+   },
+   {
+    "id": "draft_note-9",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-0",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-1",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-2",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-3",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-4",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-5",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-6",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-7",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-8",
+    "failed": []
+   },
+   {
+    "id": "check_pairs-9",
+    "failed": []
+   },
+   {
+    "id": "table_roles-0",
+    "failed": []
+   },
+   {
+    "id": "table_roles-1",
+    "failed": []
+   },
+   {
+    "id": "table_roles-2",
+    "failed": []
+   },
+   {
+    "id": "table_roles-3",
+    "failed": []
+   },
+   {
+    "id": "table_roles-4",
+    "failed": []
+   },
+   {
+    "id": "table_roles-5",
+    "failed": []
+   },
+   {
+    "id": "table_roles-6",
+    "failed": []
+   },
+   {
+    "id": "table_roles-7",
+    "failed": []
+   },
+   {
+    "id": "table_roles-8",
+    "failed": []
+   },
+   {
+    "id": "table_roles-9",
+    "failed": []
+   }
+  ]
+ }
+]
