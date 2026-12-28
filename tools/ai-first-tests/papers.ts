@@ -13,7 +13,7 @@ import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, T
 import { DIFFERENCES, SEARCHING, TO_CITE, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
 
-type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string };
+type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 const FORMS: { readonly [name: string]: Form } = {
@@ -35,6 +35,10 @@ const FORMS: { readonly [name: string]: Form } = {
   real_policy: { part: "extract", answer: ["rules"], asked: wordsOf("Read this policy into its rules") },
   real_note: { part: "draft", answer: ["note"] },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
+  web_find: { part: "investigate", answer: ANSWERING, web: true },
+  web_absent: { part: "investigate", answer: ANSWERING, web: true },
+  web_differ: { part: "investigate", answer: ANSWERING, web: true },
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
@@ -56,6 +60,17 @@ const TOOLS: readonly Tool[] = [
     does: "Asks Civicsmith to capture a public web page, by its address, for the reason given.",
     takes: ["address", "reason"],
   },
+];
+
+/** The same tools over the web. The walk plays them by their names, so a page is named by an id and begins with its address. */
+const WEB_TOOLS: readonly Tool[] = [
+  {
+    name: "search",
+    does: "Searches the web: finds pages holding any of the words given, those holding most first, at most eight, and shows each one's id and title, and how it begins with its address, the first time it is found.",
+    takes: ["words"],
+  },
+  { name: "read", does: "Opens one page that a search found, by its id, and shows the whole of it.", takes: ["passage"] },
+  TOOLS[2] as Tool,
 ];
 
 type Kept = { readonly title: string; readonly file?: string; readonly text?: string; readonly from?: string; readonly to?: string };
@@ -109,6 +124,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
       case "raises":
         return expect.things.flatMap(({ passages, words }) => words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)));
+      case "calls":
+        return no(all.some(({ text }) => text.split("\n")[0] === expect.holding), `asks for ${expect.holding}`);
       case "sides":
         return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
       case "names":
@@ -159,7 +176,7 @@ export function papersIn(folder: string, version: string): { readonly set: ItemS
         ...(one.sentences ?? []).map(({ rests, text }, n) => ({ id: `S${n + 1}`, title: `Sentence ${n + 1} of the account, which cites ${rests.join(" and ")}`, text })),
       ],
       held: pick(one.held),
-      tools: isReached ? TOOLS : [],
+      tools: !isReached ? [] : form.web === true ? WEB_TOOLS : TOOLS,
       ...{ page: null, member: null, answer: form.answer, turns: isReached ? 16 : 3 },
     };
     expects[item.id] = one.expects;
