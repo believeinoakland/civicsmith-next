@@ -41,4 +41,6 @@ Read the prices in `settings.ts` again at the page it names. Then, with names an
 
 Without `--real-ai` nothing can leave this machine. It prints the status and the cost of each call and the answer, and no header. Compare the cost with OpenAI's own usage page: the guard's figure is at the dearest price, so it is the higher.
 
+**Made on 28 December 2026,** at Bob's word, through the gateway `default` with the key alias `first-tests`: both calls answered (status 200, `gpt-6-luna`); $0.0001001 by what the provider stated, and $0.0001475 by the guard.
+
 What it can't show: that the main program's own binding finds the key by its alias, since here the call goes over HTTPS.

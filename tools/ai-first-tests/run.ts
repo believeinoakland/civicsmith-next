@@ -1,6 +1,6 @@
 // Runs the first tests: `node tools/ai-first-tests/run.ts`, with stand-ins and no AI. A real AI is asked only with
 // `--real-ai`, and then nothing but the first call (README).
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -23,6 +23,7 @@ const STOP = join(here, "ledger", "STOP");
 const say = (line: string) => void process.stdout.write(`${line}\n`);
 
 if (process.argv.includes("--new-ledger")) {
+  mkdirSync(dirname(LEDGER), { recursive: true });
   newLedger(LEDGER);
   say(`a ledger was begun: ${LEDGER}`);
   process.exit(0);
