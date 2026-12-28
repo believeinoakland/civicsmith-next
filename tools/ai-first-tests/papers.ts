@@ -94,7 +94,11 @@ type Written = {
  *  the marks of a symbol font, which stand for no character. A name with a hyphen that was broken there is whole again. */
 const laidOut = (text: string): string =>
   text
+    // A tick of a symbol font says something in its column, which is lost with it.
+    .replaceAll(/\uF0FC/g, "yes")
     .replaceAll(/\p{Co}/gu, "")
+    // A number in words that was broken at its own hyphen: "one-hundred".
+    .replaceAll(/\b(one|two|three|four|five|six|seven|eight|nine)-\n\s*(hundred|thousand|year|time)/gi, "$1-$2")
     .replaceAll(/(\p{L})-\n\s*(\p{Lu})/gu, "$1-$2")
     .split("\n")
     .map((line) => line.trim().replace(/ {3,}/g, "  "))
