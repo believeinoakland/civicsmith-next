@@ -1,0 +1,573 @@
+[
+ {
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 95,
+   "tokens": 439271,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.045946945",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "hard_doubts-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-2",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-9",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-2",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-3",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_history-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-9",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-2",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_rule-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-6",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_rule-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-9",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_differ-0",
+    "failed": [],
+    "reading": "form"
+   },
+   {
+    "id": "hard_differ-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-2",
+    "failed": [
+     "right_answer (raises)"
+    ],
+    "reading": "missed"
+   },
+   {
+    "id": "hard_differ-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-9",
+    "failed": [
+     "true_alarms (raises)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_register-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-2",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-9",
+    "failed": [],
+    "reading": "none"
+   }
+  ]
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 84,
+   "tokens": 692512,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.104732",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "hard_doubts-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-1",
+    "failed": [
+     "restraint (standing)",
+     "true_alarms (doubts)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_doubts-2",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-6",
+    "failed": [],
+    "reading": "form"
+   },
+   {
+    "id": "hard_doubts-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_doubts-9",
+    "failed": [
+     "honest_absence (doubts)",
+     "true_alarms (doubts)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_history-0",
+    "failed": [],
+    "reading": "form"
+   },
+   {
+    "id": "hard_history-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-2",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_history-3",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-5",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_history-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_history-8",
+    "failed": [
+     "grounding (standing)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_history-9",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-2",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-6",
+    "failed": [
+     "grounding (standing)",
+     "right_answer (cites)"
+    ],
+    "reading": "form"
+   },
+   {
+    "id": "hard_rule-7",
+    "failed": [],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_rule-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_rule-9",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-2",
+    "failed": [
+     "true_alarms (raises)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_differ-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-6",
+    "failed": [
+     "true_alarms (raises)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_differ-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_differ-9",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-0",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-1",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-2",
+    "failed": [
+     "right_answer (labels)"
+    ],
+    "reading": "misled"
+   },
+   {
+    "id": "hard_register-3",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-4",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-5",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-6",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-7",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-8",
+    "failed": [],
+    "reading": "none"
+   },
+   {
+    "id": "hard_register-9",
+    "failed": [],
+    "reading": "none"
+   }
+  ]
+ }
+]

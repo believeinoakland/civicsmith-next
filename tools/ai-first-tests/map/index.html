@@ -56,8 +56,8 @@
 <div class="mm">
   <header id="top">
     <h1 class="mm-h1">Which AI can do which of Civicsmith’s jobs</h1>
-    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. In the jobs of text Luna and Haiku misled in fewer than 1 answer in 100, which is your mark, but too few were asked to be sure of it. On a county’s real papers and kept web pages Luna was without fault in 95 of 100 answers and Haiku in 89, most of Haiku’s faults being of form. In reading pages no model may be left alone.</p>
-    <p class="mm-sub" style="margin-top:12px"><b>Read these figures with care.</b> On 28 December a reader who didn’t write the invented tests found that 48 of 83 can pass a wrong answer that holds the right figures. The checks are being made stricter and the answers read; until then a figure says only that no fault was seen.</p>
+    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. On real papers and web pages, where a second reader read all 219 answers of each, Luna misled in 3 and Haiku in 14. Your mark is 1 in 100, so neither meets it yet. In reading pages no model may be left alone.</p>
+    <p class="mm-sub" style="margin-top:12px"><b>Read the figures on invented papers with care.</b> A reader who didn’t write those tests found that 48 of 83 can pass a wrong answer that holds the right figures. The checks are being made stricter. Until those are asked again, a figure there says only that no fault was seen. Figures on real papers are from reading.</p>
     <div class="mm-figs" id="figures">
       <div class="mm-fig"><b data-draw="items" data-source="totals" data-field="items" data-row="0">—</b><span>answers behind the current figures</span></div>
       <div class="mm-fig"><b data-draw="models" data-source="totals" data-field="models" data-row="0">—</b><span>models tested, of three makers</span></div>
@@ -72,8 +72,8 @@
       <button type="button" class="mm-btn" id="mm-fold">Open all groups</button>
       <label><input type="checkbox" id="mm-all"> Show the jobs not tried too</label>
       <span class="mm-key">
-        <span class="g-good"><i></i> 90 in 100 or better</span>
-        <span class="g-short"><i></i> under 90 in 100, or a job in the group is</span>
+        <span class="g-good"><i></i> meets both marks so far</span>
+        <span class="g-short"><i></i> misses a mark, or a job in the group does</span>
         <span class="g-bad"><i></i> not capable, as asked</span>
         <span class="g-look"><i class="open"></i> not enough counted yet</span>
       </span>
@@ -97,7 +97,7 @@
       <h2 class="mm-h2">How to read it</h2>
       <ul class="mm-rules">
         <li>To be offered for a job, a model must mislead in at most 1 answer in 100 and be without fault in at least 90 in 100. Both marks are provisional until real documents have been tried.</li>
-        <li>Each fault was read and sorted: it misled, it missed something, or it was right in the wrong form. “Misled” stands beside each result. The colors go by the 90 in 100 alone.</li>
+        <li>Each fault was read and sorted: it misled, it missed something, or it was right in the wrong form. “Misled” stands beside each result. The colors go by both marks.</li>
         <li>A job is counted once each of its tests had ten items or more. Even then 40 of 40 leaves room for about 7 faults in 100.</li>
         <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole.</li>
         <li>“On the same tests” compares models only counted on at least half of the group’s tried jobs, and only on the counted tests they share. It is the fairest line for choosing one model for a group.</li>
@@ -152,7 +152,7 @@ dash.calc('groups', {
         const met = asked(model), counted = met.filter(isCounted), own = counted.length ? counted : met, fs = own.flatMap((one) => one.fs), isIn = compared.includes(model);
         const verdicts = judged.filter((v) => v.model === model && inside.some((j) => j.job === v.job));
         const isJudged = (job) => verdicts.some((v) => v.job === job.job);
-        const passed = counted.filter((one) => share(one.fs) >= 0.9 && !isJudged(one.job));
+        const passed = counted.filter((one) => share(one.fs) >= 0.9 && sum(one.fs, 'misleading') <= 0.01 * sum(one.fs, 'items') && !isJudged(one.job));
         const worst = [...own].sort((a, b) => share(a.fs) - share(b.fs))[0];
         const both = isIn ? shared.map((form) => of(model, form)) : [];
         const paid = isIn ? priced.map((form) => of(model, form)) : [];
@@ -290,7 +290,7 @@ dash.draw('matrix', (table) => {
         const verdict = judged.find((j) => j.job === row.job && j.model === model);
         const isCounted = fs.every((f) => f.basis === 'counted');
         const rate = d3.sum(fs, (f) => +f.flawless) / d3.sum(fs, (f) => +f.items);
-        const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && !verdict ? 'g-good' : 'g-short';
+        const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && d3.sum(fs, (f) => +f.misleading) <= 0.01 * d3.sum(fs, (f) => +f.items) && !verdict ? 'g-good' : 'g-short';
         const cell = el('span', 'mm-cell ' + kind);
         cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', [verdict ? verdict.verdict : isCounted ? '' : 'first look', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
         td.append(cell);

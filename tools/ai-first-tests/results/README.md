@@ -421,6 +421,31 @@ Eight forms, invented matters, ten items each; `untried-17.1-2026-12-28.json`.
 
 These forms are short, and nearly all pass, so they tell little about which model to choose (lesson 8).
 
+## Harder questions on real papers, 28 December 2026
+
+Ten items each, whole pages, 5 to 30 of them behind a question; `hard-papers-17.2-2026-12-28.json`. By reading:
+
+| | form | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| an account of 12 sentences with fine slips | `hard_doubts` | 10 of 10 | 7 of 10, 2 misled |
+| a contract's history over three or more papers | `hard_history` | 9 of 10 | 6 of 10, 1 misled |
+| a rule that turns on an exception elsewhere | `hard_rule` | 7 of 10 | 8 of 10, 1 misled |
+| one value that differs among 7 to 10 pages | `hard_differ` | 7 of 10, 1 misled | 8 of 10, 2 misled |
+| 15 rows of a real register of 48 | `hard_register` | 10 of 10 | 9 of 10, 1 misled |
+
+## Every answer read, 28 December 2026
+
+Two readers who hadn't written the questions read all 670 answers of that day's runs on real papers, kept pages and the newly tried jobs, passed ones too. `map/forms.csv` now has their count for these forms, and the tables above in this file, but for the harder ones, still have the program's.
+
+- On real material: `gpt-6-luna` 187 of 219 without fault, 3 misled; `claude-haiku-5-5` 180 of 219, 14 misled. On the newly tried jobs 73 and 72 of 80, none and 3 misled.
+- **The program had passed 4 of the 19 misleading answers on real material,** all of them of `claude-haiku-5-5`, and all three on the new jobs.
+- **It had failed about a dozen right ones,** most by the word list for verdicts, a quote over a broken line, or a figure written another way.
+- **Quotes stop too early:** for an amount approved, both often quote the recommendation and leave out "Approved as recommended".
+
+## A hostile reading of the invented forms, 28 December 2026
+
+Two workers who hadn't written them tried to prove all 83 wrong, by scoring wrong answers of their own (`audit/`). 32 hold, 48 can pass a wrong answer, 1 has a wrong key and 2 need a clearer question. The root is that `says` looks for the right figures anywhere in the prose. Code can't read prose: what structure can't catch is to be read, by a second AI or a person.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -437,10 +462,12 @@ These forms are short, and nearly all pass, so they tell little about which mode
 12. Where one model alone fails, read what a strict reader could object to before it is laid to the model.
 13. A program that fails a right answer is found by real papers, and not by invented ones: a broken line, a legal term.
 
+14. A score by code is a floor. Until the prose is read, it says that no fault was seen.
+
 ## Left
 
 1. Speech to text (41), the one job not tried at all.
-2. Harder forms for what nearly all pass, on real papers: long accounts, a register of thousands of rows, a long policy, a trail through many papers of one matter.
+2. The answers to the invented forms read, or asked again at the stricter gate.
 3. A live search, and pages at their own addresses. This environment's network refuses most hosts.
 4. More counties and cities, and questions that members wrote.
 5. The three kinds of fault counted by the program, for `found/ai-gate`; they are sorted by reading so far.
