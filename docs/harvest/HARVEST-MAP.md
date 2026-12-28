@@ -1985,6 +1985,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1118** [The session goes on with the tests of AI models without asking at each step, while the costs are watched; they are developed in stages](rulings/1118.md). 28 December, Bob
 - **1119** [Two standards: one by which an AI is offered for a kind of work, and a stricter one for what is published](rulings/1119.md). 28 December, Bob
 - **1120** [A page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and where they differ the member decides](rulings/1120.md). 28 December, Bob
+- **1121** [The groups in the map of AI models fold, and each carries its overall figures, since a model may come to be assigned to a group](rulings/1121.md). 28 December, Bob
 
 ### Leaning, not yet firm
 
