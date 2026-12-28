@@ -21,6 +21,11 @@ const sha256 = (text: string): string => createHash("sha256").update(text).diges
 const { publicKey, privateKey } = generateKeyPairSync("x25519");
 const resultsKey = publicKey.export({ format: "jwk" }).x as string;
 
+/** How many forms the part has that is asked where no other is named. */
+const ACCOUNTS = ((made) => (made.ok ? made.set.items.filter(({ part }) => part === "case_account").length : 0))(
+  drawSet(SECRET, 1, sha256, instructionsFor),
+);
+
 /** Opens a JWE as RFC 7516 and 7518 have it, by none of the tester's own code. */
 function opened(sealed: string, key: KeyObject): string {
   assert.match(sealed, /^[\x21-\x7e]+$/);
@@ -129,7 +134,7 @@ test("results that cannot be sealed say why, and the team has its result all the
     await tester.start(asked(ai.form));
     const { sealed, unsealed, holds } = await found();
     assert.equal(sealed, null);
-    assert.equal(holds?.runs.length, 20);
+    assert.equal(holds?.runs.length, FULL_SET * ACCOUNTS);
     return unsealed;
   };
   assert.equal(await why({}), "no_results_key");
@@ -142,7 +147,7 @@ test("results longer than the service takes are not sealed, and those longer tha
   const long = async (text: string) => {
     const ai = provider("openai-chat", () => ({ text }));
     const { tester, found } = world(ai, { resultsKey });
-    await tester.start(asked(ai.form, only("case_account", "ask", "draft")));
+    await tester.start(asked(ai.form, only("case_account", "interview")));
     const { sealed, unsealed, holds, spent, disclosure } = await found();
     assert.ok(spent.calls > 0 && disclosure !== null);
     return [sealed, unsealed, holds === null];
@@ -200,7 +205,7 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
   assert.equal(parts.case_account.verdict, "not_rated");
   assert.deepEqual(holds.answeredAs, ["model-0", "model-1"]);
   // The settings are added, and nothing is kept with the provider.
-  assert.equal(ai.heard.length, 4, "each asking was made once, and its answer put right once");
+  assert.equal(ai.heard.length, 2 * ACCOUNTS, "each asking was made once, and its answer put right once");
   for (const { body } of ai.heard)
     assert.deepEqual([body.reasoning, body.model, body.store], [{ effort: "low" }, "model-1", false]);
 });

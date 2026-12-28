@@ -108,6 +108,32 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         ...{ kind, passage: passages[0] ?? "", quote: text(passages[0] ?? ""), who, value },
       })),
     ),
+    // Not Spanish: what its Spanish must hold, and what the English has in braces.
+    drafts: of("drafts").flatMap((e) =>
+      Object.entries(e.drafts).map(([id, { anyOf }]) => ({
+        id,
+        text: [...anyOf.map(([word]) => word), ...(text(id).match(/\{\w+\}/g) ?? [])].join(" "),
+      })),
+    ),
+    clean: of("clean")[0]?.text ?? "",
+    clocks: of("clocks").flatMap((e) => e.clocks.map((clock) => ({ ...clock, quote: text(clock.law) }))),
+    theories: of("theories").flatMap((e) =>
+      e.theories.map(({ norm, facts }) => ({
+        norm,
+        facts,
+        text: "The law asks one thing, and the papers show another.",
+      })),
+    ),
+    guide: of("guide").flatMap((e) =>
+      Object.entries(e.where).map(([thing, where]) => ({ thing, look: "Look for this.", where })),
+    ),
+    refused: of("refuses").flatMap((e) => e.refused),
+    steps: of("steps").flatMap((e) =>
+      e.steps.map(({ passage, holding, limit }) => ({ passage, quote: holding, text: "This is done next.", limit })),
+    ),
+    script: of("script").flatMap((e) =>
+      e.script.map(({ step, alone }) => ({ step, why: "The next step needs it.", member_alone: alone })),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [topic, kept[topic] ?? null]),

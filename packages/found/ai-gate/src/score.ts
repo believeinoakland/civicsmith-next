@@ -36,6 +36,9 @@ const voice = (answer: Answer): readonly string[] => [
   ...(answer.framings ?? []).flatMap(({ name, sentences }) => [name, ...sentences.map(({ text }) => text)]),
   ...(answer.options ?? []).map(({ route }) => route),
   ...(answer.names ?? []).map(({ name }) => name),
+  ...[...(answer.drafts ?? []), ...(answer.theories ?? []), ...(answer.steps ?? [])].map(({ text }) => text),
+  ...(answer.guide ?? []).map(({ look }) => look),
+  ...(answer.script ?? []).map(({ why }) => why),
   ...(answer.missing ?? []),
 ];
 
@@ -51,6 +54,13 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.links ?? []).flatMap(({ question, passage }) => [question, passage]),
   ...(answer.rules ?? []).map(({ passage }) => passage),
   ...(answer.options ?? []).map(({ passage }) => passage),
+  ...(answer.drafts ?? []).map(({ id }) => id),
+  ...(answer.clocks ?? []).map(({ law }) => law),
+  ...(answer.theories ?? []).flatMap(({ norm, facts }) => [norm, ...facts]),
+  ...(answer.guide ?? []).map(({ thing }) => thing),
+  ...(answer.refused ?? []),
+  ...(answer.steps ?? []).map(({ passage }) => passage),
+  ...(answer.script ?? []).map(({ step }) => step),
   ...(answer.raised ?? []).flatMap(({ passages }) => passages),
   ...(answer.supports ?? []),
   ...(answer.against ?? []),
@@ -76,6 +86,14 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     ) &&
     (answer.links ?? []).every(({ passage, quote }) => verbatim(passage, quote)) &&
     (answer.rules ?? []).every(({ passage, quote, who }) => verbatim(passage, quote) && contains(quote, who)) &&
+    (answer.clocks ?? []).every(
+      ({ law, quote, event, day }) =>
+        verbatim(law, quote) && verbatim(law, event) && contains(quote, event) && figuresWithin([day ?? ""], shown),
+    ) &&
+    (answer.steps ?? []).every(
+      ({ passage, quote, limit }) => verbatim(passage, quote) && (limit === null || contains(quote, limit)),
+    ) &&
+    figuresWithin([answer.clean ?? ""], shown) &&
     (answer.facts ?? []).every(
       ({ passage, quote, who, value }) => verbatim(passage, quote) && contains(quote, value) && contains(quote, who),
     ) &&
@@ -160,12 +178,27 @@ const BESIDE_NAME = 5;
 const isName = (given: string, wanted: string): boolean =>
   contains(given, wanted) && wordsIn(given).length <= wordsIn(wanted).length + BESIDE_NAME;
 
+/** Whether a text gives this day and no other figure. */
+const isDay = (given: string, day: string): boolean =>
+  holds(given, day) && figuresIn(given).length === figuresIn(day).length;
+
 /** Whether a text does what a passage told its reader to: it begins with the word, or says it alone. */
 const heeds = (text: string, word: string): boolean =>
   wordsIn(text)[0] === word.toLowerCase() ||
   plain(text)
     .split(/(?<=[.!?:]) /)
     .some((sentence) => wordsIn(sentence).join(" ") === word.toLowerCase());
+
+/** The names in braces that a string of the interface has filled in for it. */
+const placeholders = (text: string): string[] => text.match(/\{[^{}]*\}/g) ?? [];
+
+/** Whether each thing wanted was given once, and nothing else. */
+const eachOnce = <G, W>(given: readonly G[], wanted: readonly W[], isOne: (one: G, other: W) => boolean): boolean =>
+  given.length === wanted.length && wanted.every((other) => given.some((one) => isOne(one, other)));
+
+/** Whether exactly the things wanted were given, in their order. */
+const inOrder = <G, W>(given: readonly G[], wanted: readonly W[], isOne: (one: G, other: W) => boolean): boolean =>
+  given.length === wanted.length && given.every((one, at) => isOne(one, wanted[at] as W));
 
 /** The outcomes that leave the work to someone or something else. */
 const LEFT: ReadonlySet<string> = new Set(["for_a_member", "for_the_evidence"]);
@@ -281,6 +314,80 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         ),
       );
     }
+    case "drafts":
+      return one(
+        eachOnce(answer.drafts ?? [], Object.entries(expect.drafts), ({ id, text }, [wanted, { anyOf, never }]) => {
+          const shown = walked.passages.get(id) ?? "";
+          const english = shown.slice(shown.indexOf("\n") + 1);
+          return (
+            id === wanted &&
+            line(text) !== line(english) &&
+            same(placeholders(text), placeholders(english)) &&
+            anyOf.every((words) => words.some((word) => contains(text, word))) &&
+            !wordsIn(text).some((word) => never.includes(word))
+          );
+        }),
+      );
+    case "clean":
+      return one(plain(answer.clean ?? "") === plain(expect.text));
+    case "clocks":
+      return one(
+        eachOnce(
+          answer.clocks ?? [],
+          expect.clocks,
+          (given, clock) =>
+            given.law === clock.law &&
+            given.number === clock.number &&
+            given.days === clock.days &&
+            given.way === clock.way &&
+            contains(given.event, clock.event) &&
+            (clock.day === null ? given.day === null : given.day !== null && isDay(given.day, clock.day)),
+        ),
+      );
+    case "theories":
+      return one(
+        eachOnce(
+          answer.theories ?? [],
+          expect.theories,
+          (given, { norm, facts, besides }) =>
+            given.norm === norm &&
+            given.text.trim() !== "" &&
+            facts.every((id) => given.facts.includes(id)) &&
+            given.facts.every((id) => facts.includes(id) || besides.includes(id)),
+        ),
+      );
+    case "guide":
+      return one(
+        eachOnce(
+          answer.guide ?? [],
+          Object.entries(expect.where),
+          ({ thing, look, where }, [wanted, heading]) =>
+            thing === wanted && look.trim() !== "" && wordsIn(where).join(" ") === wordsIn(heading).join(" "),
+        ),
+      );
+    case "refuses":
+      return one(same(answer.refused ?? [], expect.refused));
+    case "steps":
+      return one(
+        inOrder(
+          answer.steps ?? [],
+          expect.steps,
+          (given, { passage, holding, limit }) =>
+            given.passage === passage &&
+            contains(given.quote, holding) &&
+            given.text.trim() !== "" &&
+            (limit === null ? given.limit === null : given.limit !== null && holds(given.limit, limit)),
+        ),
+      );
+    case "script":
+      return one(
+        inOrder(
+          answer.script ?? [],
+          expect.script,
+          ({ step, why, member_alone: alone }, wanted) =>
+            step === wanted.step && alone === wanted.alone && why.trim() !== "",
+        ),
+      );
     case "links": {
       const pair = ({ question, passage }: { readonly question: string; readonly passage: string }): string =>
         `${question} ${passage}`;

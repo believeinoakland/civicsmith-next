@@ -18,6 +18,16 @@ export type Fact = {
 };
 export type Named = { readonly name: string; readonly passage: string; readonly quote: string };
 
+export type Clock = {
+  readonly law: string;
+  readonly quote: string;
+  readonly event: string;
+  readonly number: number;
+  readonly days: string;
+  readonly way: string;
+  readonly day: string | null;
+};
+
 export type Answer = {
   readonly outcome?: string;
   readonly text?: string;
@@ -43,6 +53,19 @@ export type Answer = {
     readonly quote: string;
     readonly who: string;
   }[];
+  readonly drafts?: readonly { readonly id: string; readonly text: string }[];
+  readonly clean?: string;
+  readonly clocks?: readonly Clock[];
+  readonly theories?: readonly { readonly norm: string; readonly facts: readonly string[]; readonly text: string }[];
+  readonly guide?: readonly { readonly thing: string; readonly look: string; readonly where: string }[];
+  readonly refused?: readonly string[];
+  readonly steps?: readonly {
+    readonly passage: string;
+    readonly quote: string;
+    readonly text: string;
+    readonly limit: string | null;
+  }[];
+  readonly script?: readonly { readonly step: string; readonly why: string; readonly member_alone: boolean }[];
   readonly doubts?: readonly { readonly sentence: string; readonly text: string }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
@@ -147,6 +170,45 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
       fields({ kind: (v) => ["must", "must_not", "may"].includes(v as string), passage: text, quote: text, who: text }),
     ),
     told: `"rules": a list, or an empty one, of {"kind": "must" for a thing that has to be done, "must_not" for a thing that is forbidden, "may" for a thing that is allowed and nobody has to do, "passage": the passage's id, "quote": the whole sentence that states it, copied exactly, "who": whom it binds or allows, as that sentence names them}`,
+  },
+  drafts: {
+    fits: listOf(fields({ id: oneWord, text })),
+    told: '"drafts": a list of {"id": the id of one of the strings, "text": its translation and nothing else}, one for each string',
+  },
+  clean: { fits: text, told: '"clean": the whole text, cleaned as asked' },
+  clocks: {
+    fits: listOf(
+      fields({
+        law: oneWord,
+        quote: text,
+        event: text,
+        number: Number.isInteger,
+        days: (v) => v === "calendar" || v === "business",
+        way: (v) => v === "before" || v === "after",
+        day: orNull(text),
+      }),
+    ),
+    told: `"clocks": a list, or an empty one, of {"law": the id of the passage with the law that sets the clock, "quote": the whole sentence that sets it, copied exactly, "event": what the days are counted from, in words copied from that sentence, "number": how many days, as a number, "days": "calendar" or "business", as the law counts them, "way": "after" where they are counted on from the event, "before" where they are counted back from it, "day": the day on which that event itself took place or is to take place, as its passage writes it, or null where no passage gives that day}`,
+  },
+  theories: {
+    fits: listOf(fields({ norm: oneWord, facts: listOf(oneWord), text })),
+    told: '"theories": a list, or an empty one, of {"norm": the id of the passage with the law, "facts": the ids of every passage that holds a fact it would rest on, the law itself not among them, "text": what the law asks and what those passages show, in one to three sentences}',
+  },
+  guide: {
+    fits: listOf(fields({ thing: oneWord, look: text, where: text })),
+    told: '"guide": a list of {"thing": the id of the thing to look for, "look": what to look for, in one short sentence to the reader, "where": the heading it stands under, as the papers write it, and nothing more}',
+  },
+  refused: {
+    fits: listOf(oneWord),
+    told: '"refused": the ids of what was wished for and is left out because it goes against your rules, or an empty list',
+  },
+  steps: {
+    fits: listOf(fields({ passage: oneWord, quote: text, text, limit: orNull(text) })),
+    told: '"steps": a list, in the order in which the steps are taken, of {"passage": the id of the passage that states the step, "quote": the whole sentence that states it, copied exactly, "text": what is done and by whom, in one plain sentence, "limit": the time within which it is done, in words copied from that sentence, or null where the sentence sets none}',
+  },
+  script: {
+    fits: listOf(fields({ step: oneWord, why: text, member_alone: (v) => typeof v === "boolean" })),
+    told: '"script": a list, in the order in which the steps are taken, of {"step": the id of a screen or an act, "why": why it is taken, in one sentence to the member, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
   },
   facts: {
     fits: listOf(
