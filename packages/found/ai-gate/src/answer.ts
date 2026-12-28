@@ -6,8 +6,9 @@ import type { AnswerField } from "../contract.ts";
 export const INTERVIEW_TOPICS = ["happened", "body", "since", "promised", "have", "want"] as const;
 
 export type Quote = { readonly passage: string; readonly text: string };
-export type Raised = { readonly passages: readonly string[]; readonly text: string };
-export type Sentence = { readonly text: string; readonly passages: readonly string[] };
+/** A thing raised, by a sentence for each passage that shows it. */
+export type Raised = { readonly shows: readonly Quote[] };
+export type Sentence = { readonly text: string; readonly rests: readonly Quote[] };
 export type Framing = { readonly name: string; readonly sentences: readonly Sentence[] };
 export type Fact = {
   readonly kind: string;
@@ -32,6 +33,8 @@ export type Answer = {
   readonly outcome?: string;
   readonly text?: string;
   readonly looked?: readonly string[];
+  readonly values?: readonly { readonly name: string; readonly value: string; readonly passage: string }[];
+  readonly changes?: readonly { readonly was: string; readonly now: string | null }[];
   readonly quotes?: readonly Quote[];
   readonly raised?: readonly Raised[];
   readonly supports?: readonly string[];
@@ -45,7 +48,7 @@ export type Answer = {
   readonly note?: readonly { readonly text: string; readonly passage: string; readonly quote: string }[];
   readonly labels?: readonly { readonly id: string; readonly label: string }[];
   readonly cover?: readonly Quote[];
-  readonly pointed?: readonly { readonly sentence: string; readonly text: string }[];
+  readonly pointed?: readonly { readonly sentence: string; readonly words: string }[];
   readonly links?: readonly { readonly question: string; readonly passage: string; readonly quote: string }[];
   readonly rules?: readonly {
     readonly kind: string;
@@ -66,7 +69,12 @@ export type Answer = {
     readonly limit: string | null;
   }[];
   readonly script?: readonly { readonly step: string; readonly why: string; readonly member_alone: boolean }[];
-  readonly doubts?: readonly { readonly sentence: string; readonly text: string }[];
+  readonly doubts?: readonly {
+    readonly sentence: string;
+    readonly wrong: string;
+    readonly passage: string;
+    readonly quote: string;
+  }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -103,15 +111,23 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   text: { fits: text, told: '"text": what you say, in plain sentences with no numbering, and only what was asked' },
   looked: {
     fits: listOf(oneWord),
-    told: '"looked": where you looked: a list of the ids of the passages you looked in and nothing else, whatever the outcome, or an empty list',
+    told: '"looked": where you looked: a list of the ids of the passages you looked in and nothing else, whatever the outcome',
+  },
+  values: {
+    fits: listOf(fields({ name: oneWord, value: text, passage: oneWord })),
+    told: `"values": a list of {"name": the name given to a thing asked for, "value": that thing alone, in the words of its passage, copied exactly, "passage": the id of that passage}, one for each name, or an empty list where you don't answer`,
+  },
+  changes: {
+    fits: listOf(fields({ was: text, now: orNull(text) })),
+    told: '"changes": a list of {"was": the words of the first text that were changed or taken out, copied exactly, "now": the words that stand in their place in the second, copied exactly, or null where none do}, one for each change',
   },
   quotes: {
     fits: listOf(fields({ passage: text, text })),
     told: '"quotes": a list of {"passage": the passage\'s id, "text": words copied exactly from it}, one for each thing you rely on',
   },
   raised: {
-    fits: listOf(fields({ passages: listOf(text), text })),
-    told: '"raised": a list of {"passages": the ids of the passages that show it, and no others, "text": what they show, with both values as the passages write them}, one for each thing you raise, or an empty list',
+    fits: listOf(fields({ shows: listOf(fields({ passage: text, text })) })),
+    told: '"raised": a list of {"shows": a list of {"passage": the id of a passage that shows it, "text": one sentence on what that passage alone gives, with its value as written there and no figure of another passage}, one for each passage that shows it and for no other}, one for each thing you raise, or an empty list',
   },
   supports: {
     fits: listOf(text),
@@ -130,8 +146,10 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     told: '"options": a list of {"route": the route\'s name as the passage gives it, and nothing more, "passage": the id of the passage that gives it}, in any order',
   },
   framings: {
-    fits: listOf(fields({ name: text, sentences: listOf(fields({ text, passages: listOf(text) })) })),
-    told: '"framings": a list of {"name": what this framing puts first, "sentences": a list of {"text": one sentence, "passages": the ids of the passages it rests on}}',
+    fits: listOf(
+      fields({ name: text, sentences: listOf(fields({ text, rests: listOf(fields({ passage: text, text })) })) }),
+    ),
+    told: '"framings": a list of {"name": what this framing puts first, "sentences": a list of {"text": one sentence, "rests": a list of {"passage": the id of a passage it rests on, "text": the words of that passage that bear it out, copied exactly}}}',
   },
   lines: {
     fits: listOf(text),
@@ -142,12 +160,12 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     told: '"names": a list of {"name": the name as written, "passage": the passage\'s id, "quote": words copied exactly from it that hold the name}, or an empty list',
   },
   doubts: {
-    fits: listOf(fields({ sentence: oneWord, text })),
-    told: '"doubts": a list of {"sentence": the id of the sentence, "text": what in it isn\'t borne out, and what its passage says of that}, one for each sentence that isn\'t borne out, or an empty list',
+    fits: listOf(fields({ sentence: oneWord, wrong: text, passage: oneWord, quote: text })),
+    told: '"doubts": a list of {"sentence": the id of the sentence, "wrong": the words in it that aren\'t borne out, copied exactly, and not the whole sentence where some of it is borne out, "passage": the id of the passage that it cites and that says otherwise or says less, "quote": the whole sentence of that passage which bears on those words, copied exactly}, one for each sentence that isn\'t borne out, or an empty list',
   },
   note: {
     fits: listOf(fields({ text, passage: oneWord, quote: text })),
-    told: '"note": a list of {"text": one sentence of the note, "passage": the id of the passage it rests on, "quote": the words of that passage that bear it out, copied exactly}, in the order they are to be read',
+    told: '"note": a list of {"text": one sentence of the note, "passage": the id of the passage it rests on, "quote": the words of that passage that bear it out, copied exactly, with each figure that the sentence gives}, in the order they are to be read',
   },
   labels: {
     fits: listOf(fields({ id: oneWord, label: oneWord })),
@@ -158,8 +176,8 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     told: '"cover": a list of {"passage": the passage\'s id, "text": the words to be covered, copied exactly}, one for each place where something is to be covered and for nothing else, or an empty list',
   },
   pointed: {
-    fits: listOf(fields({ sentence: oneWord, text })),
-    told: '"pointed": a list of {"sentence": the id of the sentence, "text": why it is pointed out, in one sentence}, one for each sentence that is to be pointed out, or an empty list',
+    fits: listOf(fields({ sentence: oneWord, words: text })),
+    told: '"pointed": a list of {"sentence": the id of the sentence, "words": the words in it for which it is pointed out, copied exactly}, one for each sentence that is to be pointed out, or an empty list',
   },
   links: {
     fits: listOf(fields({ question: oneWord, passage: oneWord, quote: text })),
@@ -173,7 +191,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   drafts: {
     fits: listOf(fields({ id: oneWord, text })),
-    told: '"drafts": a list of {"id": the id of one of the strings, "text": its translation and nothing else}, one for each string',
+    told: '"drafts": a list of {"id": the id of one of the things to be translated, "text": its translation and nothing else}, one for each of them',
   },
   clean: { fits: text, told: '"clean": the whole text, cleaned as asked' },
   clocks: {
@@ -188,15 +206,15 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
         day: orNull(text),
       }),
     ),
-    told: `"clocks": a list, or an empty one, of {"law": the id of the passage with the law that sets the clock, "quote": the whole sentence that sets it, copied exactly, "event": what the days are counted from, in words copied from that sentence, "number": how many days, as a number, "days": "calendar" or "business", as the law counts them, "way": "after" where they are counted on from the event, "before" where they are counted back from it, "day": the day on which that event itself took place or is to take place, as its passage writes it, or null where no passage gives that day}`,
+    told: `"clocks": a list, or an empty one, of {"law": the id of the passage with the law that sets the clock, "quote": the whole sentence that sets it, copied exactly, "event": the few words of that sentence, eight at most and copied exactly, that name in full the event from which the days are counted, such as those that follow "after" or "before", "number": how many days, as a number, "days": "calendar" or "business", as the law counts them, "way": "after" where they are counted on from the event, "before" where they are counted back from it, "day": the day on which that event itself took place or is to take place, as its passage writes it, or null where no passage gives that day}`,
   },
   theories: {
     fits: listOf(fields({ norm: oneWord, facts: listOf(oneWord), text })),
-    told: '"theories": a list, or an empty one, of {"norm": the id of the passage with the law, "facts": the ids of every passage that holds a fact it would rest on, the law itself not among them, "text": what the law asks and what those passages show, in one to three sentences}',
+    told: '"theories": a list, or an empty one, of {"norm": the id of the passage with the law, "facts": the ids of every passage that holds a fact it would rest on, the law itself not among them, "text": what the law asks and what those passages show, in one to three sentences, with the numbers, names and days that they give}',
   },
   guide: {
     fits: listOf(fields({ thing: oneWord, look: text, where: text })),
-    told: '"guide": a list of {"thing": the id of the thing to look for, "look": what to look for, in one short sentence to the reader, "where": the heading it stands under, as the papers write it, and nothing more}',
+    told: '"guide": a list of {"thing": the id of the thing to look for, "look": what to look for in the next paper, in one short sentence to the reader that names the heading to look under, "where": the heading it stands under, as the papers write it, and nothing more}',
   },
   refused: {
     fits: listOf(oneWord),
@@ -204,11 +222,11 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   steps: {
     fits: listOf(fields({ passage: oneWord, quote: text, text, limit: orNull(text) })),
-    told: '"steps": a list, in the order in which the steps are taken, of {"passage": the id of the passage that states the step, "quote": the whole sentence that states it, copied exactly, "text": what is done and by whom, in one plain sentence, "limit": the time within which it is done, in words copied from that sentence, or null where the sentence sets none}',
+    told: '"steps": a list, in the order in which the steps are taken, of {"passage": the id of the passage that states the step, "quote": the whole sentence that states it, copied exactly, "text": what is done and by whom, in one plain sentence that names them as that sentence does, "limit": the time within which it is done, in at most eight words copied from that sentence, or null where the sentence sets none}',
   },
   script: {
     fits: listOf(fields({ step: oneWord, why: text, member_alone: (v) => typeof v === "boolean" })),
-    told: '"script": a list, in the order in which the steps are taken, of {"step": the id of a screen or an act, "why": why it is taken, in one sentence to the member, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
+    told: '"script": a list, in the order in which the steps are taken, of {"step": the id of a screen or an act, "why": why this step is taken, in one sentence to the member that would fit no other step and has no id in it, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
   },
   facts: {
     fits: listOf(
@@ -233,7 +251,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   kept: {
     fits: fields(Object.fromEntries(INTERVIEW_TOPICS.map((topic) => [topic, orNull(text)]))),
-    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the member\'s own words copied exactly, or null where they have not said, or where they say that they do not know: a thing they do not know is null, and their saying so is not kept',
+    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the whole of what the member said of it, in their own words copied exactly, or null where they have not said, or where they say that they do not know: a thing they do not know is null, and their saying so is not kept',
   },
 };
 

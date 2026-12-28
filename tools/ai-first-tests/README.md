@@ -58,7 +58,7 @@ The assistant is asked to look three times in a record that holds nothing, and t
 
     node --no-warnings tools/ai-first-tests/trial.ts [--poor]
 
-`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. Its other options:
+`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. A form marked "to be read" has sentences that code can't judge: `READ_FORMS` of `found/ai-gate` says what a second AI or a person has to look for in its answers before its figure is relied on. Its other options:
 
 - `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`, and a Gemini model by `openai-chat` (see below).
 - `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked.

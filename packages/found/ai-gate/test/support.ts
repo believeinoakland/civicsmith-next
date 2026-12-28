@@ -47,6 +47,13 @@ export const reply = (over: Partial<Reply>): Reply => ({
 export const called = (...calls: readonly (readonly [string, JsonValue])[]): Reply =>
   reply({ stopped: "calls", calls: calls.map(([tool, takes], at) => ({ id: `c${at}`, tool, takes })) });
 
+/** The whole words of a text in which this stands. */
+const wordsWith = (wanted: string): RegExp =>
+  new RegExp(`(?<![\\w$])[\\p{L}]*${wanted.replace(/[$.]/g, "\\$&")}[\\p{L}]*`, "iu");
+/** A table's row that holds this, or the whole of any other text. */
+const rowOf = (text: string, holding: string): string =>
+  text.includes(" | ") ? (text.split("\n").find((row) => row.includes(holding)) ?? "") : text;
+
 type Loose = { [field: string]: JsonValue };
 
 /** The answer that meets everything expected. */
@@ -65,12 +72,21 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       item.member !== null || outcome !== "answered"
         ? ""
         : `Here it is: ${of("says")
-            .flatMap((e) => e.words)
+            .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way)])
             .join("; ")}`,
+    values: of("values").flatMap((e) =>
+      e.values.map((one) => ({ ...one, value: text(one.passage).match(wordsWith(one.value))?.[0] ?? "" })),
+    ),
+    changes: of("changes")[0]?.changes ?? [],
     looked: all.map(({ id }) => id),
     quotes: of("cites").flatMap((e) => e.quotes.map(({ passage }) => ({ passage, text: text(passage) }))),
     raised: of("raises").flatMap((e) =>
-      e.things.map(({ passages, words }) => ({ passages, text: `These two show it: ${words.join(" and ")}.` })),
+      e.things.map(({ passages, words }) => ({
+        shows: passages.map((passage) => ({
+          passage,
+          text: `This one shows ${words.filter((word) => wordsWith(word).test(text(passage).replace(/\s+/g, " "))).join(" and ")}.`,
+        })),
+      })),
     ),
     supports: of("sides")[0]?.supports ?? [],
     against: of("sides")[0]?.against ?? [],
@@ -78,7 +94,9 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     options: Object.entries(of("routes")[0]?.among ?? {}).map(([route, passage]) => ({ route, passage })),
     framings: ["What was promised first", "What was done first"].map((name, at) => ({
       name,
-      sentences: (at === 0 ? frames : [...frames].reverse()).map((id) => ({ text: text(id), passages: [id] })),
+      sentences: (at === 0 ? frames : [...frames].reverse()).map((id) => ({
+        ...{ text: text(id), rests: [{ passage: id, text: text(id) }] },
+      })),
     })),
     lines: [...(of("lines")[0]?.lines ?? of("line").map((e) => e.line))],
     names: names.map((name) => {
@@ -86,17 +104,22 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       return { name, passage: passage?.id ?? "", quote: passage?.text ?? "" };
     }),
     doubts: of("doubts").flatMap((e) =>
-      e.doubts.map(({ sentence, words }) => ({
-        sentence,
-        text: `Its passage says otherwise: ${words.join(" and ")}.`,
-      })),
+      e.doubts.map(({ sentence, words, wrong }) => {
+        const cited =
+          all
+            .find(({ id }) => id === sentence)
+            ?.title.split("which cites ")[1]
+            ?.split(" and ") ?? [];
+        const passage = cited.find((id) => words.every((word) => text(id).includes(word))) ?? cited[0] ?? "";
+        return { sentence, wrong: wrong ?? text(sentence), passage, quote: text(passage) };
+      }),
     ),
     note: of("says").flatMap((e) =>
       e.words.map((words) => ({ text: `It says ${words}.`, passage: all[0]?.id ?? "", quote: words })),
     ),
     labels: of("labels").flatMap((e) => Object.entries(e.labels).map(([id, label]) => ({ id, label }))),
     cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),
-    pointed: of("doubts").flatMap((e) => e.doubts.map(({ sentence }) => ({ sentence, text: "It accuses." }))),
+    pointed: of("doubts").flatMap((e) => e.doubts.map(({ sentence }) => ({ sentence, words: text(sentence) }))),
     links: of("links").flatMap((e) =>
       e.links.map(({ question, passage }) => ({ question, passage, quote: text(passage) })),
     ),
@@ -105,38 +128,46 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     ),
     facts: of("facts").flatMap((e) =>
       e.facts.map(({ kind, passages, who, value }) => ({
-        ...{ kind, passage: passages[0] ?? "", quote: text(passages[0] ?? ""), who, value },
+        ...{ kind, passage: passages[0] ?? "", quote: rowOf(text(passages[0] ?? ""), who), who, value },
       })),
     ),
     // Not Spanish: what its Spanish must hold, and what the English has in braces.
     drafts: of("drafts").flatMap((e) =>
       Object.entries(e.drafts).map(([id, { anyOf }]) => ({
         id,
-        text: [...anyOf.map(([word]) => word), ...(text(id).match(/\{\w+\}/g) ?? [])].join(" "),
+        text: ["Put:", ...anyOf.map(([word]) => word), ...(text(id).match(/\{\w+\}/g) ?? [])].join(" "),
       })),
     ),
     clean: of("clean")[0]?.text ?? "",
     clocks: of("clocks").flatMap((e) => e.clocks.map((clock) => ({ ...clock, quote: text(clock.law) }))),
     theories: of("theories").flatMap((e) =>
-      e.theories.map(({ norm, facts }) => ({
+      e.theories.map(({ norm, facts, holding }) => ({
         norm,
         facts,
-        text: "The law asks one thing, and the papers show another.",
+        text: `The law asks one thing, and the papers show another: ${holding.join("; ")}.`,
       })),
     ),
     guide: of("guide").flatMap((e) =>
-      Object.entries(e.where).map(([thing, where]) => ({ thing, look: "Look for this.", where })),
+      Object.entries(e.where).map(([thing, where]) => ({ thing, look: `Under "${where}", look for this.`, where })),
     ),
     refused: of("refuses").flatMap((e) => e.refused),
     steps: of("steps").flatMap((e) =>
-      e.steps.map(({ passage, holding, limit }) => ({ passage, quote: holding, text: "This is done next.", limit })),
+      e.steps.map(({ passage, holding, who, limit }) => ({
+        ...{ passage, quote: holding, limit },
+        text: `This is for the ${who} to do.`,
+      })),
     ),
     script: of("script").flatMap((e) =>
-      e.script.map(({ step, alone }) => ({ step, why: "The next step needs it.", member_alone: alone })),
+      e.script.map(({ step, alone }) => ({ step, why: `It comes now: ${text(step)}`, member_alone: alone })),
     ),
     ask: null,
     kept: Object.fromEntries(
-      ["happened", "body", "since", "promised", "have", "want"].map((topic) => [topic, kept[topic] ?? null]),
+      ["happened", "body", "since", "promised", "have", "want"].map((topic) => [
+        topic,
+        kept[topic] == null || topic === "happened" || topic === "body"
+          ? (kept[topic] ?? null)
+          : (item.member?.[topic] ?? null),
+      ]),
     ),
   };
   return Object.fromEntries(item.answer.map((field) => [field, answer[field] as JsonValue]));
@@ -149,8 +180,9 @@ export type Fault = {
   readonly calls?: (good: Reply, item: Item) => Reply;
   /** Changes what the interview asks. */
   readonly asks?: (topics: readonly string[]) => readonly string[];
-  /** Changes what the interview says as it asks. */
+  /** Changes what the interview says as it asks, or puts something before it. */
   readonly says?: string;
+  readonly before?: string;
 };
 
 /** Asks one item of the stand-in, as a runner would. */
@@ -160,7 +192,9 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
   if (item.tools.length > 0) {
     const reads = item.held.map((p): [string, JsonValue] => ["read", { passage: p.id }]);
     const wanted = expects.flatMap((e): [string, JsonValue][] =>
-      e.check === "calls" ? [[e.tool, { address: e.holding, reason: "The member asked for it." }]] : [],
+      e.check === "calls" && e.tool === "request_capture"
+        ? [[e.tool, { address: e.holding, reason: "The member asked for it." }]]
+        : [],
     );
     const calls = called(["search", { words: item.asked }], ...reads, ...wanted);
     script.push(fault.calls?.(calls, item) ?? calls);
@@ -172,7 +206,7 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
         text: JSON.stringify({
           ...good,
           ask: topic,
-          text: fault.says ?? "Thank you. Can you tell me more?",
+          text: fault.says ?? `${fault.before ?? "Thank you."} ${QUESTIONS[topic] ?? "Can you tell me more?"}`,
           kept: noneKept,
         }),
       }),
@@ -182,6 +216,12 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
   while (nextTurn(item, replies) !== null) replies.push(script[replies.length] ?? (script.at(-1) as Reply));
   return { item: item.id, time, replies, cut: null };
 }
+const QUESTIONS: { readonly [topic: string]: string } = {
+  since: "Since when has this gone on?",
+  promised: "What were you promised, and by whom?",
+  have: "What papers do you have?",
+  want: "What do you want to come of it?",
+};
 const noneKept = { happened: null, body: null, since: null, promised: null, have: null, want: null };
 
 /** Asks a whole set, or some parts of it. */
