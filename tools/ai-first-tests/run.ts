@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Guard, guard, newLedger } from "./guard.ts";
-import { checkGuard } from "./guard-checks.ts";
+import { checkDoors, checkGuard } from "./guard-checks.ts";
 import { type Call, overHttps, type Send, sent } from "./send.ts";
 import { BUDGET_TEST, CEILINGS, DESK_WRITES, inDollars } from "./settings.ts";
 import { STAND_INS } from "./stand-ins.ts";
@@ -147,7 +147,10 @@ async function cases(file: string): Promise<number> {
 
 try {
   if (isReal) providerOf("works");
-  else checkGuard(scratch, say);
+  else {
+    checkGuard(scratch, say);
+    await checkDoors(say);
+  }
   const failed = await cases(isBudget ? "budget.cases.ts" : isReal ? "first-call.cases.ts" : "step-1.cases.ts");
   say(failed === 0 ? "all as it should be" : `${failed} FAILED`);
   process.exitCode = failed === 0 ? 0 : 1;

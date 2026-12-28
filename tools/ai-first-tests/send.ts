@@ -1,7 +1,7 @@
-// What a call goes to once the guard let it: OpenAI through Cloudflare's gateway, over HTTPS, or a stand-in. The token that
+// What a call goes to once the guard let it: OpenAI or Anthropic through Cloudflare's gateway, over HTTPS, or a stand-in. The token that
 // opens the gateway is added on the way by this environment's own proxy, and never comes here.
 import type { Guard } from "./guard.ts";
-import { CALL_MS, inDollars } from "./settings.ts";
+import { CALL_MS, inDollars, type Provider } from "./settings.ts";
 
 /** A call as the small world hands it out: the agent's own request to the gateway. */
 export type Call = {
@@ -14,14 +14,19 @@ export type Call = {
 export type Send = (call: Call, body: string) => Promise<Response>;
 
 /** The headers of the agent's that go out. */
-const GOES = /^(content-type|cf-aig-(byok-alias|no-wholesale|collect-log|collect-log-payload|skip-cache|max-attempts))$/i;
+const GOES = /^(content-type|anthropic-version|cf-aig-(byok-alias|no-wholesale|collect-log|collect-log-payload|skip-cache|max-attempts))$/i;
+
+/** The one door of each provider at the gateway. */
+export const DOORS: { readonly [P in Provider]: string } = { openai: "responses", anthropic: "v1/messages" };
+const isDoor = (provider: string, endpoint: string): boolean =>
+  Object.hasOwn(DOORS, provider) && DOORS[provider as Provider] === endpoint;
 
 export function overHttps({ account, gateway, key }: { account: string; gateway: string; key: string }): Send {
   const base = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(account)}/${encodeURIComponent(gateway)}`;
   return ({ provider, endpoint, headers }, body) => {
-    if (provider !== "openai" || endpoint !== "responses") throw new Error("another door than the one allowed");
+    if (!isDoor(provider, endpoint)) throw new Error("another door than those allowed");
     const goes = Object.entries(headers).filter(([name]) => GOES.test(name));
-    return fetch(`${base}/openai/responses`, {
+    return fetch(`${base}/${provider}/${endpoint}`, {
       method: "POST",
       headers: { ...Object.fromEntries(goes), "content-type": "application/json", "cf-aig-byok-alias": key },
       body,
@@ -51,7 +56,7 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
   const took = guard.settle(held.call, answer, response.status);
   if (!response.ok) {
     const { error } = (answer ?? {}) as { readonly error?: { readonly code?: unknown; readonly type?: unknown } };
-    const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|retry-after)/.test(name));
+    const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|anthropic-ratelimit-|retry-after)/.test(name));
     tell(`refused: ${String(error?.type)}, ${String(error?.code)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
   }
   tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);

@@ -16,10 +16,11 @@ What the real desk does that a limit in the account can't: one answer that is lo
 
 ## The guard (`guard.ts`)
 
-It trusts nothing before it, nor takes over what the accounts now do: a call that the provider refused goes on counting here as all it could. `settings.ts` holds its numbers: one model, its prices, 2,000 tokens an answer (16,000 to a stand-in, as the desk lets a run), $0.05 a step, $1 for all calls ever written in one ledger.
+It trusts nothing before it, nor takes over what the accounts now do: a call that the provider refused goes on counting here as all it could. `settings.ts` holds its numbers: the models that may be asked, each with its provider and its prices, 2,000 tokens an answer (16,000 to a stand-in, as the desk lets a run), $0.05 a step, $1 for all calls ever written in one ledger.
 
-- The most a call can cost is written in the ledger before it is sent: a token for each byte, at the dearest price. What it cost is written after. One that states nothing goes on counting as all it could.
-- Nothing is sent where the ledger is gone, can't be read or written, is locked, or isn't whole; where a ceiling could be passed; where a call before cost more than it could; or where the request holds what can't be reckoned (another model, no bound, a picture, a search or an earlier answer of the provider's).
+- The most a call can cost is written in the ledger before it is sent: a token for each byte, at the asked model's dearest price, and at its dearer prices where the call could be long enough for them. What it cost is written after, every token sent at that dearest price, those from the cache among them. One that states nothing goes on counting as all it could.
+- Nothing is sent where the ledger is gone, can't be read or written, is locked, or isn't whole; where a ceiling could be passed; where a call before cost more than it could; or where the request holds what can't be reckoned (another model, no bound, a stream, a picture, a search or an earlier answer of the provider's). It knows two forms of request, OpenAI's Responses and Anthropic's Messages, field by field.
+- A call turned away for coming too fast (status 429, with the provider's own word for it) counts as nothing. One refused for any other reason goes on counting.
 - **The stop:** `touch tools/ai-first-tests/ledger/STOP`. Nothing more goes out while the file is there. A call that is out already is still paid for.
 - A lock left by a program that was cut off (`real.jsonl.lock`) is taken away by a person, once they have looked.
 
@@ -57,9 +58,18 @@ The assistant is asked to look three times in a record that holds nothing, and t
 
     node --no-warnings tools/ai-first-tests/trial.ts [--poor]
 
-`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form, 45 in all; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. Without `--real-ai` a stand-in answers from the set's own answers and falls short in nothing; with `--poor` it answers nothing of use and falls short in everything. The two rules that Bob approved on 28 December 2026 (`q4r5z9g6r`), rule 14 reworded and a 24th, are on this branch alone, and the gate's version with them.
+`fleet/ai-tester`'s own run, over a set of `found/ai-gate` drawn for it alone: one item of every form, 45 in all; `--each=10` asks a full set, ten of each, under a ceiling of its own (`FULL_TRIAL`). It judges no part, and sets no pass mark: it shows whether the test works with a real AI, and where this one is plainly weak. At its end it prints for each form the items asked, how many were flawless, and an item's median time and mean cost, by the use the provider stated, over all the calls it took. Its other options:
 
-With `--real-ai` and the names of step 2 it asks OpenAI. The guard then takes a page's picture, weighed at 30,000 tokens, and a longer text, and holds each trial to $1 (`TRIAL`), over what the ledger counted before. Every item is kept whole in `ledger/`, which isn't committed. 
+- `--model=<id>`: one of those in `settings.ts`; `gpt-6-luna` where none is named. A Claude model is asked by the adapter `anthropic-messages`.
+- `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked.
+- `--most=<dollars>`: a lower ceiling for this run. It never raises the one in `settings.ts`.
+- `--pace=<tokens>`: no more than so many in a minute.
+
+The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` doesn't fit in `TRIAL`, and is asked by a few forms at a time.
+
+Without `--real-ai` a stand-in answers from the set's own answers and falls short in nothing; with `--poor` it answers nothing of use and falls short in everything. The two rules that Bob approved on 28 December 2026 (`q4r5z9g6r`), rule 14 reworded and a 24th, are on this branch alone, and the gate's version with them.
+
+With `--real-ai` and the names of step 2 it asks the model's provider, whose key is the one that the alias names. The guard then takes a page's picture, weighed at 30,000 tokens, and a longer text, and holds each trial to $1 (`TRIAL`), over what the ledger counted before. Every item is kept whole in `ledger/`, which isn't committed. 
 
 **Begun once with OpenAI on 28 December 2026 and stopped,** with nothing scored. The adapter asks for a streamed answer unless its settings say otherwise, the guard can read no cost from one, and so it counted every call at the most it could cost, $0.95 in all, and then let none out. OpenAI answered throughout; what it charged is on its own usage page alone. Now no answer is streamed, a stand-in refuses to stream, and a trial ends at once where the guard lets nothing out or three costs can't be read.
 

@@ -1,11 +1,65 @@
 // What the first tests may ask and spend. The one place that says it, for the money guard and for the small world.
 
-/** The one model that may be asked. */
+export type Provider = "openai" | "anthropic";
+/** Prices in dollars for a million tokens. `cache_write` is what a token costs that is also written to the provider's cache,
+ *  and `cache_write_long` where it is kept there for long: the dearest a token sent can cost. */
+export type Prices = {
+  readonly [M in "input" | "cache_read" | "cache_write" | "cache_write_long" | "output"]: string;
+};
+export type Model = {
+  readonly provider: Provider;
+  readonly prices: Prices;
+  /** The prices of all of a call that sends more tokens than `above`, those from the cache among them. */
+  readonly long: { readonly above: number; readonly prices: Prices };
+};
+
+/** The models that may be asked, each run asking one. Read the page again before a model's first real call.
+ *  - OpenAI's as https://developers.openai.com/api/docs/pricing had them on 28 December 2026 (standard; "30m write" and
+ *    "12h write"; long above 272,000 tokens).
+ *  - Anthropic's as https://platform.claude.com/docs/en/about-claude/pricing had them the same day (writes for 5 minutes
+ *    and for 1 hour; long above 100,000 tokens). */
+export const MODELS: { readonly [id: string]: Model } = {
+  "gpt-6-luna": {
+    provider: "openai",
+    prices: { input: "0.10", cache_read: "0.01", cache_write: "0.125", cache_write_long: "0.25", output: "0.50" },
+    long: {
+      above: 272_000,
+      prices: { input: "0.20", cache_read: "0.02", cache_write: "0.25", cache_write_long: "0.50", output: "0.75" },
+    },
+  },
+  "gpt-6.1-terra": {
+    provider: "openai",
+    prices: { input: "1.00", cache_read: "0.05", cache_write: "1.25", cache_write_long: "2.50", output: "5.00" },
+    long: {
+      above: 272_000,
+      prices: { input: "2.00", cache_read: "0.10", cache_write: "2.50", cache_write_long: "5.00", output: "7.50" },
+    },
+  },
+  "gpt-6.2-sol": {
+    provider: "openai",
+    prices: { input: "2.00", cache_read: "0.10", cache_write: "2.50", cache_write_long: "5.00", output: "10.00" },
+    long: {
+      above: 272_000,
+      prices: { input: "4.00", cache_read: "0.20", cache_write: "5.00", cache_write_long: "10.00", output: "15.00" },
+    },
+  },
+  "claude-haiku-5-5": {
+    provider: "anthropic",
+    prices: { input: "0.10", cache_read: "0.01", cache_write: "0.125", cache_write_long: "0.20", output: "0.50" },
+    long: {
+      above: 100_000,
+      prices: { input: "0.50", cache_read: "0.05", cache_write: "0.625", cache_write_long: "1.00", output: "2.50" },
+    },
+  },
+};
+export function modelOf(id: string): Model {
+  const model = Object.hasOwn(MODELS, id) ? MODELS[id] : undefined;
+  if (model === undefined) throw new Error(`${id} is none of the models that may be asked: ${Object.keys(MODELS).join(", ")}`);
+  return model;
+}
+/** The one model asked where a run names no other, and in the small world. */
 export const MODEL = "gpt-6-luna";
-/** Its prices in dollars for a million tokens, as https://developers.openai.com/api/docs/pricing had them on 27 December
- *  2026. `written` is what a token costs that is also written to the provider's cache for long: the dearest a token sent
- *  can cost. Read the page again before the first real call. */
-export const PRICES = { input: "0.10", cache_read: "0.01", cache_write: "0.125", cache_write_long: "0.25", output: "0.50" };
+export const PRICES = modelOf(MODEL).prices;
 
 const DOLLAR = 1_000_000_000;
 /** Ceilings of the guard, in billionths of a dollar: for one step, and for all calls ever written in one ledger. */
@@ -29,5 +83,13 @@ export const TRIAL_WRITES = 16_384;
 export const PICTURE = 30_000;
 /** The longest a real call may take. */
 export const CALL_MS = 2 * 60_000;
+
+/** A run's own ceiling, as `--most=<dollars>` gives it. It can lower the one that holds, and never raise it. */
+export function lowered(ceiling: number, dollars: string | undefined): number {
+  if (dollars === undefined) return ceiling;
+  const most = Number(dollars) * DOLLAR;
+  if (!(most > 0)) throw new Error("--most is to be an amount in dollars");
+  return Math.min(ceiling, Math.floor(most));
+}
 
 export const inDollars = (billionths: number): string => `$${(billionths / DOLLAR).toFixed(6)}`;
