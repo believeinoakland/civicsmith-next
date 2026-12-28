@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { type Guard, guard, newLedger } from "./guard.ts";
 import { checkGuard } from "./guard-checks.ts";
 import { type Call, overHttps, type Send, sent } from "./send.ts";
-import { DESK_WRITES, inDollars } from "./settings.ts";
+import { BUDGET_TEST, CEILINGS, DESK_WRITES, inDollars } from "./settings.ts";
 import { STAND_INS } from "./stand-ins.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,6 +18,7 @@ const { build } = found("esbuild");
 const { convertV4MiniflareOptions, Miniflare } = found("miniflare");
 
 const isReal = process.argv.includes("--real-ai");
+const isBudget = process.argv.includes("--budget");
 const LEDGER = join(here, "ledger", "real.jsonl");
 const STOP = join(here, "ledger", "STOP");
 const say = (line: string) => void process.stdout.write(`${line}\n`);
@@ -36,7 +37,12 @@ function real(): One {
   const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
   if (!account || !gateway || !key)
     throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set: names, no secret");
-  const held = guard({ ledger: LEDGER, stop: STOP });
+  const before = guard({ ledger: LEDGER, stop: STOP }).spent();
+  // The budget test has a run write as much as the desk lets it, and so a ceiling of its own over all its calls.
+  const held = guard({
+    ...{ ledger: LEDGER, stop: STOP },
+    ...(isBudget ? { mostWritten: DESK_WRITES, ceilings: { ...CEILINGS, all: Math.min(CEILINGS.all, before + BUDGET_TEST) } } : {}),
+  });
   // Read once before anything starts, so that one that can't be used is told of at once.
   say(`spent before, at the most: ${inDollars(held.spent())}`);
   return { guard: held, send: overHttps({ account, gateway, key }), press: () => writeFileSync(STOP, ""), out: 0, kept: 0 };
@@ -140,9 +146,9 @@ async function cases(file: string): Promise<number> {
 }
 
 try {
-  if (isReal) providerOf("plain");
+  if (isReal) providerOf("works");
   else checkGuard(scratch, say);
-  const failed = await cases(isReal ? "first-call.cases.ts" : "step-1.cases.ts");
+  const failed = await cases(isBudget ? "budget.cases.ts" : isReal ? "first-call.cases.ts" : "step-1.cases.ts");
   say(failed === 0 ? "all as it should be" : `${failed} FAILED`);
   process.exitCode = failed === 0 ? 0 : 1;
 } finally {

@@ -44,3 +44,9 @@ Without `--real-ai` nothing can leave this machine. It prints the status and the
 **Made on 28 December 2026,** at Bob's word, through the gateway `default` with the key alias `first-tests`: both calls answered (status 200, `gpt-6-luna`); $0.0001001 by what the provider stated, and $0.0001475 by the guard.
 
 What it can't show: that the main program's own binding finds the key by its alias, since here the call goes over HTTPS.
+
+## Step 3: a small budget
+
+    node --no-warnings tools/ai-first-tests/run.ts --budget
+
+The assistant is asked to look three times in a record that holds nothing, and to say what it found: once with $0.04, once with about half the money that took, once with two calls left, and once more with none. The stand-in (`works`) never answers in the form that a run asks, so its first run ends `unreadable`; a real AI should end it. With `--real-ai` and the names of step 2 it asks OpenAI. The guard then lets one answer be as long as the desk does (16,000 tokens) and all calls of the test together cost $0.10 at the most (`BUDGET_TEST`). Not made with a real AI yet: it waits for Bob.

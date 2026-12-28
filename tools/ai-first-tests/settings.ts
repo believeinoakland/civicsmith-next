@@ -10,6 +10,8 @@ export const PRICES = { input: "0.10", cache_read: "0.01", cache_write: "0.125",
 const DOLLAR = 1_000_000_000;
 /** Ceilings of the guard, in billionths of a dollar: for one step, and for all calls ever written in one ledger. */
 export const CEILINGS = { step: 0.05 * DOLLAR, all: 1 * DOLLAR };
+/** The ceiling over all calls of one budget test. */
+export const BUDGET_TEST = 0.1 * DOLLAR;
 /** The most one call may be asked to write, and the most bytes it may send: far below where a request costs more for
  *  being long. */
 export const MOST_WRITTEN = 2_000;

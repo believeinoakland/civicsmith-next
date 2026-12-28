@@ -30,6 +30,11 @@ export const STAND_INS: { readonly [name: string]: StandIn } = {
   overspends: afterStatement((asked) =>
     answers(asksMore, { input_tokens: read(asked), output_tokens: asked.max_output_tokens * 10 }),
   ),
+  /** Looks three times, as a run that works does, and then answers. */
+  works: afterStatement((asked) => {
+    const looked = JSON.stringify(asked.input).split("function_call_output").length - 1;
+    return answers(looked < 3 ? asksMore : says("nothing found"), { input_tokens: read(asked), output_tokens: 60 });
+  }),
   states_no_use: afterStatement(() => answers(asksMore, null)),
   hangs: afterStatement(() => new Promise(() => undefined)),
   /** Answers long after its run was stopped. */

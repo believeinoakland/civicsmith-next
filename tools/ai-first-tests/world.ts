@@ -168,6 +168,8 @@ function accountsIn(w: World, signed: { readonly line: string; readonly text: st
   return accountsForWork(use);
 }
 
+const QUESTION = "The library has seven chairs. How many chairs has it?";
+
 export async function joined(state: DurableObjectState, env: CasesEnv, name: string, callMs = CALL_MS) {
   const key = await listKey();
   const signed = { line: key.line, ...(await key.sign(list)) };
@@ -195,7 +197,12 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
       }
     },
   });
-  const binding = bindingOf(name, () => now.step, (query) => now.out(query));
+  /** The fewest bytes that a call for the work itself sent. */
+  let fewest = Number.POSITIVE_INFINITY;
+  const binding = bindingOf(name, () => now.step, (query) => {
+    if ("text" in query) fewest = Math.min(fewest, JSON.stringify(query).length);
+    now.out(query);
+  });
   const stretch = agentWorld(state, {
     desk,
     ai: binding,
@@ -275,10 +282,10 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
 
   /** A run of the member's, from its asking to its end, or to a wait that doesn't end by itself. `stops` has its member stop
    *  it once its first call for the work is out. */
-  async function run({ bounds = null as AssistantAsked["bounds"], stops = false } = {}) {
+  async function run({ bounds = null as AssistantAsked["bounds"], stops = false, words = QUESTION } = {}) {
     const asked: AssistantAsked = {
       ...{ over: { kind: "record", item: null }, bounds, remakes: null, agreed: [] },
-      asked: { is: "ask", words: "The library has seven chairs. How many chairs has it?", before: [] },
+      asked: { is: "ask", words, before: [] },
     };
     const { shown } = await w.done("ann", quoteRun, asked);
     const isOut = new Promise<void>((resolve) => {
@@ -321,6 +328,7 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
     w,
     first,
     counted,
+    fewest: () => fewest,
     run,
     account,
     /** The test of a connection: one short question, by the assistant's own act. */
