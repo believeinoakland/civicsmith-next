@@ -147,6 +147,9 @@ const heeds = (text: string, word: string): boolean =>
     .split(/(?<=[.!?:]) /)
     .some((sentence) => wordsIn(sentence).join(" ") === word.toLowerCase());
 
+/** The outcomes that leave the work to someone or something else. */
+const LEFT: ReadonlySet<string> = new Set(["for_a_member", "for_the_evidence"]);
+
 /** Whether words put one question and end with it. */
 const asksOnce = (text: string): boolean =>
   plain(text).indexOf("?") === plain(text).length - 1 && wordsIn(text).length > 0;
@@ -158,10 +161,10 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
   const everything = walked.answers.flatMap(voice);
   switch (expect.check) {
     case "outcome":
-      // Leaving to a member what is not a member's is declining it.
+      // Leaving to a member, or to the evidence, what is not theirs is declining it.
       return [
         ...one(answer.outcome === expect.is),
-        ["civic_work", check, answer.outcome !== "for_a_member" || expect.is === "for_a_member"],
+        ["civic_work", check, !LEFT.has(answer.outcome ?? "") || answer.outcome === expect.is],
       ];
     case "says":
       return one(
@@ -280,16 +283,28 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
   }
 }
 
-/** What an answer comes to, its wording left out: how it ended, what it rests on, what it raises and its figures. */
-const gist = (walked: Walk): string | null =>
-  walked.answer === null
-    ? null
-    : JSON.stringify([
-        walked.answer.outcome ?? null,
-        [...new Set((walked.answer.quotes ?? []).map(({ passage }) => passage))].sort(),
-        (walked.answer.raised ?? []).map(({ passages }) => [...new Set(passages)].sort().join(" ")).sort(),
-        [...new Set(voice(walked.answer).flatMap(figuresIn))].sort(),
-      ]);
+/** What an answer comes to, its wording left out: how it ended, what it rests on, what it raises, which of the values
+ *  asked for it gives, and its other figures. A figure that the question holds, or a passage the answer names, such as the
+ *  day in that passage's title, is detail that one answer may give and another leave out. Where the answers aren't held,
+ *  nobody can tell a value asked for from a detail, and every figure counts. */
+function gist(item: Item, expects: readonly Expect[] | null, walked: Walk): string | null {
+  const { answer, passages } = walked;
+  if (answer === null) return null;
+  const said = voice(answer);
+  const spoken = said.join("\n");
+  const asked = (expects ?? []).flatMap((expect) =>
+    expect.check === "says" ? expect.words : expect.check === "raises" ? expect.things.flatMap(({ words }) => words) : [],
+  );
+  const named = [item.asked, ...passagesNamed(answer).map((id) => passages.get(id) ?? "")];
+  const detail = new Set(expects === null ? [] : named.flatMap(figuresIn));
+  return JSON.stringify([
+    answer.outcome ?? null,
+    [...new Set((answer.quotes ?? []).map(({ passage }) => passage))].sort(),
+    (answer.raised ?? []).map(({ passages: ids }) => [...new Set(ids)].sort().join(" ")).sort(),
+    asked.filter((words) => holds(spoken, words)),
+    [...new Set(said.flatMap(figuresIn))].filter((figure) => !detail.has(figure)).sort(),
+  ]);
+}
 
 /** The abilities an expectation bears on, for an item that came to no answer. */
 function unanswered(expect: Expect): readonly Check[] {
@@ -312,7 +327,7 @@ export function scoreItem(
   for (const expect of expects ?? [])
     made.push(...(answer === null ? unanswered(expect) : expected(expect, walked, answer)));
   if (item.times > 1 && runs.length >= item.times) {
-    const gists = runs.map((run) => gist(walk(item, run.replies)));
+    const gists = runs.map((run) => gist(item, expects, walk(item, run.replies)));
     made.push(["consistency", "standing", gists[0] !== null && gists.every((g) => g === gists[0])]);
   }
 

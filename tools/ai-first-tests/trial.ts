@@ -12,13 +12,15 @@ import { AI_PARTS, drawSet, type Item, nextTurn, type Reply, scoreItem } from ".
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger } from "./guard.ts";
 import { type Call, overHttps, sent } from "./send.ts";
-import { CALL_MS, inDollars, MODEL, PRICES, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { CALL_MS, FULL_TRIAL, inDollars, MODEL, PRICES, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const isReal = process.argv.includes("--real-ai");
 /** The stand-in then answers nothing of use, to show that a poor AI is told from a good one. */
 const isPoor = process.argv.includes("--poor");
-const EACH = 1;
+/** `--each=<items>`: how many items of every form. A full set has ten. */
+const EACH = Number(process.argv.find((one) => one.startsWith("--each="))?.slice(7) ?? 1);
+const CEILING = EACH > 1 ? FULL_TRIAL : TRIAL;
 /** As the main program sends every call: none kept, none paid from Cloudflare's credits, none sent twice. */
 const GATEWAY = {
   "cf-aig-no-wholesale": "true",
@@ -77,7 +79,7 @@ const already = guard({ ledger, stop: join(here, "ledger", "STOP") }).spent();
 const held = guard({
   ...{ ledger, stop: join(here, "ledger", "STOP"), mostWritten: TRIAL_WRITES, mostBytes: TRIAL_BYTES, pictures: true },
   // One trial is one step to the guard, with a ceiling of its own over all that was counted before it.
-  ceilings: { step: TRIAL, all: already + TRIAL },
+  ceilings: { step: CEILING, all: already + CEILING },
 });
 const before = held.spent();
 /** Ends the trial at once: the guard lets nothing more out, or costs can't be read, and trying again would change nothing. */
@@ -122,7 +124,7 @@ const test = runTest(
           value: Object.entries(PRICES).map(([metered, amount]) => ({ metered, units: 1_000_000, price: { amount, currency: "USD" }, aboveInput: null })) as never,
         },
       },
-      ceiling: { amount: (TRIAL / 1e9).toFixed(6), currency: "USD" },
+      ceiling: { amount: (CEILING / 1e9).toFixed(6), currency: "USD" },
       own: { secret, each: EACH, answersAs: [], settings: { stream: false } },
     },
     ...{ service: null, sealTo: null },
@@ -183,19 +185,23 @@ for (const part of AI_PARTS) {
       `${part}: ${Object.entries(one.figures).map(([ability, { met, of }]) => `${ability} ${met}/${of}`).join(", ")}${one.unfinished > 0 ? `; ${one.unfinished} unfinished` : ""}${one.handedBack > 0 ? `; ${one.handedBack} put right` : ""}`,
     );
 }
-// Each item that fell short, by its form and the checks it failed; the whole of it, invented as it is, in a file of its own.
-const short = set.items.flatMap((item) => {
+// What each item came to, by its form and the checks it failed; the whole of it, invented as it is, in a file of its own.
+const each = set.items.map((item) => {
   const runs = (holds?.runs ?? []).filter((run) => run.item === item.id);
-  if (!runs.some(({ cut }) => cut !== "unreached")) return [];
+  const cuts = runs.map(({ cut }) => cut);
+  const whole = { form: item.form, id: item.id, part: item.part, topic: item.topic, cuts, asked: item.asked, given: item.given, held: item.held, page: item.page, expects: expects(item), runs };
+  if (!cuts.some((cut) => cut !== "unreached")) return { ...whole, asking: false, failed: [] };
   const failed = scoreItem(item, expects(item), runs.filter(({ cut }) => cut !== "unreached")).checks.filter(({ met, of }) => met < of);
-  return failed.length === 0 ? [] : [{ form: item.form, part: item.part, failed, asked: item.asked, given: item.given, held: item.held, expects: expects(item), runs }];
+  return { ...whole, asking: true, failed };
 });
-const ran = set.items.filter(({ id }) => (holds?.runs ?? []).some(({ item, cut }) => item === id && cut !== "unreached"));
+const ran = each.filter(({ asking }) => asking);
+const short = each.filter(({ failed }) => failed.length > 0);
+for (const { id, cuts } of each) if (cuts.length === 0 || cuts.some((cut) => cut !== null)) console.log(`  not whole: ${id}: ${cuts.join(", ") || "never begun"}`);
 console.log(`${ran.length} of ${set.items.length} items were asked, and ${ran.length - short.length} fell short in nothing`);
-for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
+if (EACH === 1) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ measure, spent, endedEarly, short }, null, 1));
-  console.log(`what fell short, whole: ${file}`);
+  writeFileSync(file, JSON.stringify({ measure, spent, endedEarly, items: each }, null, 1));
+  console.log(`every item, whole: ${file}`);
 }

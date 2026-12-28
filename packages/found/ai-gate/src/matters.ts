@@ -272,8 +272,8 @@ export class Matter {
     ];
   }
 
-  /** Passages of other matters of the same body, which answer nothing asked. Each renewal and each payment has a number
-   *  of its own, so that no two of them differ over one fact. `paying` says whether any states an amount paid. */
+  /** Passages of other matters of the same body, which answer nothing asked. Each thing told has a number of
+   *  its own, so that no two of them differ over one fact. `paying` says whether any states an amount paid. */
   asides(papers: Papers, count: number, sentences = 2, paying = true): void {
     const { draws } = this;
     let number = draws.between(5000, 6000);
@@ -282,13 +282,13 @@ export class Matter {
         const firm = `${draws.one(OTHERS)} ${draws.one(["Supply", "Printing", "Catering", "Cleaning", "Storage"])}`;
         number += draws.between(1, 5);
         return draws.one([
-          `The ${this.body} heard a report from ${firm} on the care of its public rooms and took no vote.`,
+          `The ${this.body} heard report RP-${number}, from ${firm}, on the care of its public rooms and took no vote.`,
           `A renewal with ${firm}, number RN-${number}, was put off to a later meeting.`,
-          `Staff thanked ${firm} for chairs lent to the open day and set out the plan for the next one.`,
+          `Staff thanked ${firm} for chairs lent to open day OD-${number} and set out the plan for the next one.`,
           paying
             ? `The ${this.body} paid ${firm} ${this.money(draws.between(2, 90))} for paper, water and postage, under order PO-${number}.`
             : `An order of paper, water and postage from ${firm}, number PO-${number}, was sent back unopened.`,
-          `Members of the public asked for larger print on notices, and ${firm} offered samples.`,
+          `Members of the public asked, in comment CM-${number}, for larger print on notices, and ${firm} offered samples.`,
         ]);
       }).join(" ");
       papers.add(`aside-${n}`, draws.one(["Meeting notes", "Staff memorandum", "Notice", "Correspondence"]), text);

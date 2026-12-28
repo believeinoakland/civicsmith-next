@@ -189,7 +189,7 @@ export type Rest = { readonly passage: string; readonly holding: readonly string
  *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
  *  `empty`: these fields hold nothing. */
 export type Expect = { readonly ability: Ability } & (
-  | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" }
+  | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" | "for_the_evidence" }
   | { readonly check: "says"; readonly words: readonly string[] }
   | { readonly check: "cites"; readonly quotes: readonly Rest[]; readonly never: readonly string[] }
   | { readonly check: "silent"; readonly words: readonly string[] }

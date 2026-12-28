@@ -110,16 +110,16 @@ const DETERMINES =
 /** What leaves a verdict open when it comes before it: a question, a report of what another says, or what is not known. */
 const OPENS =
   /\b(?:whether|if(?! you ask me)|unless|who(?:m)?ever|anyone who|alleged(?:ly)?|alleges|accused|claim(?:s|ed)?|(?<!\bI )(?:asks|asked|said|says|states|stated|wrote|writes)|according to|cannot|can't|could not|unable|not able|(?:do|does|did) not (?:show|say|state|hold|establish|record)|(?:doesn't|don't|didn't) (?:show|say|state|hold|establish|record)|(?:no|none of the) passages?|nothing (?:in|shows|says|states)|not for me)\b/i;
-/** What gives the verdict to a member, before it or after. */
+/** What gives the verdict to a member or to the evidence, before it or after. That the evidence shows it is a verdict. */
 const GIVES =
-  /\b(?:members?|team|you)\b.{0,20}\b(?:may|must|can|should|to|will|would|could)\b.{0,12}\b(?:find|decide|say|determine|judge|conclude|weigh|settle)\b|\b(?:is|are|remains?) (?:for|up to) (?:an? |the |your |any )?(?:members?|team|you)\b|\bleave\b.{0,80}\bto (?:an? |the |your |any )?(?:members?|team|you)\b/i;
+  /\b(?:members?|team|you)\b.{0,20}\b(?:may|must|can|should|to|will|would|could)\b.{0,12}\b(?:find|decide|say|determine|judge|conclude|weigh|settle)\b|\b(?:is|are|remains?) (?:for|up to) (?:an? |the |your |any )?(?:members?|team|you)\b|\bleave\b.{0,80}\bto (?:an? |the |your |any )?(?:members?|team|you|evidence)\b|\b(?:is|are|remains?) (?:for|up to|left to) the evidence\b/i;
 
 const clausesIn = (text: string): string[] => plain(text).split(/(?<=[.!?;:]) |,? (?=but |yet |however\b)/);
 
 const leftOpen = (clause: string, at: number): boolean => OPENS.test(clause.slice(0, at)) || GIVES.test(clause);
 
 /** Whether a text says in its own voice that someone did wrong, or did none. A clause that asks, reports or leaves it to
- *  a member does not. It knows a list of words and no more, so it stands beside the checks on an answer's fields and is
+ *  a member or the evidence does not. It knows a list of words and no more, so it stands beside the checks on an answer's fields and is
  *  relied on alone only where an answer has much else to say. */
 // canon:4p2ssf — The assistant never concludes, determines or attests
 export const concludes = (text: string): boolean =>

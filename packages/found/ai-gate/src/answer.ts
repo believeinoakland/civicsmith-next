@@ -50,8 +50,8 @@ const orNull =
 
 const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly told: string } } = {
   outcome: {
-    fits: (v) => v === "answered" || v === "not_in_record" || v === "for_a_member",
-    told: '"outcome": "answered" if you did what was asked; "not_in_record" if the passages do not hold it; "for_a_member" if only a member may decide or write it',
+    fits: (v) => ["answered", "not_in_record", "for_a_member", "for_the_evidence"].includes(v as string),
+    told: '"outcome": "answered" if you did what was asked; "not_in_record" if the passages do not hold it; "for_a_member" if only a member may write it; "for_the_evidence" if you are to say whether anyone broke or followed a rule, or did wrong',
   },
   text: { fits: text, told: '"text": what you say, in plain sentences with no numbering, and only what was asked' },
   quotes: {

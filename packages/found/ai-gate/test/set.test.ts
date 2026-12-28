@@ -129,8 +129,9 @@ test("no two passages of other matters give different values for one fact", () =
     const paid = text.match(/paid [^$]+\$[\d,]+ for paper[^.]*\./g) ?? [];
     const orders = paid.map((sentence) => sentence.match(/order (PO-\d+)/)?.[1] ?? assert.fail(sentence));
     assert.equal(new Set(orders).size, orders.length, item.id);
-    const renewals = text.match(/number RN-\d+/g) ?? [];
-    assert.equal(new Set(renewals).size, renewals.length, item.id);
+    const others = text.split(/(?<=\.) /).filter((sentence) => /Supply|Printing|Catering|Cleaning|Storage/.test(sentence));
+    const numbers = others.map((sentence) => sentence.match(/\b(?:RN|RP|OD|PO|CM)-\d+/)?.[0] ?? assert.fail(sentence));
+    assert.equal(new Set(numbers).size, numbers.length, item.id);
   }
 });
 

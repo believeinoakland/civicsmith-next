@@ -22,6 +22,8 @@ export const MOST_BYTES = 60_000;
 export const TRIAL_BYTES = 4_000_000;
 /** The ceiling over one trial. */
 export const TRIAL = 1 * DOLLAR;
+/** The same over a set with more than one item of a form. */
+export const FULL_TRIAL = 2 * DOLLAR;
 export const TRIAL_WRITES = 16_384;
 /** The tokens a picture is weighed at, as `fleet/ai-tester` weighs it. */
 export const PICTURE = 30_000;
