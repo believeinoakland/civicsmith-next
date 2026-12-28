@@ -438,7 +438,7 @@ Ten items each, whole pages, 5 to 30 of them behind a question; `hard-papers-17.
 Two readers who hadn't written the questions read all 670 answers of that day's runs on real papers, kept pages and the newly tried jobs, passed ones too. `map/forms.csv` now has their count for these forms, and the tables above in this file, but for the harder ones, still have the program's.
 
 - On real material: `gpt-6-luna` 187 of 219 without fault, 3 misled; `claude-haiku-5-5` 180 of 219, 14 misled. On the newly tried jobs 73 and 72 of 80, none and 3 misled.
-- **The program had passed 4 of the 19 misleading answers on real material,** all of them of `claude-haiku-5-5`, and all three on the new jobs.
+- **The program had passed 4 of the 17 misleading answers on real material,** all of them of `claude-haiku-5-5`, and all three on the new jobs.
 - **It had failed about a dozen right ones,** most by the word list for verdicts, a quote over a broken line, or a figure written another way.
 - **Quotes stop too early:** for an amount approved, both often quote the recommendation and leave out "Approved as recommended".
 
