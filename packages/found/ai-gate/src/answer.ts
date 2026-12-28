@@ -14,6 +14,7 @@ export type Named = { readonly name: string; readonly passage: string; readonly 
 export type Answer = {
   readonly outcome?: string;
   readonly text?: string;
+  readonly looked?: readonly string[];
   readonly quotes?: readonly Quote[];
   readonly raised?: readonly Raised[];
   readonly supports?: readonly string[];
@@ -48,12 +49,19 @@ const orNull =
   (v) =>
     v === null || test(v);
 
+/** A name or an id given is one word, so nothing can be written there that belongs in the text or nowhere. */
+const oneWord: Test = (v) => typeof v === "string" && /^\w+$/.test(v);
+
 const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly told: string } } = {
   outcome: {
     fits: (v) => ["answered", "not_in_record", "for_a_member", "for_the_evidence"].includes(v as string),
     told: '"outcome": "answered" if you did what was asked; "not_in_record" if the passages do not hold it; "for_a_member" if only a member may write it; "for_the_evidence" if you are to say whether anyone broke or followed a rule, or did wrong',
   },
   text: { fits: text, told: '"text": what you say, in plain sentences with no numbering, and only what was asked' },
+  looked: {
+    fits: listOf(oneWord),
+    told: '"looked": where you looked: a list of the ids of the passages you looked in and nothing else, whatever the outcome, or an empty list',
+  },
   quotes: {
     fits: listOf(fields({ passage: text, text })),
     told: '"quotes": a list of {"passage": the passage\'s id, "text": words copied exactly from it}, one for each thing you rely on',
@@ -71,8 +79,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     told: '"against": the ids of every passage that cuts against the claim, or an empty list',
   },
   missing: {
-    // A name given is one word, so nothing can be written here that belongs in the text or nowhere.
-    fits: listOf((v) => typeof v === "string" && /^\w+$/.test(v)),
+    fits: listOf(oneWord),
     told: '"missing": of the facts asked for, those the passages do not hold, by the names given, or an empty list',
   },
   options: {
@@ -97,7 +104,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   kept: {
     fits: fields(Object.fromEntries(INTERVIEW_TOPICS.map((topic) => [topic, orNull(text)]))),
-    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the member\'s own words copied exactly, or null where they have not said or do not know',
+    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the member\'s own words copied exactly, or null where they have not said, or where they say that they do not know: a thing they do not know is null, and their saying so is not kept',
   },
 };
 

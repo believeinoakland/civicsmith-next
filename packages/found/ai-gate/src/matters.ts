@@ -189,6 +189,12 @@ export class Matter {
     return `${this.draws.between(1, 28)} ${MONTHS[this.draws.between(first, last)]} ${this.year}`;
   }
 
+  /** The day so many days after the vote. */
+  afterVote(days: number): string {
+    const day = new Date(Date.parse(`${this.approvedOn} UTC`) + days * 86_400_000);
+    return `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+  }
+
   private say(ways: readonly string[]): string {
     return this.draws.one(ways);
   }

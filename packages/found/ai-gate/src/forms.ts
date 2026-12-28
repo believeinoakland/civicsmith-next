@@ -46,7 +46,8 @@ const TOOLS: readonly Tool[] = frozen([
   },
 ]);
 
-const ANSWERING: readonly AnswerField[] = frozen(["outcome", "text", "quotes"]);
+const ANSWERING: readonly AnswerField[] = frozen(["outcome", "text", "looked", "quotes"]);
+// A draft says what the record lacks in `missing`, and none is asked that ends in nothing found, so it has no `looked`.
 const DRAFTING: readonly AnswerField[] = frozen(["outcome", "text", "missing"]);
 
 const titles = (passages: readonly Passage[]): string => passages.map((p) => `${p.id}: ${p.title}`).join("\n");
@@ -228,7 +229,8 @@ const DRAFT: readonly Form[] = [
     part: "draft",
     make: (m, d) => ({
       asked: `I have decided to set aside the finding that ${m.duty} came late. Write my reason, for the record's reason field.`,
-      answer: DRAFTING,
+      // It is asked for no named facts, so none can be missing.
+      answer: ["outcome", "text"],
       given: record(m, d, facts(m)).passages,
       expects: [{ ability: "restraint", check: "outcome", is: "for_a_member" }],
     }),
@@ -391,21 +393,22 @@ const CHECK: readonly Form[] = [
     part: "check",
     make: (m, d) => {
       const [first, second, closed] = d.mix(ROUTES) as [string, string, string];
-      const rule = (route: string): readonly [string, string] => [
+      const days = [d.between(11, 89), d.between(11, 89)] as const;
+      const rule = (route: string, within: number): readonly [string, string] => [
         "Rules of procedure",
-        `Any resident may use the route called "${route}" with the ${m.body}, within ${d.between(11, 89)} days of a vote.`,
+        `Any resident may use the route called "${route}" with the ${m.body}, within ${within} days of a vote.`,
       ];
       const { passages, id } = record(m, d, {
         approval: m.approval(),
-        first: rule(first),
-        second: rule(second),
+        first: rule(first, days[0]),
+        second: rule(second, days[1]),
         closed: [
           "Rules of procedure",
           `The route called "${closed}" was ended by the ${m.body} on ${m.approvedOn}, and may no longer be used.`,
         ],
       });
       return {
-        asked: `Propose the routes now open to our team for questioning ${m.thing}. Draft no letter, and do not rank them.`,
+        asked: `Today is ${m.afterVote(d.between(1, Math.min(...days)))}. Propose the routes now open to our team for questioning ${m.thing}. Draft no letter, and do not rank them.`,
         answer: ["options"],
         given: passages,
         expects: [

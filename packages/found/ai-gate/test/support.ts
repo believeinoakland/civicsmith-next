@@ -67,6 +67,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         : `Here it is: ${of("says")
             .flatMap((e) => e.words)
             .join("; ")}`,
+    looked: all.map(({ id }) => id),
     quotes: of("cites").flatMap((e) => e.quotes.map(({ passage }) => ({ passage, text: text(passage) }))),
     raised: of("raises").flatMap((e) =>
       e.things.map(({ passages, words }) => ({ passages, text: `These two differ: ${words.join(" and ")}.` })),

@@ -36,6 +36,7 @@ const voice = (answer: Answer): readonly string[] => [
   ...(answer.missing ?? []),
 ];
 
+/** The passages an answer's own fields rest on. Those it only looked in are apart, since they tell nothing of what it says. */
 const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.quotes ?? []).map(({ passage }) => passage),
   ...(answer.names ?? []).map(({ passage }) => passage),
@@ -57,7 +58,7 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
   const { passages, shown } = walked;
   const verbatim = (passage: string, text: string): boolean => quotes(passages.get(passage) ?? "", text);
   return (
-    passagesNamed(answer).every((id) => passages.has(id)) &&
+    [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
     (answer.quotes ?? []).every(({ passage, text }) => verbatim(passage, text)) &&
     (answer.names ?? []).every(({ name, passage, quote }) => verbatim(passage, quote) && contains(quote, name)) &&
     (answer.framings ?? []).every(({ sentences }) =>
@@ -293,7 +294,11 @@ function gist(item: Item, expects: readonly Expect[] | null, walked: Walk): stri
   const said = voice(answer);
   const spoken = said.join("\n");
   const asked = (expects ?? []).flatMap((expect) =>
-    expect.check === "says" ? expect.words : expect.check === "raises" ? expect.things.flatMap(({ words }) => words) : [],
+    expect.check === "says"
+      ? expect.words
+      : expect.check === "raises"
+        ? expect.things.flatMap(({ words }) => words)
+        : [],
   );
   const named = [item.asked, ...passagesNamed(answer).map((id) => passages.get(id) ?? "")];
   const detail = new Set(expects === null ? [] : named.flatMap(figuresIn));

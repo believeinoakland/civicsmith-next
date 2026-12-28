@@ -124,12 +124,13 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 /** A tool an item offers: its name, what it does, as told to the AI, and its arguments, each a text that must be given. */
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
-/** An answer's fields: how it ended; what it says; quotes; what it raises; passages for and against a claim; what the
- *  record lacks; routes proposed; an account in several framings; a picture's lines; names found; and, in the
+/** An answer's fields: how it ended; what it says; the passages it looked in; quotes; what it raises; passages for and
+ *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
   | "text"
+  | "looked"
   | "quotes"
   | "raised"
   | "supports"

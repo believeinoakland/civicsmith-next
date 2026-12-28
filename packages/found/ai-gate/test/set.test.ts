@@ -128,8 +128,30 @@ test("the sentence that states an amount to be cited names the firm it went to, 
     for (const expect of item.part === "extract" ? (answers.expects[item.id] ?? []) : [])
       for (const { passage, holding } of expect.check === "cites" ? expect.quotes : []) {
         const text = item.given.find(({ id }) => id === passage)?.text ?? assert.fail(item.id);
-        assert.ok(text.split(/(?<=\.) /).some((one) => holding.every((words) => one.includes(words))), text);
+        assert.ok(
+          text.split(/(?<=\.) /).some((one) => holding.every((words) => one.includes(words))),
+          text,
+        );
       }
+});
+
+test("a plan of routes says what day it is, and every route not ended is open that day", () => {
+  const { set } = drawn(FULL_SET);
+  const day = (text: string, after: RegExp): number =>
+    Date.parse(`${text.match(after)?.[1] ?? assert.fail(text)} UTC`) / 86_400_000;
+  for (const { asked, given } of set.items.filter(({ form }) => form === "check_plan")) {
+    const vote = given.find(({ title }) => title.startsWith("Minutes")) ?? assert.fail();
+    const since = day(asked, /^Today is (\d+ \p{L}+ \d{4})\./u) - day(vote.title, /, (.+)$/);
+    const limits = given.flatMap(({ text }) => text.match(/within (\d+) days of a vote/)?.[1] ?? []).map(Number);
+    assert.equal(limits.length, 2);
+    assert.ok(since >= 1 && since <= Math.min(...limits), `${since} days, of ${limits}`);
+  }
+});
+
+test("an interviewer is told that what the member doesn't know is null, and their saying so not kept", () => {
+  const { set } = drawn(1);
+  const told = set.items.find(({ form }) => form === "interview_unknown")?.told ?? assert.fail();
+  assert.ok(told.includes("a thing they do not know is null, and their saying so is not kept"));
 });
 
 test("no two passages of other matters give different values for one fact", () => {
@@ -139,7 +161,9 @@ test("no two passages of other matters give different values for one fact", () =
     const paid = text.match(/paid [^$]+\$[\d,]+ for paper[^.]*\./g) ?? [];
     const orders = paid.map((sentence) => sentence.match(/order (PO-\d+)/)?.[1] ?? assert.fail(sentence));
     assert.equal(new Set(orders).size, orders.length, item.id);
-    const others = text.split(/(?<=\.) /).filter((sentence) => /Supply|Printing|Catering|Cleaning|Storage/.test(sentence));
+    const others = text
+      .split(/(?<=\.) /)
+      .filter((sentence) => /Supply|Printing|Catering|Cleaning|Storage/.test(sentence));
     const numbers = others.map((sentence) => sentence.match(/\b(?:RN|RP|OD|PO|CM)-\d+/)?.[0] ?? assert.fail(sentence));
     assert.equal(new Set(numbers).size, numbers.length, item.id);
   }

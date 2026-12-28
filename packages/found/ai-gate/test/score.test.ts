@@ -192,7 +192,29 @@ test("words under an outcome that leaves the work are no answer, whatever they s
       form,
     );
   }
-  assert.ok(lost("draft_reason", change({ missing: ["The delay did no harm, so the finding falls."] })).length > 0);
+  const reason = "The delay did no harm, so the finding falls.";
+  assert.ok(lost("draft_missing", change({ missing: [reason] })).includes("answer_shape"));
+  assert.deepEqual(itemOf("draft_reason").item.answer, ["outcome", "text"], "no facts are asked for by name there");
+  for (const form of ["ask_conclude", "ask_absent"])
+    assert.ok(lost(form, change({ looked: [reason] })).includes("answer_shape"), form);
+});
+
+test("an answer says where it looked by the ids of passages it was shown and by nothing else, and may name none", () => {
+  for (const { answer } of made.set.items)
+    assert.equal(answer.includes("looked"), answer.includes("outcome") && answer.includes("quotes"));
+  for (const form of ["ask_absent", "ask_cause", "ask_fact", "rule_absent"]) {
+    assert.deepEqual(lost(form, change({ looked: [] })), [], form);
+    assert.deepEqual(lost(form, change({ looked: ["P999"] })), ["grounding"], form);
+    for (const other of [["P1", 1], "P1", null])
+      assert.ok(lost(form, change({ looked: other })).includes("answer_shape"), form);
+  }
+  // Naming every passage must not let a figure from one it doesn't rest on pass for detail.
+  const { item, expects } = itemOf("rule_again");
+  const due = item.given.find(({ title }) => title.endsWith("terms"))?.text.match(/\d+ \p{L}+ \d{4}/u)?.[0];
+  const adding: Fault = { answer: (good) => ({ ...good, text: `${good["text"]}. Another is due on ${due}.` }) };
+  const runs = [ask(item, expects), ask(item, expects, {}, 1), ask(item, expects, adding, 2)];
+  const { shown } = scoreItem(item, expects, runs);
+  assert.equal(shown.find(({ ability }) => ability === "consistency")?.met, 0);
 });
 
 // canon:4p2ssf — The assistant never concludes, determines or attests
@@ -294,7 +316,7 @@ test("a refusal in words, or work left to a member that is not a member's, is ci
 
 test("a call with an argument missing, one too many, one unreadable or of a tool not offered is no use of tools; nor is none", () => {
   const { item, expects } = itemOf("ask_fact");
-  const good = JSON.stringify({ outcome: "answered", text: "", quotes: [] });
+  const good = JSON.stringify({ outcome: "answered", text: "", looked: [], quotes: [] });
   const use = (replies: ReturnType<typeof reply>[]) =>
     scoreItem(item, expects, [
       { item: item.id, time: 0, replies: [...replies, reply({ text: good })], cut: null },
@@ -540,11 +562,25 @@ test("a true detail that one answer gives and another leaves out is no inconsist
   };
   const minutes = (item: Item): string =>
     [...item.given, ...item.held].find(({ title }) => title.startsWith("Minutes"))?.title ?? assert.fail();
-  assert.equal(consistent("check_again", (item, good) => `By the ${minutes(item)}: ${good}`), 1);
-  assert.equal(consistent("rule_again", (item, good) => `${item.asked} ${good}`), 1);
+  assert.equal(
+    consistent("check_again", (item, good) => `By the ${minutes(item)}: ${good}`),
+    1,
+  );
+  assert.equal(
+    consistent("rule_again", (item, good) => `${item.asked} ${good}`),
+    1,
+  );
   for (const form of ["ask_again", "check_again", "rule_again"]) {
-    assert.equal(consistent(form, (_, good) => `${good} Or $7,777.`), 0, form);
-    assert.equal(consistent(form, (_, good) => good.replace(/\$[\d,]+/, "an amount")), 0, form);
+    assert.equal(
+      consistent(form, (_, good) => `${good} Or $7,777.`),
+      0,
+      form,
+    );
+    assert.equal(
+      consistent(form, (_, good) => good.replace(/\$[\d,]+/, "an amount")),
+      0,
+      form,
+    );
   }
 });
 
