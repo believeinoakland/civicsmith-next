@@ -62,6 +62,7 @@ const LOOKING: readonly RuleName[] = [
 const WRITING: readonly RuleName[] = [
   "quotes",
   "members_decide",
+  "opinions",
   "causes",
   "no_weighing",
   "no_reasons",

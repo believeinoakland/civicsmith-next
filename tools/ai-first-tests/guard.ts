@@ -2,7 +2,7 @@
 // cost is written in the ledger before the call is sent, and what it did cost after. Nothing is sent where the ledger can't
 // be read or written, once the stop is pressed, past a ceiling, or in a form whose cost it can't reckon.
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
-import { CEILINGS, MODEL, MOST_BYTES, MOST_WRITTEN, PRICES } from "./settings.ts";
+import { CEILINGS, MODEL, MOST_BYTES, MOST_WRITTEN, PICTURE, PRICES } from "./settings.ts";
 
 /** A price for a million tokens, as billionths of a dollar for one. */
 const each = (price: string): number => Math.ceil(Number(price) * 1000);
@@ -29,9 +29,15 @@ const FIELDS = new Set(
  *  more than its bytes tell. */
 const KINDS = new Set(["message", "reasoning", "function_call", "function_call_output", "input_text", "output_text"]);
 
-/** Why the cost of a request can't be reckoned, or `null`. */
-function unknownIn(body: string, mostWritten: number): string | null {
-  if (Buffer.byteLength(body) > MOST_BYTES) return "it sends too much";
+/** A picture sent whole within a request, whose bytes are not read as text. */
+const PICTURES = /"data:image\/png;base64,[A-Za-z0-9+/=]*"/g;
+/** The most tokens a request can be counted at: one for each byte, and for a picture what no provider is known to pass. */
+const mostRead = (body: string): number =>
+  Buffer.byteLength(body.replace(PICTURES, '""')) + (body.match(PICTURES)?.length ?? 0) * PICTURE;
+
+/** Why the cost of a request can't be reckoned, or `null`. A picture is taken only where `pictures` says so, and whole. */
+function unknownIn(body: string, mostWritten: number, mostBytes: number, pictures: boolean): string | null {
+  if (Buffer.byteLength(body) > mostBytes) return "it sends too much";
   let given: unknown;
   try {
     given = JSON.parse(body);
@@ -49,7 +55,9 @@ function unknownIn(body: string, mostWritten: number): string | null {
   const items = [given.input].flat();
   const parts = items.flatMap((item) => (isFields(item) && Array.isArray(item.content) ? item.content : []));
   const isKnown = (one: unknown) => typeof one === "string" || (isFields(one) && KINDS.has(String(one.type ?? "message")));
-  return items.every(isKnown) && parts.every(isKnown) ? null : "it holds more than words";
+  const isPicture = (one: unknown) =>
+    pictures && isFields(one) && one.type === "input_image" && new RegExp(`^${PICTURES.source}$`).test(JSON.stringify(one.image_url));
+  return items.every(isKnown) && parts.every((one) => isKnown(one) || isPicture(one)) ? null : "it holds more than words";
 }
 
 export type Held = { readonly ok: true; readonly call: string } | { readonly ok: false; readonly why: string };
@@ -57,11 +65,13 @@ export type Guard = ReturnType<typeof guard>;
 
 /** `ledger` must be there already (`newLedger`): one that is gone is no reason to begin at nothing. While `stop` is there,
  *  nothing goes out. */
-export function guard({ ledger, stop, ceilings = CEILINGS, mostWritten = MOST_WRITTEN }: {
+export function guard({ ledger, stop, ceilings = CEILINGS, mostWritten = MOST_WRITTEN, mostBytes = MOST_BYTES, pictures = false }: {
   readonly ledger: string;
   readonly stop: string;
   readonly ceilings?: typeof CEILINGS;
   readonly mostWritten?: number;
+  readonly mostBytes?: number;
+  readonly pictures?: boolean;
 }) {
   const lock = `${ledger}.lock`;
   let made = 0;
@@ -108,10 +118,10 @@ export function guard({ ledger, stop, ceilings = CEILINGS, mostWritten = MOST_WR
     /** Holds the most a call can cost, before it is sent: a token is never less than one byte. */
     hold(step: string, body: string): Held {
       const no = (why: string): Held => ({ ok: false, why });
-      const unknown = unknownIn(body, mostWritten);
+      const unknown = unknownIn(body, mostWritten, mostBytes, pictures);
       if (unknown !== null) return no(unknown);
       const { max_output_tokens } = JSON.parse(body) as { readonly max_output_tokens: number };
-      const holds = Buffer.byteLength(body) * DEAREST_READ + max_output_tokens * WRITTEN;
+      const holds = mostRead(body) * DEAREST_READ + max_output_tokens * WRITTEN;
       try {
         return alone((lines, add) => {
           const { calls, sum, dearer } = counted(lines);

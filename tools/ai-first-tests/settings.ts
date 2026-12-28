@@ -18,6 +18,11 @@ export const MOST_WRITTEN = 2_000;
 /** The most the assistant's desk lets one call of a run write. The guard lets that by to a stand-in alone. */
 export const DESK_WRITES = 16_000;
 export const MOST_BYTES = 60_000;
+/** The same for a trial of the test that every AI must pass: its long texts, and its pages as pictures. */
+export const TRIAL_BYTES = 4_000_000;
+export const TRIAL_WRITES = 16_384;
+/** The tokens a picture is weighed at, as `fleet/ai-tester` weighs it. */
+export const PICTURE = 30_000;
 /** The longest a real call may take. */
 export const CALL_MS = 2 * 60_000;
 
