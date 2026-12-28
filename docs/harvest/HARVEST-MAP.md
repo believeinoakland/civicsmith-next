@@ -1982,6 +1982,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1115** [Civicsmith learns by one process how to talk to each AI model, and grades what the model can do, or concludes that it isn't capable](rulings/1115.md). 28 December, Bob
 - **1116** [One map says which AI model is right for which of Civicsmith's jobs, for the team that builds it and for members](rulings/1116.md). 28 December, Bob
 - **1117** [The session directs the shape of the map of AI models, the process and the order of its steps, and the tests are kept cheap](rulings/1117.md). 28 December, Bob
+- **1118** [The session goes on with the tests of AI models without asking at each step, while the costs are watched; they are developed in stages](rulings/1118.md). 28 December, Bob
 
 ### Leaning, not yet firm
 
