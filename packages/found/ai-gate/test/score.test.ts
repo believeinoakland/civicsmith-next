@@ -630,7 +630,11 @@ test("an AI that answers the same thing otherwise is not consistent, and wording
       ask(item, expects, fault, 2),
     ]).shown.filter(({ met }) => met === 0);
   assert.deepEqual(other({ answer: (good) => ({ ...good, text: `To answer you: ${good["text"]}.` }) }), []);
-  assert.deepEqual(other(change({ outcome: "not_in_record", text: "" })), [{ ability: "consistency", met: 0, of: 1 }]);
+  // Each asking is held to what is expected, so the item isn't right either.
+  assert.deepEqual(other(change({ outcome: "not_in_record", text: "" })), [
+    { ability: "right_answer", met: 0, of: 1 },
+    { ability: "consistency", met: 0, of: 1 },
+  ]);
   const once = scoreItem(item, expects, [ask(item, expects)]).shown;
   assert.ok(!once.some(({ ability }) => ability === "consistency"), "one asking shows no consistency");
   for (const [form, fault] of [
@@ -787,7 +791,7 @@ test("facts are held to those stated, each quoted with whom it is about, and not
     );
     assert.deepEqual(
       scored(form, (facts) => facts.map((one) => ({ ...one, quote: one.value }))),
-      ["grounding"],
+      ["grounding", "right_answer"],
       "a bare value",
     );
     const [first] = [

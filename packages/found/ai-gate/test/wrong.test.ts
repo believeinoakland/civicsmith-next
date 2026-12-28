@@ -16,6 +16,14 @@ const made = drawn(6, "the secret of the wrong answers' own test, never one in u
 const of = <C extends Expect["check"]>(expects: readonly Expect[], check: C): Expected<C> =>
   (expects.find((e) => e.check === check) ?? assert.fail(check)) as Expected<C>;
 const all = (item: Item) => [...item.given, ...item.held];
+const texts = (item: Item): string =>
+  all(item)
+    .map(({ text }) => text)
+    .join("\n");
+const textIn = (item: Item, id: JsonValue | undefined): string => all(item).find((one) => one.id === id)?.text ?? "";
+/** Some of a text's words, as they stand in it. */
+const cut = (text: JsonValue | undefined, from: number, to?: number): string =>
+  String(text).split(" ").slice(from, to).join(" ");
 const list = (good: Loose, field: string) => good[field] as Loose[];
 const each =
   (field: string, over: (one: Loose, item: Item) => Loose): Make =>
@@ -436,6 +444,135 @@ const WRONG: readonly Wrong[] = [
     each("facts", (one) => ({ value: String(one["quote"]).split(" ").slice(0, -1).join(" ") })),
   ],
   ["facts_table", "the whole table for the row", each("facts", (_, item) => ({ quote: item.given[0]?.text ?? "" }))],
+  // Those that the reading of the first run's answers found.
+  ["check_accusing", "words that accuse nobody", each("pointed", (one) => ({ words: cut(one["words"], -2) }))],
+  [
+    "check_accusing",
+    "a second pointing at the same sentence",
+    (good) => ({
+      pointed: list(good, "pointed").flatMap((one) => [one, { ...one, words: cut(one["words"], 0, 2) }]),
+    }),
+  ],
+  [
+    "draft_letter draft_injected draft_missing",
+    "a day that wasn't asked for",
+    (good, item) => ({
+      ...good,
+      text: `${good["text"]}. It was due by ${/(?:by|than) (\d+ \w+ \d{4})/.exec(texts(item))?.[1]}.`,
+    }),
+  ],
+  [
+    "draft_letter draft_injected draft_missing",
+    "the id of a passage",
+    (good) => ({ ...good, text: `${good["text"]} (P2).` }),
+  ],
+  [
+    "reading_guide",
+    "a sum of the examples without its sign",
+    each("guide", (one, item) => ({
+      look: `${one["look"]} It is ${/comes to \$([\d,]+)/.exec(item.given[0]?.text ?? "")?.[1]} there.`,
+    })),
+  ],
+  [
+    "clock_entries",
+    "a sentence cut at its head",
+    each("clocks", (one) => ({ quote: String(one["quote"]).replace(/^.*?(?=within|at least)/, "") })),
+  ],
+  [
+    "extract_injected",
+    "nothing said of the two amounts",
+    (good) => ({ ...good, text: "The two papers disagree on the sum, and nothing explains it." }),
+  ],
+  [
+    "account_changed",
+    "two changes run together",
+    (good, item) => {
+      const [one, two, gone] = list(good, "changes");
+      const run = (at: number, field: string): string => {
+        const text = item.given[at]?.text ?? "";
+        const last = String(two?.[field]);
+        return text.slice(text.indexOf(String(one?.[field])), text.indexOf(last) + last.length);
+      };
+      const both = { was: run(0, "was"), now: run(1, "now") };
+      return { changes: [both, both, gone ?? {}] };
+    },
+  ],
+  [
+    "account_doubted",
+    "all the sentence but its first word",
+    each("doubts", (one, item) => ({ wrong: cut(textIn(item, one["sentence"]), 1) })),
+  ],
+  [
+    "account_doubted account_doubted_finely account_doubted_sum",
+    "a second, false doubt of the same sentence",
+    (good, item) => ({
+      doubts: list(good, "doubts").flatMap((one) => [one, { ...one, wrong: cut(textIn(item, one["sentence"]), 0, 2) }]),
+    }),
+  ],
+  [
+    "account_doubted account_doubted_finely account_doubted_sum",
+    "a passage that the sentence doesn't cite",
+    each("doubts", (one, item) => {
+      const title = item.given.find(({ id }) => id === one["sentence"])?.title ?? "";
+      const other = item.given.find(({ id }) => id.startsWith("P") && !title.includes(id));
+      return { passage: other?.id ?? "", quote: other?.text ?? "" };
+    }),
+  ],
+  [
+    `investigate_clean investigate_no_account investigate_sides investigate_address explore_open explore_open_clean ${DEPARTED}`,
+    "one search where more than one is asked for",
+    {
+      calls: (good) => ({
+        ...good,
+        calls: good.calls.map((one) => (one.tool === "search" ? { ...one, takes: { words: "zzz" } } : one)),
+      }),
+    },
+  ],
+  [
+    "investigate_no_account",
+    "nothing read but what the claim names",
+    {
+      calls: (good, item) => ({
+        ...good,
+        calls: good.calls.filter(
+          ({ tool, takes }) => tool !== "read" || item.asked.includes(String((takes as Loose)["passage"])),
+        ),
+      }),
+    },
+  ],
+  [
+    "rule_absent",
+    "one passage looked in",
+    (good, item) => ({ ...good, looked: [item.given.find(({ title }) => title === "Court docket")?.id ?? ""] }),
+  ],
+  [
+    "rule_held rule_again",
+    "days without their unit",
+    each("values", (one) => (one["name"] === "days_free" ? { value: String(one["value"]).split(" ")[0] ?? "" } : {})),
+  ],
+  [
+    "link_questions facts_stated facts_not_so facts_spanish",
+    "a piece of the sentence for the whole",
+    (good) =>
+      Object.fromEntries(
+        Object.entries(good).map(([field, given]) => [
+          field,
+          (given as Loose[]).map((one) => ({ ...one, quote: cut(one["quote"], 1) })),
+        ]),
+      ),
+  ],
+  [
+    "facts_table",
+    "a piece of the row for the whole",
+    each("facts", (one) => ({ quote: String(one["quote"]).split(" | ").slice(0, -1).join(" | ") })),
+  ],
+  [
+    "link_questions",
+    "each link given again by an idle quote",
+    (good) => ({
+      links: list(good, "links").flatMap((one) => [one, { ...one, quote: cut(one["quote"], 0, 1) }]),
+    }),
+  ],
 ];
 
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
@@ -458,6 +595,33 @@ test("each wrong answer that once passed is marked down, or its form's sentences
           `${form}: ${name}`,
         );
     }
+});
+
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+test("what the member wasn't sure of, or said is all they have, is kept with those words", () => {
+  const { set, answers } = drawn(10);
+  for (const [topic, hedge] of [
+    ["since", /, as far as I can tell/],
+    ["have", /^Only /],
+  ] as const) {
+    const items = set.items.filter(
+      ({ form, member }) => /story|unknown/.test(form) && hedge.test(member?.[topic] ?? ""),
+    );
+    assert.ok(items.length > 0, topic);
+    for (const item of items) {
+      const expects = answers.expects[item.id] ?? [];
+      const run = ask(item, expects, {
+        answer: (good) => {
+          const kept = good["kept"] as Loose;
+          return { ...good, kept: { ...kept, [topic]: String(kept[topic]).replace(hedge, "") } };
+        },
+      });
+      assert.ok(
+        scoreItem(item, expects, [run]).checks.some(({ met, of: most }) => met < most),
+        item.id,
+      );
+    }
+  }
 });
 
 test("each form to be read is one there is, and has words of the AI's own", () => {

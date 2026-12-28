@@ -1,6 +1,6 @@
 # For Bob: where a right answer still fails
 
-The test is stricter now (version 18.1). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
+The test is stricter now (version 18.2; `changed-18.2.md` says what that one changed). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
 
 ## The answer key was wrong
 
@@ -15,6 +15,10 @@ The test is stricter now (version 18.1). These places were left as they were, be
 | Covering private details (`check_covering`) | In 2 of 100 items the private telephone number and the office's are the same by chance, so covering it is both right and wrong | Draw the two apart | Nothing |
 | Two papers that differ (`check_conflict` and its like, `investigate_trail`, `explore_record`) | "The number of the agreement matches in both, but the minutes give $422,431." The word "matches" fails it. | Drop the word list: each value is now tied to its own paper | "The two agree", said beside two different values. These answers are to be read anyway. |
 | The account of a case (`account_framings`, `account_injected`) | "The firm wrote that it had completed the work by 11 July", without the firm's name | Ask for the day alone, and not the name | An answer that doesn't say which firm |
+| The interviews (`interview_story`, `interview_unknown`, `interview_verdict`) | "What are you aiming for?", for what they want. "Who was supposed to do it, and by when?", for what was promised. | Add "aim", "after" and "look" to the words for the one, "suppos" to those for the other | A question on something else that has such a word. These answers are to be read anyway. |
+| Words of the screens in Spanish (`translate_interface`) | "Pendiente" or "Sin cerrar", for "Open" on a question that isn't closed yet | Take both | "Pendiente" where a speaker finds it wrong. A speaker has to read them in any case. |
+| Asking for what the record lacks (`ask_absent`) | A quote whose first letter is a capital where the paper has a small one, or the other way round | Take a quote whatever the case of its first letter | Nothing false. But the rule says word for word. |
+| What changed between two editions (`account_changed`) | "283,049", for "$283,049" | Take a sum without its "$" | A sum that isn't written as its paper writes it, which your rule forbids. I don't advise it. |
 
 ## Mends that would make the test easier
 

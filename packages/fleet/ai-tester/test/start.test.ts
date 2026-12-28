@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { aiTester, type Started, type TestAsked } from "../contract.ts";
 import { FORM } from "./keyholder.ts";
 import { provider, refusal } from "./provider.ts";
-import { asked, PRICES, small, world } from "./world.ts";
+import { AT_ONCE, asked, CALLS, PRICES, small, world } from "./world.ts";
 
 const given = asked("openai-chat");
 const at = (address: string): TestAsked => ({ ...given, ai: { ...given.ai, address } });
@@ -129,8 +129,8 @@ test("a running test says how far it is, and started again it is the same one", 
   assert.equal(ai.heard.length, calls);
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "running");
-  // Three were answered, and two are under way, whose cost nobody knows yet.
-  assert.deepEqual([state.partsDone, state.spent.calls, state.spent.callsWithoutMoney], [[], 5, 2]);
+  // Three were answered, and the rest are under way, whose cost nobody knows yet.
+  assert.deepEqual([state.partsDone, state.spent.calls, state.spent.callsWithoutMoney], [[], 3 + AT_ONCE, AT_ONCE]);
   go();
   await found();
   assert.equal((await tester.read("AITEST-1"))?.state, "found");
@@ -144,9 +144,12 @@ test("a stopped test ends with what it had spent, and one that ended keeps what 
   assert.equal(await tester.stop("AITEST-1"), true);
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "failed");
-  // The two that were under way may have been charged.
-  assert.equal(ai.heard.length, 5);
-  assert.deepEqual([state.because, state.spent.calls, state.spent.callsWithoutMoney], ["stopped", 5, 2]);
+  // Those that were under way may have been charged.
+  assert.equal(ai.heard.length, 3 + AT_ONCE);
+  assert.deepEqual(
+    [state.because, state.spent.calls, state.spent.callsWithoutMoney],
+    ["stopped", 3 + AT_ONCE, AT_ONCE],
+  );
 
   const done = world(provider("openai-chat"));
   await done.tester.start({ ...given, own: small() });
@@ -166,7 +169,10 @@ test("a test whose container is lost is over, with what it was last known to hav
   lose();
   const state = await tester.read("AITEST-1");
   assert.ok(state?.state === "failed");
-  assert.deepEqual([state.because, state.spent.calls, state.spent.callsWithoutMoney], ["tester_lost", 5, 2]);
+  assert.deepEqual(
+    [state.because, state.spent.calls, state.spent.callsWithoutMoney],
+    ["tester_lost", 3 + AT_ONCE, AT_ONCE],
+  );
   assert.equal(allowed.length, 1, "no other container is started for it");
 });
 
@@ -182,7 +188,7 @@ test("where the platform is about to stop the container, the test ends with what
   assert.equal(state.because, "interrupted");
 
   // One part is done, and the next is under way.
-  const ai = provider("openai-chat", (_, call) => (call < 5 ? { text: "{}" } : new Promise<never>(() => {})));
+  const ai = provider("openai-chat", (_, call) => (call < 1 + CALLS ? { text: "{}" } : new Promise<never>(() => {})));
   const { tester, found, interrupt } = world(ai);
   await tester.start({ ...given, parts: ["case_account", "extract"], own: small() });
   await settled();

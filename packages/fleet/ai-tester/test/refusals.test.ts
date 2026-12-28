@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { TestFailed } from "../contract.ts";
 import type { AdapterName } from "../src/adapters.ts";
 import { type Behaves, KEY, plain, provider, refusal } from "./provider.ts";
-import { asked, only, small, world } from "./world.ts";
+import { ACCOUNTS, AT_ONCE, asked, CALLS, only, small, world } from "./world.ts";
 
 /** Runs a test of a few items against an AI. */
 function trying(behaves: Behaves, form: AdapterName = "openai-chat", ...parts: Parameters<typeof only>) {
@@ -71,8 +71,8 @@ test("a busy AI is waited for as long as it asks, and what it then answers count
   const { measure, endedEarly, spent } = await found();
   assert.deepEqual([measure.parts.case_account?.unfinished, endedEarly], [0, null]);
   assert.deepEqual(pauses, [7_000, 4_000, 8_000]);
-  // Nothing is charged for a refusal: the disclosure, and two askings of two calls.
-  assert.equal(spent.calls, 5);
+  // Nothing is charged for a refusal: the disclosure, and two calls of each asking.
+  assert.equal(spent.calls, 1 + CALLS);
 });
 
 test("an AI that never answers is given up, and that is never its failure at the work", async () => {
@@ -86,12 +86,12 @@ test("an asking the AI was not reached for is made once more at the end of its p
   let down = 0;
   const { found } = trying((heard, call) => (call > 0 && down++ < 8 ? refusal(503, {}) : plain(heard, call)));
   const { measure } = await found();
-  assert.deepEqual([measure.parts.case_account?.asked, measure.parts.case_account?.unfinished], [2, 0]);
+  assert.deepEqual([measure.parts.case_account?.asked, measure.parts.case_account?.unfinished], [ACCOUNTS, 0]);
 });
 
 test("one that falls silent part way leaves what it answered, and the rest unfinished", async () => {
   const { found } = trying(
-    (heard, call) => (call < 5 ? plain(heard, call) : refusal(503, {})),
+    (heard, call) => (call < 1 + CALLS ? plain(heard, call) : refusal(503, {})),
     "openai-chat",
     "case_account",
     "explain_rule",
@@ -123,9 +123,9 @@ test("a call broken off, or an answer that cannot be read, may have been charged
     return [spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens];
   };
   // The one never sent is not counted.
-  assert.deepEqual(await counted(false), [8, 4, 4]);
+  assert.deepEqual(await counted(false), [CALLS + 4, 4, 4]);
   // The keyholder can't tell that one from an answer lost, so under a key it is counted too, beside the first statement.
-  assert.deepEqual(await counted(true), [10, 5, 5]);
+  assert.deepEqual(await counted(true), [CALLS + 6, 5, 5]);
 });
 
 test("a text too long for the AI is its own failure, once room to write is given up for it", async () => {
@@ -136,7 +136,7 @@ test("a text too long for the AI is its own failure, once room to write is given
   const { holds, measure } = await found();
   assert.deepEqual(
     holds?.runs.map(({ cut }) => cut),
-    ["too_long", "too_long"],
+    Array(ACCOUNTS).fill("too_long"),
   );
   assert.equal(measure.parts.case_account?.unfinished, 0);
   assert.deepEqual([...new Set(heard.slice(1).map(({ most }) => most))], [16_384, 8_192, 4_096, 2_048]);
@@ -144,7 +144,7 @@ test("a text too long for the AI is its own failure, once room to write is given
   const fits = trying((one, call) => (call === 0 || one.most <= 4096 ? plain(one, call) : long.clone()));
   assert.deepEqual(
     (await fits.found()).holds?.runs.map(({ cut }) => cut),
-    [null, null],
+    Array(ACCOUNTS).fill(null),
   );
 });
 
@@ -261,7 +261,8 @@ test("once the key is refused no other call is sent, in an asking under way eith
   });
   const state = await over();
   assert.ok(state?.state === "failed" && state.because === "key_refused");
-  assert.equal(heard.length, 3);
+  // The statement, and the askings that were under way when it was refused.
+  assert.equal(heard.length, 1 + AT_ONCE);
 });
 
 test("a call that is never answered is ended after ten minutes, and asked again", async () => {

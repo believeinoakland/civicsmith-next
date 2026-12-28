@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestAsked } from "../contract.ts";
 import { plain, provider } from "./provider.ts";
-import { asked, only, small, world } from "./world.ts";
+import { asked, CALLS, only, small, world } from "./world.ts";
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
 
@@ -78,12 +78,12 @@ test("a call is priced by its length, by what was cached, and by the price state
   ];
   await tester.start({ ...given, withKey: false, ai: { ...given.ai, prices: { known: true, value } }, own: small() });
   const { spent } = await found();
-  // 200,000 at 4 dollars a million, 100,000 at 20 cents, and 10 at 10 dollars, in each of four calls.
+  // 200,000 at 4 dollars a million, 100,000 at 20 cents, and 10 at 10 dollars, in each call.
   assert.deepEqual(spent, {
-    calls: 4,
-    tokens: 1_200_040,
+    calls: CALLS,
+    tokens: CALLS * 300_010,
     callsWithoutTokens: 0,
-    money: [usd("3.2804")],
+    money: [usd(String((CALLS * 8201) / 10_000))],
     callsWithoutMoney: 0,
   });
 });
