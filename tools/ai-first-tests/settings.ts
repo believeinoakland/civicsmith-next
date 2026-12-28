@@ -1,6 +1,7 @@
 // What the first tests may ask and spend. The one place that says it, for the money guard and for the small world.
 
-export type Provider = "openai" | "anthropic";
+/** Each by its name at the gateway. */
+export type Provider = "openai" | "anthropic" | "google-ai-studio";
 /** Prices in dollars for a million tokens. `cache_write` is what a token costs that is also written to the provider's cache,
  *  and `cache_write_long` where it is kept there for long: the dearest a token sent can cost. */
 export type Prices = {
@@ -9,15 +10,20 @@ export type Prices = {
 export type Model = {
   readonly provider: Provider;
   readonly prices: Prices;
-  /** The prices of all of a call that sends more tokens than `above`, those from the cache among them. */
-  readonly long: { readonly above: number; readonly prices: Prices };
+  /** The prices of all of a call that sends more tokens than `above`, those from the cache among them. `null` where a call
+   *  costs no more for being long. */
+  readonly long: { readonly above: number; readonly prices: Prices } | null;
 };
 
 /** The models that may be asked, each run asking one. Read the page again before a model's first real call.
  *  - OpenAI's as https://developers.openai.com/api/docs/pricing had them on 28 December 2026 (standard; "30m write" and
  *    "12h write"; long above 272,000 tokens).
  *  - Anthropic's as https://platform.claude.com/docs/en/about-claude/pricing had them the same day (writes for 5 minutes
- *    and for 1 hour; long above 100,000 tokens). */
+ *    and for 1 hour; long above 100,000 tokens).
+ *  - Google's as https://aistudio.google.com/docs/pricing had them the same day (paid, standard; what the AI thinks is
+ *    charged as output; no price for a long call). It names no price for writing to the cache, but says that from
+ *    12 January 2027 that costs 1.25 times the input on every Gemini 4 model. Whether `gemini-helium` is one isn't said,
+ *    so it is counted as one, and from now on. */
 export const MODELS: { readonly [id: string]: Model } = {
   "gpt-6-luna": {
     provider: "openai",
@@ -50,6 +56,16 @@ export const MODELS: { readonly [id: string]: Model } = {
       above: 100_000,
       prices: { input: "0.50", cache_read: "0.05", cache_write: "0.625", cache_write_long: "1.00", output: "2.50" },
     },
+  },
+  "gemini-3.5-flash-lite": {
+    provider: "google-ai-studio",
+    prices: { input: "0.30", cache_read: "0.03", cache_write: "0.30", cache_write_long: "0.30", output: "2.50" },
+    long: null,
+  },
+  "gemini-helium": {
+    provider: "google-ai-studio",
+    prices: { input: "1.50", cache_read: "0.075", cache_write: "1.875", cache_write_long: "1.875", output: "7.50" },
+    long: null,
   },
 };
 export function modelOf(id: string): Model {

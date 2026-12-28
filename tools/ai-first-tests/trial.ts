@@ -68,11 +68,21 @@ const openings = new Map(
 function itemIn(body: string): Item {
   const { instructions, system, input, messages } = JSON.parse(body);
   const said = JSON.stringify(input ?? messages);
-  const item = chosen.find((one) => one.told === (instructions ?? system) && openings.get(one)?.every((words) => said.includes(words)));
+  // In the chat form what an AI is told is the first message.
+  const told = instructions ?? system ?? messages[0]?.content;
+  const item = chosen.find((one) => one.told === told && openings.get(one)?.every((words) => said.includes(words)));
   if (item === undefined) throw new Error("what is asked is in no item");
   return item;
 }
 
+/** How the assistant asks each provider's AI. Google refuses a request with a field it doesn't know, `store` among them. */
+const ASKED: { readonly [P in Provider]: { readonly adapter: string; readonly settings: { readonly [name: string]: false | null } } } = {
+  openai: { adapter: "openai-responses", settings: { stream: false } },
+  anthropic: { adapter: "anthropic-messages", settings: { stream: false } },
+  "google-ai-studio": { adapter: "openai-chat", settings: { stream: false, store: null } },
+};
+/** What Google's AI signs its answer with. It refuses a call of its own sent back without it. */
+const SIGNED = { extra_content: { google: { thought_signature: "thought" } } };
 /** An answer in each provider's form. */
 const ANSWERS: { readonly [P in Provider]: (at: number, text: string, calls: Reply["calls"], read: number) => object } = {
   openai: (at, text, calls, read) => ({
@@ -93,11 +103,37 @@ const ANSWERS: { readonly [P in Provider]: (at: number, text: string, calls: Rep
     ],
     usage: { input_tokens: read, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 300 },
   }),
+  "google-ai-studio": (at, text, calls, read) => ({
+    ...{ model, id: `chat_${at}`, object: "chat.completion", created: 0 },
+    choices: [
+      {
+        index: 0,
+        finish_reason: calls.length > 0 ? "tool_calls" : "stop",
+        message: {
+          role: "assistant",
+          ...(text === "" ? {} : { content: text }),
+          ...(calls.length === 0
+            ? SIGNED
+            : {
+                // The first call alone is signed.
+                tool_calls: calls.map(({ id, tool, takes }, place) => ({
+                  ...{ id, type: "function", function: { name: tool, arguments: JSON.stringify(takes) } },
+                  ...(place === 0 ? SIGNED : {}),
+                })),
+              }),
+        },
+      },
+    ],
+    // What it thought is in the total alone.
+    usage: { prompt_tokens: read, completion_tokens: 200, total_tokens: read + 300 },
+  }),
 };
 /** Answers as an AI that knows every answer would, by which item was asked and how far it has come. */
 function standIn(body: string): Response {
   const { input, messages, stream } = JSON.parse(body);
   if (stream !== false) throw new Error("the guard can read no cost from an answer that is streamed");
+  const isUnsigned = ({ tool_calls: calls }: { tool_calls?: { extra_content?: unknown }[] }) => calls !== undefined && calls[0]?.extra_content === undefined;
+  if (provider === "google-ai-studio" && messages.some(isUnsigned)) throw new Error("a call is sent back without its signature");
   const item = itemIn(body);
   // How many answers of the AI's own are sent back.
   const at = input === undefined
@@ -162,16 +198,16 @@ const test = runTest(
       ...{ test: "TRIAL-1", withKey: false, parts: AI_PARTS.filter((one) => chosen.some((item) => item.part === one)) },
       ai: {
         ...{ name: model, address: "https://ai.provider.example/v1", model, host: provider },
-        adapter: provider === "openai" ? "openai-responses" : "anthropic-messages",
+        adapter: ASKED[provider].adapter,
         prices: {
           known: true,
-          value: [{ of: prices, aboveInput: null }, { of: long.prices, aboveInput: long.above }].flatMap(({ of, aboveInput }) =>
+          value: [{ of: prices, aboveInput: null }, ...(long === null ? [] : [{ of: long.prices, aboveInput: long.above }])].flatMap(({ of, aboveInput }) =>
             Object.entries(of).map(([metered, amount]) => ({ metered, units: 1_000_000, price: { amount, currency: "USD" }, aboveInput })),
           ),
         },
       },
       ceiling: { amount: (CEILING / 1e9).toFixed(6), currency: "USD" },
-      own: { secret, each: EACH, answersAs: [], settings: { stream: false } },
+      own: { secret, each: EACH, answersAs: [], settings: ASKED[provider].settings },
     },
     ...{ service: null, sealTo: null },
   },

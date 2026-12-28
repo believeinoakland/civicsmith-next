@@ -744,6 +744,30 @@ test("a stream is read as the answer it makes, and one that broke off is no answ
   assert.equal((read("anthropic-messages", overloaded, 200, STREAMED) as Unread).what, "down");
 });
 
+test("what a provider signs a call or an answer with is sent back, streamed or not", () => {
+  const signed = { extra_content: { google: { thought_signature: "s1" } } };
+  const called = { id: "c1", type: "function", function: { name: "find_documents", arguments: '{"words":"road"}' } };
+  const message = { role: "assistant", tool_calls: [{ ...called, ...signed }] };
+  const { function: asked, ...rest } = { ...called, ...signed };
+  const pieces = [
+    { choices: [{ delta: { tool_calls: [{ index: 0, ...rest, function: { ...asked, arguments: '{"words":' } }] } }] },
+    {
+      choices: [
+        { delta: { tool_calls: [{ index: 0, function: { arguments: '"road"}' } }] }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const whole = { choices: [{ message, finish_reason: "tool_calls" }] };
+  assert.deepEqual(answered("openai-chat", whole).kept, [message]);
+  assert.deepEqual(answered("openai-chat", stream(pieces), STREAMED).kept, [message]);
+  const words = [
+    { choices: [{ delta: { content: "Hello." } }] },
+    { choices: [{ delta: signed, finish_reason: "stop" }] },
+  ];
+  const kept = [{ role: "assistant", content: "Hello.", ...signed }];
+  assert.deepEqual(answered("openai-chat", stream(words), STREAMED).kept, kept);
+});
+
 test("the hosting platform's own AI is read in both of the ways it answers", () => {
   const old = answered("workers-ai", {
     response: null,
