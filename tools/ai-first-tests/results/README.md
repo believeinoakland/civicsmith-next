@@ -129,6 +129,22 @@ Both now say what is wrong ("the same invoice is recorded as paid in full twice"
 
 **`gemini-3.5-flash-lite` told when it has looked enough** (`enough`), the five forms it had missed, three items each, $0.081: 8 of 15. In the three forms where nothing is to be found it ran out of turns once in nine; before, twice in three. What is left is its judgment: it found the planted thing in all three, but five times in six called something out of order that is in order, a report received before the vote that relied on it. The two others never did, in the same forms. One round of the three that the process allows it.
 
+## Finding confirmed, 28 December 2026
+
+Ten items a form where the asking had changed since a model's last ten: the open question for both ($0.022 and $0.055), and plain questions for `claude-haiku-5-5` with `brief` ($0.095). `finding-confirmed-9.1-2026-12-28.json`.
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5`, `brief` on plain questions |
+|---|---|---|
+| A question answered from the record | 68 of 70 | 67 of 70 (43 without `brief`) |
+| A trail followed, and an address found | 50 of 50 | 48 of 50 |
+| Support for a claim and against it | 10 of 10 | 10 of 10 |
+| Another account of the support, held or not | 17 of 20 | 20 of 20 |
+| Values that differ, nobody having asked | 30 of 30 | 30 of 30 |
+| What nobody has noticed, open | 19 of 20 | 17 of 20 |
+| **The stage** | **194 of 200** | **192 of 200** |
+
+What they lost: `gpt-6-luna` called a report received before the vote out of order, once; twice it wrote "answered" over "I found no other account". `claude-haiku-5-5` still sends a search with no words now and then (three items here), and in two of the open ones did a sum or counted days of its own, which the rules forbid. In two it tied the planted thing to so much else that it couldn't be told apart. The figures rest on several rounds with different versions of the gate; the items of each form were the same for both models, but not the draws.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -138,8 +154,8 @@ Both now say what is wrong ("the same invoice is recorded as paid in full twice"
 
 ## Left
 
-1. The new framing and `brief` on ten items each, where they are to be relied on.
-2. Then the grades for Finding, once Bob has set pass marks. Any word of the rules is his too.
+1. The pass marks: asked of Bob in the canon viewer.
+2. The next stage, reading: small steps first.
 
 ## What binds
 
