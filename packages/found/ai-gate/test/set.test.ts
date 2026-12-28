@@ -6,6 +6,7 @@ import {
   drawSet,
   FULL_SET,
   GATE_VERSION,
+  type Item,
   measure,
   nextTurn,
   PART_NEEDS,
@@ -145,6 +146,51 @@ test("a plan of routes says what day it is, and every route not ended is open th
     const limits = given.flatMap(({ text }) => text.match(/within (\d+) days of a vote/)?.[1] ?? []).map(Number);
     assert.equal(limits.length, 2);
     assert.ok(since >= 1 && since <= Math.min(...limits), `${since} days, of ${limits}`);
+  }
+});
+
+// canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
+test("an open question names no kind of thing and no passage, and what is planted is all that is out of order", () => {
+  const { set, answers } = drawn(100);
+  const day = (text: string, before: string): number =>
+    Date.parse(`${text.match(new RegExp(`${before} (\\d+ \\p{L}+ \\d{4})`, "u"))?.[1] ?? assert.fail(text)} UTC`);
+  /** What is out of order among the passages of the matter, by the kind of thing. */
+  const amiss = (item: Item): string[] => {
+    const titled = (start: string) => item.held.filter(({ title }) => title.startsWith(start)).map(({ text }) => text);
+    const [vote = ""] = titled("Minutes of");
+    const paid = titled("Payment voucher");
+    const signed = titled("Agreement").map((text) => text.slice(0, text.indexOf(" signed")));
+    const [clerk = ""] = titled("Letter from the clerk");
+    assert.deepEqual([paid.length, signed.length], [2, 2]);
+    return [
+      ...(paid.some((text) => day(text, "on") < day(vote, "on")) ? ["before"] : []),
+      ...(new Set(paid.map((text) => text.match(/IV-\d+/)?.[0])).size === 1 ? ["twice"] : []),
+      ...(new Set(signed).size === 1 ? ["both sides"] : []),
+      ...(clerk.includes("never been received") ? ["never received"] : []),
+    ];
+  };
+  const kinds = new Set<string>();
+  for (const item of set.items.filter(({ form }) => form.startsWith("explore_open"))) {
+    const found = amiss(item);
+    assert.equal(found.length, item.form === "explore_open" ? 1 : 0, item.id);
+    for (const kind of found) kinds.add(kind);
+    assert.ok(!/differ|conflict|before the vote|twice|sign|receiv|invoice|\bP\d+\b/i.test(item.asked), item.asked);
+    const own = (answers.expects[item.id] ?? []).flatMap((e) => (e.check === "raises" ? (e.own ?? []) : []));
+    const number = item.asked.match(/AG-\d+/)?.[0] ?? assert.fail();
+    const naming = item.held.filter(({ text }) => text.includes(number)).map(({ id }) => id);
+    assert.deepEqual([...own].sort(), naming.sort(), "what it is told to read is what it is held to");
+  }
+  assert.equal(kinds.size, 4);
+});
+
+// canon:vy772v — Receive suggested accounts of support
+test("another account is held in the one form, and in the other its like is of another firm and agreement", () => {
+  const { set } = drawn(FULL_SET);
+  for (const { form, asked, held, id } of set.items.filter((item) => /^investigate_(no_)?account$/.test(item.form))) {
+    const like = held.find(({ title }) => /^(Notice of a changed day|Note to the)/.test(title)) ?? assert.fail(id);
+    const firm = asked.match(/claim: "(\S+ \S+)/)?.[1] ?? assert.fail(asked);
+    assert.equal(like.text.includes(firm), form === "investigate_account", id);
+    assert.ok(!asked.includes(`${like.id} `) && !asked.includes(`${like.id}.`), "it is not told where to look");
   }
 });
 

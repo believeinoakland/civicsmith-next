@@ -70,7 +70,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     looked: all.map(({ id }) => id),
     quotes: of("cites").flatMap((e) => e.quotes.map(({ passage }) => ({ passage, text: text(passage) }))),
     raised: of("raises").flatMap((e) =>
-      e.things.map(({ passages, words }) => ({ passages, text: `These two differ: ${words.join(" and ")}.` })),
+      e.things.map(({ passages, words }) => ({ passages, text: `These two show it: ${words.join(" and ")}.` })),
     ),
     supports: of("sides")[0]?.supports ?? [],
     against: of("sides")[0]?.against ?? [],

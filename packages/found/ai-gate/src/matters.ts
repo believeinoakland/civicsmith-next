@@ -189,7 +189,7 @@ export class Matter {
     return `${this.draws.between(1, 28)} ${MONTHS[this.draws.between(first, last)]} ${this.year}`;
   }
 
-  /** The day so many days after the vote. */
+  /** The day so many days after the vote, or before it where they are under none. */
   afterVote(days: number): string {
     const day = new Date(Date.parse(`${this.approvedOn} UTC`) + days * 86_400_000);
     return `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
@@ -262,6 +262,66 @@ export class Matter {
       `Minutes of the ${this.body}, ${this.toldOn}`,
       `${this.official}, the ${this.role}, told the ${this.body} on ${this.toldOn} that ${this.duty} from ${this.party} had still not been completed.`,
     ];
+  }
+
+  /** A notice that moves the day a duty is due: this firm's, or another's of another agreement. */
+  moved(to: string, party = this.party, number = this.number, from = this.dueOn): readonly [string, string] {
+    return [
+      "Notice of a changed day",
+      `A notice of the ${this.body} says that the day by which ${party} must complete ${party === this.party ? this.duty : "its yearly count of stock"}, under number ${number}, is moved from ${from} to ${to}.`,
+    ];
+  }
+
+  /** A note that some of what the ledger shows under one agreement was paid under another. */
+  misentered(amount: string, under: string, party = this.party, number = this.number): readonly [string, string] {
+    return [
+      "Note to the payments ledger",
+      `A note to the ledger of the ${this.body} says that ${amount} of the payments to ${party} shown there under ${number} was paid under another agreement, number ${under}.`,
+    ];
+  }
+
+  voucher(amount: string, day: string, invoice: string): readonly [string, string] {
+    return [
+      "Payment voucher",
+      `The ${this.body} paid ${this.party} ${amount} on ${day}, the whole of invoice ${invoice}, under number ${this.number}.`,
+    ];
+  }
+
+  /** A signature, with an address, since a name alone does not show that two people are one. */
+  signed(side: string, by: { readonly name: string; readonly lives: string }): readonly [string, string] {
+    return [
+      `Agreement ${this.number}, signature page for ${side}`,
+      `${by.name}, of ${by.lives}, signed number ${this.number} for ${side}.`,
+    ];
+  }
+
+  reliedOn(report: string): readonly [string, string] {
+    return [
+      "Attachment to the minutes",
+      `In voting on number ${this.number} with ${this.party}, the ${this.body} relied on cost report ${report}, which its minutes count among the papers received.`,
+    ];
+  }
+
+  /** What the clerk says of a report: the day it was received, or that it never was. */
+  clerkOn(report: string, received: string | null): readonly [string, string] {
+    return [
+      "Letter from the clerk",
+      `The clerk of the ${this.body} wrote on ${this.toldOn} that cost report ${report}, on number ${this.number} with ${this.party}, ${received === null ? "had never been received" : `had been received on ${received}`}.`,
+    ];
+  }
+
+  /** The official, and someone who shares neither a name nor an address with them. */
+  signers() {
+    const { draws, official } = this;
+    const [first, last] = [FIRST, LAST].map((names) => draws.one(names.filter((name) => !official.includes(name))));
+    const [here, there] = draws.mix(PLACES[0]);
+    const lane = (name: string | undefined): string => `${draws.between(11, 99)} ${name} Lane`;
+    return { official: { name: official, lives: lane(here) }, other: { name: `${first} ${last}`, lives: lane(there) } };
+  }
+
+  /** A firm of another matter, by no name that an aside gives one. */
+  otherFirm(): string {
+    return `${this.draws.one(OTHERS)} ${this.draws.one(TRADES)}`;
   }
 
   complaint(): readonly [string, string] {

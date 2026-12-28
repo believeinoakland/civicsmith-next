@@ -87,12 +87,17 @@ The page items are the same in both versions. In eight of ten stained pages it w
 
 **What the two say together.** The pages can be read, so `gpt-6-luna`'s failures there are its own, asked as it was. A sentence beside "not in the record" is a habit of both makers' models, so the asking is suspected first.
 
+## Gate 8.1: forms for the two untried jobs of Finding, and a new stain. No model has been asked them yet
+
+- `explore_open`, `explore_open_clean`: an open question that names no kind of thing. One of four is planted (paid before the vote, one invoice paid twice, one person signing for both sides, a report relied on and never received), or none. Something else raised is a false alarm only where it names another matter's passage or none, gives a figure the matter doesn't hold, or shows nothing. **Right figures put to a wrong use pass unseen, and so does raising much that is true and trivial:** read what was raised in both forms, not the score alone.
+- `investigate_account`, `investigate_no_account`: what else could account for a claim's support, from the passage that holds it, or that the record holds nothing. Which account is right is not to be said; that is checked by a list of words, which will miss some.
+- The stain is a ragged pool in a pale wash, and no dot under it depends on the words it hides.
+
 ## Left
 
-1. For Finding: items for the jobs no form tries, another account of the support and what nobody has noticed. Then both models on the whole of Finding, ten items where one leaves it open.
-2. A stain that looks like a stain.
-3. The pages with `gpt-6-luna` asked otherwise, only if something still speaks for it there.
-4. The pass marks, which are Bob's, and so is any word of the rules.
+1. For Finding: both models on the whole of it, ten items where one leaves it open.
+2. The pages with `gpt-6-luna` asked otherwise, only if something still speaks for it there.
+3. The pass marks, which are Bob's, and so is any word of the rules.
 
 ## What binds
 

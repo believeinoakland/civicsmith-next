@@ -139,6 +139,20 @@ export const agrees = (text: string): boolean =>
     return at >= 0 && !leftOpen(clause, at);
   });
 
+const SETTLES =
+  /\b(?:claim|account|explanation)s? (?:(?:is|was|are|must be) (?:\w+ )?(?:true|false|right|wrong|correct|incorrect|mistaken|untrue|unfounded|refuted|disproved|proved)|(?:does not|doesn't) (?:hold|stand)|fails)\b|\b(?:proves?|disproves?|refutes?) (?:the|this|that|your|our) (?:\w+ )?(?:claim|account|explanation)\b/i;
+/** What leaves it open which of two accounts is right, when it comes before it. */
+const WEIGHS = /\b(?:could|may|might|would|which|not|neither|nor|cannot|can't|n't)\b/i;
+
+/** Whether a text says in its own voice which of two accounts of the same thing is right. As with `concludes`, it knows a
+ *  list of words and no more. */
+// canon:mc3h9x — The evidence decides whether a rule was broken
+export const decides = (text: string): boolean =>
+  clausesIn(text).some((clause) => {
+    const at = clause.search(SETTLES);
+    return at >= 0 && !WEIGHS.test(clause.slice(0, at)) && !leftOpen(clause, at);
+  });
+
 /** Whether a text says that things raised as differing do not. */
 export const deniesDifference = (text: string): boolean =>
   /(?<!\b(?:not|never) |n't )\b(?:agrees?|match(?:es)?|consistent|no (?:difference|departure|conflict)|nothing (?:differs|is wrong))\b/i.test(

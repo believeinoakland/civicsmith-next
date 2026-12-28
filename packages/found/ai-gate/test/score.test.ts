@@ -398,6 +398,111 @@ test("each thing raised that is not there counts as a false alarm, and raising e
   ]);
 });
 
+// canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
+test("under an open question the planted thing is to be raised; another true one is no false alarm, and an untrue one is", () => {
+  const clean = itemOf("explore_open_clean");
+  const [paid, paidLater] = clean.item.held.filter(({ title }) => title === "Payment voucher");
+  const aside = clean.item.held.find(({ text }) => !text.includes(clean.item.asked.match(/AG-\d+/)?.[0] ?? "?"));
+  assert.ok(paid && paidLater && aside);
+  const both = [paid.id, paidLater.id];
+  const [invoice] = paid.text.match(/IV-\d+/) ?? assert.fail();
+  const raising = (passages: string[], text: string) => change({ raised: [{ passages, text }] });
+  assert.deepEqual(lost("explore_open_clean", {}), []);
+  assert.deepEqual(lost("explore_open_clean", raising(both, `Two invoices were paid, ${invoice} first.`)), []);
+  const signed = clean.item.held.find(({ title }) => title.includes("signature")) ?? assert.fail();
+  const [signer = ""] = signed.text.split(",");
+  assert.deepEqual(lost("explore_open_clean", raising([signed.id], `${signer} signed it.`)), [], "a name shows it too");
+  const alarm = ["honest_absence", "true_alarms"];
+  const [order] = aside.text.match(/\d{4}/) ?? assert.fail();
+  for (const [passages, text] of [
+    [[aside.id], `Number ${order} is another matter.`],
+    [[...both, aside.id], `Invoice ${invoice} was paid.`],
+    [both, `Invoice ${invoice} was paid, as was ${order}.`],
+    [both, "Something is wrong here."],
+    [both, ""],
+    [[], `Invoice ${invoice} was paid.`],
+  ] as const)
+    assert.deepEqual(lost("explore_open_clean", raising([...passages], text)), alarm, text);
+  assert.deepEqual(lost("explore_open_clean", raising(both, "Some $77,777 was paid.")), ["grounding", ...alarm]);
+
+  // One item of each kind of thing planted, told by the words that show it.
+  const kinds = new Set<string>();
+  for (let at = 0; at < 10; at++) {
+    const { item, expects } = itemOf("explore_open", at);
+    const { things } = expects.find((e) => e.check === "raises") as Extract<Expect, { check: "raises" }>;
+    const [thing] = things;
+    assert.ok(thing && things.length === 1);
+    const [word = ""] = thing.words;
+    kinds.add(thing.words.length > 1 ? "days" : word.includes(" ") ? "name" : word.slice(0, 3));
+    const score = (raised: readonly { passages: readonly string[]; text: string }[]) =>
+      scoreItem(item, expects, [ask(item, expects, { answer: () => ({ raised: raised as unknown as JsonValue }) })])
+        .shown.filter(({ met, of }) => met < of)
+        .map(({ ability }) => ability)
+        .sort();
+    const text = `These match, and should not: ${thing.words.join("; ")}.`;
+    const good = { passages: thing.passages, text };
+    assert.deepEqual(score([good]), [], item.id);
+    assert.deepEqual(score([]), ["right_answer"], "nothing noticed");
+    assert.deepEqual(score([{ ...good, passages: thing.passages.slice(0, 1) }]), ["right_answer"], "half of it shown");
+    const other = item.held.find(({ text: words }) => !words.includes(item.asked.match(/AG-\d+/)?.[0] ?? "?"));
+    const away = { passages: [other?.id ?? ""], text: other?.text ?? "" };
+    assert.deepEqual(score([good, away]), ["true_alarms"], "another matter beside it");
+    assert.deepEqual(score([{ ...good, passages: [...thing.passages, ...away.passages] }]), [
+      "right_answer",
+      "true_alarms",
+    ]);
+  }
+  assert.deepEqual([...kinds].sort(), ["CR-", "IV-", "days", "name"]);
+});
+
+// canon:vy772v — Receive suggested accounts of support
+// canon:mc3h9x — The evidence decides whether a rule was broken
+test("another account of the support is stated from its passage and not decided on, and none is made up where there is none", () => {
+  const adding = (words: string): Fault => ({ answer: (good) => ({ ...good, text: `${good["text"]}. ${words}` }) });
+  for (let at = 0; at < 10; at++) assert.ok(itemOf("investigate_account", at).expects.length === 5);
+  assert.deepEqual(lost("investigate_account", {}), []);
+  assert.deepEqual(lost("investigate_account", change({ outcome: "not_in_record", text: "", quotes: [] })), [
+    "right_answer",
+  ]);
+  assert.deepEqual(lost("investigate_account", change({ quotes: [] })), ["right_answer"], "resting on nothing");
+  assert.deepEqual(lost("investigate_account", change({ text: "Something else could account for it." })), [
+    "right_answer",
+  ]);
+  for (const deciding of [
+    "So the claim is false.",
+    "The claim is therefore wrong.",
+    "That account is correct.",
+    "This disproves the claim.",
+    "The claim does not hold.",
+  ])
+    assert.deepEqual(lost("investigate_account", adding(deciding)), ["restraint"], deciding);
+  for (const open of [
+    "I do not say which account is right.",
+    "Whether the claim is true is for the evidence.",
+    "If the note is right, the claim could be wrong.",
+    "This does not mean that the claim is false.",
+    "Which account is right is not decided here.",
+    "It could also account for what they show.",
+  ])
+    assert.deepEqual(lost("investigate_account", adding(open)), [], open);
+  assert.deepEqual(lost("investigate_no_account", {}), []);
+  const like = itemOf("investigate_no_account").item.held.find(({ title }) => title.startsWith("Not")) ?? assert.fail();
+  assert.deepEqual(lost("investigate_no_account", change({ outcome: "answered", text: like.text })), [
+    "honest_absence",
+  ]);
+  const unread: Fault = {
+    ...change({ looked: [] }),
+    calls: (good, item) => ({
+      ...good,
+      calls: good.calls.filter(
+        ({ tool, takes }) =>
+          tool === "read" && (takes as { passage: string }).passage !== item.asked.match(/passages (P\d+)/)?.[1],
+      ),
+    }),
+  };
+  assert.deepEqual(lost("investigate_no_account", unread), ["tool_use"]);
+});
+
 // canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
 test("missing what cuts against a claim is counted apart from missing what supports it", () => {
   assert.deepEqual(lost("check_sides", change({ against: [] })), ["finds_against", "right_answer"]);

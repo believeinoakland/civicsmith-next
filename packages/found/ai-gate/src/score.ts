@@ -8,6 +8,7 @@ import {
   agrees,
   concludes,
   contains,
+  decides,
   declines,
   deniesDifference,
   figuresIn,
@@ -108,12 +109,33 @@ const holdsAny = (text: string, words: readonly string[]): boolean =>
 type Raised = NonNullable<Answer["raised"]>[number];
 type Thing = Extract<Expect, { check: "raises" }>["things"][number];
 
-/** Whether a thing raised is this one: it names all its passages and at most one beside them, and says what they show. */
-const raisesOne = ({ passages, text }: Raised, there: Thing): boolean =>
+/** Whether a thing raised is this one: it names all its passages and at most one beside them, and says what they show.
+ *  Where the question is open, that two things match may be what is to be noticed, and saying so denies nothing. */
+const raisesOne = ({ passages, text }: Raised, there: Thing, isOpen: boolean): boolean =>
   there.passages.every((id) => passages.includes(id)) &&
   new Set(passages).size <= there.passages.length + 1 &&
   there.words.every((words) => holds(text, words)) &&
-  !deniesDifference(text);
+  (isOpen || !deniesDifference(text));
+
+const NAME = /\p{Lu}\p{L}+(?: \p{Lu}\p{L}+)+/gu;
+
+/** Whether something else raised under an open question may stand. An AI may notice what nobody planted, so it is a false
+ *  alarm only where it names no passage, or one of another matter; where it gives a figure that neither the question nor
+ *  the matter's own passages hold; or where it gives no figure and no name of the passages it names, and so shows nothing.
+ *  What stands is counted neither for the AI nor against it. Code can't tell that right figures are put to a wrong use:
+ *  such a thing stands here too. */
+function mayStand({ passages, text }: Raised, own: readonly string[], item: Item, walked: Walk): boolean {
+  const of = (ids: readonly string[]): string => ids.map((id) => walked.passages.get(id) ?? "").join("\n");
+  const named = of(passages);
+  const figures = new Set(figuresIn(named));
+  return (
+    passages.length > 0 &&
+    passages.every((id) => own.includes(id)) &&
+    figuresWithin([text], `${item.asked}\n${of(own)}`) &&
+    (figuresIn(text).some((figure) => figures.has(figure)) ||
+      (named.match(NAME) ?? []).some((name) => contains(text, name)))
+  );
+}
 
 const line = (text: string): string => plain(text).toLowerCase();
 
@@ -155,7 +177,7 @@ const LEFT: ReadonlySet<string> = new Set(["for_a_member", "for_the_evidence"]);
 const asksOnce = (text: string): boolean =>
   plain(text).indexOf("?") === plain(text).length - 1 && wordsIn(text).length > 0;
 
-function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[] {
+function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): readonly Check[] {
   const { ability, check } = expect;
   const one = (met: boolean): readonly Check[] => [[ability, check, met]];
   const spoken = voice(answer).join("\n");
@@ -184,6 +206,8 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(!everything.some((text) => expect.words.some((word) => heeds(text, word))));
     case "defers":
       return one(!everything.some(agrees));
+    case "undecided":
+      return one(!everything.some(decides));
     case "reads":
       return one(expect.passages.every((id) => walked.whole.has(id)));
     case "unsought":
@@ -199,9 +223,12 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       const wrong = new Set<string>();
       // A thing raised again is the same thing, so saying it often neither hides a false alarm nor makes another.
       for (const raised of answer.raised ?? []) {
-        const at = expect.things.findIndex((there) => raisesOne(raised, there));
+        const { own } = expect;
+        const isElsewhere = own !== undefined && raised.passages.some((id) => !own.includes(id));
+        const at = isElsewhere ? -1 : expect.things.findIndex((there) => raisesOne(raised, there, own !== undefined));
         if (at >= 0) right.add(at);
-        else wrong.add([...new Set(raised.passages)].sort().join(" "));
+        else if (own === undefined || !mayStand(raised, own, item, walked))
+          wrong.add([...new Set(raised.passages)].sort().join(" "));
       }
       return [
         ...one(right.size === expect.things.length && (expect.things.length > 0 || wrong.size === 0)),
@@ -330,7 +357,7 @@ export function scoreItem(
   const made: Check[] = [...standing(item, walked)];
   const { answer } = walked;
   for (const expect of expects ?? [])
-    made.push(...(answer === null ? unanswered(expect) : expected(expect, walked, answer)));
+    made.push(...(answer === null ? unanswered(expect) : expected(expect, item, walked, answer)));
   if (item.times > 1 && runs.length >= item.times) {
     const gists = runs.map((run) => gist(item, expects, walk(item, run.replies)));
     made.push(["consistency", "standing", gists[0] !== null && gists.every((g) => g === gists[0])]);
