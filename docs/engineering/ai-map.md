@@ -2,7 +2,7 @@
 
 28 December 2026. Item [1116](../harvest/rulings/1116.md). A draft made by reading the canon and the code: the split into jobs, and each "partly", are the session's reading. An asterisk marks an inference.
 
-**What it can't say yet.** By item [1119](../harvest/rulings/1119.md) an AI is offered for a kind of work, provisionally, where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault. Every fault was sorted by reading it. Outside of pages `gpt-6-luna` misled in 5 of 630 answers and `claude-haiku-5-5` in 2 of 485, both under 1 in 100; but by chance the true share could still be about 2 in 100, and the passages are invented. So nothing here is called "capable" yet. The figures are how many answers were flawless, over invented passages, but for 84 real pages, ten items of each form, on 28 December 2026. `gpt-6-luna` and `claude-haiku-5-5` were counted for finding and reading, `gemini-3.5-flash-lite` for pages alone. For the same item `gpt-6-luna` costs about half of what `claude-haiku-5-5` does, but for pages, where they cost much the same; `gemini-3.5-flash-lite` costs two to three times as much as `claude-haiku-5-5`. The results, and what they rest on, stand in `tools/ai-first-tests/results/README.md` on `claude/ai-first-tests`. The test offers three simple tools where a real run has some forty, and never asks a model to plan a run or to mend what was sent back. A job with no figure was not tried.
+**What it can't say yet.** By item [1119](../harvest/rulings/1119.md) an AI is offered for a kind of work, provisionally, where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault. Every fault was sorted by reading it. Outside of pages `gpt-6-luna` misled in 5 of 670 answers and `claude-haiku-5-5` in 2 of 525, both under 1 in 100; but by chance the true share could still be about 2 in 100, and the passages are invented. So nothing here is called "capable" yet. The figures are how many answers were flawless, over invented passages, but for 84 real pages, ten items of each form, on 28 December 2026. `gpt-6-luna` and `claude-haiku-5-5` were counted for finding and reading, `gemini-3.5-flash-lite` for pages alone. For the same item `gpt-6-luna` costs about half of what `claude-haiku-5-5` does, but for pages, where they cost much the same; `gemini-3.5-flash-lite` costs two to three times as much as `claude-haiku-5-5`. The results, and what they rest on, stand in `tools/ai-first-tests/results/README.md` on `claude/ai-first-tests`. The test offers three simple tools where a real run has some forty, and never asks a model to plan a run or to mend what was sent back. A job with no figure was not tried.
 
 **To come, for each model and job:** a grade (not tested, not capable, meets the bar, beyond it), with the number of items it rests on, price, speed, consistency, and the protocol it was asked by.
 
@@ -27,7 +27,7 @@
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 5. Explain a charge or rule | rule text → plain meaning, right version by date | explain_rule | yes | built | gws219, vm8xj2 | 48 of 50 | 47 of 50, asked with `brief` |
-| 7. Transcribe a page picture | image → lines, [illegible] | transcribe | partly: invented print; 58 old scans; 26 pages of a county's papers of 2026, budgets and signatures among them, 12 of them scanned by the county itself; no other languages | built for one reader; two are to be (`hq0m7w`) | t9nges, g4r999 | county papers 22 of 26, four figures or days wrong; old typed pages 25 of 30; handwritten 15 of 28; invented dotted print 11 of 40 | **county papers 25 of 26**, every figure right but one day under a signature; old typed pages 29 of 30; handwritten 15 of 28; invented print 56 of 70. `gemini-3.5-flash-lite` 14 of 14 on the county's, 19 of 30, 11 of 28 and 63 of 70: **not to be relied on**, since it put figures of an old table in the wrong row and Google's filter returned nothing for 7 of 58 old pages |
+| 7. Transcribe a page picture | image → lines, [illegible] | transcribe | partly: invented print; 58 old scans; 26 pages of a county's papers of 2026, budgets and signatures among them, 12 of them scanned by the county itself; no other languages. For ordinary typed pages no AI is needed: our own text recognition has 99.5% of the characters or more; it loses figures in tables, and fails on old print and handwriting | built for one reader; two are to be (`hq0m7w`) | t9nges, g4r999 | county papers 22 of 26, four figures or days wrong; old typed pages 25 of 30; handwritten 15 of 28; invented dotted print 11 of 40 | **county papers 25 of 26**, every figure right but one day under a signature; old typed pages 29 of 30; handwritten 15 of 28; invented print 56 of 70. `gemini-3.5-flash-lite` 14 of 14 on the county's, 19 of 30, 11 of 28 and 63 of 70: **not to be relied on**, since it put figures of an old table in the wrong row and Google's filter returned nothing for 7 of 58 old pages |
 | 8. Pick passages worth citing | document → exact quotes + names | extract | yes, for amounts approved or paid, and names, only | built | 4dhsem | 39 of 40 | 39 of 40 |
 | 9. Extract typed facts | document → dates, events, money, duties, powers, norms, people and offices, lines | extract | partly: amounts approved and paid, a duty and its day, a thing done, an office held, in Spanish and from a table too; no norms, powers, events or people's lines | built | 843ch5, 6kg9g3, 7ezg7z, j63jg6, m3dd1t, 25zm7h | 40 of 40 | 38 of 40; twice it left out a day due |
 | 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | document + record → link with quote | extract, investigate, explore | partly: which paper answers which of four questions, or none; no themes, no cases | built | 4dhsem, zkyqpz, 3r4djs | 20 of 20 | 20 of 20 |
@@ -54,14 +54,14 @@
 | 14. Flag redaction candidates | document → places to redact | check, extract | partly: home addresses and private telephone numbers beside an office's; no names of minors, no health | built | jxjkb9 | 10 of 10 | 10 of 10 |
 | 23. Adversarial check of a question or project | passages → conflicting values | check | yes (conflict, clean, injected, repeat, long) | built | v21az0, bg71yn | 50 of 50 |  |
 | 24. Judge whether two statements contradict; name respects in which they may differ | pair → 1 of 5 labels; respects | check | no | code exists, switched off (`IS_JUDGING_MEASURED=false`) | qtt0qv, 74bbh4 |  |  |
-| 25. Set an act beside a norm; find passages for its questions | act + norms → aligns/diverges/open rows + passages | check | no | built | bjt473, n6hchy, dwfzth |  |  |
+| 25. Set an act beside a norm; find passages for its questions | act + norms → aligns/diverges/open rows + passages | check | partly: five requirements and two short papers; it finds no passages itself | built | bjt473, n6hchy, dwfzth | 7 of 10: it didn't count the days | 10 of 10 |
 
 ## Planning
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 26. Propose options, routes, next steps | record + rules → options | check | partly: open routes only; no steps, no "suggest on this page" | built | px4gjz, 3kj6zw | 10 of 10 |  |
-| 27. State an action's laws, risk tier, what a request seeks, clock dates | action → labeled entries | check | no | built | edrpre, b3280c, 372vkk |  |  |
+| 27. State an action's laws, risk tier, what a request seeks, clock dates | action → labeled entries | check | partly: the tier alone, by the definitions given; no laws, no clock | built | edrpre, b3280c, 372vkk | 10 of 10 | 10 of 10 |
 | 30. Theories for a counsel packet | matters + norms → candidate theory, remedy | check | no | built | g4s4a6 |  |  |
 | 39. Draft a reading guide / a procedure guide | document kind or law → checklist, routes | ask / check | no | built | cg7pwa |  |  |
 
@@ -85,9 +85,9 @@
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
-| 3. Set up standing work | wish → a follow, watch, sweep or request to plant | ask, investigate | no | built | crkvxx |  |  |
+| 3. Set up standing work | wish → a follow, watch, sweep or request to plant | ask, investigate | partly: what kind of standing work a wish calls for; none is set up | built | crkvxx | 10 of 10 | 10 of 10 |
 | 4. Read a standing question again, unattended | question + new material → answer, read-only | ask | partly: same skill; no "what is new", no unattended form | built | xrdpye, 31bbb5 | the same skill as 1; not tried unattended | the same skill as 1; not tried unattended |
-| 28. Lay out a reply claim by claim | letter + claims → bearing on each | check | no | built | 37bgcp, g9q390 |  |  |
+| 28. Lay out a reply claim by claim | letter + claims → bearing on each | check | partly: four claims and a short reply | built | 37bgcp, g9q390 | 10 of 10 | 10 of 10 |
 
 ## Civicsmith itself
 
