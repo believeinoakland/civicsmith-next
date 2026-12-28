@@ -15,16 +15,11 @@ import { runTest } from "../container/run.ts";
 import type { TestResults } from "../contract.ts";
 import { FORM } from "./keyholder.ts";
 import { type Behaves, plain, provider, refusal } from "./provider.ts";
-import { asked, only, SECRET, SERVICE, small, world } from "./world.ts";
+import { ACCOUNTS, asked, only, SECRET, SERVICE, small, world } from "./world.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 const { publicKey, privateKey } = generateKeyPairSync("x25519");
 const resultsKey = publicKey.export({ format: "jwk" }).x as string;
-
-/** How many forms the part has that is asked where no other is named. */
-const ACCOUNTS = ((made) => (made.ok ? made.set.items.filter(({ part }) => part === "case_account").length : 0))(
-  drawSet(SECRET, 1, sha256, instructionsFor),
-);
 
 /** Opens a JWE as RFC 7516 and 7518 have it, by none of the tester's own code. */
 function opened(sealed: string, key: KeyObject): string {

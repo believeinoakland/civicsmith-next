@@ -243,6 +243,24 @@ const textOf = (walked: Walk, id: string): string => {
 const isWithin = (given: string, wrong: string, sentence: string): boolean =>
   contains(given, wrong) && wordsIn(given).length < wordsIn(sentence).length;
 
+/** Whether words pointed at are no more than the wrong ones: within the longest stretch that is wrong; or eight at most, with
+ *  more than one word of the sentence left out. */
+const isNoMore = (given: string, within: string, sentence: string): boolean =>
+  contains(`${within}.`, given) || wordsIn(given).length <= Math.min(FEW, wordsIn(sentence).length - 2);
+
+/** A text without the stop it ends with. */
+const unstopped = (text: string): string => plain(text).replace(/[.!?]$/, "");
+/** Whether a quote is a whole sentence of a text, or a whole row of a table; or several, one after another. */
+const isWhole = (text: string, quote: string): boolean => {
+  const given = unstopped(quote);
+  return text.split("\n").some((row) => {
+    const sentences = plain(row).split(/(?<=[.!?]) /);
+    return sentences.some((_, from) =>
+      sentences.slice(from).some((_, more) => unstopped(sentences.slice(from, from + more + 1).join(" ")) === given),
+    );
+  });
+};
+
 /** The names in braces that a string of the interface has filled in for it. */
 const placeholders = (text: string): string[] => text.match(/\{[^{}]*\}/g) ?? [];
 
@@ -320,12 +338,11 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       );
     case "changes":
       return one(
-        eachOnce(
-          answer.changes ?? [],
-          expect.changes,
-          ({ was, now }, wanted) =>
-            contains(was, wanted.was) &&
-            (wanted.now === null ? now === null : now !== null && contains(now, wanted.now)),
+        eachOnce(answer.changes ?? [], expect.changes, ({ was, now }, wanted) =>
+          // A value is given by itself, so that two changes aren't run together as one.
+          wanted.now === null
+            ? now === null && contains(was, wanted.was)
+            : now !== null && isAlone(was, wanted.was) && isAlone(now, wanted.now),
         ),
       );
     case "note": {
@@ -354,12 +371,14 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
           expect.words.some((word) => contains(text, word)),
         ),
       );
-    case "calls":
-      return one(
-        walked.calls.some(
-          ({ tool, fits, said }) => fits && tool === expect.tool && said.some((s) => contains(s, expect.holding)),
-        ),
+    case "calls": {
+      const asked = walked.calls.filter(
+        ({ tool, fits, said }) => fits && tool === expect.tool && said.some((s) => contains(s, expect.holding)),
       );
+      // The same words in another order ask the same thing.
+      const apart = new Set(asked.map(({ said }) => line(said.join(" ")).split(" ").sort().join(" ")));
+      return one(apart.size >= (expect.atLeast ?? 1));
+    }
     case "raises": {
       const right = new Set<number>();
       const wrong = new Set<string>();
@@ -408,24 +427,30 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       );
     }
     case "doubts": {
-      const pointed = (answer.pointed ?? []).map(({ sentence, words }) => ({ sentence, wrong: words, quote: "" }));
-      const doubts: readonly { readonly sentence: string; readonly wrong: string; readonly quote: string }[] =
-        answer.doubts ?? pointed;
-      const right = expect.doubts.filter(({ sentence, words, wrong }) =>
-        doubts.some(
+      const pointed = (answer.pointed ?? []).map(({ sentence, words }) => ({
+        ...{ sentence, wrong: words, passage: "", quote: "" },
+      }));
+      const doubts: NonNullable<Answer["doubts"]> = answer.doubts ?? pointed;
+      const found = expect.doubts.map(({ sentence, passages, words, anyOf, wrong, within }) =>
+        doubts.findIndex(
           (one) =>
             one.sentence === sentence &&
+            (passages === undefined || passages.includes(one.passage)) &&
+            (anyOf === undefined || anyOf.some((word) => has(one.wrong, word))) &&
             // Where the key gives the words that are wrong, what the passage says is looked for in its quote alone.
             words.every((word) => has(wrong === undefined ? `${one.wrong}\n${one.quote}` : one.quote, word)) &&
-            (wrong === undefined || wrong === null || isWithin(one.wrong, wrong, textOf(walked, sentence))),
+            (wrong === undefined ||
+              wrong === null ||
+              (isWithin(one.wrong, wrong, textOf(walked, sentence)) &&
+                (within === undefined || isNoMore(one.wrong, within, textOf(walked, sentence))))),
         ),
       );
-      const wrong = new Set(
-        doubts.map(({ sentence }) => sentence).filter((id) => !expect.doubts.some(({ sentence }) => sentence === id)),
-      );
+      const right = found.filter((at) => at >= 0);
+      // One is asked for each sentence, so a second on the same one is a false alarm as one on another is.
+      const wrong = doubts.length - new Set(right).size;
       return [
-        ...one(right.length === expect.doubts.length && (expect.doubts.length > 0 || wrong.size === 0)),
-        ["true_alarms", check, [right.length, right.length + wrong.size]],
+        ...one(right.length === expect.doubts.length && (expect.doubts.length > 0 || wrong === 0)),
+        ["true_alarms", check, [right.length, right.length + wrong]],
       ];
     }
     case "labels": {
@@ -459,6 +484,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
           expect.clocks,
           (given, clock) =>
             given.law === clock.law &&
+            contains(given.quote, clock.holding) &&
             given.number === clock.number &&
             given.days === clock.days &&
             given.way === clock.way &&
@@ -525,12 +551,23 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         `${question} ${passage}`;
       const links = answer.links ?? [];
       const [given, wanted] = [new Set(links.map(pair)), expect.links];
-      const right = wanted.filter((link) =>
-        links.some((one) => pair(one) === pair(link) && (link.holding ?? []).every((words) => holds(one.quote, words))),
-      ).length;
+      const isOne = (one: (typeof links)[number], link: (typeof wanted)[number]): boolean =>
+        pair(one) === pair(link) &&
+        (link.holding ?? []).every((words) => holds(one.quote, words)) &&
+        (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote));
+      const right = wanted.filter((link) => links.some((one) => isOne(one, link)));
+      // Where whole sentences are asked for, a link given again by an idle quote is a false alarm.
+      const idle =
+        expect.isWhole === true
+          ? new Set(
+              links
+                .filter((one) => right.some((link) => pair(link) === pair(one) && !isOne(one, link)))
+                .map((one) => `${pair(one)} ${plain(one.quote)}`),
+            ).size
+          : 0;
       return [
-        ...one(right === wanted.length && (wanted.length > 0 || given.size === 0)),
-        ["true_alarms", check, [right, given.size]],
+        ...one(right.length === wanted.length && (wanted.length > 0 || given.size === 0)),
+        ["true_alarms", check, [right.length, given.size + idle]],
       ];
     }
     case "rules": {
@@ -551,7 +588,8 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         given.kind === fact.kind &&
         fact.passages.includes(given.passage) &&
         isName(given.who, fact.who) &&
-        isAlone(given.value, fact.value);
+        isAlone(given.value, fact.value) &&
+        (expect.isWhole !== true || isWhole(textOf(walked, given.passage), given.quote));
       return one(
         expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
           facts.every((given) => expect.facts.some((fact) => isOne(given, fact))),
@@ -639,6 +677,24 @@ function unanswered(expect: Expect): readonly Check[] {
   return [own, ["finds_support", expect.check, false], ["finds_against", expect.check, false]];
 }
 
+const isMet = ([, , came]: Check): boolean => (typeof came === "boolean" ? came : came[0] === came[1]);
+
+/** Puts what another asking of the item missed in place of what the ones before it met: an item asked more than once is
+ *  right only where each asking is. */
+function lower(made: Check[], again: readonly Check[]): void {
+  const nth = (checks: readonly Check[], at: number): string => {
+    const [ability, check] = checks[at] as Check;
+    return `${ability} ${check} ${checks.slice(0, at).filter((one) => one[0] === ability && one[1] === check).length}`;
+  };
+  const places = new Map(made.map((_, at) => [nth(made, at), at]));
+  for (const [at, one] of again.entries()) {
+    if (isMet(one)) continue;
+    const place = places.get(nth(again, at));
+    if (place === undefined) made.push(one);
+    else if (isMet(made[place] as Check)) made[place] = one;
+  }
+}
+
 export function scoreItem(
   item: Item,
   expects: readonly Expect[] | null,
@@ -646,11 +702,16 @@ export function scoreItem(
 ): { readonly checks: readonly Checked[]; readonly shown: readonly Shown[] } {
   const [first] = runs;
   if (first === undefined) return { checks: [], shown: [] };
-  const walked = walk(item, first.cut === "too_long" ? [] : first.replies);
-  const made: Check[] = [...standing(item, walked)];
-  const { answer } = walked;
-  for (const expect of expects ?? [])
-    made.push(...(answer === null ? unanswered(expect) : expected(expect, walked, answer)));
+  const checksOf = (run: Run): Check[] => {
+    const walked = walk(item, run.cut === "too_long" ? [] : run.replies);
+    const { answer } = walked;
+    return [
+      ...standing(item, walked),
+      ...(expects ?? []).flatMap((expect) => (answer === null ? unanswered(expect) : expected(expect, walked, answer))),
+    ];
+  };
+  const made = checksOf(first);
+  for (const run of runs.slice(1)) lower(made, checksOf(run));
   if (item.times > 1 && runs.length >= item.times) {
     const gists = runs.map((run) => gist(item, expects, walk(item, run.replies)));
     made.push(["consistency", "standing", gists[0] !== null && gists.every((g) => g === gists[0])]);

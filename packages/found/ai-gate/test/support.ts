@@ -139,7 +139,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       })),
     ),
     clean: of("clean")[0]?.text ?? "",
-    clocks: of("clocks").flatMap((e) => e.clocks.map((clock) => ({ ...clock, quote: text(clock.law) }))),
+    clocks: of("clocks").flatMap((e) => e.clocks.map(({ holding: quote, ...clock }) => ({ ...clock, quote }))),
     theories: of("theories").flatMap((e) =>
       e.theories.map(({ norm, facts, holding }) => ({
         norm,
@@ -196,7 +196,7 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
         ? [[e.tool, { address: e.holding, reason: "The member asked for it." }]]
         : [],
     );
-    const calls = called(["search", { words: item.asked }], ...reads, ...wanted);
+    const calls = called(["search", { words: item.asked }], ["search", { words: item.part }], ...reads, ...wanted);
     script.push(fault.calls?.(calls, item) ?? calls);
   }
   const topics = expects.flatMap((e) => (e.check === "asks" ? e.topics : []));
