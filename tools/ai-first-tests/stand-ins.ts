@@ -11,7 +11,28 @@ const refuses = (status: number, code: string) => Response.json({ error: { code,
 /** The words said before the first call of a connection are a call of their own, which asks for no form. */
 const isStatement = (asked: Asked): boolean => asked.text === undefined && !JSON.stringify(asked.input).includes("one word");
 
-export type StandIn = (asked: Asked, press: () => void) => Response | Promise<Response>;
+type Form = {
+  readonly type?: string | readonly string[];
+  readonly properties?: { readonly [name: string]: Form };
+  readonly enum?: readonly unknown[];
+  readonly const?: unknown;
+  readonly anyOf?: readonly Form[];
+};
+/** The least that fits a form. */
+function leastOf(form: Form | undefined): unknown {
+  if (form === undefined) return "Nothing was found.";
+  if (form.const !== undefined) return form.const;
+  if (form.enum !== undefined) return form.enum[0];
+  if (form.anyOf !== undefined) return leastOf(form.anyOf[0]);
+  const [type] = [form.type].flat();
+  if (type === "object")
+    return Object.fromEntries(Object.entries(form.properties ?? {}).map(([name, one]) => [name, leastOf(one)]));
+  if (type === "array") return [];
+  if (type === "boolean") return false;
+  return type === "integer" || type === "number" ? 0 : type === "null" ? null : "Nothing was found.";
+}
+
+export type StandIn =(asked: Asked, press: () => void) => Response | Promise<Response>;
 const afterStatement =
   (then: StandIn): StandIn =>
   (asked, press) =>
@@ -30,10 +51,14 @@ export const STAND_INS: { readonly [name: string]: StandIn } = {
   overspends: afterStatement((asked) =>
     answers(asksMore, { input_tokens: read(asked), output_tokens: asked.max_output_tokens * 10 }),
   ),
-  /** Looks three times, as a run that works does, and then answers. */
+  /** Looks three times, as a run that works does, and fills in each form it is asked for with the least that fits. */
   works: afterStatement((asked) => {
     const looked = JSON.stringify(asked.input).split("function_call_output").length - 1;
-    return answers(looked < 3 ? asksMore : says("nothing found"), { input_tokens: read(asked), output_tokens: 60 });
+    const form = (asked.text as { readonly format?: { readonly schema?: Form } } | undefined)?.format?.schema;
+    const isPlan = form?.properties !== undefined && "looks" in form.properties;
+    const filled = isPlan ? { understood: "A contract about library chairs", looks: ["library chairs"] } : leastOf(form);
+    const said = !isPlan && looked < 3 ? asksMore : says(JSON.stringify(filled));
+    return answers(said, { input_tokens: read(asked), output_tokens: 60 });
   }),
   states_no_use: afterStatement(() => answers(asksMore, null)),
   hangs: afterStatement(() => new Promise(() => undefined)),

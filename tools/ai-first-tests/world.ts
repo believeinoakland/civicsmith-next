@@ -293,7 +293,7 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
     });
     const before = counted.length;
     const begun = await w.ask("ann", startRun, { ...asked, shown });
-    if (!begun.ok) return { ended: begun.code, waits: [] as readonly string[], calls: 0, run: null, spent: null };
+    if (!begun.ok) return { ended: begun.code, waits: [] as readonly string[], whole: [] as readonly string[], calls: 0, run: null, spent: null };
     const { run } = begun.value;
     const going = stretch.run();
     if (stops) {
@@ -303,9 +303,13 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
     await going;
     await stretch.settled();
     const waits: string[] = [];
+    /** Each wait whole, for who looks into one. */
+    const whole: string[] = [];
     // One that waits for room asks again each minute, and one whose provider is down every five.
     while (d.kept(run).work?.state === "waiting" && waits.length < 5) {
-      waits.push(d.kept(run).work?.wait?.for ?? "");
+      const wait = d.kept(run).work?.wait;
+      waits.push(wait?.for ?? "");
+      whole.push(JSON.stringify(wait));
       await w.pass(5 * MINUTE);
       await stretch.run();
     }
@@ -321,7 +325,7 @@ export async function joined(state: DurableObjectState, env: CasesEnv, name: str
           : why.why === "bound"
             ? `bound: ${why.bound}`
             : why.why;
-    return { ended, waits, calls: counted.length - before, run, spent: d.spent(run) };
+    return { ended, waits, whole, calls: counted.length - before, run, spent: d.spent(run) };
   }
 
   return {

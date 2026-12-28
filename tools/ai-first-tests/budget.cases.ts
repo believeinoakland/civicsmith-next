@@ -27,10 +27,11 @@ export const Cases = casesObject({
     const inHand = ((one.fewest() / 3) * Number(PRICES.cache_write_long)) / 1_000_000;
     const most = Number(plain(cost + inHand + cost / 2));
     await one.limits([limit("money", plain(most))]);
+    await tell(`before the second run: ${await one.serves()}`);
     const inMoney = await one.run({ words: WORK });
     const second = await one.used();
     const used = second.stated + second.unstated;
-    await tell(`$${plain(most - cost)} left: ${inMoney.calls} calls, $${plain(used - cost)}, ended: ${inMoney.ended}`);
+    await tell(`$${plain(most - cost)} left: ${inMoney.calls} calls, $${plain(used - cost)}, ended: ${inMoney.ended}, waits: ${inMoney.whole[0] ?? "none"}`);
 
     const made = one.counted.length;
     await one.limits([limit("calls", made + 2)]);
