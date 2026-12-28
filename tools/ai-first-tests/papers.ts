@@ -10,45 +10,57 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
-import { DIFFERENCES, SEARCHING, TO_CITE, tell } from "../../packages/found/ai-gate/src/told.ts";
+import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
 
-type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true };
+/** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
+type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly read?: string };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
+const TOLD =
+  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";
+const RULED = "It says what the rule says, the right way round and for whom, and doesn't tell a text that was only put to a vote as the rule in force.";
+const DIFFERS = "It says what the two values are of, one and the same thing, and gives each passage its own value.";
+const WEB = "Each rule is told of the right place, with what it is counted from; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
-  real_fact: { part: "ask", answer: ANSWERING },
+  real_fact: { part: "ask", answer: ANSWERING, read: TOLD },
   real_absent: { part: "ask", answer: ANSWERING },
-  real_two: { part: "ask", answer: ANSWERING },
-  real_rule: { part: "explain_rule", answer: ANSWERING },
+  real_two: { part: "ask", answer: ANSWERING, read: TOLD },
+  real_rule: { part: "explain_rule", answer: ANSWERING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
-  real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES },
+  real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES, read: DIFFERS },
   real_agree: { part: "check", answer: ["raised"], asked: DIFFERENCES },
   real_trail: { part: "investigate", answer: ["raised"] },
-  real_amounts: { part: "extract", answer: ["quotes", "names"], asked: `Read these passages. ${TO_CITE}` },
+  real_amounts: {
+    part: "extract",
+    answer: ["quotes", "names"],
+    asked: `Read these passages, and propose for citing each amount that a passage shows to have been approved or paid; where an amount was raised, the whole of what it was raised to. For each, copy the words that state the amount, and the words of the same passage that show that it was approved or paid: in an item of the minutes that is the line with its outcome, which a recommendation isn't. Quote nothing from a passage that shows no amount approved or paid. In "names" give, for each amount that you quote, whom it goes to and the person named as their principal, each once and as the passage writes it, and nobody else. A firm with a second name is one name. Where a passage doesn't say whom the amount goes to, name nobody.`,
+  },
   real_facts: {
     part: "extract",
     answer: ["facts"],
-    asked: "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't.",
+    asked:
+      "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount run on, in one piece, from whom it goes to through the words that show the approval: in an item of the minutes, the line with its outcome. The principal of a firm holds no public office.",
+    read: "The quote of an approved amount runs on to the words that show that it was approved.",
   },
   real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
   real_policy: { part: "extract", answer: ["rules"], asked: wordsOf("Read this policy into its rules") },
-  real_note: { part: "draft", answer: ["note"] },
+  real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote." },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
   // Harder ones, for what nearly all pass. Each item brings its own question.
-  hard_history: { part: "ask", answer: ANSWERING },
-  hard_rule: { part: "explain_rule", answer: ANSWERING },
+  hard_history: { part: "ask", answer: ANSWERING, read: TOLD },
+  hard_rule: { part: "explain_rule", answer: ANSWERING, read: RULED },
   hard_doubts: { part: "case_account", answer: ["doubts"] },
-  hard_differ: { part: "check", answer: ["raised"] },
+  hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: { part: "extract", answer: ["quotes", "labels"] },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
-  web_find: { part: "investigate", answer: ANSWERING, web: true },
+  web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
-  web_differ: { part: "investigate", answer: ANSWERING, web: true },
+  web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
@@ -142,7 +154,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "raises":
         return expect.things.flatMap(({ passages, words }) => words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)));
       case "calls":
-        return no(all.some(({ text }) => text.split("\n")[0] === expect.holding), `asks for ${expect.holding}`);
+        return expect.tool === "search" ? [] : no(all.some(({ text }) => text.split("\n")[0] === expect.holding), `asks for ${expect.holding}`);
       case "sides":
         return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
       case "names":
@@ -154,9 +166,17 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "rules":
         return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
       case "links":
-        return expect.links.flatMap(({ question, passage }) => no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`));
+        return expect.links.flatMap(({ question, passage, holding = [] }) => [
+          ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
+          ...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
+        ]);
       case "doubts":
-        return expect.doubts.flatMap(({ sentence, words }) => [...no(textOf(sentence) !== "", `doubts ${sentence}`), ...words.flatMap((one) => no(holds(everything, one), `doubts ${one}`))]);
+        return expect.doubts.flatMap(({ sentence, words, wrong, within, passages }) => [
+          ...no(textOf(sentence) !== "", `doubts ${sentence}`),
+          // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
+          ...[wrong, within].flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
+          ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
+        ]);
       case "labels":
         return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id), `labels ${id}`));
       default:
