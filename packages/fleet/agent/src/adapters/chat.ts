@@ -213,7 +213,12 @@ function liftedError(given: unknown): unknown {
 function wholeOf(body: string): unknown {
   const whole: Record<string, unknown> = {};
   const message: Record<string, unknown> = { role: "assistant" };
-  const calls: { id: string; type: "function"; function: { name: string; arguments: string } }[] = [];
+  const calls: {
+    id: string;
+    type: "function";
+    function: { name: string; arguments: string };
+    extra_content?: unknown;
+  }[] = [];
   const annotations: unknown[] = [];
   let why: unknown = null;
   for (const piece of eventsOf(body)) {
@@ -225,10 +230,13 @@ function wholeOf(body: string): unknown {
     const delta = under(choice, "delta");
     for (const name of ["content", "refusal", "reasoning_content", "reasoning"])
       if (isText(delta[name])) message[name] = text(message[name]) + delta[name];
+    // Google signs an answer or a call here, and refuses a call sent back without it:
+    // https://aistudio.google.com/docs/thought-signatures.md?generate-content=true
+    if (isFields(delta.extra_content)) message.extra_content = delta.extra_content;
     if (Array.isArray(delta.reasoning_details))
       message.reasoning_details = [...list(message.reasoning_details), ...delta.reasoning_details];
     annotations.push(...list(delta.annotations));
-    for (const [at, { index, id, function: called }] of fieldsIn(delta.tool_calls).entries()) {
+    for (const [at, { index, id, function: called, extra_content: extra }] of fieldsIn(delta.tool_calls).entries()) {
       const place = count(index) ?? at;
       calls[place] ??= { id: "", type: "function", function: { name: "", arguments: "" } };
       const call = calls[place];
@@ -236,6 +244,7 @@ function wholeOf(body: string): unknown {
       if (call.id === "") call.id = text(id);
       if (call.function.name === "") call.function.name = text(name);
       call.function.arguments += text(takes);
+      if (isFields(extra)) call.extra_content = extra;
     }
     why = choice.finish_reason ?? why;
   }
