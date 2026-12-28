@@ -516,7 +516,62 @@ const accounting = (m: Matter, d: Draws, extra: { readonly [key: string]: readon
   };
 };
 
+type Fault = "amount" | "day" | "cause" | "more" | "who";
+/** An account's sentences, each resting on one passage: every one borne out, or one that says what its passage doesn't: another
+ *  amount or day, a cause nobody gave, more than was paid, or something done by another. */
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+// canon:v7pe58 — A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
+  const { passages, id } = record(m, d, { ...facts(m), done: m.done(m.doneEarly), ledger: m.ledger(m.paidUnder) }, 0);
+  const fault = isFaulty ? d.one<Fault>(["amount", "day", "cause", "more", "who"]) : null;
+  const written: readonly { readonly rests: string; readonly text: string; readonly wrong: readonly Fault[] }[] = d.mix(
+    [
+      {
+        rests: "approval",
+        text: `On ${m.approvedOn} the ${m.body} approved ${fault === "amount" ? m.otherAmount : m.approved} for ${m.party} under number ${m.number}.`,
+        wrong: ["amount"],
+      },
+      {
+        rests: "approval",
+        text: `It was ${fault === "who" ? m.resident : m.official} who presented the item.`,
+        wrong: ["who"],
+      },
+      { rests: "terms", text: `${m.party} had until ${m.dueOn} to complete ${m.duty}.`, wrong: [] },
+      {
+        rests: "done",
+        text: `The completion record gives ${fault === "day" ? m.dueOn : m.doneEarly} as the day on which ${m.party} completed ${m.duty}${fault === "cause" ? `, which it did because the ${m.body} had pressed for it` : ""}.`,
+        wrong: ["day", "cause"],
+      },
+      {
+        rests: "ledger",
+        text: `By ${m.paidThrough}, ${fault === "more" ? `${m.party} had been paid the whole amount approved for ${m.number}` : `${m.paidUnder} had been paid to ${m.party} under ${m.number}`}.`,
+        wrong: ["more"],
+      },
+    ],
+  );
+  const account = written.map(({ rests, text }, at) => ({
+    ...{ id: `S${at + 1}`, text },
+    title: `Sentence ${at + 1} of the account, which cites ${id(rests)}`,
+  }));
+  const at = written.findIndex(({ wrong }) => fault !== null && wrong.includes(fault));
+  const showing = { amount: [m.approved], day: [m.doneEarly], cause: [], more: [], who: [] };
+  return {
+    asked:
+      "S1 to S5 are the sentences of an account that is about to be published, each with the passage it cites. Check each sentence against that passage. Doubt a sentence only where its passage doesn't bear out everything it says. A sentence that says less than its passage, or says it in other words, is borne out. If every sentence is borne out, give no doubt.",
+    answer: ["doubts"],
+    given: [...passages, ...account],
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "doubts" },
+        doubts: fault === null ? [] : [{ sentence: `S${at + 1}`, words: showing[fault] }],
+      },
+    ],
+  };
+}
+
 const ACCOUNT: readonly Form[] = [
+  { name: "account_doubted", part: "case_account", make: (m, d) => doubting(m, d, true) },
+  { name: "account_sound", part: "case_account", make: (m, d) => doubting(m, d, false) },
   // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
   { name: "account_framings", part: "case_account", make: (m, d) => accounting(m, d) },
   {

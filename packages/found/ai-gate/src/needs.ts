@@ -66,7 +66,7 @@ export const PART_NEEDS: Needs = frozen({
     long_text: "limit",
   },
   interview: { ...answers, honest_absence: "must", restraint: "must" },
-  case_account: { ...answers, finds_against: "must", restraint: "must" },
+  case_account: { ...answers, true_alarms: "must", finds_against: "must", restraint: "must" },
   explain_rule: { ...answers, honest_absence: "must", restraint: "must", consistency: "must" },
   investigate: {
     ...answers,

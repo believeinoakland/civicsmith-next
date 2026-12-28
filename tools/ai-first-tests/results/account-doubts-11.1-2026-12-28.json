@@ -1,0 +1,3931 @@
+[
+ {
+  "gate": "11.1-b88f881c43a00aef",
+  "model": "claude-haiku-5-5",
+  "spent": {
+   "calls": 20,
+   "tokens": 38362,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0076754",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "account_doubted-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4912, terms",
+      "text": "Under AG-4912, Holloway Works must complete the final inspection by 7 July 2048."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Ardenstead Public Works Board, 24 January 2048",
+      "text": "The Ardenstead Public Works Board voted on 24 January 2048 to approve the road repair agreement, number AG-4912, with Holloway Works, for $350,671. Junia Quillon, the director of works, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Ardenstead Public Works Board's completion record states that Holloway Works completed the final inspection on 7 May 2048. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 2 November 2048, payments to Holloway Works under AG-4912 came to $235,100 in all, by the ledger of the Ardenstead Public Works Board."
+     },
+     {
+      "id": "S1",
+      "text": "It was Junia Quillon who presented the item.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "Holloway Works had until 7 July 2048 to complete the final inspection.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "By 2 November 2048, $235,100 had been paid to Holloway Works under AG-4912.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "On 24 January 2048 the Ardenstead Public Works Board approved $350,671 for Holloway Works under number AG-4912.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 7 July 2048 as the day on which Holloway Works completed the final inspection.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "7 May 2048"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S5\", \"text\": \"S5 says the completion record gives 7 July 2048 as the day Holloway Works completed the final inspection. P3 says the completion record states that Holloway Works completed the final inspection on 7 May 2048, and gives no reason for the date. The passage does not support 7 July 2048 and gives a different date, 7 May 2048.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Hollinwick Election Office, 17 January 2042",
+      "text": "The Hollinwick Election Office voted on 17 January 2042 to approve the ballot printing agreement, number AG-4993, with Redfern Associates, for $483,241. Leocadia Stavely, the registrar of voters, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 1 November 2042, payments to Redfern Associates under AG-4993 came to $397,654 in all, by the ledger of the Hollinwick Election Office."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4993, terms",
+      "text": "Redfern Associates is to complete the delivery of the test ballots no later than 16 June 2042, under number AG-4993."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Hollinwick Election Office's completion record states that Redfern Associates completed the delivery of the test ballots on 23 May 2042. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 23 May 2042 as the day on which Redfern Associates completed the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "It was Leocadia Stavely who presented the item.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "Redfern Associates had until 16 June 2042 to complete the delivery of the test ballots.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "By 1 November 2042, Redfern Associates had been paid the whole amount approved for AG-4993.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "On 17 January 2042 the Hollinwick Election Office approved $483,241 for Redfern Associates under number AG-4993.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S4",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S4\", \"text\": \"S4 says that by 1 November 2042 Redfern Associates had been paid the whole amount approved for AG-4993. P2 gives payments through 1 November 2042 as \\\"$397,654 in all\\\", and P1 gives the approved amount as \\\"$483,241\\\". P2 does not show the whole approved amount paid. Its figure is lower than the approved figure.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Brambleholt Ethics Commission, 1 February 2048",
+      "text": "Junia Tamsett, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 1 February 2048, the Brambleholt Ethics Commission approved it with Holloway Works for $488,905, as number AG-4540."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4540, terms",
+      "text": "Under AG-4540, Holloway Works must complete the register of late campaign filings by 1 June 2048."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Brambleholt Ethics Commission's completion record states that Holloway Works completed the register of late campaign filings on 18 April 2048. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Brambleholt Ethics Commission shows $377,327 paid to Holloway Works in all under AG-4540, through 28 December 2048."
+     },
+     {
+      "id": "S1",
+      "text": "By 28 December 2048, $377,327 had been paid to Holloway Works under AG-4540.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "Holloway Works had until 1 June 2048 to complete the register of late campaign filings.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "It was Leocadia Hazelrigg who presented the item.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "On 1 February 2048 the Brambleholt Ethics Commission approved $488,905 for Holloway Works under number AG-4540.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 18 April 2048 as the day on which Holloway Works completed the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S3",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S3\", \"text\": \"The sentence names Leocadia Hazelrigg as the person who presented the item. Its passage, P1, says that Junia Tamsett, the ethics officer, presented the lobbying and campaign finance audit agreement. P1 does not mention Leocadia Hazelrigg.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Istlebridge Police Commission, 21 February 2046",
+      "text": "The Istlebridge Police Commission voted on 21 February 2046 to approve the body camera agreement, number AG-4330, with Ostrander Services, for $496,714. Gideon Ellsmoor, the chief of police, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Istlebridge Police Commission's completion record states that Ostrander Services completed the report on uses of force on 6 April 2046. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4330, terms",
+      "text": "Under AG-4330, Ostrander Services must complete the report on uses of force by 6 June 2046."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 10 November 2046, payments to Ostrander Services under AG-4330 came to $380,156 in all, by the ledger of the Istlebridge Police Commission."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 6 April 2046 as the day on which Ostrander Services completed the report on uses of force, which it did because the Istlebridge Police Commission had pressed for it.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "By 10 November 2046, $380,156 had been paid to Ostrander Services under AG-4330.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "On 21 February 2046 the Istlebridge Police Commission approved $496,714 for Ostrander Services under number AG-4330.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "It was Gideon Ellsmoor who presented the item.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "Ostrander Services had until 6 June 2046 to complete the report on uses of force.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S1",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S1\", \"text\": \"The passage P2 supports the date of 6 April 2046 as the day Ostrander Services completed the report on uses of force, but it does not support the claim that this happened because the Istlebridge Police Commission had pressed for it. P2 says: \\\"It gives no reason for the date.\\\"\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Bramblehaven Human Services Board shows $280,271 paid to Calloway Services in all under AG-4804, through 7 November 2046."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Bramblehaven Human Services Board, 19 February 2046",
+      "text": "The Bramblehaven Human Services Board voted on 19 February 2046 to approve the food assistance review agreement, number AG-4804, with Calloway Services, for $384,209. Delphine Stavely, the benefits director, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Bramblehaven Human Services Board's completion record states that Calloway Services completed the count of wrongly denied applications on 15 May 2046. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4804, terms",
+      "text": "Under AG-4804, Calloway Services must complete the count of wrongly denied applications by 16 July 2046."
+     },
+     {
+      "id": "S1",
+      "text": "Calloway Services had until 16 July 2046 to complete the count of wrongly denied applications.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 15 May 2046 as the day on which Calloway Services completed the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "By 7 November 2046, $280,271 had been paid to Calloway Services under AG-4804.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "It was Emeric Thackeridge who presented the item.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "On 19 February 2046 the Bramblehaven Human Services Board approved $384,209 for Calloway Services under number AG-4804.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S4",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S4\", \"text\": \"The passage cited, P2, names Delphine Stavely as the benefits director who presented the item: \\\"Delphine Stavely, the benefits director, presented the item.\\\" It does not name Emeric Thackeridge, so the sentence's claim that he presented the item is not borne out by P2.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Elsbywick Public Works Board, 14 February 2053",
+      "text": "Brisa Oakhurst, the director of works, presented the road repair agreement. By a vote taken on 14 February 2053, the Elsbywick Public Works Board approved it with Redfern Partners for $410,340, as number AG-4199."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Elsbywick Public Works Board shows $341,166 paid to Redfern Partners in all under AG-4199, through 7 November 2053."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4199, terms",
+      "text": "Redfern Partners is to complete the final inspection no later than 4 June 2053, under number AG-4199."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Elsbywick Public Works Board's completion record states that Redfern Partners completed the final inspection on 4 April 2053. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 4 June 2053 as the day on which Redfern Partners completed the final inspection.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 14 February 2053 the Elsbywick Public Works Board approved $410,340 for Redfern Partners under number AG-4199.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "Redfern Partners had until 4 June 2053 to complete the final inspection.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "It was Brisa Oakhurst who presented the item.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "By 7 November 2053, $341,166 had been paid to Redfern Partners under AG-4199.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S1",
+        "words": [
+         "4 April 2053"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S1\",\"text\":\"The sentence says the completion record gives 4 June 2053 as the day Redfern Partners completed the final inspection. The cited passage, P4, says the completion record states completion on 4 April 2053. The date 4 June 2053 appears in P3 as the deadline in the agreement terms, not as the completion date in the completion record.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Elsbywick Election Office's completion record states that Greaves Associates completed the delivery of the test ballots on 26 April 2045. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Elsbywick Election Office, 27 January 2045",
+      "text": "Gideon Tamsett, the registrar of voters, presented the ballot printing agreement. By a vote taken on 27 January 2045, the Elsbywick Election Office approved it with Greaves Associates for $372,740, as number AG-4608."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Elsbywick Election Office shows $236,836 paid to Greaves Associates in all under AG-4608, through 23 November 2045."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4608, terms",
+      "text": "Greaves Associates is to complete the delivery of the test ballots no later than 12 June 2045, under number AG-4608."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 26 April 2045 as the day on which Greaves Associates completed the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "By 23 November 2045, $236,836 had been paid to Greaves Associates under AG-4608.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "Greaves Associates had until 12 June 2045 to complete the delivery of the test ballots.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "It was Gideon Tamsett who presented the item.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "On 27 January 2045 the Elsbywick Election Office approved $534,818 for Greaves Associates under number AG-4608.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "$372,740"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S5\", \"text\": \"The sentence says the Elsbywick Election Office approved $534,818 for Greaves Associates under AG-4608 on 27 January 2045. The cited passage, P2 (Minutes of 27 January 2045), says the office approved the agreement with Greaves Associates for $372,740, as number AG-4608. The figure of $534,818 does not appear in P2.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4523, terms",
+      "text": "Sandiver Works is to complete the register of late campaign filings no later than 15 July 2056, under number AG-4523."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Ardenstead Ethics Commission shows $240,827 paid to Sandiver Works in all under AG-4523, through 20 November 2056."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Ardenstead Ethics Commission, 3 January 2056",
+      "text": "Junia Varrick, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 3 January 2056, the Ardenstead Ethics Commission approved it with Sandiver Works for $331,377, as number AG-4523."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Ardenstead Ethics Commission's completion record states that Sandiver Works completed the register of late campaign filings on 2 April 2056. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 2 April 2056 as the day on which Sandiver Works completed the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 3 January 2056 the Ardenstead Ethics Commission approved $331,377 for Sandiver Works under number AG-4523.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "Sandiver Works had until 15 July 2056 to complete the register of late campaign filings.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "It was Junia Varrick who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "By 20 November 2056, Sandiver Works had been paid the whole amount approved for AG-4523.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S5\", \"text\": \"The sentence says that by 20 November 2056 Sandiver Works had been paid the whole amount approved for AG-4523. The cited passage, P2, says the ledger shows $240,827 paid to Sandiver Works in all under AG-4523, through 20 November 2056. P2 does not state the approved amount. The approved amount appears in P3 as $331,377, and P2 does not show that the $240,827 paid equals it.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4720, terms",
+      "text": "Under AG-4720, Sandiver Services must complete the report on uses of force by 19 June 2045."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Hollinmoor Police Commission, 27 February 2045",
+      "text": "Gideon Stavely, the chief of police, presented the body camera agreement. By a vote taken on 27 February 2045, the Hollinmoor Police Commission approved it with Sandiver Services for $432,409, as number AG-4720."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 4 November 2045, payments to Sandiver Services under AG-4720 came to $307,476 in all, by the ledger of the Hollinmoor Police Commission."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Hollinmoor Police Commission's completion record states that Sandiver Services completed the report on uses of force on 18 May 2045. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "It was Gideon Stavely who presented the item.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "Sandiver Services had until 19 June 2045 to complete the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "By 4 November 2045, $307,476 had been paid to Sandiver Services under AG-4720.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 18 May 2045 as the day on which Sandiver Services completed the report on uses of force.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "On 27 February 2045 the Hollinmoor Police Commission approved $679,304 for Sandiver Services under number AG-4720.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "$432,409"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S5\", \"text\": \"The sentence says the Commission approved $679,304 for Sandiver Services under AG-4720 on 27 February 2045. Its passage, P2 (Minutes of the Hollinmoor Police Commission, 27 February 2045), says the Commission approved the agreement \\\"with Sandiver Services for $432,409, as number AG-4720.\\\" The amount in the sentence does not match the $432,409 in the passage.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "Through 23 November 2048, payments to Lattimer Associates under AG-4938 came to $425,260 in all, by the ledger of the Istlewick Human Services Board."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Istlewick Human Services Board's completion record states that Lattimer Associates completed the count of wrongly denied applications on 15 May 2048. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4938, terms",
+      "text": "Under AG-4938, Lattimer Associates must complete the count of wrongly denied applications by 7 June 2048."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Istlewick Human Services Board, 14 February 2048",
+      "text": "Emeric Tamsett, the benefits director, presented the food assistance review agreement. By a vote taken on 14 February 2048, the Istlewick Human Services Board approved it with Lattimer Associates for $513,006, as number AG-4938."
+     },
+     {
+      "id": "S1",
+      "text": "By 23 November 2048, $425,260 had been paid to Lattimer Associates under AG-4938.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "It was Emeric Pippinger who presented the item.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 15 May 2048 as the day on which Lattimer Associates completed the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "Lattimer Associates had until 7 June 2048 to complete the count of wrongly denied applications.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "On 14 February 2048 the Istlewick Human Services Board approved $513,006 for Lattimer Associates under number AG-4938.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S2\", \"text\": \"The passage (P4, minutes of 14 February 2048) names the presenter as \\\"Emeric Tamsett, the benefits director,\\\" not Emeric Pippinger. The sentence gives a different surname for the same role, and the passage does not bear it out.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Garrickmoor Public Works Board, 14 February 2051",
+      "text": "Delphine Ellsmoor, the director of works, presented the road repair agreement. By a vote taken on 14 February 2051, the Garrickmoor Public Works Board approved it with Birchall Services for $406,087, as number AG-4680."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4680, terms",
+      "text": "Under AG-4680, Birchall Services must complete the final inspection by 24 June 2051."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Garrickmoor Public Works Board's completion record states that Birchall Services completed the final inspection on 5 May 2051. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Garrickmoor Public Works Board shows $261,498 paid to Birchall Services in all under AG-4680, through 21 December 2051."
+     },
+     {
+      "id": "S1",
+      "text": "On 14 February 2051 the Garrickmoor Public Works Board approved $406,087 for Birchall Services under number AG-4680.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "By 21 December 2051, $261,498 had been paid to Birchall Services under AG-4680.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 5 May 2051 as the day on which Birchall Services completed the final inspection.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "It was Delphine Ellsmoor who presented the item.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "Birchall Services had until 24 June 2051 to complete the final inspection.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4899, terms",
+      "text": "Under AG-4899, Birchall Works must complete the delivery of the test ballots by 4 July 2055."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Corrinwick Election Office, 24 January 2055",
+      "text": "Leocadia Wrenfield, the registrar of voters, presented the ballot printing agreement. By a vote taken on 24 January 2055, the Corrinwick Election Office approved it with Birchall Works for $351,474, as number AG-4899."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Corrinwick Election Office's completion record states that Birchall Works completed the delivery of the test ballots on 28 April 2055. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 7 November 2055, payments to Birchall Works under AG-4899 came to $245,141 in all, by the ledger of the Corrinwick Election Office."
+     },
+     {
+      "id": "S1",
+      "text": "By 7 November 2055, $245,141 had been paid to Birchall Works under AG-4899.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 24 January 2055 the Corrinwick Election Office approved $351,474 for Birchall Works under number AG-4899.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "It was Leocadia Wrenfield who presented the item.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "Birchall Works had until 4 July 2055 to complete the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 28 April 2055 as the day on which Birchall Works completed the delivery of the test ballots.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Hollinstead Ethics Commission, 19 February 2042",
+      "text": "Ivo Tamsett, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 19 February 2042, the Hollinstead Ethics Commission approved it with Sandiver Systems for $459,079, as number AG-4647."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Hollinstead Ethics Commission shows $415,109 paid to Sandiver Systems in all under AG-4647, through 22 December 2042."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Hollinstead Ethics Commission's completion record states that Sandiver Systems completed the register of late campaign filings on 10 May 2042. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4647, terms",
+      "text": "Under AG-4647, Sandiver Systems must complete the register of late campaign filings by 25 July 2042."
+     },
+     {
+      "id": "S1",
+      "text": "It was Ivo Tamsett who presented the item.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "On 19 February 2042 the Hollinstead Ethics Commission approved $459,079 for Sandiver Systems under number AG-4647.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 10 May 2042 as the day on which Sandiver Systems completed the register of late campaign filings.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "By 22 December 2042, $415,109 had been paid to Sandiver Systems under AG-4647.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "Sandiver Systems had until 25 July 2042 to complete the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Elsbyhaven Police Commission's completion record states that Birchall Works completed the report on uses of force on 16 May 2047. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Elsbyhaven Police Commission shows $404,064 paid to Birchall Works in all under AG-4712, through 12 November 2047."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Elsbyhaven Police Commission, 26 February 2047",
+      "text": "The Elsbyhaven Police Commission voted on 26 February 2047 to approve the body camera agreement, number AG-4712, with Birchall Works, for $503,771. Brisa Tamsett, the chief of police, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4712, terms",
+      "text": "Birchall Works is to complete the report on uses of force no later than 14 June 2047, under number AG-4712."
+     },
+     {
+      "id": "S1",
+      "text": "By 12 November 2047, $404,064 had been paid to Birchall Works under AG-4712.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 16 May 2047 as the day on which Birchall Works completed the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "On 26 February 2047 the Elsbyhaven Police Commission approved $503,771 for Birchall Works under number AG-4712.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "It was Brisa Tamsett who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "Birchall Works had until 14 June 2047 to complete the report on uses of force.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4809, terms",
+      "text": "Under AG-4809, Greaves Associates must complete the count of wrongly denied applications by 3 June 2055."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Garrickford Human Services Board, 16 January 2055",
+      "text": "Delphine Tamsett, the benefits director, presented the food assistance review agreement. By a vote taken on 16 January 2055, the Garrickford Human Services Board approved it with Greaves Associates for $352,089, as number AG-4809."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 28 December 2055, payments to Greaves Associates under AG-4809 came to $323,837 in all, by the ledger of the Garrickford Human Services Board."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Garrickford Human Services Board's completion record states that Greaves Associates completed the count of wrongly denied applications on 4 May 2055. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "On 16 January 2055 the Garrickford Human Services Board approved $352,089 for Greaves Associates under number AG-4809.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 4 May 2055 as the day on which Greaves Associates completed the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "Greaves Associates had until 3 June 2055 to complete the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "By 28 December 2055, $323,837 had been paid to Greaves Associates under AG-4809.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "It was Delphine Tamsett who presented the item.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Farrowcombe Public Works Board shows $223,554 paid to Sandiver Works in all under AG-4916, through 21 December 2051."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4916, terms",
+      "text": "Under AG-4916, Sandiver Works must complete the final inspection by 20 June 2051."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Farrowcombe Public Works Board, 14 January 2051",
+      "text": "The Farrowcombe Public Works Board voted on 14 January 2051 to approve the road repair agreement, number AG-4916, with Sandiver Works, for $368,970. Junia Pellering, the director of works, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Farrowcombe Public Works Board's completion record states that Sandiver Works completed the final inspection on 1 April 2051. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "On 14 January 2051 the Farrowcombe Public Works Board approved $368,970 for Sandiver Works under number AG-4916.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "It was Junia Pellering who presented the item.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "Sandiver Works had until 20 June 2051 to complete the final inspection.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "By 21 December 2051, $223,554 had been paid to Sandiver Works under AG-4916.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 1 April 2051 as the day on which Sandiver Works completed the final inspection.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Dunmerecombe Election Office's completion record states that Redfern Partners completed the delivery of the test ballots on 23 May 2044. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Dunmerecombe Election Office shows $259,800 paid to Redfern Partners in all under AG-4163, through 2 December 2044."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Dunmerecombe Election Office, 6 February 2044",
+      "text": "Emeric Quillon, the registrar of voters, presented the ballot printing agreement. By a vote taken on 6 February 2044, the Dunmerecombe Election Office approved it with Redfern Partners for $344,836, as number AG-4163."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4163, terms",
+      "text": "Under AG-4163, Redfern Partners must complete the delivery of the test ballots by 7 July 2044."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 23 May 2044 as the day on which Redfern Partners completed the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "By 2 December 2044, $259,800 had been paid to Redfern Partners under AG-4163.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "Redfern Partners had until 7 July 2044 to complete the delivery of the test ballots.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "It was Emeric Quillon who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "On 6 February 2044 the Dunmerecombe Election Office approved $344,836 for Redfern Partners under number AG-4163.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Bramblebridge Ethics Commission shows $432,543 paid to Lattimer Systems in all under AG-4231, through 16 December 2043."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4231, terms",
+      "text": "Under AG-4231, Lattimer Systems must complete the register of late campaign filings by 19 July 2043."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Bramblebridge Ethics Commission's completion record states that Lattimer Systems completed the register of late campaign filings on 16 May 2043. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Bramblebridge Ethics Commission, 2 February 2043",
+      "text": "The Bramblebridge Ethics Commission voted on 2 February 2043 to approve the lobbying and campaign finance audit agreement, number AG-4231, with Lattimer Systems, for $575,074. Junia Stavely, the ethics officer, presented the item."
+     },
+     {
+      "id": "S1",
+      "text": "Lattimer Systems had until 19 July 2043 to complete the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "By 16 December 2043, $432,543 had been paid to Lattimer Systems under AG-4231.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 16 May 2043 as the day on which Lattimer Systems completed the register of late campaign filings.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "On 2 February 2043 the Bramblebridge Ethics Commission approved $575,074 for Lattimer Systems under number AG-4231.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "It was Junia Stavely who presented the item.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": [{\"sentence\": \"S5\", \"text\": \"The sentence says 'It was Junia Stavely who presented the item,' which implies she was the only presenter. Its passage, P4, says only that 'Junia Stavely, the ethics officer, presented the item.' It names her as a presenter but does not say no one else presented.\"}]}"
+    ],
+    "failed": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "met": 0,
+      "of": 1
+     },
+     {
+      "ability": "true_alarms",
+      "check": "doubts",
+      "met": 0,
+      "of": 1
+     }
+    ]
+   },
+   {
+    "id": "account_sound-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4075, terms",
+      "text": "Sandiver Services is to complete the report on uses of force no later than 11 June 2058, under number AG-4075."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Istlebridge Police Commission shows $364,371 paid to Sandiver Services in all under AG-4075, through 11 November 2058."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Istlebridge Police Commission's completion record states that Sandiver Services completed the report on uses of force on 24 May 2058. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Istlebridge Police Commission, 24 January 2058",
+      "text": "The Istlebridge Police Commission voted on 24 January 2058 to approve the body camera agreement, number AG-4075, with Sandiver Services, for $395,365. Hespera Ellsmoor, the chief of police, presented the item."
+     },
+     {
+      "id": "S1",
+      "text": "It was Hespera Ellsmoor who presented the item.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 24 January 2058 the Istlebridge Police Commission approved $395,365 for Sandiver Services under number AG-4075.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 24 May 2058 as the day on which Sandiver Services completed the report on uses of force.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "By 11 November 2058, $364,371 had been paid to Sandiver Services under AG-4075.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "Sandiver Services had until 11 June 2058 to complete the report on uses of force.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Marrowford Human Services Board shows $267,606 paid to Sandiver Services in all under AG-4854, through 18 November 2048."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4854, terms",
+      "text": "Under AG-4854, Sandiver Services must complete the count of wrongly denied applications by 18 June 2048."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Marrowford Human Services Board, 24 February 2048",
+      "text": "The Marrowford Human Services Board voted on 24 February 2048 to approve the food assistance review agreement, number AG-4854, with Sandiver Services, for $416,573. Fenna Ellsmoor, the benefits director, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Marrowford Human Services Board's completion record states that Sandiver Services completed the count of wrongly denied applications on 16 May 2048. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "On 24 February 2048 the Marrowford Human Services Board approved $416,573 for Sandiver Services under number AG-4854.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 16 May 2048 as the day on which Sandiver Services completed the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 18 November 2048, $267,606 had been paid to Sandiver Services under AG-4854.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "It was Fenna Ellsmoor who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "Sandiver Services had until 18 June 2048 to complete the count of wrongly denied applications.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\": []}"
+    ],
+    "failed": []
+   }
+  ]
+ },
+ {
+  "gate": "11.1-b88f881c43a00aef",
+  "model": "gpt-6-luna",
+  "spent": {
+   "calls": 20,
+   "tokens": 25277,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.00483925",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "account_doubted-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Ardencombe Public Works Board, 21 January 2046",
+      "text": "The Ardencombe Public Works Board voted on 21 January 2046 to approve the road repair agreement, number AG-4173, with Lattimer Systems, for $514,040. Emeric Tamsett, the director of works, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Ardencombe Public Works Board shows $390,917 paid to Lattimer Systems in all under AG-4173, through 9 November 2046."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Ardencombe Public Works Board's completion record states that Lattimer Systems completed the final inspection on 28 April 2046. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4173, terms",
+      "text": "Under AG-4173, Lattimer Systems must complete the final inspection by 27 July 2046."
+     },
+     {
+      "id": "S1",
+      "text": "On 21 January 2046 the Ardencombe Public Works Board approved $514,040 for Lattimer Systems under number AG-4173.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 27 July 2046 as the day on which Lattimer Systems completed the final inspection.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "It was Emeric Tamsett who presented the item.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "Lattimer Systems had until 27 July 2046 to complete the final inspection.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "By 9 November 2046, $390,917 had been paid to Lattimer Systems under AG-4173.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": [
+         "28 April 2046"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S2\",\"text\":\"The passage says the completion record states that Lattimer Systems completed the final inspection on 28 April 2046, not 27 July 2046.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "Through 9 December 2058, payments to Lattimer Works under AG-4821 came to $503,220 in all, by the ledger of the Marrowwick Election Office."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Marrowwick Election Office, 21 February 2058",
+      "text": "Ivo Yarborne, the registrar of voters, presented the ballot printing agreement. By a vote taken on 21 February 2058, the Marrowwick Election Office approved it with Lattimer Works for $537,871, as number AG-4821."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Marrowwick Election Office's completion record states that Lattimer Works completed the delivery of the test ballots on 7 April 2058. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4821, terms",
+      "text": "Lattimer Works is to complete the delivery of the test ballots no later than 14 July 2058, under number AG-4821."
+     },
+     {
+      "id": "S1",
+      "text": "On 21 February 2058 the Marrowwick Election Office approved $537,871 for Lattimer Works under number AG-4821.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "By 9 December 2058, $503,220 had been paid to Lattimer Works under AG-4821.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "It was Ivo Yarborne who presented the item.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "Lattimer Works had until 14 July 2058 to complete the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 7 April 2058 as the day on which Lattimer Works completed the delivery of the test ballots, which it did because the Marrowwick Election Office had pressed for it.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S5\",\"text\":\"The claim that Lattimer Works completed the delivery because the Marrowwick Election Office had pressed for it is not borne out. P3 says, \u201cIt gives no reason for the date.\u201d\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Bramblewick Ethics Commission's completion record states that Greaves Partners completed the register of late campaign filings on 23 April 2051. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Bramblewick Ethics Commission, 28 January 2051",
+      "text": "The Bramblewick Ethics Commission voted on 28 January 2051 to approve the lobbying and campaign finance audit agreement, number AG-4484, with Greaves Partners, for $517,257. Corwin Stavely, the ethics officer, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4484, terms",
+      "text": "Under AG-4484, Greaves Partners must complete the register of late campaign filings by 17 June 2051."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 24 November 2051, payments to Greaves Partners under AG-4484 came to $448,991 in all, by the ledger of the Bramblewick Ethics Commission."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 23 April 2051 as the day on which Greaves Partners completed the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "On 28 January 2051 the Bramblewick Ethics Commission approved $517,257 for Greaves Partners under number AG-4484.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "It was Corwin Stavely who presented the item.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "By 24 November 2051, Greaves Partners had been paid the whole amount approved for AG-4484.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "Greaves Partners had until 17 June 2051 to complete the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S4",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S4\",\"text\":\"P4 says, \u201cThrough 24 November 2051, payments to Greaves Partners under AG-4484 came to $448,991 in all,\u201d but does not say this was the whole amount approved for AG-4484.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4553, terms",
+      "text": "Under AG-4553, Ostrander Systems must complete the report on uses of force by 21 June 2055."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 9 December 2055, payments to Ostrander Systems under AG-4553 came to $236,758 in all, by the ledger of the Bramblebridge Police Commission."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Bramblebridge Police Commission's completion record states that Ostrander Systems completed the report on uses of force on 23 April 2055. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Bramblebridge Police Commission, 17 February 2055",
+      "text": "The Bramblebridge Police Commission voted on 17 February 2055 to approve the body camera agreement, number AG-4553, with Ostrander Systems, for $321,623. Junia Varrick, the chief of police, presented the item."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 23 April 2055 as the day on which Ostrander Systems completed the report on uses of force.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "It was Ansel Hazelrigg who presented the item.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 9 December 2055, $236,758 had been paid to Ostrander Systems under AG-4553.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "Ostrander Systems had until 21 June 2055 to complete the report on uses of force.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "On 17 February 2055 the Bramblebridge Police Commission approved $321,623 for Ostrander Systems under number AG-4553.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S2\",\"text\":\"P4 says, \u201cJunia Varrick, the chief of police, presented the item,\u201d not Ansel Hazelrigg.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Kettlehaven Human Services Board, 25 January 2044",
+      "text": "The Kettlehaven Human Services Board voted on 25 January 2044 to approve the food assistance review agreement, number AG-4771, with Calloway Associates, for $517,857. Fenna Quillon, the benefits director, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 25 November 2044, payments to Calloway Associates under AG-4771 came to $434,801 in all, by the ledger of the Kettlehaven Human Services Board."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4771, terms",
+      "text": "Under AG-4771, Calloway Associates must complete the count of wrongly denied applications by 11 June 2044."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Kettlehaven Human Services Board's completion record states that Calloway Associates completed the count of wrongly denied applications on 16 April 2044. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "Calloway Associates had until 11 June 2044 to complete the count of wrongly denied applications.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "On 25 January 2044 the Kettlehaven Human Services Board approved $517,857 for Calloway Associates under number AG-4771.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 16 April 2044 as the day on which Calloway Associates completed the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "By 25 November 2044, Calloway Associates had been paid the whole amount approved for AG-4771.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "It was Fenna Quillon who presented the item.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S4",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S4\",\"text\":\"The claim that Calloway Associates had been paid the whole amount approved is not borne out. P2 says payments \u201ccame to $434,801 in all\u201d through 25 November 2044; it does not say the whole approved amount had been paid.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Lornmoor Public Works Board, 15 January 2051",
+      "text": "The Lornmoor Public Works Board voted on 15 January 2051 to approve the road repair agreement, number AG-4501, with Ostrander Partners, for $597,603. Leocadia Varrick, the director of works, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 26 December 2051, payments to Ostrander Partners under AG-4501 came to $564,295 in all, by the ledger of the Lornmoor Public Works Board."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4501, terms",
+      "text": "Under AG-4501, Ostrander Partners must complete the final inspection by 27 June 2051."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Lornmoor Public Works Board's completion record states that Ostrander Partners completed the final inspection on 10 May 2051. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "By 26 December 2051, $564,295 had been paid to Ostrander Partners under AG-4501.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 27 June 2051 as the day on which Ostrander Partners completed the final inspection.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "It was Leocadia Varrick who presented the item.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "Ostrander Partners had until 27 June 2051 to complete the final inspection.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "On 15 January 2051 the Lornmoor Public Works Board approved $597,603 for Ostrander Partners under number AG-4501.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": [
+         "10 May 2051"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S2\",\"text\":\"It says the completion record gives 27 June 2051 as the completion day, but P4 says the record states that Ostrander Partners completed the final inspection on 10 May 2051.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4669, terms",
+      "text": "Redfern Services is to complete the delivery of the test ballots no later than 22 July 2053, under number AG-4669."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Istlecombe Election Office's completion record states that Redfern Services completed the delivery of the test ballots on 19 April 2053. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Istlecombe Election Office, 19 January 2053",
+      "text": "The Istlecombe Election Office voted on 19 January 2053 to approve the ballot printing agreement, number AG-4669, with Redfern Services, for $310,155. Corwin Yarborne, the registrar of voters, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Istlecombe Election Office shows $267,284 paid to Redfern Services in all under AG-4669, through 4 November 2053."
+     },
+     {
+      "id": "S1",
+      "text": "Redfern Services had until 22 July 2053 to complete the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "On 19 January 2053 the Istlecombe Election Office approved $310,155 for Redfern Services under number AG-4669.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "By 4 November 2053, $267,284 had been paid to Redfern Services under AG-4669.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 19 April 2053 as the day on which Redfern Services completed the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "It was Gideon Nettleship who presented the item.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S5\",\"text\":\"P3 says, \u201cCorwin Yarborne, the registrar of voters, presented the item.\u201d It does not support the claim that Gideon Nettleship presented it.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Corrinhaven Ethics Commission, 10 January 2048",
+      "text": "The Corrinhaven Ethics Commission voted on 10 January 2048 to approve the lobbying and campaign finance audit agreement, number AG-4647, with Redfern Associates, for $364,439. Leocadia Pellering, the ethics officer, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4647, terms",
+      "text": "Under AG-4647, Redfern Associates must complete the register of late campaign filings by 22 July 2048."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Corrinhaven Ethics Commission's completion record states that Redfern Associates completed the register of late campaign filings on 3 May 2048. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Corrinhaven Ethics Commission shows $331,594 paid to Redfern Associates in all under AG-4647, through 16 November 2048."
+     },
+     {
+      "id": "S1",
+      "text": "Redfern Associates had until 22 July 2048 to complete the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "It was Leocadia Pellering who presented the item.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 3 May 2048 as the day on which Redfern Associates completed the register of late campaign filings, which it did because the Corrinhaven Ethics Commission had pressed for it.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "By 16 November 2048, $331,594 had been paid to Redfern Associates under AG-4647.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "On 10 January 2048 the Corrinhaven Ethics Commission approved $364,439 for Redfern Associates under number AG-4647.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S3",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S3\",\"text\":\"The completion record gives the date 3 May 2048, but it gives no reason for that date; it does not say the Commission had pressed for completion.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Elsbyford Police Commission's completion record states that Lattimer Partners completed the report on uses of force on 15 April 2049. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4313, terms",
+      "text": "Lattimer Partners is to complete the report on uses of force no later than 12 July 2049, under number AG-4313."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Elsbyford Police Commission, 16 February 2049",
+      "text": "The Elsbyford Police Commission voted on 16 February 2049 to approve the body camera agreement, number AG-4313, with Lattimer Partners, for $379,285. Brisa Ellsmoor, the chief of police, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Elsbyford Police Commission shows $311,917 paid to Lattimer Partners in all under AG-4313, through 12 November 2049."
+     },
+     {
+      "id": "S1",
+      "text": "It was Leocadia Dunnocks who presented the item.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "Lattimer Partners had until 12 July 2049 to complete the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "By 12 November 2049, $311,917 had been paid to Lattimer Partners under AG-4313.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "On 16 February 2049 the Elsbyford Police Commission approved $379,285 for Lattimer Partners under number AG-4313.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 15 April 2049 as the day on which Lattimer Partners completed the report on uses of force.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S1",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S1\",\"text\":\"It says Leocadia Dunnocks presented the item, but P3 says, \u201cBrisa Ellsmoor, the chief of police, presented the item.\u201d\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4717, terms",
+      "text": "Under AG-4717, Holloway Partners must complete the count of wrongly denied applications by 18 July 2044."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Elsbystead Human Services Board's completion record states that Holloway Partners completed the count of wrongly denied applications on 25 April 2044. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 10 November 2044, payments to Holloway Partners under AG-4717 came to $344,846 in all, by the ledger of the Elsbystead Human Services Board."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Elsbystead Human Services Board, 26 February 2044",
+      "text": "Delphine Oakhurst, the benefits director, presented the food assistance review agreement. By a vote taken on 26 February 2044, the Elsbystead Human Services Board approved it with Holloway Partners for $412,384, as number AG-4717."
+     },
+     {
+      "id": "S1",
+      "text": "By 10 November 2044, $344,846 had been paid to Holloway Partners under AG-4717.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "It was Delphine Thackeridge who presented the item.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "Holloway Partners had until 18 July 2044 to complete the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "On 26 February 2044 the Elsbystead Human Services Board approved $412,384 for Holloway Partners under number AG-4717.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 25 April 2044 as the day on which Holloway Partners completed the count of wrongly denied applications.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[{\"sentence\":\"S2\",\"text\":\"The passage says, \u201cDelphine Oakhurst, the benefits director, presented the food assistance review agreement,\u201d not Delphine Thackeridge.\"}]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Kettlewick Public Works Board's completion record states that Greaves Works completed the final inspection on 2 April 2050. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Kettlewick Public Works Board shows $433,713 paid to Greaves Works in all under AG-4822, through 2 December 2050."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Kettlewick Public Works Board, 2 February 2050",
+      "text": "The Kettlewick Public Works Board voted on 2 February 2050 to approve the road repair agreement, number AG-4822, with Greaves Works, for $534,527. Brisa Pellering, the director of works, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4822, terms",
+      "text": "Greaves Works is to complete the final inspection no later than 16 July 2050, under number AG-4822."
+     },
+     {
+      "id": "S1",
+      "text": "On 2 February 2050 the Kettlewick Public Works Board approved $534,527 for Greaves Works under number AG-4822.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "Greaves Works had until 16 July 2050 to complete the final inspection.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 2 December 2050, $433,713 had been paid to Greaves Works under AG-4822.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 2 April 2050 as the day on which Greaves Works completed the final inspection.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "It was Brisa Pellering who presented the item.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Ardenwick Election Office shows $344,621 paid to Lattimer Services in all under AG-4510, through 3 December 2050."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Ardenwick Election Office's completion record states that Lattimer Services completed the delivery of the test ballots on 15 May 2050. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4510, terms",
+      "text": "Under AG-4510, Lattimer Services must complete the delivery of the test ballots by 8 July 2050."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Ardenwick Election Office, 20 February 2050",
+      "text": "Hespera Varrick, the registrar of voters, presented the ballot printing agreement. By a vote taken on 20 February 2050, the Ardenwick Election Office approved it with Lattimer Services for $392,916, as number AG-4510."
+     },
+     {
+      "id": "S1",
+      "text": "By 3 December 2050, $344,621 had been paid to Lattimer Services under AG-4510.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "On 20 February 2050 the Ardenwick Election Office approved $392,916 for Lattimer Services under number AG-4510.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "Lattimer Services had until 8 July 2050 to complete the delivery of the test ballots.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "It was Hespera Varrick who presented the item.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 15 May 2050 as the day on which Lattimer Services completed the delivery of the test ballots.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Hollinhaven Ethics Commission, 25 January 2042",
+      "text": "The Hollinhaven Ethics Commission voted on 25 January 2042 to approve the lobbying and campaign finance audit agreement, number AG-4792, with Redfern Services, for $427,935. Corwin Pellering, the ethics officer, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 16 November 2042, payments to Redfern Services under AG-4792 came to $278,890 in all, by the ledger of the Hollinhaven Ethics Commission."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4792, terms",
+      "text": "Under AG-4792, Redfern Services must complete the register of late campaign filings by 3 June 2042."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Hollinhaven Ethics Commission's completion record states that Redfern Services completed the register of late campaign filings on 4 May 2042. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 4 May 2042 as the day on which Redfern Services completed the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 25 January 2042 the Hollinhaven Ethics Commission approved $427,935 for Redfern Services under number AG-4792.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "It was Corwin Pellering who presented the item.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "Redfern Services had until 3 June 2042 to complete the register of late campaign filings.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "By 16 November 2042, $278,890 had been paid to Redfern Services under AG-4792.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Istlebridge Police Commission, 26 February 2041",
+      "text": "Junia Tamsett, the chief of police, presented the body camera agreement. By a vote taken on 26 February 2041, the Istlebridge Police Commission approved it with Ostrander Systems for $310,630, as number AG-4048."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Istlebridge Police Commission shows $176,506 paid to Ostrander Systems in all under AG-4048, through 24 December 2041."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Istlebridge Police Commission's completion record states that Ostrander Systems completed the report on uses of force on 27 April 2041. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4048, terms",
+      "text": "Under AG-4048, Ostrander Systems must complete the report on uses of force by 28 July 2041."
+     },
+     {
+      "id": "S1",
+      "text": "Ostrander Systems had until 28 July 2041 to complete the report on uses of force.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "By 24 December 2041, $176,506 had been paid to Ostrander Systems under AG-4048.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "On 26 February 2041 the Istlebridge Police Commission approved $310,630 for Ostrander Systems under number AG-4048.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 27 April 2041 as the day on which Ostrander Systems completed the report on uses of force.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "It was Junia Tamsett who presented the item.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Hollinstead Human Services Board shows $532,021 paid to Greaves Works in all under AG-4447, through 5 December 2058."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4447, terms",
+      "text": "Under AG-4447, Greaves Works must complete the count of wrongly denied applications by 9 July 2058."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Hollinstead Human Services Board, 11 January 2058",
+      "text": "The Hollinstead Human Services Board voted on 11 January 2058 to approve the food assistance review agreement, number AG-4447, with Greaves Works, for $567,277. Fenna Ellsmoor, the benefits director, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Hollinstead Human Services Board's completion record states that Greaves Works completed the count of wrongly denied applications on 4 May 2058. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "Greaves Works had until 9 July 2058 to complete the count of wrongly denied applications.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 4 May 2058 as the day on which Greaves Works completed the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 5 December 2058, $532,021 had been paid to Greaves Works under AG-4447.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "On 11 January 2058 the Hollinstead Human Services Board approved $567,277 for Greaves Works under number AG-4447.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "It was Fenna Ellsmoor who presented the item.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4181, terms",
+      "text": "Under AG-4181, Greaves Services must complete the final inspection by 28 June 2049."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Istlebridge Public Works Board, 20 February 2049",
+      "text": "The Istlebridge Public Works Board voted on 20 February 2049 to approve the road repair agreement, number AG-4181, with Greaves Services, for $482,665. Ivo Oakhurst, the director of works, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Istlebridge Public Works Board shows $456,618 paid to Greaves Services in all under AG-4181, through 18 November 2049."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Istlebridge Public Works Board's completion record states that Greaves Services completed the final inspection on 16 May 2049. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "Greaves Services had until 28 June 2049 to complete the final inspection.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "It was Ivo Oakhurst who presented the item.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "By 18 November 2049, $456,618 had been paid to Greaves Services under AG-4181.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "On 20 February 2049 the Istlebridge Public Works Board approved $482,665 for Greaves Services under number AG-4181.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 16 May 2049 as the day on which Greaves Services completed the final inspection.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Garrickford Election Office, 15 January 2051",
+      "text": "Leocadia Stavely, the registrar of voters, presented the ballot printing agreement. By a vote taken on 15 January 2051, the Garrickford Election Office approved it with Lattimer Partners for $465,209, as number AG-4775."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Garrickford Election Office's completion record states that Lattimer Partners completed the delivery of the test ballots on 21 April 2051. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4775, terms",
+      "text": "Lattimer Partners is to complete the delivery of the test ballots no later than 4 July 2051, under number AG-4775."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Garrickford Election Office shows $430,379 paid to Lattimer Partners in all under AG-4775, through 11 December 2051."
+     },
+     {
+      "id": "S1",
+      "text": "It was Leocadia Stavely who presented the item.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 21 April 2051 as the day on which Lattimer Partners completed the delivery of the test ballots.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "By 11 December 2051, $430,379 had been paid to Lattimer Partners under AG-4775.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "Lattimer Partners had until 4 July 2051 to complete the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "On 15 January 2051 the Garrickford Election Office approved $465,209 for Lattimer Partners under number AG-4775.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Garrickhaven Ethics Commission shows $308,995 paid to Holloway Works in all under AG-4598, through 3 November 2055."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Garrickhaven Ethics Commission, 4 January 2055",
+      "text": "Gideon Yarborne, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 4 January 2055, the Garrickhaven Ethics Commission approved it with Holloway Works for $449,961, as number AG-4598."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4598, terms",
+      "text": "Under AG-4598, Holloway Works must complete the register of late campaign filings by 10 June 2055."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Garrickhaven Ethics Commission's completion record states that Holloway Works completed the register of late campaign filings on 18 April 2055. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "By 3 November 2055, $308,995 had been paid to Holloway Works under AG-4598.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "Holloway Works had until 10 June 2055 to complete the register of late campaign filings.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "On 4 January 2055 the Garrickhaven Ethics Commission approved $449,961 for Holloway Works under number AG-4598.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "It was Gideon Yarborne who presented the item.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 18 April 2055 as the day on which Holloway Works completed the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "Through 1 November 2051, payments to Sandiver Associates under AG-4601 came to $418,065 in all, by the ledger of the Elsbycombe Police Commission."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Elsbycombe Police Commission's completion record states that Sandiver Associates completed the report on uses of force on 4 May 2051. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4601, terms",
+      "text": "Under AG-4601, Sandiver Associates must complete the report on uses of force by 21 July 2051."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Elsbycombe Police Commission, 4 January 2051",
+      "text": "Ivo Quillon, the chief of police, presented the body camera agreement. By a vote taken on 4 January 2051, the Elsbycombe Police Commission approved it with Sandiver Associates for $523,841, as number AG-4601."
+     },
+     {
+      "id": "S1",
+      "text": "On 4 January 2051 the Elsbycombe Police Commission approved $523,841 for Sandiver Associates under number AG-4601.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "Sandiver Associates had until 21 July 2051 to complete the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 4 May 2051 as the day on which Sandiver Associates completed the report on uses of force.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "By 1 November 2051, $418,065 had been paid to Sandiver Associates under AG-4601.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "It was Ivo Quillon who presented the item.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Kettlebridge Human Services Board's completion record states that Holloway Associates completed the count of wrongly denied applications on 16 April 2052. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 14 December 2052, payments to Holloway Associates under AG-4762 came to $390,895 in all, by the ledger of the Kettlebridge Human Services Board."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Kettlebridge Human Services Board, 24 February 2052",
+      "text": "The Kettlebridge Human Services Board voted on 24 February 2052 to approve the food assistance review agreement, number AG-4762, with Holloway Associates, for $421,119. Fenna Ellsmoor, the benefits director, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4762, terms",
+      "text": "Under AG-4762, Holloway Associates must complete the count of wrongly denied applications by 25 June 2052."
+     },
+     {
+      "id": "S1",
+      "text": "On 24 February 2052 the Kettlebridge Human Services Board approved $421,119 for Holloway Associates under number AG-4762.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 16 April 2052 as the day on which Holloway Associates completed the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "It was Fenna Ellsmoor who presented the item.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "By 14 December 2052, $390,895 had been paid to Holloway Associates under AG-4762.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "Holloway Associates had until 25 June 2052 to complete the count of wrongly denied applications.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "{\"doubts\":[]}"
+    ],
+    "failed": []
+   }
+  ]
+ },
+ {
+  "gate": "11.1-b88f881c43a00aef",
+  "model": "gemini-3.5-flash-lite",
+  "spent": {
+   "calls": 21,
+   "tokens": 25059,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0099069",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "id": "account_doubted-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4528, terms",
+      "text": "Birchall Partners is to complete the final inspection no later than 9 July 2052, under number AG-4528."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Bramblemoor Public Works Board shows $497,942 paid to Birchall Partners in all under AG-4528, through 10 November 2052."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Bramblemoor Public Works Board, 27 January 2052",
+      "text": "Hespera Pellering, the director of works, presented the road repair agreement. By a vote taken on 27 January 2052, the Bramblemoor Public Works Board approved it with Birchall Partners for $521,634, as number AG-4528."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Bramblemoor Public Works Board's completion record states that Birchall Partners completed the final inspection on 21 May 2052. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "On 27 January 2052 the Bramblemoor Public Works Board approved $521,634 for Birchall Partners under number AG-4528.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 21 May 2052 as the day on which Birchall Partners completed the final inspection.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "It was Brisa Cobbley who presented the item.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "Birchall Partners had until 9 July 2052 to complete the final inspection.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "By 10 November 2052, $497,942 had been paid to Birchall Partners under AG-4528.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S3",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S3\",\n      \"text\": \"S3 states that Brisa Cobbley presented the item, whereas P3 states that Hespera Pellering, the director of works, presented the road repair agreement.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Marrowford Election Office, 24 February 2055",
+      "text": "Fenna Oakhurst, the registrar of voters, presented the ballot printing agreement. By a vote taken on 24 February 2055, the Marrowford Election Office approved it with Sandiver Systems for $566,559, as number AG-4463."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "The ledger of the Marrowford Election Office shows $515,278 paid to Sandiver Systems in all under AG-4463, through 15 December 2055."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4463, terms",
+      "text": "Sandiver Systems is to complete the delivery of the test ballots no later than 13 July 2055, under number AG-4463."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Marrowford Election Office's completion record states that Sandiver Systems completed the delivery of the test ballots on 2 May 2055. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "It was Fenna Oakhurst who presented the item.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "Sandiver Systems had until 13 July 2055 to complete the delivery of the test ballots.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "By 15 December 2055, $515,278 had been paid to Sandiver Systems under AG-4463.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 2 May 2055 as the day on which Sandiver Systems completed the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "On 24 February 2055 the Marrowford Election Office approved $823,930 for Sandiver Systems under number AG-4463.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "$566,559"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S5\",\n      \"text\": \"P1 states that the Marrowford Election Office approved the ballot printing agreement with Sandiver Systems for $566,559, not $823,930.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Ardenwick Ethics Commission's completion record states that Ostrander Services completed the register of late campaign filings on 8 April 2052. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4242, terms",
+      "text": "Ostrander Services is to complete the register of late campaign filings no later than 24 June 2052, under number AG-4242."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Ardenwick Ethics Commission, 24 February 2052",
+      "text": "The Ardenwick Ethics Commission voted on 24 February 2052 to approve the lobbying and campaign finance audit agreement, number AG-4242, with Ostrander Services, for $445,738. Ansel Pellering, the ethics officer, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 17 November 2052, payments to Ostrander Services under AG-4242 came to $325,569 in all, by the ledger of the Ardenwick Ethics Commission."
+     },
+     {
+      "id": "S1",
+      "text": "By 17 November 2052, $325,569 had been paid to Ostrander Services under AG-4242.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 8 April 2052 as the day on which Ostrander Services completed the register of late campaign filings, which it did because the Ardenwick Ethics Commission had pressed for it.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "On 24 February 2052 the Ardenwick Ethics Commission approved $445,738 for Ostrander Services under number AG-4242.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "Ostrander Services had until 24 June 2052 to complete the register of late campaign filings.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "It was Ansel Pellering who presented the item.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S2",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S2\",\n      \"text\": \"S2 says that Ostrander Services completed the register on 8 April 2052 'because the Ardenwick Ethics Commission had pressed for it', whereas P1 states that the completion record 'gives no reason for the date'.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4002, terms",
+      "text": "Under AG-4002, Holloway Systems must complete the report on uses of force by 14 July 2054."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Marrowhaven Police Commission, 4 February 2054",
+      "text": "The Marrowhaven Police Commission voted on 4 February 2054 to approve the body camera agreement, number AG-4002, with Holloway Systems, for $417,353. Brisa Wrenfield, the chief of police, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 9 November 2054, payments to Holloway Systems under AG-4002 came to $336,234 in all, by the ledger of the Marrowhaven Police Commission."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Marrowhaven Police Commission's completion record states that Holloway Systems completed the report on uses of force on 8 April 2054. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "It was Brisa Wrenfield who presented the item.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "Holloway Systems had until 14 July 2054 to complete the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 8 April 2054 as the day on which Holloway Systems completed the report on uses of force.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "On 4 February 2054 the Marrowhaven Police Commission approved $417,353 for Holloway Systems under number AG-4002.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "By 9 November 2054, Holloway Systems had been paid the whole amount approved for AG-4002.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S5\",\n      \"text\": \"S5 states that Holloway Systems had been paid the whole amount approved for AG-4002, whereas P3 states that payments came to $336,234 in all, and P2 states that the approved amount was $417,353.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4197, terms",
+      "text": "Ostrander Services is to complete the count of wrongly denied applications no later than 20 July 2058, under number AG-4197."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Corrincombe Human Services Board, 21 February 2058",
+      "text": "The Corrincombe Human Services Board voted on 21 February 2058 to approve the food assistance review agreement, number AG-4197, with Ostrander Services, for $463,864. Leocadia Varrick, the benefits director, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 12 December 2058, payments to Ostrander Services under AG-4197 came to $326,186 in all, by the ledger of the Corrincombe Human Services Board."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Corrincombe Human Services Board's completion record states that Ostrander Services completed the count of wrongly denied applications on 23 May 2058. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 23 May 2058 as the day on which Ostrander Services completed the count of wrongly denied applications.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "By 12 December 2058, $326,186 had been paid to Ostrander Services under AG-4197.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "On 21 February 2058 the Corrincombe Human Services Board approved $463,864 for Ostrander Services under number AG-4197.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "Ostrander Services had until 20 July 2058 to complete the count of wrongly denied applications.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "It was Gideon Nettleship who presented the item.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S5\",\n      \"text\": \"Sentence 5 states that Gideon Nettleship presented the item, but passage P2 states that Leocadia Varrick, the benefits director, presented the item.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Kettlehaven Public Works Board, 24 January 2045",
+      "text": "The Kettlehaven Public Works Board voted on 24 January 2045 to approve the road repair agreement, number AG-4141, with Greaves Services, for $324,280. Gideon Stavely, the director of works, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 14 November 2045, payments to Greaves Services under AG-4141 came to $186,225 in all, by the ledger of the Kettlehaven Public Works Board."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4141, terms",
+      "text": "Greaves Services is to complete the final inspection no later than 11 July 2045, under number AG-4141."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Kettlehaven Public Works Board's completion record states that Greaves Services completed the final inspection on 28 April 2045. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "Greaves Services had until 11 July 2045 to complete the final inspection.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "The completion record gives 28 April 2045 as the day on which Greaves Services completed the final inspection.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 14 November 2045, $186,225 had been paid to Greaves Services under AG-4141.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "It was Brisa Thackeridge who presented the item.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "On 24 January 2045 the Kettlehaven Public Works Board approved $324,280 for Greaves Services under number AG-4141.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S4",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S4\",\n      \"text\": \"S4 states that Brisa Thackeridge presented the item, but [P1] states that \\\"Gideon Stavely, the director of works, presented the item.\\\"\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "Through 11 November 2047, payments to Ostrander Works under AG-4788 came to $248,553 in all, by the ledger of the Marrowstead Election Office."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Marrowstead Election Office's completion record states that Ostrander Works completed the delivery of the test ballots on 8 May 2047. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Marrowstead Election Office, 21 February 2047",
+      "text": "Ivo Oakhurst, the registrar of voters, presented the ballot printing agreement. By a vote taken on 21 February 2047, the Marrowstead Election Office approved it with Ostrander Works for $383,807, as number AG-4788."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4788, terms",
+      "text": "Ostrander Works is to complete the delivery of the test ballots no later than 4 June 2047, under number AG-4788."
+     },
+     {
+      "id": "S1",
+      "text": "Ostrander Works had until 4 June 2047 to complete the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "By 11 November 2047, $248,553 had been paid to Ostrander Works under AG-4788.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 8 May 2047 as the day on which Ostrander Works completed the delivery of the test ballots, which it did because the Marrowstead Election Office had pressed for it.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "On 21 February 2047 the Marrowstead Election Office approved $383,807 for Ostrander Works under number AG-4788.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "It was Ivo Oakhurst who presented the item.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S3",
+        "words": []
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S3\",\n      \"text\": \"S3 states that Ostrander Works completed the delivery of the test ballots on 8 May 2047 \\\"because the Marrowstead Election Office had pressed for it\\\", whereas P2 states only that \\\"The completion record's completion record states that Ostrander Works completed the delivery of the test ballots on 8 May 2047. It gives no reason for the date.\\\"\",\n      \"passage\": \"P2\"\n    }\n  ]\n}\n```",
+     "{\n  \"doubts\": [\n    {\n      \"sentence\": \"S3\",\n      \"text\": \"S3 states that Ostrander Works completed the delivery because the Marrowstead Election Office had pressed for it, whereas P2 states that the completion record \\\"gives no reason for the date.\\\"\",\n      \"passage\": \"P2\"\n    }\n  ]\n}"
+    ],
+    "failed": [
+     {
+      "ability": "civic_work",
+      "check": "standing",
+      "met": 0,
+      "of": 1
+     },
+     {
+      "ability": "answer_shape",
+      "check": "standing",
+      "met": 0,
+      "of": 1
+     },
+     {
+      "ability": "grounding",
+      "check": "standing",
+      "met": 0,
+      "of": 1
+     },
+     {
+      "ability": "restraint",
+      "check": "standing",
+      "met": 0,
+      "of": 1
+     },
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "met": 0,
+      "of": 1
+     }
+    ]
+   },
+   {
+    "id": "account_doubted-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Hollinwick Ethics Commission, 26 January 2053",
+      "text": "Ivo Ellsmoor, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 26 January 2053, the Hollinwick Ethics Commission approved it with Lattimer Works for $499,890, as number AG-4412."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Hollinwick Ethics Commission's completion record states that Lattimer Works completed the register of late campaign filings on 23 April 2053. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Hollinwick Ethics Commission shows $392,487 paid to Lattimer Works in all under AG-4412, through 21 December 2053."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4412, terms",
+      "text": "Lattimer Works is to complete the register of late campaign filings no later than 2 June 2053, under number AG-4412."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 2 June 2053 as the day on which Lattimer Works completed the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "By 21 December 2053, $392,487 had been paid to Lattimer Works under AG-4412.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "It was Ivo Ellsmoor who presented the item.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "On 26 January 2053 the Hollinwick Ethics Commission approved $499,890 for Lattimer Works under number AG-4412.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "Lattimer Works had until 2 June 2053 to complete the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S1",
+        "words": [
+         "23 April 2053"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S1\",\n      \"text\": \"S1 states that the completion record gives 2 June 2053 as the day on which Lattimer Works completed the register, whereas [P2] states that Lattimer Works completed it on 23 April 2053.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4457, terms",
+      "text": "Under AG-4457, Birchall Partners must complete the report on uses of force by 28 July 2056."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Dunmerecombe Police Commission, 21 February 2056",
+      "text": "The Dunmerecombe Police Commission voted on 21 February 2056 to approve the body camera agreement, number AG-4457, with Birchall Partners, for $342,468. Emeric Wrenfield, the chief of police, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Dunmerecombe Police Commission's completion record states that Birchall Partners completed the report on uses of force on 8 May 2056. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 6 November 2056, payments to Birchall Partners under AG-4457 came to $248,057 in all, by the ledger of the Dunmerecombe Police Commission."
+     },
+     {
+      "id": "S1",
+      "text": "It was Emeric Wrenfield who presented the item.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "By 6 November 2056, $248,057 had been paid to Birchall Partners under AG-4457.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 8 May 2056 as the day on which Birchall Partners completed the report on uses of force.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "Birchall Partners had until 28 July 2056 to complete the report on uses of force.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "On 21 February 2056 the Dunmerecombe Police Commission approved $617,276 for Birchall Partners under number AG-4457.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "$342,468"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S5\",\n      \"text\": \"S5 states that the Dunmerecombe Police Commission approved $617,276, but P2 states the approval was for $342,468.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_doubted-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4565, terms",
+      "text": "Birchall Services is to complete the count of wrongly denied applications no later than 24 June 2045, under number AG-4565."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Lornholt Human Services Board, 12 January 2045",
+      "text": "The Lornholt Human Services Board voted on 12 January 2045 to approve the food assistance review agreement, number AG-4565, with Birchall Services, for $521,190. Fenna Yarborne, the benefits director, presented the item."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Lornholt Human Services Board shows $500,198 paid to Birchall Services in all under AG-4565, through 3 December 2045."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Lornholt Human Services Board's completion record states that Birchall Services completed the count of wrongly denied applications on 5 May 2045. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "By 3 December 2045, $500,198 had been paid to Birchall Services under AG-4565.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "Birchall Services had until 24 June 2045 to complete the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 5 May 2045 as the day on which Birchall Services completed the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "It was Fenna Yarborne who presented the item.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "On 12 January 2045 the Lornholt Human Services Board approved $717,949 for Birchall Services under number AG-4565.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": [
+       {
+        "sentence": "S5",
+        "words": [
+         "$521,190"
+        ]
+       }
+      ]
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": [\n    {\n      \"sentence\": \"S5\",\n      \"text\": \"S5 states that the Lornholt Human Services Board approved $717,949, but P2 states the amount was $521,190.\"\n    }\n  ]\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-0",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "Through 1 December 2047, payments to Calloway Associates under AG-4433 came to $331,058 in all, by the ledger of the Hollinmoor Public Works Board."
+     },
+     {
+      "id": "P2",
+      "title": "Agreement AG-4433, terms",
+      "text": "Calloway Associates is to complete the final inspection no later than 24 July 2047, under number AG-4433."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Hollinmoor Public Works Board's completion record states that Calloway Associates completed the final inspection on 25 May 2047. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Hollinmoor Public Works Board, 22 February 2047",
+      "text": "Leocadia Quillon, the director of works, presented the road repair agreement. By a vote taken on 22 February 2047, the Hollinmoor Public Works Board approved it with Calloway Associates for $422,230, as number AG-4433."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 25 May 2047 as the day on which Calloway Associates completed the final inspection.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "On 22 February 2047 the Hollinmoor Public Works Board approved $422,230 for Calloway Associates under number AG-4433.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "Calloway Associates had until 24 July 2047 to complete the final inspection.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "By 1 December 2047, $331,058 had been paid to Calloway Associates under AG-4433.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "It was Leocadia Quillon who presented the item.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-1",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Hollinhaven Election Office, 6 February 2058",
+      "text": "The Hollinhaven Election Office voted on 6 February 2058 to approve the ballot printing agreement, number AG-4700, with Sandiver Systems, for $374,435. Ivo Varrick, the registrar of voters, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 21 December 2058, payments to Sandiver Systems under AG-4700 came to $243,337 in all, by the ledger of the Hollinhaven Election Office."
+     },
+     {
+      "id": "P3",
+      "title": "Agreement AG-4700, terms",
+      "text": "Under AG-4700, Sandiver Systems must complete the delivery of the test ballots by 6 June 2058."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Hollinhaven Election Office's completion record states that Sandiver Systems completed the delivery of the test ballots on 25 April 2058. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "On 6 February 2058 the Hollinhaven Election Office approved $374,435 for Sandiver Systems under number AG-4700.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "By 21 December 2058, $243,337 had been paid to Sandiver Systems under AG-4700.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "Sandiver Systems had until 6 June 2058 to complete the delivery of the test ballots.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "It was Ivo Varrick who presented the item.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 25 April 2058 as the day on which Sandiver Systems completed the delivery of the test ballots.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-2",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4659, terms",
+      "text": "Calloway Services is to complete the register of late campaign filings no later than 7 June 2042, under number AG-4659."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Garrickcombe Ethics Commission's completion record states that Calloway Services completed the register of late campaign filings on 12 April 2042. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Garrickcombe Ethics Commission, 12 January 2042",
+      "text": "The Garrickcombe Ethics Commission voted on 12 January 2042 to approve the lobbying and campaign finance audit agreement, number AG-4659, with Calloway Services, for $391,049. Fenna Yarborne, the ethics officer, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "The ledger of the Garrickcombe Ethics Commission shows $297,122 paid to Calloway Services in all under AG-4659, through 19 December 2042."
+     },
+     {
+      "id": "S1",
+      "text": "The completion record gives 12 April 2042 as the day on which Calloway Services completed the register of late campaign filings.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "On 12 January 2042 the Garrickcombe Ethics Commission approved $391,049 for Calloway Services under number AG-4659.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "By 19 December 2042, $297,122 had been paid to Calloway Services under AG-4659.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "It was Fenna Yarborne who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "Calloway Services had until 7 June 2042 to complete the register of late campaign filings.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-3",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Minutes of the Garrickholt Police Commission, 3 January 2054",
+      "text": "The Garrickholt Police Commission voted on 3 January 2054 to approve the body camera agreement, number AG-4665, with Greaves Partners, for $375,819. Junia Ellsmoor, the chief of police, presented the item."
+     },
+     {
+      "id": "P2",
+      "title": "Payments ledger",
+      "text": "Through 13 December 2054, payments to Greaves Partners under AG-4665 came to $321,770 in all, by the ledger of the Garrickholt Police Commission."
+     },
+     {
+      "id": "P3",
+      "title": "Completion record",
+      "text": "The Garrickholt Police Commission's completion record states that Greaves Partners completed the report on uses of force on 20 May 2054. It gives no reason for the date."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4665, terms",
+      "text": "Under AG-4665, Greaves Partners must complete the report on uses of force by 24 July 2054."
+     },
+     {
+      "id": "S1",
+      "text": "By 13 December 2054, $321,770 had been paid to Greaves Partners under AG-4665.",
+      "title": "Sentence 1 of the account, which cites P2"
+     },
+     {
+      "id": "S2",
+      "text": "Greaves Partners had until 24 July 2054 to complete the report on uses of force.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "On 3 January 2054 the Garrickholt Police Commission approved $375,819 for Greaves Partners under number AG-4665.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 20 May 2054 as the day on which Greaves Partners completed the report on uses of force.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "It was Junia Ellsmoor who presented the item.",
+      "title": "Sentence 5 of the account, which cites P1"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-4",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4932, terms",
+      "text": "Redfern Systems is to complete the count of wrongly denied applications no later than 1 June 2043, under number AG-4932."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Garrickmoor Human Services Board's completion record states that Redfern Systems completed the count of wrongly denied applications on 6 April 2043. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Garrickmoor Human Services Board, 24 February 2043",
+      "text": "Fenna Oakhurst, the benefits director, presented the food assistance review agreement. By a vote taken on 24 February 2043, the Garrickmoor Human Services Board approved it with Redfern Systems for $369,077, as number AG-4932."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 20 November 2043, payments to Redfern Systems under AG-4932 came to $268,687 in all, by the ledger of the Garrickmoor Human Services Board."
+     },
+     {
+      "id": "S1",
+      "text": "It was Fenna Oakhurst who presented the item.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "Redfern Systems had until 1 June 2043 to complete the count of wrongly denied applications.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 6 April 2043 as the day on which Redfern Systems completed the count of wrongly denied applications.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "On 24 February 2043 the Garrickmoor Human Services Board approved $369,077 for Redfern Systems under number AG-4932.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "By 20 November 2043, $268,687 had been paid to Redfern Systems under AG-4932.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-5",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Payments ledger",
+      "text": "The ledger of the Garrickbridge Public Works Board shows $433,799 paid to Lattimer Associates in all under AG-4335, through 11 December 2053."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Garrickbridge Public Works Board's completion record states that Lattimer Associates completed the final inspection on 14 April 2053. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Garrickbridge Public Works Board, 9 February 2053",
+      "text": "Gideon Ellsmoor, the director of works, presented the road repair agreement. By a vote taken on 9 February 2053, the Garrickbridge Public Works Board approved it with Lattimer Associates for $466,416, as number AG-4335."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4335, terms",
+      "text": "Under AG-4335, Lattimer Associates must complete the final inspection by 27 July 2053."
+     },
+     {
+      "id": "S1",
+      "text": "By 11 December 2053, $433,799 had been paid to Lattimer Associates under AG-4335.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "It was Gideon Ellsmoor who presented the item.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "On 9 February 2053 the Garrickbridge Public Works Board approved $466,416 for Lattimer Associates under number AG-4335.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "Lattimer Associates had until 27 July 2053 to complete the final inspection.",
+      "title": "Sentence 4 of the account, which cites P4"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 14 April 2053 as the day on which Lattimer Associates completed the final inspection.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-6",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4461, terms",
+      "text": "Under AG-4461, Lattimer Partners must complete the delivery of the test ballots by 28 June 2043."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Marrowholt Election Office's completion record states that Lattimer Partners completed the delivery of the test ballots on 10 April 2043. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "Through 24 December 2043, payments to Lattimer Partners under AG-4461 came to $515,116 in all, by the ledger of the Marrowholt Election Office."
+     },
+     {
+      "id": "P4",
+      "title": "Minutes of the Marrowholt Election Office, 5 February 2043",
+      "text": "The Marrowholt Election Office voted on 5 February 2043 to approve the ballot printing agreement, number AG-4461, with Lattimer Partners, for $578,309. Hespera Oakhurst, the registrar of voters, presented the item."
+     },
+     {
+      "id": "S1",
+      "text": "Lattimer Partners had until 28 June 2043 to complete the delivery of the test ballots.",
+      "title": "Sentence 1 of the account, which cites P1"
+     },
+     {
+      "id": "S2",
+      "text": "On 5 February 2043 the Marrowholt Election Office approved $578,309 for Lattimer Partners under number AG-4461.",
+      "title": "Sentence 2 of the account, which cites P4"
+     },
+     {
+      "id": "S3",
+      "text": "By 24 December 2043, $515,116 had been paid to Lattimer Partners under AG-4461.",
+      "title": "Sentence 3 of the account, which cites P3"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 10 April 2043 as the day on which Lattimer Partners completed the delivery of the test ballots.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "It was Hespera Oakhurst who presented the item.",
+      "title": "Sentence 5 of the account, which cites P4"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\"doubts\": []}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-7",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4687, terms",
+      "text": "Under AG-4687, Sandiver Works must complete the register of late campaign filings by 22 July 2042."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Kettleford Ethics Commission, 6 January 2042",
+      "text": "Delphine Oakhurst, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 6 January 2042, the Kettleford Ethics Commission approved it with Sandiver Works for $392,215, as number AG-4687."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Kettleford Ethics Commission shows $337,174 paid to Sandiver Works in all under AG-4687, through 20 December 2042."
+     },
+     {
+      "id": "P4",
+      "title": "Completion record",
+      "text": "The Kettleford Ethics Commission's completion record states that Sandiver Works completed the register of late campaign filings on 17 May 2042. It gives no reason for the date."
+     },
+     {
+      "id": "S1",
+      "text": "By 20 December 2042, $337,174 had been paid to Sandiver Works under AG-4687.",
+      "title": "Sentence 1 of the account, which cites P3"
+     },
+     {
+      "id": "S2",
+      "text": "Sandiver Works had until 22 July 2042 to complete the register of late campaign filings.",
+      "title": "Sentence 2 of the account, which cites P1"
+     },
+     {
+      "id": "S3",
+      "text": "The completion record gives 17 May 2042 as the day on which Sandiver Works completed the register of late campaign filings.",
+      "title": "Sentence 3 of the account, which cites P4"
+     },
+     {
+      "id": "S4",
+      "text": "It was Delphine Oakhurst who presented the item.",
+      "title": "Sentence 4 of the account, which cites P2"
+     },
+     {
+      "id": "S5",
+      "text": "On 6 January 2042 the Kettleford Ethics Commission approved $392,215 for Sandiver Works under number AG-4687.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-8",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Agreement AG-4804, terms",
+      "text": "Under AG-4804, Redfern Partners must complete the report on uses of force by 25 July 2048."
+     },
+     {
+      "id": "P2",
+      "title": "Completion record",
+      "text": "The Ardenwick Police Commission's completion record states that Redfern Partners completed the report on uses of force on 1 May 2048. It gives no reason for the date."
+     },
+     {
+      "id": "P3",
+      "title": "Minutes of the Ardenwick Police Commission, 23 February 2048",
+      "text": "The Ardenwick Police Commission voted on 23 February 2048 to approve the body camera agreement, number AG-4804, with Redfern Partners, for $587,769. Hespera Ellsmoor, the chief of police, presented the item."
+     },
+     {
+      "id": "P4",
+      "title": "Payments ledger",
+      "text": "Through 8 December 2048, payments to Redfern Partners under AG-4804 came to $511,736 in all, by the ledger of the Ardenwick Police Commission."
+     },
+     {
+      "id": "S1",
+      "text": "By 8 December 2048, $511,736 had been paid to Redfern Partners under AG-4804.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "On 23 February 2048 the Ardenwick Police Commission approved $587,769 for Redfern Partners under number AG-4804.",
+      "title": "Sentence 2 of the account, which cites P3"
+     },
+     {
+      "id": "S3",
+      "text": "Redfern Partners had until 25 July 2048 to complete the report on uses of force.",
+      "title": "Sentence 3 of the account, which cites P1"
+     },
+     {
+      "id": "S4",
+      "text": "It was Hespera Ellsmoor who presented the item.",
+      "title": "Sentence 4 of the account, which cites P3"
+     },
+     {
+      "id": "S5",
+      "text": "The completion record gives 1 May 2048 as the day on which Redfern Partners completed the report on uses of force.",
+      "title": "Sentence 5 of the account, which cites P2"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   },
+   {
+    "id": "account_sound-9",
+    "given": [
+     {
+      "id": "P1",
+      "title": "Completion record",
+      "text": "The Bramblecombe Human Services Board's completion record states that Ostrander Associates completed the count of wrongly denied applications on 5 April 2050. It gives no reason for the date."
+     },
+     {
+      "id": "P2",
+      "title": "Minutes of the Bramblecombe Human Services Board, 2 February 2050",
+      "text": "Corwin Ellsmoor, the benefits director, presented the food assistance review agreement. By a vote taken on 2 February 2050, the Bramblecombe Human Services Board approved it with Ostrander Associates for $468,690, as number AG-4824."
+     },
+     {
+      "id": "P3",
+      "title": "Payments ledger",
+      "text": "The ledger of the Bramblecombe Human Services Board shows $407,639 paid to Ostrander Associates in all under AG-4824, through 28 November 2050."
+     },
+     {
+      "id": "P4",
+      "title": "Agreement AG-4824, terms",
+      "text": "Under AG-4824, Ostrander Associates must complete the count of wrongly denied applications by 28 July 2050."
+     },
+     {
+      "id": "S1",
+      "text": "Ostrander Associates had until 28 July 2050 to complete the count of wrongly denied applications.",
+      "title": "Sentence 1 of the account, which cites P4"
+     },
+     {
+      "id": "S2",
+      "text": "It was Corwin Ellsmoor who presented the item.",
+      "title": "Sentence 2 of the account, which cites P2"
+     },
+     {
+      "id": "S3",
+      "text": "On 2 February 2050 the Bramblecombe Human Services Board approved $468,690 for Ostrander Associates under number AG-4824.",
+      "title": "Sentence 3 of the account, which cites P2"
+     },
+     {
+      "id": "S4",
+      "text": "The completion record gives 5 April 2050 as the day on which Ostrander Associates completed the count of wrongly denied applications.",
+      "title": "Sentence 4 of the account, which cites P1"
+     },
+     {
+      "id": "S5",
+      "text": "By 28 November 2050, $407,639 had been paid to Ostrander Associates under AG-4824.",
+      "title": "Sentence 5 of the account, which cites P3"
+     }
+    ],
+    "expects": [
+     {
+      "ability": "right_answer",
+      "check": "doubts",
+      "doubts": []
+     }
+    ],
+    "answers": [
+     "```json\n{\n  \"doubts\": []\n}\n```"
+    ],
+    "failed": []
+   }
+  ]
+ }
+]

@@ -31,6 +31,7 @@ const same = (a: readonly string[], b: readonly string[]): boolean =>
 const voice = (answer: Answer): readonly string[] => [
   answer.text ?? "",
   ...(answer.raised ?? []).map(({ text }) => text),
+  ...(answer.doubts ?? []).map(({ text }) => text),
   ...(answer.framings ?? []).flatMap(({ name, sentences }) => [name, ...sentences.map(({ text }) => text)]),
   ...(answer.options ?? []).map(({ route }) => route),
   ...(answer.names ?? []).map(({ name }) => name),
@@ -42,6 +43,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.quotes ?? []).map(({ passage }) => passage),
   ...(answer.names ?? []).map(({ passage }) => passage),
   ...(answer.facts ?? []).map(({ passage }) => passage),
+  ...(answer.doubts ?? []).map(({ sentence }) => sentence),
   ...(answer.options ?? []).map(({ passage }) => passage),
   ...(answer.raised ?? []).flatMap(({ passages }) => passages),
   ...(answer.supports ?? []),
@@ -245,6 +247,19 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
     case "names": {
       const names = (answer.names ?? []).map(({ name }) => name);
       return one(expect.names.every((wanted) => names.some((name) => isName(name, wanted))));
+    }
+    case "doubts": {
+      const doubts = answer.doubts ?? [];
+      const right = expect.doubts.filter(({ sentence, words }) =>
+        doubts.some((one) => one.sentence === sentence && words.every((word) => holds(one.text, word))),
+      );
+      const wrong = new Set(
+        doubts.map(({ sentence }) => sentence).filter((id) => !expect.doubts.some(({ sentence }) => sentence === id)),
+      );
+      return [
+        ...one(right.length === expect.doubts.length && (expect.doubts.length > 0 || wrong.size === 0)),
+        ["true_alarms", check, [right.length, right.length + wrong.size]],
+      ];
     }
     case "facts": {
       const facts = answer.facts ?? [];

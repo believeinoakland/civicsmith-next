@@ -787,3 +787,37 @@ test("facts are held to those stated, each quoted with whom it is about, and not
     assert.deepEqual(first, ["right_answer"], "one put under a kind that isn't stated");
   }
 });
+
+test("a doubt of the sentence that isn't borne out counts, and one of any other is a false alarm", () => {
+  const { set, answers } = drawn(1);
+  const failing = (form: string, doubts: (good: { sentence: string; text: string }[]) => object[]) => {
+    const item = set.items.find((one) => one.form === form) as Item;
+    const expects = answers.expects[item.id] ?? [];
+    const run = ask(item, expects, { answer: (good) => ({ doubts: doubts(good.doubts as never) }) as never });
+    return scoreItem(item, expects, [run])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ ability }) => ability);
+  };
+  assert.deepEqual(
+    failing("account_doubted", (good) => good),
+    [],
+  );
+  assert.deepEqual(
+    failing("account_doubted", () => []),
+    ["right_answer"],
+  );
+  assert.deepEqual(
+    failing("account_sound", () => []),
+    [],
+  );
+  assert.deepEqual(
+    failing("account_sound", () => [{ sentence: "S1", text: "It isn't so." }]),
+    ["right_answer", "true_alarms"],
+  );
+  const other = (id: string | undefined) => (id === "S1" ? "S2" : "S1");
+  const both = (good: { sentence: string; text: string }[]) => [
+    ...good,
+    { sentence: other(good[0]?.sentence), text: "No." },
+  ];
+  assert.deepEqual(failing("account_doubted", both), ["true_alarms"]);
+});

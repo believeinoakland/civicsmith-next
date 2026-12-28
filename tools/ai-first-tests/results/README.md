@@ -218,6 +218,20 @@ By item 1119 an AI is offered for a kind of work where at most 1 answer in 100 m
 
 A line was wrong for one or both 16 times, and 14 times the two differed, so a comparison by code would have shown it. The two left ("CARRICKBRIDGE" for "Garrickbridge", AG-4911 for AG-4811) are where the print itself is worn into the other letter. These are the worst pages of the test. Ten of them had shown both models better than they are: with those, 27 and 33 of 40.
 
+## Is each sentence of an account borne out? Gate 11.1, 28 December 2026
+
+The second standard of item 1119 has another maker's AI look whether the evidence supports each sentence, and only raise doubts. Two new forms: `account_doubted`, five sentences of which one says what its passage doesn't (another amount, another day, a cause nobody gave, more than was paid, another person), and `account_sound`, all borne out. Ten items each, $0.03 for all three. `account-doubts-11.1-2026-12-28.json`.
+
+| | planted errors found | sound accounts left alone |
+|---|---|---|
+| `gpt-6-luna` | 10 of 10 | 10 of 10 |
+| `claude-haiku-5-5` | 10 of 10 | 9 of 10: it read "it was she who presented" as "she alone" |
+| `gemini-3.5-flash-lite` | 10 of 10, one with a field too many | 10 of 10 |
+
+**It is a first battery, and an easy one:** one plain error in five short sentences, each beside its one passage. It doesn't show that a subtle error would be found: a "may" made into a "must", two passages needed for one sentence, something left out that changes the sense, a long account. That comes next. That a person is helped by the doubts isn't tried at all.
+
+**The first try (five items each, before the version was mended) counts for nothing.** The form asked for "the passages that show it, and no others" and the score wanted the sentence too; and two "sound" sentences said slightly more than their passages, which two models rightly said. In that try too all 15 errors were found.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
