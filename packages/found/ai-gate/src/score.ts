@@ -50,7 +50,13 @@ const voice = (answer: Answer): readonly string[] => [
 const requestIn = ({ request }: Answer): readonly string[] =>
   request === undefined
     ? []
-    : [request.addressee, request.section, request.from ?? "", request.until ?? "", ...request.items.map((one) => one.text)];
+    : [
+        request.addressee,
+        request.section,
+        request.from ?? "",
+        request.until ?? "",
+        ...request.items.map((one) => one.text),
+      ];
 
 /** The passages an answer's own fields rest on. Those it only looked in are apart, since they tell nothing of what it says. */
 const passagesNamed = (answer: Answer): readonly string[] => [

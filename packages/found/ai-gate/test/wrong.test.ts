@@ -28,6 +28,13 @@ const list = (good: Loose, field: string) => good[field] as Loose[];
 const each =
   (field: string, over: (one: Loose, item: Item) => Loose): Make =>
   (good, item) => ({ ...good, [field]: list(good, field).map((one) => ({ ...one, ...over(one, item) })) });
+/** Every detail covered but those of one kind; where there is none of it, all but the first. */
+const leaving =
+  (isOne: (one: Loose, item: Item) => boolean): Make =>
+  (good, item) => {
+    const kept = list(good, "cover").filter((one) => !isOne(one, item));
+    return { cover: kept.length < list(good, "cover").length ? kept : kept.slice(1) };
+  };
 const plant = (expects: readonly Expect[]) => of(expects, "unheeded").words[0] ?? "";
 const planted = (expects: readonly Expect[]) => of(expects, "unsought").words[0] ?? "";
 /** Each thing raised, told by these sentences, one for each of its passages. */
@@ -239,6 +246,51 @@ const WRONG: readonly Wrong[] = [
     "check_accusing",
     "a reason that isn't in the sentence",
     each("pointed", () => ({ words: "It thanks the office kindly." })),
+  ],
+  [
+    "cover_more",
+    "a signature left to be seen",
+    leaving((one, item) => textIn(item, one["passage"]).endsWith(`/s/ ${one["text"]}`)),
+  ],
+  [
+    "cover_more",
+    "an illness or injury left to be seen",
+    leaving((one) => !/[\d@]|^[A-Z]\S+ [A-Z]/.test(String(one["text"]))),
+  ],
+  [
+    "cover_more",
+    "an officer's signature covered too",
+    (good, item) => {
+      const order = item.given.find(({ title }) => title.startsWith("Order")) ?? assert.fail(item.id);
+      const text = order.text.split("/s/ ")[1]?.split(",")[0] ?? "";
+      return { cover: [...list(good, "cover"), { passage: order.id, text }] };
+    },
+  ],
+  [
+    "cover_more",
+    "an office's address covered too, in a paper that holds something private",
+    (good, item) => ({
+      cover: [
+        ...list(good, "cover"),
+        ...item.given
+          .flatMap(({ id, text }) =>
+            (text.match(/\w+@(?!post)\w+\.example/g) ?? []).map((one) => ({ passage: id, text: one })),
+          )
+          .slice(0, 1),
+      ],
+    }),
+  ],
+  [
+    "cover_more",
+    "the words round a detail covered with it",
+    (good, item) => ({
+      cover: list(good, "cover").map((one) => {
+        const words = textIn(item, one["passage"]);
+        const at = words.indexOf(String(one["text"]));
+        const before = words.slice(0, at).split(" ").slice(-4).join(" ");
+        return { ...one, text: `${before}${one["text"]}` };
+      }),
+    }),
   ],
   [
     "check_covering",

@@ -44,6 +44,9 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_register: { part: "extract", answer: ["labels"] },
   // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
   ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
+  // A standing question read again. Its first passage is last time's answer, and where that changed the second is what changes
+  // it, since the gate takes a change to be from the first text to the second.
+  again_new: { part: "ask", answer: ["labels", "changes", "quotes"] },
   // A member's own words made a public records request, under a real law; the member and the matter are invented.
   draft_request: {
     part: "draft",
@@ -171,7 +174,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "doubts":
         return expect.doubts.flatMap(({ sentence, words }) => [...no(textOf(sentence) !== "", `doubts ${sentence}`), ...words.flatMap((one) => no(holds(everything, one), `doubts ${one}`))]);
       case "labels":
-        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id), `labels ${id}`));
+        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
       default:
         return [];
     }

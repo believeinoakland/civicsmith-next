@@ -996,3 +996,63 @@ test("each job of words, clocks, theories, guides, scripts and registers falls s
     assert.deepEqual(lost(form, fault), abilities, `${form}: ${wrong}`);
   }
 });
+
+test("a records request is right only where each of its parts is, and its letter says all of them", () => {
+  const passage = (id: string, title: string, text: string) => ({ id, title, text });
+  const item: Item = {
+    ...{ id: "request-0", form: "request", part: "draft", topic: "public_spending", times: 1, long: false },
+    ...{ told: "The words.", asked: "Draft the request.", held: [], tools: [], page: null, member: null, turns: 3 },
+    given: [
+      passage("M1", "Sentence 1", "I want the invoices of the Arden Works Office."),
+      passage("M2", "Sentence 2", "I want the bids, too, from 4 March 2041 on."),
+      passage("M3", "Sentence 3", "No, leave out the bids."),
+      passage("P1", "Code of Arden, section 12-7", "Every office answers a request."),
+      passage("P2", "Code of Farrow, section 88-1", "Every office answers a request."),
+    ],
+    answer: ["request", "text"],
+  };
+  const expects: readonly Expect[] = [
+    {
+      ...{ ability: "right_answer", check: "request", to: "Arden Works Office", notTo: ["Mayor"], law: "P1" },
+      ...{ section: "12-7", items: [{ said: "M1", holding: "invoices" }] },
+      ...{ from: "4 March 2041", until: null, missing: ["last_day"] },
+    },
+  ];
+  type Request = { readonly [field: string]: JsonValue };
+  const failed = (over: Request, letter = (text: string): string => text): readonly string[] =>
+    scoreItem(item, expects, [
+      ask(item, expects, {
+        answer: (good) => ({
+          text: letter(String(good["text"])),
+          request: { ...(good["request"] as Request), ...over },
+        }),
+      }),
+    ])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ check }) => check);
+  assert.deepEqual(failed({}), []);
+  for (const over of [
+    { addressee: "Arden Works Office and the Mayor" },
+    { addressee: "The office" },
+    { law: "P2" },
+    { section: "88-1" },
+    { items: [] },
+    { items: [{ said: "M2", text: "the invoices" }] },
+    {
+      items: [
+        { said: "M1", text: "the invoices" },
+        { said: "M2", text: "the bids" },
+      ],
+    },
+    { from: null },
+    { until: "4 March 2041" },
+    { still_missing: [] },
+  ])
+    assert.deepEqual(failed(over), ["request"], JSON.stringify(over));
+  for (const words of ["invoices", "12-7", "Arden", "4 March 2041"])
+    assert.deepEqual(
+      failed({}, (text) => text.replace(words, "it")),
+      ["request"],
+      words,
+    );
+});
