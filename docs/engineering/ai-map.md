@@ -78,7 +78,7 @@
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 34. Draft a case's account in 2+ framings | case evidence → framings incl. what cuts against | case_account | yes | built | m115rj | 20 of 20 |  |
-| 35. Check each account sentence against what it cites | account + evidence → flags | case_account | a first, easy battery: one plain error among five short sentences, or none | built | brt1ka, v7pe58 | 20 of 20 | 19 of 20; every error found. `gemini-3.5-flash-lite`: 19 of 20, every error found |
+| 35. Check each account sentence against what it cites | account + evidence → doubts | case_account | two batteries, plain errors and ones easily read over, in short accounts; no long account, no real papers | built | brt1ka, v7pe58 | 50 of 50 | 49 of 50; every error found. `gemini-3.5-flash-lite` misses the finer ones: 6 of 20 |
 | 36. Draft "what changed" in an edition | two editions → description | case_account | no | built | pkszen |  |  |
 
 ## Following up
