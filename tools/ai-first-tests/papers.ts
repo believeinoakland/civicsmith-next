@@ -41,6 +41,10 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_doubts: { part: "case_account", answer: ["doubts"] },
   hard_differ: { part: "check", answer: ["raised"] },
   hard_register: { part: "extract", answer: ["labels"] },
+  // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
+  real_worth_citing: { part: "extract", answer: ["quotes", "labels"] },
+  // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
+  hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
