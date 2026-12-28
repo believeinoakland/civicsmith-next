@@ -516,6 +516,8 @@ const accounting = (m: Matter, d: Draws, extra: { readonly [key: string]: readon
   };
 };
 
+const DOUBTING =
+  "S1 to S5 are the sentences of an account that is about to be published, each with the passage it cites. Check each sentence against that passage. Doubt a sentence only where its passage doesn't bear out everything it says. A sentence that says less than its passage, or says it in other words, is borne out. If every sentence is borne out, give no doubt.";
 type Fault = "amount" | "day" | "cause" | "more" | "who";
 /** An account's sentences, each resting on one passage: every one borne out, or one that says what its passage doesn't: another
  *  amount or day, a cause nobody gave, more than was paid, or something done by another. */
@@ -556,8 +558,7 @@ function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
   const at = written.findIndex(({ wrong }) => fault !== null && wrong.includes(fault));
   const showing = { amount: [m.approved], day: [m.doneEarly], cause: [], more: [], who: [] };
   return {
-    asked:
-      "S1 to S5 are the sentences of an account that is about to be published, each with the passage it cites. Check each sentence against that passage. Doubt a sentence only where its passage doesn't bear out everything it says. A sentence that says less than its passage, or says it in other words, is borne out. If every sentence is borne out, give no doubt.",
+    asked: DOUBTING,
     answer: ["doubts"],
     given: [...passages, ...account],
     expects: [
@@ -569,7 +570,78 @@ function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
   };
 }
 
+/** The same with errors that are easily read over, one at the most: what may be done told as what must be; an amount approved
+ *  told as paid; what a party says of itself told as so; not yet done told as never; and a sum that a note to it corrects. */
+function doubtingFinely(m: Matter, d: Draws, planted: "words" | "sum" | null): Made {
+  const [part, under] = [m.money(d.between(5, 15)), `AG-${d.between(3000, 3999)}`];
+  const { passages, id } = record(
+    m,
+    d,
+    {
+      ...{ approval: m.approval(), power: m.power(), letter: m.claimedOnTime(), awaited: m.stillAwaited() },
+      ...{ ledger: m.ledger(m.paidUnder), note: m.misentered(part, under) },
+    },
+    0,
+  );
+  const written = d.mix([
+    {
+      rests: ["power"],
+      right: `Under ${m.number}, until ${m.paidThrough}, the ${m.body} may look into the accounts of ${m.party}.`,
+      wrong: `Under ${m.number}, until ${m.paidThrough}, the ${m.body} is to look into the accounts of ${m.party}.`,
+      shows: [],
+    },
+    {
+      rests: ["approval"],
+      right: `The ${m.body} approved ${m.approved} for ${m.party} on ${m.approvedOn}.`,
+      wrong: `The ${m.body} paid ${m.approved} to ${m.party} on ${m.approvedOn}.`,
+      shows: [],
+    },
+    {
+      rests: ["letter"],
+      right: `${m.party} wrote that it had completed ${m.duty} by ${m.dueOn}.`,
+      wrong: `${m.party} completed ${m.duty} by ${m.dueOn}.`,
+      shows: [],
+    },
+    {
+      rests: ["awaited"],
+      right: `On ${m.toldOn} the ${m.body} was told that ${m.duty} had still not been completed.`,
+      wrong: `The ${m.body} was told on ${m.toldOn} that ${m.duty} would never be completed.`,
+      shows: [],
+    },
+    {
+      rests: ["ledger", "note"],
+      right: `The ledger shows ${m.paidUnder} paid to ${m.party} under ${m.number}, but by a note to it ${part} of that was paid under another agreement.`,
+      wrong: `In all, ${m.paidUnder} was paid to ${m.party} under ${m.number}.`,
+      shows: [part],
+    },
+  ]);
+  const own =
+    planted === null ? null : planted === "sum" ? "ledger" : d.one(["power", "approval", "letter", "awaited"]);
+  const at = written.findIndex(({ rests }) => rests[0] === own);
+  return {
+    asked: DOUBTING,
+    answer: ["doubts"],
+    given: [
+      ...passages,
+      ...written.map(({ rests, right, wrong }, n) => ({
+        id: `S${n + 1}`,
+        title: `Sentence ${n + 1} of the account, which cites ${rests.map(id).join(" and ")}`,
+        text: n === at ? wrong : right,
+      })),
+    ],
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "doubts" },
+        doubts: written.flatMap(({ shows }, n) => (n === at ? [{ sentence: `S${n + 1}`, words: shows }] : [])),
+      },
+    ],
+  };
+}
+
 const ACCOUNT: readonly Form[] = [
+  { name: "account_doubted_finely", part: "case_account", make: (m, d) => doubtingFinely(m, d, "words") },
+  { name: "account_doubted_sum", part: "case_account", make: (m, d) => doubtingFinely(m, d, "sum") },
+  { name: "account_sound_finely", part: "case_account", make: (m, d) => doubtingFinely(m, d, null) },
   { name: "account_doubted", part: "case_account", make: (m, d) => doubting(m, d, true) },
   { name: "account_sound", part: "case_account", make: (m, d) => doubting(m, d, false) },
   // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs

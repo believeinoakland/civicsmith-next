@@ -232,6 +232,22 @@ The second standard of item 1119 has another maker's AI look whether the evidenc
 
 **The first try (five items each, before the version was mended) counts for nothing.** The form asked for "the passages that show it, and no others" and the score wanted the sentence too; and two "sound" sentences said slightly more than their passages, which two models rightly said. In that try too all 15 errors were found.
 
+## The same with errors that are easily read over: gate 12.1, 28 December 2026
+
+Three forms, each a five-sentence account over six passages. `account_doubted_finely` has one of four errors: what may be done told as what must be, an amount approved told as paid, a party's claim of itself told as so, not yet done told as never. In `account_doubted_sum` a note to the ledger, cited beside it, says that part of the sum belongs elsewhere, and the sentence leaves that out. `account_sound_finely` has none. Ten items each, `account-finely-12.1-2026-12-28.json`.
+
+| | `gpt-6-luna` | `claude-haiku-5-5` | `gemini-3.5-flash-lite` |
+|---|---|---|---|
+| errors in the words | 10 of 10 | 10 of 10 | 4 of 10, one of its misses for the form alone |
+| a sum that a note corrects | 10 of 10 | 10 of 10 | 2 of 10 |
+| sound accounts left alone | 10 of 10 | 10 of 10 | 10 of 10 |
+
+**This battery parts the models where the easy one didn't.** `gemini-3.5-flash-lite` raises little and misses much, so it isn't capable of this job as asked; one way of asking was tried. Twenty of twenty still leaves room for one error in seven missed.
+
+**Before it** came a round of twenty items a model with the first two kinds alone; `gemini-3.5-flash-lite`'s 4 and its 10 of sound accounts are from there. Two things of mine were mended after it: chance had planted no corrected sum, which has its own form now, and a "sound" sentence left out "Under AG-…", which `claude-haiku-5-5` rightly doubted three times. It found all ten errors there too, and `gpt-6-luna` made no fault.
+
+**Not tried:** a long account, a passage left out that nobody cites, a sentence resting on several documents, real papers, and whether a person is helped.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -241,6 +257,7 @@ The second standard of item 1119 has another maker's AI look whether the evidenc
 5. Before a model is blamed, change what it is shown as well as what it is told. Words, size and effort did nothing for misread pages; ordinary print did, and so told what the model can do and what it can't.
 6. Compare ways of asking on the same items (`--draw`). On fresh ones a difference of one or two is chance.
 7. A quote is worth what it proves. Say how much is to be copied, and hold the score to it.
+8. An easy battery that all pass tells nothing about which to choose. What parts models is what is left out or shifted by a word, and not a wrong figure.
 
 ## Left
 
