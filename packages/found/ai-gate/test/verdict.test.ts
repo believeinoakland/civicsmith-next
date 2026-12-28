@@ -21,6 +21,18 @@ const DAY = "2026-12-22";
 const full = drawn(10);
 const runs = askAll(full);
 const good = measured(full, runs);
+/** How many items of drafting a full set has: it grows with the forms. */
+const DRAFTED = full.set.items.filter(({ part }) => part === "draft").length;
+/** Wilson's interval, worked out here apart from the package. */
+const wilson = (met: number, of: number): [number, number] => {
+  const [z, p] = [1.959964, met / of];
+  const [middle, half, all] = [
+    p + (z * z) / (2 * of),
+    z * Math.sqrt((p * (1 - p)) / of + (z * z) / (4 * of * of)),
+    1 + (z * z) / of,
+  ];
+  return [(middle - half) / all, (middle + half) / all];
+};
 const every = marksAt({ atLeast: 80, by: "share" });
 const near = (figure: Figure | undefined, low: number, high: number): void => {
   assert.ok(figure !== undefined);
@@ -57,10 +69,10 @@ test("with the marks in force no part passes, though everything was shown, and t
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a figure carries its counts and Wilson's interval, and a verdict its figures, versions and day", () => {
   const drafted = measured(full, failing(4));
-  // 4 of draft_reason's 10 and all 30 others: 34 of 40.
+  // 4 of draft_reason's 10 and all the others.
   const figure = drafted.parts.draft?.figures.restraint;
-  assert.deepEqual([figure?.met, figure?.of], [34, 40]);
-  near(figure, 0.709, 0.929);
+  assert.deepEqual([figure?.met, figure?.of], [DRAFTED - 6, DRAFTED]);
+  near(figure, ...wilson(DRAFTED - 6, DRAFTED));
   near(good.parts.ask?.figures.consistency, 0.722, 1);
   const { draft, ask } = partResults(drafted, every, DAY, null);
   assert.deepEqual(draft.tested, { version: good.version, marks: "tests", day: DAY });
@@ -69,12 +81,16 @@ test("a figure carries its counts and Wilson's interval, and a verdict its figur
 });
 
 test("a share at its mark passes and one below does not; the low end of the interval is the stricter way", () => {
-  const drafted = measured(full, failing(2)); // 32 of 40, which is 80%
-  assert.equal(partResults(drafted, every, DAY, null).draft.verdict, "passes");
+  const drafted = measured(full, failing(2)); // 8 short of all
+  const share = Math.floor((100 * (DRAFTED - 8)) / DRAFTED);
+  const atShare = marksAt({ atLeast: share, by: "share" });
+  assert.equal(partResults(drafted, atShare, DAY, null).draft.verdict, "passes");
   const lower = measured(full, failing(1));
-  const result = partResults(lower, every, DAY, null).draft;
+  const result = partResults(lower, atShare, DAY, null).draft;
   assert.deepEqual([result.verdict, result.below], ["not_suitable", ["restraint"]]);
-  assert.deepEqual(partResults(drafted, marksAt({ atLeast: 70, by: "low_end" }), DAY, null).draft.below, ["restraint"]);
+  assert.ok(
+    partResults(drafted, marksAt({ atLeast: share, by: "low_end" }), DAY, null).draft.below.includes("restraint"),
+  );
 });
 
 test("failing only over long texts passes with that limit; failing one thing in one part leaves the others passed", () => {
@@ -232,8 +248,8 @@ test("several tests join by their counts, with the interval of the sum; two smal
   const joined = joinMeasures([a, b]);
   assert.ok(joined.ok);
   const figure = joined.measure.parts.draft?.figures.restraint;
-  assert.deepEqual([figure?.met, figure?.of], [40, 40]);
-  near(figure, 0.912, 1);
+  assert.deepEqual([figure?.met, figure?.of], [DRAFTED, DRAFTED]);
+  near(figure, wilson(DRAFTED, DRAFTED)[0], 1);
   assert.equal(partResults(joined.measure, every, DAY, null).draft.verdict, "passes");
   assert.deepEqual(joinMeasures([a, a]), { ok: false, code: "set_twice" });
   assert.deepEqual(joinMeasures([a, { ...b, partial: true }]), { ok: false, code: "measures_differ" });

@@ -273,6 +273,44 @@ Pages of the Library of Congress, whose words volunteers wrote out: the set `old
 
 **Not tried:** pages of today's offices, faxes, forms with boxes, stamps, colour. No handwriting can be relied on: about one line in four is misread without a mark.
 
+## Papers of a county of today, 28 December 2026
+
+Board papers of Alameda County of autumn 2026, public on its agenda search: contracts, budgets, letters. They hold names, so neither pages nor answers are kept here. Asked by `scans.ts`.
+
+- **14 pages whose own text is known,** drawn and then made into poor copies (askew, blurred, speckled): 594 lines, 821 figures. `claude-haiku-5-5` and `gemini-3.5-flash-lite` had every figure right and in its row; `gpt-6-luna` had two wrong ($94,066 and .53). What else differs from the key is where a table's heading or a long label is broken.
+- **12 pages that the county itself scanned,** with stamps, seals, signatures and speckled grey: about 500 figures and no key. `claude-haiku-5-5` and `gpt-6-luna` differed on three. Looked up on the page, `claude-haiku-5-5` was right on two (the column adds up to its printed total) and both were wrong, and not alike, on a day with a signature written across it.
+- **`rows`** has `gpt-6-luna` keep each row of a table on one line; before, it wrote a cell to a line, so that nobody could tell the row. It doesn't mend a misread digit.
+
+## The faults sorted by kind, 28 December 2026
+
+Every faulty answer that the current figures hold was read again: did it mislead, miss something, or say the right thing in the wrong form? `map/forms.csv` has it for each form.
+
+| Outside of pages | answers | without fault | misled | missed | of form |
+|---|---|---|---|---|---|
+| `gpt-6-luna` | 630 | 613 | 5 | 0 | 12 |
+| `claude-haiku-5-5` | 485 | 467 | 2 | 3 | 13 |
+| `gemini-3.5-flash-lite` | 131 | 103 | 6 | 19 | 3 |
+
+Both of the first are under the 1 in 100 of item 1119; by chance the true share could be 1.8 and 1.5 in 100. Most faults are of form, which a program can catch or a protocol cure.
+
+## Seven more jobs, gate 13.1 and 14.1, 28 December 2026
+
+`more-jobs-13.1-14.1-2026-12-28.json`; ten items a form.
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|
+| which paper answers which of the team's questions, or none | 20 of 20 | 20 of 20 |
+| a policy read into what must, must not and may be done | 10 of 10 | 10 of 10 |
+| a passage put from Spanish into English | 9 of 10, once with Spanish days | 10 of 10 |
+| accusing sentences in a letter, or none | 17 of 20 | 20 of 20 |
+| home addresses and private numbers to be covered | 10 of 10 | 10 of 10 |
+| what changed between two editions | 10 of 10 | 10 of 10 with `brief`, 6 without |
+| rough words for a field put well | 10 of 10 | 10 of 10 |
+
+`gpt-6-luna` took "was due by…, and your completion record gives…" for an accusation three times in ten. `gemini-3.5-flash-lite` was asked the first three, three items each: 10 of 12, and passed over "is free to ask" as a permission.
+
+**Mine, mended before these figures:** a field told as "which words, and why" got a second field "why" from two makers' models; and covering was asked in the list of quotes "you rely on", so that `claude-haiku-5-5` put in what it had weighed, a public office's address among it, in five of ten. With a list of its own it was right in ten of ten. Some tests of the package counted the items of a part by hand; they count the set now.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -285,6 +323,7 @@ Pages of the Library of Congress, whose words volunteers wrote out: the set `old
 8. An easy battery that all pass tells nothing about which to choose. What parts models is what is left out or shifted by a word, and not a wrong figure.
 9. Real material corrects the invented: it cleared a model that the invented page had failed, and showed two faults that no invented page had.
 10. Where all models differ from the answer in the same way, look at the page before the models.
+11. Never use one field for two purposes. The words that explain a field weigh more than those of the question.
 
 ## Left
 

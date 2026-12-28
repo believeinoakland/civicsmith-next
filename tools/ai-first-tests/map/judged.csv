@@ -1,7 +1,7 @@
 job,model,verdict,why
-7,gpt-6-luna,not alone,"Reads real typed pages well, with a few wrong figures in tables. Fails on print drawn in dots, and misreads about one handwritten line in five without marking it."
-7,claude-haiku-5-5,not alone,"Best on real typed pages: no misread line in 76, and right in every table figure the models differed on. But it misreads about one handwritten line in four, and badly worn print, without marking it."
-7,gemini-3.5-flash-lite,not capable,On a real table it gave at least 25 of about 240 figures to the wrong row. Google's filter returned nothing for 7 of 58 real pages.
+7,gpt-6-luna,not alone,"Reads typed pages well, with a wrong figure now and then (four in 26 county pages). Fails on print drawn in dots, and misreads about one handwritten line in five without marking it. Asked with “rows” it keeps a table's rows together."
+7,claude-haiku-5-5,not alone,"Best reader: on 26 pages of a county's papers of 2026 every figure was right but one day under a signature. But it misreads about one handwritten line in four, and badly worn print, without marking it."
+7,gemini-3.5-flash-lite,not to rely on,"On an old table it gave at least 25 of about 240 figures to the wrong row, and Google's filter returned nothing for 7 of 58 old pages. On 14 county pages every figure was right."
 35,gemini-3.5-flash-lite,not capable,"Finds plain errors, and misses most that are easily read over: 'may' told as 'must', or a total that a note corrects. One way of asking tried."
 22,gemini-3.5-flash-lite,not pursued,Calls things out of order that are in order. One of three rounds used.
 8,gemini-3.5-flash-lite,not pursued,Mixes up the fields of its answer and leaves names out. Two of three rounds used; Haiku does it better for less.

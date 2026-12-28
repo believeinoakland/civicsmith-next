@@ -44,7 +44,7 @@
 <div class="mm">
   <header id="top">
     <h1 class="mm-h1">Which AI can do which of Civicsmith’s jobs</h1>
-    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. No model is called capable yet: the mark of at most 1 misleading answer in 100 can’t be shown with so few items, and all but the scans are invented.</p>
+    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. In the jobs of text Luna and Haiku misled in fewer than 1 answer in 100, which is your mark, but too few were asked to be sure of it, and most papers were invented. In reading pages no model may be left alone.</p>
     <div class="mm-figs" id="figures">
       <div class="mm-fig"><b data-draw="items" data-source="totals" data-field="items" data-row="0">—</b><span>answers behind the current figures</span></div>
       <div class="mm-fig"><b data-draw="models" data-source="totals" data-field="models" data-row="0">—</b><span>models tested, of three makers</span></div>
@@ -83,7 +83,7 @@
       <h2 class="mm-h2">How to read it</h2>
       <ul class="mm-rules">
         <li>To be offered for a job, a model must mislead in at most 1 answer in 100 and be without fault in at least 90 in 100. Both marks are provisional until real documents have been tried.</li>
-        <li>The test doesn’t yet count misleading, missed and form faults apart. So the colors go by the second mark alone.</li>
+        <li>Each fault was read and sorted: it misled, it missed something, or it was right in the wrong form. “Misled” stands beside each result. The colors go by the 90 in 100 alone.</li>
         <li>A job is counted once each of its tests had ten items or more. Even then 40 of 40 leaves room for about 7 faults in 100.</li>
         <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole.</li>
         <li>“Asked with” names words added to a model’s instructions to cure a habit. The rules every AI is told stay the same.</li>
@@ -138,10 +138,12 @@ dash.calc('bymodel', {
       const own = forms.filter((f) => f.model === m.model);
       const jobs = [...new Set(own.map((f) => f.job))].map((job) => own.filter((f) => f.job === job));
       const counted = jobs.filter((fs) => fs.every((f) => f.basis === 'counted'));
+      const misled = (fs) => fs.length ? fs.reduce((n, f) => n + Number(f.misleading), 0) + ' of ' + fs.reduce((n, f) => n + Number(f.items), 0) : null;
       const rate = (fs) => fs.reduce((n, f) => n + Number(f.flawless), 0) / fs.reduce((n, f) => n + Number(f.items), 0);
       const mean = (k) => own.length && shared.length ? shared.reduce((n, form) => n + Number(has(m.model, form)[k]), 0) / shared.length : null;
       return {
         model: m.model, provider: m.provider, price: '$' + Number(m.input).toFixed(2) + ' in, $' + Number(m.output).toFixed(2) + ' out',
+        misled: misled(own.filter((f) => f.job !== '7')), pages: misled(own.filter((f) => f.job === '7')),
         items: own.reduce((n, f) => n + Number(f.items), 0), counted: counted.length, clear: counted.filter((fs) => rate(fs) >= 0.9).length,
         cost: mean('cost') === null ? null : Math.round(mean('cost') * 1e7) / 1e5, seconds: mean('seconds') === null ? null : Math.round(mean('seconds') * 10) / 10,
       };
@@ -191,7 +193,7 @@ dash.draw('matrix', (table) => {
         const rate = d3.sum(fs, (f) => +f.flawless) / d3.sum(fs, (f) => +f.items);
         const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && !verdict ? 'g-good' : 'g-short';
         const cell = el('span', 'mm-cell ' + kind);
-        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', verdict ? verdict.verdict : isCounted ? '' : 'first look'));
+        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', [verdict ? verdict.verdict : isCounted ? '' : 'first look', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
         td.append(cell);
       }
       tr.append(td);
@@ -206,7 +208,7 @@ dash.draw('matrix', (table) => {
       const b = el('tbody');
       for (const form of new Set(own.map((f) => f.form))) {
         const r = el('tr'); r.append(el('td', '', form.replaceAll('_', ' ')));
-        for (const m of models) { const f = own.find((x) => x.form === form && x.model === m); r.append(el('td', '', f ? f.flawless + ' of ' + f.items + (f.protocol ? ', asked with “' + f.protocol + '”' : '') : '–')); }
+        for (const m of models) { const f = own.find((x) => x.form === form && x.model === m); r.append(el('td', '', f ? f.flawless + ' of ' + f.items + ([+f.misleading ? f.misleading + ' misled' : '', +f.missed ? f.missed + ' missed' : '', +f.misformed ? f.misformed + ' of form' : ''].filter(Boolean).map((x) => ', ' + x).join('')) + (f.protocol ? ', asked with “' + f.protocol + '”' : '') : '–')); }
         b.append(r);
       }
       t.append(b); const w = el('div', 'mm-scroll'); w.append(t); td.append(w); d.append(td); body.append(d);
@@ -220,12 +222,12 @@ dash.draw('bymodel', (table) => {
   for (const m of dash.data('bymodel').data) {
     const r = el('tr'), seen = m.items > 0; r.dataset.key = m.model;
     r.append(el('td', '', nice(m.model)), el('td', '', m.provider), el('td', '', m.price));
-    for (const [v, f] of [[m.clear, String], [m.counted, String], [m.cost, (x) => x.toFixed(3) + '¢'], [m.seconds, (x) => x.toFixed(1) + ' s'], [m.items, d3.format(',')]])
+    for (const [v, f] of [[m.misled, String], [m.pages, String], [m.clear, String], [m.counted, String], [m.cost, (x) => x.toFixed(3) + '¢'], [m.seconds, (x) => x.toFixed(1) + ' s'], [m.items, d3.format(',')]])
       r.append(el('td', 'num', seen && v !== null ? f(v) : '–'));
     if (!seen) r.lastChild.textContent = 'not asked';
     body.append(r);
   }
-  table.replaceChildren(head([['Model', 'model'], ['Maker', 'provider'], ['Price', 'price'], ['Jobs at 90 in 100', 'clear', 'num'], ['Jobs counted', 'counted', 'num'], ['Cost an answer', 'cost', 'num'], ['Time', 'seconds', 'num'], ['Answers', 'items', 'num']]), body);
+  table.replaceChildren(head([['Model', 'model'], ['Maker', 'provider'], ['Price', 'price'], ['Misled, text jobs', 'misled', 'num'], ['Misled, pages', 'pages', 'num'], ['Jobs at 90 in 100', 'clear', 'num'], ['Jobs counted', 'counted', 'num'], ['Cost an answer', 'cost', 'num'], ['Time', 'seconds', 'num'], ['Answers', 'items', 'num']]), body);
 });
 dash.draw('steps', (list) => {
   if (failed(list, ['steps'])) return;

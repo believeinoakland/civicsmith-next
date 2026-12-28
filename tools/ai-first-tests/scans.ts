@@ -11,12 +11,13 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { drawSet } from "../../packages/found/ai-gate/contract.ts";
 import { sha256 } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
+import { PROTOCOLS } from "./protocols.ts";
 import { DOORS, overHttps, sent } from "./send.ts";
 import { inDollars, lowered, MODEL, modelOf, TRIAL, TRIAL_WRITES } from "./settings.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|poor|(folder|pages|model|most|again)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|(folder|pages|model|most|again|protocol)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [isReal, isPoor] = [given.includes("--real-ai"), given.includes("--poor")];
@@ -28,7 +29,8 @@ const CEILING = lowered(TRIAL, option("most"));
 /** By eye: what is typed or printed, and what has both that and handwriting. The rest is handwritten. */
 const PRINT = "2 6 9 10 11 15 16 17 23 24 25 28 31 36 58 59 60 61 62 63 64 65 67 68 69 70 71 72 73 75".split(" ");
 const MIXED = "18 22 74 78 88 90 94 95".split(" ");
-const kindOf = (id: string): "print" | "mixed" | "hand" => (PRINT.includes(id) ? "print" : MIXED.includes(id) ? "mixed" : "hand");
+/** `o…` and `r…`: papers of today's offices, made into poor copies or scanned by the office itself. */
+const kindOf = (id: string): "print" | "mixed" | "hand" | "office" | "office_scan" => (id.startsWith("o") ? "office" : id.startsWith("r") ? "office_scan" : PRINT.includes(id) ? "print" : MIXED.includes(id) ? "mixed" : "hand");
 
 type Line = { readonly pdf: string; readonly type: string; readonly text?: string; readonly max_diffs: number; readonly case_sensitive?: boolean };
 const all: readonly (Line & { readonly page: string })[] = readFileSync(join(folder, "t.jsonl"), "utf8")
@@ -39,12 +41,14 @@ const all: readonly (Line & { readonly page: string })[] = readFileSync(join(fol
 const asked = option("pages") ?? "print";
 // Page numbers and headings are left out by that test's own rule, and here every line is to be copied: only what must stand counts.
 const lines = all.filter(({ type }) => type === "present");
-const ids = [...new Set(lines.map(({ page }) => page))].filter((id) => (/^(print|hand|mixed)$/.test(asked) ? kindOf(id) === asked : asked.split(",").includes(id)));
+const ids = /^(print|hand|mixed)$/.test(asked) ? [...new Set(lines.map(({ page }) => page))].filter((id) => kindOf(id) === asked) : asked.split(",");
 
 const set = drawSet("x".repeat(40), 1, sha256, instructionsFor);
 const item = set.ok ? set.set.items.find(({ form }) => form === "page_clear") : undefined;
 if (item === undefined) throw new Error("no page's item");
-const { told } = item;
+const protocol = option("protocol");
+if (protocol !== undefined && PROTOCOLS[protocol]?.words === undefined) throw new Error(`there is no protocol of words ${protocol}`);
+const told = protocol === undefined ? item.told : `${item.told}\n\n${PROTOCOLS[protocol]?.words}`;
 const ASK = "Copy out this page.";
 
 function query(png: string): object {
@@ -158,9 +162,9 @@ await Promise.all(
     for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) results.push(await read(id));
   }),
 );
-results.sort((a, b) => Number(a.id) - Number(b.id));
+results.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 console.log(`${model}, ${isReal ? "asked" : "a stand-in"}: ${results.length} pages, ${Math.round((Date.now() - began) / 1000)} s; the guard's count ${inDollars(held.spent() - already)}, stated ${inDollars(results.reduce((sum, { cost }) => sum + (cost ?? 0), 0))}`);
-for (const kind of ["print", "mixed", "hand"]) {
+for (const kind of ["print", "mixed", "hand", "office", "office_scan"]) {
   const own = results.filter((one) => one.kind === kind);
   if (own.length === 0) continue;
   const count = (how: string): number => own.flatMap(({ came }) => came).filter((one) => one.how === how).length;
@@ -170,6 +174,6 @@ for (const kind of ["print", "mixed", "hand"]) {
 if (isReal || again !== undefined) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = again ?? join(here, "ledger", `scans-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ model, results }, null, 1));
+  writeFileSync(file, JSON.stringify({ model, protocol, results }, null, 1));
   console.log(file);
 }

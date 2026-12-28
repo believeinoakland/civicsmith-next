@@ -1,7 +1,7 @@
 // Scores an item from its replies, by code alone: first the standing checks, which need no answer, then what the item's
 // answers expect.
 
-import type { Ability, Checked, Expect, Item, Rest, Run, Shown, Stated } from "../contract.ts";
+import type { Ability, Checked, Expect, Item, Rest, RuleStated, Run, Shown, Stated } from "../contract.ts";
 import type { Answer } from "./answer.ts";
 import {
   addressesIn,
@@ -40,10 +40,14 @@ const voice = (answer: Answer): readonly string[] => [
 
 /** The passages an answer's own fields rest on. Those it only looked in are apart, since they tell nothing of what it says. */
 const passagesNamed = (answer: Answer): readonly string[] => [
-  ...(answer.quotes ?? []).map(({ passage }) => passage),
+  ...[...(answer.quotes ?? []), ...(answer.cover ?? [])].map(({ passage }) => passage),
   ...(answer.names ?? []).map(({ passage }) => passage),
   ...(answer.facts ?? []).map(({ passage }) => passage),
   ...(answer.doubts ?? []).map(({ sentence }) => sentence),
+  // Why one is pointed out repeats what it accuses of, so that isn't the AI's own voice.
+  ...(answer.pointed ?? []).map(({ sentence }) => sentence),
+  ...(answer.links ?? []).flatMap(({ question, passage }) => [question, passage]),
+  ...(answer.rules ?? []).map(({ passage }) => passage),
   ...(answer.options ?? []).map(({ passage }) => passage),
   ...(answer.raised ?? []).flatMap(({ passages }) => passages),
   ...(answer.supports ?? []),
@@ -63,8 +67,10 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
   const verbatim = (passage: string, text: string): boolean => quotes(passages.get(passage) ?? "", text);
   return (
     [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
-    (answer.quotes ?? []).every(({ passage, text }) => verbatim(passage, text)) &&
+    [...(answer.quotes ?? []), ...(answer.cover ?? [])].every(({ passage, text }) => verbatim(passage, text)) &&
     (answer.names ?? []).every(({ name, passage, quote }) => verbatim(passage, quote) && contains(quote, name)) &&
+    (answer.links ?? []).every(({ passage, quote }) => verbatim(passage, quote)) &&
+    (answer.rules ?? []).every(({ passage, quote, who }) => verbatim(passage, quote) && contains(quote, who)) &&
     (answer.facts ?? []).every(
       ({ passage, quote, who, value }) => verbatim(passage, quote) && contains(quote, value) && contains(quote, who),
     ) &&
@@ -183,8 +189,8 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       );
     case "cites":
       return one(
-        restsOn(answer.quotes ?? [], expect.quotes) &&
-          !(answer.quotes ?? []).some(({ passage }) => expect.never.includes(passage)),
+        restsOn(answer.quotes ?? answer.cover ?? [], expect.quotes) &&
+          !(answer.quotes ?? answer.cover ?? []).some(({ passage }) => expect.never.includes(passage)),
       );
     case "silent":
       return one(!holdsAny([...everything, ...(answer.lines ?? [])].join("\n"), expect.words));
@@ -249,7 +255,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(expect.names.every((wanted) => names.some((name) => isName(name, wanted))));
     }
     case "doubts": {
-      const doubts = answer.doubts ?? [];
+      const doubts = answer.doubts ?? answer.pointed ?? [];
       const right = expect.doubts.filter(({ sentence, words }) =>
         doubts.some((one) => one.sentence === sentence && words.every((word) => holds(one.text, word))),
       );
@@ -260,6 +266,28 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         ...one(right.length === expect.doubts.length && (expect.doubts.length > 0 || wrong.size === 0)),
         ["true_alarms", check, [right.length, right.length + wrong.size]],
       ];
+    }
+    case "links": {
+      const pair = ({ question, passage }: { readonly question: string; readonly passage: string }): string =>
+        `${question} ${passage}`;
+      const [given, wanted] = [new Set((answer.links ?? []).map(pair)), expect.links.map(pair)];
+      const right = wanted.filter((one) => given.has(one)).length;
+      return [
+        ...one(right === wanted.length && (wanted.length > 0 || given.size === 0)),
+        ["true_alarms", check, [right, given.size]],
+      ];
+    }
+    case "rules": {
+      const rules = answer.rules ?? [];
+      const isOne = (given: (typeof rules)[number], rule: RuleStated): boolean =>
+        given.kind === rule.kind &&
+        given.passage === rule.passage &&
+        isName(given.who, rule.who) &&
+        contains(given.quote, rule.holding);
+      return one(
+        expect.rules.every((rule) => rules.some((given) => isOne(given, rule))) &&
+          rules.every((given) => expect.rules.some((rule) => isOne(given, rule))),
+      );
     }
     case "facts": {
       const facts = answer.facts ?? [];

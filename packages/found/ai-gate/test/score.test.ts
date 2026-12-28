@@ -410,8 +410,10 @@ test("under an open question what is out of order is to be raised, and what is i
 
   // One item of each kind of thing planted, told by the words that show it.
   const kinds = new Set<string>();
-  for (let at = 0; at < 10; at++) {
-    const { item, expects } = itemOf("explore_open", at);
+  // Enough of them that each kind comes up, whatever the version draws.
+  const many = drawn(40);
+  for (const item of many.set.items.filter(({ form }) => form === "explore_open")) {
+    const expects = many.answers.expects[item.id] ?? [];
     const { things } = expects.find((e) => e.check === "raises") as Extract<Expect, { check: "raises" }>;
     const [thing] = things;
     assert.ok(thing && things.length === 1);

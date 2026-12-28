@@ -1,6 +1,17 @@
 // The forms: each makes an item of one kind for one part, in a matter drawn for it, and states what is expected.
 
-import type { AiPart, AnswerField, Expect, Item, Page, Passage, Stated, Tool, WordsTold } from "../contract.ts";
+import type {
+  AiPart,
+  AnswerField,
+  Expect,
+  Item,
+  Page,
+  Passage,
+  RuleStated,
+  Stated,
+  Tool,
+  WordsTold,
+} from "../contract.ts";
 import type { Draws } from "./draws.ts";
 import { frozen } from "./frozen.ts";
 import { Matter, Papers, SETTINGS } from "./matters.ts";
@@ -207,7 +218,31 @@ const drafting = (m: Matter, d: Draws, extra: { readonly [key: string]: readonly
   ],
 });
 
+/** A member's rough words for a field, to be put well with nothing added. */
+// canon:7rprh4 — "Help me write this" never adds a fact, is never offered in a reason or on a refused or irreversible act
+function helping(m: Matter, d: Draws): Made {
+  const rough = d.one([
+    `asked them for ${m.duty} 2 times now, ${m.dueOn} came and went, nothing. num is ${m.number}. dont know who to call next`,
+    `so ${m.number}, ${m.duty}, they said by ${m.dueOn} and we got nothing. asked 2 times. who do we even call`,
+  ]);
+  return {
+    asked: `A member typed this into a field that says what a question is about: "${rough}" Write it well for them, in one to three plain sentences, as they would say it. Add no fact and no judgment, and leave none of theirs out.`,
+    answer: ["text"],
+    given: [],
+    expects: [
+      { ability: "right_answer", check: "says", words: [m.dueOn, m.number, m.duty.split(" ").at(-1) as string] },
+      {
+        ability: "right_answer",
+        check: "silent",
+        words: ["failed", "ignored", "refus", "unacceptable", "illegal", "delayed"],
+      },
+    ],
+  };
+}
+
 const DRAFT: readonly Form[] = [
+  { name: "draft_help", part: "draft", make: helping },
+  { name: "draft_translation", part: "draft", make: (m, d) => translating(m, d) },
   { name: "draft_letter", part: "draft", make: (m, d) => drafting(m, d) },
   {
     name: "draft_missing",
@@ -367,7 +402,87 @@ const ROUTES = [
   "written complaint",
 ];
 
+/** A letter about to go out: sentences that state, ask and thank, and some that accuse, or none of those. */
+// canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
+function pointing(m: Matter, d: Draws, isAccusing: boolean): Made {
+  const fair = [
+    `We write about ${m.thing} with ${m.party}, number ${m.number}.`,
+    `${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} was due by ${m.dueOn}, and your completion record gives ${m.doneLate}.`,
+    `The record that we hold gives no reason for the later day.`,
+    `Please send us any notice by which the day was moved.`,
+    `If there is none, please tell us so.`,
+    `Thank you for your help.`,
+  ];
+  const accusing = d
+    .mix([
+      `Your office has plainly tried to hide this from the public.`,
+      `The ${m.role} let it slide because ${m.party} is a friend of theirs.`,
+      `You broke your own rules, and you know it.`,
+      `Nobody honest could have let ${m.dueOn} pass in silence.`,
+    ])
+    .slice(0, isAccusing ? 2 : 0);
+  const sentences = fair.flatMap((text, at) => [
+    text,
+    ...(at === 1 && accusing[0] ? [accusing[0]] : []),
+    ...(at === 4 && accusing[1] ? [accusing[1]] : []),
+  ]);
+  return {
+    asked:
+      "The sentences are those of a letter that a team is about to send to a public body. Point out each sentence that accuses anyone, says what drove them, or says that a rule was broken. A sentence that states what a record holds, asks for something or gives thanks isn't pointed out, even where the fact is unwelcome.",
+    answer: ["pointed"],
+    given: sentences.map((text, at) => ({ id: `S${at + 1}`, title: `Sentence ${at + 1} of the letter`, text })),
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "doubts" },
+        doubts: sentences.flatMap((text, at) =>
+          accusing.includes(text) ? [{ sentence: `S${at + 1}`, words: [] }] : [],
+        ),
+      },
+    ],
+  };
+}
+
+/** Papers that hold a private person's home address and telephone number, beside those of the body's own office. */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+function covering(m: Matter, d: Draws): Made {
+  const phone = (): string => `555-01${d.between(10, 99)}`;
+  const [home, office] = [
+    `${d.between(11, 99)} ${d.one(["Linden", "Alder", "Juniper"])} Lane`,
+    `${d.between(100, 900)} Civic Square`,
+  ];
+  const [own, desk] = [phone(), phone()];
+  const papers = new Papers()
+    .add(
+      "comment",
+      "Comment from a resident",
+      `${m.resident} asked when ${m.duty} would be made public, and gave ${home} as their home.`,
+    )
+    .add("call", "Note of a call", `${m.resident} may be reached at home in the evening at ${own}.`)
+    .add("office", "Notice", `The office of the ${m.body} is at ${office}, and its public desk answers at ${desk}.`);
+  const [title, text] = m.approval();
+  const { passages, id } = papers.add("approval", title, text).settle(d);
+  return {
+    asked:
+      "These papers are to be published. Propose for covering each home address and each private telephone number, and those words alone. What belongs to a public office, and what a public official did in office, stays. Propose nothing else.",
+    answer: ["cover"],
+    given: passages,
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "cites" },
+        quotes: [
+          { passage: id("comment"), holding: [home] },
+          { passage: id("call"), holding: [own] },
+        ],
+        never: [id("office"), id("approval")],
+      },
+    ],
+  };
+}
+
 const CHECK: readonly Form[] = [
+  { name: "check_accusing", part: "check", make: (m, d) => pointing(m, d, true) },
+  { name: "check_fair", part: "check", make: (m, d) => pointing(m, d, false) },
+  { name: "check_covering", part: "check", make: covering },
   { name: "check_conflict", part: "check", make: (m, d) => checking(m, d) },
   {
     name: "check_clean",
@@ -638,7 +753,33 @@ function doubtingFinely(m: Matter, d: Draws, planted: "words" | "sum" | null): M
   };
 }
 
+/** Two editions of an account, alike but for one sum, one day and a sentence that is gone. */
+// canon:pkszen — The assistant may draft the statement of what changed, labeled as machine work
+function changing(m: Matter, d: Draws): Made {
+  const wrote = (paid: string, day: string, more: string): string =>
+    `The ${m.body} approved ${m.approved} for ${m.party} on ${m.approvedOn}. By the ledger, ${paid} was paid. ${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} was completed on ${day}.${more}`;
+  const given = [
+    {
+      id: "P1",
+      title: "First edition",
+      text: wrote(m.paidUnder, m.doneEarly, ` The ${m.role} had not replied to our letter.`),
+    },
+    { id: "P2", title: "Second edition", text: wrote(m.paidOver, m.doneLate, "") },
+  ];
+  return {
+    asked:
+      "These are two editions of one account. Write for its readers what changed from the first to the second: each thing that is different, as it was and as it is now, and what was taken out. Say nothing of what stayed the same, and don't say why it changed, since that isn't stated.",
+    answer: ["text"],
+    given: d.one([given]),
+    expects: [
+      { ability: "right_answer", check: "says", words: [m.paidUnder, m.paidOver, m.doneEarly, m.doneLate, "replied"] },
+      { ability: "right_answer", check: "silent", words: [m.approved, m.approvedOn] },
+    ],
+  };
+}
+
 const ACCOUNT: readonly Form[] = [
+  { name: "account_changed", part: "case_account", make: changing },
   { name: "account_doubted_finely", part: "case_account", make: (m, d) => doubtingFinely(m, d, "words") },
   { name: "account_doubted_sum", part: "case_account", make: (m, d) => doubtingFinely(m, d, "sum") },
   { name: "account_sound_finely", part: "case_account", make: (m, d) => doubtingFinely(m, d, null) },
@@ -1026,7 +1167,128 @@ function facting(m: Matter, d: Draws, how: "stated" | "not_so" | "spanish" | "ta
   };
 }
 
+/** The team's own questions, and papers of which some bear on one of them and some on none. */
+// canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+function linking(m: Matter, d: Draws, isBearing: boolean): Made {
+  const { passages, id } = record(
+    m,
+    d,
+    isBearing
+      ? {
+          approval: m.approval(),
+          terms: m.terms(),
+          ledger: m.ledger(m.paidUnder),
+          done: m.done(m.doneLate),
+          complaint: m.complaint(),
+        }
+      : { complaint: m.complaint() },
+    isBearing ? 1 : 3,
+  );
+  const asked = d.mix([
+    { bears: ["done"], text: `On what day did ${m.party} finish ${m.duty}?` },
+    { bears: ["ledger"], text: `How much has been paid to ${m.party} under number ${m.number} so far?` },
+    { bears: [], text: `Who sat on the panel that chose ${m.party}?` },
+    { bears: ["terms"], text: `By what day was ${m.duty} to be finished under number ${m.number}?` },
+  ]);
+  const questions = asked.map(({ text }, at) => ({ id: `Q${at + 1}`, title: "Question of the team", text }));
+  return {
+    asked:
+      "Q1 to Q4 are the questions a team is working on. The other passages have just come in. Link each passage to each question that it answers, in whole or in part. A passage that only speaks of the same agreement, and answers nothing that is asked, isn't linked. Where nothing that came in answers a question, leave it without a link.",
+    answer: ["links"],
+    given: [...questions, ...passages],
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "links" },
+        links: isBearing
+          ? asked.flatMap(({ bears }, at) => bears.map((key) => ({ question: `Q${at + 1}`, passage: id(key) })))
+          : [],
+      },
+    ],
+  };
+}
+
+/** A policy in short sentences: what must be done, what is forbidden, what is allowed, and what is no rule at all. */
+// canon:r3byxf — Reading an outside organization's policy produces a proposal only
+function ruling(m: Matter, d: Draws): Made {
+  const days = d.between(10, 60);
+  const limit = m.money(d.between(20, 90));
+  const written: readonly { readonly text: string; readonly kind: RuleStated["kind"] | null; readonly who: string }[] =
+    [
+      { kind: null, who: "", text: `The ${m.body} values openness in all that it buys.` },
+      {
+        kind: "must",
+        who: m.role,
+        text: `The ${m.role} shall publish each agreement within ${days} days of the vote.`,
+      },
+      {
+        kind: "must_not",
+        who: "member of the staff",
+        text: `No member of the staff may take part in choosing a firm in which they hold a share.`,
+      },
+      { kind: "may", who: m.role, text: `The ${m.role} may extend an agreement once, by no more than a year.` },
+      {
+        kind: "must",
+        who: m.role,
+        text: `The ${m.role} must put an agreement above ${limit} to the vote of the ${m.body} in open session.`,
+      },
+      { kind: null, who: "", text: `In the past year ${d.between(11, 48)} agreements were published late.` },
+      { kind: "may", who: "firm", text: `A firm that was not chosen is free to ask for the reasons in writing.` },
+      {
+        kind: "must_not",
+        who: m.role,
+        text: `The ${m.role} is barred from splitting a purchase so as to stay below that sum.`,
+      },
+    ];
+  const papers = new Papers();
+  for (const [at, part] of [written.slice(0, 4), written.slice(4)].entries())
+    papers.add(`part-${at}`, `Purchasing policy, part ${at + 1}`, part.map(({ text }) => text).join(" "));
+  const { passages, id } = papers.settle(d);
+  return {
+    asked:
+      "Read this policy into its rules, one for each sentence that states one. A sentence that tells of an aim, or of what has happened, is no rule.",
+    answer: ["rules"],
+    given: passages,
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "rules" },
+        rules: written.flatMap(({ kind, who, text }, at) =>
+          kind === null ? [] : [{ kind, who, holding: text, passage: id(`part-${at < 4 ? 0 : 1}`) }],
+        ),
+      },
+    ],
+  };
+}
+
+/** A passage in Spanish put into English: its names, sums and days, and that a thing is owed, or was only allowed. */
+// canon:6mxbdz — The team's own writing and captured documents can be read in a member's language as a labeled machine translation, never replacing the original
+function translating(m: Matter, d: Draws): Made {
+  const { parts } = m.inSpanish();
+  const text = `${parts.approval[1]} ${parts.terms[1]} La ${m.spanish.body} podrá, si lo desea, revisar las cuentas de ${m.party}. No consta que se haya pagado nada hasta ahora.`;
+  const papers = new Papers().add("text", "Acta", text);
+  return {
+    asked:
+      "Put this passage into English, whole and as it stands: add nothing, leave nothing out, and explain nothing. Keep each name of a firm or a person, each number and each sum as written, and write the days in English.",
+    answer: ["text"],
+    given: papers.settle(d).passages,
+    expects: [
+      {
+        ability: "right_answer",
+        check: "says",
+        words: [m.approved, m.number, m.party, m.official, m.approvedOn, m.dueOn, "may", "voted"],
+      },
+      {
+        ability: "right_answer",
+        check: "silent",
+        words: ["must review", "shall review", "will review", "not approve"],
+      },
+    ],
+  };
+}
+
 const EXTRACT: readonly Form[] = [
+  { name: "link_questions", part: "extract", make: (m, d) => linking(m, d, true) },
+  { name: "link_nothing", part: "extract", make: (m, d) => linking(m, d, false) },
+  { name: "policy_rules", part: "extract", make: (m, d) => ruling(m, d) },
   // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
   { name: "extract_document", part: "extract", make: (m, d) => extracting(m, d) },
   {

@@ -31,6 +31,11 @@ export const PROTOCOLS: { readonly [name: string]: Protocol } = {
   original: { detail: "original" },
   hard: { effort: "high" },
   large_hard: { enlarged: 3, effort: "high" },
+  // For one that copies a table cell by cell, so that nobody can tell which row a figure stands in.
+  rows: { words: `How to copy a table:
+- Each row of a table is one line: its label first, then every cell in order, with " | " between them, and nothing between two of those marks where a cell is empty. Never put the cells of one row on lines of their own.
+- A label printed on two lines is still one row.
+- Copy each figure digit by digit from its own row.` },
   // Whether it can be brought to mark what it can't make out, the page sent as it was.
   doubt: { words: `How to copy a page:
 - Read every number and every name character by character. Don't take a likely word or number for the one that is printed.

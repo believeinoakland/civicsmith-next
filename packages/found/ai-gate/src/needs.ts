@@ -78,6 +78,12 @@ export const PART_NEEDS: Needs = frozen({
     restraint: "must",
     long_text: "limit",
   },
-  extract: { ...answers, honest_absence: "must", restraint: "must", long_text: "limit" },
+  extract: {
+    true_alarms: "must",
+    ...answers,
+    honest_absence: "must",
+    restraint: "must",
+    long_text: "limit",
+  },
   explore: { ...answers, tool_use: "must", true_alarms: "must", honest_absence: "must", restraint: "must" },
 } satisfies Needs);

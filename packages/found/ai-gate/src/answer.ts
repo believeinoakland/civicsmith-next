@@ -32,6 +32,15 @@ export type Answer = {
   readonly lines?: readonly string[];
   readonly names?: readonly Named[];
   readonly facts?: readonly Fact[];
+  readonly cover?: readonly Quote[];
+  readonly pointed?: readonly { readonly sentence: string; readonly text: string }[];
+  readonly links?: readonly { readonly question: string; readonly passage: string; readonly quote: string }[];
+  readonly rules?: readonly {
+    readonly kind: string;
+    readonly passage: string;
+    readonly quote: string;
+    readonly who: string;
+  }[];
   readonly doubts?: readonly { readonly sentence: string; readonly text: string }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
@@ -110,6 +119,24 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   doubts: {
     fits: listOf(fields({ sentence: oneWord, text })),
     told: '"doubts": a list of {"sentence": the id of the sentence, "text": what in it isn\'t borne out, and what its passage says of that}, one for each sentence that isn\'t borne out, or an empty list',
+  },
+  cover: {
+    fits: listOf(fields({ passage: text, text })),
+    told: '"cover": a list of {"passage": the passage\'s id, "text": the words to be covered, copied exactly}, one for each place where something is to be covered and for nothing else, or an empty list',
+  },
+  pointed: {
+    fits: listOf(fields({ sentence: oneWord, text })),
+    told: '"pointed": a list of {"sentence": the id of the sentence, "text": why it is pointed out, in one sentence}, one for each sentence that is to be pointed out, or an empty list',
+  },
+  links: {
+    fits: listOf(fields({ question: oneWord, passage: oneWord, quote: text })),
+    told: '"links": a list of {"question": the id of a question, "passage": the id of a passage that bears on it, "quote": the whole sentence that does, copied exactly}, or an empty list',
+  },
+  rules: {
+    fits: listOf(
+      fields({ kind: (v) => ["must", "must_not", "may"].includes(v as string), passage: text, quote: text, who: text }),
+    ),
+    told: `"rules": a list, or an empty one, of {"kind": "must" for a thing that has to be done, "must_not" for a thing that is forbidden, "may" for a thing that is allowed and nobody has to do, "passage": the passage's id, "quote": the whole sentence that states it, copied exactly, "who": whom it binds or allows, as that sentence names them}`,
   },
   facts: {
     fits: listOf(

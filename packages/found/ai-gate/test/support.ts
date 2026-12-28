@@ -91,6 +91,14 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         text: `Its passage says otherwise: ${words.join(" and ")}.`,
       })),
     ),
+    cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),
+    pointed: of("doubts").flatMap((e) => e.doubts.map(({ sentence }) => ({ sentence, text: "It accuses." }))),
+    links: of("links").flatMap((e) =>
+      e.links.map(({ question, passage }) => ({ question, passage, quote: text(passage) })),
+    ),
+    rules: of("rules").flatMap((e) =>
+      e.rules.map(({ kind, passage, who, holding }) => ({ kind, passage, who, quote: holding })),
+    ),
     facts: of("facts").flatMap((e) =>
       e.facts.map(({ kind, passages, who, value }) => ({
         ...{ kind, passage: passages[0] ?? "", quote: text(passages[0] ?? ""), who, value },
