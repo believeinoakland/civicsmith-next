@@ -1977,6 +1977,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1110** [A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before](rulings/1110.md). 28 December, Bob
 - **1111** [The owners may leave an event out of a case's timeline, and a statement of what was left out may say the same as the last edition's](rulings/1111.md). 28 December, a session, under Bob's delegation
 - **1112** [A published case is bound by its claims: it is complete about them, and about nothing else](rulings/1112.md). 28 December, Bob
+- **1113** [A fault in what Civicsmith ships is reported by a short standard description, dropped to civicsmith.dev; it is built just before the first general release](rulings/1113.md). 28 December, Bob
 
 ### Leaning, not yet firm
 

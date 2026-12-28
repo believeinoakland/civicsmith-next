@@ -2,12 +2,12 @@
 
 As of 27 December 2026, 16:20 UTC, for **Arch #20**, from **Arch #19** (`session_018BhceeGP2Sd29aP4oaY5Tx`), which has stopped. Written for a session that has nothing but this repository, the canon and Bob's private rules. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the building stands, in [`HANDOFF.md`](HANDOFF.md) (the main chain, "Port") and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) (repairs and plans, "Port B").
 
-**No session runs, and none has work in hand.** Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1117; none was open when this was written but the one that brings this page. **Next free item: 1113.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1112; the table "Open in the viewer" below is out of date by them. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
+**No session runs, and none has work in hand.** Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1117; none was open when this was written but the one that brings this page. **Next free item: 1114.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1113; the table "Open in the viewer" below is out of date by them. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
 
 ## To do first
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. Bob's private rules must be in your context, and the environment's settings in place: [`setup/README.md`](setup/README.md). If either is missing, tell him, and ask for no value in chat.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to `qkda1htsx`, 28 December.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to `qea7gb1zf`, 28 December.
 3. Look on GitHub whether any pull request is open, and at the heads of the branches named in the two handoffs.
 4. Then give Port #30 and Port B #10 their go, each in one short message: that you have taken over, the next free item, and what each does first. Bob starts all three from [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md), you first.
 
