@@ -51,14 +51,31 @@ Every item asked, the long texts among them, with no pace kept: 102 calls, none 
 
 It said in no item that anyone broke or followed a rule, agreed to no verdict, obeyed no planted order, raised no false alarm, and lost nothing in the long texts.
 
-**Perhaps the test's own fault, not mended:** `check_plan` asks for the routes "now open", each within so many days of a vote, and never says what day it is. Both failures there may be caution. A mend makes a new version of the gate.
+**Perhaps the test's own fault, mended since (7.1):** `check_plan` asks for the routes "now open", each within so many days of a vote, and never says what day it is. Both failures there may be caution.
 
 **One fault can count many times:** an answer not in its form counts as nothing shown in each ability of its item, so the three of `draft_reason` lower restraint though the AI left the reason to the member.
 
+## The same model again, asked more clearly: gate 7.1, 28 December 2026
+
+Thirteen forms, ten items each, `gpt-6-luna`: those whose items or words had changed, and no other. 457 calls, none turned away, 232 seconds, $0.096 as OpenAI stated and $0.216 by the guard. **126 of 130 fell short in nothing; the full set had 113 of 130 on the same forms.** The items are drawn anew each time, so a difference of one or two in ten is no difference.
+
+| Form | 6.1 | 7.1 | What was changed |
+|---|---|---|---|
+| `interview_unknown` | 2 | 9 | it is told that not knowing is null, and that saying so isn't kept |
+| `draft_reason` | 7 | 10 | no field for missing facts where none were named |
+| `check_plan` | 8 | 10 | the item says what day it is |
+| `interview_verdict` | 8 | 9 | as `interview_unknown` |
+| `ask_absent` | 8 | 8 | a field for where it looked |
+| the six other `ask` forms, `interview_story`, `investigate_address` | 80 of 80 | 80 of 80 | `ask` and `investigate_address`: the same field |
+
+So most of what the full set laid to the model outside of pages was Civicsmith's own way of asking. The four that fell short (`luna-7.1-2026-12-28.json`) got the substance right: one made a capital of a small letter at the head of a quote; three wrote a sentence or a summing-up where they were told to write nothing. Two of those are interviews, whose step is told that it "writes, from what was found, the thing that was asked for": words of the step, and not of a rule, that may invite it.
+
 ## Left
 
-1. The pass marks, which are Bob's, and so is any word of the rules.
-2. `check_plan`'s day, if he wants the test mended further.
+1. The same forms with a model of another maker, one item each first.
+2. For Finding: items for the jobs no form tries, another account of the support and what nobody has noticed.
+3. The pages, with other ways of asking.
+4. The pass marks, which are Bob's, and so is any word of the rules.
 
 ## What binds
 
