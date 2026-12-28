@@ -14,7 +14,7 @@ const FALLS: OverrideAsked = {
 };
 
 export const Cases = casesObject({
-  // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   // canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
   // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
   "a claim starts on a live determination alone, and asking needs none": async (state, env) => {

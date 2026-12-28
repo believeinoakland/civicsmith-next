@@ -14,7 +14,8 @@ const documentsOf = record("The entity.", { entity, after, limit: limit(500) });
 /** What each op tells a model, by the op's name, given the kinds of entity. */
 export const modelUses = (kinds: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_entity: {
-    purpose: "Read a person, organization, place or other entity: its kind, label, aliases and identifiers.",
+    purpose:
+      "Read a person, organization, place or other entity: its kind, label, aliases and identifiers. `removed` names a document from which something read there of its identifiers was removed, and the day: say so.",
     args: oneEntity,
   },
   labels_of: {
@@ -44,7 +45,8 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
     }),
   },
   entity_by_identifier: {
-    purpose: "Find what held an official identifier, such as a parcel or vendor number, on a date.",
+    purpose:
+      "Find what held an official identifier, such as a parcel or vendor number, on a date. `removed` names a document from which something that said who holds it was removed, and the day: say so.",
     args: record("The identifier and the date.", {
       space: text("The identifier space's name, as the jurisdiction's profile gives it."),
       value: text("The identifier as written."),
@@ -56,17 +58,26 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
       "Read who or what each reference in a document was resolved to, and the references left unresolved. Where `membersOnly` is given, others were left out, being of a text that only members may read.",
     args: record("The document.", { document: text("The document's id.") }),
   },
+  references_removed: {
+    purpose:
+      "Read whether any of the references read in a document went because a passage of it was removed: `removed` names the document and the day, and is empty where nothing did.",
+    args: record("The document.", { document: text("The document's id.") }),
+  },
   documents_naming: {
     purpose:
-      "List the documents that name an entity by one of its aliases, resolved to it or not. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any.",
+      "List the documents that name an entity by one of its aliases, resolved to it or not. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any, and that nothing says whether some were removed since.",
     args: documentsOf,
   },
   documents_concerning: {
     purpose:
-      "List the documents that concern an entity, each with its strongest resolution, strongest first. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any.",
+      "List the documents that concern an entity, each with its strongest resolution, strongest first. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any, and that nothing says whether some were removed since.",
     args: documentsOf,
   },
-  relations_of: { purpose: "Read the relations members declared between an entity and others.", args: oneEntity },
+  relations_of: {
+    purpose:
+      "Read the relations members declared between an entity and others. `removed` names a document from which the passage that one cites was removed, and the day: say so.",
+    args: oneEntity,
+  },
   declared_reach: {
     purpose: "Find which entities a statement about this one also reaches, by the relations members declared.",
     args: oneEntity,

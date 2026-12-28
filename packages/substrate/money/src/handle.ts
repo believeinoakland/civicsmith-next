@@ -4,9 +4,17 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
-import { dateGiven, type Event, eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type Event,
+  eventOf,
+  type TimelineAsk,
+  type TimelineItem,
+  type TimelineSource,
+} from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
   BindingResolver,
@@ -24,6 +32,7 @@ import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.
 import { accept, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
+import { askedRemoved, datesRemoved, factsRemoved, oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
@@ -97,6 +106,7 @@ export function factsListed(
   const state = MoneyState.of(money).serve();
   if (!Number.isInteger(limit) || limit < 1 || limit > LISTED_MAX) return refuse("arguments_malformed");
   if (after !== null && !parseId(MONEY_FACT_ID, after).ok) return refuse("position_malformed");
+  const stands = state.standing();
   const seen: Row[] = [];
   let cursor = after ?? "";
   for (;;) {
@@ -104,7 +114,7 @@ export function factsListed(
       sql`SELECT * FROM ${FACT} WHERE id > ${cursor} AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${LISTED_BATCH}`,
     );
     for (const row of rows) {
-      if (factSeen(state, ctx, row)) seen.push(row);
+      if (factSeen(state, ctx, row, stands)) seen.push(row);
       if (seen.length > limit) break;
     }
     const last = rows.at(-1);
@@ -131,26 +141,35 @@ function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
 /** The local day a date-time's value starts on, as `YYYY-MM-DD`. */
 const dayOf = (when: AsJson<DateTime>): string => when.value.slice(0, 10);
 
+/** The facts that nobody withdrew, by id, that concern any of the ids or name it as a party. */
+function laneRows(state: MoneyState, over: readonly string[]): readonly Row[] {
+  const ids = new Set<string>();
+  for (const target of over) {
+    for (const row of state.rows(sql`SELECT fact FROM ${CONCERN} WHERE target = ${target}`)) ids.add(text(row.fact));
+    for (const row of state.rows(
+      sql`SELECT id FROM ${FACT} WHERE payer_entity = ${target} OR payee_entity = ${target} OR payer_fund = ${target} OR payee_fund = ${target}`,
+    ))
+      ids.add(text(row.id));
+  }
+  return [...ids].sort().flatMap((id) => {
+    const [row] = state.rows(sql`SELECT * FROM ${FACT} WHERE id = ${id}`);
+    return row === undefined || withdrawnOf(state, id) !== null ? [] : [row];
+  });
+}
+
 /** The money lane: the standing facts the call may see concerning the set's events and entities or naming an entity of
  *  it as a party, each placed at the governing when of the first dated event it concerns (an amount's date is its
  *  event's, never its period), or placed nowhere, with its parties among what it concerns. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export function moneyLane(money: Money): TimelineSource {
   const state = MoneyState.of(money);
-  return (ctx, ask): Outcome<readonly TimelineItem[], ForeignCode> => {
+  const lane = (ctx: CallContext, ask: TimelineAsk): Outcome<readonly TimelineItem[], ForeignCode> => {
     const served = state.serve();
-    const ids = new Set<string>();
-    for (const target of ask.over) {
-      for (const row of served.rows(sql`SELECT fact FROM ${CONCERN} WHERE target = ${target}`)) ids.add(text(row.fact));
-      for (const row of served.rows(
-        sql`SELECT id FROM ${FACT} WHERE payer_entity = ${target} OR payee_entity = ${target} OR payer_fund = ${target} OR payee_fund = ${target}`,
-      ))
-        ids.add(text(row.id));
-    }
+    const stands = served.standing();
     const items: TimelineItem[] = [];
-    for (const id of [...ids].sort()) {
-      const [row] = served.rows(sql`SELECT * FROM ${FACT} WHERE id = ${id}`);
-      if (row === undefined || withdrawnOf(served, id) !== null || !factSeen(served, ctx, row)) continue;
+    for (const row of laneRows(served, ask.over)) {
+      const id = text(row.id);
+      if (!factSeen(served, ctx, row, stands)) continue;
       const concerns = concernsSeen(served, ctx, id);
       const when = dateOf(
         concerns
@@ -179,4 +198,18 @@ export function moneyLane(money: Money): TimelineSource {
     }
     return accept(items);
   };
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = (ctx: CallContext, { over }: TimelineAsk) => {
+    const served = state.serve();
+    if (bundlesGaveWay(served.record, ctx).size === 0) return [];
+    const stands = served.standing();
+    const rows = laneRows(served, over);
+    const seen = rows.filter((row) => factSeen(served, ctx, row, stands));
+    return oneEach([
+      ...askedRemoved(served, ctx, rows),
+      ...over.flatMap((party) => factsRemoved(served, ctx, party, [])),
+      ...datesRemoved(served, ctx, seen),
+    ]);
+  };
+  return Object.assign(lane, { removed });
 }

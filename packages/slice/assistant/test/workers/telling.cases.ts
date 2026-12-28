@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { ownSearches } from "@civicsmith/slice-run-web";
 import { followQuestion } from "@civicsmith/slice-steps";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, id, MINUTE, TIPS } from "@civicsmith/world";
@@ -111,8 +112,16 @@ export const Cases = casesObject({
         assert.equal(await w.refused("dee", proposedAndCited, { run }), "run_absent");
       }
 
+      // The address by which a member may search themselves holds the words, and goes with them.
+      const searched = [{ words: KEPT_IN, came: "refused", results: null, engine: null }] as never;
+      const made = { ai: "ai-1" as never, call: "call-of-search", at: at(w.clock.now()), searched };
+      await ownSearches(w.start.web, { run: asks as never, answer: 1 }, made);
+      const searches = async () =>
+        (await w.done("bo", runProgress, { run: asks })).searches.map((one) => [one.words, one.ownBrowser !== null]);
+      assert.deepEqual(await searches(), [[KEPT_IN, true]]);
       const tips = w.here.projects.get(TIPS) ?? assert.fail("no project");
       tips.joined.delete("bo");
+      assert.deepEqual(await searches(), [[null, false]]);
       const left = await w.done("bo", runProgress, { run: asks });
       assert.deepEqual([words(left.result), left.result?.withheld], [[`"${PAID}"`], ["left_project"]]);
       assert.deepEqual([left.understood, left.looks, left.pages], [null, 1, 1]);

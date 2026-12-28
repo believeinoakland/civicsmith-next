@@ -1095,6 +1095,12 @@ ol.mk-lanes > li {
   height: auto;
   display: block;
 }
+.mk-sealed {
+  display: block;
+  width: 100%;
+  height: 80vh;
+  border: var(--hair);
+}
 .mk-imgareas {
   position: relative;
   display: inline-block;

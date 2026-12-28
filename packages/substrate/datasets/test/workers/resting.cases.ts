@@ -2,10 +2,12 @@
 // here of one that was expunged.
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
+import { staffingAt } from "@civicsmith/substrate-organisations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -16,6 +18,7 @@ import {
   datasetsResting,
   freezeSet,
   freezeUses,
+  readDraw,
   readMoneyIngest,
   readTable,
   recordDraw,
@@ -25,9 +28,12 @@ import {
   type TableKey,
   tableSources,
   tableStandIn,
+  tablesRemoved,
+  tableValidOn,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
+  act,
   attested,
   capture,
   captured,
@@ -36,12 +42,15 @@ import {
   entity,
   expungeDocument,
   fireOnce,
+  givesWay,
   heldUses,
   identifier,
   later,
   looked,
   PROJECT_A,
   page,
+  refusedWith,
+  spreadsheet,
   table,
   value,
   type World,
@@ -430,6 +439,240 @@ export const Cases = casesObject({
       assert.deepEqual(rows("gone_document"), []);
     },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:2fvj3r — Expunging
+  "what was read in a letter's file that gave way is shown to nobody from then on, and goes once no hold keeps it, while what the copy says is read as any":
+    async (s) => {
+      const w = await world(s);
+      const rows = (name: string) =>
+        s.storage.sql.exec(`SELECT * FROM "meaning__substrate_datasets__${name}"`).toArray();
+      const gone = async (ground: "confidential" | "unlawful_to_hold") => {
+        const other = captured(w);
+        await expungeDocument(w, other, { ground });
+        return other;
+      };
+      const [works, city] = [await entity(w), await entity(w)];
+      await identifier(w, works, "vendor", "V-100");
+      await identifier(w, city, "vendor", "V-999");
+      const ledger = "payer,payee,amount\r\nV-999,V-100,1500.00\r\n";
+      const copy = (n: number) => `${ledger}${"\r\n".repeat(n)}`;
+      const party = (role: "payer" | "payee") => column(role, "string", { role, resolves: { space: "vendor" } });
+      const columns = [party("payer"), party("payee"), column("amount", "number", { role: "amount", unit: "USD" })];
+      const first = capture(w, ledger);
+      const letter = w.fakes.captures.get(first)?.document ?? "";
+      const declared = async (address: string, of: readonly Record<string, unknown>[] = columns) =>
+        value(await table(w, ledger, of, { capture: address })).written.key;
+      const key = await declared(first);
+      const plain = await declared(first, [column("payer"), column("payee"), column("amount")]);
+      const one = (given: string) => ({ value: given });
+      const roles = {
+        ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "payee" } },
+        ...{ period: one("2025"), kind: one("payment"), phase: one("actual"), stage: one("paid") },
+        ...{ basis: one("cash"), currency: one("USD") },
+      };
+      const written = async () => {
+        const binding = (await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." })).key;
+        const { ingest } = await wrote(w, writeMoneyFromTable, { binding, rows: [2], reason: null });
+        await fireOnce(w);
+        return ingest;
+      };
+      /** How many money facts hold the ledger's amount. */
+      const amounts = () =>
+        s.storage.sql.exec(`SELECT * FROM "meaning__substrate_money__fact" WHERE figure LIKE '%1500%'`).toArray()
+          .length;
+      const ingest = await written();
+      const drawn = await wrote(w, recordDraw, { set: plain, n: 1, seed: "s", question: null, focus: null });
+      const others = await held(w, 1);
+      const says = async (standing: string, document: string) => {
+        const said = {
+          standing: { standing, words: `It is ${standing}.`, passage: page(document) },
+          ...{ resolution: null, sourceDate: null },
+        };
+        const { captures } = w.fakes;
+        const address = [...captures].find(([, { document }]) => document === others.document)?.[0];
+        const told = await wrote(w, stateTableData, { table: others.key, capture: address, focus: null, said });
+        return told.standing.standing;
+      };
+      assert.deepEqual([await says("preliminary", captured(w)), await says("final", letter)], ["preliminary", "final"]);
+      const { events } = await heldUses(w, ["waiver"]);
+      const report = await attested(w, events[0]?.id ?? "", "2026-02-10");
+      const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+      await wrote(w, addParticipant, { ...subject, attestation: report.attestation });
+      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+
+      const seen = async (table: TableKey) => {
+        const read = await act(w, readTable, { table, after: null, limit: 10 });
+        return read.ok ? (read.value as { rows: { items: readonly unknown[] } }).rows.items.length : read.code;
+      };
+      const settled = async () =>
+        (await looked(w, readTable, { table: others.key, after: null, limit: 1 })).table.standing;
+      /** The letters named as those that a table read in them went from, or a standing of the other table. */
+      const noted = async () => {
+        const of = async (document: string) => (await looked(w, tablesRemoved, { document })).removed;
+        const { table: other } = await looked(w, readTable, { table: others.key, after: null, limit: 1 });
+        const told = [await of(letter), await of(report.document), other.standingRemoved];
+        return told.map((notes) => notes.map(({ document }) => document));
+      };
+      assert.deepEqual(await noted(), [[], [], []]);
+      const isHidden = async () => {
+        assert.deepEqual([await seen(plain), await seen(uses.table.key)], ["table_unknown", "table_unknown"]);
+        assert.equal((await settled()).standing, "preliminary");
+        refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 10 }), "ingest_unknown");
+        refusedWith(await act(w, readDraw, { draw: drawn.key, after: null, limit: 10 }), "set_unknown");
+        assert.deepEqual(await noted(), [[letter], [report.document], [letter]]);
+      };
+
+      // It gave way, and a hold keeps what was read there.
+      later(w, 1);
+      const follows = await gone("confidential");
+      const second = await givesWay(w, letter, follows, copy(1));
+      await givesWay(w, report.document, follows, "the report without a passage");
+      w.litigation.stands = true;
+      assert.equal(await seen(key), "table_unknown");
+      await isHidden();
+      await fireOnce(w);
+      await isHidden();
+      assert.deepEqual([rows("gave_way").length, rows("table_row").length], [2, 4]);
+
+      // The copy has the ledger's very cells, and is read as any other document.
+      later(w, 1);
+      assert.equal(await declared(second), key);
+      assert.equal(await seen(key), 1);
+      await written();
+      assert.equal(amounts(), 2);
+      assert.equal(await says("final", letter), "final");
+      const saidSince = [[letter], [report.document], []];
+      assert.deepEqual(await noted(), saidSince, "a standing said since governs, and lists stay noted");
+      const unlawful = await gone("unlawful_to_hold");
+      w.meanwhile.run = async () => void (await givesWay(w, report.document, unlawful, "the report again"));
+      assert.equal(await says("amended", report.document), "amended", "judged again by the copy that stands");
+
+      // With the hold away it goes, but for the rows that the copy shows too.
+      w.litigation.stands = false;
+      later(w, 24 * 60 + 1);
+      await fireOnce(w);
+      assert.deepEqual([rows("gave_way"), rows("gone_document")], [[], []]);
+      assert.equal(
+        amounts(),
+        1,
+        "of what money wrote, what it wrote from the copy stays, and what is of the file goes",
+      );
+      assert.deepEqual(
+        [await seen(key), await seen(plain), (await settled()).standing],
+        [1, "table_unknown", "amended"],
+      );
+      assert.deepEqual(await noted(), saidSince, "told alike once it is removed");
+      const declarations = rows("data_table").filter(({ document }) => document === letter);
+      assert.deepEqual(
+        declarations.map((row) => [row.columns === "[]", row.key === key]),
+        [
+          [true, true],
+          [true, false],
+          [false, true],
+        ],
+      );
+      assert.deepEqual(
+        [
+          rows("money_binding")
+            .map((row) => [row.declaration, row.roles === "{}"])
+            .toSorted(),
+          rows("ingest_outcome").length,
+        ],
+        [
+          [
+            [declarations[0]?.seq, true],
+            [declarations[2]?.seq, false],
+          ],
+          1,
+        ],
+      );
+      assert.deepEqual([rows("draw")[0]?.frame_hash, rows("draw")[0]?.frame_size], ["", 0]);
+      assert.deepEqual(JSON.stringify(rows("table_said")).match(/It is \w+/g), [
+        "It is preliminary",
+        "It is final",
+        "It is amended",
+      ]);
+      assert.ok(!JSON.stringify(rows("table_row")).includes(subject.entity));
+
+      // A second time takes what the first copy showed; and a file that gives way while its table is read is refused.
+      w.meanwhile.run = async () => void (await givesWay(w, letter, follows, copy(2)));
+      refusedWith(await table(w, ledger, columns, { capture: second }), "capture_unknown");
+      assert.equal(await seen(key), "table_unknown");
+      later(w, 1);
+      await fireOnce(w);
+      const anywhere = (word: string) =>
+        ["data_table", "table_row", "money_binding", "draw", "held_list"].filter((name) =>
+          JSON.stringify(rows(name)).includes(word),
+        );
+      assert.deepEqual(
+        [rows("gave_way"), anywhere(key), anywhere("1500.00"), rows("ingest_outcome")],
+        [[], [], [], []],
+      );
+      const tombstones = s.storage.sql.exec("SELECT key_json FROM store__meaning__tombstones").toArray();
+      assert.ok(!JSON.stringify(tombstones).includes(key), "a tombstone holds no digest of the cells");
+
+      // A document deleted is shown no more before anything of it is taken, and its copy's table goes with it.
+      const [third] = [...w.fakes.captures].find(([, { document }]) => document === letter) ?? [];
+      assert.equal(await declared(third ?? ""), key);
+      assert.equal(await seen(key), 1);
+      await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+      assert.equal(await seen(key), "table_unknown");
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([rows("gone_document"), rows("gave_way"), anywhere(key)], [[], [], []]);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a table read again from the copy as the file gives way stands and is kept from nobody for the place an emptied reading left, and one frozen from a power that went with a letter is told of on it":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "confidential" });
+      const file = (note: string) =>
+        spreadsheet([
+          { name: "Dues", rows: [[{ text: "name" }], [{ text: "Ada Park" }]] },
+          { name: "Code", rows: [[{ text: note }]] },
+        ]);
+      const first = capture(w, file("one"));
+      const letter = w.fakes.captures.get(first)?.document ?? "";
+      // The letter quotes a text kept inside the team on another sheet than the table's.
+      w.fakes.keptIn.set(letter, (place) => !("sheet" in place) || place.sheet !== "Dues");
+      const extent = { sheet: "Dues", range: null };
+      const declared = async (address: string) =>
+        value(await table(w, "", [column("name")], { capture: address, extent })).written.key;
+      const key = await declared(first);
+      const seen = async (ctx: CallContext) => {
+        const read = await act(w, readTable, { table: key, after: null, limit: 10 }, ctx);
+        return read.ok ? "shown" : read.code;
+      };
+      const report = captured(w);
+      const { clerk } = await heldUses(w, ["waiver"], false, undefined, {
+        ...{ kind: "recommendation", cites: page(report), by: null },
+      });
+      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const noted = async () => (await looked(w, tablesRemoved, { document: report })).removed.length;
+      assert.deepEqual([await seen(w.ctx.assistant), await noted()], ["shown", 0]);
+
+      // Twice in one millisecond, so that the last time is dated ahead of the clock.
+      later(w, 1);
+      await givesWay(w, letter, follows, file("two"));
+      const copy = await givesWay(w, letter, follows, file("three"));
+      await givesWay(w, report, follows, "the report without a passage");
+      assert.equal(await seen(w.ctx.ann), "table_unknown");
+      refusedWith(await act(w, readTable, { table: uses.table.key, after: null, limit: 1 }), "table_unknown");
+      assert.equal(await declared(copy), key);
+      for (const _ of ["before what was read goes", "after it went"]) {
+        assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.assistant), await noted()], ["shown", "shown", 1]);
+        later(w, 1);
+        await fireOnce(w);
+      }
+      assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.assistant), await noted()], ["shown", "shown", 1]);
+    },
+
   // canon:2fvj3r — Expunging
   "rows held before they named their document or their declaration go with it all the same": async (s) => {
     const w = await world(s);
@@ -474,4 +717,143 @@ export const Cases = casesObject({
     );
     assert.deepEqual(every("gone_document"), []);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [one, two] = [await held(w, 1), await held(w, 2, { focus: PROJECT_A })];
+      const drawn = await wrote(w, recordDraw, { set: one.key, n: 1, seed: "s", question: null, focus: PROJECT_A });
+      for (const { document } of [one, two]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      const asked = { documents: [one.document as Id<string>], within: [], projects: [PROJECT_A, OTHER] };
+      const how = datasetsOutside(w.datasets, hiddenIn(w), stands(w))(asked);
+      const of = (counted: CountedRef) => outsideTogether(how(counted).filter((told) => told !== null));
+      assert.deepEqual(
+        [of({ table: one.key }), of({ draw: drawn.key }), of({ table: two.key })],
+        [...["goes", "goes", "apart"]],
+      );
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+  "an office's staffing says that a roster read in a letter's old file or in a document went, or a crosswalk that matched one":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const town = await entity(w, "body", "Town of Harbor");
+      await identifier(w, town, "vendor", "V-500");
+      const declared = async (
+        text: string,
+        columns: readonly ReturnType<typeof column>[],
+        more: Record<string, unknown> = {},
+      ) => {
+        const address = capture(w, text, false);
+        const { key } = value(await table(w, text, columns, { capture: address, ...more })).written;
+        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      };
+      const vintage = {
+        key: "staff",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const roster = (resolves: unknown) => [
+        column("unit", "string", { role: "roster_organisation", resolves }),
+        column("staff", "string", { role: "roster_person", resolves: { space: "vendor" } }),
+      ];
+      const letter = await declared("unit,staff\r\nV-500,V-501\r\n", roster({ space: "vendor" }), { vintage });
+      const hidden = await declared("unit,staff\r\nV-500,V-502\r\n", roster({ space: "vendor" }), {
+        vintage,
+        focus: PROJECT_A,
+      });
+      const whole = await declared("unit,staff\r\nV-500,V-504\r\n", roster({ space: "vendor" }), { vintage });
+      const crossing = await declared("from,to\r\nU-1,V-500\r\n", [
+        column("from", "string", { role: "crosswalk_from" }),
+        column("to", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+      ]);
+      const stays = await declared("unit,staff\r\nU-1,V-503\r\n", roster({ crosswalk: crossing.key }), { vintage });
+      const told = async (ctx: CallContext) => {
+        const read = await looked(w, staffingAt, { organisation: town, at: "2025-06-01" }, ctx);
+        const tables = read.rosters.flatMap((one) => ("table" in one ? [one.table as string] : []));
+        return [tables.sort(), read.removed.map(({ document }) => document as string).sort()];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [[letter.key, hidden.key, whole.key, stays.key].sort(), []]);
+      w.fakes.unawareOf.add(crossing.document);
+      later(w, 1);
+      for (const [i, { document }] of [letter, hidden, crossing].entries())
+        await givesWay(w, document, follows, `a copy ${i}`);
+      await expungeDocument(w, whole.document, { ground: "unlawful_to_hold" });
+      const gone = [
+        [[], [letter.document, hidden.document, whole.document, crossing.document].sort()],
+        [[], [letter.document, whole.document].sort()],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "an older edition that answers for one read in a letter's old file, or in a document, says that it went, and no key of that edition stays":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const vintage = (key: string, year: string) => ({
+        key,
+        valid: { valid: { from: `${year}-01-01`, to: `${year}-12-31`, precision: "day", zone: "America/Halifax" } },
+      });
+      const declared = async (n: number, of: Record<string, unknown>, restricted = false) => {
+        const address = capture(w, csv(n), restricted);
+        const { key } = value(await table(w, csv(n), COLUMNS, { capture: address, ...of })).written;
+        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      };
+      const old = await declared(1, { vintage: vintage("roster", "2024") });
+      const letter = await declared(2, { vintage: vintage("roster", "2025") });
+      const sealed = await declared(3, { vintage: vintage("told in the letter", "2025") }, true);
+      const fenced = await declared(4, { vintage: vintage("of a project", "2025"), focus: PROJECT_A });
+      const whole = await declared(5, { vintage: vintage("roster", "2026") });
+      const told = async (ctx: CallContext) => {
+        const all = [];
+        for (const key of ["roster", "told in the letter", "of a project"]) {
+          const { removed, ...read } = await looked(w, tableValidOn, { vintage: key, at: "2025-06-01" }, ctx);
+          all.push(["table" in read ? read.table : read.undetermined, removed.map(({ document }) => document)]);
+        }
+        const { table: read } = await looked(w, readTable, { table: old.key, after: null, limit: 1 }, ctx);
+        return [...all, read.editionsRemoved.map(({ document }) => document)];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [[letter.key, []], [sealed.key, []], [fenced.key, []], []]);
+      later(w, 1);
+      for (const [i, { document }] of [letter, sealed, fenced].entries())
+        await givesWay(w, document, follows, `a copy ${i}`);
+      await expungeDocument(w, whole.document, { ground: "unlawful_to_hold" });
+      const none = "none_settles";
+      const both = [letter.document, whole.document].sort();
+      const gone = [
+        [[none, both], [none, [sealed.document]], [none, [fenced.document]], both],
+        [[none, both], [none, []], [none, []], both],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+      const every = () =>
+        s.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'meaning__substrate_datasets__%'")
+          .toArray()
+          .map(({ name }) => [String(name), s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()] as const);
+      const kept = JSON.stringify(every());
+      for (const key of ["told in the letter", "of a project"])
+        for (const one of [key, sha256(new TextEncoder().encode(key))]) assert.ok(!kept.includes(one), one);
+      const marks = () => every().find(([name]) => name.endsWith("__edition_mark"))?.[1].length;
+      assert.equal(marks(), 4);
+      // Its mark stays though the letter itself is expunged later, and tells the same.
+      await expungeDocument(w, letter.document, { ground: "unlawful_to_hold" });
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([marks(), await told(w.ctx.ann)], [4, gone[0]]);
+    },
 });

@@ -54,7 +54,6 @@ export const ASSISTANT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
       "slice-inquiry",
       "slice-litigation-holds",
       "slice-looks",
-      "slice-plan-replies",
       "slice-project-stances",
       "slice-projects",
       "slice-renditions",

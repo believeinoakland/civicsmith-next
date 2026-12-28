@@ -5,6 +5,7 @@ import { askHold, type PackageDeclaration, type Transaction, transact } from "@c
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, id, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
@@ -20,6 +21,7 @@ import {
   actionOf,
   type EntryId,
   type EntryKept,
+  type EntryShown,
   expungeHeldWords,
   openAction,
   ownActsReader,
@@ -27,6 +29,11 @@ import {
   writeAction,
 } from "../../contract.ts";
 
+/** What a test says was taken out of a document of a letter sent, by the document. */
+export const removedFrom = starter(
+  "what was taken out of letters",
+  () => new Map<string, EntryShown["passageRemoved"]>(),
+);
 const started = starter("slice-action-keeping", (w) => {
   const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
@@ -42,11 +49,13 @@ const started = starter("slice-action-keeping", (w) => {
       obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
+      sources: sourcesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
+      passagesRemoved: (_ctx, document) => removedFrom(w).get(document) ?? null,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
@@ -61,6 +70,7 @@ export const writingOf = (w: World) => started(w).writing;
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
+  removedFrom(w);
   started(w);
   w.holds(ABOVE).store;
   return w;

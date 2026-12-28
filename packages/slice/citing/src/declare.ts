@@ -243,7 +243,15 @@ export const PARSE = {
     return !given.ok || versionProposal(given.value.proposal) ? given : refuse("arguments_malformed");
   },
   askForVersions: parser<ArgsOf<typeof C.askForVersions>>({ question: text }),
-  openSuggestedVersions: parseOpenProposalsAsked,
+  openSuggestedVersions: (input: unknown): Outcome<ArgsOf<typeof C.openSuggestedVersions>, "arguments_malformed"> => {
+    if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
+    const { question, ...rest } = input as { readonly question?: unknown };
+    const given = parseOpenProposalsAsked(rest);
+    if (!given.ok) return given;
+    return orNull(text)(question)
+      ? accept({ ...given.value, question: question as string | null })
+      : refuse("arguments_malformed");
+  },
   acceptSuggestedVersion: acceptance,
   acceptSuggestedForTeam: (input: unknown): Outcome<ArgsOf<typeof C.acceptSuggestedForTeam>, "arguments_malformed"> => {
     if (typeof input !== "object" || input === null || !("reason" in input)) return refuse("arguments_malformed");
@@ -280,11 +288,10 @@ export const PARSE = {
     version: orNull(text),
     project: orNull(text),
   }),
-  againstOffice: parser<ArgsOf<typeof C.againstOffice>>({ question: text, version: text }),
-  // What is said of a falsifier, and of an office, is judged by the act, which has a code for each thing wrong with it.
+  // What is said of a falsifier is judged by the act, which has a code for each thing wrong with it.
   concludeQuestion: parser<ArgsOf<typeof C.concludeQuestion>>(
-    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark, againstOffice: json },
-    { acknowledged: listOf(text), limited: flag },
+    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark },
+    { againstOffice: json, acknowledged: listOf(text), limited: flag },
   ),
   divideQuestion: parser<ArgsOf<typeof C.divideQuestion>>(
     { question: text, seen: text, reason: text, parts: listOf(part), acknowledged: listOf(text) },
@@ -394,7 +401,17 @@ export const askForVersions: typeof C.askForVersions = act("ask_for_versions", P
 export const openSuggestedVersions: typeof C.openSuggestedVersions = look(
   "open_suggested_versions",
   PARSE.openSuggestedVersions,
-  { purpose: "Lists the suggested accounts that no member has decided on yet.", args: openProposalsShape },
+  {
+    purpose: "Lists the suggested accounts that no member has decided on yet.",
+    args: {
+      ...openProposalsShape,
+      properties: {
+        ...openProposalsShape.properties,
+        question: shapes.orNull(shapes.text("The question's id, or null for those of any question.")),
+      },
+      required: [...openProposalsShape.required, "question"],
+    },
+  },
 );
 export const acceptSuggestedVersion: typeof C.acceptSuggestedVersion = act(
   "accept_suggested_version",
@@ -440,7 +457,6 @@ export const statementsBearing: typeof C.statementsBearing = look("statements_be
   }),
 });
 
-export const againstOffice: typeof C.againstOffice = look("against_office", PARSE.againstOffice, null);
 export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,

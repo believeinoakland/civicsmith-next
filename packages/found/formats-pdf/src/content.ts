@@ -2,8 +2,11 @@
 // is postfix, unlike the object grammar: operands, then an operator. A shown string's bytes are the codes its font maps,
 // so they are kept as bytes and never decoded as text here.
 
-import { isDelimiter, isJsSpaceByte, isWhitespace } from "./bytes.ts";
+import { binaryString, isDelimiter, isJsSpaceByte, isWhitespace } from "./bytes.ts";
 import { readHex, readLiteral, readName, readNumber } from "./values.ts";
+
+/** A longer word than any operator is made in one step: a character at a time, each would weigh some 30 bytes. */
+const WORD_BYTES = 64;
 
 /** One content token. */
 export type Token =
@@ -15,6 +18,9 @@ export type Token =
   | { readonly t: "arr_close" }
   | { readonly t: "dict_open" }
   | { readonly t: "dict_close" };
+
+/** What going through one byte of a content stream costs, where parsing one of an object costs 1. */
+export const TOKENIZE_COST = 1 / 2;
 
 /** The operators that show text (ISO 32000-1 §9.4.3). */
 export const TEXT_SHOWING = new Set(["Tj", "TJ", "'", '"']);
@@ -86,7 +92,8 @@ export function* tokenize(b: Uint8Array, inlineImages = false): Generator<Token>
     while (i < n && !isWhitespace(b[i]) && !isDelimiter(b[i])) i++;
     if (i > start) {
       let op = "";
-      for (let k = start; k < i; k++) op += String.fromCharCode(b[k]!);
+      if (i - start > WORD_BYTES) op = binaryString(b.subarray(start, i));
+      else for (let k = start; k < i; k++) op += String.fromCharCode(b[k]!);
       yield { t: "op", v: op };
       if (inlineImages && op === "ID") {
         let found = -1;
@@ -105,18 +112,19 @@ export function* tokenize(b: Uint8Array, inlineImages = false): Generator<Token>
   }
 }
 
-/** The bytes the text-showing operators of a token list carry: what a form the walk could not enter would have shown.
- *  Bytes, not characters: no font is in hand to say how wide a code is. */
-export function textShowBytes(toks: Iterable<Token>): number {
-  let n = 0;
-  const pending: number[] = [];
+/** What a content that isn't run may show: the bytes its text operators carry, and whether it paints another. */
+export function unreadIn(toks: Iterable<Token>): { readonly shown: number; readonly paints: boolean } {
+  let shown = 0;
+  let paints = false;
+  let pending = 0;
   for (const tk of toks) {
     if (tk.t !== "op") {
-      if (tk.t === "str") pending.push(tk.bytes.length);
+      if (tk.t === "str") pending += tk.bytes.length;
       continue;
     }
-    if (TEXT_SHOWING.has(tk.v)) for (const b of pending) n += b;
-    pending.length = 0;
+    if (TEXT_SHOWING.has(tk.v)) shown += pending;
+    else if (tk.v === "Do") paints = true;
+    pending = 0;
   }
-  return n;
+  return { shown, paints };
 }

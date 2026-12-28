@@ -25,6 +25,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
+import { fileOf } from "./cites.ts";
 import type { Held } from "./findings.ts";
 import { credited, joined, layer, line, named, sentences, when } from "./parts.ts";
 
@@ -39,14 +40,19 @@ const isDocument = (held: Material): held is Documented => held.is !== "observat
 /** Who vouches for it, by what they are. */
 const vouchers = ({ attestations }: Material): readonly string[] => attestations.map(({ by }) => by);
 
+/** Whether it was cut from an archive file that came from an address, whose public copy stands for its own. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const isCutFromServed = (held: Material): boolean => "cutFromServed" in held && held.cutFromServed;
+
 /** What is asked to vouch for a copy and is lacking: a timestamp of every document, and a public archive's copy of one
- *  that came from an address. */
+ *  that came from an address, itself or in an archive file it was cut from. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 function lacking(held: Documented): readonly Phrase[] {
   const by = vouchers(held);
+  const isServed = held.origin !== null || isCutFromServed(held);
   return [
     ...(by.includes("timestamp") ? [] : (["screen.published.lacks-timestamp"] as const)),
-    ...(held.origin === null || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
+    ...(!isServed || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
   ];
 }
 
@@ -156,7 +162,7 @@ function sourceOf(facts: Held, held: Material): ViewPart {
 }
 
 /** Who vouches for it, a line for each. A signed account can be taken away and checked with the document alone. */
-const vouchedBy = ({ attestations }: Material): View =>
+const vouchedBy = ({ attestations }: Material, opens: boolean): View =>
   layout(
     "stack",
     ...attestations.map((one) =>
@@ -173,7 +179,7 @@ const vouchedBy = ({ attestations }: Material): View =>
               toKeep({ text: one.signed.signature, file: "account.sig", shown: false }),
             )
           : null,
-        "token" in one ? link(fileAt(one.token), said("screen.published.token")) : null,
+        opens && "token" in one ? link(fileAt(one.token), said("screen.published.token")) : null,
       ),
     ),
   );
@@ -198,25 +204,24 @@ const custodyOf = ({ custody }: Material): View =>
   );
 
 /** The documents destroyed alone in an edition that stays, each by its place in the edition's list of them: what the
- *  reader is told there. */
-export type Gone = ReadonlyMap<number, View>;
-const NONE_GONE: Gone = new Map();
+ *  reader is told there. A draft has none, and none of its files can be opened: nothing of it is published. */
+export type Gone = ReadonlyMap<number, View> | "draft";
 
-/** How it travels with the case, and the way to the file where one does and wasn't destroyed. */
-const travelsAs = ({ travels: held, sha256 }: Material, isGone: boolean): View => {
+/** How it travels with the case, and the way to its file, where one can be opened. */
+const travelsAs = (material: Material, opens: boolean): View => {
+  const { travels: held } = material;
   const is = paragraph(said(codeWord("case-facts", held.as)));
-  const file = (digest: string): ViewPart =>
-    isGone ? null : layout("links", link(fileAt(digest), withIcon("document", said("screen.published.open-file"))));
-  if (held.as === "whole") return together(is, file(sha256));
-  if ("copy" in held)
+  const at = opens ? fileOf(material) : null;
+  const file = at === null ? null : layout("links", link(at, withIcon("document", said("screen.published.open-file"))));
+  if ("leftOut" in held)
     return together(
       is,
-      "leftOut" in held && held.leftOut.length > 0 ? layout("small", said("screen.published.copy-leaves-out")) : null,
-      file(held.copy),
+      held.leftOut.length > 0 ? layout("small", said("screen.published.copy-leaves-out")) : null,
+      file,
     );
   if ("rows" in held) return together(is, ...held.rows.map(rowOf));
   if ("howToRead" in held) return together(is, layout("small", line(called(held.citedAs), written(held.howToRead))));
-  return is;
+  return together(is, file);
 };
 /** A register's row, each cell under its own heading, which is the register's word and none of Civicsmith's. */
 const rowOf = ({ register, cells, useLimit }: RegisterExtract): View =>
@@ -238,13 +243,21 @@ const rowOf = ({ register, cells, useLimit }: RegisterExtract): View =>
 
 /** One document or account, with all that is told of it in a layer beneath. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const materialOne = (facts: Held, held: Material, at: number, printing: boolean, gone: Gone): View => {
-  const note = gone.get(at) ?? null;
+const materialOne = (
+  facts: Held,
+  held: Material,
+  at: number,
+  printing: boolean,
+  gone: Gone,
+  resting: ViewPart,
+): View => {
+  const note = gone === "draft" ? null : (gone.get(at) ?? null);
   return layout(
     "box",
     strong(held.title === null ? said("screen.published.untitled") : called(held.title)),
     paragraph(line(said(codeWord("case-facts", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
     note,
+    resting === null ? null : fact("screen.published.rule-rests", resting),
     layer(
       printing,
       `material-${at}`,
@@ -254,9 +267,10 @@ const materialOne = (facts: Held, held: Material, at: number, printing: boolean,
       isDocument(held) ? reliedOnAnyway(held) : null,
       isDocument(held) ? authorOf(held) : null,
       held.origin === null ? null : fact("screen.published.origin", identifier(held.origin)),
+      isCutFromServed(held) ? paragraph(said("screen.published.cut-from-served")) : null,
       held.archivedCopy === null ? null : fact("screen.published.archived", identifier(held.archivedCopy)),
       strong(said("screen.published.vouchers")),
-      vouchedBy(held),
+      vouchedBy(held, gone !== "draft"),
       strong(said("screen.published.custody")),
       custodyOf(held),
       isDocument(held) && held.releases.length > 0
@@ -265,7 +279,7 @@ const materialOne = (facts: Held, held: Material, at: number, printing: boolean,
             list(held.releases.map(({ day, how }) => line(when(day), said(codeWord("case-facts", how))))),
           )
         : null,
-      travelsAs(held, note !== null),
+      travelsAs(held, gone !== "draft" && note === null),
       layout(
         "small",
         fact(
@@ -289,15 +303,16 @@ const authorOf = ({ author }: Documented): View =>
 const countsLower = ({ source }: Documented): ViewPart =>
   "genuine" in source && source.genuine === null ? layout("small", said("screen.published.counts-lower")) : null;
 
-/** Everything the case rests on. */
+/** Everything the case rests on. `restingOn` names the rules of which what Civicsmith states rests on a document. */
 export const evidenceOf = (
   facts: Held & { readonly materials: readonly Material[] },
   printing: boolean,
-  gone: Gone = NONE_GONE,
+  gone: Gone,
+  restingOn: (sha256: string) => ViewPart,
 ): View =>
   facts.materials.length === 0
     ? empty("screen.published.evidence-none")
     : together(
         layout("note", said("screen.published.evidence-claims")),
-        ...facts.materials.map((held, at) => materialOne(facts, held, at, printing, gone)),
+        ...facts.materials.map((held, at) => materialOne(facts, held, at, printing, gone, restingOn(held.sha256))),
       );

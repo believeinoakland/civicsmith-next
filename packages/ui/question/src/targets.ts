@@ -12,6 +12,7 @@ import {
   moment,
   origin,
   type Reading,
+  type RemovedFrom,
   said,
   tag,
   taken,
@@ -47,11 +48,6 @@ export const targetOf = ({ target }: Pick<Leg, "target">): Target => target as u
 type Content = Answer<"readContent">;
 type Read = Answer<"readText">;
 
-/** The findings of the edition looked for, where a case holds it; `null` where it doesn't. */
-type Held = { readonly findings: Reading<Answer<"importedFindings">> | null };
-/** The cases held, and in their order what was read of the editions of each. */
-type Cases = { readonly cases: Answer<"importedCases">["items"]; readonly editions: readonly Reading<Held>[] };
-
 /** What was read of one thing that legs name. */
 export type Told =
   | { readonly of: "content"; readonly content: Content }
@@ -59,7 +55,7 @@ export type Told =
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
   | { readonly of: "published"; readonly page: Answer<"readPublishedFinding"> }
-  | ({ readonly of: "imported" } & Cases)
+  | { readonly of: "imported"; readonly named: Answer<"editionNamed"> }
   | { readonly of: "rule"; readonly rule: Answer<"readNorm">; readonly words: readonly Reading<Read>[] }
   | { readonly of: "calculation"; readonly calculation: Answer<"readCalculation"> }
   | { readonly of: "duty"; readonly names: Answer<"namesOfObligations"> }
@@ -106,7 +102,7 @@ export const keyOf = (target: Target): string => {
     case "published_case":
       return valueOf("published", target.finding);
     case "imported_finding":
-      return valueOf("imported", target.imported, target.edition);
+      return valueOf("imported", target.imported, target.finding);
     case "standard":
       return valueOf(target.norm, target.portion);
     case "calculation":
@@ -118,38 +114,6 @@ export const keyOf = (target: Target): string => {
   }
 };
 
-const MANY = 200;
-/** The cases held from a position on, page after page to the last, and of each what its editions answer to the edition a
- *  leg keeps. A page that couldn't be read stands as one edition that wasn't. */
-const casesFrom = (imported: string, edition: number, after: string | null): Ask<Cases> =>
-  taken(
-    each(look(OPS.importedCases, { after, limit: MANY }), ({ items, next }) => [
-      ...items.map((one) =>
-        taken(
-          each(look(OPS.importedEditions, { imported: one.imported, after: null, limit: MANY }), (held) =>
-            held.items.some(({ id }) => id === imported)
-              ? [look(OPS.importedFindings, { at: { imported: one.imported, edition }, after: null, limit: MANY })]
-              : [],
-          ),
-          ({ each: [findings] }): Held | Cases => ({ findings: findings ?? null }),
-        ),
-      ),
-      ...(next === null ? [] : [taken(casesFrom(imported, edition, next), (rest): Held | Cases => rest)]),
-    ]),
-    ({ given, each: read }) => {
-      const cases = [...given.items];
-      const editions: Reading<Held>[] = [];
-      for (const one of read) {
-        if (one.is !== "read") editions.push(one);
-        else if ("findings" in one.value) editions.push({ is: "read", value: one.value });
-        else {
-          cases.push(...one.value.cases);
-          editions.push(...one.value.editions);
-        }
-      }
-      return { cases, editions };
-    },
-  );
 /** What is asked to say what one leg rests on. */
 function wantedOf(target: Target): readonly Wanted[] {
   const key = keyOf(target);
@@ -177,12 +141,14 @@ function wantedOf(target: Target): readonly Wanted[] {
     case "published_case":
       return [publishedAsk(target.finding)];
     case "imported_finding": {
-      const { imported, edition } = target;
+      const { imported, finding } = target;
       return [
         {
           key,
-          // A leg keeps the edition's own id, and an edition is asked for by its case: that is found among those held.
-          ask: taken(casesFrom(imported, edition, null), (all) => ({ of: "imported" as const, ...all })),
+          ask: taken(look(OPS.editionNamed, { id: imported, finding }), (named) => ({
+            of: "imported" as const,
+            named,
+          })),
         },
       ];
     }
@@ -405,11 +371,13 @@ export const sinceEdition = ({ removed, laterMissing }: Edition): readonly View[
 ];
 
 /** What a leg rests on, as its row says it: its words; where they are from; what has to be known beside them; a short
- *  name, by which other parts of the screen speak of it; and whose origin it carries where it isn't the team's. */
+ *  name, by which other parts of the screen speak of it; and whose origin it carries where it isn't the team's. `went` is
+ *  told of what was read in a letter and removed since, by which it may read otherwise. */
 export type Said = {
   readonly words: View;
   readonly from: readonly View[];
   readonly notes: readonly View[];
+  readonly went?: readonly RemovedFrom[];
   readonly name: View;
 };
 
@@ -431,6 +399,9 @@ const unread = (leg: Leg, reading: Reading<unknown>): Said => ({
   name: said(codeWord("basis", leg.target.kind)),
 });
 
+/** The codes by which the edition a leg names is held no more, or has no such finding. */
+const NOT_THERE: readonly string[] = ["edition_not_held", "edition_expunged", "imported_finding_unknown"];
+
 /** The label of something the registry holds, as a choice shows it. */
 export const plainName = (label: string | null): View =>
   label === null ? said("screen.question.not-named") : called(label);
@@ -450,7 +421,13 @@ const findingNamed = (id: string, words: string): View => {
 export function saidOf(leg: Leg, known: Known, question: string): Said {
   const target = targetOf(leg);
   const reading = known(keyOf(target));
-  if (reading.is !== "read") return unread(leg, reading);
+  if (reading.is !== "read") {
+    const isMissing =
+      target.kind === "imported_finding" && reading.is === "refused" && NOT_THERE.includes(reading.refusal.code);
+    return isMissing
+      ? { ...unread(leg, reading), words: undetermined(said("screen.question.edition-not-found")) }
+      : unread(leg, reading);
+  }
   const told = reading.value;
   if (target.kind === "content" && told.of === "content") {
     const { content } = told;
@@ -528,17 +505,10 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
         };
   }
   if (target.kind === "imported_finding" && told.of === "imported") {
-    const at = told.editions.findIndex((one) => valueIn(one)?.findings != null);
-    const findings = valueIn(told.editions[at])?.findings ?? null;
-    // Not every case could be read: where the edition isn't among those that were, it may be in one of the others.
-    const missed = told.editions.find(({ is }) => is !== "read");
-    if (findings === null && missed !== undefined) return unread(leg, missed);
-    if (findings !== null && findings.is !== "read") return unread(leg, findings);
-    const finding = findings?.value.items.find(({ ref }) => ref.finding === target.finding);
-    const team = told.cases[at]?.displayName ?? null;
+    const { displayName: team, finding } = told.named;
     const acceptance = finding?.acceptance ?? null;
     return {
-      words: finding === undefined ? undetermined(said("screen.question.edition-not-found")) : written(finding.claim),
+      words: finding === null ? undetermined(said("screen.question.edition-not-found")) : written(finding.claim),
       from: [
         origin({ by: "elsewhere", team: team === null ? said("screen.question.another-team") : called(team) }),
         together(said("screen.question.edition"), space, figure(target.edition)),
@@ -547,7 +517,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
           : [together(said("screen.question.accepted-by"), space, byWhom(acceptance.by, acceptance.at))]),
       ],
       notes: [said("screen.question.imported-carries")],
-      name: finding === undefined ? said(codeWord("basis", "imported_finding")) : written(finding.claim),
+      name: finding === null ? said(codeWord("basis", "imported_finding")) : written(finding.claim),
     };
   }
   if (target.kind === "standard" && told.of === "rule") {
@@ -580,6 +550,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
               said("screen.subject.words-begin"),
               ...(unit.machineRead ? [origin({ by: "machine", facts: said("screen.document.machine-read") })] : []),
             ],
+      went: norm.removed,
       name: joined([name, portion]),
     };
   }
@@ -608,6 +579,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
           : together(said("screen.question.checked-by"), space, member(calculation.accepted.by)),
       ],
       notes: [],
+      went: [...(calculation.targetRemoved ?? []), ...(calculation.figuresRemoved ?? [])],
       name,
     };
   }

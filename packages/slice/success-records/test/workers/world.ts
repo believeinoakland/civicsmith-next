@@ -2,30 +2,21 @@
 // real, and itself over that. Two packages above or beside it have no code yet, and are stood in for by what a test sets:
 // the prepared cases, and the team's own acts.
 import type { Id } from "@civicsmith/kernel-grammar";
-import {
-  COMPARISON_WORK,
-  DETERMINATIONS_ITEMS,
-  DETERMINATIONS_PACKAGE,
-  DETERMINATIONS_TYPES,
-  type HeldCases,
-  startDeterminations,
-} from "@civicsmith/slice-determinations";
+import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from "@civicsmith/slice-breach-effects";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
-import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { capturingOf, reviewingOf } from "@civicsmith/world/intake-capture";
+import { reviewingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
-import { contradictionActsOf } from "@civicsmith/world/slice-contradiction";
-import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
-import { moneyOf } from "@civicsmith/world/substrate-money";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
+import { determinationsOf } from "@civicsmith/world-determinations";
 import { stancesOf } from "@civicsmith/world-stances";
-import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
+import { importingOf } from "@civicsmith/world-stances/reevaluating";
 import {
   registerOwnActs,
   SUCCESS_RECORDS_PACKAGE,
@@ -33,55 +24,24 @@ import {
   startSuccessRecords,
 } from "../../contract.ts";
 
-/** The prepared cases, which a test changes at any moment. */
-export const preparedOf = starter("the prepared cases", (): { held: HeldCases } => ({
-  held: {
-    findings: () => ({ held: [], untold: false }),
-    stands: () => null,
-    movedAfter: (_project, after) => ({ moved: [], next: after }),
-  },
-}));
+export { determinationsOf, preparedOf } from "@civicsmith/world-determinations";
 
-export const determinationsOf = starter("slice-determinations", (w) => {
-  const own = w.holds(DETERMINATIONS_PACKAGE);
-  const { authority } = w;
-  const prepared = preparedOf(w);
+export const breachEffectsOf = starter("slice-breach-effects", (w) => {
+  const own = w.holds(BREACH_EFFECTS_PACKAGE);
   return value(
-    startDeterminations({
+    startBreachEffects({
       store: own.store,
       ops: own.ops,
-      record: own.record(DETERMINATIONS_TYPES),
-      scheduler: own.scheduler,
-      work: own.work([COMPARISON_WORK]),
-      items: own.items(DETERMINATIONS_ITEMS),
-      opener: openerOf(w, DETERMINATIONS_PACKAGE.name),
+      record: own.record(BREACH_EFFECTS_TYPES),
+      determinations: determinationsOf(w),
       inquiries: inquiriesOf(w),
-      contradictions: contradictionActsOf(w),
-      publication: publicationOf(w),
-      reevaluating: reevaluatingOf(w),
-      reading: questionReadingOf(w),
       stances: stancesOf(w),
-      importing: importingOf(w),
       contents: contentsOf(w),
       reviewing: reviewingOf(w),
-      text: textKeepingOf(w),
-      norms: normsOf(w),
-      bindings: bindingsOf(w),
       time: timeOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
-      analysis: analysisOf(w),
-      money: moneyOf(w),
-      capturing: capturingOf(w),
-      held: {
-        findings: (ctx, project, question) => prepared.held.findings(ctx, project, question),
-        stands: (project, preparation) => prepared.held.stands(project, preparation),
-        movedAfter: (project, after, limit) => prepared.held.movedAfter(project, after, limit),
-      },
-      contribute: authority.contribute,
-      joined: authority.joined,
-      owners: authority.owners,
-      demandKinds: w.demandKinds,
+      contribute: w.authority.contribute,
       jurisdiction: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
@@ -106,6 +66,7 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       ops: own.ops,
       record: own.record(SUCCESS_RECORDS_TYPES),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
@@ -134,6 +95,14 @@ export const successesOf = starter("slice-success-records, its slot filled", (w)
   return successes;
 });
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(
   state: DurableObjectState,
   env: CasesEnv,
@@ -142,5 +111,6 @@ export function world(
 ) {
   const w = begin(state, env, given);
   starts(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

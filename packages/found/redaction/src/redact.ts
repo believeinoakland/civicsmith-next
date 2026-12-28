@@ -9,7 +9,8 @@ import { redactOffice } from "./office.ts";
 import { redactPdf } from "./pdf/redact.ts";
 import { redactPicture } from "./picture.ts";
 import { checkPlaces } from "./places.ts";
-import { Refused, unreadable } from "./refusal.ts";
+import { decodeAs } from "./platform.ts";
+import { HELD_MOST, Refused, Room, unreadable } from "./refusal.ts";
 import { redactText } from "./text.ts";
 import { type Copy, Passages } from "./words.ts";
 
@@ -45,6 +46,7 @@ export async function redactFile(
       case "xml":
       case "html":
       case "delimited":
+        passages.within(new Room(HELD_MOST));
         copy = await redactText(bytes, format, asked, passages, leftOut, { charset, allow, yieldNow });
         break;
       default:
@@ -91,6 +93,27 @@ function held(input: unknown): Uint8Array | null {
 
 const NOT_COPIED = new Set(["doc", "xls", "zip"]);
 
+/** How much of a text's beginning is asked whether it is a letter. */
+const HEAD = 1 << 14;
+const OF_MAIL = /^(?:message|multipart)\/|^application\/mbox\b/i;
+/** A line of a letter's head that nothing but mail has. */
+const MAIL_ONLY =
+  /^(?:return-path|delivered-to|mime-version|message-id|content-(?:type|transfer-encoding)|dkim-signature)[ \t]*:/im;
+/** The head of a part of a letter, after the line that parts it from the one before. */
+const PART = /(?:^|[\r\n])--(?!-*[\r\n])\S[^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i;
+
+// Whether a text is a letter or the body of one, however few of a letter's usual lines it begins with. Its parts are
+// written each in its own way, and one form of its words says again what another does.
+function isLetter(bytes: Uint8Array, declared: string | null): boolean {
+  if (OF_MAIL.test((declared ?? "").trim())) return true;
+  const wide = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe ? "utf-16be" : "windows-1252";
+  const text = decodeAs(bytes.subarray(0, HEAD), wide).replace(/^(?:\ufeff|ï»¿)?\s*/, "");
+  const head =
+    /^(?:[!-9;-~]+[ \t]*:[^\r\n]*(?:\r\n|\r|\n|$)(?:[ \t]+[^\r\n]*(?:\r\n|\r|\n|$))*)+/.exec(text)?.[0] ?? "";
+  const part = PART.exec(text);
+  return MAIL_ONLY.test(head) || (part !== null && part.index <= 400);
+}
+
 export async function formatOf(
   bytes: Uint8Array,
   declared: string | null,
@@ -102,6 +125,8 @@ export async function formatOf(
     throw unreadable("damaged");
   }
   if (read.format === null || NOT_COPIED.has(read.format)) throw new Refused("kind_not_redacted", "format");
+  if (read.format === "text" && (read.variant !== null || isLetter(bytes, declared)))
+    throw new Refused("kind_not_redacted", "format");
   const row = formatRows.find((r) => r.format === read.format)!;
   const charset = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(declared ?? "")?.[1] ?? null;
   // A delimited file is served as what it was declared, comma- or tab-separated.

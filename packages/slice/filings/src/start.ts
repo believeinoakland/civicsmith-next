@@ -4,6 +4,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerWordsCopied } from "@civicsmith/slice-action";
+import { registerApprovedTexts } from "@civicsmith/slice-filing-templates";
 import { registerPublisherWordsCopied } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
 import {
@@ -13,9 +14,10 @@ import {
   recordTextSentRun,
   takeBackApprovalRun,
 } from "./approving.ts";
-import { focusReaders } from "./bundle.ts";
+import { filingsSent } from "./as-sent.ts";
+import { focusReader } from "./bundle.ts";
 import * as D from "./declare.ts";
-import { actionWordsCopied, expungeRun, filingsExpunged, publisherWordsCopied } from "./expunge.ts";
+import { actionWordsCopied, expungeRun, filingsExpunged, forgetUnsent, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
@@ -25,14 +27,7 @@ import { prepareTextRun, reviseTextRun } from "./prepare.ts";
 import { beforePreparingRun } from "./preparing.ts";
 import { askForFilingsRun, openFilingsProposalsRun, proposeForFilingsRun } from "./proposals.ts";
 import { State } from "./state.ts";
-import {
-  readTemplateRun,
-  retireTemplateRun,
-  reviewTemplateRun,
-  templatesRun,
-  useTemplateRun,
-  writeTemplateRun,
-} from "./templates.ts";
+import { textsReader } from "./templates-from.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -41,10 +36,19 @@ export const startFilings: typeof C.startFilings = (start) => {
   const state = new State(start);
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
-    ...focusReaders(state).map((register) => ["kernel/record", register] as const),
+    ["kernel/record", () => focusReader(state)],
+    ["slice/filing-templates", () => registerApprovedTexts(start.templates, textsReader(state))],
     ["slice/action", () => registerWordsCopied(start.actions, D.PACKAGE_NAME, actionWordsCopied(state))],
     ["slice/import", () => registerPublisherWordsCopied(start.importing, D.PACKAGE_NAME, publisherWordsCopied(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, filingsExpunged(state))],
+    [
+      "kernel/scheduler",
+      () =>
+        registerConsumer(
+          start.scheduler,
+          filingsSent(state, (ctx) => forgetUnsent(state, ctx)),
+        ),
+    ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -70,12 +74,6 @@ export const startFilings: typeof C.startFilings = (start) => {
     );
   const { PARSE } = D;
   const provided = [
-    provide(D.writeTemplate, PARSE.writeTemplate, writeTemplateRun),
-    provide(D.useTemplate, PARSE.useTemplate, useTemplateRun),
-    provide(D.retireTemplate, PARSE.retireTemplate, retireTemplateRun),
-    provide(D.reviewTemplate, PARSE.reviewTemplate, reviewTemplateRun),
-    provide(D.templates, PARSE.templates, templatesRun),
-    provide(D.readTemplate, PARSE.readTemplate, readTemplateRun),
     provide(D.beforePreparing, PARSE.beforePreparing, beforePreparingRun),
     provide(D.prepareText, PARSE.prepareText, prepareTextRun),
     provide(D.reviseText, PARSE.reviseText, reviseTextRun),

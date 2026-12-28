@@ -13,9 +13,9 @@ import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation }
 import { whereStands } from "@civicsmith/slice-publication";
 import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Account, accountsOf, confirmedHere } from "./confirmed.ts";
+import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
-import { goneFor } from "./gone.ts";
+import { goneFor, isLimited } from "./gone.ts";
 import { containerOf, copyOf, pinsOf } from "./pins.ts";
 import { behindOf, isObservation } from "./reach.ts";
 import { daysOf, leftOutOf, lookActOf, lookOf, sourceHere } from "./said.ts";
@@ -196,7 +196,20 @@ export async function materialIn(
     reach.contributions.flatMap((one) =>
       "attested" in one.of && isWordFor(state, draft.project, one.of.attested, id) ? [one.by] : [],
     );
-  const materials = waited.map((one) => tell(state, ctx, draft, one, isAsked(one.id), days, vouching(one.id)));
+  // A document that no finding needs: what may keep it from the case keeps nothing that a finding cites.
+  const isUncited = (id: string): boolean => reached.get(id)?.by.every((way) => way === "determination") ?? false;
+  const materials = waited.map((one) =>
+    tell(
+      state,
+      ctx,
+      draft,
+      one,
+      isAsked(one.id),
+      isUncited(one.id) && isLimited(state, one.id),
+      days,
+      vouching(one.id),
+    ),
+  );
   // The other files of the archive that travels with a document, which may travel only while each reads as it does.
   const beside = (document: Id<string>, container: Sha256Hex | null): readonly Id<string>[] => {
     if (container === null) return [];
@@ -205,7 +218,7 @@ export async function materialIn(
       (one) => one !== document && archive !== null && behindOf(state, one, "unpacked").includes(archive),
     );
   };
-  return { materials, days: days as C.DaysKept, pins: pinsOf(state, draft, materials, began, beside) };
+  return { materials, days: days as C.DaysKept, pins: pinsOf(state, draft, materials, began, beside, isUncited) };
 }
 /** The archive of a digest that a document was cut from, `null` where none is. */
 export const archiveOf = (state: State, ctx: CallContext, document: Id<string>, digest: string): Id<string> | null =>
@@ -220,6 +233,7 @@ function tell(
   draft: C.DraftHere,
   one: Waited,
   isAsked: boolean,
+  limitedUncited: boolean,
   days: readonly CaseDay[],
   vouching: readonly Actor[],
 ): C.MaterialHere {
@@ -228,14 +242,16 @@ function tell(
     return { material, is: isSession(ctx) && goneFor(state, ctx, material) ? "gone" : "unseen" };
   const source = sourceHere(state, ctx, draft, material, vouching);
   if (source === null) return { material, is: goneFor(state, ctx, material) ? "gone" : "unseen" };
-  if (own === null || text === "unread") return { material, is: "unread" };
+  if (own === null || text === "unread") return { material, is: "unread", limitedUncited };
   const { capturing, safety, renditions } = state.given;
   const sealed = isSealed(travels);
   const seal = sealed ? originalSeal(renditions, ctx, material) : null;
-  if (seal !== null && !seal.ok) return { material, is: "unread" };
+  if (seal !== null && !seal.ok) return { material, is: "unread", limitedUncited };
   const stated = seal === null ? own : seal.value.fingerprint;
 
   const [facts] = isObservation(material) ? [null] : documentFacts(capturing, [material]);
+  const around = servedAround(state, material);
+  const fromAddress = facts?.address != null;
   const grade = isObservation(material) ? null : gradeOf(capturing, ctx, material);
   const {
     stamp: _,
@@ -245,14 +261,13 @@ function tell(
     state,
     ctx,
     draft,
-    { material, own, stated, sealed, source, fromAddress: facts?.address != null },
+    { material, own, stated, sealed, source, fromAddress, cutFromServed: !fromAddress && around.length > 0 },
     days,
     accounts,
   );
   const look = isObservation(material) ? null : lookOf(state, draft, material);
-  const openly = isObservation(material)
-    ? false
-    : arrivalsOf(capturing, material).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
+  const isOpen = (id: Id<string>): boolean =>
+    arrivalsOf(capturing, id).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
   const use = isObservation(material) ? null : useOf(safety, ctx, material, null);
   return {
     material,
@@ -261,13 +276,14 @@ function tell(
     stated,
     sealed,
     travels,
+    limitedUncited,
     text,
     grade: grade?.ok === true ? grade.value.letter : null,
     source,
     confirmed,
     covers: {
       looked: look === null ? null : { by: look.by, at: look.at },
-      publicElsewhere: (facts?.address != null && openly) || archive !== null,
+      publicElsewhere: (fromAddress && isOpen(material)) || around.some(isOpen) || archive !== null,
       fingerprintPublic: isPublic(state, material, own),
     },
     leftOut: leftOutOf(state, draft, material),

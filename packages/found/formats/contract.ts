@@ -537,7 +537,8 @@ export type DeclaredAgrees = "same" | "other" | "none";
 /** Why no format is named: a ZIP's flavour that cannot be told, a damaged container, or bytes that say nothing. */
 export type FormatUndeterminedDetail = UndeterminedCode | NotAZipCode | "no-evidence";
 
-/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none); a recognized type with no
+/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none), which of a plain text says that it
+ * is a file of letters, a mailbox (`mbox`) or one letter as Apple's Mail keeps it (`emlx`); a recognized type with no
  * reader; or neither, with why. The bytes are always believed over the declared type. `source-unreadable` is a source
  * that did not give its bytes, which may be asked again. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -646,6 +647,10 @@ export type Unit = {
   /** For a unit of several paragraphs (a slide, its notes, a text box, an OpenDocument note or header), the numbers its
    * lists show them with, which are not in `text`; absent where it has none, or none that is given. */
   readonly numbers?: readonly ListNumber[];
+  /** Where in `text` the cells of a table stand that the unit holds with other words, in their order: of a slide, its
+   * notes or a master, and of a text box, a note, a comment, a header or a footer of any office document; absent where it
+   * holds none that shows anything. A sheet's own cells are its lines', and a `table-cell` names its own. */
+  readonly cells?: readonly UnitCell[];
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
@@ -670,6 +675,17 @@ export type Unit = {
 /** The number a list gives a paragraph within a unit's text (`3.`, `(a)`): the place in the text where the paragraph
  * begins, in UTF-16 units from zero, and the number. */
 export type ListNumber = { readonly at: number; readonly number: string };
+
+/** A cell of a table within a unit's text: the stretch its words take, in UTF-16 units from zero, its paragraphs a line
+ * each; a number that tells its table from the unit's others; and its row and its column there from one, by the table's
+ * grid, so that a cell over several columns stands in the first. An empty cell is not told. */
+export type UnitCell = {
+  readonly from: number;
+  readonly to: number;
+  readonly table: number;
+  readonly row: number;
+  readonly column: number;
+};
 
 /** A run of an element's text: its text, what stands before its seam, and the words it adds. */
 export type TextRun = { readonly text: string; readonly lead: string; readonly words: number };
@@ -742,7 +758,8 @@ export type UnreadCode =
    * `count` where it holds several, and those in none by `count` alone; one of a single pixel shows nothing. Not stated
    * either: a picture that is a list's mark; a picture repeated as a hatching; and the likeness of another program's
    * object the file holds, which is itself stated as `part-not-opened` or read, but in an `xls` of Excel 5 or 95, which
-   * does not tell it from a picture. */
+   * does not tell it from a picture. Of a plain text, a JSON, an XML and a delimited file each picture is stated whose
+   * bytes stand in it, at its paragraph or row, and large ones are listed as files too (`ActivePart`). */
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
   | "picture-unread"
@@ -987,7 +1004,9 @@ export interface OpenedDocument {
  *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
  *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
  *   fraction's is left as written.
- * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
+ * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines. A mailbox
+ *   is read so too, as it is written: what of its letters is encoded is no words, and is among the files within
+ *   (`ActivePart`).
  */
 // canon:ggpyge — Every format entry answers the same questions
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -1086,8 +1105,66 @@ export type EnvelopeRead = {
   | { readonly item: "hidden-part"; readonly hidden: HiddenPart }
 );
 
-/** A place an office file can act from when opened, found and never run. What it says is that the file can act, not
- * that it is harmful. `unread` is a part not looked into, so the list may lack items. */
+/**
+ * A place an office file can act from when opened, or a file that stands in the document, found and never run. What it
+ * says is that the file can act, not that it is harmful. `unread` is a part not looked into, so the list may lack items.
+ *
+ * A web page, an XML file, a plain text, a JSON file and a delimited one have no parts, and may hold whole files in their
+ * characters. Each is an `embedded-file`, and nothing of it is opened: its first bytes are decoded, by which it is told.
+ * One pass over the characters, whatever the format makes of them, looks for an address of its own (`data:`), in a tag, a
+ * style, a script or a comment; a page within a page (`srcdoc`); base64 and hexadecimal digits, as office programs,
+ * databases and others write a file, whichever digits and line ends a program wrote by number (`\u002B`, `&#x2B;`,
+ * `%2B`); bytes written by number (`%25`, `\x25`, `&#37;`) or as a list of numbers; what older mail writes (uuencode,
+ * yEnc, BinHex); an encrypted message; a binary file in a patch of Git's; and the digits after a
+ * `Content-Transfer-Encoding`.
+ * In a mailbox or the body of a letter each part is told that is no words, is named as a file, or is encoded. `part` is
+ * the paragraph it stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
+ * (`¶12 (embed)`, `csv!4:4`). In XML a document within the document is an `object`, and its macros are `macros`, not
+ * read. What stands within a file that is told is told with it.
+ *
+ * That a page or an XML file has a script is told once, as a `script-event`: an element `script`, whatever its schema is
+ * called for short; an attribute named for an event of HTML's or SVG's; an address that is a script (`javascript:`); or
+ * what OpenDocument binds to an event. What it fetches from elsewhere is not told.
+ *
+ * What is met is judged by its first bytes, and then by its declared type, and told from so many bytes on:
+ * - 256: a file known by its first bytes (a PDF, a ZIP, an office file, a TIFF, an archive), an encrypted message, and what
+ *   older mail wrote; and a page within a page, by the letters of its words. Fewer are an example of how one begins.
+ * - 768, words that nothing declares, in UTF-8, UTF-16 or windows-1252; in a web page 6,144.
+ * - 1,024: what an address declares to be anything else; a gzip, but one that nothing declares in a web page from 6,144.
+ * - 6,144, as an `unread`: what nothing tells, or a font, a sound or a picture whose first bytes are none's. A small PDF or
+ *   the picture of a page takes as many. A program's settings (JSON) from as many too, but in a web page only where they
+ *   hold a sentence. Lines of hexadecimal digits as long as a sum of them is are a list, and each is judged by itself.
+ * - 16,384: a drawing by lines (SVG), a sound, a film or its captions; as an `unread`, a key or a certificate.
+ * - 96, the digits after a `Content-Transfer-Encoding`, but a signature's; any, an element of an office file that holds
+ *   bytes, and a part of a mailbox.
+ * - Any, as an `unread`: the first piece, under 256 bytes, of a file in pieces, where it begins as one told from 256
+ *   does, or as a photo, and 40 digits more stand within 512 characters after it; but none that is cut off with dots, as
+ *   an example is.
+ * - 1,024, as an `unread`: a file printed by lines of 16 bytes, each with its place in the file at the line's beginning
+ *   (`xxd`, `hexdump`, `od`), and ascii85 between its marks (`<~`). From 256, a binary file that a patch of Git's holds
+ *   whole, also one it deletes; and as an `unread`, what it changes in one.
+ * - A list of numbers is one of bytes only where its first 4,096 are the head of a file that is known, take more than 200 of
+ *   the 256 values, or are letters in a sentence; then the bounds above hold. Any other is of amounts, and not told.
+ * - A picture of points from 1,024, or 4,096 where its first bytes don't give its sides, and none with a side under 500
+ *   points. A small one may have words too, as a strip cut from a page has: each is stated among what was not read
+ *   (`picture-unread`), but one of a single point, and in a web page one in a style, a script or a comment.
+ *
+ * What a page is made of is not listed: a font, WebAssembly, and the state that ASP.NET keeps in a page, each by its
+ * header; and a style, a script, a manifest and a program's map of its lines. Whatever is itself encoded, is text and is
+ * not told is gone over for a file in it, and is an `unread` where it is too long for that. Of a chart or a formula in an
+ * XML file the words are among its text, and it is not listed.
+ *
+ * Of one text 200,000 are told, and an `unread` after them where there are more. No sign shows a file that a program puts
+ * together or decrypts as it runs, or that stands in lines of fewer than 40 digits with no address, or in pieces shorter
+ * than these of which the first isn't known; nor one within a picture, or in the place of a page's own state behind that
+ * state's header. Not looked for, and so not told: ascii85 without its marks and other codes of 85 or more characters;
+ * bytes by number to the base eight (`\045`), or in base sixteen between commas (a Windows registry's `hex:`) or in lines
+ * of pairs with no place before them; a file printed with its places where the first line stands right after a tag
+ * (`<pre>00000000: `), or the lines are indented, quoted or in a string, or have other than 16 bytes (`xxd -c 32`), places
+ * to the base ten (`od -A d`) or characters for bytes (`od -c`); quoted-printable outside a letter; and raw bytes put as
+ * characters.
+ */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export type ActivePart =
@@ -1105,8 +1182,9 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * `links` are listed in the page's order, each with the paragraph it stands in; what became of each address in a
- * capture, its images and its active content are `found/html-capture`'s, so its lists of images, tables and active
- * content are `null` here; a text's lists are empty.
+ * capture, its images and the scripts it loads are `found/html-capture`'s, so its lists of images and tables are `null`
+ * here, and its `active` holds the files within it and that it has a script (`ActivePart`); a text's lists are empty but
+ * for `active`, which is looked for in every one, and `unread`.
  * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
  * among others that show, and that hidden words or styles cannot be told, are of the text alone and are stated with the units.
  */

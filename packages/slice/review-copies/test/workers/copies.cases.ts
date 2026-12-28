@@ -88,6 +88,27 @@ export const Cases = casesObject({
       assert.deepEqual([lastChange.what, lastChange.by, author], ["evidence", { member: "bo" }, "ann"]);
     },
 
+  // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+  "a reader is handed where what is stated against an office stands in the evidence, and nothing while it holds none":
+    async (state, env) => {
+      const w = await world(state, env);
+      const question = await w.question("Was it leased?");
+      const draft = await w.start();
+      const act = { what: "the lease", office: "the Port", when: null, actedBy: [] };
+      const rule = (is: string) => ({ binding: { answer: "binds" }, worked: { states: { is, compares: null } } });
+      const rests = [{ from: "this_case", finding: "f0" }];
+      w.composing.evidence = {
+        determinations: [{ act, rests, norms: [], rules: [rule("followed"), rule("not_followed")] }],
+      };
+      await w.write(draft, { findings: [{ role: "relied_on", question }] });
+      const link = await w.link(draft);
+      const against = async () => (await w.done("stranger", C.openReviewCopy, link)).againstOffice;
+      assert.deepEqual(await against(), [{ finding: "f0", at: { determination: 0, norm: 1 }, as: "had_to_follow" }]);
+      w.composing.evidence = {};
+      await w.write(draft, { findings: [{ role: "relied_on", question }], title: "Leases" });
+      assert.deepEqual(await against(), []);
+    },
+
   // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
   // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
   // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled

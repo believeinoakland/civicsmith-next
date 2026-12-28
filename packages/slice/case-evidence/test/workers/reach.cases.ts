@@ -10,7 +10,7 @@ import { neighbours } from "@civicsmith/kernel-dimension";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { acceptCalculation, createCalculation } from "@civicsmith/substrate-analysis";
 import { freezeSet } from "@civicsmith/substrate-datasets";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, testify } from "@civicsmith/substrate-entities";
 import {
   declareObligation,
   matchOccurrence,
@@ -18,6 +18,7 @@ import {
   obligationKinds,
   occurrencesOf,
 } from "@civicsmith/substrate-obligations";
+import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, bytesOf, DAY, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
@@ -28,6 +29,7 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { digestOf, keyOf, sign } from "@civicsmith/world/keys";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -62,6 +64,15 @@ const archiveAsked = async (w: World, own: Sha256Hex): Promise<number> => {
   const held = attestationsOf(attestingOf(w), await w.as("ann"), own);
   return held.ok ? held.value.attempts.filter(({ kind }) => kind === "archive_save").length : assert.fail(held.code);
 };
+/** Has ann ask for an archive's copy of an address that serves an archive, and names the files cut from it. */
+async function captureFiles(w: World, files: Parameters<typeof zipped>[0]) {
+  const archive = await captureAsking(w, "https://port.example/files.zip", zipped(files), "application/zip");
+  const listed = filesInArchive(gatheringOf(w), archive as Id<string>, null, 10);
+  assert.ok(listed.ok, "no archive");
+  return listed.value.entries.items.map(({ state: { entry, ...of } }) =>
+    entry === "filed" && "document" in of ? String(of.document) : assert.fail(entry),
+  );
+}
 const PIXEL = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
   (letter) => letter.charCodeAt(0),
@@ -178,6 +189,68 @@ export const Cases = casesObject({
       assert.equal(bo.ok ? "seen" : bo.code, "connection_unseen");
     },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a connection that joins two documents by what is left, a letter's mention that a member chose having gone, says so to whoever sees both, and is the same otherwise":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const page = async (name: string, text: string) =>
+        (await capture(w, `https://port.example/${name}`, text)).document;
+      const of = {
+        letter: await page("letter", "Acme Dredging signed.\n\nAcme Dredging was paid."),
+        other: await page("minutes", "Acme Dredging signed the lease."),
+      };
+      const { entity } = await w.done("ann", createEntity, {
+        kind: "institution",
+        label: "Acme Dredging",
+        aliases: [],
+      });
+      const named = (document: string, para: number) => ({
+        passage: { document, extent: paragraph(para) },
+        text: "Acme Dredging",
+        key: null,
+        name: "Acme Dredging",
+      });
+      const says = (document: string, para: number) =>
+        w.done("ann", testify, {
+          document,
+          entity,
+          basis: "I know the firm.",
+          reference: named(document, para),
+        } as never);
+      const joined = async () => {
+        await w.done("ann", deriveThrough, { entity, bound: null });
+        const { items } = await w.done("ann", connectionsOf, { of: of.letter, after: null, limit: 10 });
+        const one = items.find(({ derivation }) => derivation !== null) ?? assert.fail("none was derived");
+        const { id, kind: relationship, from, to, derivation } = one;
+        return { kind: "derived_connection", id, relationship, from, to, ...derivation } as never;
+      };
+      const chosen = (target: never, para: number) => {
+        const { id: connection, from } = target as { readonly id: string; readonly from: string };
+        const end = from === of.letter ? "from" : "to";
+        return w.done("ann", chooseMention, { connection, end, reference: named(of.letter, para) } as never);
+      };
+      const read = async (target: never) => {
+        const behind = value(C.connectionBehind(evidenceOf(w), await w.as("ann"), target));
+        return behind.is === "named_alike" ? behind : assert.fail(behind.is);
+      };
+      await says(of.other, 0);
+      await says(of.letter, 0);
+      await says(of.letter, 1);
+      const before = await joined();
+      await chosen(before, 1);
+      assert.deepEqual((await read(before)).removed, []);
+
+      const note = await passageGone(w, of.letter);
+      await w.settle();
+      await says(of.letter, 0);
+      const after = await joined();
+      const told = await read(after);
+      assert.deepEqual(told.removed, [note]);
+      await chosen(after, 0);
+      assert.deepEqual(await read(after), { ...told, removed: [] });
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a calculation of which not every document can be told is said to be read in part": async (state, env) => {
     const w = world(state, env);
@@ -284,6 +357,32 @@ export const Cases = casesObject({
       assert.notEqual((await told(w, draft, fetched)).confirmed.askedAgain, null);
     },
 
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  "for a file cut from an archive the archive's own failed copy is asked for again, but on no day that would tell an hour":
+    async (state, env) => {
+      const w = world(state, env);
+      const files = [["a.txt", bytesOf("The Board approved the lease.")]] as const;
+      const archive = sha256(zipped(files));
+      const [cut = ""] = await captureFiles(w, files);
+      const given = await bring(w, "A letter about the lease.\n");
+      await givenBySomeone(w, given.document);
+      const draft = await draftOn(w, [{ question: await finding(w, [cut, given.document]) }]);
+      await lookThrough(w, draft, cut);
+      const before = await archiveAsked(w, archive);
+      assert.ok(before > 0);
+      const { confirmed } = await told(w, draft, cut);
+      assert.deepEqual([confirmed.cutFromServed, confirmed.archiveUnasked], [true, false]);
+      assert.ok(confirmed.lacking.includes("archive_save"));
+      await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
+      assert.equal(await archiveAsked(w, archive), before);
+      // Longer than what is owed is asked for by itself, so that nothing else asks from here.
+      await w.pass(4 * DAY);
+      const later = await archiveAsked(w, archive);
+      await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
+      assert.ok((await archiveAsked(w, archive)) > later);
+    },
+
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:51xhbz — How a firsthand observation is attributed is the member's choice among four levels
   "whoever captured a document has each account they signed of it shown once they are credited by name": async (
@@ -330,12 +429,7 @@ export const Cases = casesObject({
       ["a.txt", bytesOf("The Board approved the lease.")],
       ["b.txt", bytesOf("The Board heard Rosa Lind, 510 555 0142, on the lease.")],
     ] as const;
-    const archive = await captureAsking(w, "https://port.example/files.zip", zipped(files), "application/zip");
-    const listed = filesInArchive(gatheringOf(w), archive as Id<string>, null, 10);
-    assert.ok(listed.ok, "no archive");
-    const [first = "", second = ""] = listed.value.entries.items.map(({ state: { entry, ...of } }) =>
-      entry === "filed" && "document" in of ? String(of.document) : assert.fail(entry),
-    );
+    const [first = "", second = ""] = await captureFiles(w, files);
     const draft = await draftOn(w, [{ question: await finding(w, [first]) }]);
     await lookThrough(w, draft, first);
     await lookThrough(w, draft, second);

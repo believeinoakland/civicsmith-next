@@ -20,10 +20,9 @@ import {
 } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
 import type {
-  Clause,
   ClauseRef,
-  ClauseUnknown,
   ContractMoneyReader,
   Contracts,
   MoneyReaderClosed,
@@ -61,6 +60,7 @@ import {
   periodOfRun,
   readContractRun,
 } from "./reads.ts";
+import { joinsRemoved } from "./removed.ts";
 import { ContractsState } from "./state.ts";
 import { HUB_BOUND, joinSubcontractRun, neighboursOf, withdrawSubcontractRun } from "./subcontracts.ts";
 
@@ -113,6 +113,7 @@ export function startContracts(
       if (state.subcontractOf === null) throw new TypeError("contracts: subcontract_of was not registered");
       return neighboursOf(state, state.subcontractOf, ctx, ask);
     },
+    removed: (ctx, { node }) => joinsRemoved(state, ctx, node as string as EntityId),
     find: contractsFind(state),
   });
   if (!registered.ok)
@@ -152,11 +153,7 @@ export function subcontractKind(contracts: Contracts): RelationshipKindName {
 }
 
 /** The clause held at the reference, with its contract. */
-export function clauseAt(
-  contracts: Contracts,
-  ctx: CallContext,
-  ref: ClauseRef,
-): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
+export function clauseAt(contracts: Contracts, ctx: CallContext, ref: ClauseRef): ReturnType<typeof C.clauseAt> {
   return clauseAtRun(ContractsState.of(contracts), ctx, ref);
 }
 

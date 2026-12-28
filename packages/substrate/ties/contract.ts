@@ -59,6 +59,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  Removed,
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
@@ -168,11 +169,16 @@ export type ThemeLeg = "theme_leg";
  *  (it derives the connections of entities whose resolutions changed, read from entities' feed, at most a batch a
  *  firing) and `ties-expunged` (it removes what was read here out of a document that is expunged, by `whenExpunged` of
  *  `kernel/passages`: the document's derived connections and placements, and the passages, mentions and values that any
- *  other row holds of it, which stays and is seen by nobody); provides every op below; and returns the handle, or refuses. Its work hold is the one the composition root
- *  bound with `THEME_PLACEMENT_WORK`. Called once, at startup. */
+ *  other row holds of it, which stays and is seen by nobody; and so, of a document that stays while its file gives way
+ *  to a copy, what was read up to then, while what is read in the copy is held anew). From the moment the document is
+ *  expunged, or its file gives way, no read here answers or counts any of that, a member's choice of a mention neither,
+ *  though a hold may keep it here a while; what a member asserted on their word alone stands. It provides
+ *  every op below; and returns the handle, or refuses. Its work hold is the one the composition root bound with
+ *  `THEME_PLACEMENT_WORK`. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const startTies: (
   start: TiesStart,
 ) => Outcome<
@@ -386,10 +392,10 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
  *  a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
- *  the document placed; any other is left out whole. Ties dates nothing in the world, so a search over days answers
- *  every record that otherwise matches as undetermined in them. One look reads at most 2,000 of the records the call
- *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in an
- *  order asked for, only the records looked at are ordered. */
+ *  the document placed, and of a proposal where it stands for the call (`Placement`); any other is left out whole. Ties
+ *  dates nothing in the world, so a search over days answers every record that otherwise matches as undetermined in
+ *  them. One look reads at most 2,000 of the records the call may see, and says so where that cut it; in the owner's own
+ *  order the next page takes up where it stopped, and in an order asked for, only the records looked at are ordered. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
@@ -520,7 +526,8 @@ export type DerivationPosition = Branded<number, "DerivationPosition">;
  *  considered under that call's sight, by id, strongest resolution first, empty where none resolves to the entity; how
  *  many pairs it wrote, none among them; the bound applied; whether that bound kept documents out (`overBound`);
  *  whether a pair was left out for a document not in use (`notInUse`); and the strongest connection it wrote with its
- *  two ends, `null` where it wrote none, or where a document at an end was expunged since. It is how the derivation went,
+ *  two ends, `null` where it wrote none, or where a document at an end was deleted since, or its file
+ *  gave way. It is how the derivation went,
  *  otherwise never rewritten: what stands now is
  *  `connectionsOf`'s to say, and the connection named may since have been replaced. */
 // canon:arfq6z — What each level's looks record
@@ -563,14 +570,15 @@ export const derivationsMade: (
  *  package's feed is never taken for it. Positions only increase, and are no count. */
 export type TiesUnderHoldPosition = Branded<number, "TiesUnderHoldPosition">;
 
-/** One derivation as made whose strongest connection was expunged while a hold stood, or could not be asked
- *  (`DespiteHold` of `kernel/passages`). `over` is `null`, the whole store: it rests on more than one document. */
+/** One thing expunged while a hold stood, or could not be asked (`DespiteHold` of `kernel/passages`): the strongest
+ *  connection of a derivation as made, `over` being `null`, the whole store, since it rests on more than one document;
+ *  or what was read out of one file that gave way, `over` being its document, which stays. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type TiesExpungedDespiteHold = DespiteHold<TiesUnderHoldPosition>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
  *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators. What else ties read out of the document goes by the hold on the document, and is told of with it.
+ *  administrators. What else ties read out of a document expunged whole goes by the hold on it, and is told of with it.
  *  `next` is the position to read after, the one given where none is returned. In a copy put back each made before reads
  *  `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -590,7 +598,8 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again. Rung: reversible, by choosing again. */
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way, or in a document since gone, is gone for good, as
+ *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
@@ -797,7 +806,11 @@ export type Theme = {
 /** A placement in a theme: its target (a document, or a passage of one), whether it is membership (a member's act,
  *  graded as any connection is, walked as `theme_member`) or a hunch (a machine's proposal, ungraded, shown apart and
  *  never membership, never walked), the handle of whoever placed or proposed it, its note, when, and
- *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there). */
+ *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there for them). At
+ *  one target one placement stands for a call: the membership; or where there is none the first hunch it may be told of,
+ *  since one that the assistant proposed in a run over a project is told only to a call that sees that project, until a
+ *  member takes it up. To any other call it is as one never made. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type Placement = {
@@ -865,9 +878,11 @@ export type ThemeAsk = { readonly theme: string };
 export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
- *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
- *  already, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
- *  proposed in the theme again, or each run would bring it back; a member may still place it. */
+ *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
+ *  call, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
+ *  proposed in the theme again, or each run would bring it back; a member may still place it. The assistant's is of the
+ *  project its run is over, or of none, and one of a project, set aside, bars that project's runs alone. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
@@ -880,7 +895,8 @@ export const proposeForTheme: Op<
 export type ProposalAside = "proposal_set_aside";
 
 /** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected;
- *  or it is of something the caller may not see. */
+ *  or a membership stands at its target, or an earlier hunch; or it is of something the caller may not see, or be told
+ *  of. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
@@ -938,8 +954,11 @@ export const themes: Op<
 /** Takes a theme and a limit (at most 2,000), and answers it with its memberships, its hunches and what was taken out,
  *  each apart and never mixed. The first two are in the order placed; what was taken out is the newest first, and has
  *  each time that one target was. Each list is bounded by the limit: `truncated` says whether memberships or hunches were
- *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see is left
- *  out uncounted, and no part of the answer tells of it. */
+ *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see, or a
+ *  hunch it may not be told of, is left out uncounted, and no part of the answer tells of it. `removed`
+ *  tells of the memberships and of what was taken out, whatever the limit (`Removed` of `substrate/entities`); a hunch that
+ *  nobody took up or rejected goes untold. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const readTheme: Op<
   { readonly theme: string; readonly limit: number },
@@ -949,7 +968,7 @@ export const readTheme: Op<
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
     readonly takenOut: { readonly placements: readonly TakenOut[]; readonly truncated: boolean };
-  },
+  } & Removed,
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = readThemeImpl;
@@ -968,13 +987,15 @@ export const readTheme: Op<
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
  *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is
  *  left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where
- *  one was would tell whom the text names. */
+ *  one was would tell whom the text names. `removed` tells of the whole list, on the first page alone, and only a caller
+ *  that nothing is ever kept from (`Removed` of `substrate/entities`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
-  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
+  Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = connectionsOfImpl;
@@ -996,7 +1017,8 @@ export type Mention = {
  *  holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`:
  *  the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else
  *  `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most
- *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. Who chose
+ *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. `removed`:
+ *  that the mention a member chose here went with a passage removed from the letter, till one is chosen again. Who chose
  *  is not told, as nobody is told who marked a passage. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
@@ -1009,7 +1031,7 @@ export type EndMentions = {
   readonly lapsed: Reference | null;
   readonly others: readonly Mention[];
   readonly more: boolean;
-};
+} & Removed;
 
 /** One connection read from one of its ends: the connection, which end that is, and the mentions there, `null` for a
  *  connection made otherwise than through an entity, which rests on no mention. */
@@ -1064,8 +1086,8 @@ export type Overlap = {
 };
 
 /** Takes two people and a moment, walks one hop from each over the registered overlap kinds through traverse, and
- *  answers every overlap, with every hub met named by its measured size and not walked. Derived on read; never
- *  stored. */
+ *  answers every overlap, with every hub met named by its measured size and not walked; and `removed`, what the walks tell went, by
+ *  which an overlap may be missing. Derived on read; never stored. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const overlaps: Op<
@@ -1077,7 +1099,7 @@ export const overlaps: Op<
       readonly kind: RelationshipKindName;
       readonly setSize: number;
     }[];
-  },
+  } & Removed,
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = overlapsImpl;

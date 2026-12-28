@@ -96,6 +96,11 @@ class Stopped extends Error {
   }
 }
 
+/** Lets a step go that was not done after an act that was: the act stands whatever came of it. */
+const unlessStopped = (error: unknown): void => {
+  if (!(error instanceof Stopped)) throw error;
+};
+
 /** What the acts of one screen are pressed against. */
 export type ActDesk = {
   readonly program: Program;
@@ -148,6 +153,7 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
 const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
   reason: asksReason(op, options.reason),
   password: options.password === true || op.asksPassword === "always" || at.wantsPassword,
+  warns: options.warns !== undefined,
 });
 
 const sameWords = (one: readonly Phrase[], other: readonly Phrase[]): boolean =>
@@ -234,7 +240,7 @@ export class Acts {
 
     const does = several(
       words === null ? nothing : sayIt(words.does),
-      ...opens.flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
+      ...[...opens, ...(options.warns ?? [])].flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
     );
     const at = this.#standing.get(key);
     const needs = this.#needsOf(op, options);
@@ -307,7 +313,10 @@ export class Acts {
     // canon:4fd37n — Every act's button says what the act does and how it fits first, with its weight after
     // canon:zwsd4k — The scale is explained once, the first time a member opens a marked button's explanation
     const says = guidance(
-      several(element("b", {}, [sayIt(label)]), { is: "text", text: ": " }, does),
+      // An op that only reads has no words of its own for what it does.
+      actWords(op) === null
+        ? element("b", {}, [sayIt(label)])
+        : several(element("b", {}, [sayIt(label)]), { is: "text", text: ": " }, does),
       ...(weight === "reversible" ? [] : [weightMeans(weight)]),
       ...(op.weight?.neverUndone === true ? [sayIt("mark.never-undone.means")] : []),
       ...(outside ? [sayIt("mark.outward.means")] : []),
@@ -677,9 +686,7 @@ export class Acts {
           came.value,
           made.given,
           this.#stepping(() => {}),
-        ).catch((error: unknown) => {
-          if (!(error instanceof Stopped)) throw error;
-        });
+        ).catch(unlessStopped);
     } catch (error) {
       at.busy = false;
       this.#desk.redraw();
@@ -720,6 +727,7 @@ export class Acts {
         break;
       }
     }
+    if (last !== null) await options.once?.(this.#stepping(() => {})).catch(unlessStopped);
     at.busy = false;
     if (last !== null)
       return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);

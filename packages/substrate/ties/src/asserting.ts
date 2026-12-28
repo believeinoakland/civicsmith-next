@@ -9,6 +9,7 @@ import {
   type EntityId,
   type Page,
   type PositionMalformed,
+  type Removed,
   referencesIn,
 } from "@civicsmith/substrate-entities";
 import type {
@@ -31,6 +32,7 @@ import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "
 import { derivationCut } from "./derive.ts";
 import { isGivenAll, referencesKept, toldTo } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
+import { connectionsRemoved } from "./removed.ts";
 import { memberReason } from "./shapes.ts";
 import { isMember, runIn, type TiesState } from "./state.ts";
 import { CONNECTION } from "./tables.ts";
@@ -158,7 +160,7 @@ export async function connectionsOfRun(
   ctx: CallContext,
   args: ConnectionsOfArgs,
 ): Answer<
-  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
+  Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed
 > {
   if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > CONNECTIONS_MAX)
@@ -198,6 +200,7 @@ export async function connectionsOfRun(
     next: rest.length > args.limit && last !== undefined ? positionOf(last) : null,
     truncated,
     ...(isGivenAll(ctx) ? {} : { membersOnly: true as const }),
+    removed: args.after === null ? connectionsRemoved(state, ctx, args.of) : [],
   });
 }
 

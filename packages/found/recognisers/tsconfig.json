@@ -17,6 +17,9 @@
     },
     {
       "path": "../jurisdictions"
+    },
+    {
+      "path": "../redaction"
     }
   ]
 }

@@ -986,10 +986,14 @@ export type SuggestionDismissed = "suggestion_dismissed";
 
 /** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked and
  *  nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only for
- *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered.
+ *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered, and
+ *  `takenUp` says so: a member had done it already, so this call suggested nothing. Of any other `takenUp` is `false`.
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
- *  and one of this run's own is made beside it. Admitted to the assistant, for what its run may see. */
+ *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
+ *  that sees that project; to any other call it is as one never made. Admitted to the assistant, for what its run may
+ *  see. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
@@ -1000,15 +1004,15 @@ export const suggestHeldCapture: Op<
     readonly reason: string;
     readonly connects: readonly string[];
   },
-  HeldSuggestion,
+  HeldSuggestion & { readonly takenUp: boolean },
   ArgumentsMalformed | DocumentUnknown | NotCollected | PurposeUnknown | WordsMalformed | SuggestionDismissed,
   "propose"
 > = suggestHeldCaptureImpl;
 
-/** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. Of several
- *  runs' for one document, one that names nothing an earlier one doesn't is left out. It is read only where the
- *  question is worked, never during a signing or a publication, which its reader sees to. Admitted to a member's
- *  session. */
+/** Takes a question, and answers the suggestions standing for it that the call may be told of, none to a member who
+ *  turned them off. Of several runs' for one document, one that names nothing an earlier one doesn't is left out. It
+ *  is read only where the question is worked, never during a signing or a publication, which its reader sees to.
+ *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const heldSuggestions: Op<
   { readonly question: string },
@@ -1021,7 +1025,8 @@ export const heldSuggestions: Op<
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggestion and whether the member took it up or dismisses it, and ends it for everyone who works the
- *  question, with any other standing for that document and question that names nothing beyond what those ended name.
+ *  question, with any other that they may see for that document and question that names nothing beyond what those ended
+ *  name.
  *  Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name.
  *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -1362,15 +1367,20 @@ export const fitLinks: (
 ) => void = fitLinksImpl;
 
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
- *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
+ *  it is, what the litigation hold's check answered of it, and whether the document goes or its file alone, the document
+ *  staying under its id. Of a document it removes what is held of it here: its digests, the
  *  page as it looked, its links with their verdicts, its folder, its set-asides, declarations, reasons for which it was
  *  brought in, accounts and suggestions, and, where it is the one in hand, who recorded or withdrew a match of it. Of a
  *  match with another in hand, the edge and its acts are that one's and stay with it, and are told to nobody
  *  (`matchesRecorded`). So does a verdict on another page's link that rests on it: it stays that page's, keeps the bare id
  *  alone of the document removed, and is told to nobody (`linksOf`, `linkVerdicts`); the page's links are judged anew.
  *  What repeated it is judged anew too. The file of the page as it looked goes from the
- *  store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part of `expungeDocument`
- *  of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw undoes the whole
+ *  store at the consumer's next run (`startReview`), since nothing is awaited here. Of a file it removes what was read
+ *  or made of that: the digests, the page as it looked, the links with their verdicts and what a member said of one,
+ *  and the suggestions, whose reasons a machine drew from it. All else stays, its set-asides, declarations, reasons and
+ *  accounts among it, and the digests are made anew as another file takes the place. It is a part of
+ *  `expungeDocument` and `removePassage` of `intake/withholding`, which alone calls it and has judged the ground and the
+ *  hold. A throw undoes the whole
  *  removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1381,6 +1391,7 @@ export const forgetReviewed: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes: "document" | "file",
 ) => void = forgetReviewedImpl;
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and

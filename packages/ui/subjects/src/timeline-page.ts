@@ -4,14 +4,15 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { Definition, Instance } from "@civicsmith/substrate-calendar";
-import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type { DefinitionRead, Instance } from "@civicsmith/substrate-calendar";
+import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type { DatedFact, Event, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
   look,
   type Reading,
+  type RemovedFrom,
   type ScreenView,
   said,
   taken,
@@ -117,18 +118,22 @@ export const askEventsOf = (id: string): Ask<EventsRead> =>
 
 /** What was asked because of the timeline: each document it cites, and the order of two events whose dates are close. */
 export type LineAsked = { readonly held: HeldDocument } | { readonly order: Sequence };
-export type FactAsked = { readonly held: HeldDocument } | { readonly facts: readonly DatedFact[] };
-export type DatedRead = Bundle<Page<{ readonly document: string }>, Readonly<Record<string, FactAsked>>>;
-export type FlowAsked = { readonly flow: Definition };
+export type FactAsked =
+  | { readonly held: HeldDocument }
+  | { readonly facts: readonly DatedFact[] }
+  | { readonly removed: readonly RemovedFrom[] };
+export type DatedRead = Bundle<Page<{ readonly document: string }> & Removed, Readonly<Record<string, FactAsked>>>;
+export type FlowAsked = { readonly flow: DefinitionRead };
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
   readonly line?: Bundle<Timeline, Readonly<Record<string, LineAsked>>>;
   readonly subjects?: readonly Label[];
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;
   readonly matter?: Named<Instance>;
-  readonly flow?: Definition;
+  readonly flow?: DefinitionRead;
   /** The dates that the document chosen states. */
   readonly dates?: readonly DatedFact[];
+  readonly datesWent?: readonly RemovedFrom[];
   /** The events on the timeline of an event, each read whole: those that belong to it are of no one thing. */
   readonly placed?: Named<Timeline>;
   /** The event chosen in a form, with the names of the documents that say it happened. */

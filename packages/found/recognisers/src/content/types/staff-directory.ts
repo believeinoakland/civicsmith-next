@@ -5,12 +5,22 @@
 // one organization's domain, and no dates in the same number as the contacts. Self-naming raises likely to certain.
 // It cannot see a directory without addresses, and on a two-column page an entry's `line` is that line, never a
 // pairing guessed across columns. A directory doesn't say whose a telephone number or a street address is, an office's
-// or a person's own, so an entry keeps neither.
+// or a person's own, so an entry keeps neither. A number written just as a figure is, "612 345 678", is told by its
+// column's heading alone, so the rows of a table are gone down with their headings.
 
-import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
+import {
+  type ContactFinder,
+  type ContactPlace,
+  contactFinder,
+  headingLabel,
+  numberSigns,
+  type View,
+} from "@civicsmith/found-jurisdictions";
+import { type TableDown, tableDown } from "@civicsmith/found-redaction";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
+import { longNumbers, withoutAddresses } from "../long-numbers.ts";
 import { allUses, languagePiece, useRegex, type WordNeeds, wordsLacking } from "../vocab.ts";
 import { counted, firstLines, flatCount, spend } from "../windows.ts";
 
@@ -107,22 +117,127 @@ function addresses(raw: string): {
   return { all: [...all.values()], domain, atDomain, read, cut };
 }
 
+/** The fewest cells of a row that are taken for another table's headings, but where its table has fewer. */
+const HEADINGS = 3;
+/** The most cells after its first that one number is written over. */
+const SPLIT_MAX = 4;
+
+/** A cell of a line: where it stands, and the headings over it, each as it is put before the cell. */
+interface Cell {
+  readonly from: number;
+  readonly to: number;
+  readonly leads: readonly string[];
+}
+
+/** Goes down the lines of a text once, those whose cells tabs part being the rows of a table. The name of a department
+ *  between its rows ends none; where a row without a figure or an address, and no narrower than the table, follows such a
+ *  line, it is the headings of another. */
+class Rows {
+  readonly #raw: string;
+  #table: TableDown = tableDown();
+  #next = 0;
+  #widest = 0;
+  #isParted = false;
+  constructor(raw: string) {
+    this.#raw = raw;
+  }
+  /** The cells of the line that begins there, none of a line that is no row. Lines are asked for in their order. */
+  at(start: number): readonly Cell[] {
+    let cells: readonly Cell[] = [];
+    while (this.#next <= start) {
+      const nl = this.#raw.indexOf("\n", this.#next);
+      const end = nl < 0 ? this.#raw.length : nl;
+      cells = this.#cells(this.#next, end);
+      this.#next = end + 1;
+    }
+    return cells;
+  }
+  #cells(start: number, end: number): readonly Cell[] {
+    spend(end - start);
+    const texts = this.#raw.slice(start, end).split("\t");
+    if (texts.length === 1) {
+      this.#isParted ||= /\S/.test(texts[0] ?? "");
+      return [];
+    }
+    const filled = texts.flatMap((text, column) => (/\S/.test(text) ? [[column, text] as const] : []));
+    const heads = filled.length >= Math.min(HEADINGS, this.#widest) && filled.every(([, text]) => !/[\d@]/.test(text));
+    if (this.#isParted && heads) {
+      this.#table = tableDown();
+      this.#widest = 0;
+    }
+    this.#isParted = false;
+    this.#widest = Math.max(this.#widest, filled.length);
+    const beside = this.#table.next(filled);
+    let from = start;
+    return texts.map((text, column) => {
+      const leads = (beside.get(column)?.column ?? []).map(headingLabel).filter((lead) => lead !== "");
+      const cell = { from, to: from + text.length, leads };
+      from = cell.to + 1;
+      return cell;
+    });
+  }
+}
+
+/** Where the last cell ends that a number begun in a cell goes on over: those right after it that hold digits alone and
+ *  stand under no other heading. */
+function splitOver(raw: string, cells: readonly Cell[], first: number): number {
+  const digits = { test: (cell: string) => /^\s*[\d()+-]{1,6}\s*$/.test(numberSigns(cell)) };
+  const { from, to, leads } = cells[first] as Cell;
+  let last = to;
+  if (!digits.test(raw.slice(from, to))) return last;
+  for (const next of cells.slice(first + 1, first + 1 + SPLIT_MAX)) {
+    const isSame = next.leads.every((lead) => leads.includes(lead));
+    if (!isSame || !digits.test(raw.slice(next.from, next.to))) break;
+    last = next.to;
+  }
+  return last;
+}
+
 /** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
- *  and which of them it held. */
+ *  and which of them it held. A cell of `cells` is searched after each heading over it too. A number long enough to be a
+ *  telephone's goes even where nothing says what it is, and isn't told as one. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-function lineOf(raw: string, from: number, to: number, finder: ContactFinder) {
+function lineOf(raw: string, from: number, to: number, finder: ContactFinder, cells: readonly Cell[]) {
   const start = Math.max(0, from - LINE_BESIDE);
-  const seen = raw.slice(start, to + LINE_BESIDE);
+  const end = to + LINE_BESIDE;
+  const seen = raw.slice(start, end);
   spend(seen.length);
-  const found = finder.in(seen).filter((one) => start + one.to > from && start + one.from < to);
+  const found: { from: number; to: number; is: ContactPlace["is"] | null }[] = [...finder.in(seen)];
+  for (const long of longNumbers(seen)) found.push({ ...long, is: null });
+  // The first cell that reaches into the stretch, since a line may hold as many cells as entries.
+  let low = 0;
+  for (let high = cells.length; low < high; ) {
+    const middle = (low + high) >> 1;
+    if ((cells[middle] as Cell).to < start) low = middle + 1;
+    else high = middle;
+  }
+  // An address under "Phone / E-mail" is no number, whatever figures it begins with.
+  const read = withoutAddresses(seen).replaceAll("~", " ");
+  for (let cell = cells[low]; cell !== undefined && cell.from < end; cell = cells[++low]) {
+    if (cell.leads.length === 0) continue;
+    const base = Math.max(cell.from, start) - start;
+    const upTo = (to: number) => read.slice(base, Math.min(to, end) - start);
+    const words = [upTo(cell.to)];
+    const split = splitOver(raw, cells, low);
+    if (split > cell.to) words.push(upTo(split).replace(/\t/g, " "));
+    for (const lead of cell.leads)
+      for (const one of words.flatMap((text) => (/\d/.test(text) ? finder.in(lead + text) : [])))
+        if (one.is === "phone" && one.to > lead.length) {
+          const at = base - lead.length;
+          found.push({ from: at + Math.max(lead.length, one.from), to: at + one.to, is: one.is });
+        }
+  }
+  const left = found
+    .filter((one) => start + one.to > from && start + one.from < to)
+    .sort((a, b) => a.from - b.from || b.to - a.to);
   let line = "";
   let at = from - start;
-  for (const one of found) {
+  for (const one of left) {
     line += seen.slice(at, Math.max(at, one.from));
     at = Math.max(at, one.to);
   }
   line += seen.slice(at, Math.max(at, to - start));
-  return { line: line.replace(/\s+/g, " ").trim(), leftOut: found.map(({ is }) => is) };
+  return { line: line.replace(/\s+/g, " ").trim(), leftOut: left.flatMap(({ is }) => is ?? []) };
 }
 
 // The title line, when the document names itself as this kind in its first five lines.
@@ -138,7 +253,7 @@ const NEEDS: WordNeeds = { keys: { directory_words: allUses("directory_words") }
 
 export const staffDirectory: ContentType = counted({
   key: "staff_directory",
-  version: 2,
+  version: 3,
   watching: "membership",
   detect(ctx) {
     const lacking = wordsLacking(ctx.view, NEEDS);
@@ -185,16 +300,19 @@ export const staffDirectory: ContentType = counted({
     const leftBehind = new Set<ContactPlace["is"]>();
     let lineAt = -1;
     let lineEndAt = -1;
+    const rows = new Rows(raw);
+    let cells: readonly Cell[] = [];
     for (const a of all) {
       if (a.offset > lineEndAt || a.offset < lineAt) {
         lineAt = raw.lastIndexOf("\n", a.offset) + 1;
         const nl = raw.indexOf("\n", a.offset);
         lineEndAt = nl < 0 ? raw.length : nl;
+        cells = rows.at(lineAt);
       }
       // A line longer than LINE_MAX is cut around the address, so many addresses on one line are not as many copies.
       const long = lineEndAt - lineAt > LINE_MAX;
       const ws = long ? Math.max(lineAt, Math.min(a.offset - LINE_MAX / 2, lineEndAt - LINE_MAX)) : lineAt;
-      const { line, leftOut } = lineOf(raw, ws, long ? ws + LINE_MAX : lineEndAt, finder);
+      const { line, leftOut } = lineOf(raw, ws, long ? ws + LINE_MAX : lineEndAt, finder, cells);
       for (const is of leftOut) leftBehind.add(is);
       entities.push(
         entity(

@@ -14,7 +14,6 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Limit every command's output.** Never print a long list or file whole (`wc -c` first).
 - **Don't subscribe to a pull request that holds documents alone;** turn on auto-merge.
 - **Say a thing to Bob once,** and when a status hasn't changed, say what did.
-- Folds of one wave go fastest by one worker for several families, each in its own pull request.
 - **The port state page:** a fresh worker each time, by [`port-state-notes.md`](port-state-notes.md).
 - **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Bring [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) up to date first: it says what is current, one page, replaced whole.
 
@@ -25,6 +24,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
+- **Before raising a question,** ask whether his words already answer it. If they do, decide, record it and tell him in one line: "Why are you presenting this as a question? You know the answer" (993).
 - **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation; chat gives its key, what it asks in a few plain words, and its link (`https://civicsmith-canon.believeinoakland.workers.dev/#question:<key>`). When he revises a question's text with you, put the new text up after each round (`ask --also`, then close the old one, saying that he didn't answer it). Before you mention a question or ask for an answer in chat, look again whether he has given it in the viewer.
 
@@ -34,7 +34,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Two sessions often add items at once: after a merge, check that each number stands once in the index.
 - Fold it in the architecture role with a note on every edit, mark the question applied, and change `SUMMARY.md` where members would see a difference.
 - Say that something is on main only after looking at main; what a porting session says has merged is checked on GitHub before Bob is told.
-- Re-run the maps that name the changed keys, by file path, one at a time in the background: `OLD_REPO=<the old repository>/ node docs/canon-index/population/check.mjs docs/canon-index/population/map/<name>.tsv`. Known and left alone: `k45v2e` has 13 children; `17-shared`, `wave6-doctrine`, `wave7-leftovers` and `wave7-s6oq` name rows that are missing.
+- Re-run the maps that name the changed keys, by file path, one at a time in the background: `OLD_REPO=<the old repository>/ node docs/canon-index/population/check.mjs docs/canon-index/population/map/<name>.tsv`. Left alone: `k45v2e` has 13 children; four maps name rows that are missing.
 
 ## Settled; don't reopen
 
@@ -44,15 +44,21 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Tests, checks, measurements and walks: each must be worth its cost, and none is added that he hasn't asked for (440, 447). A passed test runs again only when its package's code, or a contract item it uses, changes; a pass never expires by age (449). The times in ordinary runs' logs may be read.
 - The order of work: the rebuilds (482), then new packages with the screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
 - The canon behind a contract is checked where something points to a contradiction, and never otherwise (541). Sessions merge finished work by themselves; where the permission check refuses a merge, the coordinating session makes it (542).
-- **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out and the package split again (528). Bob has said nothing against builders that only came near the limit. How packages are built stands in `docs/engineering/substrate/workflows/BUILDERS.md` (486, 528).
-- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). Every known flaw on `main` stands as a notice, and closes only when mended (531); one that can be mended at once is (533). The packages over 100 KB are split before the first installation (529; `docs/engineering/slices/splits/ORDER.md`). No trial is run on hope (527).
-- The contracts are presumed right. Known faults aren't accepted (481), nor reported as routine.
+- **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out and the package split again (528). How packages are built: `docs/engineering/substrate/workflows/BUILDERS.md` (486, 528).
+- **Known flaws don't merge,** however small (525); a tradeoff that breaks a promise of the contract is one (526). Every known flaw on `main` is a notice until mended (531), at once where it can be (533). The packages over 100 KB are split before the first installation (529; `docs/engineering/slices/splits/ORDER.md`). No trial is run on hope (527).
+- The contracts are presumed right; known faults aren't accepted (481).
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400).
 - **Two rules in his own words:** a document is evidence only once it is captured, and of a link alone "the only thing that can be said in the record is that that is the link" (755); "The home address or phone number of a person must never be published. However any other phone and address can be" (756, over 417 and 444).
 - Published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed: nothing more is designed or built for it, and what was built comes out before a first case is signed (727, 731, 734). One document that is unlawful to possess may still be destroyed there, as built (772).
 - After an expunging no plain fingerprint of the content stays; what must be recognized again is marked with a secret key, which goes along in both kinds of a team's copy, for administrators alone (925, 936).
-- A letter the team sent isn't kept when it is brought in again after a passage went from it; the member is told what it is (930).
+- A letter the team sent isn't kept when it is brought in again after a passage went from it; the member is told what it is (930). Where that letter is limited, this goes for whoever can see it, and for anybody else the file is kept (986). A scan of it too poor to read gives way to its approved words (975).
 - Where something read from a sent letter went, only who may see the letter is told, with the day, and neither why nor from which document (931).
+- A city's policies, the standards it adopted and the laws it passed hold for its departments, and uneven use of a policy can itself be the finding (957, 961).
+- A widely accepted standard that a body hasn't taken on may be compared with, and never called broken; Civicsmith takes no position on what policies should be (959).
+- A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960), and a finding against an office always names what the office is measured against (976).
+- A member never claims that anybody broke a rule; Civicsmith alone states it, by fixed steps from the rule and the facts, so that two opposing groups' cases never contradict each other (990, 991).
+- An owner or an administrator whose removal is voted on votes like any other, and all owners, or all administrators, see the same of the vote (974, 985). A team's founder is never voted out as an administrator (1083), and nobody removes the reasons given in such a vote while it is open (1084).
+- People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973). In the published copy of a document that lists private persons so, what tells who they are is covered, and the race stays (984).
 - An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
 - A member who left a project still gets the answer of a run they started there, without what rests on its documents (597).

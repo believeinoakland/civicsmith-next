@@ -143,7 +143,7 @@ export const Cases = casesObject({
   },
 
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
-  "a standard a binding law incorporates binds the body; otherwise it is a benchmark": async (s) => {
+  "a standard a binding law incorporates binds the body; with nothing recorded that is undetermined": async (s) => {
     const w = await world(s);
     const board = await entity(w);
     const lawDoc = captured(w);
@@ -163,10 +163,12 @@ export const Cases = casesObject({
       codeDoc,
     );
     const ask = { norm: code.id, body: board, date: "2025-01-01" };
-    // canon:pcme27 — A standard that binds no body here is still held, as a benchmark
+    // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
-      answer: "benchmark",
-      restsOn: [{ kindDefault: "benchmark" }],
+      answer: "undetermined",
+      why: "not_recorded",
+      restsOn: [{ kindDefault: "undetermined" }],
+      removed: [],
     });
     const made = await wrote(w, incorporate, {
       law: { norm: law.id, path: null },
@@ -178,6 +180,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "binds",
       restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id, restsOn: [{ issued: true }] } }],
+      removed: [],
     });
   },
 

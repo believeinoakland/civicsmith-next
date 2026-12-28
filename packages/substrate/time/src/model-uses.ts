@@ -27,6 +27,13 @@ const days = {
   to: orNull(day("The last day read, in local days; null for no end")),
 };
 
+/** What a model is told of what went from an event with a document, or a letter's old file. */
+const REMOVED =
+  "`removed` names a document from which something of the event was removed, and `participantsRemoved` one from which who took part was, each with the day: say so.";
+
+const LISTED =
+  "The answer's own `removed` names a document from which something was removed that said what happened, so that something may be missing here, and the day: say so.";
+
 /** The closed lists what a model is told names. */
 export type Lists = {
   readonly eventKinds: readonly string[];
@@ -41,12 +48,17 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read the dates a document states of itself, such as when it was adopted, issued or received.",
     args: record("The document.", { document: text("The document's id.") }),
   },
+  dates_removed: {
+    purpose:
+      "Read whether something read in a document for its dates, or for what happened, was removed since, and the day.",
+    args: record("The document.", { document: text("The document's id.") }),
+  },
   read_event: {
-    purpose: "Read an event: its kind, when it was, who took part and what the documents attest of it.",
+    purpose: `Read an event: its kind, when it was, who took part and what the documents attest of it. ${REMOVED}`,
     args: oneEvent,
   },
   events_for: {
-    purpose: "List the events an entity took part in or that concern it.",
+    purpose: `List the events an entity took part in or that concern it. ${REMOVED} ${LISTED}`,
     args: record("Whose events.", {
       entity: text("The entity's id."),
       kinds: orNull(list("The kinds of event; null for all.", word("A kind.", lists.eventKinds))),
@@ -56,7 +68,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   who_was_sent: {
-    purpose: "Read who the documents say was sent, copied on or present at an event. It never says who knew.",
+    purpose:
+      "Read who the documents say was sent, copied on or present at an event. It never says who knew. `removed` names a document from which one of them was removed, and the day: say so.",
     args: oneEvent,
   },
   event_sequence: {
@@ -68,11 +81,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The identifier.", { act: text("The act's older identifier.") }),
   },
   statements_of: {
-    purpose: "Read an entity's statements and communications, in order.",
+    purpose: `Read an entity's statements and communications, in order. ${REMOVED} ${LISTED}`,
     args: record("Whose statements.", { entity: text("The entity's id."), ...days, limit: limit(500) }),
   },
   timeline: {
-    purpose: "Read a timeline over entities and events, in lanes.",
+    purpose: `Read a timeline over entities and events, in lanes. ${LISTED}`,
     args: record("What it covers.", {
       over: list("The entities' and events' ids.", text("An id."), { most: 500 }),
       ...days,

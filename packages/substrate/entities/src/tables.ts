@@ -1,8 +1,8 @@
 // Entities' tables in the meaning scope, under no project. The registry (entities, aliases, declared relations, scheme
 // identifiers) is team data a whole-store purge clears; every reference, resolution and report names the document it
 // was read in as its bundle column, so purging or expunging that document takes them. An identifier belongs to its
-// entity, and a purge leaves it; once the document it was read from is expunged it goes, and what a relation cites of
-// that is taken out of it (`src/expunged.ts`). A table that comes to hold what a document says joins there. A
+// entity, and a purge leaves it; once the document it was read from is expunged, or stays while its file gives way, it
+// goes, and what a relation cites of that is taken out of it (`src/expunged.ts`). A table that comes to hold what a document says joins there. A
 // withdrawal is written beside what it withdraws, never in its place.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -120,8 +120,10 @@ export const IDENTIFIER = table(
   }),
 );
 
-/** Every reference a reading of a document carried, keyed by its digest, as JSON, with its text, key and name folded
- *  and the bound its passage went unchecked at when first cited, or `null`, in the order first pushed. */
+/** Every reference a reading of a document carried, keyed by its digest (`referenceKey`), as JSON, with its text, key
+ *  and name folded, the bound its passage went unchecked at when first cited, or `null`, and when it was first read, in
+ *  the order first pushed. What was resolved, marked and reported of a reference is as old as it is. One held before
+ *  `read_at` was kept says `null`: it was read before any document's file could give way. */
 // canon:9h9mg8 — From readings to entities
 export const REFERENCE = table(
   "reference",
@@ -133,7 +135,7 @@ export const REFERENCE = table(
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT, unchecked TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (text_fold, document)`,
     sql`CREATE INDEX ${t}_by_name ON ${t} (name_fold, document)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN read_at TEXT`] }),
 );
 
 /** Each reference that a later reading of its document no longer gave, and when that was marked; removed once a reading
@@ -227,7 +229,42 @@ export const LAST_POSITION = table(
   "exempt",
 );
 
-/** How far the record's feed was read, and each document something is held of that was expunged. */
+/** Of each identifier read in a letter's file that gave way, or in a document that is gone, a mark of its number, by
+ *  which whoever asks who holds that number is told that something which said so went: a digest under a secret
+ *  (`NUMBER_KEY`), since the number was read of the document, with the document and when it was read there. It names no
+ *  entity, is left as the identifier goes, and stays once a letter itself is expunged, of which it then tells. It leaves
+ *  for administrators alone, in the team's own copy, since beside the secret it tells whoever has a number whether the
+ *  team had held it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const NUMBER_MARK = table(
+  "number_mark",
+  "administrators_only",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY (mark, document, read_at))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ]),
+);
+
+/** The secret that those marks are keyed by, drawn at the first of them, never as entities starts. It goes wherever they
+ *  go, in the team's own copy, or they would tell nothing there; and no read, no log and no refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const NUMBER_KEY = table(
+  "number_key",
+  "administrators_only",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`]),
+);
+
+/** How far the record's feed was read, each document something is held of that was expunged, each file that gave way
+ *  something is held of, and the marks of what went from a document that stays. */
 export const EXPUNGED = declareExpungedTables();
 export const GONE = EXPUNGED.gone;
 
@@ -243,6 +280,10 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGE,
   LAST_POSITION,
   NAMED,
+  NUMBER_MARK,
+  NUMBER_KEY,
   EXPUNGED.read,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

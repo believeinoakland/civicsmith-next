@@ -52,7 +52,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
-import { docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
+import { docketOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
 export const evidenceOf = starter("slice-case-evidence", (w) => {
@@ -188,6 +188,8 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** Whose acts these are, given how the case states its findings. */
+  offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
   /** Whether what a slot gave was removed for good. */
@@ -196,6 +198,8 @@ export type Slots = {
   words: readonly object[];
   /** What each determination and outcome rests on. */
   restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
+  /** What is told went of each determination and outcome. */
+  removed: ReturnType<C.DeterminationsForCases["removed"]>[number];
   /** Whether nobody may be told of what the slots give. */
   hides: boolean;
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
@@ -219,10 +223,12 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    offices: () => [],
     moved: { outward: 0, determined: 0 },
     gone: false,
     words: [],
     restsOn: [],
+    removed: [],
     hides: false,
     published: [],
     isAway: false,
@@ -249,6 +255,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       caseDrafts: caseDraftsOf(w),
       copies: reviewCopiesOf(w),
       docketSigning: docketSigningOf(w),
+      filings: docketOf(w),
       docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),
@@ -263,6 +270,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       looks: looksOf(w),
       contents: contentsOf(w),
       renditions: renditionsOf(w),
+      gathering: gatheringOf(w),
       withholding: withholdingOf(w),
       safety: safetyOf(w),
       text: textKeepingOf(w),
@@ -306,8 +314,10 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(
     C.registerDeterminations(checking, {
       read: async () => slots.determined,
+      offices: (_ctx, _project, _of, states) => slots.offices(states),
       sees: seen,
       restsOn: (_project, named) => named.map(() => slots.restsOn),
+      removed: (_ctx, _project, named) => named.map(() => slots.removed),
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);
@@ -324,10 +334,19 @@ export const checksOf = starter("slice-case-checks", (w) => {
 /** The team's own address, by which a case says where it is asked about. */
 export const HOME = "https://oakland.example.org";
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
   const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, REGISTER_IMPORTS_PACKAGE.name];
   const w = begin(state, env, { forgetters, ...given });
   DOORS.set(w, HOME);
   checksOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

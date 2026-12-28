@@ -33,6 +33,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
+import { wentOf } from "./due-date.ts";
 import { dueInLine } from "./due-working.ts";
 import { failingTold, isFailing, notRunTold } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
@@ -61,6 +62,7 @@ import {
   passageNamed,
   placeZone,
   proceedingAt,
+  removedSaid,
   standardAt,
   thisMinute,
   timelineOf,
@@ -96,7 +98,7 @@ const roleSaid = (role: string | null): ViewPart =>
 
 /** Its parties, each in its role, with what says so. */
 function partiesOn(view: ProceedingView, id: string, { given, names }: Read): View {
-  const { parties, undetermined: unsure, truncated } = given.parties;
+  const { parties, undetermined: unsure, truncated, removed } = given.parties;
   const rowOf = ({ party, role, line }: (typeof parties)[number]): View =>
     row({
       key: line.id,
@@ -108,6 +110,7 @@ function partiesOn(view: ProceedingView, id: string, { given, names }: Read): Vi
   return section(
     "screen.proceeding.parties",
     together(
+      removedSaid(removed, view.liking.language),
       parties.length + unsure.length === 0 ? note("screen.proceeding.parties-none") : null,
       parties.length === 0 ? null : layout("sheet", ...parties.map(rowOf)),
       unsure.length === 0 ? null : note("screen.proceeding.parties-unsure"),
@@ -192,24 +195,30 @@ function registerOn(view: ProceedingView, id: string): View {
 
 /** Its own dates beside what the team did, in two lanes. */
 // canon:v6yft8 — The two lanes are never interleaved as one
-function datesOn({ readings }: ProceedingView, id: string): View {
+function datesOn({ readings, liking }: ProceedingView, id: string): View {
   const known = knownFrom(readings);
   /** What became of an event: one that was put off or canceled never stands as it was. */
   const saysOf = (item: TimelineItem): ViewPart => {
     if (item.source !== "time") return cameFrom(item);
     const whole = known.all.get(item.id);
-    return whole === undefined ? untoldSaid(known) : becameOf(whole.event);
+    return whole === undefined
+      ? untoldSaid(known)
+      : together(
+          becameOf(whole.event),
+          removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], liking.language),
+        );
   };
   return section(
     "screen.proceeding.dates",
     together(
       state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
-        const { whatTheyDid, whatWeDid, refused } = line;
+        const { whatTheyDid, whatWeDid, refused, removed } = line;
         const [theirs, ours] = [whatTheyDid, whatWeDid].map((items) => items.filter(({ when }) => when !== null));
         const dated = merged(theirs ?? [], ours ?? []);
         const undated = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
         const keyOf = ({ id: item, source, kind }: TimelineItem): string => `${source} ${item} ${kind}`;
         return together(
+          removedSaid(removed, liking.language),
           dated.length > 0
             ? lanes({
                 theirs: "screen.proceeding.lane",
@@ -278,7 +287,7 @@ function verifiedSaid(cites: Reading<JudgedAsked> | undefined): View {
 
 /** Its decisions and orders, whether each still stands and whether its citation is verified. */
 // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
-const decisionsOn = ({ readings, memory, remember }: ProceedingView): View =>
+const decisionsOn = ({ readings, memory, remember, liking }: ProceedingView): View =>
   section(
     "screen.proceeding.decisions",
     state(atTimes(readings.judged) ?? { is: "waiting" }, ({ given: { items, next }, more }) =>
@@ -288,7 +297,7 @@ const decisionsOn = ({ readings, memory, remember }: ProceedingView): View =>
           : layout(
               "sheet",
               ...items.map(({ norm, form: is, citation }) => {
-                const stands = more[standsKey(norm)];
+                const [stands, cites] = [more[standsKey(norm)], more[citesKey(norm)]];
                 return row({
                   key: norm,
                   mark: withIcon("case"),
@@ -299,7 +308,15 @@ const decisionsOn = ({ readings, memory, remember }: ProceedingView): View =>
                       : stands?.is === "waiting"
                         ? null
                         : said("screen.proceeding.stands-unread"),
-                    verifiedSaid(more[citesKey(norm)]),
+                    verifiedSaid(cites),
+                    // Both tell of the decision, so one letter is told of once.
+                    removedSaid(
+                      [
+                        ...(stands?.is === "read" && "stands" in stands.value ? stands.value.stands.removed : []),
+                        ...(cites?.is === "read" && "cites" in cites.value ? cites.value.cites.removed : []),
+                      ],
+                      liking.language,
+                    ),
                   ],
                 });
               }),
@@ -380,6 +397,18 @@ function ordersOn(view: ProceedingView, id: string): View {
                             link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
                           ),
                     due.some(({ state: at }) => at === "overdue") ? noticed() : null,
+                    removedSaid(
+                      [
+                        ...occurrences.flatMap(({ triggerRemoved, matchRemoved }) => [
+                          ...triggerRemoved,
+                          ...matchRemoved,
+                        ]),
+                        ...(ahead === null
+                          ? []
+                          : [...ahead.removed, ...[...ahead.occurrences, ...ahead.undated].flatMap(wentOf)]),
+                      ],
+                      view.liking.language,
+                    ),
                     unread.length === 0 ? null : said("screen.due-date.unread"),
                   ],
                 });
@@ -391,6 +420,7 @@ function ordersOn(view: ProceedingView, id: string): View {
         opens(view, "order", "screen.proceeding.hold-order"),
         opens(view, "link", "screen.proceeding.link"),
       ),
+      removedSaid(memory.went, view.liking.language),
       memory.form === "order" ? section("screen.proceeding.hold-order", anOrder(view, id)) : null,
       memory.form === "link" ? section("screen.proceeding.link", aLink(view)) : null,
       note("screen.proceeding.facts"),
@@ -420,7 +450,7 @@ const listed = (view: ProceedingView): View => {
                 end: facet === undefined ? null : kindSaid(facet.kind, atTimes(readings.kinds)),
                 beneath:
                   facet !== undefined
-                    ? called(facet.label)
+                    ? [called(facet.label), removedSaid(facet.removed, view.liking.language)]
                     : facets === undefined || facets.is === "waiting"
                       ? said("screen.shell.loading")
                       : said(
@@ -588,7 +618,7 @@ export const proceeding: Screen<Reads, Memory> = {
         label === null
           ? "screen.proceeding.title"
           : {
-              thing: inLine(called(label), facet === null ? null : called(facet.number)),
+              thing: inLine(called(label), facet === null || facet.number === "" ? null : called(facet.number)),
               card: [said("screen.proceeding.title")],
             },
         facet === null || names === null
@@ -596,7 +626,9 @@ export const proceeding: Screen<Reads, Memory> = {
           : inLine(
               entityNamed(names, facet.forum),
               kindSaid(facet.kind, atTimes(readings.kinds)),
-              together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
+              facet.description === ""
+                ? null
+                : together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
             ),
       ),
       // An entity of another kind, or one that isn't there, has no proceeding to enter.
@@ -608,6 +640,7 @@ export const proceeding: Screen<Reads, Memory> = {
             ? section("screen.proceeding.register", registering(view, id, null))
             : state(read ?? { is: "waiting" }, (whole) =>
                 together(
+                  removedSaid(whole.given.facet.removed, view.liking.language),
                   whole.given.facet.caption === null
                     ? null
                     : layout(

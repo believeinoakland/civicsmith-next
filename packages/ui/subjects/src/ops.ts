@@ -6,6 +6,7 @@ import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 
 import type * as content from "@civicsmith/slice-content";
+import type * as acts from "@civicsmith/slice-determinations";
 import type * as find from "@civicsmith/slice-find";
 import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
@@ -69,6 +70,7 @@ type Owned = Pick<
     | "identityOf"
     | "personAt"
     | "personFactsOf"
+    | "personFactsRemoved"
     | "recordPersonFact"
     | "removedOfPerson"
     | "samePersonCandidates"
@@ -81,6 +83,7 @@ type Owned = Pick<
     | "addParticipant"
     | "attest"
     | "datedFactsFor"
+    | "datesRemoved"
     | "eventsFor"
     | "holdEvent"
     | "readEvent"
@@ -179,6 +182,7 @@ type Owned = Pick<
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
+  Pick<typeof acts, "determinations"> &
   Pick<typeof authority, "ownProjects"> &
   Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses" | "teamFiscalYear"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
@@ -222,6 +226,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createEntity: opRef("create_entity"),
   createSet: opRef("create_money_set"),
   datedFactsFor: opRef("dated_facts_for"),
+  datesRemoved: opRef("dates_removed"),
   deadlineRules: opRef("deadline_rules"),
   decideQuestion: opRef("decide_question"),
   declareBenchmark: opRef("declare_norm_benchmark"),
@@ -232,6 +237,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareTable: opRef("declare_table"),
   stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
+  determinations: opRef("determinations"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),
   drawsHeld: opRef("draws_held"),
@@ -274,6 +280,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
+  personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
   proceedingKinds: opRef("proceeding_kinds"),
   proceedings: opRef("proceedings_held"),

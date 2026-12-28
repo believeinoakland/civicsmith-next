@@ -9,6 +9,7 @@ import type { InstrumentKey, PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type {
   CitedPassage,
@@ -235,7 +236,13 @@ export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "r
  *  requirements, and, each read with it, its exceptions (`law_excepts` to it) and the definitions that apply to it
  *  (`law_defines` to it) from provisions not answered out of force on the date, its cross-references (`law_refers_to`
  *  from the version read, part of its words), and the limits on the reading. The
- *  record's words only: never "the law is", a member's rights, a likely outcome, or what to file. */
+ *  record's words only: never "the law is", a member's rights, a likely outcome, or what to file.
+ *
+ *  `relatedRemoved` tells whoever may see a letter, or could see a document since gone, that something read there was removed, and the day, that bore on
+ *  whether an exception or a definition was in force on the date (`InForceAnswer.removed`), as its repeal: so one may
+ *  be read here, or left out, by what is left. Of the provision itself `inForce` tells it. It is this call's alone, and
+ *  empty wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
 // canon:z7mmxa — A machine's explanation of a rule quotes the provision, states its limits, and is legal information, not legal advice
@@ -247,6 +254,7 @@ export type ProvisionReading = {
   readonly exceptions: readonly Relation[];
   readonly definitions: readonly Relation[];
   readonly references: readonly Relation[];
+  readonly relatedRemoved: readonly RemovedNote[];
   readonly limits: readonly ReadingLimit[];
 };
 

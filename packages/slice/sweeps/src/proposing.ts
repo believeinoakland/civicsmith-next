@@ -3,7 +3,7 @@
 
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotASession, NotJoined } from "@civicsmith/kernel-authority";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -58,7 +58,7 @@ export async function askForStanding(
   if (joined !== null) return refuse(joined);
   const wrong = unfitReason(asked.gather);
   if (wrong !== null) return wrong;
-  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, null);
+  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, asked.project as Id<string> | null);
   if (request.ok) return request;
   if (request.code === "kind_not_asked")
     throw new TypeError("sweeps: its kind of work was not bound with the hold it was given");
@@ -79,13 +79,27 @@ function judged(
   return joined === "project_unknown" ? refuse(joined) : accept(true);
 }
 
+/** A proposal as it is held: the assistant's is for the project its run is over, by the run and never by what it says,
+ *  since its words may tell of that project; a member's own is as they say. `null` for a sweep from a run over none, since
+ *  a sweep is always some project's. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: StandingProposal): StandingProposal | null {
+  if (ctx.class !== "assistant") return sent;
+  const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+  if (sent.of !== "sweep") return { ...sent, project };
+  return project === null ? null : { ...sent, project };
+}
+
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export async function proposeStanding(
   state: SweepsState,
   ctx: CallContext,
-  { request, proposal }: Proposed<StandingProposal>,
+  sent: Proposed<StandingProposal>,
 ): Promise<Outcome<ProposalHeld, StandingRefused | ReasonMalformed>> {
+  const { request } = sent;
+  const proposal = heldFor(ctx, sent.proposal);
+  if (proposal === null) return refuse("project_unknown");
   const fit = judged(state, ctx, proposal);
   if (!fit.ok) return fit;
   const wrong = unfitReason(proposal.why);

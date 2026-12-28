@@ -21,8 +21,9 @@ import { organisationsFind } from "./find.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
+import { linesGone } from "./notes.ts";
 import { confirmOfficesRun, correctOfficeRun, officesAsHeldRun } from "./office-acts.ts";
-import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
+import { sectorRemovedRun, sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   acceptOrganisationsProposalRun,
@@ -83,6 +84,7 @@ export function startOrganisations(
     relationshipKinds: names.map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" })),
     // A member's declared tie is never answered or counted by either read, whoever calls.
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: (ctx, { node }) => linesGone(state.serve(), ctx, node),
     find: organisationsFind(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
@@ -112,6 +114,7 @@ export function startOrganisations(
     provide(D.importSourceLines, importSourceLinesRun),
     provide(D.setSector, setSectorRun),
     provide(D.sectorsOf, sectorsOfRun),
+    provide(D.sectorRemoved, sectorRemovedRun),
     provide(D.seedOffices, seedOfficesRun),
     provide(D.officesAsHeld, officesAsHeldRun),
     provide(D.confirmOffices, confirmOfficesRun),

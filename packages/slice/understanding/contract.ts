@@ -64,7 +64,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader } from "@civicsmith/kernel-passages";
+import type { OutsideReader, RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -342,6 +342,10 @@ export type Written = { readonly act: ActId; readonly words: string | null; read
  *  texts is given a mark for each. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+/** A member's reason for an act, as the act is given it. No machine drafts one, so its mark is `null`, and any other is
+ *  refused (`arguments_malformed`). A reason kept from before such a mark was refused is read with it (`Written`). */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reason = { readonly words: string; readonly drafted: null };
 /** What the act replaces has changed since the member read it (`was`). Nothing is written: they read it again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type Moved = "moved";
@@ -476,7 +480,7 @@ export type HypothesisWithdrawn = "hypothesis_withdrawn";
 export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly was: string | null;
   },
   { readonly hypothesis: Hypothesis },
@@ -497,7 +501,7 @@ export const reviseHypothesis: Op<
  *  reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
 export const withdrawHypothesis: Op<
-  { readonly hypothesis: string; readonly reason: Wording },
+  { readonly hypothesis: string; readonly reason: Reason },
   { readonly hypothesis: Hypothesis },
   ActRefused | HypothesisUnknown | NotTheHolder | HypothesisWithdrawn | TextMalformed,
   "authored"
@@ -583,7 +587,7 @@ export const sayBearing: Op<
     readonly hypothesis: string;
     readonly weighed: WeighedAsked;
     readonly bears: Bears | null;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly bearing: Bearing | null },
   ActRefused | HypothesisUnknown | HypothesisWithdrawn | LegUnknown | MatterUnknown | TextMalformed,
@@ -804,7 +808,7 @@ export const takeUpHypothesis: Op<
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export const takeUpHypothesisForTeam: Op<
-  Acceptance<HypothesisTaken> & { readonly reason: Wording; readonly acknowledged: readonly string[] },
+  Acceptance<HypothesisTaken> & { readonly reason: Reason; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
   | ProposalUnknown
@@ -930,13 +934,18 @@ export type NoticedKey = Branded<string, "NoticedKey">;
 export type NoticedSource =
   "money_detector" | "interest_check" | "pattern" | "overdue_obligation" | { readonly registered: string };
 /** One thing a check found: what it is about, `null` where its source names no one thing, as an interest check and a
- *  pattern over many facts; what it was worked out from; and
- *  when it was found as it stands, which the four sources of the substrate say, `null` where a registered source does
- *  not. */
+ *  pattern over many facts; what it was worked out from; when it was found as it stands, which the four sources of the
+ *  substrate say, `null` where a registered source does not; and `removed`, what the call is told went, with a passage
+ *  of a letter, or a document, removed since, of what it is found by, each once with the day: of something overdue, what set the
+ *  occurrence running, what met it and whether its source is in force; and of an interest check's result, as its source
+ *  tells it. So it may be found by what is left. It is made for the call at each read, is no part of what is kept with a
+ *  decision or of whether more was found since, and is empty for anybody else and where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 export type NoticedInstance = {
   readonly subject: Id<string> | null;
   readonly rests: readonly Id<string>[];
   readonly at: Instant | null;
+  readonly removed: readonly RemovedNote[];
 };
 /** What was decided of a noticed finding, by one project or outside any: adopted into the project's objective; made a
  *  question; deferred; or set aside; by whom, when and why; the question it became, or `null`; and whether more was
@@ -1037,7 +1046,7 @@ export const readNoticed: Op<
   "look"
 > = readNoticedImpl;
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it
- *  was noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was removed,
+ *  was noticed for, or `null`; what it said when it was decided on, with nothing of what went since, `null` once a document it rested on was removed,
  *  while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that
  *  rested under it, since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
  *  its source cannot be read; the decision; and whether that is the project's last on it. */
@@ -1045,10 +1054,11 @@ export const readNoticed: Op<
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:m3nb22 — A count is a disclosure
 export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check" | "version" | "project"> & {
-  readonly said: Pick<
-    NoticedFinding,
-    "instances" | "more" | "derivation" | "denominator" | "falseAlarms" | "grade" | "level"
-  > | null;
+  readonly said:
+    | (Pick<NoticedFinding, "more" | "derivation" | "denominator" | "falseAlarms" | "grade" | "level"> & {
+        readonly instances: readonly Omit<NoticedInstance, "removed">[];
+      })
+    | null;
   readonly now: "noticed" | "no_longer" | "unread";
   readonly decision: NoticedDecision;
   readonly last: boolean;
@@ -1092,7 +1102,7 @@ export const decideNoticed: Op<
     readonly finding: string;
     readonly project: string | null;
     readonly decide: "adopted" | "deferred" | "set_aside";
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
   { readonly decision: NoticedDecision },
   | ActRefused

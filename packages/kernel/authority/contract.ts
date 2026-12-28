@@ -6,7 +6,8 @@
 // Rule: words beside an act. What a member writes beside an act (a reason, a comment, a stake) is kept with it, and may
 // be expunged by `expungeWords`, which leaves the act, who did it and when. Beside the words an answer gives `words`: their
 // name while they are held, by which they are expunged; `"expunged"` once they were, and the words then read `null`; and
-// `null` where the entry was written with none.
+// `null` where the entry was written with none. The reasons of the open votes on an owner have no such name: they are
+// expunged together (`WordsItem`).
 //
 // Rule: what waits. A reader of what waits answers for the caller of a call, synchronously, from the record as it stands
 // at every call, and its answer is never kept. Only a member's own signed-in session is answered: any other caller (an
@@ -28,8 +29,8 @@ import type {
   NotAnAdministrator,
   NotASession,
   NothingToExpunge,
+  OwnRemovalVoteOpen,
   Remark,
-  TargetCannotVote,
   WordsExpunged,
 } from "@civicsmith/kernel-members";
 import type {
@@ -93,6 +94,7 @@ import {
   stakeReader as stakeReaderImpl,
 } from "./src/marks.ts";
 import {
+  invitationsWaitingReader as invitationsWaitingReaderImpl,
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
@@ -795,6 +797,25 @@ export const inviteToProject: Op<
   "authored"
 > = inviteToProjectImpl;
 
+/** An invitation to a project that a member has not answered, as they are told of it: the project and its name, who
+ *  invited them, whether of themself or by granting their request to join, and when. */
+export type InvitationWaiting = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Answers the invitations to projects that the caller has not answered, the oldest first, each of which `joinProject`
+ *  answers: a closed project's among them, since its invited members may join it, and nothing here says that it is
+ *  closed. Of the project's participants it names whoever invited the caller, and nobody else (rule: what waits). */
+// canon:s2acrc — An invited member joins by their own act
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+export type InvitationsWaitingReader = (ctx: CallContext) => readonly InvitationWaiting[];
+
+/** Takes authority's hold, and returns the reader of the invitations that wait for the caller. */
+export const invitationsWaitingReader: (root: AuthorityRoot) => InvitationsWaitingReader = invitationsWaitingReaderImpl;
+
 /** The caller is not invited to the project. */
 export type NotInvited = "not_invited";
 
@@ -886,26 +907,29 @@ export const ownerAdditionBallotsReader: (root: AuthorityRoot) => OwnerAdditionB
   ownerAdditionBallotsReaderImpl;
 
 /** Takes a project, one of its owners and a reason, and records the caller's vote to remove that ownership; it takes
- *  effect at a majority of all owners, the target counted and not voting, ties not removing; with exactly two
- *  owners, the target votes too and both must agree. Only the votes of owners as they stand count. The person stays a
- *  participant, and the deciders and the reason are recorded. One who voted already carries a removal that has its
- *  majority by voting again; the reason given then is recorded only where no voter's earlier one is still held. Admitted
- *  to an owner's session. */
+ *  effect once more than half of all owners have voted for it, the one concerned counted and voting like any other, a
+ *  tie not removing; so of two owners both must. Only the votes of owners as they stand count. A project's last owner
+ *  can't be removed. The person stays a participant, and the deciders and the reason are recorded. One who voted already
+ *  carries a removal that has its majority by voting again; the reason given then is recorded only where no voter's
+ *  earlier one is still held. While the vote is open every owner is told of it, with the reason of the first vote that
+ *  counts (`OwnerRemovalBallot`). Admitted to an owner's session. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 // canon:1yhsmv — Removing ownership leaves the person a participant
+// canon:vykhy2 — The last owner may not leave
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
 export const voteOwnerRemoval: Op<
   { readonly project: ProjectId; readonly member: Actor; readonly reason: Remark },
   OwnershipStanding,
-  ArgumentsMalformed | NotASession | PositionCode | NotInProject | TargetCannotVote | AlreadyVoted,
+  ArgumentsMalformed | NotASession | PositionCode | NotInProject | LastOwner | AlreadyVoted,
   "authored"
 > = voteOwnerRemovalImpl;
 
-/** A vote under way to remove an owner of a project: the project and its name; the owner, who is among those who may act
- *  only where the project has exactly two; whose vote is the first that counts, and when it was cast. An owner who is
- *  deactivated is still one of the owners whose majority the tally's `needed` is. `voteOwnerRemoval` acts on it. Of
- *  the voters' reasons it says nothing. */
+/** A vote under way to remove an owner of a project: the project and its name; the owner, who is among those who may act;
+ *  whose vote is the first that counts, when it was cast, and the reason given with it, which is `null` once it was
+ *  expunged. An owner who is deactivated is still one of the owners whose majority the tally's `needed` is.
+ *  `voteOwnerRemoval` acts on it. That others gave reasons too it doesn't say. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 export type OwnerRemovalBallot = {
   readonly project: ProjectId;
@@ -913,6 +937,7 @@ export type OwnerRemovalBallot = {
   readonly member: Actor;
   readonly by: Actor;
   readonly at: Instant;
+  readonly reason: Remark | null;
   readonly tally: BallotTally;
 };
 
@@ -920,13 +945,14 @@ export type OwnerRemovalBallot = {
  *  whoever faces one included; and nobody else is told of them, an administrator neither (rule: what waits). A vote
  *  waits for the caller where its tally's `awaited` names them. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 export type OwnerRemovalBallotsReader = (ctx: CallContext) => readonly OwnerRemovalBallot[];
 
 /** Takes authority's hold, and returns the reader of the open votes to remove an owner. */
 export const ownerRemovalBallotsReader: (root: AuthorityRoot) => OwnerRemovalBallotsReader =
   ownerRemovalBallotsReaderImpl;
 
-/** The caller is the project's last owner, and must transfer ownership first. */
+/** The caller is the project's last owner, and must transfer ownership first, to leave or to stop being one. */
 // canon:vykhy2 — The last owner may not leave
 export type LastOwner = "last_owner";
 
@@ -1139,23 +1165,28 @@ export type LeaveAsked = {
 };
 
 /** A change of a project's owners that waits: whose agreement or vote is the first that counts, when it was given, and
- *  how the ballot stands. Of the reasons it says nothing. */
+ *  how the ballot stands. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 export type OwnershipWaiting = { readonly by: Actor; readonly at: Instant; readonly tally: BallotTally };
 
+/** An owner's removal that waits: with the reason given with the first vote that counts, `null` once it was expunged. */
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+export type OwnerRemovalWaiting = OwnershipWaiting & { readonly reason: Remark | null };
+
 /** One participant as a project shows them: the handle, whether an owner, whether joined; to the project's owners and to
  *  the participant, their request to leave; and, to every owner alike, whoever faces a removal included, the change of
- *  their ownership that waits, which is an owner's removal (`voteOwnerRemoval` acts on it) and anybody else's being made
- *  one (`agreeOwner`). It is `null` where none waits, and to every other caller always, the participant proposed and an
+ *  their ownership that waits, which is an owner's removal (`voteOwnerRemoval` acts on it), with its `reason`, and anybody
+ *  else's being made one (`agreeOwner`), of whose reasons it says nothing. It is `null` where none waits, and to every other caller always, the participant proposed and an
  *  administrator among them, who can't tell whether one does. */
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 // canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 export type Participant = {
   readonly member: Actor;
   readonly owner: boolean;
   readonly joined: boolean;
   readonly leaving: LeaveAsked | null;
-  readonly ownership: OwnershipWaiting | null;
+  readonly ownership: OwnershipWaiting | OwnerRemovalWaiting | null;
 };
 
 /** Takes a project, and answers its participants to a joined participant, or to an administrator who sees it in full;
@@ -1292,7 +1323,7 @@ export const projectOrigin: Op<
 // ---- expunging ----
 
 /** Which words to expunge: those an answer named, of a project; or the reasons of every open vote on an owner of a
- *  project, or on one who may become an owner, which no answer gives. Those written about a member are
+ *  project, or on one who may become an owner, which have no name of their own. Those written about a member are
  *  `expungeMemberWords`' of `kernel/members`. */
 export type WordsItem =
   { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor };
@@ -1304,7 +1335,8 @@ export type WordsItem =
  *  (`registerStakeCopied`), and the act is refused as the first of those packages refuses.
  *
  *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
- *  open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it
+ *  open votes to an owner, but not to the one on whose removal an open vote holds a reason, until it is decided or
+ *  gone: any other owner may meanwhile. It asks for the member's password. Under a litigation hold on the project, or while it
  *  can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is
  *  only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be
  *  undone. */
@@ -1312,6 +1344,7 @@ export type WordsItem =
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeWords: Op<
@@ -1322,6 +1355,7 @@ export const expungeWords: Op<
   | CapabilityMissing
   | ProjectAbsent
   | NotAnOwner
+  | OwnRemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted
@@ -1469,6 +1503,7 @@ export type {
   NotASession,
   NothingToExpunge,
   NotYours,
+  OwnRemovalVoteOpen,
   PasswordWeak,
   PauseKind,
   PauseReader,
@@ -1485,7 +1520,6 @@ export type {
   StatusUnchanged,
   StoodBehind,
   SweepPause,
-  TargetCannotVote,
   TermMalformed,
   UnconfirmedExpertiseReader,
   WatchPause,

@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
 import { preparedOf } from "@civicsmith/world-actions";
+import { OFFICE } from "@civicsmith/world-determinations/cases";
 import {
   ESCALATION_PACKAGE,
   escalationActs,
@@ -17,7 +18,7 @@ import {
   takeUpEscalation,
 } from "../../contract.ts";
 import { answered, attached, judged, recorded, said, started, takenBack } from "./actions.ts";
-import { breach, breathe, changed, ended, harmless, heldIn, judgedAnew, open, publishedIn, wrote } from "./breaches.ts";
+import { breach, breathe, changed, ended, heldIn, judgedAnew, open, publishedIn, wrote } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
 /** The case that the held finding is of is published, or a check of it is held once more. */
@@ -100,7 +101,7 @@ export const Cases = casesObject({
       assert.equal(movedAfter(TIPS, null)?.expunged, false);
       assert.deepEqual(await mayTell(), [true, false, true, false, false]);
       assert.ok(read(ctx, TIPS)?.every(({ action }) => action === at.escalation));
-      assert.ok(words().every((what) => what.includes("Harbour Master")));
+      assert.ok(words().every((what) => what.includes(OFFICE)));
 
       // What the team only plans is told by nothing, nor is an action of another project, nor what is kept inside.
       const notice = await started(w, one);
@@ -318,15 +319,14 @@ export const Cases = casesObject({
     at = await changed(w, await changed(w, await changed(w, at, "suspend"), "resume"), "stop");
     await w.pass(DAY);
     at = await changed(w, at, "reopen");
-    await harmless(w, one.determination, one.norm);
     await judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
     ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
-    at = await ended(w, at, "restored");
-    const all = ["opened", "advanced", "attached", "stop", "reopen", "restored"];
+    at = await ended(w, at, "no_breach");
+    const all = ["opened", "advanced", "attached", "stop", "reopen", "no_breach"];
     assert.deepEqual([await kinds(one.event), await kinds(one.office)], [all, all]);
     const theirs = all.filter((kind) => kind !== "attached");
     assert.deepEqual(await kinds(one.event, "bo"), theirs);
-    assert.deepEqual(await kinds(one.event, "bo", "2026-12-23", "2026-12-23"), ["reopen", "restored"]);
+    assert.deepEqual(await kinds(one.event, "bo", "2026-12-23", "2026-12-23"), ["reopen", "no_breach"]);
     assert.deepEqual([await kinds(one.event, "dee"), await kinds(one.norm)], [[], []]);
   },
 

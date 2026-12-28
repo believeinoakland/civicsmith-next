@@ -28,7 +28,8 @@ const lead = either("How long before.", [
 /** What each op tells a model, by the op's name. */
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   expected_meetings: {
-    purpose: "Read a body's meetings its schedule leads one to expect, against those held in the record.",
+    purpose:
+      "Read a body's meetings its schedule leads one to expect, against those held in the record. `removed` names a document from which a schedule read there was removed, and the day: say so. In the team's sight it is always empty.",
     args: record("The body and the days.", {
       body: text("The body's entity id."),
       from: day("The first day"),
@@ -38,7 +39,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   propose_deadline: {
     purpose:
-      "Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing.",
+      "Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing. `removed` names a document from which something of the event it is counted from was removed, and the day: say so.",
     args: record("What it is counted from.", {
       ask: either("One of these.", [
         record("A rule of the jurisdiction.", {
@@ -97,14 +98,16 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     args: record("Which page.", { after, limit: limit(500) }),
   },
   read_progression: {
-    purpose: "Read the definition of a progression: the stages something such as a permit or a budget passes through.",
+    purpose:
+      "Read the definition of a progression: the stages something such as a permit or a budget passes through. `removed` names a document from which its basis, read there, was removed, and the day: say so.",
     args: record("The progression.", {
       key: text("The progression's key."),
       version: orNull(whole("The version; null for the current one.", { least: 1 })),
     }),
   },
   read_instance: {
-    purpose: "Read how far one entity has come through a progression, and what is missing or late.",
+    purpose:
+      "Read how far one entity has come through a progression, and what is missing or late. A stage's `removed` names a document from which something it is read by was removed, and the day: say so.",
     args: record("The progression and the entity.", {
       progression: text("The progression's key."),
       entity: text("The entity's id."),
@@ -112,7 +115,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   placings_in: {
     purpose:
-      "List what members placed in the stages of one entity's progression, and what they took out again, with who, when and why.",
+      "List what members placed in the stages of one entity's progression, and what they took out again, with who, when and why. `removed` names a document from which an event placed here was removed, and the day: say so.",
     args: record("The progression and the entity.", {
       progression: text("The progression's key."),
       entity: text("The entity's id."),
@@ -129,7 +132,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   instances_for: {
-    purpose: "List the progressions several entities are passing through.",
+    purpose:
+      "List the progressions several entities are passing through. A stage's `removed` names a document from which something it is read by was removed, and the day: say so.",
     args: record("Which entities.", {
       over: list("The entities' ids.", text("An id."), { most: 500 }),
       after,

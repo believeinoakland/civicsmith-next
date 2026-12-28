@@ -28,8 +28,13 @@ export const workOf = (state: State, run: Pick<Run, "workKind">): WorkTaken | nu
 export const receives = (state: State, run: Pick<Run, "workKind">, name: string): boolean =>
   workOf(state, run)?.kind.receiver.name === name;
 
-/** The tools a run has: those of its uses, or those alone that the package asking for its work allows; and in any case
- *  the op that receives that work. */
+/** Whether a tool is offered to a part that has its use. */
+export const isOffered =
+  (part: Run["part"]) =>
+  ({ parts }: ToolGiven): boolean =>
+    parts === null || parts.includes(part);
+/** The tools a run has: those of its uses that are offered to its part, or those alone that the package asking for its
+ *  work allows; and in any case the op that receives that work. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export function toolsOf(
   state: State,
@@ -39,7 +44,9 @@ export function toolsOf(
   const only = workOf(state, run)?.only?.map(nameOfOp) ?? null;
   return state.given.tools.filter((tool) => {
     const name = nameOfOp(tool.op);
-    return receives(state, run, name) || (only === null ? uses.includes(tool.use) : only.includes(name));
+    if (receives(state, run, name)) return true;
+    if (only !== null) return only.includes(name);
+    return uses.includes(tool.use) && isOffered(run.part)(tool);
   });
 }
 export const toolNamed = (tools: readonly ToolGiven[], name: string): ToolGiven | null =>
@@ -57,13 +64,13 @@ function isWhole(shape: unknown): boolean {
   }
   return [shape.items, shape.anyOf].every(isWhole);
 }
-/** A tool as an AI is told of it, in its owner's own words. */
-export function toldAs({ op }: ToolGiven): Tool {
+/** A tool as an AI is told of it, in its owner's own words, and how what it proposes by it is to be worded. */
+export function toldAs({ op, proposes: by }: Pick<ToolGiven, "op" | "proposes">): Tool {
   const { name, model } = described(op);
   if (model === null) throw new TypeError(`assistant: ${name} tells a model nothing`);
   return {
     name,
-    purpose: model.purpose,
+    purpose: by?.worded === undefined ? model.purpose : `${model.purpose} ${by.worded}`,
     takes: model.args as unknown as JsonValue,
     whole: isWhole(model.args),
   };

@@ -8,7 +8,9 @@ import {
   contactFinder,
   hasLeftOut,
   localityReader,
+  numberSigns,
   PHONE_LEFT_OUT,
+  telephoneHeadings,
 } from "../contract.ts";
 import { combine, get, validate } from "./support.ts";
 
@@ -755,6 +757,13 @@ test("a number of any country is found by a word beside it, or by its shape, and
     ["mobile 55 11 91234\n5678", "55 11 91234\n5678"],
     ["mobile 91 123 45 67 12/26/2026", "91 123 45 67"],
     ["case no. 5, mobile 0612 345 678", "0612 345 678"],
+    // Every sign that Unicode has for one, and the comma that parts a number from the next cell.
+    ...["\u2015", "\u2212", "\ufe63", "\uff0d", "\uff0e", "\u2044", "\u00a0", "\u200b", "\u30fb"].map(
+      (sign) => [`Tel: 612${sign}345${sign}678`, `612${sign}345${sign}678`] as const,
+    ),
+    ["Tel: 612 345 678,214", "612 345 678"],
+    // Hours have minutes by fives.
+    ["Home: 2345-1234, office: 0900-1730", "2345-1234"],
     // The nearer word before the digits says what they are.
     ["APN, mobile 024-0481-012", "024-0481-012"],
     ["mobile, APN 225-0110-045"],
@@ -965,4 +974,143 @@ test("a text is cut of every telephone number and street address, each leaving i
     assert.equal(cut(text), text);
     assert.equal(hasLeftOut(text), false);
   }
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("of a line of headings the telephone's are told, and none in a name or a sentence; and what a figure's own words say", () => {
+  const { inLine, isTotal, isAnothers } = telephoneHeadings(viewOf("oakland-alameda"));
+  for (const [line, ...headings] of [
+    ["Name Phone 1 Phone 2", "Phone", "Phone"],
+    ["Speaker Phone Room", "Phone"],
+    ["Name,Home,Ext", "Home"],
+    ["Name Home Cell 2025", "Home", "Cell"],
+    ["Home", "Home"],
+    ["Contact number", "Contact", "Contact number"],
+    ["Name Home Phone Email", "Home", "Phone"],
+    ["Name | Phone | Email Address", "Phone"],
+    ["Home Phone Number", "Phone", "Phone Number"],
+    ["Phone No.", "Phone", "Phone No"],
+    ["Name and Phone", "Phone"],
+    ["Name of Commissioner Phone", "Phone"],
+    ["Name Phone Term of Office", "Phone"],
+    ["Department Telephone", "Telephone"],
+    ["HOMEPHONE", "HOMEPHONE"],
+    ["Oakland Mobile Crisis Team"],
+    ["IT Phone System"],
+    ["New City Phone Contract"],
+    ["Comcast Business Phone"],
+    ["Program Name Home Loans"],
+    ["Vessel Phone Berth"],
+    ["Contact Name"],
+    ["Name Term of Office"],
+    ["and phone number"],
+    ["Mobile Home Rent Board"],
+    ["Telephone or Zoom"],
+    ["Home Loans Program"],
+    ["Public Works Office"],
+    ["Cell Phone Policy"],
+    ["Name Home Address"],
+    ["Permit No. Address Work Type Status"],
+    ["Roll Call"],
+    ["Call to Order"],
+    ["Ask at the front desk by phone."],
+  ] as const)
+    assert.deepEqual(
+      inLine(line),
+      headings.map((one) => `\u2013 ${one}: `),
+      line,
+    );
+  assert.deepEqual(["Grand total", "Ana Lee", "Per Olsen"].map(isTotal), [true, false, false]);
+  for (const words of [
+    "Permit ",
+    "Account ",
+    "Case No. ",
+    "Case File ",
+    "Parcel ",
+    "Purchase order ",
+    "Lee, contract ",
+  ])
+    assert.equal(isAnothers(words), true, words);
+  for (const words of ["Ann Lee ", "Jimmy Page ", "Phone "]) assert.equal(isAnothers(words), false, words);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a cell that names a value's kind says that the next is a telephone's only where its heading names nothing of its own", () => {
+  const { inRows } = telephoneHeadings(viewOf("oakland-alameda"));
+  const placed = (row: string) => new Map(row.split("|").map((cell, at) => [at, cell]));
+  const said = (headings: string, row: string) =>
+    inRows(placed(headings))?.(placed(row), row.split("|").length - 1) ?? "";
+  for (const [headings, row, word] of [
+    ["Kind|Value", "Home phone|5550142", "phone"],
+    ["Name|Contact type|Note|Details", "Ana Lee|Owner's cell||612 345 678 ext. 4", "cell"],
+    ["Type|Number", "Work Phone 2|5550142", "Phone"],
+    ["Phone 1 - Type|Phone 1 - Value", "Home|5550142", "Home"],
+    ["Type|Number", "Phone (home)|5550142", "Phone"],
+    ["Type|Number", "Contact phone|5550142", "phone"],
+    // Where a heading says "contact", a telephone's word alone is enough.
+    ["Contact method|Details", "Phone|5550142", "Phone"],
+    ["Contact|Number", "Office phone|5550142", "phone"],
+    ["Type|Contact", "Cell phone|5550142", "phone"],
+    // Else a sum's shape stays, and a telephone's goes.
+    ["Type|Value", "Telephone|612 345 678", "Telephone"],
+    ["Type|Value", "Cell phone|6123456789", "phone"],
+    ["Type|Value", "Public telephone|5550142 ext. 4", "telephone"],
+  ] as const)
+    assert.equal(said(headings, row), `\u2013 ${word}: `, row);
+  for (const [headings, row] of [
+    // The next one's heading names a thing, or may.
+    ...["Amount", "Request", "Permit", "Value ($)", "Value 2025", "2025", ""].map((one) => [
+      `Kind|${one}`,
+      "Phone|5550142",
+    ]),
+    // So may the first one's: a budget's line, and the way that a request came in.
+    ...["Item", "Source", "Work type", ""].map((one) => [`${one}|Value`, "Telephone|5550142"]),
+    ["Type|Number", "Phone|5550142"],
+    // A budget and a bill have these too.
+    ...[
+      "Phone",
+      "Cell phone",
+      "Phone/Fax",
+      "Phone (cell)",
+      "Office phone",
+      "Business phone",
+      "Public telephone",
+    ].flatMap((one) => [
+      ["Type|Number", `${one}|5550142`],
+      ["Type|Value", `${one}|5550142`],
+    ]),
+    ["Type|Details", "Telephone|1234567 1234568"],
+    ["Kind|Value|Value 2", "Home phone|5550142|5550143"],
+    ...["Telephone expense", "Total phone", "Complaint by phone", "Mobile home", "Home", "Phones"].map((one) => [
+      "Kind|Value",
+      `${one}|5550142`,
+    ]),
+    ...[
+      "45000",
+      "1250000",
+      "1234567-",
+      "1250000.00",
+      "1 250 000",
+      "(1250000)",
+      "1250000 calls",
+      "20250101",
+      "2024-2025",
+      "24-005512",
+    ].map((one) => ["Kind|Value", `Home phone|${one}`]),
+    ["Contact type|Value", "Telephone|1250000"],
+    // However long a cell is.
+    ["Kind|Value", `Home phone|5550142${" ".repeat(500_000)}Z`],
+  ] as const)
+    assert.equal(said(headings as string, row as string), "", `${headings}: ${row?.slice(0, 60)}`);
+});
+
+test("a comma that parts a number from the next cell is told from an amount's", () => {
+  for (const [text, read] of [
+    ["Ana,612 345 678,214", "Ana,612 345 678;214"],
+    ["Ana,214,612 345 678", "Ana,214;612 345 678"],
+    ["5550142,214", "5550142;214"],
+    ["1,200,300 45,000,000", "1,200,300 45,000,000"],
+    ["1001 234,567", "1001 234,567"],
+  ] as const)
+    assert.equal(numberSigns(text), read);
 });

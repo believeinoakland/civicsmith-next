@@ -24,7 +24,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     args: record("The laws.", { norms: list("The laws' ids.", law, { least: 2, most: 200 }) }),
   },
   read_law_provision: {
-    purpose: "Read a law's provision as it stood on a date.",
+    purpose:
+      "Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a definition, each with the day: say so.",
     args: record("The provision and the date.", {
       norm: law,
       path: text("The portion's path."),

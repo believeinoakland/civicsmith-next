@@ -2,7 +2,8 @@
 // norm table holds the same declaration's shared shape in named columns, and its kind's detail as one value, so the
 // reads need not open each bundle. Every fact about norms is a row of its own table, keyed by its `NRF` id and indexed
 // in the fact table; a withdrawal is a row beside it, never an edit. What was done to each is told in one feed. Wherever
-// a passage stands, one in a document since expunged is that document's id with no extent (`src/expunged.ts`).
+// a passage stands, one in a document since expunged, or read in a file that gave way, is that document's id with no
+// extent (`src/expunged.ts`).
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -62,7 +63,8 @@ export const FACT = table(
 );
 
 /** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and
- *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). */
+ *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). One path has more than one
+ *  once the passage of the first is gone, and of those one at most stands (`portionRow`). */
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",
@@ -72,10 +74,16 @@ export const PORTION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_by_path ON ${t} (norm, path)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
-  }),
+  ]).concat(
+    {
+      step: 2,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
+    },
+    {
+      step: 3,
+      statements: (t) => [sql`DROP INDEX ${t}_by_path`, sql`CREATE INDEX ${t}_at_path ON ${t} (norm, path)`],
+    },
+  ),
 );
 
 /** Confirmed forces, one provision each. */
@@ -232,7 +240,7 @@ export const MARKED_TO = table(
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, document TEXT NOT NULL)`]),
 );
 
-/** How norms follow the documents that are expunged. */
+/** How norms follow the documents that are expunged, and those whose file gave way. */
 export const EXPUNGED = declareExpungedTables();
 
 /** The bundles that are to be written anew without what they read from a document expunged. A row goes with the act that
@@ -268,5 +276,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MARKED_TO,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
   REWRITING,
 ]);

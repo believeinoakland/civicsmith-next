@@ -30,15 +30,23 @@ import {
   parseId,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SupersessionId, supersessionSeen, supersessionsOf, type TableKey } from "@civicsmith/substrate-datasets";
-import type { AsJson, Page } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import type { ContactInText } from "@civicsmith/substrate-money";
-import type { MeasuredEvidence, OccurrenceEvidence, PassageUndetermined } from "@civicsmith/substrate-obligations";
+import type {
+  EvidenceRead,
+  MeasuredEvidence,
+  OccurrenceEvidence,
+  PassageUndetermined,
+} from "@civicsmith/substrate-obligations";
 import type {
   Calculation,
   CalculationId,
+  CalculationPage,
   EvidenceOf,
   GradeFacts,
   InputDocuments,
@@ -57,7 +65,8 @@ import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { couldSee, keepBehind, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
+import { asFilesStand } from "./citations.ts";
+import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf, targetRemoved } from "./compute.ts";
 import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
@@ -71,13 +80,23 @@ import {
 import { documentsBehind } from "./documents.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
-import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
+import {
+  bindInput,
+  bindingSeen,
+  calculationRow,
+  countedSeen,
+  gradeSeen,
+  inputsHeld,
+  refSeen,
+  THRESHOLD_NAME,
+} from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
+import { calculationsRemoved, figuresRemoved, oneEach, wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
 import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
@@ -96,24 +115,30 @@ const refused = ({ ok: _, code, ...said }: ComputeRefusal) => refuse(code, said)
  *  stands from what the call may see. */
 export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row): Calculation {
   const id = text(row.id);
+  const inputs = inputsHeld(state, id);
+  const period = json<AsJson<DateTime>>(row.period);
+  const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
+  const target = row.target === null ? null : json<TargetReading>(row.target);
   return {
     id: id as CalculationId,
     engine: text(row.engine) as Calculation["engine"],
     kind: textOrNull(row.kind) as Calculation["kind"],
     question: text(row.question),
     terms: termsHeld(row),
-    period: json<AsJson<DateTime>>(row.period),
-    inputs: inputsHeld(state, id),
+    period,
+    inputs,
     recipe: heldOrNone<AsJson<Recipe>>(state, heldAs.recipe(id)),
     workbook: textOrNull(row.workbook) as Calculation["workbook"],
-    threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
+    threshold,
     method: text(row.method) as Calculation["method"],
     methodNote: textOrNull(row.method_note),
-    evidenceOf: evidenceSeen(state, ctx, id),
+    evidenceOf: evidenceSeen(state, ctx, row),
     resultKey: text(row.result_key) as Calculation["resultKey"],
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
-    target: row.target === null ? null : json<TargetReading>(row.target),
+    target,
+    ...targetRemoved(state, ctx, { target, threshold, period }),
+    ...figuresRemoved(state, ctx, inputs),
     grade: gradeSeen(state, ctx, row),
     passagesUndetermined: heldOf<readonly PassageUndetermined[]>(state, heldAs.passages(id)),
     status: statusSeen(state, ctx, row),
@@ -135,15 +160,15 @@ const figuresHeld = (state: AnalysisState, id: string): Results["figures"] =>
  *  what set it running. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-const evidenceSeen = (state: AnalysisState, ctx: CallContext, calculation: string): readonly EvidenceOf[] =>
+const evidenceSeen = (state: AnalysisState, ctx: CallContext, row: Row): readonly EvidenceOf[] =>
   state
     .rows(
-      sql`SELECT obligation, occurrence, started FROM ${CALC_EVIDENCE} WHERE calculation = ${calculation} ORDER BY write_order`,
+      sql`SELECT obligation, occurrence, started FROM ${CALC_EVIDENCE} WHERE calculation = ${text(row.id)} ORDER BY write_order`,
     )
     .filter(
       (one) =>
         state.sees(ctx, text(one.obligation)) &&
-        startedSeen(state, ctx, one.started === null ? null : json<Started>(one.started)),
+        startedSeen(state, ctx, one.started === null ? null : json<Started>(one.started), text(row.made_at) as Instant),
     )
     .map((one) => ({
       obligation: text(one.obligation) as EvidenceOf["obligation"],
@@ -183,13 +208,30 @@ type CalculationGiven = Parameters<typeof askedOf>[0] & {
 type CalculationRefusal =
   ComputeRefusal["code"] | ContactInText | "focus_refused" | "arguments_malformed" | "evidence_refused";
 
+/** What writes a calculation judged, answering its id, and the documents that what it keeps was read in itself. */
+type Made = { readonly write: (tx: Transaction) => CalculationId; readonly readIn: readonly string[] };
+
 /** Judges and computes a calculation from what is given, and returns what writes it in a transaction, answering its id:
- *  the act `createCalculation` and an adopted proposal perform. */
+ *  the act `createCalculation` and `takeUpInAnalysis` perform. */
 export async function judgeCalculation(
   state: AnalysisState,
   ctx: CallContext,
   given: CalculationGiven,
-): Promise<Outcome<(tx: Transaction) => CalculationId, CalculationRefusal, OffendingItems>> {
+): Promise<Outcome<Made["write"], CalculationRefusal, OffendingItems>> {
+  const judged = await asFilesStand(
+    state,
+    () => judgedOnce(state, ctx, given),
+    (one) => (one.ok ? one.value.readIn : []),
+  );
+  return judged.ok ? accept(judged.value.write) : judged;
+}
+
+/** Judges it by the documents as they stand now. */
+async function judgedOnce(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: CalculationGiven,
+): Promise<Outcome<Made, CalculationRefusal, OffendingItems>> {
   const asked = askedOf(given);
   if ("ok" in asked) return refused(asked);
   const contact = figuresRefused(state, asked.inputs);
@@ -215,9 +257,16 @@ export async function judgeCalculation(
   // Nor may something said meanwhile of its figures have changed which of them count.
   const told = computed.read.judged?.told ?? {};
   const toldAgain = toldNow(state, ctx, asked.inputs, asked.terms.figures);
-  if (asked.inputs.some(({ name }) => told[name] !== toldAgain[name])) return judgeCalculation(state, ctx, given);
-  const now = state.now();
-  return accept((tx: Transaction): CalculationId => {
+  if (asked.inputs.some(({ name }) => told[name] !== toldAgain[name])) return judgedOnce(state, ctx, given);
+  const { cites } = { ...asked.threshold } as { readonly cites?: CitedPassage };
+  const readIn = [
+    ...asked.inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
+    ...(cites === undefined ? [] : [cites.document]),
+    ...[...(read.normText ?? []), ...(read.judged?.saidIn ?? []), ...(read.binding ?? []).flat(2)],
+    ...evidence.flatMap(({ started }) => (started !== null && "rests" in started ? started.rests.flat(2) : [])),
+  ];
+  const now = state.nowOf(readIn);
+  const write = (tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
@@ -235,7 +284,8 @@ export async function judgeCalculation(
     keepEvidence(state, tx, ctx, { calculation: made as CalculationId, evidence });
     keepBehind(state, tx, ctx, made);
     return made as CalculationId;
-  });
+  };
+  return accept({ write, readIn });
 }
 
 /** Answers what creation would store, writing nothing. */
@@ -258,6 +308,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
+    ...targetRemoved(state, ctx, { ...asked, target: computed.target }),
+    ...figuresRemoved(state, ctx, asked.inputs),
     grade: computed.grade,
     passagesUndetermined: cited.undetermined,
   };
@@ -376,7 +428,7 @@ export async function calculationsOfRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Calculation>, "arguments_malformed" | "position_malformed"> {
+): Answer<CalculationPage, "arguments_malformed" | "position_malformed"> {
   const args = parseCalculationsOf(given);
   if (!args.ok) return args;
   const { focus, input } = args.value;
@@ -387,20 +439,23 @@ export async function calculationsOfRun(
   const last = args.value.after === null ? null : calculationRow(state, ctx, args.value.after);
   if (last === null && args.value.after !== null) return refuse("position_malformed");
   const after = Number(last?.seq ?? 0);
-  if (focus !== null && !seesProject(ctx, focus)) return accept({ items: [], next: null });
+  if (focus !== null && !seesProject(ctx, focus)) return accept({ items: [], next: null, removed: [] });
   const rows =
     focus !== null
       ? state.rows(sql`SELECT * FROM ${CALCULATION} WHERE focus = ${focus} AND seq > ${after} ORDER BY seq`)
       : state.rows(
           sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${notedBy(state, input ?? "")} AND c.seq > ${after} ORDER BY c.seq`,
         );
+  // The first page tells it of the whole list.
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = last === null ? calculationsRemoved(state, ctx, rows) : [];
   const items: Calculation[] = [];
   for (const row of rows) {
     if (calculationRow(state, ctx, text(row.id)) === null) continue;
-    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null, removed });
     items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
   }
-  return accept({ items, next: null });
+  return accept({ items, next: null, removed });
 }
 
 /** A figure as a spreadsheet cell: its signed value, or, for a range, both its ends as text, which no formula takes for
@@ -743,7 +798,8 @@ export function gradeFactsOfRun(
 
 /** The calculations the call may see whole that became stale to it after a position and still are, each once however
  *  many causes came or went since; and the position of the last answered, or the one given where none is. What is
- *  withheld moves nothing. One that went with an expunged document is told to whoever could see what it rested on. */
+ *  withheld moves nothing. One that went with an expunged document, or with a file that gave way, is told to whoever
+ *  could see what it rested on. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function staleSinceRun(
@@ -767,34 +823,56 @@ export function staleSinceRun(
     if (isGone ? !couldSee(state, ctx, calculation) : calculationRow(state, ctx, calculation) === null) continue;
     const stale = isGone ? { input, since: seq } : stalingSeen(state, ctx, calculation);
     if (stale?.since !== seq) continue;
-    items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant });
+    const removed = isGone ? wentRemoved(state, ctx, { calculation, staling: id }) : [];
+    items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant, removed });
     next = id as string as StalePosition;
   }
   return accept({ items, next });
 }
 
+/** What the call is told went of a calculation: of what a held one rests on, or of the letter that one went with. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id: string): readonly RemovedNote[] {
+  // Where no file ever gave way, there is nothing to tell.
+  if (!parseId(CALCULATION_ID, id).ok || bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const row = calculationRow(state, ctx, id);
+  if (row === null)
+    return calculationsRemoved(state, ctx, state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`));
+  const rests = {
+    target: row.target === null ? null : json<TargetReading>(row.target),
+    threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
+    period: json<AsJson<DateTime>>(row.period),
+  };
+  const { targetRemoved: ofTarget = [] } = targetRemoved(state, ctx, rests);
+  const { figuresRemoved: ofFigures = [] } = figuresRemoved(state, ctx, inputsHeld(state, id));
+  return oneEach([...ofTarget, ...ofFigures]);
+}
+
 /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the
- *  occurrence as what they measure, that the call may see whole, each with the date its terms state it measures. */
+ *  occurrence as what they measure, that the call may see whole, each with the date its terms state it measures; and what
+ *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+// canon:tnxf4b — The removal of cited material is never silent
 export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
-  return (ctx, ask): Outcome<readonly MeasuredEvidence[], ForeignCode> => {
+  return (ctx, ask): Outcome<EvidenceRead, ForeignCode> => {
     const rows = state
       .serve()
       .rows(
-        sql`SELECT e.calculation AS calculation FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE e.occurrence = ${ask.occurrence} AND e.obligation = ${ask.obligation} ORDER BY c.seq`,
+        sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${ask.occurrence} IS NULL OR e.occurrence = ${ask.occurrence}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
       );
-    const out: MeasuredEvidence[] = [];
-    for (const one of rows) {
-      const row = calculationRow(state, ctx, text(one.calculation));
-      if (row === null || row.accepted_by === null) continue;
-      out.push({
+    const evidence: MeasuredEvidence[] = [];
+    for (const { id } of ask.occurrence === null ? [] : rows) {
+      const row = calculationRow(state, ctx, text(id));
+      if (row === null) continue;
+      evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
         current: statusSeen(state, ctx, row) !== "stale",
       });
     }
-    return accept(out);
+    return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
   };
 }
 
@@ -944,19 +1022,15 @@ export function movedFor(state: AnalysisState, ctx: CallContext, row: Row, asked
 }
 
 /** Why a workbook's standing bindings no longer read as they were bound: a table superseded or no longer read, or a
- *  figure's document no longer seen. */
+ *  figure's passage no longer seen, or read in a file that gave way. */
 const bindingCauses = (state: AnalysisState, ctx: CallContext, calculation: string): readonly Cause[] =>
   state
-    .rows(
-      sql`SELECT id, source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NULL ORDER BY seq`,
-    )
+    .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NULL ORDER BY seq`)
     .flatMap((binding) => {
       const input = text(binding.id);
-      const source = json<{ readonly table?: TableKey; readonly cites?: { readonly document: string } }>(
-        binding.source,
-      );
-      if (source.table !== undefined) return tableCauses(state, ctx, input, source.table);
-      return source.cites !== undefined && state.sees(ctx, source.cites.document) ? [] : [{ input, by: null }];
+      const { table } = json<{ readonly table?: TableKey }>(binding.source);
+      if (table !== undefined) return tableCauses(state, ctx, input, table);
+      return bindingSeen(state, ctx, binding) ? [] : [{ input, by: null }];
     });
 
 /** A staling held: its number, its id, its calculation, its cause, when it was marked and where in the feed it lapsed,

@@ -49,7 +49,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -113,6 +113,7 @@ import {
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
+  correctedDays as correctedDaysImpl,
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
@@ -176,7 +177,8 @@ export type RegistrationRefused = "registration_refused";
  *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumers `overdue-scan` with
  *  `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on the local day since
  *  its last firing, idempotently) and `calendar-expunged` (it removes what was read here out of a document that is
- *  expunged: a stage it excuses stays excused, and what was raised by a day that it alone gave is left out of
+ *  expunged, or, where the document stays, out of a file of it that gave way to another, which every read leaves out from
+ *  that moment: a stage it excuses stays excused, and what was raised by a day that it alone gave is left out of
  *  `overdueRaised`, while a position given before still reads on);
  *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `substrate/time`'s
  *  `startTime`. */
@@ -197,8 +199,13 @@ export const startCalendar: (
 export type SlotClosed = "slot_closed";
 
 /** Whether a norm was in force on a date: in, out or undetermined, with the version that was, or `null`; or `null`
- *  for an id that names no norm the call may see. */
-export type InForce = { readonly inForce: "in" | "out" | "undetermined"; readonly version: Id<string> | null } | null;
+ *  for an id that names no norm the call may see. `removed` is what the call is told went of what bears on it, which is
+ *  this call's alone: calendar hands it on with what it judges by the answer, and keeps it nowhere. */
+export type InForce = {
+  readonly inForce: "in" | "out" | "undetermined";
+  readonly version: Id<string> | null;
+  readonly removed: readonly RemovedNote[];
+} | null;
 
 /** The norms core's read of what was in force: takes the call's context, a norm's id, which calendar holds opaque, and
  *  a date, and answers, or refuses with the core's own code. */
@@ -342,7 +349,7 @@ export type Stage = {
 /** A definition's basis: the member's statement of where the declared flow comes from, and a citation; `null` as not
  *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. `withheld`
  *  says that there is a basis and nothing of it, its statement included, since it cites a document or a norm that the
- *  call may not see, or that is held no more. */
+ *  call may not see, or that is held no more, or a passage read in a file that its document has no more. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -374,6 +381,13 @@ export type Definition = {
   readonly at: Instant;
 };
 
+/** A definition as a call reads it: with what it is told went from the basis (`removedNotes` of `kernel/passages`): that
+ *  something read in a letter was removed, or the document it was read in, and the day, for whoever may see that letter
+ *  or could see that document, the basis itself being `withheld`; empty for anybody else, and wherever nothing went. A
+ *  version declared since says nothing of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DefinitionRead = Definition & { readonly removed: readonly RemovedNote[] };
+
 /** No progression has that key, or no version of that number. */
 export type ProgressionUnknown = "progression_unknown";
 
@@ -391,7 +405,8 @@ export type VersionNotCurrent = "version_not_current";
  *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
  *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
  *  member's act. A re-definition that changes nothing writes nothing, and is answered the definition that stands, as
- *  `readProgression` answers it. Rung: reasoned: the basis's statement is the reason, which a first version alone may
+ *  `readProgression` answers it; where that tells the caller that something went from the basis, a basis stated anew is a
+ *  change. Rung: reasoned: the basis's statement is the reason, which a first version alone may
  *  leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
@@ -405,7 +420,7 @@ export const declareProgression: Op<
     readonly basis: unknown;
     readonly revises: number | null;
   },
-  { readonly definition: Definition; readonly wrote: boolean },
+  { readonly definition: DefinitionRead; readonly wrote: boolean },
   | ArgumentsMalformed
   | CitationRefused
   | NotAMember
@@ -422,13 +437,14 @@ export const declareProgression: Op<
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProgression: Op<
   { readonly key: string; readonly version: number | null },
-  Definition,
+  DefinitionRead,
   ArgumentsMalformed | ProgressionUnknown,
   "look"
 > = readProgressionImpl;
 
 /** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
- *  `readProgression` does for that key and the version `null`, but for the basis, which it never withholds from a call.
+ *  `readProgression` does for that key and the version `null`, but for the basis, which it withholds only once nobody may
+ *  read it any more, and not for the call's sight.
  *  What is no key names no progression, and is refused the same. It waits for nothing, and may be asked within an open
  *  transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, so whoever shows
  *  its answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
@@ -458,7 +474,14 @@ export type StageUndetermined =
  *  code) where no date settles it; its due date; and, for a state that is an absence (missing, overdue, skipped without
  *  exception), the search level it was found at, which is the record's meaning: placements the team made, never a
  *  search of content or documents (`null` for any other state). `unchecked` is of the exception document's passage, on
- *  a stage skipped with one the call may see. */
+ *  a stage skipped with one the call may see.
+ *
+ *  `removed` tells whoever may see a letter that something read there was removed, and the day, by which the stage might
+ *  read otherwise: of an event that stands in it, or stood till it went, or that it is timed from (`Event.removed` of `substrate/time`), as a
+ *  later day, or that it was canceled; or of whether the norm that the definition's basis names was in force, where that
+ *  was asked. So it tells whoever could see a document that is gone, of what was read there, and of the document itself
+ *  where it stood in the stage. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -486,6 +509,7 @@ export type StageReading = {
   readonly due: AsJson<DateTime> | null;
   readonly why: StageUndetermined | null;
   readonly level: SearchLevel | null;
+  readonly removed: readonly RemovedNote[];
 } & Unchecked;
 
 /** A member's decision on a derived question, about the version the member saw; a decision never hides a finding. */
@@ -605,9 +629,11 @@ export type StagePlacing = {
 
 /** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
  *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
- *  out, and nothing says so, a position included. */
+ *  out, and nothing says so, a position included; but one of an event that went with a letter's file or with a
+ *  document, or of a document that is gone, is told of, on the first page, by `removed`, to a call that could see it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export const placingsIn: Op<
   {
     readonly progression: string;
@@ -615,7 +641,7 @@ export const placingsIn: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<StagePlacing>,
+  Page<StagePlacing> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | ProgressionUnknown | EntityUnknown | PositionMalformed,
   "look"
 > = placingsInImpl;
@@ -878,6 +904,12 @@ export type NothingOwed = { readonly nothingOwed: "event_canceled" } & DueSetBy;
 /** A due date as calendar answers it: as `found/civil-time` counts it, or nothing owed. */
 export type DueDate = DueAnswer | NothingOwed;
 
+/** A due date as it is proposed to a member: with `removed`, that something of the event it is counted from, or that a
+ *  lead comes before, was read in a letter and removed since, and the day (`Event.removed` of `substrate/time`), so that
+ *  it may be counted from an older day. It is empty for a call not told so there, and for a date counted from no event. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] };
+
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time` on
  *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
  *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
@@ -888,9 +920,11 @@ export type DueDate = DueAnswer | NothingOwed;
  *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
  *  (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule
  *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
- *  Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it
- *  would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock
- *  adopts the basis, not the date. */
+ *  Where the rule on when an office counts something as received is that office's own, or neither tells the level, a date
+ *  that it would move is uncertain between the two days, the earlier first, with the date by the office's own rule
+ *  beside it as its practice (`observed` of the answer). Derived on every read and never stored: the owner of the duty or the clock
+ *  adopts the basis, not the date. It doesn't tell what went from the event with a letter's old file, since an owner may
+ *  compare what it answers: whoever hands the date on reads `Event.removed` beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
@@ -898,6 +932,7 @@ export type DueDate = DueAnswer | NothingOwed;
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
+// canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
 export const dueDate: (
   calendar: Calendar,
   ctx: CallContext,
@@ -910,7 +945,7 @@ export const dueDate: (
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export const proposeDeadline: Op<
   { readonly ask: unknown },
-  AsJson<DueDate>,
+  AsJson<DueProposed>,
   ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | DateMalformed | WhenStale,
   "look"
 > = proposeDeadlineImpl;
@@ -963,6 +998,15 @@ export const actOnLocalFact: Op<
 /** Takes a local fact's path, and answers it. */
 export const localFact: Op<{ readonly path: string }, LocalFact, ArgumentsMalformed | FactUnknown, "look"> =
   localFactImpl;
+
+/** Takes the handle, a profile's id and two days, and returns each day from the one to the other, both among them, on
+ *  which a member's correction makes this copy's calendar say otherwise than that profile does: of a year's holidays,
+ *  each day that one of the two holds and the other doesn't; of a zone or an office's hours, every day. It is for
+ *  whoever counts on a profile as it was shipped, as what Civicsmith states of a norm is counted, and may count over no
+ *  such day. It answers at once. Internal: it applies no sight; a local fact is everybody's. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export const correctedDays: (calendar: Calendar, profile: string, from: string, to: string) => readonly string[] =
+  correctedDaysImpl;
 
 /** What a read over live deadlines read them from: how many sources are registered, and each that refused with its
  *  code. With none registered, no deadline is live to calendar, which the read says rather than answering "none
@@ -1091,7 +1135,17 @@ export type MeetingSight = "own" | "team";
  *
  *  `unexpected` holds the meetings held on no expected day, and of those held on an expected day the ones left over where
  *  its instances can't name them all, those never put off being named first. A meeting that an instance names as put off
- *  from its day is not among them, since it is that meeting, held later. */
+ *  from its day is not among them, since it is that meeting, held later.
+ *
+ *  `removed` says that a recurrence of the body was read in a letter and removed since, or in a document that is gone,
+ *  and the day, so that what is expected here may lack something; it stays once one is read again. It is told in the
+ *  caller's own sight, to whoever may see that letter or could see that document, and since it stands on an organisation,
+ *  of what went from a letter as confidential only to whoever could see the document removed too (`removedNotes` of
+ *  `kernel/passages`, `about` a `party`). It is empty for anybody else,
+ *  wherever none went, and always in the whole team's sight, which can't tell what every member may know of it: a reader
+ *  that shows a member what it read there asks for this in that member's own sight. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:aat24v — How far events reach: six rungs
@@ -1100,6 +1154,7 @@ export type MeetingSight = "own" | "team";
 export type ExpectedMeetings = {
   readonly body: EntityId;
   readonly recurrences: readonly RecurrenceId[];
+  readonly removed: readonly RemovedNote[];
   readonly expected: readonly {
     readonly instance: AsJson<RecurrenceInstance>;
     readonly meeting: EventId | null;
@@ -1144,7 +1199,10 @@ export type OverdueDerivation = {
 };
 
 /** One stage or expected document that came overdue on the local day: the instance's progression and entity, the
- *  stage, the day, and the derivation it is shown with, as "Noticed", never a violation. */
+ *  stage, the day, and the derivation it is shown with, as "Noticed", never a violation. `removed` is what the call is
+ *  told, as it reads now, went of the event it was timed from and of whether the norm that the definition's basis names
+ *  was in force on the due date, as `StageReading` tells it: it is no part of the derivation, which is kept. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
@@ -1154,6 +1212,7 @@ export type OverdueRaised = {
   readonly stage: string;
   readonly day: string;
   readonly derivation: OverdueDerivation;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
@@ -1192,13 +1251,15 @@ export const overdueRaised: (
 export type CalendarUnderHoldPosition = Branded<number, "CalendarUnderHoldPosition">;
 
 /** One version of a definition whose basis was expunged while a hold stood, or could not be asked (`DespiteHold` of
- *  `kernel/passages`). `over` is `null`, the whole store: a definition belongs to no document. */
+ *  `kernel/passages`), `over` being `null`, the whole store, since a definition belongs to no document; or what was read
+ *  in a file that gave way while its document stays, `over` being that document. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type CalendarExpungedDespiteHold = DespiteHold<CalendarUnderHoldPosition>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of the
  *  bases expunged with their document (`calendar-expunged`) that went on under a hold, in order, for the package that
- *  keeps the holds, which alone can tell the hold's placer and the administrators. What else calendar read out of the
+ *  keeps the holds, which alone can tell the hold's placer and the administrators; and one for each document's file that
+ *  gave way of which anything went so. What else calendar read out of an expunged
  *  document goes by the hold on the document, and is told of with it. `next` is the position to read after, the one given
  *  where none is returned. A copy put back holds no answer of the hold's, so in it each made before reads `unknown`.
  *  Internal: it applies no sight. */

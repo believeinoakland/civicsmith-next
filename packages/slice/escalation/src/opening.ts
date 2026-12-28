@@ -5,9 +5,9 @@ import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { Wording } from "@civicsmith/slice-action";
+import { type ConsequenceShown, consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
   breachStands,
-  consequencesOf,
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
@@ -20,7 +20,8 @@ import { actionsOn } from "./courses.ts";
 import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
 import { curesSeen } from "./exit.ts";
 import { type Reader, readerOf, reasonShown, shownTo } from "./eyes.ts";
-import { firstOf, keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
+import { brokenNow, firstOf, keyOf, type Line, lastOf, lineFrom } from "./line.ts";
+import { breachRemoved } from "./removed.ts";
 import { standsOf } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, ESCALATION, NOT_ESCALATED } from "./tables.ts";
@@ -47,7 +48,7 @@ export function breachSeen(state: State, ctx: CallContext, asked: string): Breac
 /** What of a line stands in the way of opening an escalation of it, or of reopening the one named: another that is open
  *  or suspended, or one that ended on the determination that stands. */
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export function inTheWay(
   state: State,
   first: DeterminationId,
@@ -87,7 +88,7 @@ const which = shapes.record("Which determination.", { determination: shapes.text
 
 export const beforeEscalating: typeof C.beforeEscalating = look("before_escalating", PARSE.before, {
   purpose:
-    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one.",
+    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one. `removed` names a document from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left.",
   args: which,
 });
 /** What the record holds for the reason: ids alone, which weigh nothing. */
@@ -96,7 +97,7 @@ export const beforeEscalating: typeof C.beforeEscalating = look("before_escalati
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
 async function openingFacts(state: State, { reader, held, first, line }: Breach): Promise<C.OpeningFacts | null> {
   const [own] = line;
-  const broken = normsPursued([own]);
+  const broken = brokenNow(own);
   if (broken.size === 0) return null;
   const seen = new Set(held.norms.map(keyOf));
   const norms = [...broken].flatMap(([key, one]) => (seen.has(key) ? [one] : []));
@@ -106,7 +107,9 @@ async function openingFacts(state: State, { reader, held, first, line }: Breach)
     .map(({ cure: { cure, norm, portion, by } }) => ({ cure, norm, portion, by }));
   const pressed = actionsOn(state, reader, breaches);
   const harm = await call(state.given.ops, reader.ctx, consequencesOf, { determination: held.determination });
-  const parts = harm.ok ? harm.value.parts.filter(({ replacedBy }) => replacedBy === null) : [];
+  // What was recorded of a breach that the evidence doesn't show any more is no harm of one.
+  const stands = (one: ConsequenceShown) => one.replacedBy === null && one.breachReads === "not_followed";
+  const parts = harm.ok ? harm.value.parts.filter(stands) : [];
   return {
     draft: newDraftId(state.given.randomness),
     act: { event: held.act.event, office: officeReadAs(state.given.organisations, held.act.office) },
@@ -114,6 +117,7 @@ async function openingFacts(state: State, { reader, held, first, line }: Breach)
     actions: pressed.actions,
     consequences: parts.map(({ consequence }) => consequence),
     cures,
+    removed: breachRemoved([held], broken),
     withheld:
       pressed.withheld ||
       held.act.event === null ||

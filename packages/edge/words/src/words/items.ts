@@ -4,6 +4,7 @@
 // canon:1w356k — Tone by moment
 
 import type { ItemKindWords } from "../bind.ts";
+import { caseSigningStoppedBy } from "./codes/slice-case-signing.ts";
 import { reevaluation } from "./codes/slice-reevaluation.ts";
 
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
@@ -49,6 +50,18 @@ export const ITEMS = {
       unclear:
         "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
     },
+  },
+  case_not_published: {
+    name: "A signed case was not published",
+    says: {
+      publishing_stopped:
+        "Edition {edition} of this case was signed and is not published. Prepare it again, or sign it again if its check still holds.",
+      ...caseSigningStoppedBy.words,
+    },
+  },
+  asked_to_sign: {
+    name: "You are asked to sign a case",
+    says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
   },
   hold_unsaid: {
     name: "A legal threat",
@@ -542,7 +555,9 @@ export const ITEMS = {
       basis_undetermined:
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
-      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+      breach_not_found: "An action says that a rule wasn't followed, and the evidence no longer shows that.",
+      statement_moved:
+        "An action carries a statement of Civicsmith's, and what the evidence shows has changed since. Take the statement as it is now, or take it off.",
     },
   },
   escalation_stage_proposed: {
@@ -550,36 +565,6 @@ export const ITEMS = {
     says: {
       stage_proposed:
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
-    },
-  },
-  plan_day_due: {
-    name: "A day your team set in a plan",
-    says: {
-      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
-      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
-      look_again: "This plan is paused until {day}. Look at it again: let it go on, or pause it anew.",
-      preparation_due:
-        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
-    },
-  },
-  option_reminder: {
-    name: "A reminder you asked for",
-    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
-  },
-  plan_marked: {
-    name: "A plan to look at after a reply",
-    says: {
-      marked_after_reply:
-        "After a reply that was recorded, something in this plan is marked: a date, what an option rests on, a phase that can start, or next steps. Look at it, and decide what to do.",
-    },
-  },
-  plan_member_left: {
-    name: "What was with somebody who left",
-    says: {
-      plan_days_of_one_who_left:
-        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
-      milestones_of_one_who_left:
-        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
     },
   },
   determination_undetermined: {
@@ -597,10 +582,14 @@ export const ITEMS = {
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
         "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
-      norm_moved:
-        "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
+  determination_outcome_moved: {
+    name: "What the evidence shows of a rule changed",
+    says: {
+      outcome_moved: "What the evidence shows of a rule has changed. Look at the determination again.",
     },
   },
   milestone_overdue: {
@@ -1015,6 +1004,13 @@ export const ITEMS = {
       from_request: "{member} asked.",
     },
   },
+  project_invited: {
+    name: "You are invited to a project",
+    says: {
+      invited: "{by} invited you to join {project}.",
+      from_invitation: "{by} invited you.",
+    },
+  },
   ballot_open: {
     name: "A vote waits for you",
     says: {
@@ -1024,7 +1020,11 @@ export const ITEMS = {
       owner_proposed: "{by} proposed {who} as an owner of {project}. {acted} of {needed} have agreed.",
       owner_removal: "{by} voted that {who} no longer be an owner of {project}. {acted} of {needed} have voted for it.",
       standing:
-        "{acted} of {needed} have acted, and {eligible} can. Still to act: {awaited}. It takes effect as soon as {needed} have.",
+        "{acted} of {needed} have acted, and {eligible} can. Agreed: {voted}. Still to act: {awaited}. It takes effect as soon as {needed} have.",
+      enough:
+        "{acted} of {needed} have acted, and that is enough. Agreed: {voted}. It takes effect once one of these does the same again: {awaited}.",
+      unacted:
+        "Nobody has acted yet, and {eligible} can. Still to act: {awaited}. It takes effect as soon as {needed} have.",
     },
   },
   expertise_declared: {
@@ -1086,6 +1086,14 @@ export const ITEMS = {
       flow: "Something may have gone from one to the other: {statement}",
       other: "It may be so: {statement}",
       worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
+    },
+  },
+  wizard_broken: {
+    name: "A wizard no longer works",
+    says: {
+      wizard_broken:
+        "“{name}” names something that Civicsmith no longer has or allows, first in step {step}. Nobody is offered it until it is mended.",
+      broken_since_unknown: "It isn't known when it stopped working.",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

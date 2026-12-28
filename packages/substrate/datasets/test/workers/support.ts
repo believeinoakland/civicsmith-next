@@ -43,15 +43,18 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -60,6 +63,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -323,6 +327,8 @@ export type Fakes = {
   readonly positions: Map<string, Position>;
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
+  /** Letters of which Bo couldn't see the document that was removed, so that he is told of nobody what went. */
+  readonly unawareOf: Set<string>;
   /** What of a document is kept inside the team, and so from the assistant. */
   readonly keptIn: Map<string, (place: Extent) => boolean>;
 };
@@ -344,6 +350,12 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, as the record next answers whether a document holds a passage, or a capture was next read. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly litigation: { stands: boolean };
 };
 
 export type Options = {
@@ -362,13 +374,27 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const litigation: World["litigation"] = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const notInUse = new Set<string>();
-  value(registerPassageReader(kernel, () => ({ ok: true, within: "inside" })));
+  const unawareOf = new Set<string>();
+  value(registerWentReader(kernel, (who, letter) => who.caller !== actor("bo") || !unawareOf.has(letter)));
+  const meanwhile: World["meanwhile"] = { run: null };
+  const waited = async () => {
+    const { run } = meanwhile;
+    meanwhile.run = null;
+    await run?.();
+  };
+  value(
+    registerPassageReader(kernel, async () => {
+      await waited();
+      return { ok: true, within: "inside" };
+    }),
+  );
   if (options.useReader !== false)
     value(
       registerUseReader(kernel, (document) =>
@@ -397,6 +423,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -530,6 +557,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     notInUse,
     positions: new Map(),
     discoverable: new Set(),
+    unawareOf,
     keptIn: new Map(),
   };
   const sees = (ctx: CallContext, project: string) =>
@@ -568,6 +596,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     const size = held.size ?? held.bytes.byteLength;
     if (maxBytes > 0 && size > maxBytes) return { ok: false, code: "capture_over", size };
     const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
+    await waited();
     return { ok: true, value: { bytes, document, grade: held.grade } };
   };
   const start: DatasetsStart = {
@@ -636,6 +665,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
+    litigation,
   };
 }
 
@@ -752,6 +784,33 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       }),
     ),
   );
+}
+
+/** Puts a copy of the text given in the place of a document's file, as follows the expunging of another document, and
+ *  tells it: of its captures only the copy is held then, whose address is answered. */
+export async function givesWay(
+  w: World,
+  document: string,
+  follows: string,
+  given: Uint8Array | string,
+): Promise<string> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(bytes), bytes: bytes.byteLength } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(record, tx, w.ctx.ada, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  for (const [address, one] of w.fakes.captures) if (one.document === document) w.fakes.captures.delete(address);
+  w.fakes.captures.set(file.sha256, { bytes, document, grade: B });
+  return file.sha256;
 }
 
 /** A passage of one page of the document, counted from zero. */

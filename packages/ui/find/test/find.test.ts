@@ -65,6 +65,7 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
     remember: () => {},
     offers: () => true,
     go: () => {},
+    liking: { language: "en" },
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
@@ -350,11 +351,11 @@ test("watching and flagging are offered only for a kind that a mark can be set o
     const view = onPicked({ remember: () => {} }, kinds.map(listed), kinds);
     return { acts: actsIn(view), keys: keysIn(view) as readonly string[] };
   };
-  for (const { acts } of [picked("document"), picked("inquiry"), picked("action"), picked("plan")])
+  for (const { acts } of [picked("document"), picked("inquiry"), picked("action")])
     assert.ok(acts.includes("mark_watched") && acts.includes("flag_second_look"));
-  assert.deepEqual(picked("watch").acts, ["hold_selection"]);
+  assert.deepEqual(picked("plan").acts, ["hold_selection"]);
   // Nor is a member sent to pick one of several, where none can be marked.
-  assert.ok(!picked("watch", "watch").keys.includes("screen.find.mark-one"));
+  assert.ok(!picked("plan", "watch").keys.includes("screen.find.mark-one"));
 });
 
 // canon:2fvj3r — Expunging
@@ -558,6 +559,7 @@ const walked = (over: object = {}) =>
       atDepth: [],
       visited: 1,
       depth: 8,
+      removed: [],
       ...over,
     },
     each: [],
@@ -1153,4 +1155,16 @@ test("that nothing changed is said of a watched number only once it was read, an
     held,
   ]);
   assert.deepEqual(told(null), []);
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what went where connections were walked is said once for every walk, where none is left too", () => {
+  const over = { removed: [{ went: "passage", document: "INFO-9", on: "2026-12-20" }] };
+  const { keys } = drawn(explore, {
+    subject: "ENT-1",
+    memory: { to: END },
+    readings: { around: walked(over), between: walked(over) },
+  });
+  assert.ok(keys.includes("screen.explore.none"));
+  assert.equal(keys.filter((key) => key === "screen.subject.removed-from-letter").length, 1);
 });

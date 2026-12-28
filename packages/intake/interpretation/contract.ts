@@ -400,11 +400,20 @@ export const kindsTold: (
  *  reader found the thing (`type` of `contentOf`), whatever else the document also is. A fact that its reader gives as a
  *  number, a sum, a count or a system's own id, is no text and is not looked through.
  *
+ *  A number that `contactFinder` finds only with the name beside it ("Phone", then "612 345 678") is a telephone's here
+ *  wherever a thing or a fact of that document has it whole, no piece of a longer identifier: the heading over its cell;
+ *  and the name of a register's field as the page writes it, but no name of a reader's own. Where the text doesn't tell
+ *  cells or their columns apart, as in a page of a PDF, a slide, a word-processing document's cells and a page's row over
+ *  several columns, it is any heading shortly above; and then only for seven digits or more
+ *  that aren't written as a date, hours, an amount, a docket's or a parcel's number is, aren't a thing's key, and stand
+ *  after no total and no word of another thing's, "Permit 1354679". On a page only a line of headings names them
+ *  (`telephoneHeadings`, `found/jurisdictions`), and no word in a name. A line of a budget keeps its figures.
+ *
  *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
  *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
  *  here looks for it there goes by them and never by its label. The document's text keeps the words, where a search
  *  finds them. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
 // canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -935,10 +944,11 @@ export type ReadingWork = {
 export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORKImpl;
 
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
- *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
- *  assistant by starting a run; nothing here starts one. Where the program ends before it answers, the request may stand
- *  in that list all the same, and what answers it is told as answering it (`ReadingProposed`). Admitted to a session of a
- *  member who holds contribute. Rung: reversible. */
+ *  found (`openReadingProposals`). It concerns the project `for` names; else one of the caller's to which its question
+ *  and the document are both limited; else its question, unless the document is limited; else the document. It goes to
+ *  the members' list of work, where a member does it or hands it to the assistant by a run; nothing here starts one.
+ *  If the program ends first, it may stand in that list yet, and its answer is told as one
+ *  (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:0z3x76 — What the assistant may propose in extraction
 export const askForReading: Op<
@@ -987,12 +997,14 @@ export type NamesRefused =
   // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
   | "key_not_in_quote"
   /** A key, a label, a fact, a table's cell or a cleaned text holds what `Named` leaves out: what `found/jurisdictions`'
-   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is; or as a street address, in a
+   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is, by the words quoted, by the
+   *  names `Named` goes by, by a fact's name or the thing's kind, and in a table proposed by its headings and, but for a
+   *  sum, the words before it in its row; or as a street address, in a
    *  thing of the kind `person`, and anywhere in what is said of a document in whose kind `Named` keeps no street.
    *  Neither is taken into the record; the document keeps it, and the rest is taken where those words are left out, of
    *  a cell or a cleaned text too. The quote is the document's and is not judged; no other package is given it as a
    *  name is resolved, which goes by the key, the label and the place. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   | "phone_in_text"
   | "street_address_in_text";
 
@@ -1063,8 +1075,9 @@ export const proposeReading: Op<
 > = proposeReadingImpl;
 
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
- *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
- *  said, and which run never, whoever asks. The request it answers is given to who made that request (`askForReading`),
+ *  computes, `null` for parts to interpret. Who proposed it is given for a member's; of a machine's it is given to the
+ *  very run that proposed it, by which that knows its own again after a stop, and is `null` to anybody else: that a
+ *  machine did is always said. The request it answers is given to who made that request (`askForReading`),
  *  and is `null` to any other. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -1540,8 +1553,8 @@ export const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<s
 export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = voidKindImpl;
 
 /** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
- *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers than this program
- *  has, or had none and would have one now; `false` for one of which no text is held. */
+ *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers, or of what `Named`
+ *  leaves out, than this program has, or had none and would have one now; `false` for one of which no text is held. */
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 export const kindReadersNewer: (
   kinds: KindLanding,

@@ -14,12 +14,14 @@ import { accept, refuse } from "./outcome.ts";
 import {
   caseRun,
   casesRun,
+  editionNamedRun,
   editionRun,
   editionsOfDocumentRun,
   editionsRun,
   fileRun,
   findingsRun,
   historyRun,
+  reasonsRun,
 } from "./reads.ts";
 import { handlesOf, ImportState } from "./state.ts";
 import { told } from "./told.ts";
@@ -69,6 +71,8 @@ export const startImport: typeof C.startImport = (start) => {
     provide(D.importedEditions, PARSE.importedEditions, editionsRun),
     provide(D.importedEdition, PARSE.importedEdition, editionRun),
     provide(D.importedFindings, PARSE.importedFindings, findingsRun),
+    provide(D.importedReasons, PARSE.importedReasons, reasonsRun),
+    provide(D.editionNamed, PARSE.editionNamed, editionNamedRun),
     provide(D.editionsOfDocument, PARSE.editionsOfDocument, editionsOfDocumentRun),
     provide(D.fileMaterials, PARSE.fileMaterials, fileRun),
     provide(D.acceptImported, PARSE.acceptImported, acceptRun),

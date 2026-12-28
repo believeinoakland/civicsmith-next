@@ -6,9 +6,10 @@ import { newDraftId } from "@civicsmith/kernel-work";
 import { type ActionId, moveAction, takeBackEntry } from "@civicsmith/slice-action";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
+import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, id, value, type Who, type World } from "@civicsmith/world";
+import { at, DUES, id, START, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { preparedOf } from "@civicsmith/world-actions";
@@ -28,7 +29,6 @@ import {
   takeBackApproval,
   texts,
   textsOfAction,
-  writeTemplate,
 } from "../../contract.ts";
 import { beforeEvent, codes, mark, meetingIn } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, says, send, sending } from "./saying.ts";
@@ -168,11 +168,11 @@ export const Cases = casesObject({
         marks: [mark(wants, { as: "opinion", resolved: { stands: words("It asks what the ordinance asks.") } })],
       });
       assert.deepEqual(await told(pointed), []);
-      const claims = "The office is in clear breach of Harbour Ordinance 4.";
+      const claims = "The office is in clear breach of P.E.B.L. § 21.";
       const resolved = { marks: [mark(claims, { as: "opinion", resolved: { claimsBreach: true } })] };
       const { text: claiming } = await prepare(w, await start(), claims, resolved);
       assert.deepEqual(await refusals(w, claiming), [{ code: "breach_not_claimed", sentences: [claims], blanks: [] }]);
-      const complied = "The Harbour Master complied with Harbour Ordinance 4.";
+      const complied = "The City of Port Ellery complied with P.E.B.L. § 21.";
       const cites = [{ determination: mine.determination }];
       const { text: wrong } = await prepare(w, await start(), complied, { marks: [mark(complied, { cites })] });
       assert.deepEqual(await refusals(w, wrong), [
@@ -253,7 +253,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, { tier: "file_with_caution" }, { project: null });
-      const broke = "The Harbour Master did not comply with Harbour Ordinance 4.";
+      const broke = "The City of Port Ellery did not comply with P.E.B.L. § 21.";
       const cited = { marks: [mark(broke, { cites: [{ determination: theirs.determination }] })] };
       const { text, sentences } = await prepare(w, action, `${broke} ${PLEASE}`, cited);
       assert.deepEqual([codes(sentences[0]), sentences[0]?.cites], [[], [{ determination: theirs.determination }]]);
@@ -350,7 +350,7 @@ export const Cases = casesObject({
         [approval.stamp.sha256, approval.stamp.matterStake, approval.fingerprint],
         [
           sha256(approval.text),
-          { says: "Two of us rent a berth.", since: approval.stamp.date },
+          { says: "Two of us rent a berth.", since: at(START) },
           sha256("Caf\u00e9 leases:\nplease answer."),
         ],
       );

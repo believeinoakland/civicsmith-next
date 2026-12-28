@@ -15,9 +15,9 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
-import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { dueAsked, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -38,9 +38,9 @@ import type {
   Derivation,
   DueBasis,
   DueRead,
-  InForceRead,
   Match,
   MeasuredEvidence,
+  NotOwed,
   ObligationFields,
   ObligationId,
   Occurrence,
@@ -51,7 +51,9 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
-import { fieldsOf, type Held, inForceOn } from "./held.ts";
+import { type Days as Band, type Force, forceReader } from "./force.ts";
+import { fieldsOf, type Held } from "./held.ts";
+import { matchesRemoved, oneEach } from "./matched.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
@@ -124,12 +126,14 @@ function eventsByWindow(
 }
 
 /** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
- *  attestation stating it; and whether it was put off with no new day known. Each is as the call reads the event. */
+ *  attestation stating it; whether it was put off with no new day known; and what the call is told went from it. Each is
+ *  as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
+  readonly removed: Event["removed"];
 };
 
 /** The when an event is placed at: none where it holds none, or time says that it gives none, being put off with no new
@@ -153,6 +157,7 @@ export const eventRests = (event: Event): EventRests => ({
   status: event.status,
   statusBy: event.statusBy,
   putOff: event.putOff,
+  removed: event.removed,
 });
 
 /** A recurrence expanded over the window's days. */
@@ -455,7 +460,7 @@ type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readon
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
  *  it is canceled, else its own period. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
+export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
   const read = factOf(state.money, ctx, fact);
   if (!read.ok) return { when: null, from: [] };
   for (const target of read.value.concerns) {
@@ -512,7 +517,8 @@ function matchSeen(state: ObligationsState, ctx: CallContext, match: Match): boo
   return true;
 }
 
-/** The match governing an occurrence as known at the instant: the latest made on or before it that the call may see. */
+/** The match governing an occurrence as known at the instant: the latest made on or before it that the call may see; and
+ *  the rows gone through to find it, itself the last, or all where none governs. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 export function governingMatch(
   state: ObligationsState,
@@ -520,29 +526,15 @@ export function governingMatch(
   obligation: string,
   key: string,
   asOf: string,
-): Match | null {
+): { readonly match: Match | null; readonly read: readonly Row[] } {
   const rows = state.rows(
     sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND occurrence = ${key} AND made_at <= ${asOf} ORDER BY seq DESC`,
   );
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
     const match = matchOf(row);
-    if (matchSeen(state, ctx, match)) return match;
+    if (matchSeen(state, ctx, match)) return { match, read: rows.slice(0, i + 1) };
   }
-  return null;
-}
-
-/** A transition row as answered. */
-export function transitionOf(row: Record<string, unknown>): Transition {
-  return {
-    obligation: text(row.obligation) as ObligationId,
-    occurrence: text(row.occurrence) as OccurrenceKey,
-    state: text(row.state) as OccurrenceState,
-    asOf: text(row.as_of) as Instant,
-    at: text(row.recorded_at) as Instant,
-    cause: text(row.cause) as Transition["cause"],
-    derivation: json<Derivation>(row.derivation),
-    by: text(row.author) as Transition["by"],
-  };
+  return { match: null, read: rows };
 }
 
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
@@ -558,12 +550,11 @@ export function transitionsFor(
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order`,
     )
-    .filter(seen)
-    .map(transitionOf);
+    .flatMap((row) => seen(row) ?? []);
 }
 
-/** The measured evidence registered sources answer for an occurrence, with the names of those read and those that
- *  refused. */
+/** The measured evidence registered sources answer for an occurrence, with what the call is told went of it, and the
+ *  names of those read and those that refused. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 function evidenceFor(
   state: ObligationsState,
@@ -575,10 +566,12 @@ function evidenceFor(
   due: DueDate,
 ): {
   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
+  readonly removed: readonly RemovedNote[];
   readonly read: readonly string[];
   readonly unread: readonly SourceUnread[];
 } {
   const evidence: ({ readonly source: string } & MeasuredEvidence)[] = [];
+  const removed: RemovedNote[] = [];
   const read: string[] = [];
   const unread: SourceUnread[] = [];
   for (const [name, source] of [...state.slots.evidence].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -594,12 +587,63 @@ function evidenceFor(
       continue;
     }
     read.push(name);
-    for (const one of answered.value) evidence.push({ source: name, ...one });
+    removed.push(...answered.value.removed);
+    for (const one of answered.value.evidence) evidence.push({ source: name, ...one });
   }
-  return { evidence, read, unread };
+  return { evidence, removed, read, unread };
 }
 
-/** One occurrence as of the instant, and the sources that could not be read while deriving it. */
+/** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
+ *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where the
+ *  trigger has none: what is due by a stated day may have been set off long before it, while its source stood. */
+// canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
+function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
+  if (when === null) return null;
+  const value = dueValue(answer);
+  const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
+  const last = dues.map((one) => dayBand(one).latest);
+  const due: Band | null =
+    dues.length === 0
+      ? null
+      : {
+          earliest: leastOf(dues.map((one) => dayBand(one).earliest)),
+          latest: last.includes(null) ? null : (last.sort().at(-1) ?? null),
+        };
+  const day = dayBand(when);
+  if (due === null) return day;
+  const lasts = [day.latest, due.latest].filter((one) => one !== null).sort();
+  return { earliest: leastOf([day.earliest, due.earliest]), latest: lasts[0] ?? null };
+}
+
+/** The first of some days, `null` where one of them may be any day before. */
+const leastOf = (days: readonly (string | null)[]): string | null =>
+  days.includes(null) ? null : ([...days].sort()[0] ?? null);
+
+/** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off. */
+export type SourceForce = (days: Band) => Force;
+
+/** Whether what a trigger gives is known to be no occurrence, the obligation's source not having been in force on the day
+ *  that would set it off. */
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+export function isNotOwed(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  trigger: OccurrenceTrigger,
+  resting: EventRests | null,
+  force: SourceForce,
+): boolean {
+  if (fields.source.kind !== "norm" && fields.source.kind !== "court") return false;
+  const days = setOffOn(trigger, dueOf(state, ctx, fields, trigger, resting).due);
+  return days !== null && force(days).holds === "no";
+}
+
+/** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its source is known
+ *  not to have been in force on the day that sets it off it is none (`isOwed`), and what is derived says that nothing is
+ *  owed. Where that can't be told it stands as its dates and what met it say, and its derivation says beside it that it
+ *  can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. */
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function deriveOccurrence(
   state: ObligationsState,
   ctx: CallContext,
@@ -608,13 +652,20 @@ export function deriveOccurrence(
   fields: ObligationFields,
   trigger: OccurrenceTrigger,
   asOf: Instant,
-  inForce: InForceRead,
+  force: SourceForce,
   resting: EventRests | null,
-): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
+): {
+  readonly occurrence: Occurrence;
+  readonly isOwed: boolean;
+  /** The state that its dates and what met it give, whatever its source. */
+  readonly stands: OccurrenceState;
+  readonly unread: readonly SourceUnread[];
+  readonly rests: Rests;
+} {
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
-  const match = governingMatch(state, ctx, obligation, key, asOf);
-  const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
+  const { match, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
+  const { evidence, removed, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null =
     "nothingOwed" in due ? { state: "discharged", reason: null } : null;
@@ -661,6 +712,12 @@ export function deriveOccurrence(
         };
     }
   }
+  const today = dayOf(state, asOf);
+  const days = setOffOn(trigger, due);
+  const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
+  const isOwed = days === null || holds !== "no";
+  const stands = state_.state;
+  if (!isOwed) state_ = { state: "discharged", reason: null };
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -677,6 +734,9 @@ export function deriveOccurrence(
     occurrence: {
       key,
       trigger,
+      triggerRemoved: resting?.removed ?? [],
+      // Measured evidence counts only where no member's match governs.
+      matchRemoved: oneEach([...matchesRemoved(state, ctx, matches), ...(match === null ? removed : [])]),
       due: due as unknown as DueRead,
       state: state_.state,
       reason: state_.state === "undetermined" ? state_.reason : null,
@@ -686,6 +746,8 @@ export function deriveOccurrence(
       derivation,
       transitions: transitionsFor(state, ctx, obligation, key),
     },
+    isOwed,
+    stands,
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
@@ -695,6 +757,10 @@ export function deriveOccurrence(
       match: matchRests(match),
       dated,
       evidence: counted,
+      force:
+        days !== null && (fields.source.kind === "norm" || fields.source.kind === "court")
+          ? { source: fields.source, days, holds, by: [], events: [] }
+          : null,
     },
   };
 }
@@ -715,7 +781,8 @@ export function afterWithdrawal(
   return comes === null || comes > Date.parse(withdrawnAt);
 }
 
-/** The occurrences that what a held obligation's trigger gave started, as of the instant. */
+/** The occurrences that what a held obligation's trigger gave started, as of the instant; and apart, of what is none for
+ *  its source not having been in force, what was recorded of it all the same. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export function deriveAll(
   state: ObligationsState,
@@ -723,9 +790,9 @@ export function deriveAll(
   held: Held,
   { items, unread, resting }: Triggers,
   asOf: Instant,
-  period: ContractPeriod | null,
 ): {
   readonly occurrences: readonly Occurrence[];
+  readonly notOwed: readonly NotOwed[];
   readonly unread: readonly SourceUnread[];
   /** Whether every instance of the trigger was read, whatever evidence was not. */
   readonly whole: boolean;
@@ -733,22 +800,40 @@ export function deriveAll(
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
+  const force = forceReader(state, ctx, fields);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
+  const notOwed: NotOwed[] = [];
   const unreadAll: SourceUnread[] = [...unread];
   const seen = new Set<string>();
   for (const trigger of items) {
     const rests = resting.get(trigger.ref) ?? null;
     if (afterWithdrawal(state, ctx, fields, trigger, rests, withdrawnAt)) continue;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce, rests);
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
+    if (!one.isOwed) {
+      const { match, matchRemoved, transitions } = one.occurrence;
+      if (match !== null || matchRemoved.length + transitions.length > 0) notOwed.push(notOwedOf(one.occurrence));
+      continue;
+    }
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, unread: unreadAll, whole: unread.length === 0 };
+  return { occurrences, notOwed, unread: unreadAll, whole: unread.length === 0 };
 }
+
+/** What is told of a trigger that gives no occurrence, its source not having been in force: what was recorded of it. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+export const notOwedOf = (one: Occurrence): NotOwed => ({
+  key: one.key,
+  trigger: one.trigger,
+  triggerRemoved: one.triggerRemoved,
+  matchRemoved: one.matchRemoved,
+  match: one.match,
+  sourceInForce: one.derivation.sourceInForce,
+  transitions: one.transitions,
+});
 
 /** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
  *  recurrence is expanded for 24 months or 500 instances and no further, so from that day alone its latest instances

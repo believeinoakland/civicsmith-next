@@ -141,6 +141,7 @@ export const document = (
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${id}`,
+    ...("earlierTimestamp" in over ? {} : { cutFromServed: false }),
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
     selfAttested: confirmed ? null : RELIED_ON,
@@ -816,7 +817,7 @@ export function everyForm(): CaseDocument {
     concludedUnder: "another",
     againstOffice: {
       office: "The office of dredging",
-      criteria: "none_cited",
+      criteria: { says: "Dredging is bid for", legs: [] },
       condition: { says: "It was not bid for", legs: [] },
       cause: "not_established",
       effect: null,

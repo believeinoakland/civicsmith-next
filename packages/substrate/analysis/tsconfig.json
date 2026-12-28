@@ -28,6 +28,9 @@
       "path": "../../found/query"
     },
     {
+      "path": "../../found/redaction"
+    },
+    {
       "path": "../../found/runtime-limits"
     },
     {
@@ -56,9 +59,6 @@
     },
     {
       "path": "../../kernel/store"
-    },
-    {
-      "path": "../../kernel/work"
     },
     {
       "path": "../datasets"

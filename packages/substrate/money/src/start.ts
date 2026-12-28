@@ -17,7 +17,7 @@ import * as D from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { sayWhetherSameRun } from "./figures.ts";
 import { moneyFind } from "./find.ts";
-import { authorityChainRun, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
+import { authorityChainRun, flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -26,7 +26,7 @@ import {
   proposeToMoneyRun,
   setAsideMoneyProposalRun,
 } from "./proposals.ts";
-import { factLabelsOfRun, factsFromPassageRun, moneyOfRun, readFactRun } from "./reads.ts";
+import { factLabelsOfRun, factsFromPassageRun, factsRemovedRun, moneyOfRun, readFactRun } from "./reads.ts";
 import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun } from "./record.ts";
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
 import { stateStandingRun } from "./standing.ts";
@@ -62,6 +62,7 @@ export function startMoney(
     recordTypes: [D.MONEY_FACT_TYPE],
     relationshipKinds: [{ name: "money_flow", graded: true, hubBound: HUB_BOUND, class: "evidenced" }],
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: (ctx, { node }) => flowsRemoved(state.serve(), ctx, node),
     find: moneyFind(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
@@ -82,6 +83,7 @@ export function startMoney(
     provide(D.readFact, readFactRun),
     provide(D.moneyOf, moneyOfRun),
     provide(D.factsFromPassage, factsFromPassageRun),
+    provide(D.factsRemoved, factsRemovedRun),
     provide(D.factLabelsOf, factLabelsOfRun),
     provide(D.createSet, createSetRun),
     provide(D.actInSet, actInSetRun),

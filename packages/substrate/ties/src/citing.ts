@@ -30,8 +30,19 @@ export function notInUse(state: TiesState, ctx: CallContext, documents: readonly
   });
 }
 
-/** Judges the passages an act is about to cite and the documents it names without one, and answers for each passage the
- *  bound the record could not check, or `null`; or refuses. Each distinct passage is read once. Whether the documents
+/** Passages judged: for each the bound the record could not check, or `null`; and whether each was judged by the version
+ *  its document has now. An act asks that in the turn in which it writes, and where it isn't so begins again: the same
+ *  place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly bounds: readonly (UncheckedBound | null)[]; readonly isOfNow: () => boolean };
+
+/** The versions of documents now, and whether they are the same still. */
+export function versionsOf(state: TiesState, ctx: CallContext, documents: readonly string[]): () => boolean {
+  const read = documents.map((document) => [document, state.versionOf(ctx, document)] as const);
+  return () => read.every(([document, version]) => state.versionOf(ctx, document) === version);
+}
+
+/** Judges the passages an act is about to cite and the documents it names without one; or refuses. Each distinct passage is read once. Whether the documents
  *  are in use is asked again once every passage is read, since it may be withdrawn meanwhile. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -40,10 +51,11 @@ export async function mayCite(
   ctx: CallContext,
   cited: readonly CitedPassage[],
   documents: readonly string[] = [],
-): Promise<Outcome<readonly (UncheckedBound | null)[], CitationRefused | PassageUnknown, OffendingItems>> {
+): Promise<Outcome<Judged, CitationRefused | PassageUnknown, OffendingItems>> {
   const named = [...documents, ...cited.map((one) => one.document)];
   const before = notInUse(state, ctx, named);
   if (before !== null) return before;
+  const isOfNow = versionsOf(state, ctx, [...new Set(cited.map((one) => one.document as string))]);
   const distinct = new Map(cited.map((one) => [keyOf(one), one] as const));
   const read = await Promise.all(
     [...distinct].map(async ([key, { document, extent }]) => ({
@@ -61,5 +73,6 @@ export async function mayCite(
     if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
     if (bounds.within === "undetermined") unchecked.set(key, uncheckedBound(bounds));
   }
-  return notInUse(state, ctx, named) ?? accept(cited.map((one) => unchecked.get(keyOf(one)) ?? null));
+  const bounds = cited.map((one) => unchecked.get(keyOf(one)) ?? null);
+  return notInUse(state, ctx, named) ?? accept({ bounds, isOfNow });
 }

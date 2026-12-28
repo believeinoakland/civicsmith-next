@@ -69,6 +69,7 @@ export const findingOf = starter("slice-find", (w) => {
       entities: entitiesOf(w),
       jurisdiction: w.jurisdiction,
       view: (): View => w.jurisdiction().view,
+      readAlike: (entity) => [entity],
       clock: w.clock,
       randomness: w.randomness,
     }),

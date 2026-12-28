@@ -170,7 +170,15 @@ export const PARSE = {
     return S.parseProposal(read.value.proposal) ? accept(read.value) : refuse("arguments_malformed");
   },
   askForSteps: parser<ArgsOf<typeof C.askForSteps>>({ over: word("question", "project"), id: text }),
-  openStepProposals: parseOpenProposalsAsked,
+  openStepProposals: (input: unknown): Outcome<ArgsOf<typeof C.openStepProposals>, ArgumentsMalformed> => {
+    if (!isObject(input)) return refuse("arguments_malformed");
+    const { question, ...rest } = input;
+    const read = parseOpenProposalsAsked(rest);
+    if (!read.ok) return read;
+    return orNull(text)(question)
+      ? accept({ ...read.value, question: question as string | null })
+      : refuse("arguments_malformed");
+  },
   acceptStep: (input: unknown): Outcome<ArgsOf<typeof C.acceptStep>, ArgumentsMalformed> => {
     if (!isObject(input)) return refuse("arguments_malformed");
     const { apart, project = null, ...rest } = input;

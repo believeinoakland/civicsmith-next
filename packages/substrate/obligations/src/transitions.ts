@@ -2,10 +2,10 @@
 // `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`,
 // `transitionsFor`, `stateKnownOn`), the feed of overdue occurrences that reaches members once as "Noticed"
 // (`overdueNoticed`), and the live deadlines time reads.
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { append, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -13,22 +13,24 @@ import type {
   ObligationId,
   Occurrence,
   OccurrenceKey,
+  OccurrenceState,
   OccurrenceTrigger,
   OverduePosition,
   SourceUnread,
   Transition,
   TransitionCause,
 } from "../contract.ts";
-import { daysFrom } from "./behind.ts";
+import { type Behind, daysFrom, eventBeside } from "./behind.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, heldIds, inForceOn, obligationRow, periodOf, seenHeld } from "./held.ts";
+import { type ForceRests, forceBehind, forceReader, withoutProjects } from "./force.ts";
+import { fieldsOf, type Held, heldIds, obligationRow, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
-import { dayOf, deriveOccurrence, type Instance, instancesOf, transitionOf, windowStart } from "./occurrences.ts";
+import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { type Rests, sameMatch, transitionSight } from "./rests.ts";
+import { daysStand, forceOf, isTakenBack, isTheirs, type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
@@ -58,26 +60,44 @@ const BATCH = 200;
 // canon:35b01g — Transition, of an occurrence
 function causeOf(
   last: { readonly state: string; readonly rests: Rests } | undefined,
-  now: Occurrence,
+  now: OccurrenceState,
   rests: Rests,
 ): TransitionCause {
   if (last === undefined) return "first_derived";
   if (rests.match !== null && !sameMatch(rests.match, last.rests.match)) return "matched";
-  if (rests.evidence !== null && (now.state === "met" || now.state === "met_late")) return "evidence_read";
-  if (last.state === "pending" && now.state === "overdue") return "due_passed";
+  if (rests.evidence !== null && (now === "met" || now === "met_late")) return "evidence_read";
+  if (last.state === "pending" && now === "overdue") return "due_passed";
   return "source_changed";
 }
 
-/** The last change recorded for an occurrence, whoever may see it: its state and what it rested on. */
-function lastRecorded(
+/** The last change recorded for an occurrence, whoever may see it, of which the days still stand where they were
+ *  read, among those asked for. */
+const lastRecorded = (
   state: ObligationsState,
-  obligation: string,
+  { row: { id }, gone }: Held,
   key: string,
-): { readonly state: string; readonly rests: Rests } | undefined {
-  const [row] = state.rows(
-    sql`SELECT state, rests FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${key} ORDER BY write_order DESC LIMIT 1`,
-  );
-  return row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
+  isAsked: (row: Row) => boolean,
+): Row | undefined =>
+  state
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(id)} AND occurrence = ${key} ORDER BY write_order DESC`,
+    )
+    .find((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)) && isAsked(one));
+
+/** A derivation as it is recorded: what a source told the pass that something went is that call's alone, and each reader is
+ *  told their own beside the duty, so nothing of it is kept. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const untold = (derivation: Occurrence["derivation"]): string =>
+  JSON.stringify(derivation, (name, value) => (name === "removed" ? [] : value));
+
+/** When a change read in the documents is recorded: after every file of theirs that gave way (`nowOf`), and no sooner than
+ *  the version it is derived from was made or the change before it recorded, since what was recorded is read as in the
+ *  order of time. */
+function recordedAt(state: ObligationsState, { versions }: Held, documents: readonly string[]): Instant {
+  const [last] = state.rows(sql`SELECT recorded_at FROM ${TRANSITION} ORDER BY write_order DESC LIMIT 1`);
+  const made = versions.at(-1)?.at ?? "";
+  const [latest] = [state.nowOf(documents), made, text(last?.recorded_at ?? "")].sort().reverse();
+  return latest as Instant;
 }
 
 /** Marks for the obligation that its events were not read whole, or that they now were, and since when. */
@@ -152,8 +172,14 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  the instance given, and appends a transition for each whose state differs from the last recorded, with what that state
  *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
  *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
- *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. A firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is
- *  recorded for it. Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
+ *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
+ *  is no occurrence, its source not having been in force, is recorded only where it once was one, as owed no more, and
+ *  whatever it is once it is one again. Whether it was in force is asked twice, as all of the record says and as everybody
+ *  reads it, and what is recorded makes two lines, of those who see what the first turns on and of all others: a change is
+ *  on both, or, where the two part or had parted, on the one that lacks it (`ForceRests.to`). Each is told their own line
+ *  alone, so nothing is told twice, and no deadline or notice is lost by what somebody can't see. A
+ *  firing repeated appends nothing more. A withdrawn obligation is no longer adopted, so nothing more is recorded for it.
+ *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
  *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
  *  contract's period is read beside a clause's obligation. Answers how many instances it went through, and the last where
  *  more are to come. */
@@ -182,40 +208,106 @@ async function recordPart(
   const read = part
     .map((ref) => instances.read(ref) ?? stillGiven(state, ctx, held, kind, ref))
     .filter((one) => one !== null);
-  const inForce = inForceOn(state, ctx, fields, today, periodOf(state, ctx, fields));
+  const force = forceReader(state, ctx, fields);
+  const everybody = withoutProjects(ctx);
+  const toAll = forceReader(state, everybody, fields);
   const derived = read
     .flatMap((one) => ("unread" in one ? [] : [one]))
     .sort((a, b) => byDay(a.trigger, b.trigger))
     .map(({ trigger, resting }) =>
-      deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, inForce, resting),
+      deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, force, resting),
     );
   const refused = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
-  const at = state.now();
+  const texts = json<readonly Behind[]>(held.row.behind ?? "[]").map(({ document }) => document);
   inTransaction(state, ctx, (tx) => {
     if (after === "") runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, rests } of derived) {
-      const last = lastRecorded(state, id, occurrence.key);
-      if (last !== undefined && last.state === occurrence.state) continue;
-      tell(state, tx, { obligation: id as ObligationId, occurrence: occurrence.key, did: "state_recorded", at });
-      must(
-        append(tx, TRANSITION, {
-          obligation: id,
-          occurrence: occurrence.key,
-          state: occurrence.state,
-          as_of: asOf,
-          recorded_at: at,
-          cause: causeOf(last, occurrence, rests),
-          trigger: JSON.stringify(occurrence.trigger),
-          derivation: JSON.stringify(placeless(occurrence.derivation, held.gone)),
-          rests: JSON.stringify(rests),
-          documents: canonical(daysFrom(state, ctx, id, fields, occurrence, rests)),
-          author: ctx.caller,
-        }),
-        "a transition",
-      );
+    for (const { occurrence, isOwed, stands, rests: read } of derived) {
+      const { key, derivation } = occurrence;
+      const force = read.force ?? null;
+      const open = force && toAll(force.days);
+      const lasts = {
+        seers: lastRecorded(state, held, key, (one) => forceOf(one)?.to !== "others"),
+        others: lastRecorded(state, held, key, (one) => forceOf(one)?.to !== "seers"),
+      };
+      const isBack = { seers: !isOwed, others: open?.holds === "no" };
+      const isParted = isBack.seers !== isBack.others;
+      const isLacking = (line: "seers" | "others"): boolean => {
+        const last = lasts[line];
+        if (isBack[line]) return last !== undefined && text(last.state) !== "discharged";
+        return last === undefined || text(last.state) !== stands || isTakenBack(last);
+      };
+      let isTold = false;
+      const record = (line: "seers" | "others", to?: ForceRests["to"]): void => {
+        const isGone = isBack[line];
+        const reached = isGone ? "discharged" : stands;
+        // One of this very instant has the key, one that stands no more and that a hold keeps, or the other line's: the
+        // next pass records it.
+        const same = sql`SELECT state FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${key} AND state = ${reached} AND as_of = ${asOf}`;
+        if (runIn(tx, same).length > 0) return;
+        // What everybody may read is recorded as they read it, and so goes with nothing that they don't see.
+        const isOpen = open !== null && (to === "others" || (to === undefined && isGone));
+        const told = isOpen ? { ...derivation, sourceInForce: open.read } : derivation;
+        const behind = (by: CallContext, { sourceInForce }: Occurrence["derivation"]) =>
+          force && forceBehind(state, by, force.source, sourceInForce, force.days);
+        const bears = behind(isOpen ? everybody : ctx, told);
+        // One line's change turns on what parts the two, or did when they parted.
+        const parted =
+          to === undefined || isParted
+            ? []
+            : Object.values(lasts).flatMap((last) => {
+                // Who sees what an older one turned on was told the seers' next after it.
+                const isOlder = Number(last?.write_order) < Number(lasts.seers?.write_order);
+                const before = last === undefined || (line === "seers" && isOlder) ? null : forceOf(last);
+                return before?.to === undefined ? [] : (before.parted ?? [{ by: before.by, events: before.events }]);
+              });
+        const parts = [
+          to === undefined ? bears : behind(ctx, derivation),
+          ...parted.map(({ by, events }) => ({ documents: by, norms: [], events })),
+        ].filter((one) => one !== null);
+        const rests: Rests = {
+          ...read,
+          force: force && {
+            ...force,
+            holds: isOpen ? open.holds : force.holds,
+            by: [...new Set(parts.flatMap(({ documents, norms }) => [...documents, ...norms]))].sort(),
+            events: parts.flatMap(({ events }) => events),
+            ...(to === undefined ? {} : { to }),
+            ...(parted.length === 0 ? {} : { parted }),
+          },
+        };
+        // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.
+        const turnedOn = isGone ? ((bears?.documents ?? []) as readonly Id<string>[]) : [];
+        const days = daysFrom(state, ctx, id, fields, { trigger: occurrence.trigger, derivation: told }, rests);
+        const documents = [...new Set([...days, ...turnedOn])].sort();
+        const at = recordedAt(state, held, [...texts, ...documents]);
+        const last = lasts[line];
+        const before = last && { state: text(last.state), rests: json<Rests>(last.rests) };
+        if (!isTold) tell(state, tx, { obligation: id as ObligationId, occurrence: key, did: "state_recorded", at });
+        isTold = true;
+        must(
+          append(tx, TRANSITION, {
+            obligation: id,
+            occurrence: key,
+            state: reached,
+            as_of: asOf,
+            recorded_at: at,
+            cause: isGone ? "source_changed" : causeOf(before, reached, rests),
+            trigger: JSON.stringify(occurrence.trigger),
+            derivation: untold(placeless(told, held.gone(at))),
+            rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
+            documents: canonical(documents),
+            author: ctx.caller,
+          }),
+          "a transition",
+        );
+      };
+      const lacking = (["seers", "others"] as const).filter(isLacking);
+      // What both lines lack alike is told as the others would read its cause, which hints at nothing.
+      if (lacking.length === 2 && !isParted) record("others");
+      else for (const line of lacking) record(line, line);
     }
     return accept(true);
   });
@@ -288,35 +380,15 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
  *  that it names one change and tells nothing of how many were recorded before it, those the call may not see among
  *  them. */
 // canon:m3nb22 — A count is a disclosure
-const positionOf = (row: Record<string, unknown>): string =>
-  canonical([text(row.obligation), text(row.occurrence), text(row.state), text(row.as_of)]);
-
-/** The recorded change of a key, where the call may see it. */
-function changeOf(
-  state: ObligationsState,
-  seen: (row: Record<string, unknown>) => boolean,
-  [obligation, occurrence, reached, asOf]: readonly [string, string, string, string],
-): Record<string, unknown> | undefined {
-  return state
-    .rows(
-      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
-    )
-    .find(seen);
-}
-/** Whether the call may see one recorded change; one never recorded answers as one it may not. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const changeSeenRead = (
-  state: ObligationsState,
-  ctx: CallContext,
-  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
-): boolean => changeOf(state, transitionSight(state, ctx), [obligation, occurrence, reached, asOf]) !== undefined;
+const positionOf = ({ obligation, occurrence, state, asOf }: Transition): string =>
+  canonical([obligation, occurrence, state, asOf]);
 
 /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
  *  change the call may see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function placeAfter(
   state: ObligationsState,
-  seen: (row: Record<string, unknown>) => boolean,
+  seen: (row: Record<string, unknown>) => unknown,
   position: string,
 ): number | null {
   let named: unknown;
@@ -326,27 +398,32 @@ function placeAfter(
     return null;
   }
   if (!Array.isArray(named) || named.length !== 4 || !named.every((one) => typeof one === "string")) return null;
-  const made = changeOf(state, seen, named as [string, string, string, string]);
+  const [obligation, occurrence, reached, asOf] = named as [string, string, string, string];
+  const [made] = state
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
+    )
+    .filter((row) => seen(row) !== null);
   return made === undefined ? null : Number(made.write_order);
 }
 
-/** Reads recorded changes in write order after a position, a batch at a time, keeping those the filter takes, until
- *  the page holds one more than its limit or the rows end; a filter that answers `"stop"` ends the read. */
+/** Reads recorded changes in write order after a position, a batch at a time, keeping what the reader makes of each it
+ *  takes, until the page holds one more than its limit or the rows end; a reader that answers `"stop"` ends the read. */
 function scan(
   state: ObligationsState,
   after: number,
   limit: number,
   batch: (after: number) => readonly Record<string, unknown>[],
-  take: (row: Record<string, unknown>) => boolean | "stop",
-): Record<string, unknown>[] {
-  const out: Record<string, unknown>[] = [];
+  take: (row: Record<string, unknown>) => Transition | "stop" | null,
+): Transition[] {
+  const out: Transition[] = [];
   let from = after;
   for (;;) {
     const rows = batch(from);
     for (const row of rows) {
       const taken = take(row);
       if (taken === "stop") return out;
-      if (taken) out.push(row);
+      if (taken !== null) out.push(taken);
       if (out.length > limit) return out;
     }
     const last = rows.at(-1);
@@ -392,7 +469,7 @@ export async function transitionsRun(
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return accept({
-    items: page.map(transitionOf),
+    items: page,
     next: rows.length > limit && last !== undefined ? positionOf(last) : null,
   });
 }
@@ -416,9 +493,9 @@ export function stateKnownOnRead(
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} ORDER BY write_order`,
     )
-    .filter((row) => dayOf(state, text(row.recorded_at)) <= day && seen(row))
+    .flatMap((row) => (dayOf(state, text(row.recorded_at)) <= day ? (seen(row) ?? []) : []))
     .at(-1);
-  return accept(known === undefined ? null : transitionOf(known));
+  return accept(known ?? null);
 }
 
 /** Whether an obligation is withdrawn, memoised for one read. */
@@ -471,7 +548,7 @@ export function overdueNoticedRead(
 > {
   if (pageLimit(limit, NOTICED_MAX) === null) return refuse("arguments_malformed");
   const seen = transitionSight(state, ctx);
-  const from = after === null ? 0 : placeAfter(state, (row) => row.state === "overdue" && seen(row), after);
+  const from = after === null ? 0 : placeAfter(state, (row) => (row.state === "overdue" ? seen(row) : null), after);
   if (from === null) return refuse("position_malformed");
   const withdrawn = withdrawnBy(state);
   const benchmarked = benchmarkedFor(state, ctx);
@@ -483,21 +560,24 @@ export function overdueNoticedRead(
       state.rows(
         sql`SELECT * FROM ${TRANSITION} WHERE state = 'overdue' AND write_order > ${from} ORDER BY write_order LIMIT ${BATCH}`,
       ),
-    (row) => !withdrawn(text(row.obligation)) && !benchmarked(text(row.obligation)) && seen(row),
+    (row) => (withdrawn(text(row.obligation)) || benchmarked(text(row.obligation)) ? null : seen(row)),
   );
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return accept({
-    items: page.map(transitionOf),
+    items: page,
     next: last === undefined ? after : (positionOf(last) as OverduePosition),
   });
 }
+
+/** The states of an occurrence whose deadline is still ahead or has passed unmet. */
+const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]);
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
  *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
- *  last of each occurrence, picked in storage. */
+ *  last of each occurrence on the call's own line (`ForceRests.to`), picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function liveDeadlinesRead(
@@ -508,19 +588,24 @@ export function liveDeadlinesRead(
   const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
   const byObligation = new Map<string, Held | null>();
-  for (const row of state.rows(
+  for (const latest of state.rows(
     sql`SELECT t.*, MAX(t.write_order) AS last FROM ${TRANSITION} AS t JOIN ${OBLIGATION} AS o ON o.id = t.obligation WHERE o.withdrawn_at IS NULL GROUP BY t.obligation, t.occurrence ORDER BY t.obligation, t.occurrence`,
   )) {
-    const state_ = text(row.state);
-    if (state_ !== "pending" && state_ !== "overdue" && state_ !== "undetermined") continue;
-    const obligation = text(row.obligation);
+    const obligation = text(latest.obligation);
     if (!byObligation.has(obligation)) byObligation.set(obligation, seenHeld(state, ctx, obligation));
     const held = byObligation.get(obligation) ?? null;
-    if (held === null || benchmarked(obligation) || !seen(row)) continue;
+    if (held === null) continue;
+    // The last may be one that stands no more, which a hold keeps, or one told to others alone: it counts for nothing, and
+    // the one before it for all.
+    const isOne = (one: Row) => isTheirs(state, ctx, one, held.gone(text(one.recorded_at) as Instant));
+    const stands = daysStand(state, latest, held.gone(text(latest.recorded_at) as Instant)) && isOne(latest);
+    const row = stands ? latest : lastRecorded(state, held, text(latest.occurrence), isOne);
+    if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation) || seen(row) === null) continue;
     const { triggerSource } = json<Rests>(row.rests);
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
     const ask = trigger === null ? null : dueAsked(fieldsOf(held), trigger);
-    if (ask !== null) out.push({ deadline: text(row.occurrence), ask });
+    if (trigger === null || ask === null) continue;
+    out.push({ deadline: text(row.occurrence), ask });
   }
   return accept(out);
 }

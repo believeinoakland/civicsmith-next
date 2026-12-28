@@ -655,6 +655,48 @@ export const Cases = casesObject({
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a telephone number that only its column's heading or its row's words name is held nowhere, and a row's sum stays":
+    async (s) => {
+      const computed = { B6: "612 345 671", B7: "612 345 672", B8: "612 345 673" };
+      const w = await world(s, { sheets: worker(computed, null, { kind: "text" }) });
+      const rows = [
+        [{ text: "Name" }, { text: "Phone" }, { text: "Code" }],
+        [{ text: "Ada Park" }, { text: "612 345 678" }, { text: "612 345 670" }],
+        [{ text: "Bo Lund" }, { formula: "B2", cached: { text: "612 345 678" } }, null],
+        [{ text: "Telephone" }, null, { text: "45000" }],
+        [{ text: "Telephone" }, null, { text: "612 345 679" }],
+        // What a formula quotes, and what the engine finds where the file says another thing, or nothing.
+        [{ text: "Cy" }, { formula: 'HYPERLINK("a","612 345 671")', cached: { text: "n/a" } }, null],
+        [{ text: "Di" }, { formula: "B2", cached: { text: "" } }, null],
+        [
+          { text: "Ed" },
+          { formula: "B2", cached: { number: "7" } },
+          { formula: '"612 345 674"', cached: { text: "" } },
+        ],
+        // A cell that names a value's kind, down to the next table's headings; and a budget's line.
+        [{ text: "Kind" }, null, { text: "Value" }],
+        [{ text: "Home phone" }, null, { text: "5550142" }],
+        [null, null, { text: "5550143" }],
+        // The headings of the next table end it, with no empty row between.
+        [{ text: "Item" }, null, { text: "2026" }],
+        [{ text: "Home phone" }, null, { text: "5550144" }],
+      ];
+      const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+      const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });
+      assert.deepEqual(
+        differing.map(({ cell, computed }) => [cell, computed]),
+        ["B6", "B7", "B8"].map((cell) => [cell, "[telephone number left out]"]),
+      );
+      const held = everyRow(s);
+      const kept = [670, 671, 672, 673, 674, 678, 679].filter((end) => held.includes(`612 345 ${end}`));
+      assert.deepEqual([kept, held.includes("45000")], [[670, 674], true]);
+      assert.deepEqual(
+        ["5550142", "5550143", "5550144"].map((one) => held.includes(one)),
+        [false, false, true],
+      );
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "sheets named by a telephone number are held under what is left of their names, each its own, and work as before":
     async (s) => {
       const [first, second, total] = ["Lee 510-555-0123", "Lee 510-555-0147", "510-555-0188"];

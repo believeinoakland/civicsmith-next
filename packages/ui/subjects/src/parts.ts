@@ -31,8 +31,11 @@ import {
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid as removedFrom,
   said,
   screenAddress,
+  state,
   taken,
   thing,
   together,
@@ -94,8 +97,31 @@ export const ELSEWHERE = {
   members: "/app/members",
   places: "/app/places",
   registers: "/app/registers",
+  spotChecks: "/app/help/spot-checks",
   standards: "/app/standard",
 } as const;
+
+// ---- what went ----
+
+/** A day written out within a sentence, in the member's language. */
+export const writtenOut = (day: string, language: string): string =>
+  new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(day));
+/** That something read in a letter was removed, beside what may lack it: a line for each letter, which leads to it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const removedSaid = (removed: readonly RemovedFrom[], language: string): View | null =>
+  removedFrom(removed, screenOfDocument, language);
+/** The same of what a reading answers, once it is read: beside its list and not in it, so that an empty list has it too. */
+export const wentIn = <T>(
+  reading: Reading<T> | undefined,
+  removed: (value: T) => readonly RemovedFrom[],
+  language: string,
+): View | null => (reading?.is === "read" ? removedSaid(removed(reading.value), language) : null);
+/** The same where what went is asked for by itself: that it could not be read is said too, since nothing else says so. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const wentApart = (reading: Reading<readonly RemovedFrom[]> | undefined, language: string): View | null =>
+  reading === undefined || reading.is === "waiting"
+    ? null
+    : state(reading, (removed) => removedSaid(removed, language));
 
 // ---- asking ----
 

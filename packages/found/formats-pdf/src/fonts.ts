@@ -7,6 +7,7 @@ import type { PdfDictMap } from "../contract.ts";
 import { CMAP_RANGES_MAX, getBound } from "./bounds.ts";
 import { binaryString } from "./bytes.ts";
 import type { PdfDoc } from "./document.ts";
+import { Kept } from "./kept.ts";
 import { isArr, isStream, nameIn, type Obj } from "./values.ts";
 
 /** UTF-16BE hex as text; a single-byte target is one code point. */
@@ -32,9 +33,18 @@ function unicodeIncr(hex: string, off: number): string {
 export class ToUnicodeMap {
   readonly map = new Map<number, string>();
   private readonly ranges: { lo: number; hi: number; dst: string }[] = [];
+  /** How many entries were gone through to make it. */
+  made = 0;
+  /** How many characters its entries have together. */
+  chars = 0;
 
   get size(): number {
     return this.map.size + this.ranges.length;
+  }
+
+  set(code: number, text: string): void {
+    this.map.set(code, text);
+    this.chars += text.length;
   }
 
   get(code: number): string | undefined {
@@ -49,6 +59,7 @@ export class ToUnicodeMap {
 
   /** A range too large to expand: it replaces the earlier entries inside it, as expansion would. */
   addRange(lo: number, hi: number, dst: string): void {
+    this.made += this.map.size;
     for (const k of [...this.map.keys()]) if (k >= lo && k <= hi) this.map.delete(k);
     this.ranges.push({ lo, hi, dst });
   }
@@ -90,7 +101,7 @@ export function parseToUnicodeCMap(text: string): {
       const src = toks[i]!.replace(/[<>]/g, "");
       const dst = toks[i + 1]!.replace(/[<>]/g, "");
       if (!src) continue;
-      map.map.set(Number.parseInt(src, 16), hexToUnicode(dst));
+      map.set(Number.parseInt(src, 16), hexToUnicode(dst));
       if (width === null) width = Math.max(1, Math.round(src.length / 2));
     }
   }
@@ -105,9 +116,15 @@ export function parseToUnicodeCMap(text: string): {
       break;
     }
   }
+  map.made += map.size;
   const widths = [...new Set(spaces.map((s) => s.n))].sort((a, b) => a - b);
   return { map, width: width ?? 1, spaces: widths.length > 1 ? { list: spaces, widths } : null, over };
 }
+
+/** How many characters one map's entries may have together: each code of a range has all that its target has. */
+const CHARS_MAX = 4_000_000;
+/** How many of them weigh as much as a code. */
+const CHARS_A_CODE = 32;
 
 type RangeToken = { readonly t: "hex"; readonly v: string } | { readonly t: "arr"; readonly v: readonly string[] };
 
@@ -154,10 +171,11 @@ function parseBfrange(
       const n = Math.min(span, dst.v.length);
       if (n > budget.codes) return false;
       budget.codes -= n;
-      for (let idx = 0; idx < n; idx++) cmap.map.set(loN + idx, hexToUnicode(dst.v[idx]!));
+      for (let idx = 0; idx < n; idx++) cmap.set(loN + idx, hexToUnicode(dst.v[idx]!));
     } else if (span <= budget.codes) {
       budget.codes -= span;
-      for (let off = 0; off < span; off++) cmap.map.set(loN + off, unicodeIncr(dst.v, off));
+      if (cmap.chars + (span * dst.v.length) / 4 > CHARS_MAX) return false;
+      for (let off = 0; off < span; off++) cmap.set(loN + off, unicodeIncr(dst.v, off));
     } else {
       if (budget.ranges <= 0) return false;
       budget.ranges--;
@@ -166,6 +184,9 @@ function parseBfrange(
   }
   return true;
 }
+
+/** What one code of a table costs, in bytes read. */
+const CODE_COST = 2;
 
 /** Why a font's widths are not read. */
 export type WidthsWhy =
@@ -181,6 +202,8 @@ export interface Font {
   readonly spaces: Spaces | null;
   readonly widths: ((code: number) => number) | null;
   readonly widthsWhy: WidthsWhy | null;
+  /** How many codes it holds a character or a width for. */
+  readonly codes: number;
 }
 
 const numOf = (doc: PdfDoc, v: Obj | undefined): number | null => {
@@ -215,7 +238,9 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
   if (isStream(tu)) {
     const data = await doc.streamDecoded(tu, "cmap");
     if (data) {
+      doc.objs.spend(data.length);
       const parsed = parseToUnicodeCMap(binaryString(data));
+      doc.objs.spend(CODE_COST * parsed.map.made);
       if (parsed.over) overCodes(doc);
       if (parsed.map.size) {
         toUni = parsed.map;
@@ -235,6 +260,7 @@ export async function loadFont(doc: PdfDoc, fontVal: Obj | undefined): Promise<F
     spaces,
     widths: w.widths,
     widthsWhy: w.why,
+    codes: (toUni ? toUni.size + Math.floor(toUni.chars / CHARS_A_CODE) : 0) + w.codes,
   };
 }
 
@@ -247,16 +273,17 @@ function glyphScale(doc: PdfDoc, map: PdfDictMap, subtype: string | null): numbe
   return a !== null && a !== 0 ? a : null;
 }
 
-type Widths = { widths: ((code: number) => number) | null; why: WidthsWhy | null };
+type Widths = { widths: ((code: number) => number) | null; why: WidthsWhy | null; codes: number };
+const noWidths = (why: WidthsWhy): Widths => ({ widths: null, why, codes: 0 });
 
 // A simple font's `/FirstChar` and `/Widths`, `/MissingWidth` outside them (ISO 32000-1 §9.6.2.1), in text space.
 function fontWidths(doc: PdfDoc, map: PdfDictMap, subtype: string | null, isType0: boolean): Widths {
   if (isType0) return cidWidths(doc, map);
   const scale = glyphScale(doc, map, subtype);
-  if (scale === null) return { widths: null, why: "type3-no-font-matrix" };
+  if (scale === null) return noWidths("type3-no-font-matrix");
   const first = numOf(doc, map.FirstChar);
   const arr = doc.resolve(map.Widths);
-  if (first === null || !isArr(arr) || arr.items.length === 0) return { widths: null, why: "no-widths-array" };
+  if (first === null || !isArr(arr) || arr.items.length === 0) return noWidths("no-widths-array");
   const vals = arr.items.map((x) => numOf(doc, x));
   const desc = doc.dictOf(map.FontDescriptor);
   const missing = (desc ? numOf(doc, desc.MissingWidth) : null) ?? 0;
@@ -267,6 +294,7 @@ function fontWidths(doc: PdfDoc, map: PdfDictMap, subtype: string | null, isType
       return (w ?? missing) * scale;
     },
     why: null,
+    codes: vals.length,
   };
 }
 
@@ -274,10 +302,10 @@ function fontWidths(doc: PdfDoc, map: PdfDictMap, subtype: string | null, isType
 // Identity encoding; any other yields no widths rather than widths read at the wrong index.
 function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
   const enc = nameOfIn(doc, map.Encoding);
-  if (enc !== "Identity-H" && enc !== "Identity-V") return { widths: null, why: "cid-encoding-not-identity" };
+  if (enc !== "Identity-H" && enc !== "Identity-V") return noWidths("cid-encoding-not-identity");
   const descArr = doc.resolve(map.DescendantFonts);
   const cid = isArr(descArr) && descArr.items.length ? doc.dictOf(descArr.items[0]) : null;
-  if (!cid) return { widths: null, why: "no-descendant-font" };
+  if (!cid) return noWidths("no-descendant-font");
   const dw = numOf(doc, cid.DW) ?? 1000;
   const table = new Map<number, number>();
   // The entries written, over the whole array, are held to the code-map ceiling: a width table past it is not read,
@@ -297,7 +325,7 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
       if (isArr(next)) {
         const list = next.items.map((x) => numOf(doc, x));
         budget -= list.length;
-        if (budget < 0) return { widths: null, why: "widths-over-bound" };
+        if (budget < 0) return noWidths("widths-over-bound");
         for (let k = 0; k < list.length; k++) {
           const w = list[k];
           if (w !== null && w !== undefined) table.set(c + k, w);
@@ -309,82 +337,75 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
       const third = items[i + 2];
       const w = typeof third === "number" ? third : null;
       if (last !== null && w !== null && last >= c) {
-        budget -= last - c + 1;
-        if (budget < 0) return { widths: null, why: "widths-over-bound" };
-        for (let code = c; code <= last; code++) table.set(code, w);
+        const codes = last - c + 1;
+        budget -= codes;
+        // Figures too large to be told apart leave no number of codes.
+        if (!(budget >= 0)) return noWidths("widths-over-bound");
+        doc.objs.spend(CODE_COST * codes);
+        for (let k = 0; k < codes; k++) table.set(c + k, w);
         i += 3;
         continue;
       }
       i++;
     }
   }
-  return { widths: (code) => (table.get(code) ?? dw) * 0.001, why: null };
+  return { widths: (code) => (table.get(code) ?? dw) * 0.001, why: null, codes: table.size };
 }
 
-/** The fonts parsed so far by font object, the most recent kept: a code map is the largest thing a page leaves
- *  behind. `max` is the code-map entries held; an evicted font is parsed again when asked for. */
-export class FontCache {
-  private readonly map = new Map<string, { f: Font | null; c: number }>();
-  private cost = 0;
-  private readonly max: number;
-  constructor(max = 25_000) {
-    this.max = max;
-  }
+/** The fonts parsed so far by font object: a code map is the largest thing a page leaves behind. The figures are the
+ *  codes held, a font counting as 64 beside its own, by those of up to `LARGE_CODES` and by the larger; one let go is
+ *  parsed again when asked for. */
+const SMALL_CODES_KEPT = 25_000;
+const LARGE_CODES_KEPT = 100_000;
+const LARGE_CODES = 2000;
 
-  has(k: string): boolean {
-    return this.map.has(k);
-  }
+export class FontCache {
+  private readonly kept = new Kept<string, Font | null>(SMALL_CODES_KEPT, LARGE_CODES_KEPT);
 
   get(k: string): Font | null | undefined {
-    const e = this.map.get(k);
-    if (!e) return undefined;
-    this.map.delete(k);
-    this.map.set(k, e);
-    return e.f;
+    return this.kept.get(k);
   }
 
   set(k: string, f: Font | null): void {
-    const old = this.map.get(k);
-    if (old) this.cost -= old.c;
-    const c = 64 + (f?.toUni ? f.toUni.size : 0);
-    this.map.delete(k);
-    this.map.set(k, { f, c });
-    this.cost += c;
-    for (const [key, e] of this.map) {
-      if (this.cost <= this.max || this.map.size <= 1) break;
-      this.map.delete(key);
-      this.cost -= e.c;
-    }
+    const codes = f?.codes ?? 0;
+    if (codes > LARGE_CODES) this.kept.keepLarge(k, f, codes);
+    else this.kept.keep(k, f, 64 + codes);
   }
 }
 
+const CODES_AT_ONCE = 65_536;
+
 /** The character codes a shown run carries, unsigned whatever their width: cut every `width` bytes, or, with several
  *  codespace widths, each the shortest prefix lying in a range of its own width (a prefix in none at the shortest).
- *  `lens` each code's width; `leftover` the bytes of a final code that does not fit. */
+ *  `lens` each code's width; `leftover` the bytes of a final code that does not fit. A run of many codes is read some at
+ *  a time, since its codes weigh many times its bytes: those from `from`, and where the `next` begin, null at its end. */
 export function bytesToCodes(
   bytes: Uint8Array,
   width: number,
-  spaces: Spaces | null = null,
-): { codes: number[]; lens: number[]; leftover: number } {
+  spaces: Spaces | null,
+  from: number,
+): { codes: number[]; lens: number[]; leftover: number; next: number | null } {
+  let i = from;
   const codes: number[] = [];
   const lens: number[] = [];
   if (!spaces) {
     const w = Math.max(1, width);
-    for (let i = 0; i + w <= bytes.length; i += w) {
+    for (; i + w <= bytes.length && codes.length < CODES_AT_ONCE; i += w) {
       let code = 0;
       for (let k = 0; k < w; k++) code = code * 256 + bytes[i + k]!;
       codes.push(code);
       lens.push(w);
     }
-    return { codes, lens, leftover: bytes.length % w };
+    const isMore = i + w <= bytes.length;
+    return { codes, lens, leftover: isMore ? 0 : bytes.length - i, next: isMore ? i : null };
   }
   const codeAt = (i: number, n: number): number => {
     let code = 0;
     for (let k = 0; k < n; k++) code = code * 256 + bytes[i + k]!;
     return code;
   };
-  let i = 0;
   while (i < bytes.length) {
+    if (codes.length >= CODES_AT_ONCE) return { codes, lens, leftover: 0, next: i };
     let took = 0;
     let code = 0;
     for (const n of spaces.widths) {
@@ -417,5 +438,5 @@ export function bytesToCodes(
     lens.push(took);
     i += took;
   }
-  return { codes, lens, leftover: bytes.length - i };
+  return { codes, lens, leftover: bytes.length - i, next: null };
 }

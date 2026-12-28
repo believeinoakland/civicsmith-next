@@ -120,17 +120,18 @@ export const PARSE = {
   drawOn: parser<ArgsOf<typeof C.drawOn>>({ project: text, question: text }),
   setStance: parser<ArgsOf<typeof C.setStance>>({ ...ACT, to: among(...STANCE.setStance.to), reason: text }),
   standOn: parser<ArgsOf<typeof C.standOn>>({ ...ACT, version: orNull(text), reason: text }),
-  // What is answered of an office is judged by the act, which says what is wrong with it.
-  conclude: parser<ArgsOf<typeof C.conclude>>({
-    ...ACT,
-    version: text,
-    falsifier,
-    falsifierDrafted: mark,
-    againstOffice: json,
-    comment: orNull(wording),
-    limited: flag,
-    seen: orNull(text),
-  }),
+  conclude: parser<ArgsOf<typeof C.conclude>>(
+    {
+      ...ACT,
+      version: text,
+      falsifier,
+      falsifierDrafted: mark,
+      comment: orNull(wording),
+      limited: flag,
+      seen: orNull(text),
+    },
+    { againstOffice: json },
+  ),
   withdrawConclusion: parser<ArgsOf<typeof C.withdrawConclusion>>({ ...ACT, reason: text }),
   lookedAgain: parser<ArgsOf<typeof C.lookedAgain>>({ ...ACT, note: wording, seen: text }),
   applyInProject: parser<ArgsOf<typeof C.applyInProject>>({
@@ -185,7 +186,7 @@ export const stances: typeof C.stances = look("project_stances", PARSE.stances, 
 });
 export const readStance: typeof C.readStance = look("read_project_stance", PARSE.readStance, {
   purpose:
-    "Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it.",
+    "Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it. `removed` of the reading names a document from which something was removed that the evidence is read by, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which project and question.", {
     project: PROJECT,
     question: said("The question's id."),
@@ -197,7 +198,7 @@ export const whereEvidenceStands: typeof C.whereEvidenceStands = look(
   PARSE.whereEvidenceStands,
   {
     purpose:
-      "Reads how the evidence stands on each question a project draws on: its strength beside the project's bar, and how many legs support the claim and cut against it.",
+      "Reads how the evidence stands on each question a project draws on: its strength beside the project's bar, and how many legs support the claim and cut against it. `removed` names a document from which something was removed that this evidence is read by, and the day: say so, and that the answer is what is left.",
     args: shapes.record("Which project.", { project: PROJECT, ...PAGE }),
   },
 );

@@ -40,6 +40,24 @@
 // | any other entry, taken back | `planned`, `active`, `awaiting` | what the entries left and the moves come to |
 // | anything else, a silence among it; or anything but a move once it has ended | any | no change |
 //
+// Rule: what an action carries of Civicsmith's own statements. That a norm was not followed stands in what the team
+// sends only as Civicsmith's statement of what the evidence shows (`statementOf` of `slice/determinations`), whole, or
+// not at all. An action names the statements it carries, each by its determination, norm and portion, and keeps the
+// outcome that each gave as a member put it there (`gave`); their words are `slice/filings`' to place. It rests on every
+// determination of which it carries a statement, whether or not a member named that one too. How a statement stands is
+// worked out at each read:
+//
+// | It | When | Moved on by |
+// |---|---|---|
+// | `stands` | its determination is live, and the norm reads there as it gave | |
+// | `moved` | its determination is live, and the norm reads another outcome | the evidence, which can bring the first one back; a member who names it anew, or takes it off |
+// | `gone` | its determination is undetermined, or another took its place; or no outcome is stated of the norm | the same |
+//
+// What was sent stays as it was, and the action says beside it how the statement stands now. An action tells of a breach
+// where a statement it carries gave `not_followed`, whatever that reads since. To a call from which that norm's answers
+// are withheld, a statement gives neither the outcome nor how it stands, and `withheld` says that something is; one whose
+// determination or norm the call may not see is left out whole, and `withheld` says the same.
+//
 // Rule: which entries count. One taken back counts for nothing, wherever an item here speaks of what was sent or came;
 // one whose words were expunged still counts. A reply is the addressee's own where `saidBy` says so and by nothing
 // else. A reply or a silence answers the sending it names, else the last that counts of those sent no later than it
@@ -52,7 +70,10 @@
 
 import type { When } from "@civicsmith/found-civil-time";
 import type { GuideState, LawLevel } from "@civicsmith/found-jurisdictions";
+import type { PortionPath } from "@civicsmith/found-passages";
+import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { InformationId } from "@civicsmith/intake-capture";
+import type { Sources } from "@civicsmith/intake-sources";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -62,7 +83,8 @@ import type {
   PositionCode,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { PlaceBasis } from "@civicsmith/kernel-instance";
 import type {
   CallContext,
   DryRunMismatch,
@@ -73,6 +95,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -118,6 +141,7 @@ import {
   actionsNaming as actionsNamingImpl,
   claimStands as claimStandsImpl,
   deedsOf as deedsOfImpl,
+  determinationShown as determinationShownImpl,
   entriesOf as entriesOfImpl,
   entryOf as entryOfImpl,
   expungeHeldWords as expungeHeldWordsImpl,
@@ -125,6 +149,7 @@ import {
   kindNow as kindNowImpl,
   linkedTo as linkedToImpl,
   mayGoOut as mayGoOutImpl,
+  mayStandOutside as mayStandOutsideImpl,
   openAction as openActionImpl,
   placeOf as placeOfImpl,
   repliesMarked as repliesMarkedImpl,
@@ -132,6 +157,7 @@ import {
   responsesAfter as responsesAfterImpl,
   ruleForOffice as ruleForOfficeImpl,
   sightOf as sightOfImpl,
+  statementsCarried as statementsCarriedImpl,
   toldOfAction as toldOfActionImpl,
   writeAction as writeActionImpl,
 } from "./src/bound.ts";
@@ -216,8 +242,10 @@ export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;
 
 /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
  *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
- *  tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; the active
- *  profiles read as one; the context of the scheduler's own calls, which sees every project, for what is so and is
+ *  tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand
+ *  outside the team (`mayStandOutside`), without which nothing may; authority's readers; what says, for a call that sees
+ *  a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as
+ *  one; the context of the scheduler's own calls, which sees every project, for what is so and is
  *  shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ActionKeepingStart = {
@@ -230,11 +258,13 @@ export type ActionKeepingStart = {
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
+  readonly sources?: Sources;
   readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly counselMatter: CounselMatterReader;
+  readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"];
   readonly profiles: JurisdictionReader;
   readonly whole: () => CallContext;
   readonly clock: Clock;
@@ -246,7 +276,7 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers with the record its type, the edge kinds `action_basis`,
  *  `responds_to` and `references`, an entry as a kind of row, the checks that no action claiming a breach is held
- *  without a ground or to anyone but an office, and the project each action names as the reader of its focus;
+ *  without a ground, and that neither one that does nor one that tells of one is held to anyone but an office, and the project each action names as the reader of its focus;
  *  provides the ops below, which admit a member's session and the assistant; and returns the two holds, or refuses.
  *  Called once by the composition root, at startup, before `slice/action` starts.
  *
@@ -332,12 +362,20 @@ export type AsWritten<T> = T extends Written
 // ---- what an action says ----
 
 /** The same as it is read, with whoever holds the office on the day asked, `null` where the record names nobody or the
- *  call may not see it. */
+ *  call may not see it; and as `holderRemoved` what the call is told went of who held it, with a passage of a letter,
+ *  or a document, removed since, and the day (`HolderAt` of `substrate/organisations`), so that whoever is named holds it by what is
+ *  left. It is empty for anybody else, and no action keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
 // canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 export type Addressee =
-  | { readonly is: "office"; readonly office: EntityId; readonly heldBy: EntityId | null }
+  | {
+      readonly is: "office";
+      readonly office: EntityId;
+      readonly heldBy: EntityId | null;
+      readonly holderRemoved: readonly RemovedNote[];
+    }
   | { readonly is: "press"; readonly role: Written; readonly outlet: EntityId; readonly name: Written | null }
   | { readonly is: "organization" | "civic_team"; readonly role: Written; readonly of: EntityId }
   | { readonly is: "audience"; readonly described: Written }
@@ -348,16 +386,19 @@ export type Addressee =
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type ActionKind = Branded<string, "ActionKind">;
 
-/** A kind a member can start: its key; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it seeks evidence, as the product's two requests do, and any kind a profile gives as a
- *  records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
- *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
- *  nothing. What of it is for one office is `kindForOffice`'s to say. */
+/** A kind a member can start: its key; what the active profiles call it (`label`), as the first that gives the kind
+ *  has it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as
+ *  the profile has it, `undetermined` where it is silent or the profiles disagree; whether it seeks evidence, as the
+ *  product's two requests do, and any kind a profile gives as a records request; whether the profile says that it
+ *  thanks; the name of its venue, whosever body that is for, or `null` where none is named; and whether a guide is
+ *  held for it. It is a fact about the place, and recommends nothing. What of it is for one office is
+ *  `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 export type KindShown = {
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly tier: RiskTier;
   readonly evidenceSeeking: boolean;
   readonly recognition: boolean;
@@ -435,7 +476,10 @@ export type VenueForOffice =
 
 /** A records law that a kind goes under, as the profile states it: its name, level and citation; whom it binds, in
  *  words, or `null`; and `null` where it binds the body that the kind is judged by, else why that can't be told
- *  (`untold`), when it is not offered as one that does. */
+ *  (`untold`), when it is not offered as one that does; and as `bases` what its entry rests on in each profile that
+ *  gives it so, such as where and on what day the law was read. What the profile says of whom it binds has a basis of its
+ *  own, which is not among them. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawForOffice = {
   readonly name: string;
@@ -443,6 +487,7 @@ export type LawForOffice = {
   readonly citation: string;
   readonly binds: string | null;
   readonly untold: ForOfficeUntold | null;
+  readonly bases: readonly PlaceBasis[];
 };
 
 /** Takes the hold, the call's context, a kind's key and whom an action of it speaks to, and returns what the active
@@ -508,15 +553,44 @@ export type BasisKept = {
   readonly as: "rests_on" | "advances";
 };
 
-/** The same as it is read; a determination with whether it carries a claim of a breach now. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+/** The same as it is read; a determination with whether it finds a breach now, by those norms of it alone of which the call
+ *  is told that, `null` where it is told that of none and how one reads is withheld from it; and with what the call is told went of when the act was, of whether its norms
+ *  applied and of what was done (`ActShown`, `NormThen` and `Row` of what it rests on), a passage of a letter removed since,
+ *  which nothing here keeps. One of which the action carries a statement is among them (rule: what an action carries of
+ *  Civicsmith's own statements). */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type BasisShown = {
   readonly on:
-    | { readonly determination: DeterminationId; readonly breach: BreachStands }
+    | {
+        readonly determination: DeterminationId;
+        readonly breach: BreachStands | null;
+        readonly removed: readonly RemovedNote[];
+      }
     | { readonly success: SuccessId }
     | { readonly question: QuestionId }
     | { readonly document: InformationId };
   readonly as: "rests_on" | "advances";
+};
+
+/** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being
+ *  `null` for the whole norm; and the outcome it gave as a member put it there. No member writes an outcome. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+export type StatementKept = {
+  readonly determination: DeterminationId;
+  readonly norm: NormId;
+  readonly portion: PortionPath | null;
+  readonly gave: OutcomeKind;
+};
+
+/** How a statement that an action carries stands (rule: what an action carries of Civicsmith's own statements). */
+export type StatementStands = "stands" | "moved" | "gone";
+
+/** The same as it is read: what it gave, and how it stands, both `null` where that norm's answers are withheld from the
+ *  call. */
+export type StatementShown = Omit<StatementKept, "gave"> & {
+  readonly gave: OutcomeKind | null;
+  readonly stands: StatementStands | null;
 };
 
 /** The same as it is read. */
@@ -590,18 +664,19 @@ export type PromiseShown = {
 // canon:9egx2d — The Action dashboard
 export type WhoseMove = "ours" | "theirs" | "nobody";
 
-/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind and name; whom
- *  it speaks to; how it stands and whose move it is; how it was resolved, or `null`; its risk; whether it is
- *  confidential; whether something it rests on, that the call may see, is undetermined, superseded or no longer
- *  finds a breach the action claims, of anything else `withheld` alone being said; whether any part is withheld; and
- *  who started it, and when. */
+/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
+ *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is;
+ *  how it was resolved, or `null`; its risk; whether it is confidential; whether something it rests on, that the call
+ *  may see, is undetermined or superseded or no longer finds a breach the action claims, or a statement it carries stands
+ *  no more, of anything withheld from the call `withheld` alone being said; whether any part is withheld; and who started it, and when. */
 // canon:mydh7q — Action
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:9egx2d — The Action dashboard
 export type ActionBrief = {
   readonly action: ActionId;
   readonly project: Id<string> | null;
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly name: Written;
   readonly to: Addressee;
   readonly state: ActionState;
@@ -617,14 +692,17 @@ export type ActionBrief = {
 
 /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what
  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
- *  rests on; whether it claims a breach, with the override or `null`; what everything prepared from it discloses;
- *  for a kind that thanks, whether it rests on a compliant determination, a success record or only what was
- *  promised; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
+ *  rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the
+ *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, the first that fits:
+ *  `compliant`, a live determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a
+ *  later act that followed; `undone`, a cure of one by which the office undid the act, never told as followed; a success
+ *  record; or only what was promised; and `null` too where that turns on what is withheld from the call, a norm that may
+ *  read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
  *  action it follows and those that follow it; the step it was started for; the plan and option it came from; its
  *  promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */
 // canon:xh9rrm — Action
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-// canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 export type ActionHeld = ActionBrief & {
   readonly asks: Written | null;
   readonly copied: readonly EntityId[];
@@ -633,10 +711,11 @@ export type ActionHeld = ActionBrief & {
   readonly press: PressTerms | null;
   readonly laws: readonly LawShown[];
   readonly rests: readonly BasisShown[];
+  readonly states: readonly StatementShown[];
   readonly claimsBreach: boolean;
   readonly override: OverrideShown | null;
   readonly discloses: readonly DisclosureHeld[];
-  readonly thanksFor: "compliant" | "success" | "promise_only" | null;
+  readonly thanksFor: "compliant" | "undone" | "success" | "promise_only" | null;
   readonly seeks: readonly Seeks[];
   readonly replyOwed: boolean | null;
   readonly stake: Written | null;
@@ -722,7 +801,12 @@ export type EntryIs = "sent" | "received" | "no_response";
  *  one taken back, and it is then pressure no more. `expunged` says that some of its words or names were removed for
  *  good, those of a receipt or a mark stated since among them: each that was reads `null`, and any other as it is.
  *  `withheld` says that something of it is kept from the call: a claim or what arose from it is then left out, and
- *  words or a thing read `null`. */
+ *  words or a thing read `null`. `passageRemoved` says, of a sending held by a document out of which a passage was taken
+ *  for good, that being of another document since expunged, on which days one was, by UTC, and the digest of the file as
+ *  it was sent, by which that is told again, `null` once the entry was taken back, since nothing was sent; else `null`, as where the call may not see the document, which keeps its
+ *  id. */
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
@@ -767,6 +851,7 @@ export type EntryShown = {
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly expunged: boolean;
+  readonly passageRemoved: { readonly came: Sha256Hex | null; readonly removedOn: readonly string[] } | null;
   readonly withheld: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;
@@ -872,13 +957,15 @@ export const actionsHeld: (
   limit: number,
 ) => Outcome<ActionPage<ActionBrief>, PositionMalformed> = actionsHeldImpl;
 
-/** An action as a member who is invited to its project, and has not joined, sees it: its kind; the office, outlet or
- *  organization it speaks to, with no word a member wrote; and how it stands. */
+/** An action as a member who is invited to its project, and has not joined, sees it: its kind, with
+ *  what the profiles call that (`label` of `KindShown`); the office, outlet or organization it speaks to, with no word a
+ *  member wrote; and how it stands. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 export type ActionOutline = {
   readonly action: ActionId;
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly to:
     | Extract<Addressee, { readonly is: "office" }>
     | { readonly is: "press" | "organization" | "civic_team"; readonly of: EntityId }
@@ -938,15 +1025,50 @@ export const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<s
 /** Takes the hold and an action, and returns what carries its claim that a norm was broken, the first that fits: a
  *  determination it rests on that stands and finds a breach; the ground of an override; or nothing, `ungrounded`, as
  *  after a determination fell, which stops no recording; and `null` for an action that claims none, or isn't held.
- *  What it only advances carries nothing. It is the one judge of this, for the start and every change, for what is
+ *  What it only advances carries nothing. A statement of Civicsmith's that it carries is no claim: how that stands is told by
+ *  `statementsCarried`. It is the one judge of this, for the start and every change, for what is
  *  published, and for `slice/filings`, which approves nothing ungrounded. Internal: it applies no sight. */
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 // canon:xqks2a — Start and send
 export const claimStands: (
   held: HeldActions,
   action: Id<string>,
 ) => "determination" | "override" | "ungrounded" | null = claimStandsImpl;
+
+/** Takes the hold, an action, and the context of the call in which it is asked, `null` or absent for none, by which only
+ *  what that call worked out is found again; and returns each statement that the action carries, with how it stands (rule:
+ *  what an action carries of Civicsmith's own statements), none where it carries none or isn't held. It is the one judge
+ *  of that, for the packages above too. It says nothing of whether what a statement rests on may still stand outside:
+ *  whoever places one asks `statementOf` of `slice/determinations` anew, with `mayStandOutside`. Internal: it applies no
+ *  sight. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:xqks2a — Start and send
+export const statementsCarried: (
+  held: HeldActions,
+  action: Id<string>,
+  within?: CallContext | null,
+) => readonly (StatementKept & { readonly stands: StatementStands })[] = statementsCarriedImpl;
+
+/** Takes the hold, the call's context and a determination's id from outside, and returns it as `BasisShown` has one that an
+ *  action rests on, or `null` where the call may not see it. It is for what an action would rest on, before one is held,
+ *  asked by a call that takes part in the project it is to be of. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const determinationShown: (
+  held: HeldActions,
+  ctx: CallContext,
+  determination: unknown,
+) => Extract<BasisShown["on"], { readonly determination: DeterminationId }> | null = determinationShownImpl;
+
+/** Takes the hold and a document, and returns whether something that Civicsmith states to somebody outside the team, in a
+ *  letter or a published record of actions, may rest on it: every member may see it (`openToAll` of
+ *  `slice/project-stances`); and either `restsOf` of `intake/sources`, for the public, says `no_source` or `named`, or
+ *  something is recorded that shows it genuine (`isShownGenuine`). `undetermined` is as `withheld`. What can't be read is
+ *  `false`. It is the one judge of this for an action, a text and an escalation; what a case may carry is judged for that
+ *  case. Internal: it applies no sight. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const mayStandOutside: (held: HeldActions, document: Id<string>) => boolean = mayStandOutsideImpl;
 
 /** Takes the hold and an action, and returns whether anything of it may be in what is published, or told to a member
  *  only invited to its project: something sent under it stands, it isn't confidential, and its project is no counsel
@@ -966,7 +1088,8 @@ export const toldOfAction: (held: HeldActions, action: ActionId) => readonly Act
 
 // ---- writing an action ----
 
-/** What an action says, as it is kept: what a member stated, judged already by whoever writes it. A law that keeps
+/** What an action says, as it is kept: what a member stated, judged already by whoever writes it. `states` may be left out,
+ *  which reads as none, or in a change as what stands. A law that keeps
  *  its key is the one that stands under it, and one without is given a key. A `null` in place of a citation, or of a
  *  partner's role, leaves what that law or that partner has there as it stands, its words removed for good or not. */
 // canon:343836 — A write over a stale base is never silently applied
@@ -983,6 +1106,7 @@ export type ActionSays = AsWritten<
     readonly citation: Wording | null;
   })[];
   readonly rests: readonly BasisKept[];
+  readonly states?: readonly StatementKept[];
   readonly claimsBreach: boolean;
   readonly override: AsWritten<Pick<OverrideShown, "ground" | "reason">> | null;
   readonly tier: RiskTier;
@@ -1099,6 +1223,7 @@ export type ActionField =
   | "tier"
   | "laws"
   | "claims_breach"
+  | "states"
   | "confidential"
   | "reply_owed";
 
@@ -1370,7 +1495,7 @@ export const actionTimeline: (held: HeldActions) => TimelineSource = actionTimel
  *  day while no receipt is recorded, never the day it was sent in its place. What was asked is the first thing sent
  *  under the action that stands, and each whose stage is `request`: a reminder, or a later request to waive the fee or
  *  to reconsider, starts no such duty. A duty due by the rule on the decision of an appeal is started by each that asks
- *  to reconsider, and by nothing else. Asked for one item it answers that one, whatever its day. */
+ *  to reconsider, and by nothing else. A day that a document's receipt gives names that document. Asked for one item it answers that one, whatever its day. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request

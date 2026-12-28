@@ -9,6 +9,7 @@ import {
   gap,
   grade,
   identifier,
+  type Liking,
   layout,
   link,
   type Missing,
@@ -17,6 +18,8 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   said,
   screenAddress,
   tag,
@@ -56,6 +59,17 @@ export const asText = (given: { readonly charAt: unknown }): string => given as 
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
 export const asked = <T>(reading: Reading<T> | undefined): Reading<T> => reading ?? { is: "waiting" };
+
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */
@@ -273,10 +287,10 @@ export const kindsAmong = (held: readonly string[]): readonly string[] =>
 /** The kind by which a member's own mark and the team's flags name a thing, `null` where none can be set on it. A kind
  *  that `slice/watches` doesn't read itself is markable only once its owner has registered it there
  *  (`registerMarkable`), and until then every mark on one is refused; so a kind joins these when it is registered, as
- *  those of questions, actions and plans are. */
+ *  those of questions and actions are. */
 // canon:crnvxr — Find
 export const markedKind = (kind: string): string | null =>
-  ["document", "subject", "follow", "inquiry", "action", "plan"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
+  ["document", "subject", "follow", "inquiry", "action"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
 
 /** Something held, by its name. */
 export const itemNamed = (kind: string, id: string, name: string | null): View => {

@@ -16,6 +16,8 @@ import {
   datedBy,
   daysHeld,
   documentsOnce,
+  documentsWent,
+  isOutdated,
   putOffInZone,
   putOffOf,
   rebuildWhen,
@@ -293,26 +295,58 @@ const goneAmong = (state: TimeState, tx: Transaction, asked: string): readonly s
     .map((row) => text(row.document))
     .filter((document) => !state.sees(NO_SIGHT, document) && !purgedBundle(state.record, document as Id<string>));
 
-/** Marks documents as expunged, so that nothing resting on them counts from here on, their rows to be removed at once, and
- *  tells of what that moved. */
-// canon:tnxf4b — The removal of cited material is never silent
-export function settleGone(state: TimeState, tx: Transaction, ctx: CallContext, documents: readonly string[]): void {
+/** Those of the attestations asked that were made of a file that gave way since, and whose going hasn't been told. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const outdatedAmong = (state: TimeState, tx: Transaction, asked: string): readonly Taken[] =>
+  takenOf(
+    runIn(
+      tx,
+      sql`SELECT a.id, a.event, a.form, a.fact_from, a.passage, a.made_at FROM json_each(${asked}) o JOIN ${ATTESTATION} a ON a.id = o.value JOIN ${WHEN} w ON w.event = a.event WHERE a.form = 'dated_fact' AND a.gone_told = 0 AND instr(w.days, a.id) > 0`,
+    ).filter((row) => isOutdated(state, row)),
+  );
+
+/** Marks documents as expunged, so that nothing resting on them counts from here on, their rows to be removed at once. */
+const markGone = (state: TimeState, tx: Transaction, documents: readonly string[]): void => {
   for (const document of documents)
     runIn(tx, sql`INSERT INTO ${GONE} (document, again_at) VALUES (${document}, ${state.now()})`);
-  settlePurged(state, tx, ctx, takenByPurge(state, tx));
+};
+
+/** Marks documents as expunged, and tells of what that moved, and of what the going of a file of other documents did. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function settleGone(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  documents: readonly string[],
+  letters: readonly string[],
+): void {
+  markGone(state, tx, documents);
+  const named = canonicalJson(letters);
+  const resting = runIn(
+    tx,
+    sql`SELECT id FROM ${ATTESTATION} WHERE dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document IN (SELECT value FROM json_each(${named}))) UNION SELECT id FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') IN (SELECT value FROM json_each(${named}))`,
+  );
+  settlePurged(state, tx, ctx, [
+    ...(documents.length === 0 ? [] : takenByPurge(state, tx)),
+    ...outdatedAmong(state, tx, canonicalJson(resting.map(({ id }) => text(id)))),
+  ]);
 }
 
-/** Before an act on an event whose when or status a purge or an expunging left stale, tells of what that moved, so that it
+/** Before an act on an event whose when or status a purge, an expunging or the going of a file left stale, tells of what that moved, so that it
  *  isn't lost in what the act moves. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function settleFirst(state: TimeState, tx: Transaction, ctx: CallContext, event: EventId): void {
   const asked = askedOf(tx, event);
   const gone = goneAmong(state, tx, asked);
-  if (gone.length === 0) settlePurged(state, tx, ctx, takenAmong(tx, asked));
-  else settleGone(state, tx, ctx, gone);
+  markGone(state, tx, gone);
+  settlePurged(state, tx, ctx, [
+    ...(gone.length === 0 ? takenAmong(tx, asked) : takenByPurge(state, tx)),
+    ...outdatedAmong(state, tx, asked),
+  ]);
 }
 
-/** Rebuilds each when that a purge left stale by the attestations given, and sets off the cascade over every event whose
+/** Rebuilds each when by the attestations given, which a purge took, or an expunging or the going of a file, none of which
+ *  gives a day from here on (`gone_told`), and sets off the cascade over every event whose
  *  date it moved: by a day it took, or by a status, which after a split another event may hold too. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:tnxf4b — The removal of cited material is never silent
@@ -322,20 +356,24 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
   const stale = new Set(taken.map(({ event }) => event));
   const purged = new Map<string, DateTime>();
   for (const event of stale) for (const { by, when } of daysHeld(tx, event)) if (ids.has(by)) purged.set(by, when);
+  runIn(
+    tx,
+    sql`UPDATE ${ATTESTATION} SET gone_told = 1 WHERE id IN (SELECT value FROM json_each(${canonicalJson([...ids])}))`,
+  );
   const stating = runIn(
     tx,
     sql`SELECT DISTINCT s.event FROM json_each(${canonicalJson([...ids])}) p JOIN ${STATED} s ON s.attestation = p.value OR instr(s.put_off_from, p.value) > 0 WHERE s.part = 'status' ORDER BY s.event`,
   ).map((row) => text(row.event) as EventId);
   const moved: Moved[] = [];
-  /** The documents that the event's date rested on by what was taken, and that the record holds no more. */
+  /** The documents that the event's date rested on by what was taken, and that the record holds no more, or holds with
+   *  another file. */
   const goneOf =
     (event: EventId, { statuses }: DateHeld) =>
     (): readonly string[] => {
       const own = taken.filter(
         ({ id, event: its }) => its === event || statuses.some(({ by, from }) => by === id || from?.includes(id)),
       );
-      const documents = new Set(own.flatMap(({ id }) => documentsOnce(state, id, tx)));
-      return [...documents].filter((one) => !state.sees(NO_SIGHT, one)).sort();
+      return [...new Set(own.flatMap(({ id }) => documentsWent(state, id, tx)))].sort();
     };
   for (const event of new Set([...stale, ...stating])) {
     const was = dateHeld(tx, event);
@@ -343,9 +381,5 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
     const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event), purged);
     moved.push(...movedEvent(idsOfEvent(tx, event), movement, goneOf(event, was)));
   }
-  runIn(
-    tx,
-    sql`UPDATE ${ATTESTATION} SET gone_told = 1 WHERE id IN (SELECT value FROM json_each(${canonicalJson([...ids])}))`,
-  );
   if (moved.length > 0) setOff(state, tx, ctx, moved);
 }

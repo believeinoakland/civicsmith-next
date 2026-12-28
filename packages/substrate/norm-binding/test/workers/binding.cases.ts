@@ -2,6 +2,7 @@
 // commitments under contracts read through the slot.
 import assert from "node:assert/strict";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -10,6 +11,7 @@ import {
   binds,
   bindsAt,
   bindsWithout,
+  bodiesBound,
   declareBenchmark,
   recordAdoption,
   recordImposition,
@@ -24,6 +26,8 @@ import {
   declaration,
   entity,
   event,
+  expunged,
+  givesWay,
   norm,
   on,
   PROJECT_A,
@@ -43,8 +47,11 @@ const period = (doc: string, start: string | null, end: string | null) => ({
   end: end === null ? UNSTATED : on(end, page(doc, 0)),
 });
 
-const bound = (w: World, n: Norm, body: string, date: string) =>
-  value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+const bound = (w: World, n: Norm, body: string, date: string) => {
+  const { removed, ...answered } = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+  assert.deepEqual(removed, []);
+  return answered;
+};
 
 /** Records that one norm incorporates another, citing the first's text, and answers the relation's id. */
 async function takesIn(w: World, from: Norm, to: Norm): Promise<string> {
@@ -80,7 +87,7 @@ async function chain(w: World) {
 export const Cases = casesObject({
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  "a norm binds the body that issued it while it is in force; another body by its kind's default": async (s) => {
+  "a norm binds the body that issued it while it is in force; of another body that is undetermined": async (s) => {
     const w = await world(s);
     const board = await entity(w);
     const other = await entity(w, "body", "Marlow County Commission");
@@ -110,9 +117,9 @@ export const Cases = casesObject({
     });
   },
 
-  // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+  // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
   // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
-  "unbound, a policy is a benchmark by its kind; a law only by a member's declaration, which never makes it bind":
+  "nothing recorded, whether a policy or a law binds is undetermined; either is a benchmark by a member's declaration alone, which never makes it bind":
     async (s) => {
       const w = await world(s);
       const board = await entity(w);
@@ -123,21 +130,22 @@ export const Cases = casesObject({
         doc,
       );
       assert.deepEqual(bound(w, policy, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [{ kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [{ kindDefault: "undetermined" }],
       });
       const law = await norm(w, { period: period(doc, "2020-01-01", "2030-12-31") }, doc);
-      const declared = await wrote(w, declareBenchmark, { norm: law.id, body: board, reason: "Compared against it." });
-      assert.deepEqual(bound(w, law, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [{ benchmark: declared.id }],
-      });
-      await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
-      assert.equal(bound(w, law, board, "2022-01-01").answer, "undetermined");
+      for (const { id } of [policy, law]) {
+        const answer = () => value(binds(w.bindings, w.ctx.ann, { norm: id, body: board, date: "2022-01-01" }));
+        const declared = await wrote(w, declareBenchmark, { norm: id, body: board, reason: "Compared against it." });
+        assert.deepEqual(answer(), { answer: "benchmark", restsOn: [{ benchmark: declared.id }], removed: [] });
+        await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
+        assert.equal(answer().answer, "undetermined");
+      }
     },
 
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-  "an adoption binds from its start while the version is in force; before it, the kind's default; an undated start is undetermined":
+  "an adoption binds from its start while the version is in force; before it, and once the version ended, nothing recorded does; an undated start is undetermined":
     async (s) => {
       const w = await world(s);
       const board = await entity(w);
@@ -160,10 +168,12 @@ export const Cases = casesObject({
       });
       assert.deepEqual(bound(w, code, board, "2025-01-01"), { answer: "binds", restsOn: [{ adoption: adoption.id }] });
       assert.deepEqual(bound(w, code, board, "2024-12-31"), {
-        answer: "benchmark",
-        restsOn: [{ adoption: adoption.id }, { kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [{ adoption: adoption.id }, { kindDefault: "undetermined" }],
       });
-      assert.equal(bound(w, code, board, "2031-01-01").answer, "benchmark");
+      const later = bound(w, code, board, "2031-01-01");
+      assert.equal(later.answer === "undetermined" && later.why, "not_recorded");
       const undated = await event(w, null, "vote");
       const second = await wrote(w, recordAdoption, {
         norm: code.id,
@@ -300,7 +310,7 @@ export const Cases = casesObject({
       reason: "The Act requires it.",
     });
     assert.deepEqual(bound(w, code, board, "2023-01-01"), { answer: "binds", restsOn: [{ imposition: imposed.id }] });
-    assert.equal(bound(w, code, board, "2021-01-01").answer, "benchmark");
+    assert.equal(bound(w, code, board, "2021-01-01").answer, "undetermined");
   },
 
   "a norm incorporated by a norm that binds the body binds it while its own version is in force": async (s) => {
@@ -334,7 +344,7 @@ export const Cases = casesObject({
       answer: "binds",
       restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id, restsOn: [{ issued: true }] } }],
     });
-    assert.equal(bound(w, code, board, "2019-01-01").answer, "benchmark");
+    assert.equal(bound(w, code, board, "2019-01-01").answer, "undetermined");
   },
 
   "binds and bindsAt refuse an unknown norm, an unknown body and a malformed date": async (s) => {
@@ -411,7 +421,9 @@ export const Cases = casesObject({
       before: (bindings) =>
         value(
           registerCommitmentsReader(bindings, (_ctx, n) =>
-            n === closed ? { ok: false, code: "commitments_closed" as ForeignCode } : { ok: true, value: [] },
+            n === closed
+              ? { ok: false, code: "commitments_closed" as ForeignCode }
+              : { ok: true, value: { commitments: [], removed: [] } },
           ),
         ),
     });
@@ -475,7 +487,12 @@ export const Cases = casesObject({
     });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
     const toBo = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
-    assert.deepEqual(toBo, { answer: "benchmark", restsOn: [{ kindDefault: "benchmark" }] });
+    assert.deepEqual(toBo, {
+      answer: "undetermined",
+      why: "not_recorded",
+      restsOn: [{ kindDefault: "undetermined" }],
+      removed: [],
+    });
   },
 
   // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
@@ -523,19 +540,26 @@ export const Cases = casesObject({
     const imposition = await wrote(w, recordImposition, imposed);
     const relation = await takesIn(w, untold, ended);
     assert.deepEqual(bound(w, ended, board, "2022-01-01"), {
-      answer: "benchmark",
+      answer: "undetermined",
+      why: "not_recorded",
       restsOn: [
         { adoption: adoption.id },
         { imposition: imposition.id },
         { incorporatedBy: { relation, norm: untold.id, restsOn: [{ issued: true }] } },
-        { kindDefault: "benchmark" },
+        { kindDefault: "undetermined" },
       ],
     });
-    assert.equal(bound(w, ended, board, "2015-01-01").answer, "undetermined", "in force, each of them decides");
-    // What is only undetermined by way of a norm out of force is not undetermined either.
+    const inForce = bound(w, ended, board, "2015-01-01");
+    assert.equal(
+      inForce.answer === "undetermined" && inForce.why,
+      "date_undetermined",
+      "in force, each of them decides",
+    );
+    // Nor does what can't be told of it reach what it incorporates.
     const further = await code("MHS 300");
     await takesIn(w, ended, further);
-    assert.equal(bound(w, further, board, "2022-01-01").answer, "benchmark");
+    const beyond = bound(w, further, board, "2022-01-01");
+    assert.equal(beyond.answer === "undetermined" && beyond.why, "not_recorded");
     assert.equal(bound(w, bylaw, board, "2022-01-01").answer, "binds");
   },
 
@@ -551,8 +575,9 @@ export const Cases = casesObject({
         incorporatedBy: { relation, norm: from.id, restsOn },
       });
       assert.deepEqual(bound(w, one, board, "2022-01-01"), {
-        answer: "benchmark",
-        restsOn: [by(back, two, [by(there, one, null)]), { kindDefault: "benchmark" }],
+        answer: "undetermined",
+        why: "not_recorded",
+        restsOn: [by(back, two, [by(there, one, null)]), { kindDefault: "undetermined" }],
       });
       const relation = await takesIn(w, bylaw, one);
       assert.deepEqual(bound(w, one, board, "2022-01-01"), {
@@ -620,5 +645,77 @@ export const Cases = casesObject({
     for (const left of [[own.id, imposed.id], [vote, law.id], [near.id]]) assert.notEqual(without(...left), "binds");
     await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
     assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+
+    const [away, astray] = [await entity(w), await entity(w)];
+    await wrote(w, declareBenchmark, { norm: asked.id, body: away, reason });
+    await wrote(w, declareBenchmark, { norm: near.id, body: astray, reason });
+    const { bylaw } = await chain(w);
+    await takesIn(w, bylaw, far);
+    const named = value(bodiesBound(w.bindings, w.ctx.ann, asked.id));
+    const issuer = "entity" in bylaw.issuer ? bylaw.issuer.entity : null;
+    const each = new Map(named.map(({ body, binds }) => [body, binds]));
+    const all = new Map<unknown, boolean>([
+      [board, true],
+      [issuer, true],
+      [away, false],
+    ]);
+    assert.deepEqual(each, all, "a benchmark counts of the norm itself");
   },
+
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what was recorded for an office counts for the one it was corrected to, and for it no more once that is taken back":
+    async (s) => {
+      const w = await world(s);
+      const [former, office] = [await entity(w), await entity(w)];
+      const [doc, letter, removing] = [captured(w), captured(w), captured(w)];
+      await expunged(w, removing, { ground: "confidential" });
+      const of = (over: object, held = doc) =>
+        norm(w, { ...over, period: period(doc, "2010-01-01", "2030-12-31") }, held);
+      const standard = (citation: string) => of({ kind: "standard", citation, detail: {} });
+      const issued = await of({ issuer: { entity: former } });
+      const law = await of({ kind: "statute", citation: "Harbour Act s. 4", issuer: { entity: former } }, letter);
+      const [adopted, imposed, compared] = [await standard("MHS 1"), await standard("MHS 2"), await standard("MHS 3")];
+      const [cites, reason] = [whole(letter), "It says so."];
+      const adopting = { act: { norm: law.id }, cites, from: { date: "2025-01-01" }, detail: null, reason };
+      const own = await wrote(w, recordAdoption, { norm: adopted.id, body: null, ...adopting });
+      const by = { norm: law.id, path: null };
+      const its = await wrote(w, recordImposition, { norm: imposed.id, body: former, by, cites, reason });
+      await wrote(w, declareBenchmark, { norm: compared.id, body: former, reason });
+      const answers = (body: string) =>
+        [issued, adopted, imposed, compared].map((one) => bound(w, one, body, "2026-06-01").answer);
+      const [counted, nothing] = [
+        ["binds", "binds", "binds", "benchmark"],
+        ["undetermined", "undetermined", "undetermined", "undetermined"],
+      ];
+      assert.deepEqual([answers(former), answers(office)], [counted, nothing]);
+      const again = { norm: compared.id, body: office, ...adopting };
+      refusedWith(await act(w, recordAdoption, again), "adopting_act_refused");
+
+      w.corrected.set(former, office);
+      assert.deepEqual([answers(former), answers(office)], [counted, counted]);
+      const ask = { norm: adopted.id, body: office, date: "2026-06-01" };
+      for (const left of [own.id, former])
+        assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([left]))).answer, "undetermined");
+      const byIssue = { ...ask, norm: issued.id };
+      assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, byIssue, new Set([former]))).answer, "undetermined");
+      const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office));
+      assert.deepEqual(turns[0]?.facts, [its.id]);
+      const adoptions = (body: EntityId) =>
+        value(adoptionsOf(w.bindings, w.ctx.ann, adopted.id, body)).map(({ adoption }) => adoption.body);
+      assert.deepEqual(
+        [adoptions(office), adoptions(await entity(w))],
+        [[former], []],
+        "it names whom it was made for",
+      );
+      // The act's issuer is the office now, so an adoption may name it.
+      assert.equal((await wrote(w, recordAdoption, again)).body, former);
+
+      await givesWay(w, letter, removing);
+      const gone = value(binds(w.bindings, w.ctx.ann, ask));
+      assert.deepEqual([gone.answer, gone.removed.map(({ document }) => document)], ["undetermined", [letter]]);
+      w.corrected.delete(former);
+      assert.equal(bound(w, issued, office, "2026-06-01").answer, "undetermined");
+      assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)).removed, []);
+    },
 });

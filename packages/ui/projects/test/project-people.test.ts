@@ -150,6 +150,21 @@ test("an owner who stands down is first told that they leave, and what is left; 
   assert.ok(!shown({ who: invited }, { position: "invited", me: ADMIN }).says("screen.project.leave-weigh"));
 });
 
+// canon:1yhsmv — Removing ownership leaves the person a participant
+test("an owner may begin the vote to stop being one and stay, told apart from standing down, unless nobody else is one", () => {
+  const seen = (owners: readonly string[]) =>
+    shown({ who: who(owners.map((one) => [one, true] as const)) }, { position: "owner" });
+  const [two, alone] = [seen([MEMBER.member, "dev"]), seen([MEMBER.member])];
+  for (const word of ["stop-owning", "stop-owning-says"] as const)
+    assert.deepEqual(
+      [two, alone].map(({ says }) => says(`screen.project.${word}`)),
+      [true, false],
+      word,
+    );
+  assert.ok(two.says("screen.project.stand-down-weigh") && alone.says("screen.project.stand-down-weigh"));
+  assert.ok(!alone.acts.includes("vote_owner_removal"));
+});
+
 // canon:r8gy5z — Only an owner removes a participant
 test("a member who owns nothing is offered nothing about another", () => {
   const { acts } = shown({ who: three });
@@ -170,8 +185,28 @@ test("a change of owners that waits says who acted and who is awaited, and is of
   assert.ok(mine.acts.includes("agree_owner"));
   assert.ok(!seen([MEMBER.member], ["dev"]).acts.includes("agree_owner"));
   assert.ok(seen(["dev", MEMBER.member], [MEMBER.member]).says("screen.project.owner-again"));
-  // One of two owners votes on their own removal too.
-  assert.ok(seen(["dev"], [MEMBER.member], true).acts.includes("vote_owner_removal"));
+  // Of an addition it isn't said that reasons were given.
+  assert.ok(!mine.says("screen.project.owner-why"));
+});
+
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+test("an owner whose removal is voted on votes too, and sees the reason given, or that it was removed for good", () => {
+  const seen = (reason: string | null) => {
+    const tally = { acted: ["dev"], awaited: [MEMBER.member, "kai"], needed: 2, eligible: 3 };
+    const ownership = { by: "dev", at: AT, reason, tally };
+    const mine = { member: MEMBER.member, owner: true, joined: true, leaving: null, ownership };
+    const others = ["dev", "kai"].map((member) => ({ ...mine, member, ownership: null }));
+    return shown({ who: beside([mine, ...others]) }, { position: "owner" });
+  };
+  const held = seen("Absent since May.");
+  assert.ok(held.acts.includes("vote_owner_removal") && held.says("screen.project.owner-why"));
+  // Removing that reason is another owner's while the vote is open.
+  assert.ok(
+    held.says("screen.project.votes-words-own") &&
+      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-own"),
+  );
+  assert.ok(!held.says("screen.shell.expunged") && seen(null).says("screen.shell.expunged"));
 });
 
 // canon:zvhwga — No interface overstates what membership or hiding protects
@@ -258,6 +293,15 @@ test("a closing that both keep is told once in the project's history", () => {
   assert.ok(keys.includes(codeWord("projects", "abandoned")) && !keys.includes(codeWord("authority", "abandoned")));
 });
 
+// canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+test("the history names an owner who voted for their own removal among those who decided it, and none where one left", () => {
+  const told = (kind: string) => {
+    const change = { kind, member: "dev", deciders: ["dev"], at: AT, reason: null, words: null };
+    return shown({ history: yes([change]) }).says("screen.project.decided-by");
+  };
+  assert.deepEqual([told("owner_removed"), told("owner_left")], [true, false]);
+});
+
 // ---- what members told it ----
 
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
@@ -286,13 +330,13 @@ test("a finding that parts from ours only by the lens says so, and by an axis th
   const rerun = { rerun: "RERUN-1", project: PROJECT, of, by: "ana", at: AT, ended: null };
   const graded = { state: "graded", letter: "B", sourceWithheld: false };
   const strength = { capture: graded, connection: graded, testimony: { state: "unrated", letter: null } };
-  const says = (beyond: unknown, publisher: object = {}) => {
+  const says = (beyond: unknown, publisher: object = {}, removed: readonly object[] = []) => {
     const pair = { question: "INQ-1", claim: "Ours.", own: strength, by: "ana", at: AT, parts: ["connection"] };
     const finding = { finding: { finding: "F-1" }, claim: "Theirs.", published: strength, underOwnLens: strength };
     const compared = {
       ...{ rerun, next: null, lenses: { onlySource: [], onlyOwn: [], both: [] } },
       publisher: { ...unmoved, ...publisher },
-      items: [{ ...finding, made: [], paired: [{ ...pair, partsBeyondLens: beyond }] }],
+      items: [{ ...finding, made: [], paired: [{ ...pair, removed, partsBeyondLens: beyond }] }],
     };
     const memory = { comparing: { rerun: "RERUN-1", on: [] } };
     return shown({ reruns: yes({ items: [rerun], next: null }), compared: yes(compared) }, { memory }).says;
@@ -304,4 +348,7 @@ test("a finding that parts from ours only by the lens says so, and by an axis th
   const listed = says([], { listed: { entry: 2, reason: "r" }, readAt: null });
   assert.ok(listed("screen.project.rerun-listed") && !listed("screen.project.rerun-withdrawn"));
   assert.ok(listed("screen.project.rerun-unread"));
+  // canon:tnxf4b — The removal of cited material is never silent
+  const went = says([], {}, [{ went: "document", document: "INFO-9", on: "2026-12-20" }]);
+  assert.ok(went("screen.subject.removed-with-document") && !says([])("screen.subject.removed-with-document"));
 });

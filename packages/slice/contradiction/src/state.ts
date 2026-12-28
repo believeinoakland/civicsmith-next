@@ -20,7 +20,7 @@ import type { CandidatesHold, ContradictionStart, Contradictions } from "../cont
 import { drawn } from "./ids.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
-import { REACHED, SECRET } from "./tables.ts";
+import { PASSAGE_KEY, REACHED, SECRET } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -104,6 +104,16 @@ export class ContradictionState {
   /** The secret, or `null` where none is held yet, and so nothing is kept under one. */
   readonly secretHeld = (): string | null =>
     textOrNull(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret);
+
+  /** The secret that passages which went are named under, `null` while no passage was ever a side. */
+  passageKey(): string | null {
+    return textOrNull(this.row(sql`SELECT secret FROM ${PASSAGE_KEY}`)?.secret);
+  }
+  /** Draws it, where none is held, in the transaction that makes a passage a side. */
+  drawPassageKey(tx: Transaction): void {
+    if (this.passageKey() === null)
+      runIn(tx, sql`INSERT INTO ${PASSAGE_KEY} (one, secret) VALUES (1, ${drawn(this.given.randomness)})`);
+  }
 
   /** How far a feed was read, or another mark of the consumer's stands; `null` at its start. */
   reached(name: string): number | null {

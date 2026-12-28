@@ -16,8 +16,10 @@ import {
   form,
   forWidth,
   graph,
+  handOver,
   heading,
   lanes,
+  lit,
   look,
   type OpRef,
   opRef,
@@ -280,12 +282,27 @@ const handed = defineScreen<Nothing, Nothing>({
     ),
 });
 
+const KEYS = { action: "/keys", ticket: "t1", ticketField: "ticket", givenField: "token" };
+const broughtBack = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "brought",
+  at: ["app", "brought"],
+  frame: "working",
+  takesBrought: true,
+  draw: ({ address: { secret } }) =>
+    together(
+      called(secret === null ? "nothing came" : `came: ${secret}`),
+      handOver({ to: KEYS, label: "screen.shell.password", sends: "screen.shell.password" }),
+    ),
+});
+
 type Kept = {
   readonly tab: string;
   readonly trail: readonly [string, ...string[]];
   readonly sought: string;
   readonly left: boolean;
   readonly saved: number;
+  readonly led: number;
 };
 /** What a press that takes time waits for, let go by a test. */
 let letGo: () => void = () => {};
@@ -293,7 +310,7 @@ const kit = defineScreen<Nothing, Kept>({
   ...usual,
   id: "kit",
   at: ["app", "kit"],
-  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0 },
+  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0, led: 0 },
   draw: ({ memory, remember }) =>
     together(
       heading("screen.shell.path", "screen.shell.path"),
@@ -334,6 +351,14 @@ const kit = defineScreen<Nothing, Kept>({
         means: "screen.shell.sorts",
         does: () => (memory.left ? letGo() : remember({ left: true })),
       }),
+      press({
+        label: "screen.shell.place-more",
+        means: "screen.shell.sorts",
+        does: () => remember({ led: memory.led + 1 }),
+      }),
+      memory.led === 0
+        ? null
+        : lit(row({ key: `led-${memory.led}`, words: called(`Led ${memory.led}`) }), { brings: "keyboard" }),
       pickable({
         name: "list",
         rows: [
@@ -435,9 +460,25 @@ const leaving = defineScreen<Nothing, Nothing>({
 });
 const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
 
+/** One that keeps something on the device, which a test does with its desk, as a panel would. */
+const keeping = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "keeping",
+  at: ["app", "keeping"],
+  begins: ({ kept, window }) => {
+    const page = window as unknown as { kept: typeof kept; heard: number };
+    page.kept = kept;
+    page.heard = 0;
+    return kept?.heard(() => (page.heard += 1)) ?? (() => {});
+  },
+  draw: () => heading("screen.shell.path", "screen.shell.path"),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  keeping,
   kit,
   handed,
+  broughtBack,
   pressing,
   reading,
   heavy,

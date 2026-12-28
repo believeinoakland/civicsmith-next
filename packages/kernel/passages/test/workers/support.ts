@@ -210,16 +210,16 @@ export type World = {
 
 /** The record bound in every scope with notes and cases, the team `oakland-team` recorded, both projects read and the
  *  kind `cites`. */
-export async function world(state: DurableObjectState): Promise<World> {
+export async function world(state: DurableObjectState, clock: Clock = CLOCK): Promise<World> {
   const store = value(
-    openStore(state.storage, value(parseStoreName("oakland-team")), CLOCK, {
+    openStore(state.storage, value(parseStoreName("oakland-team")), clock, {
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const notesStore = value(bindPackage(store, NOTES()));
   const casesScopes = value(bindPackage(store, CASES()));
-  const record = createRecord(CLOCK, { fill: (bytes) => crypto.getRandomValues(bytes) });
+  const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
   value(registerEveryProjectReader(record, () => [PROJECT_A, PROJECT_B]));
   value(registerProjectReader(record, () => ({ owners: [actor("ann")] })));

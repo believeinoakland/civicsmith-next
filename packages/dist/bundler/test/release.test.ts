@@ -89,15 +89,14 @@ test("the interface is its page, the program that the page starts, and every fil
 });
 
 // canon:1z454g — The installer installs the fleet
-test("the main program is bound to each member it calls, and a member it does not call yet is told apart", async () => {
+test("the main program is bound to each member, and the assistant's worker to its desk", async () => {
   const { programs } = await opened();
   const calledAs = Object.fromEntries(
     Object.entries(programs).map(([name, { settings }]) => [name, settings.calledAs]),
   );
   assert.deepEqual(calledAs, {
     main: null,
-    // The assistant has no code yet.
-    agent: null,
+    agent: "AGENT",
     "archive-worker": "ARCHIVE_WORKER",
     "ai-tester": "AI_TESTER",
     browser: "BROWSER",
@@ -107,8 +106,9 @@ test("the main program is bound to each member it calls, and a member it does no
     "pdf-worker": "PDF_WORKER",
     "sheet-worker": "SHEET_WORKER",
   });
-  // The assistant's worker is bound to a desk only once the main program has one.
-  assert.equal(bound(programs.agent.settings, "DESK"), undefined);
+  assert.deepEqual(bound(programs.agent.settings, "DESK"), {
+    ...{ name: "DESK", needed: true, is: "program", program: "main", entrypoint: "AssistantDesk" },
+  });
 });
 
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file

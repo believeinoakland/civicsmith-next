@@ -4,7 +4,8 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import type { AsJson, EntityId, Page } from "@civicsmith/substrate-entities";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { AsJson, EntityId, Page, Removed } from "@civicsmith/substrate-entities";
 import type { HolderAt, Line, LineKind, ProceedingParties, Staffing, Structure } from "../contract.ts";
 import {
   ORGANISATION_KINDS,
@@ -19,6 +20,7 @@ import {
   STRUCTURE_KINDS,
 } from "./declare.ts";
 import { bare, entityAt, isTie, lineRow, linesAt, lineView } from "./lines.ts";
+import { holderGone, linesGone, linesGoneAt, linksGone, oneEach } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { pageLimit } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
@@ -62,7 +64,13 @@ export async function structureAtRun(
   if (at === null) return refuse("date_malformed");
   const read = linesAt(state, ctx, entity.id, kinds as LineKind[], "both", false, FANOUT);
   const sorted = sortAt(read.lines.map(bare), at);
-  return accept({ entity: entity.id, at, ...sorted, truncated: read.more });
+  return accept({
+    entity: entity.id,
+    at,
+    ...sorted,
+    truncated: read.more,
+    removed: linesGone(state, ctx, entity.id),
+  });
 }
 
 /** Who held an office on a date, over its `holds` lines alone: the one line that covers the date; or undetermined,
@@ -87,12 +95,14 @@ export function holderFor(
   const covering = [...held, ...undetermined.map((one) => one.line)].map((line) => line.id);
   const named = [...new Set([...covering, ...read.lines.map((line) => line.id)])];
   const [only] = held;
-  if (read.more) return accept({ holder: null, undetermined: "read_truncated", lines: named });
+  const removed = holderGone(state, ctx, entity.id, held);
+  type Why = Extract<HolderAt, { readonly holder: null }>["undetermined"];
+  const no = (undetermined: Why) => accept({ holder: null, undetermined, lines: named, removed });
+  if (read.more) return no("read_truncated");
   if (only !== undefined && held.length === 1 && undetermined.length === 0 && "entity" in only.from)
-    return accept({ holder: only.from.entity, line: only });
-  if (held.length > 1) return accept({ holder: null, undetermined: "lines_overlap", lines: named });
-  if (undetermined.length > 0) return accept({ holder: null, undetermined: "line_undetermined", lines: named });
-  return accept({ holder: null, undetermined: "no_line_covers", lines: named });
+    return accept({ holder: only.from.entity, line: only, removed });
+  if (held.length > 1) return no("lines_overlap");
+  return no(undetermined.length > 0 ? "line_undetermined" : "no_line_covers");
 }
 
 export async function holderAtRun(
@@ -124,12 +134,14 @@ export function partiesFor(
     role: line.role,
     line,
   });
-  if (at === null) return accept({ parties: lines.map(party), undetermined: [], truncated: read.more });
+  const removed = linesGone(state, ctx, entity.id);
+  if (at === null) return accept({ parties: lines.map(party), undetermined: [], truncated: read.more, removed });
   const sorted = sortAt(lines, at);
   return accept({
     parties: sorted.held.map(party),
     undetermined: sorted.undetermined.map(({ line, why }) => ({ party: party(line).party, line, why })),
     truncated: read.more,
+    removed,
   });
 }
 
@@ -157,7 +169,7 @@ export async function proceedingLinksRun(
       readonly other: EntityId;
       readonly line: Line;
     }[];
-  },
+  } & Removed,
   "arguments_malformed" | "entity_refused"
 > {
   const args = parseProceedingLinks(given);
@@ -175,7 +187,7 @@ export async function proceedingLinksRun(
       line,
     };
   });
-  return accept({ truncated: read.more, links });
+  return accept({ truncated: read.more, links, removed: linksGone(state, ctx, entity.id) });
 }
 
 /** The kinds a career reads. */
@@ -187,7 +199,7 @@ export async function careerOfRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Line>, "arguments_malformed" | "entity_refused" | "position_malformed"> {
+): Answer<Page<Line> & Removed, "arguments_malformed" | "entity_refused" | "position_malformed"> {
   const args = parseCareerOf(given);
   if (!args.ok) return args;
   const limit = pageLimit(args.value.limit);
@@ -221,7 +233,11 @@ export async function careerOfRun(
     .sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
   const items = keyed.slice(0, limit).map((one) => one.line);
   const last = items[items.length - 1];
-  return accept({ items, next: keyed.length > limit && last !== undefined ? last.id : null });
+  return accept({
+    items,
+    next: keyed.length > limit && last !== undefined ? last.id : null,
+    removed: after === null ? linesGone(state, ctx, person.id) : [],
+  });
 }
 
 /** An organisation's staffing as of a date: the `holds` lines to it and to its parts (as `part_of` lines hold then);
@@ -284,10 +300,14 @@ export async function staffingAtRun(
     }
   }
   const rosters: Staffing["rosters"][number][] = [];
+  const gone: RemovedNote[] = [];
   for (const [source, read] of state.slots.rosters) {
     const answer = read(ctx, { organisation: organisation.id, units, at });
     if (!answer.ok) rosters.push({ source, refused: answer.code as ForeignCode });
-    else for (const roster of answer.value) rosters.push({ source, ...roster });
+    else {
+      for (const roster of answer.value.rosters) rosters.push({ source, ...roster });
+      gone.push(...answer.value.removed);
+    }
   }
   return accept({
     organisation: organisation.id,
@@ -298,5 +318,6 @@ export async function staffingAtRun(
     rosters,
     rostersRead: state.slots.rosters.size > 0,
     truncated,
+    removed: oneEach([...linesGoneAt(state, ctx, units), ...gone]),
   });
 }

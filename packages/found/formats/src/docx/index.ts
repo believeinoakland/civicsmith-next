@@ -603,12 +603,13 @@ export const openDocx: OfficeReader = async (file) => {
       if (!styles.ok) return styles;
       const parted: Extent[] = [];
       const elements = story.pieces.flatMap((piece): Element[] => {
-        const { place, text, index } = piece;
+        const { place, text, index, cells } = piece;
         if (place === null) return [];
         const words = styles.styles.hidden(piece.shows);
         if (words === "part") parted.push(place);
         const at = anchor({ piece: index, para: 0, run: null });
-        return [{ kind: side.kind, place, text, anchor: at, hidden: words === "all" }];
+        const own = cells === undefined ? {} : { cells };
+        return [{ kind: side.kind, place, text, ...own, anchor: at, hidden: words === "all" }];
       });
       addTo(parted, aside.parted);
       notes.push(...numbersUnread(side.part, read.numbered));
@@ -997,11 +998,20 @@ function isNumbered({ text, of: told }: Paragraph, styles: Styles, numbering: Nu
   return of !== null && numbering?.numbers(of) !== false;
 }
 
-/** Whether what stands under a cover is hidden: by itself, by its run, or with the text box it is in. */
+/** Whether what stands under a cover is hidden: by itself, by its run, or with the text box it is in. Text boxes stand in
+ * one another as deep as a file makes them, so what is found is kept with each cover gone past. */
 // canon:vkfdk1 — What the envelope adds
 function isCovered(cover: Cover, styles: Styles): boolean {
-  for (let c: Cover | null = cover; c !== null; c = c.within) if (c.gone || styles.hidden(c.run) === "all") return true;
-  return false;
+  const passed: Cover[] = [];
+  let hides: boolean | null = null;
+  for (let c: Cover | null = cover; c !== null && hides === null; c = c.within) {
+    hides = c.hides;
+    if (hides !== null) break;
+    passed.push(c);
+    if (c.gone || styles.hidden(c.run) === "all") hides = true;
+  }
+  for (const one of passed) one.hides = hides ?? false;
+  return hides ?? false;
 }
 
 /** Whether a part's markup never closes. A body that breaks off is counted no further than it was read, which is no
@@ -1074,7 +1084,7 @@ function asides(
     const words = styles.hidden(b.shows);
     const hidden = words === "all" || isCovered(b.cover, styles);
     if (words === "part" && !hidden) parted.push(one.place);
-    return { ...one, hidden };
+    return { ...one, ...(b.cells === undefined ? {} : { cells: b.cells }), hidden };
   });
   const described = story.described.map(({ at, text, cover }) => ({
     ...element("picture-text", at, text, at, `${nameOf({ ...at, run: null })} (picture)`),

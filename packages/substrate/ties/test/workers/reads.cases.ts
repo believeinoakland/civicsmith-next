@@ -159,7 +159,11 @@ export const Cases = casesObject({
     const w = await world(state);
     const { people } = await council(w);
     const [pat, sam] = people;
-    assert.deepEqual(value(await act(w, overlaps, { a: pat, b: sam, at: AT })), { overlaps: [], hubs: [] });
+    assert.deepEqual(value(await act(w, overlaps, { a: pat, b: sam, at: AT })), {
+      overlaps: [],
+      hubs: [],
+      removed: [],
+    });
     refusedWith(registerOverlapKinds(w.ties, [entityKinds(w.entities).declared.member_of]), "slot_closed");
   },
 

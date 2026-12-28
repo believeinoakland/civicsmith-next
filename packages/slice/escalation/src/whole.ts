@@ -5,8 +5,9 @@ import type * as C from "../contract.ts";
 import { breachOf } from "./breach.ts";
 import { exitShown, judgedBy } from "./exit.ts";
 import { type Held, reasonShown, type Seen, shownTo } from "./eyes.ts";
-import { lastOf } from "./line.ts";
+import { lastOf, normsPursued } from "./line.ts";
 import { standingShown } from "./offices.ts";
+import { breachRemoved } from "./removed.ts";
 import { stagesOf, waitingFor } from "./stages.ts";
 import { seenOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -69,6 +70,7 @@ export async function whole(state: State, one: Seen): Promise<C.EscalationShown>
     ...stages,
     attached: stages.attached.map((of, at) => ({ ...of, office: offices[at]?.office ?? null })),
     exit,
+    removed: breachRemoved(one.shown, normsPursued(state, one.line)),
     withheld: stages.withheld || withheld || offices.some((one) => one.withheld),
     seen,
   };

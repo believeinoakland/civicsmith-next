@@ -10,8 +10,9 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { entity } from "@civicsmith/world/substrate-entities";
+import { officeOf } from "@civicsmith/world-determinations/cases";
 import {
   type AccountabilityPurpose,
   attachAction,
@@ -57,7 +58,8 @@ export const Cases = casesObject({
       let at = await open(w, one.determination);
       await refused(w, at, notice, ["stage_takes_none"]);
       at = await answered(w, at, "notification");
-      const other = await entity(w, "office", "Harbour Authority", "ann");
+      // Of the same name, so that the rules' lists are for it too once it is read in the other's place.
+      const other = await officeOf(w);
       const elsewhere = await started(w, { ...one, office: other });
       await refused(w, at, elsewhere, ["not_the_office"]);
       await refused(w, at, notice, ["purpose_refused", "norm_not_pursued"], {
@@ -113,6 +115,7 @@ export const Cases = casesObject({
   "at the last stage an action says for what, for which rule, and of whom, by a line of the record or the profile's word":
     async (state, env) => {
       const w = world(state, env);
+      lettersOf(w);
       const one = await breach(w);
       const { created } = await w.done("ann", seedOffices, {});
       const seat = (role: string) => {
@@ -205,5 +208,14 @@ export const Cases = casesObject({
       assert.deepEqual([page()?.office, at.withheld], [{ is: true, by: null }, true]);
       const theirs = await before(w, at, toBoard, ask("oversight_request"), "bo");
       assert.deepEqual([theirs.overseers.map(({ line }) => line), theirs.withheld], [[unplaced], true]);
+
+      // canon:tnxf4b — The removal of cited material is never silent
+      const note = await passageGone(w, document);
+      const left = async (who: "ann" | "bo") => {
+        const { overseers, removed } = await before(w, at, toBoard, ask("oversight_request"), who);
+        return [overseers.map(({ line }) => line), removed];
+      };
+      assert.deepEqual(await left("ann"), [[unplaced], [note]]);
+      assert.deepEqual(await left("bo"), [[unplaced], []]);
     },
 });

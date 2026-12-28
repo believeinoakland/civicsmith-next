@@ -13,14 +13,16 @@ const judgment = text("The judgment's id.");
 /** What each op tells a model, by the op's name. */
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   read_proceeding: {
-    purpose: "Read a legal proceeding: its forum, number, kind, description and parties.",
+    purpose:
+      "Read a legal proceeding: its forum, number, kind, description and parties. `removed` names a document from which something read there was removed, and the day: say so.",
     args: record("The proceeding, and when.", {
       proceeding: text("The proceeding's entity id."),
       at: orNull(day("The day its parties are read on; null for every party ever held")),
     }),
   },
   proceedings_held: {
-    purpose: "List the legal proceedings held, in the order they were registered.",
+    purpose:
+      "List the legal proceedings held, in the order they were registered. `removed` names a document from which something read there was removed, and the day: say so.",
     args: record("Which proceedings.", {
       forum: orNull(text("The forum's entity id; null for every forum.")),
       kind: orNull(text("The kind of proceeding, as registered; null for every kind.")),
@@ -29,7 +31,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     }),
   },
   still_standing: {
-    purpose: "Find whether a judgment, or a portion of it, still stood on a date, from the later decisions held.",
+    purpose:
+      "Find whether a judgment, or a portion of it, still stood on a date, from the later decisions held. `removed` names a document from which something read of the judgment was removed, and the day: say so, and that the answer is what is left.",
     args: record("The judgment and the date.", {
       decision: judgment,
       path: orNull(text("The portion's path; null for the whole judgment.")),
@@ -37,11 +40,13 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     }),
   },
   check_citations: {
-    purpose: "Judge each court citation a text makes: whether it is well formed and what it names.",
+    purpose:
+      "Judge each court citation a text makes: whether it is well formed and what it names. `removed` names a document from which something of a judgment it names was removed, and the day: say so.",
     args: record("The text.", { text: text("The text whose citations are judged, at most 100,000 characters.") }),
   },
   read_judgment: {
-    purpose: "Read a court's or agency's judgment held in the record.",
+    purpose:
+      "Read a court's or agency's judgment held in the record, with its proceeding. There `removed` names a document from which something read there was removed, and the day: say so.",
     args: record("The judgment.", { norm: judgment }),
   },
   judgments_in: {

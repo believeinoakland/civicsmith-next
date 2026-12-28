@@ -1,10 +1,24 @@
 // Which two things are put side by side, by each rule, and what an asking answers where a rule finds none.
 import assert from "node:assert/strict";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import * as L from "@civicsmith/slice-contradiction";
 import { sayWhetherSame } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DAY, PARA, TAKING, text, type World, world, ZONE } from "./support.ts";
+import {
+  asked,
+  type CallerName,
+  DAY,
+  MINE,
+  PARA,
+  TAKING,
+  TIPS,
+  text,
+  value,
+  type World,
+  world,
+  ZONE,
+} from "./support.ts";
 
 const ask = async (w: World, about: L.AboutAsked | null = null, who: CallerName = "ann") => {
   const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
@@ -331,6 +345,40 @@ export const Cases = casesObject({
       assert.deepEqual(w.requests, []);
     },
 
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+  "what is to be judged concerns the project in whose sight alone it is there, and is handed to no run elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const goesTo = async (pairs: readonly C.PairAsked[]) => {
+        await w.done("ann", C.askForJudgments, { pairs });
+        const ann = await w.as("ann");
+        const may = [null, TIPS, MINE].map((project) => C.mayHandOver(w.acts, ann, project, { pairs }));
+        return [w.requests.at(-1)?.subject, ...(await Promise.all(may))];
+      };
+      /** Two documents that a question sets against each other, both of the project named. */
+      const pairIn = async (project: typeof MINE | null, office: string, also: readonly (typeof MINE)[] = []) => {
+        const [paid, owes] = [
+          await w.read(`The ${office} office paid.\n`),
+          await w.read(`The ${office} office owes.\n`),
+        ];
+        if (project !== null) await w.limit(paid, [project, ...also]);
+        const question = await w.open("Did it pay?", { project });
+        await w.cite(question, { document: paid, place: PARA(0) });
+        await w.cite(question, { document: owes, place: PARA(0) }, { role: "cuts_against" });
+        await w.settle();
+        return { key: "opposite_roles", a: await w.passage(paid, 0), b: await w.passage(owes, 0) } as const;
+      };
+      const open = await pairIn(null, "harbor");
+      assert.deepEqual(await goesTo([open]), [null, true, true, true]);
+      assert.deepEqual(await goesTo([open, await pairIn(MINE, "pier")]), [MINE, false, false, true]);
+      // Limited to another project too whose material is kept from AI, a side is there for no run.
+      const both = await pairIn(MINE, "quay", [TIPS]);
+      const ann = await w.as("ann");
+      const kept = { ...ann, sight: { ...ann.sight, keptAway: [TIPS] } } as typeof ann;
+      const may = [ann, kept].map((ctx) => C.mayHandOver(w.acts, ctx, MINE, { pairs: [both] }));
+      assert.deepEqual(await Promise.all(may), [true, false]);
+    },
+
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:m3nb22 — A count is a disclosure
@@ -394,8 +442,8 @@ export const Cases = casesObject({
 
       // The pair may be handed on, as something open joins it; the candidate may not, nor what it came to be told.
       const ann = await w.as("ann");
-      const ofPair = await C.mayHandOver(w.acts, ann, { pairs: [pair] });
-      assert.deepEqual([ofPair, await C.mayHandOver(w.acts, ann, { candidate })], [true, false]);
+      const ofPair = await C.mayHandOver(w.acts, ann, null, { pairs: [pair] });
+      assert.deepEqual([ofPair, await C.mayHandOver(w.acts, ann, null, { candidate })], [true, false]);
       assert.equal(await w.refused("ann", C.askForRespects, { candidate }), "pair_members_only");
       const { question } = await w.done("ann", C.takeUpCandidate, { ...TAKING, candidate });
       const run = await w.as("run");
@@ -469,8 +517,8 @@ export const Cases = casesObject({
       const report = await w.read("The office paid 40,000 dollars.\n");
       await w.cite(question, { document: report, place: null });
       for (const [name, claim] of [
-        ["yes", "The lease was lawful."],
-        ["no", "The lease was unlawful."],
+        ["yes", "The lease was put to a vote."],
+        ["no", "The lease was signed with no vote."],
       ] as const) {
         await w.version(question, name, claim);
         await w.move(question, name, "accepted");
@@ -479,14 +527,14 @@ export const Cases = casesObject({
         "PROJ-2026-aaaaaaaaaaaaaaaa" as never,
         question,
         "yes",
-        "The lease was lawful.",
+        "The lease was put to a vote.",
         "bo",
       );
       const dues = await w.concludes(
         "PROJ-2026-bbbbbbbbbbbbbbbb" as never,
         question,
         "no",
-        "The lease was unlawful.",
+        "The lease was signed with no vote.",
         "cy",
       );
       const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
@@ -570,6 +618,82 @@ export const Cases = casesObject({
       await raised.say(false);
       assert.deepEqual(await raised.stands(), [1, 0, null], "a candidate already");
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "two amounts that a letter told apart are a pair once its file gave way, and the count of it says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const source = await w.read("Final.\n");
+    const letter = await w.read("Final.\n\nYours, the clerk.\n");
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const passage = { document: letter, extent: PARA(0) };
+    const facts: string[] = [];
+    for (const [figure, called, at] of [
+      ["$1,204", "final", passage],
+      ["$12,040", "preliminary", null],
+    ] as const) {
+      const document = await w.read(`Preliminary, of ${figure}.\n`);
+      const standing = { standing: called, words: "Final", passage: at ?? { document, extent: PARA(0) } };
+      facts.push(await w.paid(document, figure, town, firm, { standing }));
+    }
+    await w.settle();
+    const counted = async () => {
+      const { formed, toldApart, removed } = (await ask(w, { entity: firm })).report("same_payment");
+      return [formed, toldApart, removed];
+    };
+    assert.deepEqual(await counted(), [0, 1, undefined]);
+    const gone = { document: source, ground: { ground: "unlawful_to_hold" }, reason: "It is of her health." } as const;
+    await w.done("ann", expungeDocument, gone);
+    const words = [{ of: source }, "Yours, the clerk.\n"];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+    assert.deepEqual(await counted(), [1, 0, [{ went: "passage", document: letter, on }]]);
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what pairs are formed from keeps nothing read in a letter's old file, nor in a document expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("office", "HARBOR-7")];
+    const source = await w.read("The harbor office was paid.\n");
+    const letter = await w.read("The harbor office was paid.\n\nYours, the clerk.\n");
+    const other = await w.read("The harbor office was paid twice.\n");
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const question = await w.open("Who was paid?");
+    for (const document of [letter, other]) {
+      await w.names(document, "harbor office", "HARBOR-7");
+      await w.paid(document, "$1,204", town, firm);
+      await w.cite(question, { document, place: null });
+    }
+    await w.settle();
+    const kept = (document: string) =>
+      ["held_leg", "held_concern", "held_amount"].filter((name) => {
+        const [table] = state.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%contradiction_acts%${name}`)
+          .toArray();
+        const rows = state.storage.sql.exec(`SELECT * FROM "${table?.name}"`).toArray();
+        return rows.some((row) => Object.values(row).includes(document));
+      });
+    const all = ["held_leg", "held_concern", "held_amount"];
+    assert.deepEqual([kept(letter), kept(other)], [all, all]);
+    const why = { ground: { ground: "unlawful_to_hold" }, reason: "It is of her health." } as const;
+    await w.done("ann", expungeDocument, { document: source, ...why });
+    const words = [{ of: source }, "\n\nYours, the clerk.\n"];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    await w.settle();
+    assert.deepEqual([kept(letter), kept(other)], [[], all]);
+    await w.done("ann", expungeDocument, { document: other, ...why });
+    await w.settle();
+    assert.deepEqual(kept(other), []);
+  },
 
   // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
   // canon:m3nb22 — A count is a disclosure

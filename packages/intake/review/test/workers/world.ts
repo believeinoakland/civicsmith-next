@@ -130,7 +130,7 @@ export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Ann is in both projects, bo in `TIPS`, cy in `DUES`. Dee is in none, and holds no capability to contribute; the
  *  assistant works for ann, and in another run for bo. */
-export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "assistant-bo" | "scheduler";
+export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "assistant-bo" | "assistant-dues" | "scheduler";
 const IN: Readonly<Record<string, readonly Id<string>[]>> = { ann: [TIPS, DUES], bo: [TIPS], cy: [DUES] };
 
 const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
@@ -214,6 +214,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         const run = { id: id as RunId, context: { kind: "record" } } as const;
         return { ok: true, value: { caller, class: "assistant", actsFor: actor(member), session: null, run } };
       }
+      if (who === "assistant-dues") {
+        const run = { id: "run-3" as RunId, context: { kind: "project", item: DUES } } as const;
+        return { ok: true, value: { caller, class: "assistant", actsFor: actor("ann"), session: null, run } };
+      }
       if (who === "scheduler") return { ok: true, value: { caller, class: "scheduler", actsFor: null, session: null } };
       return { ok: true, value: { caller, class: "interface", actsFor: caller, session: `s-${who}` as SessionId } };
     }),
@@ -222,7 +226,14 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     registerSightProducer(ops, (caller) => ({
       ok: true,
       value: {
-        projects: caller.class === "scheduler" ? "all" : (IN[caller.actsFor ?? ""] ?? []),
+        projects:
+          caller.class === "scheduler"
+            ? "all"
+            : (IN[caller.actsFor ?? ""] ?? []).filter(
+                (one) =>
+                  caller.class !== "assistant" ||
+                  one === (caller.run?.context.kind === "project" ? caller.run.context.item : null),
+              ),
         skeleton: [],
         administers: false,
       },
@@ -703,8 +714,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       value(
         await askHold(readings.store, { form: "bundle", bundle: document }, (hold) =>
           acting(ctx, (tx) => {
-            forgetGathered(gathering, tx, document, ground, ctx.caller, hold);
-            forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold);
+            forgetGathered(gathering, tx, document, ground, ctx.caller, hold, "document");
+            forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold, "document");
             forgetCaptured(captureHold(capturing), tx, ctx, document, ground, "It names a child.", hold);
             return { ok: true, value: true } as const;
           }),

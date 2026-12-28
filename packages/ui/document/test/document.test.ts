@@ -26,8 +26,11 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
+import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
 import * as ties from "@civicsmith/substrate-ties";
+import * as time from "@civicsmith/substrate-time";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { contradiction as tension } from "../src/contradiction.ts";
 import { document } from "../src/document.ts";
@@ -155,6 +158,9 @@ test("each op is asked for by its own name", () => {
     ...inquiry,
     ...find,
     ...operations,
+    ...datasets,
+    ...money,
+    ...time,
     ...entities,
     ...ties,
     ...interpretation,
@@ -670,7 +676,7 @@ test("a page of a list that holds none is not said to be the whole of it", () =>
     readings: {
       document: holding(),
       noticed: yes({ given: more, each: [] }),
-      drawn: yes({ given: { ...more, truncated: false }, each: [] }),
+      drawn: yes({ given: { ...more, truncated: false, removed: [] }, each: [] }),
     },
   });
   for (const none of ["citations-none", "connections-none"]) assert.ok(!keys.includes(`screen.document.${none}`), none);
@@ -785,6 +791,7 @@ const CANDIDATE = {
   recommended: [],
   facts: [],
   waitsFor: [],
+  removed: [],
   asking: [],
   firstActOpens: false,
   standings: [],
@@ -875,7 +882,10 @@ test("whoever concludes is asked of the persons named, and of what is limited on
       readings: {
         candidate: yes(candidate),
         question: yes({ given: candidate, each: [yes(asked)] }),
-        versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
+        versions: yes({
+          given: candidate,
+          each: [yes(page({ name: "One", claim: null, state: "accepted", accuses: [] }))],
+        }),
         personsInIt: yes({
           given: candidate,
           each: [
@@ -910,47 +920,35 @@ test("whoever concludes is asked of the persons named, and of what is limited on
   assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
 });
 
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-test("whoever concludes says whether it is a finding against an office, where that is asked, and nothing is chosen", () => {
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a conflict isn't concluded on a version that says whether a rule was followed, and nobody is asked of an office", () => {
   const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
   const once = (value: unknown) => yes({ given: candidate, each: [yes(value)] });
-  const pressed = (
-    asked: boolean | null,
-    against: string | null,
-    said: Readonly<Record<string, string | readonly string[]>> = {},
-  ) => {
-    const legs = [{ leg: "l1", offices: ["ENT-9"], rule: [], act: [{ passage: null, words: "Paid." }], bears: [] }];
-    const office = { asked, offices: ["ENT-9"], legs, whole: true };
+  const pressed = (accuses: readonly object[]) => {
+    const version = { name: "One", claim: "It violated the rule.", state: "accepted", accuses };
     const given = {
-      memory: { version: "One", kind: "irreconcilable", against },
+      memory: { version: "One", kind: "irreconcilable" },
       readings: {
         candidate: yes(candidate),
         question: once({ question: "INQ-1", seen: "s", words: "Which?", state: "open", about: [] }),
-        versions: once(page({ name: "One", claim: null, state: "accepted" })),
+        versions: once(page(version)),
         concludedOn: once({ basis: { legs: [{ leg: "l1", note: null, target: { kind: "standard" } }] } }),
-        office: once({ given: office, each: [yes([{ id: "ENT-9", label: "The Port Board", kind: "office" }])] }),
       },
     };
+    // An accepted version is there, whether or not it can be concluded on.
+    assert.ok(!drawn(tension, given).keys.includes("screen.contradiction.no-version"));
     const { args } = optionsOf(given).get("conclude_candidate") as unknown as {
-      readonly args: (given: object) => { readonly missing?: string; readonly againstOffice?: unknown };
+      readonly args: (given: object) => { readonly missing?: string; readonly version?: string };
     };
-    const { missing, againstOffice } = args({
-      typed: (name: string) => said[name] ?? "",
-      chosen: (name: string) => said[name] ?? null,
-      ticked: (name: string) => said[name] ?? (name === "no-falsifier" ? ["none"] : []),
+    const { missing, version: on } = args({
+      typed: () => "",
+      chosen: () => null,
+      ticked: (name: string) => (name === "no-falsifier" ? ["none"] : []),
     });
-    return missing ?? againstOffice;
+    return missing ?? on;
   };
-  assert.equal(pressed(false, null), null);
-  for (const asked of [true, null]) assert.equal(pressed(asked, null), "screen.contradiction.office-needed");
-  assert.deepEqual(pressed(true, "no"), { against: false });
-  assert.equal(pressed(true, "yes"), "screen.contradiction.office-which-needed", "the office found is not chosen");
-  const said = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
-  assert.deepEqual(pressed(true, "yes", said), {
-    ...{ against: true, office: "ENT-9", duty: [], did: ["l1"], cause: null, effect: null },
-    action: "Ask for the money back.",
-  });
+  assert.equal(pressed([]), "One");
+  assert.equal(pressed([{ in: "claim", words: "violated the rule" }]), "screen.contradiction.version-needed");
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
@@ -1033,4 +1031,31 @@ test("a citation can be moved only to a copy in which its words were found", () 
     assert.ok(!asked(gone).includes("adopt_newer_copy"));
     assert.ok(asked(gone).includes("keep_cited"));
   }
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a letter's own page says that something read from it went, leading nowhere, and says nothing there of another letter's", () => {
+  const SAID = "screen.subject.removed-from-letter";
+  const told = (readings: Readonly<Record<string, Reading<never>>>) =>
+    drawn(document, { readings: { document: holding(), ...readings } });
+  const of = (letter: string) => [{ went: "passage", document: letter, on: "2026-12-20" }];
+  const own = told({ namesWent: yes({ removed: of("INFO-1") }) });
+  assert.ok(own.keys.includes(SAID) && !own.text.includes('"/app/document/INFO-1"'));
+  // A figure and a date of one letter are told in one line.
+  const read = told({ figuresWent: yes(of("INFO-1")), tablesWent: refused("failed"), datesWent: yes(of("INFO-1")) });
+  assert.equal(read.keys.filter((key) => key === SAID).length, 1);
+  assert.ok(read.keys.includes("screen.shell.could-not-read"));
+  const placed = (letter: string) => told({ placed: yes({ given: { removed: of(letter) }, each: [] }) }).keys;
+  assert.ok(placed("INFO-1").includes(SAID) && !placed("INFO-9").includes(SAID));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("two in tension say what went of what they were read by, and a side what went of its standing, once each", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (over: object) =>
+    drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, ...over }) } }).keys.filter(
+      (key) => key === "screen.subject.removed-from-letter",
+    ).length;
+  const a = { ...CANDIDATE.a, standingRemoved: removed };
+  assert.deepEqual([told({}), told({ removed }), told({ a })], [0, 1, 1]);
 });

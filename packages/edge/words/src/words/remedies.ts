@@ -6,7 +6,12 @@
 
 import type { REFUSALS } from "./refusals.ts";
 
+/** A reading is frozen, so its words are changed by another one. */
+const CONCLUDED_WORDS =
+  "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.";
+
 export const REMEDIES = {
+  conclude_for_project: { words_accuse: CONCLUDED_WORDS },
   attest_money_figure: { fact_withdrawn: "Vouch for the figure that took its place, if there is one." },
   attest_text: {
     document_not_in_use: "Compare it once the document has been released.",
@@ -21,10 +26,12 @@ export const REMEDIES = {
     hunch_uncleared: "Write another version from this one, in which that stays a hunch, and conclude on that.",
     person_unacknowledged: "Say that you mean to name them, or reword the question first.",
     target_limited: "Say that you cite it all the same, or conclude on a version without it.",
+    words_accuse: CONCLUDED_WORDS,
   },
   conclude_question: {
     hunch_uncleared: "Write another version from this one, in which that stays a hunch, and conclude on that.",
     question_aside: "Reopen the question, then conclude it.",
+    words_accuse: CONCLUDED_WORDS,
   },
   connect_register_alerts: { source_unread: "Try again in a few minutes." },
   declare_obligation: {

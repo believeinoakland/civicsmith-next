@@ -1,9 +1,8 @@
 // The tables of every section. No statement applies a call's sight, so every read does (`eyes.ts`).
 //
-// Each row goes, in a purge and before an expunging's litigation hold, with the bundle whose own act wrote it: a
-// determination (with its looks and the cures of its breach), or one part of a harm (with what was said of it). What
-// is of a comparison goes with its project. Words, and a person named as harmed, stand in tables of their own, so that
-// they can be expunged and what was done stays.
+// Each row goes, in a purge and before an expunging's litigation hold, with the determination whose own act
+// wrote it, its looks among them. What is of a comparison goes with its project. Words stand in a table of their own, so
+// that they can be expunged and what was done stays.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -34,9 +33,9 @@ const table = (
 
 // ---- acts and their words ----
 
-/** One act on one record: `did` is a key of `EFFECTS` (`effects.ts`); `on_bundle`, the determination or the part it is
- *  on; and `slots`, each text it wrote, by its slot, with the draft's mark. A slot named here with no row in `words`
- *  was expunged. */
+/** One act on one record: `did` is a key of `EFFECTS` (`effects.ts`); `on_bundle`, the determination it is on; and
+ *  `slots`, each text it wrote, by its slot, with the draft's mark. A slot named here with no row in `words` was
+ *  expunged. */
 export const ACT = table(
   "act",
   (t) => [
@@ -74,12 +73,34 @@ export const DETERMINATION = table(
   "determination",
   "exported",
 );
-/** One norm of a determination, as the member found it, with its rows and its open questions. */
+/** One norm set beside the act, with its rows. What the evidence shows of it is `slice/norm-answers`' alone. */
 export const JUDGED = table(
   "judged",
   (t) => [
     sql`CREATE TABLE ${t} (determination TEXT NOT NULL, place INTEGER NOT NULL, norm TEXT NOT NULL, portion TEXT, outcome TEXT NOT NULL, rows TEXT NOT NULL, questions TEXT NOT NULL, PRIMARY KEY (determination, place))`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
+  ],
+  "determination",
+  "exported",
+  [],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`UPDATE ${t} SET rows = (SELECT json_group_array(json_remove(value, '$.reading')) FROM json_each(${t}.rows))`,
+        sql`ALTER TABLE ${t} DROP COLUMN outcome`,
+        sql`ALTER TABLE ${t} DROP COLUMN questions`,
+      ],
+    },
+  ],
+);
+/** Why the act fell short, each time it was said after the determination was made: the act that said it, and what shows it,
+ *  `NULL` where what was said was taken back. The newest holds, and before any what the making of it said. */
+export const CAUSE = table(
+  "cause",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, determination TEXT NOT NULL, shown_by TEXT)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "exported",
@@ -98,7 +119,7 @@ export const RESTS = table(
   "exported",
 );
 /** What else stood at one look: `what` it is (`StoodWhat` of `kept.ts`), `name`, which of them, and what stood of it.
- *  `about` is the determination or the part of its harm that names it. */
+ *  `about` is the determination that names it. */
 export const STOOD = table(
   "stood",
   (t) => [
@@ -109,68 +130,16 @@ export const STOOD = table(
   "about",
   "exported",
 );
-/** That a norm fell since the look `act`, by its place: it goes on until a member looks, though the norm was put back,
- *  and so it leaves with a copy, where what else the consumer noted does not. */
-export const NORM_FELL = table(
-  "norm_fell",
+/** Each time a determination read undetermined: since which look (`act`), from when until when, `NULL` while it does, and
+ *  by which causes, each with what it is about (`CauseNoted` of `falls.ts`). */
+export const FELL = table(
+  "determination_fell",
   (t) => [
-    sql`CREATE TABLE ${t} (determination TEXT NOT NULL, act TEXT NOT NULL, place INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (act, place))`,
-    sql`CREATE INDEX ${t}_of ON ${t} (determination)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, from_at TEXT NOT NULL, until_at TEXT, causes TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "exported",
-);
-
-// ---- what a breach did, and what cured it ----
-
-/** One part of a harm, under the determination it was recorded on; under which it is read now is worked out from the
- *  line. `replaces` is unique, so a part is replaced once. `entity` is of any arm but a person, who stands in
- *  `harmed`. */
-export const CONSEQUENCE = table(
-  "consequence",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, consequence TEXT NOT NULL UNIQUE, determination TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, affected TEXT NOT NULL, entity TEXT, measure TEXT NOT NULL, extent TEXT NOT NULL, period_from TEXT, period_to TEXT, question TEXT, answer TEXT, replaces TEXT UNIQUE, act TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
-    sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
-  ],
-  "consequence",
-  "exported",
-);
-export const HARMED = table(
-  "harmed",
-  (t) => [
-    sql`CREATE TABLE ${t} (consequence TEXT PRIMARY KEY, entity TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL)`,
-  ],
-  "consequence",
-  "exported",
-  ["consequence"],
-);
-export const STATEMENT = table(
-  "statement",
-  (t) => [
-    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, consequence TEXT NOT NULL, addressed INTEGER NOT NULL, how TEXT, shown_by TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (consequence)`,
-  ],
-  "consequence",
-  "exported",
-);
-/** A cure is named by the act that linked it. */
-export const CURE = table(
-  "cure",
-  (t) => [
-    sql`CREATE TABLE ${t} (cure TEXT PRIMARY KEY, breach TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, cured_by TEXT NOT NULL, ended TEXT)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (breach)`,
-    sql`CREATE INDEX ${t}_by ON ${t} (cured_by)`,
-  ],
-  "breach",
-  "exported",
-);
-/** Whether a cure stood when that was last told, so that whatever moves it is told once. How it stands is worked out. */
-export const CURE_TOLD = table(
-  "cure_told",
-  (t) => [sql`CREATE TABLE ${t} (cure TEXT PRIMARY KEY, breach TEXT NOT NULL, stands INTEGER NOT NULL)`],
-  "breach",
-  "never",
 );
 
 // ---- comparisons ----
@@ -234,11 +203,13 @@ export const UNDER_HOLD = table(
   null,
   "never",
 );
-/** The note of a fall, one for each determination while it goes on: the look it fell since, and every cause found. */
-export const NOTED = table(
-  "noted",
+/** Each time the outcome of a norm of a determination came to be another since the look `act`, as the feed of
+ *  `slice/norm-answers` told it: the norm (`normKey`), the outcome it had, `NULL` for none, and whose act it was. */
+export const RESTATED = table(
+  "restated",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL UNIQUE, act TEXT NOT NULL, causes TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, norm TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "never",
@@ -264,8 +235,8 @@ export const MOVED = table(
   null,
   "never",
 );
-/** How far each feed was read, the last position given in one here, and the secret that positions and
- *  `DeterminationSeen` are made under. */
+/** How far each feed was read, the last position given in one here, and the secret that positions,
+ *  `DeterminationSeen` and what a figure's pin holds of its standing are made under. */
 export const KEPT = table(
   "kept",
   (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`],
@@ -278,21 +249,17 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WORDS,
   DETERMINATION,
   JUDGED,
+  CAUSE,
   RESTS,
   STOOD,
-  NORM_FELL,
-  CONSEQUENCE,
-  HARMED,
-  STATEMENT,
-  CURE,
-  CURE_TOLD,
+  FELL,
   COMPARISON,
   COMPARISON_WORDS,
   COMPARISON_USED,
   COMPARISON_CONTENT,
   CHANGED,
   UNDER_HOLD,
-  NOTED,
+  RESTATED,
   IN_COPY,
   MOVED,
   KEPT,

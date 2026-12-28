@@ -6,6 +6,7 @@
 
 import type { Source } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
+import { tableDown as tableDownImpl } from "./src/beside.ts";
 import { findPlaces as findPlacesImpl } from "./src/find.ts";
 import { redactFile as redactFileImpl } from "./src/redact.ts";
 
@@ -18,7 +19,7 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   or a text it takes the words it covers, a slide's with those of its boxes, notes and comments, and a picture there
  *   goes by its own extent; of a PDF it takes everything it covers. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
- *   name goes and its sentence stays.
+ *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
  *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
@@ -64,9 +65,12 @@ export type LeftOut =
   /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. Those of a
    *  picture within a document go only where they may repeat what was removed. */
   | "file_details"
-  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order. */
+  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order, a drawing
+   *  written a second time for a program, a picture that nothing an office file shows names; of a web
+   *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
-  /** Files attached or embedded, and sound and video. */
+  /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
+   *  a picture at an address that holds many digits of which it can't be told what they say. */
   | "attached_files"
   /** Macros, scripts and actions. */
   | "active_content"
@@ -77,7 +81,8 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole. */
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; in an office
+   *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
    *  whole. */
@@ -91,7 +96,9 @@ export type LeftOut =
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
-   *  removed whole: bookmarks, properties, a field's code, a web page's attributes, comments and scripts. */
+   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. And what a
+   *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
+   *  comments that no page lists. */
   | "hidden_words";
 
 /**
@@ -106,12 +113,16 @@ export type LeftOut =
  * else it is empty. `unread` lists where the copy may show words that could not be looked through, so that a person must:
  * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
  * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
- * file that is itself a picture, `unsought` tells it.
+ * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
+ * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
  * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
- * itself.
+ * itself; and in a text what `found/formats` does not tell as a file (`ActivePart`), such as a short run of digits to
+ * the base 64 that is no text, or words encrypted, digested or run together by a program, a name in the code of a
+ * site's address (`xn--`) among them; and a passage whose letters are written in another order than they are read in, or
+ * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.
@@ -132,7 +143,8 @@ export interface Redacted {
 /** Why no copy is given. Refusing the same file and places again gives the same refusal, but for a source that did not
  *  give its bytes. */
 export type RedactCode =
-  /** No copy is made here of files of this kind. */
+  /** No copy is made here of files of this kind. Letters are among them, a mailbox and the body of one in parts too: each
+   *  part is written in its own way, and one form of a letter's words says again what another does. */
   | "kind_not_redacted"
   /** A place named is not in the file, or nothing is there to remove; `place` is its index. */
   | "place_unknown"
@@ -161,7 +173,9 @@ export type RedactDetail =
   /** The source did not give its bytes. */
   | "source"
   /** The file is over the most bytes a copy is made of (`limit.document.clean_bytes`, the inline figure), or one of its
-   *  parts, or one paragraph, note or slide, is over its own limit. */
+   *  parts, or one paragraph, note or slide, is over its own limit; or a file, however few its bytes, would take more
+   *  memory or more reading than one copy may: a PDF by its objects, an office file by the largest of its parts and by
+   *  all of them unpacked, a text or a web page by its paragraphs and its tags. */
   | "too_large"
   /** The file is encrypted, or opens with a password. */
   | "encrypted"
@@ -186,7 +200,8 @@ export type RedactDetail =
   /** A drawing in the area is made in a way whose parts cannot be told apart (a pattern, a mask or a mesh). */
   | "drawing_unread"
   /** The file holds a part whose content cannot be judged here: an embedded object, a control, a pivot table's own copy
-   *  of its data. */
+   *  of its data; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
+   *  (`data:`) that holds no text. */
   | "part_unread"
   /** The copy read back differs from the original where nothing was to change, or does not read back whole. */
   | "copy_differs"
@@ -228,9 +243,14 @@ export interface RedactOptions {
  * it, whole or, in a hidden part, four words together, and everything that was not marked reads as it did. Never rejects.
  *
  * Per format: a PDF's earlier revisions, attachments, actions, signatures and second set of properties never stay, nor a
- * picture or a drawing no page paints. An
+ * picture or a drawing no page paints, nor a second form of a picture, nor a carried font no page shows text in. A PDF's
+ * copy is made of what its pages lead to and of its bookmarks, labels, form, structure and layers, each with what the
+ * format says it holds and nothing else; where something in one can't be read, and so not judged, no copy is made. An
  * office or OpenDocument file keeps its other parts as they were; macros, embedded files and stored copies of bound data
- * never stay. Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
+ * never stay. Of a web page only what it shows is kept, with the attributes and styles that say how: its scripts, templates
+ * and comments, what it carries in addresses of its own, and all that is not known to be for its reader go, whatever they
+ * say. A text, JSON, XML and a delimited file are shown whole, and are looked through as what they say with every way of
+ * writing undone (references, escapes, codes, digits to the base 64, tags). Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
  * is not made of Word's and Excel's older binary formats, of archives, nor of any format `found/formats` does not read.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -248,7 +268,7 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** What a text given to be looked at is: a passage, a page's words or one cell of a table, in a word-processing document
+/** What a text given to be looked at is: a passage, a slide's or a page's words or one cell of a table, in a word-processing document
  *  each paragraph of a cell, given with what the table says beside it (`CellBeside`); or a table's row, its cells parted
  *  by tabs, given after its cells for what stands in several of them. Of a row only a stretch that reaches into a second
  *  cell is taken. */
@@ -268,15 +288,23 @@ export type LookedAt = "passage" | "row";
  *   cell of such a row takes the words at its left, up to 20 columns away, where its column has had no heading in itself;
  *   but not those alone in the first column, which are a title. Of more than twelve the first six and the last six are given, and none of over 120
  *   characters. Empty where no row above has words.
- * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`.
+ * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`. A cell over
+ *   several rows is of each of them. So is one at the left of blank cells, down to the next filled one, where it stood
+ *   before five digits or more, since not every format says how many rows a cell is over; but only for what stands in
+ *   such a row before any words of its own, and the first row with words before its number, or with words and none, ends
+ *   it: "Telephone" isn't told of "Subtotal, 3580245" below it.
  * - `before`: its row from the nearest cell before it that has a letter up to it, tabs between; empty where there is none
  *   within 20 columns.
  * - `after`: the next filled cell of its row; empty where there is none.
  *
  * A table is gone through once, from its top, however long or wide, so a cell is told what stands above it and never
  * what stands below; one that goes on over pages is one table, and so are the rows of a web page's tables with nothing
- * between them. A sheet, with all that stands on it, is one table. A web page's cell that is as wide as several columns
- * counts as one, so the cells after it are told the headings of other columns.
+ * between them. A sheet, with all that stands on it, is one table. A cell over several columns or rows stands in the
+ * first of them, and those after it in their own; of a web page's table so by HTML's rules, for its first 256 columns,
+ * where one over several columns heads each of them:
+ * such a cell ends with its group of rows (`<thead>`), a row that shows nothing is a row, and a table within a cell has
+ * columns of its own, after which the row goes on. Where a page's markup can't be followed, its columns go by the tabs of
+ * its rows.
  */
 export interface CellBeside {
   readonly column: readonly string[];
@@ -284,6 +312,18 @@ export interface CellBeside {
   readonly before: string;
   readonly after: string;
 }
+
+/** What goes down one table, for whoever holds its cells itself: `next` takes the filled cells of its next row, from the
+ *  left, each with its column from 0, and answers what stands beside each, by its column. A blank one among them is
+ *  answered too, and says nothing of another. */
+export interface TableDown {
+  readonly next: (row: readonly (readonly [column: number, text: string])[]) => ReadonlyMap<number, CellBeside>;
+}
+
+/** Begins at the top of a table that isn't a file's here, and tells of its cells what `findPlaces` tells of a file's, by
+ *  the one rule (`CellBeside`), but for how many rows or columns a cell is known to be over. It holds no more of the table than its columns' headings, and a row costs as much as its
+ *  filled cells, however far apart they stand. */
+export const tableDown: () => TableDown = tableDownImpl;
 
 /** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
  *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
@@ -313,13 +353,24 @@ export interface PlacesFound<T extends Stretch> {
  * it removes. `look` may be asked of the same words twice. Never rejects.
  *
  * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
- * tables are those of a delimited file, a workbook, a word-processing document's body and a web page. What a slide, a
- * page of a PDF or a picture shows as a table is given as its words are read, and which of them are cells is not told.
+ * tables are those of a delimited file, a workbook, a web page, a word-processing document and a slide, those in its
+ * notes, headers, footers and text boxes among them; of a web page's list
+ * each name (`<dt>`) is of the row of what it names (`<dd>`); and of JSON and XML each value is given as a cell, read
+ * without its escapes, with its name as its heading, wherever between the two a line ends, and after it the name with that
+ * of each thing that holds it, six at most, before it, "phone number" for "number" in "phone"; an element's own attributes
+ * head its text too, `<field name="phone">`; in JSON a list of lists is a table. Of a plain text those lines are rows that
+ * follow each other and that the reader of delimited files parts alike, by commas, semicolons, tabs or upright strokes,
+ * and lines apart from them with as many cells: one table for each such sign, over what stands between. Where
+ * cells stand among other words of one passage, `look` is asked of what stands around them too, on a slide without the
+ * cells and in a text or data with them, and what is found so more than once is given once, the longest; what reaches from
+ * one cell of a slide into another is found in their row alone, and of a text in the whole of it too, a tab being a blank. What a page of a PDF shows as
+ * a table, or a text in any other way, is given as its words are read, and which of them are cells is not told. `at` is what the text is of: a page of a PDF,
+ * a paragraph, a slide, a cell, or the whole of a web page for what stands in its menus.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export const findPlaces: <T extends Stretch>(
   source: Source,
-  look: (text: string, of: LookedAt, beside: CellBeside | null) => readonly T[],
+  look: (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[],
   options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
 ) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;

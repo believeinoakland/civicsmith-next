@@ -52,21 +52,24 @@ import { restsOn, strengthShown, whatIf } from "./strength.ts";
 import { leaningOn, waiting } from "./waiting.ts";
 import { putBack } from "./working.ts";
 
-/** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record, and
- *  what it is connected with. */
-const waysOn = (question: string): View =>
+/** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record,
+ *  what it is connected with, and, where a project's reading of it is shown, that project's cases (`ui/case`). */
+const waysOn = (question: string, project: string | null): View =>
   layout(
     "links",
     link(screenAddress(AT.add, { subject: question }), withIcon("add", said("screen.question.to-add"))),
     link(screenAddress(AT.held, { subject: question }), withIcon("hold", said("screen.question.to-held"))),
     link(screenAddress(AT.ask, { subject: question }), withIcon("search", said("screen.question.to-ask"))),
     link(screenAddress(AT.explore, { subject: question }), withIcon("connection", said("screen.question.to-explore"))),
+    project === null
+      ? null
+      : link(`/app/case/${encodeURIComponent(project)}`, withIcon("case", said("screen.question.to-case"))),
   );
 
 /** What the reading shown holds, and what it is worth. */
 function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View {
   const question = naming.given;
-  const over = together(readingChosen(view, shown), readingIs(view, shown));
+  const over = together(readingChosen(view, shown), readingIs(view, question, shown));
   const isBlank = isLive(shown) && isWorked(question) && shown.basis.legs.length === 0 && !shown.basis.withheld;
   return together(
     isBlank ? null : strengthShown(view, question, shown),
@@ -155,7 +158,7 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
       : null,
     state(shown, (one) => read(view, question, one)),
     shown.is === "read" ? history(view, given, shown.value) : null,
-    waysOn(given.question),
+    waysOn(given.question, stance?.is === "read" ? within : null),
   );
 };
 

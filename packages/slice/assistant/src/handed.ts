@@ -7,11 +7,11 @@ import { sql } from "@civicsmith/kernel-store";
 import { parseWorkRequestId, type WorkRequest, type WorkRequestId } from "@civicsmith/kernel-work";
 import type { UseAsked } from "@civicsmith/slice-ai-use";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { PLAN_WORK, type ReplyRuns } from "@civicsmith/slice-plan-replies";
+import type { ReplyRuns } from "@civicsmith/slice-plan-replies";
 import { gate } from "@civicsmith/slice-project-stances";
 import type { RunOver, WorkTaken } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
-import { boundsOf } from "./asking.ts";
+import { boundsOf, runMayRead } from "./asking.ts";
 import { toEstimate, tried, useAsked } from "./choosing.ts";
 import { look } from "./declare.ts";
 import { parseRequest } from "./parsing.ts";
@@ -47,8 +47,8 @@ const keptFor = (state: State, ctx: CallContext, request: string): RunId | null 
   ) as RunId | null;
 
 /** What a request is worked on over: the question or the project it concerns, by itself or as the project whose work it
- *  is, and else the record. A question kept to a project is worked on over that project, since no run over it alone
- *  could read it. */
+ *  is, and else the record. A question kept to projects is worked on over one of them, that the member has joined if
+ *  there is one, since no run over it alone could read it. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function overFor(state: State, ctx: CallContext, subject: Id<string> | null): RunOver {
   if (subject === null) return { kind: "record" };
@@ -56,7 +56,9 @@ function overFor(state: State, ctx: CallContext, subject: Id<string> | null): Ru
   const project = (item: Id<string>) => ({ kind: "project", item }) as RunOver;
   const question = questionOf(given.inquiries, ctx, subject);
   if (question.ok) {
-    const [within] = question.value.limitedTo ?? [];
+    const limitedTo = question.value.limitedTo ?? [];
+    const isJoined = (one: Id<string>) => ["joined", "owner"].includes(given.position(ctx, one) ?? "");
+    const within = limitedTo.find(isJoined) ?? limitedTo[0];
     return within === undefined ? { kind: "question", item: question.value.id } : project(within);
   }
   const letIn = gate(given.stances, ctx, subject);
@@ -76,12 +78,16 @@ export const assistantRoute: typeof C.assistantRoute = (assistant) => {
         if (has !== null) return accept(has);
         const work = takenAs(state, request.kind);
         if (work === null) return refuse(foreign("request_absent"));
+        const over = overFor(state, ctx, request.subject);
         // Asked each time, before anything of the request is kept or told.
         // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-        if (!(await state.given.mayHandOver(ctx, request))) return refuse(foreign("request_absent"));
-        const over = overFor(state, ctx, request.subject);
+        if (!(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
+          return refuse(foreign("request_absent"));
         const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
         if (!kept.ok) return refuse(foreign(kept.code));
+        // Else its AI would be paid for work on what it never sees.
+        if (request.subject !== null && !runMayRead(state, ctx, over, request.subject))
+          return refuse(foreign("request_absent"));
         const absent = await unavailable(state);
         if (absent !== null) return refuse(foreign(absent.code));
         const opened = await opens(state, ctx, {
@@ -120,8 +126,10 @@ export async function ofRequest(state: State, ctx: CallContext, { request }: { r
  *  waits for its member to accept what it would take has not, nor one that a stop cut short as it was opened. The plan
  *  is named by what the run was asked, which is held as long as the run goes on. */
 function isGoing(state: State, plan: string): boolean {
+  const { replies } = state.given;
+  if (replies === null) return false;
   return state
-    .rows(sql`SELECT r.n FROM ${RUN} r JOIN ${WORK} w ON w.n = r.n WHERE r.work_kind = ${PLAN_WORK.name}`)
+    .rows(sql`SELECT r.n FROM ${RUN} r JOIN ${WORK} w ON w.n = r.n WHERE r.work_kind = ${replies.name}`)
     .some(({ n }) => {
       const run = runAt(state, Number(n));
       const work = run?.work ?? null;
@@ -137,7 +145,8 @@ function isGoing(state: State, plan: string): boolean {
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 function replying(state: State, ctx: CallContext, project: Id<string> | null) {
-  const work = takenAs(state, PLAN_WORK.name);
+  const { replies } = state.given;
+  const work = replies === null ? null : takenAs(state, replies.name);
   if (work === null) return null;
   const { bounds } = boundsOf(work.part, null);
   const run = {

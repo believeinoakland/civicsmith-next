@@ -76,7 +76,7 @@ import type {
   RefusedWhy,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { PassageReader } from "@civicsmith/kernel-passages";
+import type { PassageReader, RemovedNote } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { BundleType, BundleView, RecordHold } from "@civicsmith/kernel-record";
 import type {
@@ -1281,12 +1281,17 @@ export const earnedBy: (
  *  the weaker of that mention's and the other end's. `outside`: a mention that a member chose, or the only one the
  *  record holds, is elsewhere, so the portion earns nothing from it, and that is said. `undetermined`: the mention has
  *  no place the record can name, or the answer would rest on the machine's choice among several. It is never taken from
- *  the document as a whole. */
+ *  the document as a whole.
+ *
+ *  `removed`, in each: at either end, the mention that a member chose went with a passage removed from a letter since, or
+ *  with its document, so that this is said by the machine's: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
+ *  alone, and empty where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:1y83f5 — A portion's connection grade is answered from the mention inside it
 // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
-export type PortionEarns =
+export type PortionEarns = { readonly removed: readonly RemovedNote[] } & (
   | {
       readonly state: "within";
       readonly mention: "chosen" | "machine";
@@ -1294,7 +1299,8 @@ export type PortionEarns =
       readonly grade: Connection["grade"];
     }
   | { readonly state: "outside"; readonly mention: "chosen" | "only" }
-  | { readonly state: "undetermined"; readonly why: "mention_unplaced" | "several_mentions" };
+  | { readonly state: "undetermined"; readonly why: "mention_unplaced" | "several_mentions" }
+);
 
 /** The connection is not held, is not one of that document, or the call may not see it. */
 export type ConnectionUnknown = "connection_unknown";

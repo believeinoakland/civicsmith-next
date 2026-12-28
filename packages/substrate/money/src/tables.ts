@@ -2,8 +2,8 @@
 // never updated in place but by the position of its withdrawal in the feed; the withdrawal and the attestations are
 // written beside it. A fact keeps the document whose sight it follows (its passage's, or the root of the facts it rests
 // on), so a read applies that sight at each call. What any row holds of a document's words, or where they stood, is taken
-// out once that is expunged (`src/expunged.ts`), and a column that comes to hold any joins there; no fact goes, since what
-// else names one can't be told.
+// out once that is expunged, or its file gives way (`src/expunged.ts`), and a column that comes to hold any joins there;
+// no fact goes, since what else names one can't be told.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -34,8 +34,11 @@ const table = (
  *  its withdrawal in the feed (`feed.ts`), `null` for what was done before there was one, which the feed places as it is
  *  read; and the standing it was recorded with (`standing.ts`): its name, why it is undetermined, the source's words, and
  *  their passage (as JSON), all `null` where nobody said, so that a fact from a table asks the table's at each read. One
- *  whose document was expunged holds a figure of `null`, no parties, and that document alone as its source and sight; the
- *  position of its withdrawal is then that of its removal, which the feed doesn't tell. */
+ *  whose document was expunged, or whose file gave way, holds a figure of `null`, no parties, and that document alone as
+ *  its source and sight; the
+ *  position of its withdrawal is then that of its removal, which the feed doesn't tell. A fact from a table holds the
+ *  document that its binding named as it was written (`table_document`), by which it is known to be gone though the
+ *  binding is answered no more: `null` where none was named, or that wasn't kept. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -67,6 +70,7 @@ export const FACT = table(
       sql`ALTER TABLE ${t} ADD COLUMN standing_words TEXT`,
       sql`ALTER TABLE ${t} ADD COLUMN standing_passage TEXT`,
     ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN table_document TEXT`],
   ),
 );
 
@@ -200,10 +204,13 @@ export const PROPOSAL = table(
       sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`],
+    // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`],
   ),
 );
 
-/** How far the record's feed was read, and each document something is held of that was expunged. */
+/** How far the record's feed was read, each document something is held of that was expunged, each file that gave way
+ *  something is held of, and the marks of what went from a document that stays. */
 export const EXPUNGED = declareExpungedTables();
 export const GONE = EXPUNGED.gone;
 
@@ -221,4 +228,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   EXPUNGED.read,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

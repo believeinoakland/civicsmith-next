@@ -106,8 +106,22 @@ async function travelsStated(
 ): Promise<Travels | null> {
   const { travels, material: document } = one;
   const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
+  // Where nobody can tell what stands in a file, a member opens it first, whatever finding rests on it.
+  const toOpen = cited === null ? unfree.toOpen(one) : [];
+  for (const file of toOpen) making.want({ want: "sold_text_check", document: file });
   // The passages of a standard are quoted all the same, so somebody looks through what holds it first.
   if (cited !== null && travels.as !== "unchecked") return cited;
+  const how = await uncitedStated(making, one, isRelied, unfree);
+  return toOpen.length > 0 ? null : how;
+}
+/** The same of one that is held to no text's passages. */
+async function uncitedStated(
+  making: Making,
+  one: Stated,
+  isRelied: boolean,
+  unfree: UnfreeTexts,
+): Promise<Travels | null> {
+  const { travels, material: document } = one;
   const wantsOr = (wanted: Parameters<Making["want"]>[0]): Travels | null => {
     const isPhoto = one.is === "photo" || ("is" in travels && travels.is === "photo");
     if (!isRelied && !isPhoto) return { as: "fingerprint" };
@@ -305,7 +319,10 @@ async function documentStated(
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
     origin,
-    archivedCopy: archive !== undefined && "locator" in archive ? archive.locator : null,
+    // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+    ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
+    // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
+    archivedCopy: !confirmed.cutFromServed && archive !== undefined && "locator" in archive ? archive.locator : null,
     attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: held.entered }), { by: "team" }],
     captureGrade: one.grade,
     selfAttested: isRelied ? selfAttestedOf(making, one) : null,

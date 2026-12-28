@@ -39,4 +39,14 @@ export const keyholder = vocabulary<Met, typeof UNMET>()({
   "nothing-held": "There was no key to withdraw.",
 });
 
+export const keyholderKeyReturnedRefused = vocabulary<Codes<At<Keyholder.KeyReturned, "refused">>>()({
+  "ticket-unknown": "The page for giving this key is no longer open.",
+  "ticket-lapsed": "The time to give the key ran out.",
+  "token-malformed": "What was entered can't be a key. Copy the whole key, with no spaces.",
+  "place-taken": "A key was given here already, and it was kept.",
+  "store-unavailable": "The place where keys are kept did not answer. The key may have arrived all the same.",
+  "store-refused":
+    "The place where keys are kept refused it. Whoever installed your team's Civicsmith has to look into it.",
+});
+
 export const keyholderUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

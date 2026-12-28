@@ -29,7 +29,7 @@ import { ASKED_PARTS, ID_MAX, isAtGateway } from "./words.ts";
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
  *  that one cut short does not keep its room for long. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-const HOLD_MS = 30 * 60_000;
+export const HOLD_MS = 30 * 60_000;
 
 /** A piece of work as an account is judged for it. It is counted as the use of its `member`. */
 export type Work = Accounts.WorkToPay & {
@@ -222,6 +222,16 @@ function stepBefore(
 /** What ends the search wherever along the accounts it is met. */
 const ENDS: ReadonlySet<C.ChooseCode> = new Set(["use_switched_off", "provider_down", "room_taken"]);
 
+/** Who paid for the act so far, or who pays first where nothing of it was done yet. */
+const paidBy = (state: UseState, act: string, first: Accounts.AccountToPay) => stepBefore(state, act) ?? first.line;
+/** Whether an owner may pay for an act's next step with nothing asked of the member: the one place that says so. */
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+const isAgreed = (
+  owner: Accounts.AccountOwner,
+  from: ReturnType<typeof paidBy>,
+  agreed: readonly Accounts.AccountOwner[],
+): boolean => (from.owner !== null && sameOwner(owner, from.owner)) || agreed.some((one) => sameOwner(one, owner));
+
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Along = {
   readonly list: readonly Accounts.AccountToPay[];
@@ -292,10 +302,8 @@ function decideAmong(
 
   const { pay, view } = serves;
   const { account, owner, plan } = pay.line;
-  // Who paid for the act so far, or who pays first where nothing of it was done yet.
-  const from = stepBefore(state, work.act) ?? first.line;
-  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if ((from.owner === null || !sameOwner(owner, from.owner)) && !agreed.some((one) => sameOwner(one, owner))) {
+  const from = paidBy(state, work.act, first);
+  if (!isAgreed(owner, from, agreed)) {
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     const payer = from.owner === null ? null : namedTo(state, work.member, from.owner);
     return {
@@ -521,6 +529,9 @@ export async function others(state: UseState, ctx: CallContext, asked: C.UseAske
   const { list, end } = along(bench, work);
   if (end === null || end.ok || end.code !== "provider_down" || end.account === undefined) return [];
   const down = end.account;
+  const [first] = list;
+  if (first === undefined) return [];
+  const from = paidBy(state, work.act, first);
   return list.flatMap((pay) => {
     const { line } = pay;
     if (line.account === down) return [];
@@ -532,6 +543,7 @@ export async function others(state: UseState, ctx: CallContext, asked: C.UseAske
         account: line,
         ai,
         adds: estimateFor(state, bench.catalog, judged.view, line.plan, work.part),
+        payerAgreed: isAgreed(line.owner, from, asked.agreed),
         recipientToTell: state.accounts.told(work.answers, line.owner, recipient) ? null : recipient,
       },
     ];

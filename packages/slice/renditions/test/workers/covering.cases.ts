@@ -221,6 +221,72 @@ export const Cases = casesObject({
       assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  "a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const untold = async (name: string, ...pages: readonly (readonly string[])[]) => {
+        const file = pdf(pages.map((text) => ({ text: [...text] })));
+        const document = await w.fetched("ann", name, file, "application/pdf");
+        return (await look(w, document)).unheaded.map(({ at, why }) => [at.ref, why]);
+      };
+      const settled = ["Phone 612 345 678", "Budget 1,200,300 45,000,000", "2023 2024 2025", "12/26/2026 45000.00"];
+      const signed = ["612.345.679", "612-345-679", "612 345 679,214"].map((one) => [`Ann Lee ${one}`]);
+      assert.deepEqual(await untold("staff.pdf", ["Name Phone"], ["Ann Lee 612 345 679"], settled, ...signed), [
+        ["page 2", "heading_unread"],
+        ["page 4", "heading_unread"],
+        ["page 5", "heading_unread"],
+        ["page 6", "heading_unread"],
+      ]);
+      // Two numbers that a sign joins, and what an extension or a letter ends.
+      const joined = ["5550142/5550143", "5550142 - 5550143", "5550142/43", "5550142x12", "5550142H"];
+      assert.deepEqual(
+        (await untold("pairs.pdf", ["Name Phone"], ...joined.map((one) => [`Ann Lee ${one}`]))).map(([page]) => page),
+        joined.map((_, n) => `page ${n + 2}`),
+      );
+      const names = ["Well Depth Yield", "M. Lee", "Home rule", "Text of the act"];
+      assert.deepEqual(await untold("wells.pdf", names, ["North 612 345 679"]), []);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  "in a text, however it was declared, a number is found under its heading where its lines are parted alike, and else told":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = [
+        ["Name", "Phone", "Fund"],
+        ["Ann", "612 345 141", "700 100 200"],
+      ];
+      const joined = (mark: string, before = "") => rows.map((row) => `${before}${row.join(mark)}\n`).join("");
+      const cases = [
+        [joined(","), "text/plain", true],
+        [joined("\t"), "application/octet-stream", true],
+        [`# Staff\n\n${joined(" | ", "| ")}\nThe end.\n`, "text/markdown", true],
+        [joined("  "), "text/plain", false],
+        ["phone:\n  - 612 345 141\n", "application/yaml", false],
+        // Rows after a gap are under the headings before it; and rows under none settle nothing.
+        ["Name,Home phone\n\nAnn,612 345 141\nBo,5\n", "text/plain", true],
+        ["Home phones follow.\n\nAnn,612 345 141\nBo,5\n", "text/plain", false],
+        // A value that names another beside it is told, since it may name a request's as well.
+        [`{"label": "Home phone", "value": "612 345 141"}`, "application/json", false],
+      ] as const;
+      for (const [n, [text, declared, isFound]] of cases.entries()) {
+        const { details, unheaded } = await look(w, await w.fetched("ann", `staff-${n}`, text, declared));
+        assert.deepEqual(
+          [details.map(({ words }) => words), unheaded.length > 0],
+          [isFound ? ["612 345 141"] : [], !isFound],
+          text,
+        );
+      }
+      // A text is searched as a whole too, where a tab is a blank.
+      const tabs = "Name\tCode\tNumber\nAnn\t510\t555\t0142\nBo\t+44 20\t7946 0958\n";
+      const { details } = await look(w, await w.fetched("ann", "staff-tabs", tabs, "text/plain"));
+      assert.deepEqual(
+        details.map(({ words }) => words),
+        ["510 555 0142", "+44 20 7946 0958"],
+      );
+    },
+
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":
     async (state, env) => {
       const ocr = fakeOcr();
@@ -342,13 +408,29 @@ export const Cases = casesObject({
         const carried = await travels(first, covers);
         return carried?.as === "whole" && carried.is === "document" ? carried.container : assert.fail(carried?.as);
       };
-      assert.deepEqual(await container_({ [first]: [] }), { travels: false, why: "holds_unlooked_through" });
-      assert.deepEqual(await container_({ [first]: [], [second]: places }), { travels: false, why: "holds_covered" });
+      assert.deepEqual(await container_({ [first]: [] }), {
+        travels: false,
+        why: "holds_unlooked_through",
+        passes: false,
+      });
+      assert.deepEqual(await container_({ [first]: [], [second]: places }), {
+        travels: false,
+        why: "holds_covered",
+        passes: false,
+      });
       assert.deepEqual(await container_({ [first]: [], [second]: [] }), { travels: true, capture: sha256(outer) });
+      // What is covered in one file keeps the archive, whatever a look in the other would find.
+      assert.deepEqual(await travels(archive, { [archive]: [], [second]: places }), {
+        as: "cannot",
+        is: "archive",
+        why: "holds_covered",
+        passes: false,
+      });
       assert.deepEqual(await travels(archive, { [archive]: [], [first]: [], [second]: places }), {
         as: "cannot",
         is: "archive",
         why: "holds_covered",
+        passes: false,
       });
       const covered = await travels(second, { [second]: places });
       assert.ok(covered?.as === "covered_copy");

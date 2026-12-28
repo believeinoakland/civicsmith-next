@@ -264,6 +264,9 @@ export const Cases = casesObject({
     assert.equal(await refused(differ), "respect_unknown");
     const corrected = { kind: "corrected", wrong: "a", reason: " ", error: "misread" } as const;
     assert.equal(await refused(corrected), "text_malformed");
+    // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+    const accusing = "The board broke the law.";
+    assert.match(await refused({ ...corrected, reason: accusing }), /^words_accuse/);
     const good = { ...args, turnedOut: { kind: "obligation_against_act", obligation: ofRule } } as const;
     assert.equal(await w.refused("ann", C.concludeCandidate, { ...good, seen: "earlier" }), "question_moved");
     assert.equal(await w.refused("ann", C.concludeCandidate, { ...good, version: "none" }), "version_unknown");

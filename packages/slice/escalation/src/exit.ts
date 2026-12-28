@@ -1,18 +1,16 @@
 // What an escalation wants before it may end, and what showed it once it did: one reading for its page and for the act
 // that ends it.
 import { call } from "@civicsmith/kernel-ops";
+import { type AllAddressed, breachEnded, consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
-  type AllAddressed,
-  breachEnded,
   type CureShown,
-  consequencesOf,
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
 } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { type Reader, type Seen, shownTo } from "./eyes.ts";
-import { keyOf, type Line, lastOf, normsPursued } from "./line.ts";
+import { keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
 import type { State } from "./state.ts";
 
 type NormExit = C.ExitShown["norms"][number];
@@ -64,22 +62,25 @@ export function exitNow(state: State, reader: Reader, line: Line): ExitNow {
   const last = lastOf(line);
   const judged = new Map(last.norms.map((one) => [keyOf(one), one.outcome]));
   const cures = curesSeen(line, shown);
-  const ended = breachEnded(state.given.determinations, reader.ctx, line[0].determination);
+  const pursued = normsPursued(state, line);
+  const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination, [...pursued.values()]);
   const restored = new Map(ended?.restored.map((one) => [keyOf(one), one.by]));
   const restoredBy = (key: string): NormExit["restoredBy"] => {
     const by = restored.get(key) ?? null;
     if (by === "determination") return { shownBy: by, determination: last.determination };
     const cure = by === "cure" ? cures.find((one) => one.key === key)?.cure : undefined;
-    return cure === undefined ? null : { shownBy: "cure", determination: cure.by };
+    if (cure === undefined) return null;
+    return { shownBy: "cure", determination: "followed" in cure.by ? cure.by.followed : null };
   };
-  const norms = [...normsPursued(line)].map(([key, { norm, portion }]) => ({
+  const norms = [...pursued].map(([key, { norm, portion }]) => ({
     norm,
     portion,
     now: judged.get(key) ?? ("not_judged" as const),
     restoredBy: restoredBy(key),
     seen: visible.has(key),
   }));
-  const anew = last.standing.is === "live" && norms.every(({ now }) => now === "compliant");
+  // Of norms that are held no more nothing is shown, and so not that they were followed.
+  const anew = last.standing.is === "live" && norms.length > 0 && norms.every(({ now }) => now === "compliant");
   return { norms, addressed: ended?.addressed ?? "undetermined", judgedAnew: anew ? judgedBy(shown.at(-1)) : null };
 }
 
@@ -95,6 +96,15 @@ export async function harmShown(state: State, reader: Reader, line: Line): Promi
   return (["not_addressed", "undetermined", "addressed"] as const).find((one) => each.includes(one)) ?? "none_recorded";
 }
 
+/** The norms of whose breaches the call sees a cure by which the office undid the act, standing or not, by their key: a
+ *  cure is read under the last determination that names its norm, one after the ending too. */
+// canon:m3nb22 — A count is a disclosure
+const undoneSeen = (state: State, reader: Reader, line: Line): ReadonlySet<string> =>
+  new Set(
+    shownTo(state, reader.ctx, lineFrom(state, line[0].determination) ?? line)
+      .flatMap((one) => one?.curedBy ?? [])
+      .flatMap(({ by, norm, portion }) => ("undone" in by && norm !== null ? [keyOf({ norm, portion })] : [])),
+  );
 const shownNorm = ({ seen: _, ...norm }: NormNow): NormExit => norm;
 /** What ending an escalation wants, or of one ended as restored what showed it then; `null` for one that ended with "no
  *  breach"; and whether a norm of it is kept from the call. */
@@ -111,13 +121,18 @@ export async function exitShown(
   const shown = shownTo(state, reader.ctx, line);
   const visible = normsShown(shown);
   if (ended.ending === "no_breach")
-    return { exit: null, withheld: [...normsPursued(line).keys()].some((key) => !visible.has(key)) };
+    return { exit: null, withheld: [...normsPursued(state, line).keys()].some((key) => !visible.has(key)) };
+  const undone = undoneSeen(state, reader, line);
   const norms = ended.norms.map((kept) => {
     const { norm, portion, now } = kept as unknown as Pick<NormExit, "norm" | "portion" | "now">;
     const { shownBy, determination } = kept;
-    // A cure by a determination that the call may not see, or that is held no more, is as none.
-    const held = determination !== null && determinationOf(state.given.determinations, reader.ctx, determination).ok;
-    const restoredBy = held && shownBy !== null ? { shownBy, determination: determination as DeterminationId } : null;
+    // A cure by what the call may not see, a determination or, naming none, the office's document, is as none.
+    const held =
+      determination === null
+        ? undone.has(keyOf({ norm, portion }))
+        : determinationOf(state.given.determinations, reader.ctx, determination).ok;
+    const restoredBy =
+      held && shownBy !== null ? { shownBy, determination: determination as DeterminationId | null } : null;
     return { norm, portion, now, restoredBy, seen: visible.has(keyOf({ norm, portion })) };
   });
   const seen = norms.filter((one) => one.seen).map(shownNorm);

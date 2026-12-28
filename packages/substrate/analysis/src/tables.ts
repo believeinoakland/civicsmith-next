@@ -38,8 +38,9 @@ const tableOf = (
  *  threshold, method and method note; its result key, target reading (as JSON) and when its results were computed; its
  *  status as last recomputed, whether it is stale being its stalings' to say; its acceptance, with, for a workbook, the
  *  number of the recompute kept with it; its focus; who made it and when; and, once a document it rests on is expunged,
- *  by which staling that was told (`gone`, empty where it was told to nobody), from when it is seen by nobody. Its inputs, recipe, results, grade facts, the
- *  passages it cites that could not be placed, and what its evaluation read besides its inputs are in `HELD_JSON`. */
+ *  or the file of one that it was read in gave way, by which staling that was told (`gone`, empty where it was told to
+ *  nobody), from when it is seen by nobody. Its inputs, recipe, results, grade facts, the passages it cites that could
+ *  not be placed, and what its evaluation read besides its inputs are in `HELD_JSON`. */
 // canon:9kdg28 — Calculation
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
 export const CALCULATION = table(
@@ -68,12 +69,12 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
   sql`CREATE INDEX ${t}_by_ref ON ${t} (ref, calculation)`,
 ]);
 
-/** By name, what stands behind a calculation, a proposal, what a member took up in one's place (`${id} uptake`) and an
- *  obligation named as measured, kept as each is written, since what it rests on can't be asked once a document is
- *  deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
+/** By name, what stands behind a calculation and an obligation named as measured, kept as each is written, since what it
+ *  rests on can't be asked once a document is deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
  *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
  *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
- *  is answered to nobody any more names the documents that were deleted as it went. */
+ *  is answered to nobody any more names the documents that were deleted, or whose file gave way, as it went. The staling
+ *  that tells that a calculation went names each file it went with, by the letter's id and when that gave way. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const BEHIND = table("behind", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, ref TEXT NOT NULL, limited_to TEXT, PRIMARY KEY (holder, ref))`,
@@ -140,23 +141,14 @@ export const WORKBOOK_NOTE = table("workbook_note", "append-only", ["calculation
   sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, seq INTEGER NOT NULL, what TEXT NOT NULL, content TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
 ]);
 
-/** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
- *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it,
- *  whether as machine work, and for whom (`null` where the call names no member), when; and by whom it was taken up,
- *  when, why and what it made, a table by its stand-in; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
- *  it. The proposal, and how it was taken up, are in `HELD_JSON`. */
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export const PROPOSAL = table("proposal", "mutable", [], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,
-]);
-
 /** What may be too long for one value of a row, which the store refuses past about 2 MB, each a JSON text in runs:
  *  whose part of what it is (`held.ts` says), the run's place in the text, and the run. */
 export const HELD_JSON = table("held_json", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, seq INTEGER NOT NULL, run TEXT NOT NULL, PRIMARY KEY (holder, seq))`,
 ]);
 
-/** How far analysis has read the record's feed of what is expunged, and each expunged document it holds something of. */
+/** How far analysis has read the record's feed of what is expunged, and each expunged document, and each file of one
+ *  that gave way, that it holds something of. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -171,8 +163,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WORKBOOK_BINDING,
   RECOMPUTE,
   WORKBOOK_NOTE,
-  PROPOSAL,
   HELD_JSON,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

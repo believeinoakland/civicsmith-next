@@ -68,9 +68,11 @@ export type Release = {
  *    workers' among them.
  *  - `FETCH_APPETITE`, how many requests a minute the team is willing to send one host.
  *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `ARCHIVE_WORKER`, `PDF_WORKER`, `OCR_WORKER`,
- *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names; with `KEYHOLDER_ADDRESS`, its own
- *    public `https` origin, without which no page can send it a key), `AI_TESTER` and `AGENT`, the
+ *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names), `AI_TESTER` and `AGENT`, the
  *    assistant's worker, which is bound in turn to this program's `AssistantDesk` (`MainProgram`).
+ *  - `KEYHOLDER_ADDRESS`, `https://` and the host of the keyholder's own page, its configuration's `ADDRESS`: the one
+ *    other address that a page's form may be sent to, so that a member's browser gives a key to the keyholder alone.
+ *    Without it no key, token or pasted code can be given.
  *  - `AI`, the hosting platform's AI, with `SEARCH_GATEWAY`, the name of the gateway set as `slice/web-search`'s
  *    `SEARCH_GATEWAY` says. `FEDERATED_ACCOUNTS`, a JSON list of `slice/ai-accounts`' `FederatedAccount`.
  *    `SERVICE_ADDRESS`, the address of Civicsmith's service of the list of AIs. */
@@ -234,7 +236,14 @@ export type Asked =
 /** The kinds of file a member is given, each with what is asked of it and the package that answers: `original`, a file as
  *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view`
  *  (`intake/safe-views`) and `safe_copy` (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
- *  copy that would travel with a case (`slice/content`). */
+ *  copy that would travel with a case (`slice/content`); and `imported_edition`, an edition of another team's case as its
+ *  publisher laid it out, drawn here from the facts its signed text states (`importedDocument` of `slice/import`), and
+ *  given to a frame of the interface alone, where what stands around it says whose it is and how it was checked: asked
+ *  for as anything else, or by a browser that doesn't say as what, it is `request_malformed`.
+ *
+ *  Whatever is given runs nothing, loads nothing and sends nothing: a browser is told so beside its bytes, and only a page
+ *  that Civicsmith wrote itself is styled, by what stands in it. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
 export type FileAskedOf = {
   readonly original: {
     readonly document: string;
@@ -246,6 +255,7 @@ export type FileAskedOf = {
   readonly waiting_view: { readonly item: string };
   readonly picture: { readonly document: string; readonly place: JsonValue };
   readonly copy: { readonly document: string; readonly copy: string };
+  readonly imported_edition: { readonly imported: string; readonly edition: number };
 };
 
 /** The kinds of file, in the order above. */

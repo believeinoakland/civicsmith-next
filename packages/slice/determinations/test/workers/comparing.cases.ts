@@ -10,16 +10,16 @@ import { conflict } from "@civicsmith/world/slice-contradiction";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   askForComparison,
+  beginDetermination,
   type ComparisonProposal,
   comparisonFrom,
-  determine,
   openComparisons,
   proposeComparison,
   readDetermination,
   setComparisonAside,
   supersede,
 } from "../../contract.ts";
-import { adopts, day, entity, event, finding, norm, says, stating } from "./support.ts";
+import { adopts, compares, day, entity, event, finding, norm, says, stating } from "./support.ts";
 import { world } from "./world.ts";
 
 async function begun(w: World) {
@@ -27,13 +27,14 @@ async function begun(w: World) {
   const its = await norm(w, "LP 101");
   const benchmark = await norm(w, "LP 202");
   await adopts(w, its, office);
+  await compares(w, benchmark, office);
   const act = await event(w, day("2024-06-03"));
   const did = { piece: await passage(w, (await bring(w, "The minutes: the lease was signed.")).document) };
   const part = { document: benchmark.document, extent: paragraph(0) };
   await w.done("ann", holdPortion, { norm: benchmark.norm, path: "3 (b)", passage: part, requires: [] });
   const compared = async (one: typeof its, portion: string | null = null) => ({
     norm: one.norm,
-    portion,
+    ...{ portion, found: [] },
     rows: [{ requires: await passage(w, one.document, 0), did, reading: "diverges", note: null } as const],
   });
   const proposal: ComparisonProposal = {
@@ -94,7 +95,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused(aiIn(DUES), proposeComparison, again), "project_absent");
     const twice = { ...proposal, norms: [...norms, ...norms] };
     assert.equal(await w.refused("bo", proposeComparison, { ...again, proposal: twice }), "arguments_malformed");
-    const outcome = { ...proposal, outcome: "noncompliant" };
+    const outcome = { ...proposal, norms: norms.map((one) => ({ ...one, outcome: "noncompliant" })) } as never;
     assert.equal(await w.refused("bo", proposeComparison, { ...again, proposal: outcome }), "arguments_malformed");
   },
 
@@ -106,16 +107,17 @@ export const Cases = casesObject({
       const { office, its, act, proposal } = await begun(w);
       const found = await finding(w);
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-      const states = { event: act, office, findings: [asked], norms: [{ ...its, outcome: "noncompliant" as const }] };
+      const states = { event: act, office, findings: [asked], norms: [its] };
       const by = await stating(w, states);
       const id = await sent(w, aiIn(TIPS), proposal);
       const elsewhere = { ...by.act, event: await event(w, day("2024-07-01")) };
       const drawing = { ...by, comparison: id };
-      const determining = (over: object) => w.refused("ann", determine, { project: TIPS, ...drawing, ...over });
+      const determining = (over: object) =>
+        w.refused("ann", beginDetermination, { project: TIPS, ...drawing, ...over });
       assert.equal(await determining({ act: elsewhere }), "comparison_unknown");
-      const { determination } = await w.done("ann", determine, { project: TIPS, ...drawing });
+      const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...drawing });
       const read = (await w.done("ann", readDetermination, { determination })).determination;
-      assert.deepEqual(read.comparison, { proposal: id, machine: true });
+      assert.deepEqual(read.comparison, { proposal: id, machine: true, found: [] });
       assert.deepEqual(await open(w, "ann"), []);
       assert.equal(await determining({}), "comparison_unknown");
       const aside = { proposal: id, reason: null } as never;

@@ -64,8 +64,10 @@ export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
 
 /** A rule the record holds, at `/app/standard/<id>`: a law, a policy, a standard or a decision. What it asks and in what
  *  words, how its text may be read and what copy of it is held; whether it was in force on a day the member names, and
- *  why, or that this can't be told; whom it binds and by what, and for whom it is only a benchmark; and how it stands to
- *  other rules. A member records there what the documents show of these, and takes one back with a reason.
+ *  why, or that this can't be told; whom it binds and by what, and for whom it is only a benchmark; how it stands to
+ *  other rules; and the acts of offices that were set beside it, as far as the member may see them, each with the outcome in
+ *  a word or two and the way to Matter (`ui/matter`), where Civicsmith's statement stands whole. A member records there what
+ *  the documents show of the rule, and takes one back with a reason; nobody is asked whether it was followed.
  *  `/app/standard` lists every rule held and those proposed, and enters one. It opens what a view names as a `norm`. */
 // canon:pex8b5 — Standard
 export const standard: AnyScreen = defineScreen(standardImpl);

@@ -1,10 +1,19 @@
 // The conflicts in the record that bear on what the case finds, as it discloses each; and the sides its findings hold,
 // by which a change told later is known to bear on it. How a conflict stands is `slice/contradiction`'s to say.
+
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { ConflictStated } from "@civicsmith/slice-case-check-forms";
 import type { CarriedSide, Cite } from "@civicsmith/slice-case-document";
 import type { WordsAbsent } from "@civicsmith/slice-content";
 import { contentNamed } from "@civicsmith/slice-content";
-import { conflictsToDisclose, type Side, type SideShown, type ToDisclose } from "@civicsmith/slice-contradiction";
+import {
+  conflictsToDisclose,
+  passagesNow,
+  type Side,
+  type SideShown,
+  type ToDisclose,
+} from "@civicsmith/slice-contradiction";
 import type { FindingResolved } from "@civicsmith/slice-question-reading";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -73,11 +82,13 @@ export async function contradictionsStated(
   let isWhole = chosen.length === making.reach.findings.filter(({ entry }) => entry !== null).length;
   const stated: CopyContradiction[] = [];
   for (const pin of chosen) {
+    const removed: RemovedNote[] = [];
     const finding = { project: making.project, question: pin.question as Id<string>, version: pin.version };
     for (let after: string | null = null; ; ) {
       const page = await conflictsToDisclose(contradictions, making.ctx, finding, after);
       if (!page.ok) return null;
       if (!page.value.whole) isWhole = false;
+      removed.push(...(page.value.removed ?? []));
       for (const one of page.value.items) {
         const made = conflictStated(making, pin, one);
         if (made === null) isWhole = false;
@@ -90,6 +101,7 @@ export async function contradictionsStated(
       if (page.value.next === null) break;
       after = page.value.next;
     }
+    making.restsOnLeft({ conflictsOn: pin.question as C.CaseMoved["findings"][number] }, removed);
   }
   return isWhole ? stated : null;
 }
@@ -98,7 +110,7 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   const { candidate, held } = one;
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   const other = one.standing === "unseen" || one.otherLimited ? null : one.other;
-  const stated: C.ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
+  const stated: ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
   const finding = pin.question as C.CaseMoved["findings"][number];
 
   const how = making.state.how(making.project, "conflict", [pin.question, pin.version, one]);
@@ -187,7 +199,10 @@ function placeOf(making: Making, { side, document }: SideShown): Cite | null {
     for (const { question, legs } of chain.findings.values()) {
       const leg = legs.find(
         ({ target }) =>
-          (target.kind === "content" && sideKey({ passage: target }) === key) ||
+          (target.kind === "content" &&
+            passagesNow(making.state.given.contradictions, target as never).some(
+              (passage) => sideKey({ passage }) === key,
+            )) ||
           (target.kind === "standard" && ruleKey(target.norm, target.portion) === key),
       );
       const place = leg === undefined ? undefined : making.places.get(JSON.stringify(["leg", question, leg.leg]));

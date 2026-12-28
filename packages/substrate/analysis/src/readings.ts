@@ -11,7 +11,6 @@ import {
   COMPUTED_ROW,
   EXPUNGED,
   HELD_JSON,
-  PROPOSAL,
   RECOMPUTE,
   STALED,
   STALENESS_CURSOR,
@@ -49,9 +48,9 @@ export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
     [WORKBOOK_BINDING.name]: SAYS_NOTHING,
     [RECOMPUTE.name]: SAYS_NOTHING,
     [WORKBOOK_NOTE.name]: SAYS_NOTHING,
-    [PROPOSAL.name]: capturing(({ capture }) => capture),
     [HELD_JSON.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

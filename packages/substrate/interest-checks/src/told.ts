@@ -3,10 +3,12 @@
 // whether the result is shown and when it was found: the row's own instant may have been set by something the reader may
 // not see.
 import type { When } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type RemovedNote, readBefore } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Entity, entityOf } from "@civicsmith/substrate-entities";
-import type { Sector } from "@civicsmith/substrate-organisations";
+import { LINE_KINDS, linesConcerning, type Sector, sectorRemovedFor } from "@civicsmith/substrate-organisations";
 import {
   attestationSeen,
   dateGiven,
@@ -138,16 +140,19 @@ function stoodSince(turns: readonly Stood[], isOff: (offs: EventOffs) => boolean
 }
 
 /** An act that sets an entity's sector until a later one does, for whoever sees both: what it is told apart by (`act`),
- *  the document it rests on (`null` for what every reader sees), whether it sets the sector asked, and when a run first
- *  read it. */
+ *  which begins with its own instant; the document it rests on (`null` for what every reader sees), whether it sets the
+ *  sector asked, and when a run first read it. */
 type Act = { readonly act: string; readonly by: string | null; readonly holds: boolean; readonly since: Instant };
+
+/** Whether a reader sees an act, by the document it rests on and what it is told apart by. */
+type SeesAct = (act: Pick<Act, "act" | "by">) => boolean;
 
 /** Since when a reader is answered by the acts, given the earliest first: the first run, back from the last that read
  *  anything new, by whose reading the latest act they see held; `null` where the latest does not hold, or they see none.
  *  What was set and set back between two runs changed the answer of neither. */
 // canon:m3nb22 — A count is a disclosure
-function actsSince(acts: readonly Act[], sees: (id: string) => boolean): Instant | null {
-  const seen = acts.filter(({ by }) => by === null || sees(by));
+function actsSince(acts: readonly Act[], sees: SeesAct): Instant | null {
+  const seen = acts.filter(sees);
   const runs = [...new Set(seen.map((act) => act.since))].sort().reverse();
   let since: Instant | null = null;
   for (const run of runs) {
@@ -294,8 +299,16 @@ export type SectorRead = Omit<SectorFound, "acts"> & { readonly acts: readonly A
 
 /** Whether the act that governs an entity's sector for the reader sets the one asked. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const sectorHolds = ({ acts }: SectorFound, sees: (document: string) => boolean): boolean =>
-  acts.findLast(({ by }) => by === null || sees(by))?.holds === true;
+export const sectorHolds = ({ acts }: SectorFound, sees: SeesAct): boolean => acts.findLast(sees)?.holds === true;
+
+/** Whether the call sees an act that set a sector: any that rests on no document; else where it sees the document, and the
+ *  act wasn't read in a file of it that gave way since, which is asked by the act's own time, a run having found it, it
+ *  may be, before that. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const actSeen = (state: ChecksState, ctx: CallContext, { act, by }: Pick<Act, "act" | "by">): boolean =>
+  by === null ||
+  (state.sees(ctx, by) && !readBefore(state.record, by as Id<string>, act.slice(0, act.indexOf(" ")) as Instant));
 
 /** The sectors read for a way with those a pass has read. */
 export const sectorsRead = (
@@ -353,7 +366,7 @@ function saidSince(state: ChecksState, ctx: CallContext, { saying, read }: Sayin
 export function waySince(state: ChecksState, ctx: CallContext, way: Way, now: Instant): Instant | null {
   const since = [way.raised];
   for (const { acts } of way.rests) {
-    const one = actsSince(acts, (document) => state.sees(ctx, document));
+    const one = actsSince(acts, (act) => actSeen(state, ctx, act));
     if (one === null) return null;
     since.push(one);
   }
@@ -363,4 +376,50 @@ export function waySince(state: ChecksState, ctx: CallContext, way: Way, now: In
     since.push(one);
   }
   return latest(since);
+}
+
+// ---- what went of it ----
+
+/** What a result told rests on, of what a letter may have said: whom its two records join, the organisations whose
+ *  sector was read, and the events that it was matched by. */
+export type RestsOn = {
+  readonly joined: readonly string[];
+  readonly sectors: readonly string[];
+  readonly events: readonly string[];
+};
+
+/** Answers what the call is told went, with a letter's old file, of what a result rests on: of the lines at whom it
+ *  joins, of a sector later than the one that governs, and of an event. Each is judged by the package that holds it, for
+ *  this call, and none is kept. One note for each letter, by its id, with the last day. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function goneOf(state: ChecksState, ctx: CallContext): (rests: RestsOn) => readonly RemovedNote[] {
+  // Where no file ever gave way, those packages have nothing to tell.
+  if (bundlesGaveWay(state.record, ctx).size === 0) return () => [];
+  const known = new Map<string, readonly RemovedNote[]>();
+  const once = (of: string, read: () => readonly RemovedNote[]): readonly RemovedNote[] => {
+    const notes = known.get(of) ?? read();
+    known.set(of, notes);
+    return notes;
+  };
+  const { organisations, time } = state;
+  const ofLines = (id: string) => {
+    // The first page alone gives it, whatever the page holds.
+    const read = linesConcerning(organisations, ctx, id as Id<string>, LINE_KINDS, "both", null, 1);
+    return read.ok ? read.value.removed : [];
+  };
+  const ofEvent = (id: string) => {
+    const read = eventOf(time, ctx, id);
+    return read.ok ? read.value.removed : [];
+  };
+  return ({ joined, sectors, events }) => {
+    const last = new Map<string, RemovedNote>();
+    for (const note of [
+      ...joined.flatMap((id) => once(`lines ${id}`, () => ofLines(id))),
+      ...sectors.flatMap((id) => once(`sector ${id}`, () => sectorRemovedFor(organisations, ctx, id as Id<string>))),
+      ...events.flatMap((id) => once(`event ${id}`, () => ofEvent(id))),
+    ])
+      if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+    return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+  };
 }

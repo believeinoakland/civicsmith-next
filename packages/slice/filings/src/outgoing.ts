@@ -9,10 +9,12 @@ import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { basisMoved, basisSeen, goesToVenue } from "./basis.ts";
+import { passageElsewhere } from "./as-sent.ts";
+import { basisMoved, basisSeen } from "./basis.ts";
 import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
@@ -27,10 +29,12 @@ import {
   fileHeld,
   fillSlot,
   fillsHeld,
+  isFingerprint,
   partsLeft,
   passagesIn,
   type SignatureHeld,
   said,
+  secretOf,
   signaturesHeld,
   type TextHeld,
   textsBefore,
@@ -39,16 +43,16 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { Library } from "./library.ts";
 import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
 import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { Eyes, type TextSeen, textSeen } from "./sight.ts";
-import { sentNow } from "./standing.ts";
+import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
 import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
+import { venueSeen } from "./venue.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -78,7 +82,7 @@ export function listedAt(eyes: Eyes, { text, version }: VersionOf): C.TextListed
   const sent = sentNow(state, text.text);
   return {
     ...{ text: text.text, action: text.action, project: text.project, purpose: text.purpose },
-    is: action !== null && goesToVenue(state, action.kind) ? "filing" : "communication",
+    is: venueSeen(eyes) ? "filing" : "communication",
     ...{ version: version.version, by: version.by, at: version.at },
     approvedBy: [...new Set<Actor>(standing.map((one) => one.by))],
     sent: sent === null ? null : { version: sent.version, entry: sent.entry },
@@ -236,7 +240,10 @@ function fileShown(
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
   const { state } = eyes;
-  const { approval, by, at, fingerprint, stakeSince } = held;
+  const { approval, by, at, stakeSince } = held;
+  const told = digestsTold(state, of.version);
+  const isSent = versionSent(state, of.text.text) === held.version;
+  const file = fileHeld(state, held, of.version);
   const stake = said(state, approval, "stake");
   const matterStake =
     stake === null || stakeSince === null
@@ -247,26 +254,35 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
   const ended = held.takenBack === null ? null : actHeld(state, held.takenBack);
   const why = ended === null ? null : eyes.written(ended.act, "why");
   return {
-    ...{ approval, version: held.version, by, at, fingerprint },
+    ...{ approval, version: held.version, by, at, fingerprint: told ? held.fingerprint : null },
     ...fileShown(eyes, of, held),
-    stamp: { ...held.stamp, matterStake },
+    // The stamp's digest is of the whole file, what its lines print too.
+    stamp: { ...held.stamp, sha256: isSent || file?.text != null ? held.stamp.sha256 : null, matterStake },
     replaced: held.state === "replaced",
     takenBack: ended === null || why === null ? null : { at: ended.at, why },
   };
 }
 export function signatoryShown(eyes: Eyes, one: SignatureHeld): C.Signatory {
-  const { act, of, fingerprint, document, by, at } = one;
+  const { act, of, document, by, at } = one;
+  const { state } = eyes;
+  const fingerprint =
+    [...fingerprintsTold(state, one.text)].find((told) => isFingerprint(state, one.kept, told)) ?? null;
   const account = document === null ? eyes.written(act, "account") : null;
   const held =
     account === null ? { document: document !== null && eyes.sees(document) ? document : null } : { account };
   return { of, fingerprint, held, by, at };
 }
 
-/** Whether a copy holds the words of a version that was approved, one with a passage removed since too; `null` where no
- *  approval was given of it. */
-function holdsApproved(state: State, version: VersionHeld, copy: string): boolean | null {
+/** Whether a copy holds the words of a version that was approved, one with a passage removed since too, where that can
+ *  be told; `null` where no approval was given of it. Of one that wasn't sent nothing is told once words of it went, or a
+ *  call could try by the answer what they were. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function holdsApproved(state: State, version: VersionHeld, copy: string): boolean | "undetermined" | null {
   const approved = approvalsHeld(state, version.text).find((one) => one.version === version.version);
-  return approved === undefined ? null : holdsPrinted(copy, approved.print, partsLeft(state, version) ?? []);
+  if (approved === undefined) return null;
+  if (!digestsTold(state, version)) return "undetermined";
+  const { print } = approved;
+  return holdsPrinted(copy, print, partsLeft(state, version) ?? [], secretOf(state, print)) ?? "undetermined";
 }
 /** Whether the document sent holds the words approved, by its own text: what a machine read in a picture tells
  *  nothing, and nothing is ever told as "no". */
@@ -308,11 +324,8 @@ function templateOf(state: State, { text, version }: VersionOf) {
     .filter((one) => one.version <= version.version)
     .findLast((one) => one.template !== null)?.template;
   if (held === undefined || held === null) return { template: null, profiles: null };
-  const library = new Library(state);
-  return {
-    template: { template: held.template, version: held.version, ...library.since(held) },
-    profiles: library.one(held.template)?.profiles ?? null,
-  };
+  const { since, needsReview, profiles } = versionSince(state.given.templates, held);
+  return { template: { template: held.template, version: held.version, since, needsReview }, profiles };
 }
 
 /** A version of a text whole, as a call may see it. What is waited for is waited for around the rest, so that all but
@@ -343,6 +356,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     signatories: signaturesHeld(state, text.text).map((one) => signatoryShown(eyes, one)),
     latest: latestOf(state, text).version.version,
     asApproved: asApproved(eyes, of),
+    passageElsewhere: passageElsewhere(eyes, text.text),
     basisMoved: basisMoved(eyes, upon(eyes, of), version.basis),
     seen: seenNow(eyes, of),
   };

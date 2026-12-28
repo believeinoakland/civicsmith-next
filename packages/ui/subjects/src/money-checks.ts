@@ -32,7 +32,7 @@ import { overSaid } from "./calculation-figures.ts";
 import { amountOf, type Called, type ChecksAt, type ChecksRead, checkKey, type MoneyView } from "./money-page.ts";
 import { STANDINGS, standingBrief } from "./money-standing.ts";
 import { figureNamed, figureParts, oneOrTwo, orderSaid, sourceOf, TAKEN_MOST } from "./money-states.ts";
-import { atTimes, dateShown, gapless, inLine, menuAtOnce, moneyAt, note } from "./parts.ts";
+import { atTimes, dateShown, gapless, inLine, menuAtOnce, moneyAt, note, removedSaid } from "./parts.ts";
 
 /** How far something was looked for. */
 export const LEVELS = {
@@ -277,7 +277,7 @@ function yearOf({ start, namedBy }: StatedFiscalYear, year: number): { readonly 
   return { start: begins(first), end: new Date(Date.parse(begins(first + 1)) - DAY).toISOString().slice(0, 10) };
 }
 
-/** One check, and beneath it what it waits for, what was chosen for it and which figures it counted. */
+/** One check, its share told as lost where the source of it is no longer held, and beneath it what it waits for, what was chosen for it and which figures it counted. */
 function checkOn(
   one: AmountCheck,
   known: Called,
@@ -285,6 +285,7 @@ function checkOn(
   chosen: SumChosenAsked | undefined,
   choose: (chosen: SumChosenAsked) => void,
   over: ViewPart,
+  language: string,
 ): View {
   const isOpen = "undetermined" in one;
   const suggested = isOpen ? one.suggested : null;
@@ -295,7 +296,12 @@ function checkOn(
         mark: withIcon("money"),
         words: strong(said(codeWord("money-sums", one.check))),
         beneath: isOpen
-          ? [undetermined(said(codeWord("money-sums", one.undetermined))), said(LEVELS.meaning)]
+          ? [
+              undetermined(
+                said(one.shareSourceGone ? "screen.money.share-source-gone" : codeWord("money-sums", one.undetermined)),
+              ),
+              said(LEVELS.meaning),
+            ]
           : one.noticed === null
             ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
             : [
@@ -304,6 +310,16 @@ function checkOn(
                 said(LEVELS[one.noticed.level]),
               ],
       }),
+    ),
+    removedSaid(
+      [
+        ...one.shareRemoved,
+        ...one.removed,
+        ...(isOpen ? one.waitsOn : []).flatMap((waits) =>
+          "states" in waits ? waits.states.flatMap(({ standingRemoved }) => standingRemoved) : [],
+        ),
+      ],
+      language,
     ),
     ...(isOpen ? waiting(one.waitsOn, { at, known, chosen: chosen ?? NOTHING, choose }) : []),
     // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
@@ -366,7 +382,15 @@ export const checksOn = (
           const choose = (next: SumChosenAsked): void =>
             remember({ counts: { ...memory.counts, [key]: next }, naming: null });
           const drawn = (one: AmountCheck, of: Called): View =>
-            checkOn(one, of, `${at}-${check}`, chosen, choose, overAsked(view, key, `${at}-${check}`, chosen, choose));
+            checkOn(
+              one,
+              of,
+              `${at}-${check}`,
+              chosen,
+              choose,
+              overAsked(view, key, `${at}-${check}`, chosen, choose),
+              view.liking.language,
+            );
           if (chosen === undefined) return drawn(plain, known);
           return together(
             state(atTimes(readings[`counts-${key}`]) ?? { is: "waiting" }, (came) => {

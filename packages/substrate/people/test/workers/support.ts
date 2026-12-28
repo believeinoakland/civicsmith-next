@@ -38,14 +38,17 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -53,6 +56,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -241,6 +245,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   admin: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   invited: { caller: actor("ivy"), class: "interface", actsFor: actor("ivy"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  apart: { caller: actor("eve"), class: "interface", actsFor: actor("eve"), session: "s-5" as SessionId },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   adminAway: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
@@ -250,6 +255,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [PROJECT_B], skeleton: [], administers: false },
+  eve: { projects: [PROJECT_B], keptAway: [PROJECT_A], skeleton: [], administers: false },
   ada: { projects: "all", skeleton: [], administers: true },
   ivy: { projects: [], skeleton: [PROJECT_A], administers: false },
   cy: { projects: [], skeleton: [], administers: false },
@@ -257,7 +263,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 
 export type Contexts = Readonly<
   Record<
-    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "scheduler",
+    "ann" | "bo" | "admin" | "invited" | "sessionless" | "apart" | "away" | "adminAway" | "assistant" | "scheduler",
     CallContext
   >
 >;
@@ -282,6 +288,13 @@ export type World = {
   readonly sources: Map<string, readonly string[]>;
   /** What binds people, as the obligations fake answers. */
   readonly bindings: Map<string, readonly Binding[]>;
+  /** Puts another file in the place of a document's own, by the act that expunged the document named, as the removal of a
+   *  passage from a letter does. */
+  readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
+  /** What happens once while an act waits for a passage to be judged. */
+  readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -321,6 +334,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
@@ -334,11 +352,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
     }),
   );
+  const meanwhile: World["meanwhile"] = { then: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(record, async ({ document }) => {
+        const { then } = meanwhile;
+        meanwhile.then = null;
+        await then?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -362,6 +384,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replacing = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const current = jurisdiction(HARBOR);
   const entities = value(
@@ -394,7 +417,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const ofEntities = value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, []));
-  value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities));
+  value(
+    registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities, {
+      fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>),
+    }),
+  );
   const work = createWork(randomness);
   const time = value(
     startTime({
@@ -483,6 +510,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     admin: value(await admitCaller(ops, "admin")),
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
+    apart: value(await admitCaller(ops, "apart")),
     away: value(await admitCaller(ops, "away")),
     adminAway: value(await admitCaller(ops, "adminAway")),
     assistant: value(await admitCaller(ops, "assistant")),
@@ -505,6 +533,23 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     heldFor,
     inside,
+    meanwhile,
+    grounds,
+    givesWay: (document, follows) => {
+      const bundle = document as Id<string>;
+      const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
+      return askHold(docsStore, { form: "bundle", bundle }, (hold) => {
+        const file = { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+        const asked = { bundle, follows: follows as Id<string>, file, operation: replacing, hold };
+        value(
+          transact(docsStore, by, (tx) => {
+            value(replaceOriginal(docsHold, tx, ctx.admin, asked));
+            return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
+          }),
+        );
+        grounds.set(originalsOf(docsHold, bundle).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
+      });
+    },
   };
 }
 
@@ -576,9 +621,13 @@ function bundleText(cites: readonly string[]): string {
   );
 }
 
-/** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its
- *  id. */
-export function document(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
+/** A captured document held in the corpus, restricted to project A where asked, or to both, citing the ids given; answers
+ *  its id. */
+export function document(
+  w: World,
+  restricted: boolean | "both" | Id<string> = false,
+  cites: readonly string[] = [],
+): string {
   let made: string | null = null;
   value(
     transact(
@@ -590,7 +639,12 @@ export function document(w: World, restricted: boolean | Id<string> = false, cit
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
+            ...(restricted === false
+              ? {}
+              : {
+                  restrictedTo:
+                    restricted === "both" ? [PROJECT_A, PROJECT_B] : [restricted === true ? PROJECT_A : restricted],
+                }),
           },
           writer: { writer: "authored" },
           files: [
@@ -636,6 +690,7 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       transact(store, by, (tx) => expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold })),
     ),
   );
+  w.grounds.set(document, ground.ground);
 }
 
 /** Holds a document's own date as time holds it (a dated fact of kind `issued`), drawn for a member's request, a

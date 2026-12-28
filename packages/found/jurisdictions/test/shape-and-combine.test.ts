@@ -629,6 +629,15 @@ test("Systems: origin, name, lower-case hosts, path pattern, republishes, proven
   assert.ok(
     hasError(
       breakIt((p: any) => {
+        p.systems[0].whose = ["Elsewhere"];
+      }),
+      "value_invalid",
+      "systems[0].whose[0]",
+    ),
+  );
+  assert.ok(
+    hasError(
+      breakIt((p: any) => {
         p.systems[0].hosts = ["Record.Sample.Example"];
       }),
       "value_invalid",
@@ -2202,6 +2211,7 @@ test("Labels and citations joined with '; ', laws unioned, an extension one valu
   const c: any = combine([a, b]);
   const k = c.view.action_kinds.find((x: any) => x.kind === "records_request");
   assert.equal(k.label, "records request; request for records");
+  assert.deepEqual(k.labels, ["records request", "request for records"]);
   assert.deepEqual(k.laws, ["Records Law", "Open Town Bylaw"]);
   const d = c.view.deadlines.find((x: any) => x.rule === "answer");
   assert.equal(d.citation, "RL § 2; RL § 2(a)");

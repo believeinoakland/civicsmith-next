@@ -152,6 +152,10 @@ test("a slide's table and words in a shape that has no number are the slide's ow
     piece.units.map((u) => [u.kind, u.text]),
     [["body", "a\nb\nsix sides\nlast "]],
   );
+  assert.deepEqual(piece.units[0]?.cells, [
+    { from: 0, to: 1, table: 0, row: 1, column: 1 },
+    { from: 2, to: 3, table: 0, row: 1, column: 2 },
+  ]);
 });
 
 // canon:vkfdk1 — What the envelope adds

@@ -6,6 +6,7 @@ import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type {
   Calculation,
+  CalculationPage,
   FiguresChosen,
   Input,
   Recompute,
@@ -198,7 +199,7 @@ export type Reads = {
   /** The member's own accounts of what they saw, the newest first. */
   readonly accounts?: ContentPage<ObservationShown>;
   /** What was worked out from what the page is of. */
-  readonly over?: Page<Calculation>;
+  readonly over?: CalculationPage;
   readonly set?: MoneySet;
   /** What is suggested for the figures a form is over; and what they come to, tried and not kept. The suggestion is read
    *  once what the form is over is, which is told by itself, and `null` where there is nothing to suggest for. */

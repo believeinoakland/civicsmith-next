@@ -30,44 +30,6 @@ export const ACTS = {
     "Test the connection",
     "The account's AI is asked one harmless thing, with none of your team's material in it.",
   ],
-  open_plan: [
-    "Open a plan",
-    "A plan opens for what you name. Whoever sees its project may work on it, and nothing in it is published.",
-  ],
-  change_plan: ["Change the plan", "The plan changes as you say. What stood before stays in its history."],
-  write_option: ["Write this option", "It stands in the plan undecided. Earlier wordings stay readable."],
-  decide_options: [
-    "Decide",
-    "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
-  ],
-  ask_for_options: [
-    "Ask for options",
-    "It goes to the members' work. A member does it, or hands it to the assistant. What comes back is held apart until somebody takes it up.",
-  ],
-  propose_option: ["Propose this option", "It is held apart, and is no option until a member takes it up."],
-  adopt_option: [
-    "Take this up as an option",
-    "It stands in the plan undecided, and the plan keeps who proposed it and how it was taken up.",
-  ],
-  remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
-  start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
-  lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
-  set_scenario_aside: [
-    "Set aside, or take up again",
-    "A scenario set aside is kept whole, and its checkpoints ask for nothing.",
-  ],
-  judge_checkpoint: [
-    "Judge this checkpoint",
-    "What waits on your answer starts by it. You can judge it again, and the earlier answer stays in the history.",
-  ],
-  prepare_option: ["Say what it needs", "Whoever sees the plan sees it among what has to be prepared."],
-  take_up_item: ["Take this up", "What it asks for goes to you from now on. Another member can take it up after you."],
-  record_review: [
-    "Record this review",
-    "What you decided is kept with the plan. The next review opens with what changed since.",
-  ],
-  comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
-  save_report: ["Keep this report", "It is kept with the plan, and never published."],
   record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
   mark_recorded_pressure: [
     "Say what this is",
@@ -300,15 +262,15 @@ export const ACTS = {
   ],
   step_down: [
     "Step down as administrator",
-    "You stay a member. Another administrator would have to support you to become one again.",
+    "You stay a member. To become one again, you would need the support of every administrator there is then.",
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "They stop being one once more than half of all administrators have voted for it.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
-    "They stop being an owner once more than half of all owners have voted for it.",
+    "Whoever it is about stops being an owner, and stays in the project, once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
   ],
   withdraw_confirmation: ["Take back my confirmation", "It stays readable that you confirmed it and took it back."],
   withdraw_invitation: ["Withdraw this invitation", "Its link no longer works."],
@@ -392,7 +354,10 @@ export const ACTS = {
   ],
   clear_ai_account_stop: ["Let this account go on", "It may cost your hosting account money again."],
   confirm_ai_key_entered: ["The key is entered", "The account can be used once the key is found."],
-  connect_ai_account: ["Connect this account", "The assistant can use it from now on, and its owner pays."],
+  connect_ai_account: [
+    "Connect this account",
+    "It stays off until you switch it on. From then on, its owner pays for what it does.",
+  ],
   end_ai_account_loan: ["End this loan", "The project can't use your account any more."],
   finish_ai_sign_in: ["Finish", "The account is connected."],
   keep_from_ai: ["Keep this away from AI", "No assistant reads this material from now on, whoever pays."],
@@ -422,7 +387,7 @@ export const ACTS = {
     "The assistant may look into things nobody asked for, up to the limits set.",
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
-  start_ai_test: ["Test this AI", "The account pays for the test, up to the limit you set."],
+  start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
   stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [
@@ -501,6 +466,14 @@ export const ACTS = {
     "Choose the case this belongs to",
     "The draft becomes a next edition of that case, or a new one. Its readers lose their link.",
   ],
+  ask_to_sign: [
+    "Ask an owner to sign",
+    "The project's owners are asked to prepare this draft's case and sign it. You can take it back.",
+  ],
+  judge_thinking: [
+    "Save what tells of a source",
+    "What you say tells of no withheld source can be read wherever the project's thinking is opened. The rest stays back. You can judge again.",
+  ],
   start_case_draft: ["Start a draft", "A new draft begins. Nothing is published."],
   take_up_case_draft: ["Take this draft up again", "It goes on as it was. Nobody outside is invited to it."],
   take_up_drafting: ["Take this up", "The part is yours from now on."],
@@ -517,6 +490,10 @@ export const ACTS = {
   withdraw_observation: [
     "Take back my account",
     "Its words stay readable, marked as taken back. Nothing new can cite it.",
+  ],
+  say_sold_text: [
+    "Say what is in this file",
+    "Your word stands under your name, that you opened this and everything attached to it, and any files shown beside it. By it a case or a docket may carry the file, or holds it back.",
   ],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
@@ -644,6 +621,27 @@ export const ACTS = {
   set_aside_guide_proposal: ["Set aside", "The proposal is kept and never taken up."],
   take_in_guide: ["Bring in a guide", "It is used by nobody until a member gives it to the team."],
   withdraw_guide: ["Take it back from the team", "It is its author's own again."],
+  accept_wizard_script_proposal: [
+    "Take it up",
+    "It becomes a draft of your team's. Members are offered it once you put it in use.",
+  ],
+  approve_wizard_script: ["Approve this script", "Your team can put it in use, change it and copy it from now on."],
+  ask_for_wizard_script: ["Ask for a wizard", "Members see your request among the work to be done."],
+  copy_wizard_script: ["Copy this wizard", "You get a draft that your team can change. The original stays as it is."],
+  finish_wizard: ["Finish", "The wizard is counted as finished once more. Nobody is told that it was you."],
+  propose_wizard_script: ["Propose a wizard", "It waits until a member decides."],
+  record_wizard_script: [
+    "Record a wizard",
+    "The screens you were on and the acts you pressed are kept as a draft, and nothing you typed.",
+  ],
+  revise_wizard_script: ["Save as a new version", "The earlier versions stay. The one in use stays in use."],
+  retire_wizard_script: ["Retire this wizard", "Members are offered it no more. Each version stays readable."],
+  set_aside_wizard_script_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  take_in_wizard_script: [
+    "Bring in a wizard",
+    "It is offered to nobody until a member approves it and puts it in use.",
+  ],
+  use_wizard_script: ["Put this version in use", "Members are offered it in place of the version that was in use."],
   write_guide: ["Write a guide", "It is your own, and you can use it at once."],
   accept_suggested_version: ["Accept", "The version stands as accepted by you."],
   adopt_newer_copy: [
@@ -715,17 +713,18 @@ export const ACTS = {
   ],
   propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
   accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
-  determine: [
-    "Record a determination",
-    "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
+  begin_determination: [
+    "Set the act beside the rules",
+    "Civicsmith states of each rule what the evidence shows, which at first is mostly what is missing. Your act stays in the history.",
   ],
+  state_cause: ["Say why it happened", "What was said before stays in the history."],
   supersede_determination: [
-    "Judge this anew",
+    "Set it out anew",
     "The new determination takes this one's place. The earlier one stays readable, with your reason.",
   ],
   reevaluate_determination: [
-    "Say that it still stands",
-    "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
+    "Say that you looked again",
+    "What you were shown counts as looked at until it changes again. What the evidence shows of each rule stays as it is.",
   ],
   open_escalation: [
     "Escalate this breach",
@@ -771,6 +770,22 @@ export const ACTS = {
   state_addressed: [
     "Say whether this was put right",
     "Your statement and what shows it are added to those before it. None is changed.",
+  ],
+  lay: [
+    "Bring this to the question",
+    "You say only that it is about this act and what kind of document it is. What it says is read from its own words.",
+  ],
+  leave_out: [
+    "Leave this out of the question",
+    "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
+  ],
+  say_of_sums: [
+    "Say what other sums of money are",
+    "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
+  ],
+  ask_for_missing: [
+    "Ask about what is missing",
+    "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",
   ],
   link_cure: [
     "Record what cured this breach",
@@ -1279,6 +1294,8 @@ export const ACTS = {
     "Set aside for this project",
     "It leaves this project's list, with your reason, and stays on the list of any other. You can bring it back.",
   ],
+  mark_items_done: ["Mark it done", "It leaves everybody's list. That you marked it stays readable."],
+  take_back_done: ["Bring back", "It is on every list it left again."],
   take_back_setting_aside: ["Bring back", "It is on this project's list again. That it was set aside stays readable."],
   forward_task: ["Pass on", "The member you choose is asked instead. That you passed it on stays readable."],
   put_task_aside: ["Put aside undecided", "It leaves the list with nothing decided, and says that you put it aside."],
@@ -1387,6 +1404,18 @@ export const ACTS = {
     "Point out these sentences",
     "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
   ],
+  assemble_packet: [
+    "Prepare this packet",
+    "It is kept for a lawyer to review, and leaves only when somebody takes a copy of it out. Every earlier version stays as it was.",
+  ],
+  ask_for_theories: [
+    "Ask for theories a lawyer might weigh",
+    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+  ],
+  propose_theory: [
+    "Suggest this theory",
+    "It waits for a member, who decides whether it goes into a packet. It is for a lawyer to weigh, and no claim.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1400,6 +1429,14 @@ export const WARNED_ACTS = {
   expunge_from_assistant: [
     "Remove these words for good",
     "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  sign_case: [
+    "Sign and publish",
+    "Your signature stands on this edition, its findings and its evidence for good, and everybody can read it from now on. It can never be taken back: a correction is a new edition.",
+  ],
+  go_on_publishing: [
+    "Go on publishing",
+    "The rest of the files of the case you signed are carried, and once all are, everybody can read it for good. It can never be taken back: a correction is a new edition.",
   ],
   set_action_proposal_aside: [
     "Set this proposal aside",
@@ -1554,7 +1591,7 @@ export const WARNED_ACTS = {
   ],
   grant_review: [
     "Let somebody read this draft",
-    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft changes, is set aside or is published. What they have read can't be called back.",
+    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft moves to another case, is set aside or is published. What they have read can't be called back.",
   ],
   revoke_review: [
     "End this invitation",
@@ -1654,6 +1691,11 @@ export const WARNED_ACTS = {
   ],
   retire_guide: ["Retire this guide", "Nobody can use it any more. It stays readable."],
   share_guide: ["Share this guide", "You are given a file to pass on. Whoever has it can read the guide."],
+  expunge_wizard_script_words: [
+    "Remove these words for good",
+    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+  ],
+  share_wizard_script: ["Share this wizard", "You are given a file to pass on. Whoever has it can read the script."],
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
   expunge_imported: [
     "Remove this from the imported case for good",
@@ -1679,22 +1721,6 @@ export const WARNED_ACTS = {
   end_escalation: [
     "End this escalation",
     "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
-  ],
-  close_plan: [
-    "Close this plan",
-    "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
-  ],
-  set_option_proposal_aside: [
-    "Set this proposal aside",
-    "It is kept, and can't be taken up any more. The same can be proposed again.",
-  ],
-  expunge_option_proposal: [
-    "Remove these proposals for good",
-    "What they state, why, and why they were set aside are destroyed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
-  ],
-  expunge_from_plan: [
-    "Remove these words for good",
-    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_escalation: [
     "Remove these words for good",
@@ -1787,5 +1813,10 @@ export const WARNED_ACTS = {
   expunge_from_filings: [
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
+  expunge_from_packets: [
+    "Remove these words for good",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

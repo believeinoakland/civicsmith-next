@@ -33,7 +33,6 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "acceptSuggestedForTeam"
     | "acceptSuggestedVersion"
     | "adoptNewerCopy"
-    | "againstOffice"
     | "applyStatement"
     | "askForVersions"
     | "changeLeg"
@@ -62,7 +61,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
   Pick<typeof content, "contentOfDocument" | "newerCopiesOf" | "readContent" | "readObservation"> &
   Pick<typeof contradiction, "marksOn"> &
   Pick<typeof finding, "search"> &
-  Pick<typeof importing, "importedCases" | "importedEditions" | "importedFindings"> &
+  Pick<typeof importing, "editionNamed" | "importedCases" | "importedEditions" | "importedFindings"> &
   Pick<
     typeof inquiry,
     | "answerWait"
@@ -119,7 +118,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "withdrawHypothesis"
   > &
   Pick<typeof analysis, "readCalculation"> &
-  Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
+  Pick<typeof entities, "labelsOf"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof obligations, "namesOfObligations" | "occurrencesOf"> &
   Pick<typeof ties, "connectionsOf" | "placeInTheme" | "readTheme" | "themes"> &
@@ -131,7 +130,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   acceptSuggestedForTeam: opRef("accept_suggested_for_team"),
   acceptSuggestedVersion: opRef("accept_suggested_version"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
-  againstOffice: opRef("against_office"),
   alikeSteps: opRef("alike_steps"),
   answerSuggestion: opRef("answer_suggestion"),
   answerWait: opRef("answer_wait"),
@@ -162,6 +160,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   holdHypothesis: opRef("hold_hypothesis"),
   hunchesToClear: opRef("hunches_to_clear"),
   hypotheses: opRef("hypotheses"),
+  editionNamed: opRef("edition_named"),
   importedCases: opRef("imported_cases"),
   importedEditions: opRef("imported_editions"),
   importedFindings: opRef("imported_findings"),
@@ -223,7 +222,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   statementsBearing: opRef("statements_bearing"),
   steps: opRef("steps"),
   strengthOf: opRef("strength_of"),
-  subjectsNamed: opRef("subjects_named"),
   takeUpForTeam: opRef("take_up_for_team"),
   takeUpHypothesis: opRef("take_up_hypothesis"),
   takeUpHypothesisForTeam: opRef("take_up_hypothesis_for_team"),

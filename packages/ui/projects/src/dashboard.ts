@@ -24,8 +24,9 @@ import {
 import { asks, type DashboardView, isUnread, type Memory, NOTHING, type Reads, valueOf } from "./dashboard-seen.ts";
 import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
-import { AT, line, questionsIn, wordsOf } from "./parts.ts";
-import { isClosedTo, projectOf } from "./project-seen.ts";
+import { AT, line, questionsIn, wentFrom, wordsOf } from "./parts.ts";
+import { caseAt } from "./project-cases.ts";
+import { isClosedTo, isIn, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
 
 // ---- what can't wait ----
@@ -204,11 +205,13 @@ export function story(view: DashboardView): View | null {
       .map(({ day, name }): BriefEvent => ({ day, did: "we", words: wordsOf(name) })),
   ].sort((one, other) => one.day.localeCompare(other.day));
   const isPart = isUnread(view.readings.story) || isUnread(told?.each[0]) || (lanes?.refused.length ?? 0) > 0;
-  return events.length === 0 && !isPart
+  const went = wentFrom(view, lanes?.removed ?? []);
+  return events.length === 0 && !isPart && went === null
     ? null
     : section(
         "screen.project-dashboard.story",
         together(
+          went,
           events.length === 0 ? null : storyInBrief(events.slice(-TOLD)),
           events.length === 0 ? null : layout("small", said("screen.project-dashboard.story-says")),
           isPart ? layout("small", said("screen.project-dashboard.story-unread")) : null,
@@ -247,7 +250,11 @@ const working = (view: DashboardView): View =>
   });
 
 /** The project by its name, with what it is to establish. */
-function top({ address, readings: { standing, work } }: DashboardView): View {
+function top(view: DashboardView): View {
+  const {
+    address,
+    readings: { standing, work },
+  } = view;
   const name = standing.is === "read" ? called(standing.value.name) : null;
   const objective = valueOf(work)?.objective ?? null;
   return together(
@@ -257,6 +264,7 @@ function top({ address, readings: { standing, work } }: DashboardView): View {
       line(
         objective === null ? null : wordsOf(objective.statement),
         link(screenAddress(AT.project, { subject: projectOf(address) }), said("screen.project-dashboard.to-project")),
+        isIn(view) ? link(caseAt(projectOf(address)), said("screen.project.case-prepare")) : null,
       ),
     ),
   );

@@ -7,14 +7,14 @@
 // goes on after it. Runs are numbered within their paragraph wherever they stand, inside a link or a change too.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { TableRead } from "../../contract.ts";
+import type { TableRead, UnitCell } from "../../contract.ts";
 import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
-import { isVisible, STATED, symbolsIn } from "../units.ts";
+import { type CellAt, isVisible, type Said, STATED, saidOf, symbolsIn } from "../units.ts";
 import { Kept, owned } from "./kept.ts";
 import { isOn, outlineOf } from "./styles.ts";
-import { type Cell, Tables } from "./tables.ts";
+import { type Cell, cellOf, Tables } from "./tables.ts";
 
 /** A place in a part: the paragraph by its number and the run in it, both from zero, and the piece (a note, a comment)
  * the paragraph is in, -1 in a part that is one text. */
@@ -59,7 +59,13 @@ export type Shows = { readonly shown: boolean; readonly hid: boolean; readonly b
 
 /** What may hide a drawing or a box: `gone` where the file hides it itself or a tracked change deleted it; else the run
  * it hangs from, and what covers the text box that run is in, or null. */
-export type Cover = { readonly gone: boolean; readonly run: Shows; readonly within: Cover | null };
+export type Cover = {
+  readonly gone: boolean;
+  readonly run: Shows;
+  readonly within: Cover | null;
+  /** Whether it hides what stands under it, once that was asked. */
+  hides: boolean | null;
+};
 
 /** What a file says of a picture or a drawing for those who cannot see it, and where it stands. */
 export type Described = { readonly at: Spot; readonly text: string; readonly cover: Cover };
@@ -80,7 +86,7 @@ export type Head = {
 };
 
 /** The same with its words. */
-export type Piece = Head & { readonly text: string; readonly shows: Shows };
+export type Piece = Head & Words;
 
 /** A place something of a name stands at, and the piece it is in, null for none. */
 export type Mark = Spot & { readonly in: Head | null };
@@ -92,6 +98,7 @@ export type Box = {
   readonly first: Spot;
   readonly from: Spot | null;
   readonly text: string;
+  readonly cells?: readonly UnitCell[];
   readonly shows: Shows;
   readonly cover: Cover;
 };
@@ -202,10 +209,13 @@ type OpenSpot = { readonly piece: number; para: number; run: number | null };
 type OpenChange = Pick<Change, "change" | "author" | "date"> & {
   /** Whether it is kept, as far as is known: one that began between paragraphs may prove to stand past what is asked. */
   kept: boolean;
-  /** The characters counted for it. */
-  chars: number;
+  /** The characters counted for it beside its text. */
+  readonly chars: number;
   readonly at: OpenSpot;
   readonly text: Kept;
+  /** The same without the ends of lines put in it, where any was; and how many characters that is. */
+  words: Kept | null;
+  length: number;
   /** Whether it has text, kept or not. */
   said: boolean;
   /** Whether a paragraph began since its last text: what it holds of two paragraphs is two lines. */
@@ -340,7 +350,7 @@ export function actionOfField(code: string): { readonly action: Action; readonly
   return { action: { type, target: named.join(" ") }, url: at === null ? null : named[at] || null };
 }
 
-type Words = { readonly text: string; readonly shows: Shows };
+type Words = Pick<Said, "text" | "cells"> & { readonly shows: Shows };
 
 /** The words of several paragraphs, a line each, and what says whether they are all hidden. */
 export class Lines {
@@ -348,11 +358,14 @@ export class Lines {
   private shown = false;
   private hid = false;
   private readonly by = new Set<string>();
+  // Where each stands is known once its cell has ended, before the words are asked.
+  private readonly cells = new Map<number, CellAt>();
   /** `drawn` are words that are no paragraph's, and are shown. */
   constructor(drawn: string | null = null) {
     if (drawn !== null) this.add(drawn, SHOWN);
   }
-  add(line: string, shows: Shows): void {
+  add(line: string, shows: Shows, cell: CellAt | null = null): void {
+    if (cell !== null) this.cells.set(this.lines.length, cell);
     this.lines.push(line);
     if (!isVisible(line)) return;
     this.shown ||= shows.shown;
@@ -360,7 +373,9 @@ export class Lines {
     for (const styles of shows.by) this.by.add(styles);
   }
   get words(): Words {
-    return { text: this.lines.join("\n"), shows: { shown: this.shown, hid: this.hid, by: this.by } };
+    const { text, cells } = saidOf(this.lines, new Map(), this.cells);
+    const shows = { shown: this.shown, hid: this.hid, by: this.by };
+    return cells === undefined ? { text, shows } : { text, cells, shows };
   }
 }
 
@@ -399,6 +414,8 @@ export class StoryReader {
   // The words of the text boxes kept, by the box's index, and of the pieces, by theirs.
   private readonly inBox = new Map<number, Lines>();
   private readonly inPiece = new Map<number, Lines>();
+  // The table that each box kept stands in, by the box's index, for those that stand in one.
+  private readonly boxedIn = new Map<number, number>();
 
   private readonly open: OpenParagraph[] = [];
   private count = 0;
@@ -414,6 +431,8 @@ export class StoryReader {
   private readonly changes: (Change & { readonly at: OpenSpot })[] = [];
   private readonly insertions: OpenChange[] = [];
   private readonly deletions: OpenChange[] = [];
+  /** Those of the insertions open that are kept. */
+  private inserting: OpenChange[] = [];
   /** The deletion that text marked deleted outside any makes of itself. */
   private loose: OpenChange | null = null;
   private readonly links: Link[] = [];
@@ -485,7 +504,7 @@ export class StoryReader {
     this.endLoose();
     while (this.open.length > 0) this.endParagraph();
     while (this.deletions.length > 0) this.endChange(this.deletions);
-    while (this.insertions.length > 0) this.endChange(this.insertions);
+    while (this.insertions.length > 0) this.endInsertion();
     const last = this.count - 1;
     // What stands between two paragraphs is placed at the one after it, and after the last, at the last. A part with
     // no paragraph has no place for either.
@@ -646,10 +665,30 @@ export class StoryReader {
     if (para === null) return;
     const field = this.fields.at(-1);
     if (field !== undefined && isVisible(text)) field.shown = true;
-    this.gathered.text(text.length);
+    this.gathered.stands(0, text.length);
     para.text.add(text);
     this.showsIn(para, text);
-    for (const insertion of this.insertions) this.change(insertion, text);
+    this.insert(text);
+  }
+
+  /** Text goes to the innermost insertion kept, which gives it to the one around it as it ends: a file may put insertions
+   * in one another as deep as it likes. Each has it counted at once. */
+  private insert(text: string): void {
+    const { insertions } = this;
+    let fewer = false;
+    for (let k = insertions.length - 1; k >= 0; k--) {
+      const one = insertions[k];
+      // Text in it was in all those around it.
+      if (one === undefined || one.said) break;
+      const { kept } = one;
+      this.begins(one);
+      fewer ||= kept && !one.kept;
+    }
+    if (fewer) this.inserting = this.inserting.filter((one) => one.kept);
+    const innermost = this.inserting.at(-1);
+    if (innermost === undefined) return;
+    this.gathered.text(this.inserting.length * text.length);
+    this.takes(innermost, text);
   }
 
   /** Takes what the run in hand says of whether its words show. */
@@ -722,31 +761,48 @@ export class StoryReader {
     this.shapes.push({ name, hidden });
     if (this.shapes.length <= this.deepest) return;
     this.deepest = this.shapes.length;
-    this.gathered.object();
+    this.gathered.stands(2, 0);
   }
 
   /** What may hide what is drawn here. */
   private cover(): Cover {
     const { para } = this;
     const gone = this.deletions.length > 0 || (this.shapes.at(-1)?.hidden ?? false);
-    if (para === null) return { gone, run: SHOWN, within: this.inBoxes.at(-1)?.cover ?? null };
+    if (para === null) return { gone, run: SHOWN, within: this.inBoxes.at(-1)?.cover ?? null, hides: null };
     const { vanish, style, runStyle, within } = para;
-    if (vanish !== null) return { gone, run: vanish ? HIDDEN : SHOWN, within };
-    return { gone, run: { ...NO_WORDS, by: new Set([`${style ?? ""}\u0000${runStyle ?? ""}`]) }, within };
+    if (vanish !== null) return { gone, run: vanish ? HIDDEN : SHOWN, within, hides: null };
+    const by = new Set([`${style ?? ""}\u0000${runStyle ?? ""}`]);
+    return { gone, run: { ...NO_WORDS, by }, within, hides: null };
   }
 
   private change(change: OpenChange, text: string): void {
+    this.begins(change);
+    if (!change.kept) return;
+    this.gathered.text(text.length);
+    this.takes(change, text);
+  }
+
+  /** A change has text, and so stands in a paragraph. */
+  private begins(change: OpenChange): void {
     if (change.at.para === NOWHERE && this.para !== null) {
       change.at.para = this.para.number;
       this.lets(change);
     }
     change.said = true;
-    if (!change.kept) return;
-    this.gathered.text(text.length);
-    change.chars += text.length;
-    if (change.parted && !change.text.empty) change.text.add("\n");
+  }
+
+  private takes(change: OpenChange, text: string): void {
+    if (change.parted && !change.text.empty) {
+      if (change.words === null) {
+        change.words = new Kept();
+        change.words.add(change.text.text());
+      }
+      change.text.add("\n");
+    }
     change.parted = false;
     change.text.add(text);
+    change.words?.add(text);
+    change.length += text.length;
   }
 
   /** A character an element stands for, which is text only inside a run. */
@@ -953,7 +1009,7 @@ export class StoryReader {
     this.tables.close(name);
     if (this.shapes.at(-1)?.name === name) this.shapes.pop();
     if (name === "pPr" && this.para !== null) this.para.inProperties = false;
-    if (INSERTS.has(name)) this.endChange(this.insertions);
+    if (INSERTS.has(name)) this.endInsertion();
     else if (DELETES.has(name)) this.endChange(this.deletions);
     else if (name === this.unit) {
       this.piece = NOWHERE;
@@ -1028,6 +1084,8 @@ export class StoryReader {
     if (!kept) return;
     this.holds();
     this.boxes.push(box);
+    const { table } = this.tables;
+    if (table !== null) this.boxedIn.set(index, table);
   }
 
   /** Words a file draws, as a watermark is: they are in no paragraph's text. */
@@ -1043,7 +1101,7 @@ export class StoryReader {
   }
 
   private openParagraph(empty: boolean): void {
-    this.gathered.paragraph();
+    this.gathered.stands(1, 0);
     const box = this.inBoxes.at(-1);
     const para: OpenParagraph = {
       number: this.count++,
@@ -1096,10 +1154,16 @@ export class StoryReader {
 
   private gives(end: number): void {
     for (const [number, one] of this.paragraphs.taken(end)) {
-      const { text, of } = one;
+      const { text, of, cell } = one;
       const lines = this.linesOf(of);
-      if (lines === null || text === "") this.gathered.release(1, text.length);
-      else lines.add(text, of.shows);
+      this.gathered.falls(1, text.length);
+      if (lines !== null && text !== "") {
+        this.gathered.spend(1, text.length);
+        // The cell that a box itself stands in is none of its words'.
+        const own = cell === null || cell.table <= (this.boxedIn.get(of.box) ?? NOWHERE) ? null : cellOf(cell);
+        if (own !== null) this.gathered.paragraph();
+        lines.add(text, of.shows, own);
+      }
       this.taker(number, one);
     }
   }
@@ -1135,7 +1199,9 @@ export class StoryReader {
   private openChange(change: Change["change"], into: OpenChange[], attrs: Attributes, empty: boolean): void {
     // One that holds nothing marks a paragraph's end, a row or a cell, and changes no text.
     if (empty) return;
-    into.push(this.newChange(change, attrs.get("author"), attrs.get("date"), this.ahead()));
+    const opened = this.newChange(change, attrs.get("author"), attrs.get("date"), this.ahead());
+    into.push(opened);
+    if (change === "insertion" && opened.kept) this.inserting.push(opened);
   }
 
   private newChange(change: Change["change"], author: string | null, date: string | null, at: OpenSpot): OpenChange {
@@ -1156,6 +1222,8 @@ export class StoryReader {
       date: own(date),
       at,
       text: new Kept(),
+      words: null,
+      length: 0,
       said: false,
       parted: false,
     };
@@ -1164,6 +1232,15 @@ export class StoryReader {
   private endChange(from: OpenChange[]): void {
     const ended = from.pop();
     if (ended !== undefined) this.keepChange(ended);
+  }
+
+  private endInsertion(): void {
+    const ended = this.insertions.pop();
+    if (ended === undefined) return;
+    if (ended.kept) this.inserting.pop();
+    this.keepChange(ended);
+    const around = this.inserting.at(-1);
+    if (around !== undefined && ended.length > 0) this.takes(around, (ended.words ?? ended.text).text());
   }
 
   // One with neither a run nor text in it marks a paragraph's end and changes no text.
@@ -1184,7 +1261,7 @@ export class StoryReader {
     const { author, date, at } = change;
     if (!change.kept || this.keeps(at.para, at.piece)) return;
     change.kept = false;
-    this.gathered.release(3, change.chars);
+    this.gathered.release(3, change.chars + change.length);
     this.held.objects--;
     this.held.chars -= (author?.length ?? 0) + (date?.length ?? 0);
   }

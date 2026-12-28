@@ -222,6 +222,7 @@ export const portEllery: Profile = {
       origin: "ellery.minutes",
       name: "the Port Ellery clerk's minute book",
       hosts: ["minutes.port-ellery.example"],
+      whose: ["City of Port Ellery"],
       links: { item: { re: R`^\/entry\/\d+$` }, file: { re: R`^\/papers\/[a-z0-9-]+\.pdf$`, flags: "i" } },
       basis: "TEST",
     },
@@ -230,6 +231,7 @@ export const portEllery: Profile = {
       name: "the Port Ellery clerk's minute book, through the shared records API",
       hosts: ["api.records-host.example"],
       path: { re: R`^\/ellery\/`, flags: "i" },
+      whose: ["City of Port Ellery"],
       legislative: { interface: "legistar_web_api", client: "ellery", basis: "TEST" },
       basis: "TEST",
     },
@@ -237,6 +239,7 @@ export const portEllery: Profile = {
       origin: "ellery.ledger",
       name: "the Port Ellery general ledger",
       hosts: ["ledger.port-ellery.example"],
+      whose: ["City of Port Ellery"],
       basis: "TEST",
     },
     {
@@ -724,7 +727,10 @@ export const portEllery: Profile = {
   locale: { value: "en-GB", basis: "TEST" },
   language: { value: "en", basis: "TEST" },
   // A word its documents print that the shared list does not hold.
-  language_words: { month_abbreviations: [{ pattern: { re: R`Sept\.` }, value: 9, basis: "TEST" }] },
+  language_words: {
+    month_abbreviations: [{ pattern: { re: R`Sept\.` }, value: 9, basis: "TEST" }],
+    currency_signs: [{ pattern: { re: R`£` }, basis: "TEST" }],
+  },
   time_zone: { value: "America/Halifax", status: "researched", basis: "TEST" },
   search_terms: [{ term: "harbour", basis: "TEST" }],
   records_laws: [
@@ -1782,4 +1788,9 @@ export const portEllery: Profile = {
       { word: "harbour", is: "plain", basis: "TEST" },
     ],
   },
+  rule_lists: [
+    { list: "port-ellery-contracts-over-50000", whose: ["City of Port Ellery"], basis: "TEST" },
+    { list: "port-ellery-contracts-harbour-board", whose: ["City of Port Ellery"], basis: "TEST" },
+    { list: "port-ellery-answers-to-complaints", whose: ["City of Port Ellery"], basis: "TEST" },
+  ],
 };

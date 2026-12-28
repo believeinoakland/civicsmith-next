@@ -27,7 +27,7 @@ const EVENTS: { readonly [E in RunEvent["event"]]: RunEvent } = {
   begun_again: { event: "begun_again" },
   silent: { event: "silent" },
   resumed: { event: "resumed" },
-  waits: { event: "waits", wait: { for: "until", until: null } },
+  waits: { event: "waits", wait: { for: "until", until: null, by: null } },
   news: { event: "news", news: "STN-1" },
   over: { event: "over", end: ENDS },
   ended: { event: "ended", end: { why: "stopped" } },
@@ -209,7 +209,7 @@ export const Cases = casesObject({
     const without = start();
     does(without, EVENTS.opened);
     await carryOn(own, without.n);
-    assert.deepEqual(now(without).end?.end, { why: "refused", code: "assistant_unavailable" });
+    assert.deepEqual(now(without).end?.end, { why: "refused", code: "assistant_unavailable", by: null });
     w.worker.is = "there";
     const over = start();
     does(over, EVENTS.opened);

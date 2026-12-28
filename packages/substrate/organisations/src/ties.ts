@@ -34,6 +34,7 @@ import {
   TIE_KINDS,
 } from "./declare.ts";
 import { entityAt, holdLine, isTie, lineRow, lineView, moveTiesMark, testimony, withdrawalOf } from "./lines.ts";
+import { lastOf } from "./office-acts.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass } from "./passes.ts";
 import { json, memberReason, pageLimit, text } from "./shapes.ts";
@@ -96,6 +97,7 @@ export async function declareTieRun(
       line: holdLine(
         state,
         tx,
+        ctx,
         {
           kind,
           from: { member },
@@ -145,6 +147,14 @@ export async function tiesOfRun(
   return member === null ? refuse("arguments_malformed") : accept(tiesOfMember(state, ctx, member));
 }
 
+/** What tells whether an entity is the one given, an office that was corrected being the one it really is: a tie declared
+ *  to either is a tie to that office. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+function isIt(state: OrgState, entity: EntityId): (one: EntityId) => boolean {
+  const now = lastOf(state, entity);
+  return (one) => one === entity || lastOf(state, one) === now;
+}
+
 /** The member's standing ties to any of the entities, each with its attribution, where the call may see them. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 export function tiesConcerningFor(
@@ -154,7 +164,7 @@ export function tiesConcerningFor(
   entities: readonly EntityId[],
 ): readonly Line[] {
   return tiesOfMember(state, ctx, member).filter(
-    (line) => line.withdrawn === null && entities.includes(line.to.entity),
+    (line) => line.withdrawn === null && entities.some(isIt(state, line.to.entity)),
   );
 }
 
@@ -230,10 +240,12 @@ export function namedBy(
   entity: EntityId,
 ): readonly ({ readonly subject: true } | { readonly vendor: MoneyFactId })[] {
   const out: ({ readonly subject: true } | { readonly vendor: MoneyFactId })[] = [];
-  if (concerns.entities.includes(entity)) out.push({ subject: true });
+  const is = isIt(state, entity);
+  if (concerns.entities.some(is)) out.push({ subject: true });
   for (const id of concerns.moneyFacts) {
     const fact = factOf(state.money, ctx, id);
-    if (fact.ok && fact.value.payee.stated && fact.value.payee.entity === entity) out.push({ vendor: fact.value.id });
+    if (fact.ok && fact.value.payee.stated && fact.value.payee.entity !== null && is(fact.value.payee.entity))
+      out.push({ vendor: fact.value.id });
   }
   return out;
 }

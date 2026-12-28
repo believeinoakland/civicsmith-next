@@ -15,4 +15,5 @@ export const FILE_KINDS: readonly (keyof FileAskedOf)[] = Object.freeze([
   "waiting_view",
   "picture",
   "copy",
+  "imported_edition",
 ] as const);

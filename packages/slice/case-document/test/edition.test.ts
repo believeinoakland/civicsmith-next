@@ -384,7 +384,7 @@ test("the outward acts are shown each as what it is, and what was stopped with i
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
-test("a finding against an office shows its criteria, condition, cause, effect and recommendation, and what is not cited or not established as that", () => {
+test("a finding against an office shows its criteria, condition, cause, effect and recommendation, and a cause not established as that", () => {
   const every = everyForm();
   const shown = section(editionOf(every), "findings");
   for (const said of [
@@ -393,7 +393,7 @@ test("a finding against an office shows its criteria, condition, cause, effect a
     "The agenda left it out",
     "The rent was set by one official",
     "Put the lease to a vote now",
-    words["office.criteria_none_cited"],
+    opening("office.criteria"),
     words["office.cause_not_established"],
   ])
     assert.ok(shown.includes(said), said);
@@ -1030,6 +1030,10 @@ test("each document says what outside the team confirms it and what is lacking, 
   const both = { attestations: [...stamped.attestations, archive], selfAttested: null };
   const whole = section(editionOf(caseOf({ materials: [{ ...stamped, ...both } as Material] })), "materials");
   assert.ok(![neither, noTimestamp, noArchive, by].some((one) => whole.includes(one)));
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const cut = { ...stamped, origin: null, cutFromServed: true } as Material;
+  const unsaved = section(editionOf(caseOf({ materials: [cut] })), "materials");
+  assert.ok(unsaved.includes(words["capture.cut_from_served"]) && unsaved.includes(noArchive));
   const released = section(editionOf(everyForm()), "materials");
   const [found, clean] = [
     words["release.found"].replace("{engine}", "scan-one").replace("{name}", "Doc.Macro-7"),

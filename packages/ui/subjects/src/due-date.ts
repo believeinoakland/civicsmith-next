@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { DueAsk } from "@civicsmith/substrate-calendar";
+import type { DueAsk, DueProposed } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer } from "@civicsmith/substrate-norms";
@@ -25,6 +25,7 @@ import {
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   type Screen,
   type ScreenView,
@@ -65,6 +66,7 @@ import {
   note,
   noticed,
   passageNamed,
+  removedSaid,
   standardAt,
   thisMinute,
   timelineOf,
@@ -124,7 +126,7 @@ type Reads = PlacesRead & {
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
   readonly occurrences?: Occurrences;
   readonly event?: Event;
-  readonly worked?: DueTold;
+  readonly worked?: DueTold & Pick<DueProposed, "removed">;
   /** The rules of the team's places, asked for once a rule is to set the date. */
   readonly rules?: RulesRead;
   readonly facts: FactsRead;
@@ -272,10 +274,25 @@ const inForce = ({ derivation: { sourceInForce } }: Occurrence): View => {
   if (!("answer" in sourceInForce)) return said(codeWord("obligations", sourceInForce.heldAs));
   return answerSaid(sourceInForce.answer);
 };
-const answerSaid = ({ answer }: Pick<InForceAnswer, "answer">): View =>
+const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
   answer === "undetermined"
-    ? undetermined(said("screen.due-date.force-untold"))
+    ? undetermined(said(whyUntold(reason)))
     : said(codeWord("norms.in-force-answer.answer", answer));
+/** Why it can't be told whether it was in force: that it began or ended is stated nowhere, or something else. */
+const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "screen.due-date.force-untold";
+
+/** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
+ *  with why; nothing where that is known, or where the time is not late. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const doubtBeside = ({ state: at, derivation: { sourceInForce } }: Occurrence): View | null =>
+  (at === "overdue" || at === "met_late") && "answer" in sourceInForce && sourceInForce.answer.answer === "undetermined"
+    ? inLine(said("screen.due-date.force-beside"), said(whyUntold(sourceInForce.answer.reason)))
+    : null;
 
 /** The law or order that states the day of a duty resting on something else, and whether it was in force on that day. */
 // canon:9080e6 — The member sees the due date's basis
@@ -301,19 +318,34 @@ function lawOfDaySaid(view: DueView, fields: Obligation["fields"]): readonly (re
   ];
 }
 
+/** What went with a passage of a letter, of what one time a duty falls due was worked out from, and of what met it. */
+export const wentOf = ({
+  triggerRemoved,
+  matchRemoved,
+  derivation: { sourceInForce },
+}: Occurrence): readonly RemovedFrom[] => [
+  ...triggerRemoved,
+  ...matchRemoved,
+  ...("answer" in sourceInForce ? (sourceInForce.answer.removed ?? []) : []),
+];
+
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
-function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): View {
+function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
   const { due, trigger, met, derivation } = one;
   const { given, names } = duty;
   const { due: basis } = given.fields;
+  const dayLaw = besideOf(view, DAY_LAW_HELD);
+  const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
   return together(
     layout(
       "acts",
       standing(one),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
+    doubtBeside(one),
     one.state === "overdue" ? noticed() : null,
+    removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
     section(
       "screen.due-date.how",
       together(
@@ -345,6 +377,10 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
 /** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
 function timesOf({ readings }: DueView): Reading<{
   readonly all: readonly Occurrence[];
+  /** What was recorded of days that turned out to set off nothing. */
+  readonly notOwed: Occurrences["notOwed"];
+  /** What went of what sets, moves or meets any of them. */
+  readonly removed: readonly RemovedFrom[];
   readonly untold: "waiting" | "unread" | null;
 }> {
   const past = atTimes(readings.occurrences) ?? { is: "waiting" };
@@ -358,6 +394,10 @@ function timesOf({ readings }: DueView): Reading<{
     is: "read",
     value: {
       all: every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth),
+      notOwed: both
+        .flatMap((one) => one.notOwed)
+        .filter(({ key }, nth, each) => each.findIndex((one) => one.key === key) === nth),
+      removed: both.flatMap((one) => one.removed),
       untold:
         ahead === undefined || ahead.is === "waiting"
           ? "waiting"
@@ -368,21 +408,47 @@ function timesOf({ readings }: DueView): Reading<{
   };
 }
 
+/** The days on which what a duty rests on was not in force, so that nothing was owed, with what a member recorded then. */
+const notOwedTold = (all: Occurrences["notOwed"]): ViewPart =>
+  all.length === 0
+    ? null
+    : together(
+        note("screen.due-date.not-owed"),
+        layout(
+          "sheet",
+          ...all.map(({ key, trigger, match }) =>
+            row({
+              key,
+              mark: withIcon("clock"),
+              words: trigger.when === null ? said(codeWord("obligations", trigger.kind)) : dayTold(trigger.when),
+              ...(match === null ? {} : { beneath: written(match.reason) }),
+            }),
+          ),
+        ),
+      );
+
 /** The most times still to come that are listed. */
 const COMING = 12;
 /** What a duty's page shows: one time it falls due, or each of them to open. */
 function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
-  return state(timesOf(view), ({ all, untold }) => {
+  const duty = atTimes(view.readings.duty);
+  const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
+  return state(timesOf(view), ({ all, notOwed, untold, removed }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
     if (key !== null) {
       const one = all.find((each) => each.key === key);
+      const none = notOwed.filter((each) => each.key === key);
       return together(
+        // What set it running may have gone, and it with that: then only this says why it isn't there.
+        one === undefined ? removedSaid([...removed, ...cited], view.liking.language) : null,
         one !== undefined
-          ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty))
-          : untold === null
-            ? note("screen.due-date.no-occurrence")
-            : null,
+          ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty, removed))
+          : none.length > 0
+            ? notOwedTold(none)
+            : untold === null
+              ? note("screen.due-date.no-occurrence")
+              : null,
         cut,
       );
     }
@@ -391,25 +457,29 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
     return section(
       "screen.due-date.falls",
       together(
+        removedSaid([...removed, ...all.flatMap(wentOf), ...cited], view.liking.language),
         shown.length === 0
           ? untold === null
             ? note("screen.due-date.falls-none")
             : null
           : layout(
               "sheet",
-              ...shown.map((each) =>
-                row({
+              ...shown.map((each) => {
+                const doubt = doubtBeside(each);
+                return row({
                   key: each.key,
                   mark: withIcon("clock"),
                   words: link(dueDateOf(id, each.key), dueInLine(each.due)),
+                  ...(doubt === null ? {} : { beneath: doubt }),
                   end: standing(each),
-                }),
-              ),
+                });
+              }),
             ),
         shown.some(({ state: at }) => at === "overdue") ? noticed() : null,
         coming.length === 0
           ? null
           : note({ key: "screen.due-date.falls-more", values: { count: String(coming.length) } }),
+        notOwedTold(notOwed),
         cut,
       ),
     );
@@ -713,6 +783,7 @@ function working(view: DueView, event: string | null): View {
                       memory.cited.passage.extent.kind === "document" ? null : called(memory.cited.passage.extent.ref),
                     ),
               ),
+              removedSaid(told.removed, view.liking.language),
               memory.cited === null ? null : note("screen.due-date.not-checked"),
               note("screen.due-date.nothing-kept"),
             ),
@@ -783,7 +854,7 @@ export const dueDate: Screen<Reads, Memory> = {
       ),
       held !== null && held.given.withdrawn !== null ? note("screen.due-date.withdrawn") : null,
       event !== undefined
-        ? state(event, ({ id }) => working(view, id))
+        ? state(event, ({ id, removed }) => together(removedSaid(removed, view.liking.language), working(view, id)))
         : subject === null
           ? working(view, null)
           : together(

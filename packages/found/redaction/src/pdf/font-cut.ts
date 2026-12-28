@@ -9,17 +9,28 @@ import type { LeftOuts } from "../words.ts";
 import { nameOfLetter } from "./carried.ts";
 import type { FontUse } from "./content.ts";
 import { emptyCompactGlyphs, emptyGlyphs, readTrueType } from "./font-file.ts";
+import type { Code, Font } from "./fonts.ts";
 import { compressed, copyOf, type Dict, dict, type Graph, isStream, list, name, ref, text } from "./graph.ts";
+
+/** A font with the codes shown before, and what it says of each, and after. */
+interface Cut {
+  readonly font: Font;
+  readonly before: ReadonlyMap<number, Pick<Code, "width" | "letters"> & { readonly bytes: number }>;
+  readonly after: ReadonlySet<number>;
+}
 
 /** Cuts down every font that shows fewer letters than it did. Answers the fonts that show none, to be left out whole. */
 export async function cutFonts(
   g: Graph,
-  fonts: ReadonlyMap<number | object, FontUse>,
+  fonts: ReadonlyMap<number | string, FontUse>,
   leftOut: LeftOuts,
 ): Promise<Set<number>> {
   const gone = new Set<number>();
-  for (const [key, use] of fonts) {
-    if (use.after.size === use.before.size) continue;
+  for (const [key, held] of fonts) {
+    if (held.after.size === held.before.size) continue;
+    const font = await held.font();
+    const before = new Map([...held.before].map(([code, bytes]) => [code, { ...font.told(code), bytes }]));
+    const use: Cut = { font, before, after: held.after };
     const { dict: d, kind } = use.font;
     const descriptor = g.dict(
       kind === "composite" ? g.dict(g.array(d.DescendantFonts)?.[0])?.FontDescriptor : d.FontDescriptor,
@@ -46,14 +57,14 @@ const hex = (n: number, digits: number): string => n.toString(16).padStart(digit
 
 // A map from the codes still shown to their letters, its codes written as the font's own map wrote them: a reader may
 // tell from that how many bytes a code of the page takes.
-function lettersMap(use: FontUse): Uint8Array {
+function lettersMap(use: Cut): Uint8Array {
   const was = use.font.toUnicode;
   const lines: string[] = [];
   for (const code of [...use.after].sort((a, b) => a - b)) {
-    const { letters, raw } = use.before.get(code)!;
+    const { letters, bytes } = use.before.get(code)!;
     if (letters === null || (was && was.texts.get(code) === undefined && !was.runs.length)) continue;
     const to = [...Array(letters.length).keys()].map((i) => hex(letters.charCodeAt(i), 4)).join("");
-    lines.push(`<${hex(code, 2 * Math.max(raw.length, was?.written ?? 1))}> <${to}>`);
+    lines.push(`<${hex(code, 2 * Math.max(bytes, was?.written ?? 1))}> <${to}>`);
   }
   const spaces = (was?.spaces ?? []).map((r) => `<${hex(r.from, 2 * r.size)}> <${hex(r.to, 2 * r.size)}>`);
   const blocks: string[] = [];
@@ -68,7 +79,7 @@ function lettersMap(use: FontUse): Uint8Array {
 
 async function cutComposite(
   g: Graph,
-  use: FontUse,
+  use: Cut,
   made: Dict,
   descriptor: Readonly<Record<string, PdfValue>> | null,
   leftOut: LeftOuts,
@@ -111,7 +122,7 @@ async function cutComposite(
 }
 
 // The glyphs of a font drawn by contents of its own, by the names its encoding gives them.
-function cutProcedures(g: Graph, use: FontUse, made: Dict): void {
+function cutProcedures(g: Graph, use: Cut, made: Dict): void {
   const names = cutEncoding(g, use, made);
   const procedures = g.dict(made.CharProcs) ?? {};
   made.CharProcs = dict(copyOf(Object.fromEntries(Object.entries(procedures).filter(([k]) => names.has(k)))));
@@ -119,7 +130,7 @@ function cutProcedures(g: Graph, use: FontUse, made: Dict): void {
 }
 
 // Takes the names of codes no longer shown out of an encoding; answers the names left.
-function cutEncoding(g: Graph, use: FontUse, made: Dict): Set<string> {
+function cutEncoding(g: Graph, use: Cut, made: Dict): Set<string> {
   const encoding = g.dict(made.Encoding);
   const names = new Set<string>();
   if (!encoding) return names;
@@ -141,7 +152,7 @@ function cutEncoding(g: Graph, use: FontUse, made: Dict): Set<string> {
   return names;
 }
 
-function cutWidths(g: Graph, use: FontUse, made: Dict): void {
+function cutWidths(g: Graph, use: Cut, made: Dict): void {
   const first = g.number(made.FirstChar) ?? 0;
   const widths = g.array(made.Widths);
   if (widths) made.Widths = list(widths.map((w, i) => (use.after.has(first + i) ? w : 0)));
@@ -149,7 +160,7 @@ function cutWidths(g: Graph, use: FontUse, made: Dict): void {
 
 async function cutSimple(
   g: Graph,
-  use: FontUse,
+  use: Cut,
   made: Dict,
   descriptor: Readonly<Record<string, PdfValue>> | null,
   leftOut: LeftOuts,

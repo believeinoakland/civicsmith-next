@@ -19,6 +19,7 @@ import {
 } from "./declare.ts";
 import { factRow, factSeen, seenRow } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { actsRemoved } from "./removed.ts";
 import { idText, memberReason, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { MONEY_SET, PROPOSAL, SET_ACT } from "./tables.ts";
@@ -29,6 +30,11 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 /** Whether the call's sight takes in a project. */
 export const seesProject = (ctx: CallContext, project: string): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+
+/** Whether the call may be told of a proposal, by the project in whose run the assistant made it. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = (ctx: CallContext, proposal: Row): boolean =>
+  proposal.project === null || seesProject(ctx, text(proposal.project));
 
 /** A contract the call names: an entity of kind `contract`, `entity_unknown` where none is held, or `not_a_contract`. */
 export function contractOf(state: MoneyState, ctx: CallContext, id: string | null): EntityId | "not_a_contract" {
@@ -55,15 +61,22 @@ const actOf = (row: Row): SetAct => ({
 
 /** Every act in a set up to a moment (or all), oldest first, on facts the call may see. */
 function actsOf(state: MoneyState, ctx: CallContext | null, set: string, at: Instant | null): readonly Row[] {
+  const stands = state.standing();
   return state
     .rows(sql`SELECT * FROM ${SET_ACT} WHERE money_set = ${set} ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => {
       if (ctx === null) return true;
       const fact = factRow(state, row.fact);
-      return fact !== null && factSeen(state, ctx, fact);
+      return fact !== null && factSeen(state, ctx, fact, stands);
     });
 }
+
+/** The facts that a set has acts on up to a moment (or all), whoever may see them. */
+const factsActedOn = (state: MoneyState, set: string, at: Instant | null): readonly Row[] =>
+  [...new Set(actsOf(state, null, set, at).map((row) => text(row.fact)))]
+    .map((id) => factRow(state, id))
+    .filter((row) => row !== null);
 
 /** The latest act on each fact in a set, as of a moment (or now). */
 export function latestActs(
@@ -189,7 +202,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const proposed = state
     .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL AND aside_by IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
-    .filter((row) => seenRow(state, ctx, row.fact) !== null)
+    .filter((row) => isToldOf(ctx, row) && seenRow(state, ctx, row.fact) !== null)
     .filter((row) => !decidedSince(latest, row))
     .map((row) => ({
       proposal: text(row.id) as WorkProposalId,
@@ -208,6 +221,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
     included: [...latest.values()].filter((row) => row.act === "include").map(actOf),
     acts: acts.map(actOf),
     proposed,
+    removed: actsRemoved(state, ctx, id, () => factsActedOn(state, id, at)),
   };
 }
 

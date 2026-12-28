@@ -13,7 +13,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.left_out": "What was left out",
   "section.findings": "The findings",
   "section.accepted_work": "Other teams' findings this case accepts",
-  "section.determinations": "What the team determined",
+  "section.determinations": "The acts set beside rules",
   "section.outcomes": "What came of it",
   "section.materials": "The documents and observations",
   "section.calculations": "The calculations",
@@ -69,7 +69,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.earlier_versions": "earlier saved versions of the file",
   "copy.left_out.file_details": "details of the file or of a picture in it",
   "copy.left_out.program_data": "data a program keeps for itself",
-  "copy.left_out.attached_files": "files attached to it",
+  "copy.left_out.attached_files": "files attached to it, or carried in it as a saved web page's pictures are",
   "copy.left_out.active_content": "scripts and other actions",
   "copy.left_out.signatures": "digital signatures",
   "copy.left_out.thumbnails": "small pictures of its pages",
@@ -83,7 +83,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.hidden_words": "hidden words that repeat what is covered",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.register_extract":
-    "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint. To check past the extract, get that file from its source.",
+    "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint, or the case says why that is not stated. To check past the extract, get that file from its source.",
   "register.row": "Line {line} of a file of the register {name}, published by {source}, at {address}",
   "register.cell": "{heading}: {written}",
   "register.cell_emptied": "{heading}: emptied as the file arrived, and not shown",
@@ -98,6 +98,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.digest.answer": "SHA-256 of the source's whole answer, {bytes} bytes: {sha256}",
   "register.digest.not_stated":
     "The SHA-256 of the source's whole answer, and its size, are not stated: what was left out of it could be worked out from them by trying.",
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "register.digest.removed":
+    "The SHA-256 of the file, and its size, are not stated: the document that the team held the file as has been removed from its record.",
   "register.standing.stands": "The row stood in the register when it was last read.",
   "register.standing.gone": "The row is gone from the register, as of {since}.",
   "register.standing.not_found": "The row was looked for in the register again and not found, as of {since}.",
@@ -118,10 +121,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "binding.undetermined": "Whether it binds {body} is undetermined: {because}",
 
   "office.office": "A finding against {office}",
-  "office.criteria": "Criteria, what was to be done: {says}",
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  "office.criteria_none_cited":
-    "Criteria, what was to be done: this finding cites no rule or duty that the office had to meet.",
+  // canon:wbsmnh — A finding against an office names what the office is measured against
+  "office.criteria": "Criteria, what was to be done, by a rule or a duty that the team says applied: {says}",
   "office.condition": "Condition, what was done: {says}",
   "office.cause": "Cause: {says}",
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -314,7 +315,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Each is what a member of this team determined of one act of an office, from the findings named with it. It is judged against each norm by itself, and no outcome is made of several. A determination has no grade of its own, and no finding of this case rests on one.",
   "determination.act": "{office}: {what}. When: {when}",
   // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
-  "determination.acted_by": "Decided, signed or carried out by: {names}. The office is what is judged.",
+  "determination.acted_by": "Decided, signed or carried out by: {names}. The duty was the office's.",
   "determination.on.this_case": "Rests on {finding} of this case",
   "determination.on.published": "Rests on finding {finding} of published case {case}, edition {edition}",
   // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -337,18 +338,99 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.done_not_shown": "What was done is not shown by the record.",
   "determination.question": "Left open: {question}",
   // canon:nh6ewp — The published form of an obligation-against-act finding
-  "determination.cause": "Why the act fell short: {says}",
-  "determination.cause_not_established": "Why the act fell short: cause not established.",
+  "determination.cause": "Why it happened: {says}",
+  "determination.cause_not_established": "Why it happened: cause not established.",
   "determination.made_by": "Determined by {credit} at {at}",
+  "determination.of_rules":
+    "Each is one act of an office and the rules set beside it. The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows, for each rule by itself. No member chose or worded an outcome. It has no grade of its own.",
+  "determination.set_by": "{credit} set this act beside these rules at {at}.",
+  "determination.effect": "What came of it: {says}",
+  "determination.effect_not_stated": "What came of it is not stated.",
+  "force.not_in_force": "It was not in force on the date of the act: {because}",
+  // `ui/published` says each of these again, letter for letter, by the words `screen.published.*` of `edge/words`: with one
+  // changed here, change it there.
+  "rule.named": "{title} ({norm}), cited as {cited_as}",
+  "rule.named_portion": "{title} ({norm}), cited as {cited_as}, the portion {portion}",
+  "rule.words": "Its words: {words}",
+  "rule.words_not_given": "Its words are not given here.",
+  "rule.states": "Civicsmith states what the evidence shows: {says}",
+  "rule.before.followed": "In edition {edition} this read: followed.",
+  "rule.before.not_followed": "In edition {edition} this read: not followed.",
+  "rule.before.asked_nothing": "In edition {edition} this read: the rule asked nothing of this act.",
+  "rule.before.undetermined": "In edition {edition} this read: undetermined.",
+  "rule.before.no_measure": "In edition {edition} this read: the rule gives no measure.",
+  "rule.none.no_list": "Civicsmith states no outcome here: it has published no list of questions for this rule.",
+  "rule.none.other_wording":
+    "Civicsmith states no outcome here: its list of questions is for another wording of this rule.",
+  "rule.none.other_body":
+    "Civicsmith states no outcome here: its list of questions for this rule isn't known to be for this office.",
+  "rule.none.other_citation":
+    "Civicsmith states no outcome here: the citation given here doesn't lead to its list of questions for these words.",
+  "rule.none.overridden":
+    "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
+  "rule.none.not_stated": "Civicsmith states no outcome here.",
+  "rule.requires": "The rule says: {requires}",
+  "rule.question": "Asked: {asks}",
+  "rule.quote": "From the rule's words: {quoted}",
+  "rule.open_way": "The list leaves this open: {way}",
+  "rule.reads.yes": "The evidence shows that it is so.",
+  "rule.reads.no": "The evidence shows that it isn't so.",
+  "rule.reads.not_known": "The evidence can't tell.",
+  "rule.reads.day_only": "The evidence gives a day.",
+  "rule.nothing_laid": "No document was laid before this question.",
+  "rule.laid": "{calls}, {document}",
+  "rule.source_unnamed": "Its source is not named.",
+  "rule.had_from_body": "This copy was had from the body itself.",
+  "rule.read_at": "Read in {document}, at {place}, labeled {label}: {quoted}",
+  "rule.read_by_machine":
+    "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",
+  "rule.laid_day": "For its day:",
+  "rule.laid_votes": "For the count:",
+  "rule.laid_marks": "For what kind of document it is:",
+  "rule.laid_elsewhere": "Also in that document:",
+  "rule.laid_sums": "Every sum of money in that document:",
+  "rule.sum_said": "The sum just named is another one, in the team's words: {says}",
+  "rule.dated": "It gives {day} as its own day:",
+  "rule.copy_taken": "It gives no day of its own; its copy was taken on {day}.",
+  "rule.undated": "It gives no day of its own.",
+  "rule.through.unchecked": "Some of its pages were read by a machine and checked by nobody.",
+  "rule.through.part": "Not every page of it was read.",
+  "rule.gave_nothing": "Nothing that answers the question was read there.",
+  "rule.outranked": "Another document counts before this one.",
+  "rule.looked": "Looked through: {record}",
+  "rule.looked_for": "Looked for: {term}",
+  "rule.looked_listed": "{calls}, {document}, tells its days from {from} to {to}",
+  "rule.looked_year": "It names its year:",
+  "rule.looked_day": "{day}: {calls}, {document}",
+  "rule.looked_not_held": "Not held: {days}",
+  "rule.looked_named": "It names the act there:",
+  "rule.keeper": "Whoever keeps the record wrote it: {calls}, {document}",
+  "rule.left_out.another_act":
+    "A member left {document} out of this question as being about another act, saying: {says}",
+  "rule.left_out.other_kind":
+    "A member left {document} out of this question as being of no kind that it takes, saying: {says}",
+  "rule.left_out.says_nothing":
+    "A member left {document} out of this question as saying nothing of what is asked, saying: {says}",
+  "rule.act_day": "By the documents, the act was on {first}:",
+  "rule.act_days": "By the documents, the act was on a day from {first} to {last}:",
+  "rule.act_undated": "No document gives the day of the act.",
+  "rule.corrected_days": "The team corrects the calendar for these days, so nothing is counted over them: {days}",
+  "rule.by_list":
+    "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
+  "rule.teams_word":
+    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+  "against.had_to_follow": "Against {office}. What it had to do, by {cited_as}: {words}",
+  "against.compared_with": "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
+  "against.condition": "What was done: {what}",
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   "outcome.success": "{on}. A change for the better: {says}",
-  "outcome.harm_addressed": "{on}. Harm from a breach, addressed: {says}",
-  "outcome.cure": "{on}. A breach since cured: {says}",
+  "outcome.harm_addressed": "{on}. Harm that came of it, addressed: {says}",
+  "outcome.cure": "{on}. The rule was followed later: {says}",
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
-  "outcome.breach": "The breach: {judged}",
-  "outcome.cured_by": "The later act that complied: {judged}",
+  "outcome.breach": "The rule that was not followed: {judged}",
+  "outcome.cured_by": "The later act: {judged}",
   "outcome.order_not_shown":
-    "The dates this case gives do not show that this act came after the breach. That it did is the team's word.",
+    "The dates this case gives do not show that this act came after the one by which the rule was not followed. That it did is the team's word.",
   "outcome.judged": "determination {item}, {office}: {what}; against {title} ({norm})",
   "outcome.judged_portion": "determination {item}, {office}: {what}; against {title} ({norm}), the portion {portion}",
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
@@ -406,6 +488,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   "capture.grade": "Capture grade: {grade}",
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  "capture.cut_from_served":
+    "This file was cut from an archive file that came from a web address. What is said here of a public archive's copy, and of an address, is of that archive file, and not of this one by itself.",
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   "capture.co_attested_timestamp":
     "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",

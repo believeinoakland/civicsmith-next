@@ -2,7 +2,7 @@
 // it is required and how much it holds; its basis; and declaring one, or its next version.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Definition, Stage, StageHolds, StageRequired } from "@civicsmith/substrate-calendar";
+import type { Definition, DefinitionRead, Stage, StageHolds, StageRequired } from "@civicsmith/substrate-calendar";
 import type { EntityKind } from "@civicsmith/substrate-entities";
 import {
   act,
@@ -28,7 +28,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { gapless, inLine, kindWord, screenOfDocument, timelineOf } from "./parts.ts";
+import { gapless, inLine, kindWord, removedSaid, screenOfDocument, timelineOf } from "./parts.ts";
 import { opens, sourceOn } from "./timeline-forms.ts";
 import { recorded, type StepDraft, type TimelineView } from "./timeline-page.ts";
 
@@ -73,7 +73,7 @@ export const comesAfter = (stages: readonly Stage[], { after, timing }: Stage): 
 /** The steps of a flow, its basis, and revising it. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:hbf6m5 — A progression definition is the team's authored claim of the declared flow; its instances are the observed flow
-export function flowShown(view: TimelineView, flow: Definition): View {
+export function flowShown(view: TimelineView, flow: DefinitionRead): View {
   const { stages, basis } = flow;
   return together(
     layout(
@@ -103,28 +103,31 @@ export function flowShown(view: TimelineView, flow: Definition): View {
     ),
     section(
       "screen.timeline.basis",
-      "statement" in basis
-        ? together(
-            written(basis.statement),
-            "document" in basis.cites
-              ? layout(
-                  "links",
-                  link(
-                    screenOfDocument(basis.cites.document),
-                    withIcon("document", said("screen.timeline.basis-source")),
-                  ),
-                )
-              : null,
-          )
-        : undetermined(
-            said(
-              "withheld" in basis
-                ? "screen.timeline.basis-withheld"
-                : "notStated" in basis
-                  ? "screen.timeline.basis-not-stated"
-                  : "screen.timeline.basis-not-recorded",
+      together(
+        removedSaid(flow.removed, view.liking.language),
+        "statement" in basis
+          ? together(
+              written(basis.statement),
+              "document" in basis.cites
+                ? layout(
+                    "links",
+                    link(
+                      screenOfDocument(basis.cites.document),
+                      withIcon("document", said("screen.timeline.basis-source")),
+                    ),
+                  )
+                : null,
+            )
+          : undetermined(
+              said(
+                "withheld" in basis
+                  ? "screen.timeline.basis-withheld"
+                  : "notStated" in basis
+                    ? "screen.timeline.basis-not-stated"
+                    : "screen.timeline.basis-not-recorded",
+              ),
             ),
-          ),
+      ),
     ),
     layout("acts", opensFlow(view, flow)),
     view.memory.form === "flow" ? section("screen.timeline.revise", writing(view, flow)) : null,

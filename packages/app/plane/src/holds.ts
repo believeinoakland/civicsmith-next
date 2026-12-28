@@ -17,6 +17,7 @@ import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from 
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
+import { type CounselPackets, packetsExpungedUnderHold } from "@civicsmith/slice-counsel-packets";
 import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
@@ -30,8 +31,6 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
 import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
 import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
-import { type PlanReplies, proposalsExpungedUnderHold } from "@civicsmith/slice-plan-replies";
-import { type Plans, plansExpungedUnderHold } from "@civicsmith/slice-plans";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
 import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
@@ -46,11 +45,15 @@ import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { scriptWordsExpungedUnderHold } from "@civicsmith/slice-wizard-scripts";
 import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
+import { analysisProposalsExpungedUnderHold } from "@civicsmith/substrate-analysis-proposals";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
 import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
+import { entitiesExpungedUnderHold } from "@civicsmith/substrate-entities";
 import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { moneyExpungedUnderHold } from "@civicsmith/substrate-money";
 import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
 import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
@@ -58,6 +61,7 @@ import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations"
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
+import { timeExpungedUnderHold } from "@civicsmith/substrate-time";
 
 // ---- the cases ----
 
@@ -168,16 +172,20 @@ export type HoldFeedsGiven = {
   readonly sources: First<typeof detailsExpungedUnderHold>;
   readonly calendar: First<typeof calendarExpungedUnderHold>;
   readonly contracts: First<typeof contractsExpungedUnderHold>;
+  readonly entities: First<typeof entitiesExpungedUnderHold>;
   readonly judgments: First<typeof judgmentsExpungedUnderHold>;
+  readonly money: First<typeof moneyExpungedUnderHold>;
   readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
   readonly ties: First<typeof tiesExpungedUnderHold>;
+  readonly time: First<typeof timeExpungedUnderHold>;
   readonly bindings: First<typeof bindingsExpungedUnderHold>;
   readonly obligations: First<typeof obligationsExpungedUnderHold>;
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
   readonly datasets: First<typeof datasetsExpungedUnderHold>;
   readonly analysis: First<typeof analysisExpungedUnderHold>;
+  readonly analysisProposals: First<typeof analysisProposalsExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
   readonly citing: First<typeof questionsExpungedUnderHold>;
   readonly publication: Publication;
@@ -207,12 +215,12 @@ export type HoldFeedsGiven = {
   readonly preparing: Preparing;
   readonly journal: First<typeof journalExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
+  readonly scripts: First<typeof scriptWordsExpungedUnderHold>;
   readonly actions: Actions;
   readonly escalations: Escalations;
   readonly dates: ActionDates;
   readonly filings: Filings;
-  readonly plans: Plans;
-  readonly planReplies: PlanReplies;
+  readonly packets: CounselPackets;
   readonly assistant: Assistant;
 };
 
@@ -229,16 +237,20 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
   "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),
   "substrate/contracts": source(contractsExpungedUnderHold, given.contracts),
+  "substrate/entities": source(entitiesExpungedUnderHold, given.entities),
   "substrate/judgments": source(judgmentsExpungedUnderHold, given.judgments),
+  "substrate/money": source(moneyExpungedUnderHold, given.money),
   "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
   "substrate/ties": source(tiesExpungedUnderHold, given.ties),
+  "substrate/time": source(timeExpungedUnderHold, given.time),
   "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
   "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
   "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
   "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
+  "substrate/analysis-proposals": source(analysisProposalsExpungedUnderHold, given.analysisProposals),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
   "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
   "slice/publication": publishedSource(given.publication),
@@ -268,11 +280,11 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/case-preparation": byProject(preparationsExpungedUnderHold, given.preparing, given.projects),
   "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
+  "slice/wizard-scripts": source(scriptWordsExpungedUnderHold, given.scripts),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
-  "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
-  "slice/plan-replies": (after, most) => proposalsExpungedUnderHold(given.planReplies, after, most),
+  "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
   "slice/assistant": (after, most) => assistantExpungedUnderHold(given.assistant, after, most),
 });

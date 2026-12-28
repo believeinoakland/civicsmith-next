@@ -35,7 +35,9 @@ export const expungedUnderHold: typeof C.expungedUnderHold = (withholding, after
 export const documentsGone: typeof C.documentsGone = (withholding, after, limit) => {
   const state = State.of(withholding);
   const gone = state
-    .rows(sql`SELECT * FROM ${REMOVED} WHERE n > ${place(after)} ORDER BY n LIMIT ${limitOf(limit, CAPTURE_PAGE_MAX)}`)
+    .rows(
+      sql`SELECT * FROM ${REMOVED} WHERE n > ${place(after)} AND passage = 0 ORDER BY n LIMIT ${limitOf(limit, CAPTURE_PAGE_MAX)}`,
+    )
     .map((row): Gone => {
       const { position, ...of } = said(row);
       const ground = groundOf(row);

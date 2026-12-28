@@ -13,6 +13,7 @@ import {
   COURSE,
   DOCUMENT,
   DUE,
+  GAVE_WAY,
   GONE,
   HOLDING,
   NOTE,
@@ -34,6 +35,7 @@ const OF_A_DOCUMENT: readonly TableDeclaration[] = [
   CHANGED,
   DUE,
   SOURCE_TOLD,
+  GAVE_WAY,
   DOCUMENT,
 ];
 

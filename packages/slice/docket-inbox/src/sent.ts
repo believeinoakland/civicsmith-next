@@ -8,6 +8,7 @@ import {
   type InboxItem,
   type InboxKindSpec,
   inboxItem,
+  itemsWaiting,
 } from "@civicsmith/intake-inbox";
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
@@ -43,6 +44,11 @@ export const bindKind = (inbox: C.DocketInboxStart["inbox"], name: SentKind) => 
 
 type About = { readonly case: Id<"CASE">; readonly edition: number; readonly as: C.SenderClaims };
 export const aboutOf = (about: About): string => canonicalJson(about);
+/** How what an item is about begins, by who its sender says they are and the case, whichever edition it is of: the
+ *  fields stand in the order of their names (`canonicalJson`), so the edition is last. An edition that a copy put back
+ *  lacks is found too. */
+export const aboutBegins = (as: C.SenderClaims, of: Id<"CASE">): string =>
+  `${canonicalJson({ as, case: of }).slice(0, -1)},"edition":`;
 export const readAbout = (about: string | null): About => {
   if (about === null) throw new TypeError("docket-inbox: an item of its own kind is about nothing");
   return JSON.parse(about) as About;
@@ -120,3 +126,75 @@ export async function sentItem(state: State, ctx: CallContext, item: InboxId): P
   const claimed = (kind as string) === "docket_response";
   return { item, about: readAbout(about), claimed, stands, waiting: status === "new", fileStayed };
 }
+
+// ---- what waits of one case ----
+
+/** The claims, in the order in which what waits is answered: those of standing first. */
+const CLAIMS = ["subject", "holder", "other"] as const satisfies readonly C.SenderClaims[];
+/** Where a reading of what waits on a case stands: the claim being read, and the inbox's own position among what waits
+ *  of that claim, `null` for its start. It tells nothing of what was passed over. */
+type Place = { readonly as: C.SenderClaims; readonly after: string | null };
+const placeOf = (of: Id<"CASE">, { as, after }: Place): string => canonicalJson([of, as, after]);
+function readPlace(of: Id<"CASE">, position: string): Place | null {
+  try {
+    const parts = JSON.parse(position) as unknown;
+    if (!Array.isArray(parts) || parts.length !== 3 || parts[0] !== of) return null;
+    const [, claim, after] = parts as readonly unknown[];
+    const as = CLAIMS.find((one) => one === claim);
+    return as !== undefined && (after === null || typeof after === "string") ? { as, after } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Up to so many of what waits from a place on, of its claim alone, and the place after them, `null` at the end of all;
+ *  or `null` for a position that the inbox never gave. */
+function waitingFrom(
+  state: State,
+  ctx: CallContext,
+  of: Id<"CASE">,
+  { as, after }: Place,
+  most: number,
+): { readonly items: readonly InboxItem[]; readonly then: Place | null } | null {
+  const read = itemsWaiting(state.sent[KIND_OF[as]], ctx, aboutBegins(as, of), after, most);
+  if (!read.ok) {
+    if (read.code === "position_malformed") return null;
+    throw new TypeError(`docket-inbox: the inbox refused a member's look (${read.code})`);
+  }
+  const { items, next } = read.value;
+  const following = CLAIMS[CLAIMS.indexOf(as) + 1];
+  return {
+    // One filed or set aside by an act that was stopped before the inbox marked it waits no more.
+    items: items.filter((one) => mayMove(standsAs(state, ctx, one), "file_submission")),
+    then: next !== null ? { as, after: next } : following === undefined ? null : { as: following, after: null },
+  };
+}
+
+/** What waits on a case, a page at a time; `null` for a position that is none of that case's. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+export function waitingOn(
+  state: State,
+  ctx: CallContext,
+  of: Id<"CASE">,
+  after: string | null,
+  limit: number,
+): { readonly items: readonly C.SentWaiting[]; readonly next: string | null } | null {
+  let place: Place | null = after === null ? { as: CLAIMS[0], after: null } : readPlace(of, after);
+  if (place === null) return null;
+  const items: C.SentWaiting[] = [];
+  while (place !== null) {
+    const isFull = items.length === limit;
+    // Once the page is full, one more tells whether another page follows, which then begins at that one.
+    const read = waitingFrom(state, ctx, of, place, isFull ? 1 : limit - items.length);
+    if (read === null) return null;
+    if (isFull && read.items.length > 0) return { items, next: placeOf(of, place) };
+    items.push(...read.items.map(sentShown));
+    place = read.then;
+  }
+  return { items, next: null };
+}
+const sentShown = (one: InboxItem): C.SentWaiting => {
+  const { edition, as } = readAbout(one.about);
+  const { item, words, received, document, fileStayed } = one;
+  return { item, edition, as, name: words, received, document, fileStayed };
+};

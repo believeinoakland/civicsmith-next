@@ -2,7 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { AllAddressed } from "@civicsmith/slice-determinations";
+import type { AllAddressed } from "@civicsmith/slice-breach-effects";
 import type * as C from "../contract.ts";
 import { actOn, keepAct, nothing } from "./acts.ts";
 import { moveBundle } from "./bundles.ts";
@@ -81,7 +81,7 @@ function notEnding(
       ? refuse("breach_not_cleared", named(norms.filter(({ now }) => now !== "compliant")))
       : accept(true);
   const open = norms.filter(({ restoredBy }) => restoredBy === null);
-  if (open.length > 0) return refuse("compliance_not_restored", named(open));
+  if (open.length > 0 || norms.length === 0) return refuse("compliance_not_restored", named(open));
   const fact: RefusalFact = { name: "consequences", code: harm, owner: DETERMINATIONS_NAME };
   return harm === "addressed" ? accept(true) : refuse("consequences_not_addressed", naming([], [fact]));
 }

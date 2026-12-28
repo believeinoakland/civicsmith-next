@@ -24,7 +24,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  LimitAsked,
+  NotedField,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -69,6 +76,7 @@ import {
   chooseGoverning as chooseGoverningImpl,
   correctParticipant as correctParticipantImpl,
   datedFactsFor as datedFactsForImpl,
+  datesRemoved as datesRemovedImpl,
   EVENT_ID as EVENT_IDImpl,
   eventForAct as eventForActImpl,
   eventsFor as eventsForImpl,
@@ -95,6 +103,7 @@ import {
   withdrawEventRelation as withdrawEventRelationImpl,
 } from "./src/declare.ts";
 import { dateGiven as dateGivenImpl, offReadBy as offReadByImpl } from "./src/events.ts";
+import { timeExpungedUnderHold as timeExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
@@ -112,6 +121,7 @@ import {
   eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
   registerFollowReader as registerFollowReaderImpl,
@@ -186,8 +196,14 @@ export type RegistrationRefused = "registration_refused";
  *  firing; an act on such an event before then tells of it first. It then removes, by an expunging on the document's own
  *  ground and by its member, what time read out of the document, with the words other rows hold of it and the proposals
  *  not decided that cite it. A hold that stops the removal is asked again a day later, and nobody is shown any of it
- *  meanwhile. */
+ *  meanwhile.
+ *
+ *  Where a document stays and its file gives way to a copy without a passage, the same goes of all that time read out of
+ *  the old file: it counts for nobody from that moment, in any read or act here, the date it gave is told as moved, and it
+ *  is removed, by the act the file gave way by. What is read in the copy stays. Whoever may see the document is told that
+ *  something read there was removed, and the day (`Event.removed`, `Event.participantsRemoved`, `datesRemoved`). */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
@@ -209,8 +225,7 @@ export type SlotClosed = "slot_closed";
 // canon:0nkwpc — Lane
 export type Lane = "what_they_did" | "what_we_did";
 
-/** What a timeline source is asked: the set the timeline is read over (entities or events), and the inclusive local
- *  days it covers (`null` at an open end). */
+/** What a timeline source is asked: the timeline's set and its days. */
 export type TimelineAsk = {
   readonly over: readonly Id<string>[];
   readonly from: string | null;
@@ -232,8 +247,11 @@ export type TimelineItem = {
 };
 
 /** A source of timeline items beside the events: takes the call's context and what is asked, and answers its items,
- *  each in its own lane, or refuses with its owner's code. */
-export type TimelineSource = (ctx: CallContext, ask: TimelineAsk) => Outcome<readonly TimelineItem[], ForeignCode>;
+ *  each in its own lane, or refuses with its owner's code; and, where any can go with its document, tells what went. */
+export type TimelineSource = {
+  (ctx: CallContext, ask: TimelineAsk): Outcome<readonly TimelineItem[], ForeignCode>;
+  readonly removed?: (ctx: CallContext, ask: TimelineAsk) => readonly RemovedNote[];
+};
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
@@ -241,7 +259,7 @@ export type SourceNameTaken = "source_name_taken";
 /** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled at
  *  startup by the composition root with `substrate/money`'s money lane (the money facts concerning the set's events
  *  and entities, with their parties, in "what they did") and with the slices' sources of the team's own acts and the
- *  record's own acts (in "what we did"). Time imports none of them. */
+ *  record's own acts (in "what we did"). */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
 export const registerTimelineSource: (
@@ -530,6 +548,19 @@ export const datedFactsFor: Op<
   "look"
 > = datedFactsForImpl;
 
+/** Takes a document, and answers what the call is told went of what time read in it: the dates it states of itself, and
+ *  the happenings that a passage of it states. For a letter that stays while its file gave way, that something read there
+ *  was removed, and the day, for whoever may see all it was read in (`removedNotes` of `kernel/passages`); else nothing.
+ *  It is shown beside `datedFactsFor`, and is the one place where an event that such a letter alone attested, which then
+ *  reads as unknown, is told of. The note stays when one of them is read again, since that brings no other back. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const datesRemoved: Op<
+  { readonly document: string },
+  readonly RemovedNote[],
+  ArgumentsMalformed | PassageUnknown,
+  "look"
+> = datesRemovedImpl;
+
 // ---- events ----
 
 /** An event's id kind: prefix `EVT`, opaque, the old record's form. */
@@ -681,13 +712,21 @@ export type EventRelation = {
  *  whoever added it read: a status only hidden attestations state is `null`, undetermined, and such a where reads as not
  *  known. `kindBy` and `statusBy` are the attestations its kind and its status are read from, so what is derived from
  *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
- *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status. */
+ *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status.
+ *
+ *  `removed` tells that something read of the event was removed since, and the day: a day, its kind, its
+ *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
+ *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
+ *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another
+ *  record, or the letter's copy, states the like. */
 // canon:gg86z4 — Event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
@@ -702,6 +741,8 @@ export type Event = {
   readonly within: EventId | null;
   readonly attestations: readonly Attestation[];
   readonly aliases: readonly string[];
+  readonly removed: readonly RemovedNote[];
+  readonly participantsRemoved: readonly RemovedNote[];
 };
 
 /** The kind, status, role or relation kind is not one of its list. */
@@ -1065,7 +1106,8 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
  *  the record time the answer is as of. An event is answered only where an attestation the call may see states its
- *  participant or concern naming the entity, as `eventsConcerning` reads it. */
+ *  participant or concern naming the entity, as `eventsConcerning` reads it. `removed`, on the first page, is what the
+ *  call is told went of these, on whatever days. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const eventsFor: Op<
@@ -1077,7 +1119,12 @@ export const eventsFor: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Event> & { readonly from: string | null; readonly to: string | null; readonly asOf: Instant },
+  Page<Event> & {
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
+  },
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | DateMalformed | PositionMalformed,
   "look"
 > = eventsForImpl;
@@ -1086,7 +1133,8 @@ export const eventsFor: Op<
 export const eventForAct: Op<{ readonly act: string }, { readonly event: EventId | null }, ArgumentsMalformed, "look"> =
   eventForActImpl;
 
-/** Takes an event, and answers who was sent, copied or present, as the documents state it; never who "knew". */
+/** Takes an event, and answers who was sent, copied or present, as the documents state it; never who "knew". `removed`
+ *  is `Event.participantsRemoved` of those roles. */
 // canon:2jtrhx — Who was sent or shown something is stated as "sent to", "copied" or "present", never "knew"
 export const whoWasSent: Op<
   { readonly event: string },
@@ -1094,6 +1142,7 @@ export const whoWasSent: Op<
     readonly sentTo: readonly Participant[];
     readonly copied: readonly Participant[];
     readonly present: readonly Participant[];
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EventUnknown,
   "look"
@@ -1101,7 +1150,7 @@ export const whoWasSent: Op<
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
  *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
- *  the call may see. */
+ *  the call may see. `removed` is as of `eventsFor`. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -1111,6 +1160,7 @@ export const statementsOf: Op<
     readonly from: string | null;
     readonly to: string | null;
     readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
@@ -1143,7 +1193,8 @@ export const sequence: Op<
 
 /** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, never interleaved
  *  as one, each in order (bands shown as bands, undated items last as "placed nowhere"), with the items of every
- *  registered source in their lanes and the sources that refused named with their codes. */
+ *  registered source in their lanes, the sources that refused named with their codes, and what the call is told went of
+ *  what the set was read by, on whatever days. */
 // canon:7zfqcd — Timeline
 // canon:v6yft8 — The two lanes are never interleaved as one
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1156,10 +1207,10 @@ export type Timeline = {
   readonly whatTheyDid: readonly TimelineItem[];
   readonly whatWeDid: readonly TimelineItem[];
   readonly refused: readonly { readonly source: string; readonly code: ForeignCode }[];
+  readonly removed: readonly RemovedNote[];
 };
 
-/** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
+/** Takes a set of entities or events (at most 500), inclusive local days and a limit per lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
  *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of
  *  sequence are calculations, never part of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1267,7 +1318,8 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 /** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
  *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
- *  never refused as stale. An attestation that rests on a document no longer held counts for nothing.
+ *  never refused as stale. An attestation that rests on a document no longer held, or was read in a file that gave way,
+ *  counts for nothing.
  *  For a package that must know it where no call asks. Internal: it takes no context and applies no sight, so what it
  *  tells is shown to nobody and counted for nobody but by the reads, under a call's sight. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -1281,6 +1333,24 @@ export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDa
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
+
+/** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a
+ *  relation to an event. */
+export type EventsAsked =
+  | { readonly event: Id<string> }
+  | { readonly concerning: Id<string>; readonly kind: EventKind | null }
+  | { readonly to: Id<string>; readonly relation: EventRelationKind };
+
+/** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
+ *  what the call is told went of what attests them, or links them so, as `removed` of `Event` has it, though the event be
+ *  gone with it. For a package whose answer stands on them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventsRemoved: (
+  time: Time,
+  ctx: CallContext,
+  asked: EventsAsked,
+  about: NotedField["about"],
+) => readonly RemovedNote[] = eventsRemovedImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
@@ -1398,8 +1468,8 @@ export const offReadBy: (offs: EventOffs, sees: (by: AttestationId, to: LimitedT
 export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = limitedToImpl;
 
 /** Takes the handle, the call's context, an attestation's id or a document's, and who could see it when it was read, and
- *  answers whether the call may see it, or, once a document it rests on is purged or deleted, whether the call's sight
- *  is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
+ *  answers whether the call may see it, or, once a document it rests on is purged or deleted or the file it was read in gave
+ *  way, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
  *  attestation nor the document to anybody by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
@@ -1442,7 +1512,7 @@ export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; re
   eventMovesSeenImpl;
 
 /** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
- *  or purged by which the date stood. None where an act set it off, or where several at that instant weren't set
+ *  or purged by which the date stood, and those that stay whose file it was read in gave way. None where an act set it off, or where several at that instant weren't set
  *  off by the same. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const eventMovesGone: (
@@ -1484,8 +1554,8 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
  *  when may lie in the days, and one with no when only where neither end is given; where those that give no date are
  *  asked, whatever day they hold: the cut then falls within the window, and one whose start is open or unknown is
- *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. Read by
- *  `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
+ *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. What went
+ *  of them `eventsRemoved` tells. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1500,7 +1570,7 @@ export const eventsConcerning: (
 
 /** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
  *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
- *  holding a digest of one finds it however many there are. Read by `substrate/obligations`, for an occurrence's key. */
+ *  holding a digest of one finds it however many there are. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventIdsConcerning: (
   time: Time,
@@ -1640,3 +1710,29 @@ export const setAsideTimeProposal: Op<
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideTimeProposalImpl;
+
+// ---- what was removed under a hold ----
+
+/** A position in the feed of what time removed under a litigation hold, of a type of its own, so that one of another
+ *  package's feed is never taken for it. Positions only increase, and are no count. */
+export type TimeUnderHoldPosition = Branded<number, "TimeUnderHoldPosition">;
+
+/** What time had read in a file that gave way while its document, `over`, stays, removed while a hold stood, or could not
+ *  be asked (`DespiteHold` of `kernel/passages`). */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type TimeExpungedDespiteHold = DespiteHold<TimeUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and answers those removals
+ *  in order, one for each document's file, for the package that keeps the holds, which alone can tell the hold's placer
+ *  and the administrators. What time read out of an expunged document goes by the hold on that document, and is told of
+ *  with it. `next` is the position to read after, the one given where none is returned. A copy put back holds no answer of
+ *  the hold's, so in it each made before reads `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const timeExpungedUnderHold: (
+  time: Time,
+  after: TimeUnderHoldPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly TimeExpungedDespiteHold[];
+  readonly next: TimeUnderHoldPosition | null;
+} = timeExpungedUnderHoldImpl;

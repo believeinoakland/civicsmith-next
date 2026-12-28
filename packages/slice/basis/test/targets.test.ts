@@ -1,8 +1,7 @@
-// What a leg may rest on, the falsifier's form and the answer on an office, each read from an act's argument or a
-// document's field.
+// What a leg may rest on, and the falsifier's form, each read from an act's argument or a document's field.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFalsifier, readLegTarget, readOfficeAnswer } from "../contract.ts";
+import { readFalsifier, readLegTarget } from "../contract.ts";
 import { HASH } from "./support.ts";
 
 const SOUND: readonly Record<string, unknown>[] = [
@@ -171,42 +170,4 @@ test("an absence that names no member or no real date is refused as unattributed
     { acceptedAt: "2026-02-30T10:00:00Z" },
   ])
     assert.deepEqual(readFalsifier({ ...none, ...over }), { ok: false, code: "falsifier_unattributed" });
-});
-
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:nh6ewp — The published form of an obligation-against-act finding
-test("whether it is against an office is a no or a whole yes, and what is missing is told from what is malformed", () => {
-  const yes = {
-    against: true,
-    office: "ENT-2026-0001",
-    duty: [],
-    did: ["a leg"],
-    cause: null,
-    effect: { says: "The rent is lost.", legs: [] },
-    action: "Put the lease to a vote.",
-  };
-  assert.deepEqual(readOfficeAnswer({ against: false }), { ok: true, value: { against: false } });
-  assert.deepEqual(readOfficeAnswer({ ...yes, action: ` ${yes.action} ` }), { ok: true, value: yes });
-  for (const value of [undefined, null, [], {}, "no", { against: null }, { ...yes, against: "true" }])
-    assert.deepEqual(readOfficeAnswer(value), { ok: false, code: "office_answer_missing", part: null, size: null });
-  const faults: readonly (readonly [object, string | null, (number | null)?])[] = [
-    [{ why: "it is" }, null],
-    [{ office: "The Port Board" }, "office"],
-    [{ duty: null }, "duty"],
-    [{ duty: ["one", "one"] }, "duty"],
-    [{ did: [] }, "did"],
-    [{ cause: { says: " ", legs: [] } }, "cause"],
-    [{ cause: "Nobody asked." }, "cause"],
-    [{ effect: { says: "One\nand two", legs: [] } }, "effect"],
-    [{ effect: { says: "The rent is lost.", legs: [3] } }, "effect"],
-    [{ action: null }, "action"],
-    [{ action: "a".repeat(2001) }, "action", 2001],
-  ];
-  for (const [over, part, size = null] of faults)
-    assert.deepEqual(
-      readOfficeAnswer({ ...yes, ...over }),
-      { ok: false, code: "office_answer_malformed", part, size },
-      JSON.stringify(over).slice(0, 80),
-    );
-  assert.deepEqual(readOfficeAnswer({ ...yes, against: false }).ok, false);
 });

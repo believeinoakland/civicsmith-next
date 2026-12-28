@@ -5,6 +5,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { profiles, teamZone } from "@civicsmith/kernel-instance";
 import { describeOp } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { newRequestId } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { showDocument, showMembers } from "@civicsmith/slice-run-web";
 import { planStep, stepFinds } from "@civicsmith/slice-steps";
@@ -14,12 +15,16 @@ import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   ASSISTANT_PACKAGE,
+  answerRunWait,
   assistantDesk,
   assistantGate,
+  assistantRoute,
   attendRun,
   directRunLogin,
+  quoteRun,
   readRun,
   runMandate,
+  runOfRequest,
   stopRun,
 } from "../../contract.ts";
 import { calledAs, giveUpUntold, silentFrom } from "../../src/calls.ts";
@@ -32,6 +37,7 @@ import { CAPTURE, LOGIN, OWED, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { wordsOf } from "../../src/words.ts";
 import { asksOf, call, composed, driver, GUIDE, joins, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
+import { GUIDE_WORK } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
@@ -52,7 +58,8 @@ export const Cases = casesObject({
     const look = await ordered(run, did(plan, PLAN));
     assert.equal(look.name, "look");
     assert.ok(
-      look.tools.some(({ name }) => name === READS) && !look.tools.some(({ name }) => name === "propose_guide"),
+      look.tools.some(({ name }) => name === READS) &&
+        !look.tools.some(({ name }) => ["propose_guide", "procedure_guides"].includes(name)),
     );
     assert.deepEqual(await ordered(run, did(plan, PLAN)), look);
     const about = { about: "https://port.example/annex", at: at(w.clock.now()) };
@@ -265,7 +272,10 @@ export const Cases = casesObject({
       const plan = await ordered(over);
       w.now.keptAway = { project: TIPS };
       assert.deepEqual(await desk.leave(held(over), { id: "call-9", step: plan.step, sends: 30 }), { halt: true });
-      assert.deepEqual([ends(over), w.paying.counted.length], [{ why: "refused", code: "material_kept_away" }, 0]);
+      assert.deepEqual(
+        [ends(over), w.paying.counted.length],
+        [{ why: "refused", code: "material_kept_away", by: null }, 0],
+      );
       assert.equal(own.rows(sql`SELECT n FROM ${WORK} WHERE n = ${kept(over).n}`).length, 0);
     },
 
@@ -279,7 +289,8 @@ export const Cases = casesObject({
       // Its owner lists the oldest first, and another run left a whole page of them.
       const before = Array.from({ length: 200 }, (_, n) => ({ id: `WP-OLD-${n}`, sent: "", as: null }));
       w.now.door.set("open_guide_proposals", (asked) => {
-        const { after, limit } = asked as { readonly after: string | null; readonly limit: number };
+        const { project, after, limit } = asked as { project: string; after: string | null; limit: number };
+        assert.equal(project, TIPS, "an owner may list what is proposed by the run's project");
         const all = [...before, ...open.map((one) => ({ id: one.as.proposal, ...one }))];
         const from = all.findIndex(({ id: one }) => one === after) + 1;
         return all.slice(from, from + limit) as unknown as JsonValue;
@@ -558,6 +569,94 @@ export const Cases = casesObject({
       back.map(({ why }) => why),
       [["contact_given"], ["verdict_given"]],
     );
+  },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a document's words may say that a rule was followed where their field is for such, and the AI's own may not": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, ordered, did, uses } = driver(state, env);
+    await w.ready();
+    const said = "The contract was awarded in accordance with the charter.";
+    const { document } = await bring(w, said);
+    w.now.door.set(READS, () => ({ document, words: said }));
+    const run = await begin();
+    const look = await ordered(run, did(await ordered(run), PLAN));
+    await uses(run, look, "use-1");
+    const compose = await ordered(run, did(look, NOTES));
+    const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
+    assert.match(JSON.stringify(compose.answer), /\. Say it as an instruction\."/u);
+    const row = (...texts: string[]) => of({ cells: texts.map((text) => ({ text })) });
+    const given = [
+      ...[of({ quote: said }), of({ why: said }), of({ sentence: "The contract was awarded unlawfully." })],
+      // A name nobody read is none, though it is one word; and a line's words are no cell but with those beside them.
+      ...[of({ label: "Globex" }), row("The contract was", "awarded in accordance with the charter."), row("awarded")],
+    ];
+    const mend = await ordered(run, did(compose, composed([], given)));
+    const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
+    assert.deepEqual(
+      back.map(({ why }) => why),
+      [["verdict_given"], ["quote_not_read"], ["rests_on_nothing"], ["rests_on_nothing"]],
+    );
+  },
+
+  // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+  "what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else":
+    async (state, env) => {
+      const { w, ordered, did } = driver(state, env);
+      await w.ready();
+      const policy = "An unnamed official is asked for a second paper.";
+      const request = {
+        ...{ id: newRequestId(w.holds(ASSISTANT_PACKAGE).work([])), kind: GUIDE_WORK.name },
+        ...{ receiver: GUIDE_WORK.receiver.name, ask: { text: `${policy} Say who said it.` }, subject: id(TIPS) },
+      };
+      assert.ok((await assistantRoute(w.assistant).take(await w.as("ann"), request)).ok);
+      const run = String((await w.done("ann", runOfRequest, { request: request.id })).run);
+      const asked = { over: { kind: "project", item: TIPS }, asked: { is: "request", request: request.id } } as const;
+      const { shown } = await w.done("ann", quoteRun, { ...asked, bounds: null, remakes: null, agreed: [] });
+      await w.done("ann", answerRunWait, { run, answer: { accept: shown } });
+      const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
+      const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
+      const given = [of({ sentence: [policy] }), of({ why: policy }), of({ quote: policy })];
+      const mend = await ordered(run, did(compose, { suggests: [], proposals: given }));
+      const back = (mend.asked as { sentBack: { takes: { proposal: object } }[] }).sentBack;
+      assert.deepEqual(
+        back.map(({ takes }) => Object.keys(takes.proposal)),
+        [["why"], ["quote"]],
+      );
+    },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what is proposed is of the run's own project, or of none, whatever its AI says": async (state, env) => {
+    const { w, desk, begin, held, ordered, did } = driver(state, env);
+    await w.ready();
+    const sent: JsonValue[] = [];
+    const machines: JsonValue[] = [];
+    w.now.door.set("propose_guide", (given) => {
+      sent.push((given as { project: JsonValue }).project);
+      machines.push((given as { machine: JsonValue }).machine);
+      return { made: { proposal: `WP-${sent.length}` } };
+    });
+    const other = {
+      ...GUIDE,
+      takes: JSON.stringify({
+        ...{ request: null, project: "PROJ-2026-bbbbbbbbbbbbbbbb", machine: { function: "a reader", version: "9" } },
+        proposal: { guide: "minutes" },
+      }),
+    };
+    for (const over of [
+      { kind: "project", item: id(TIPS) },
+      { kind: "record", item: null },
+    ] as const) {
+      const run = await begin({ over });
+      const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
+      const { model } = (compose as unknown as { ai: { model: string } }).ai;
+      await desk.next(held(run), did(compose, composed([], [other])));
+      // Which AI it is, code says too.
+      assert.equal((machines.at(-1) as { version: string }).version, model);
+    }
+    assert.deepEqual(sent, [id(TIPS), null]);
   },
 
   // canon:hjk254 — The assistant never reads material under a keep-away limit

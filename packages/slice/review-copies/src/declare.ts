@@ -125,6 +125,7 @@ export const PARSE = {
   sendReading: parser<ArgsOf<typeof C.sendReading>>({ ...link, sent: S.sent }),
   commentOnDraft: parser<ArgsOf<typeof C.commentOnDraft>>({ ...ofDraft, on: orNull(S.part), text }),
   commentsOnDraft: parser<ArgsOf<typeof C.commentsOnDraft>>({ ...ofDraft, ...paged }),
+  readingsWaiting: parser<ArgsOf<typeof C.readingsWaiting>>({ ...ofDraft, ...paged }),
   acknowledgeStatement: parser<ArgsOf<typeof C.acknowledgeStatement>>({ ...ofDraft, statement: text, words: text }),
   recordReading: parser<ArgsOf<typeof C.recordReading>>({ project, item: text }),
   expungeFromDraft: parser<ArgsOf<typeof C.expungeFromDraft>>({
@@ -167,6 +168,7 @@ export const commentOnDraft: typeof C.commentOnDraft = authored(
   PARSE.commentOnDraft,
 );
 export const commentsOnDraft: typeof C.commentsOnDraft = look("comments_on_case_draft", PARSE.commentsOnDraft, SESSION);
+export const readingsWaiting: typeof C.readingsWaiting = look("readings_waiting", PARSE.readingsWaiting, SESSION);
 export const acknowledgeStatement: typeof C.acknowledgeStatement = authored(
   "acknowledge_statement",
   DRAFT_TARGET,

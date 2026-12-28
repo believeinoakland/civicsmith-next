@@ -1,5 +1,7 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the held
 // packages of actions over it (`family.ts`), and itself.
+
+import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
@@ -11,6 +13,11 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
+import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -24,19 +31,37 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
+import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
-import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
+import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  sentLetters,
+  startFilings,
+} from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
 /** What a test says of the stake a project declares in its matter. */
 export const givenOf = starter("what a test gives", (): { stake: string | null; unread: boolean } => ({
   ...{ stake: null, unread: false },
 }));
+export const templatesOf = starter("slice-filing-templates", (w) => {
+  const own = w.holds(FILING_TEMPLATES_PACKAGE);
+  return value(
+    startFilingTemplates({
+      ...{ store: own.store, ops: own.ops, record: own.record(FILING_TEMPLATES_TYPES), actions: actionsOf(w) },
+      ...{ profiles: () => w.jurisdiction(), contribute: w.authority.contribute },
+      ...{ jurisdiction: () => w.jurisdiction() as never, whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
-  return value(
+  const { withholding } = captureFamilyOf(w);
+  const made = value(
     startFilings({
       store: own.store,
       ops: own.ops,
@@ -44,10 +69,12 @@ export const filingsOf = starter("slice-filings", (w) => {
       record: own.record(FILINGS_TYPES),
       work: own.work([FILINGS_WORK]),
       items: own.items(FILINGS_ITEMS),
+      templates: templatesOf(w),
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
@@ -55,6 +82,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       importing: importingOf(w),
       publicRead: publicReadOf(w),
       capturing: captureFamilyOf(w).capturing,
+      withholding,
       texts: textKeepingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
@@ -80,14 +108,30 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
+  value(registerSentLetters(withholding, sentLetters(made)));
+  return made;
 });
+
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
   givenOf(w);
   filingsOf(w);
   aboveOf(w);
-  return w;
+  const [ask, done, refused, items] = [
+    apart(state, w.ask),
+    apart(state, w.done),
+    apart(state, w.refused),
+    apart(state, w.items),
+  ];
+  return Object.assign(w, { ask, done, refused, items, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }
 
 // ---- what `slice/action` does, in a transaction of its own ----
@@ -103,13 +147,24 @@ export async function opened(
   w: World,
   office: string,
   says: Partial<ActionSays> = {},
-  { project = TIPS as Id<string> | null, who = "ann" as Who } = {},
+  {
+    project = TIPS as Id<string> | null,
+    who = "ann" as Who,
+    kind = "records_request",
+    follows = null as ActionId | null,
+  } = {},
 ): Promise<ActionId> {
   const ctx = await w.as(who);
   const made = acting(w, ctx, (tx) => ({
     ok: true as const,
     value: openAction(keepingOf(w).writing, tx, ctx, {
-      ...{ project, kind: "records_request" as never, follows: null, step: null, from: null },
+      ...{
+        project,
+        kind: kind as never,
+        follows: follows === null ? null : { action: follows, entry: null },
+        step: null,
+        from: null,
+      },
       says: {
         ...{ name: words("The lease of the pier"), to: { is: "office", office: id(office) as never } },
         ...{ asks: null, copied: [], partners: [], contact: null, press: null, confidential: false, stake: null },

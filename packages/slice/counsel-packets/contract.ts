@@ -3,9 +3,11 @@
 // exhibits, norms, theories a lawyer might weigh, each labeled a candidate, and the deadlines that bind. A member
 // assembles it, and a member hands it over.
 //
-// It never says that there is a claim or that a protection applies, asserts nothing, and is never published, sent from
-// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp and a
-// briefing's template are `slice/filings`', beneath, and are asked there. It lives in the meaning scope.
+// It never says that there is a claim or that a protection applies, asserts nothing, lets no member say in their own
+// words whether anybody followed a rule, and is never published, sent from
+// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed and the stamp
+// are `slice/filings`', beneath, and are asked there; so is a briefing's template, which is `slice/filing-templates`'. It
+// lives in the meaning scope.
 //
 // A version of a packet is never edited: a change is a new one. To a call that may not know of a packet it answers
 // exactly as one that does not exist, and no list, count, position or refusal turns on it.
@@ -19,7 +21,7 @@
 // |---|---|
 // | does not see its project or its action, or a matter that any version is about, a finding on which a statement challenged in any version rests, or pressure any version names | nothing: `packet_unknown` |
 // | sees all of those, and something else that the version asked pins it may not see | its head, `holds` being `null` |
-// | sees all that the version pins | the version whole |
+// | sees all that the version pins | the version whole, with `withheld` where its file must disclose what the call may not see |
 //
 // Rule: what a version holds. It pins, by id, what its maker could see; its action and project are those of the first
 // version for good, while counsel, and whether it is for a claim or a defense, may change. The words of others, a
@@ -27,12 +29,24 @@
 // no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
 // (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
-// a version of the packet. `moved` compares how each thing pinned stood when the version was assembled with how it
-// stands now, by readers that ask no caller, and is told of what the call may see alone.
+// a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
+// assembled, whoever may see it, with how the call reads it now. It is told of what the call may see alone: a part of it
+// that something hidden from the call told of, then or now, is passed over.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
-// is held once, by the act that assembled that version, and is expunged with it. It then reads `null`, and never as
-// none given. That there was a packet, its versions, by whom and when, stay.
+// is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
+// theories was taken from. It then reads `null`, and never as none given. That there was a packet, its versions, by whom
+// and when, stay.
+//
+// Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
+// the team's own, what the action declares of its stake, or why it claimed a breach early, what a blank of a template's
+// briefing gives in a member's words (the action's own, or what a finding claims), and a theory proposed, with why, are
+// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one
+// (`accusingUnlessGiven` of `found/rule-questions`, by the team's own place; in a language it has no list for, nothing is
+// found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was followed is for the
+// lawyer to weigh. A quotation is let stand only where its words stand in a passage of a norm's own text that a
+// determination of the packet relies on. The statement that the team is challenged for is given as it was said, is told
+// as that and never as what the team says now, and isn't looked through.
 //
 // Rule: how a proposed theory stands.
 //
@@ -52,6 +66,7 @@
 // (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`. What a package beneath told of its
 // own refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing tells of it.
 
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -73,6 +88,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -98,6 +114,7 @@ import type {
   SettingAside,
   WorkHold,
   WorkKind,
+  WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type {
   ActionId,
@@ -148,41 +165,70 @@ import type {
 import type { DemandKindReader, NotForYou, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
+import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { CreditNotYours, Leaves } from "@civicsmith/slice-review-copies";
 import type { Calendar, DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { Time, Timeline } from "@civicsmith/substrate-time";
+import {
+  askForTheories as askForTheoriesImpl,
+  assemblePacket as assemblePacketImpl,
+  COUNSEL_PACKETS_PACKAGE as COUNSEL_PACKETS_PACKAGEImpl,
+  COUNSEL_PACKETS_TYPES as COUNSEL_PACKETS_TYPESImpl,
+  exportPacket as exportPacketImpl,
+  expungeFromPackets as expungeFromPacketsImpl,
+  openTheories as openTheoriesImpl,
+  PACKET_ID as PACKET_IDImpl,
+  packets as packetsImpl,
+  proposeTheory as proposeTheoryImpl,
+  readPacket as readPacketImpl,
+  setTheoryAside as setTheoryAsideImpl,
+  THEORIES_WORK as THEORIES_WORKImpl,
+} from "./src/declare.ts";
+import { PACKET_MAX as PACKET_MAXImpl } from "./src/judge.ts";
+import {
+  actionOfPacket as actionOfPacketImpl,
+  COUNSEL_PACKETS_READINGS as COUNSEL_PACKETS_READINGSImpl,
+  counselPacketsRebuild as counselPacketsRebuildImpl,
+  packetsResting as packetsRestingImpl,
+} from "./src/readings.ts";
+import { packetsExpungedUnderHold as packetsExpungedUnderHoldImpl } from "./src/remove.ts";
+import { startCounselPackets as startCounselPacketsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. Packets with all their versions leave with a copy of either kind, each of a project marked with it;
- *  proposals, and the positions of its feed, never do. No table says who gave the team something, so none is a
- *  source's. A purge clears what belongs to the packet purged. */
+ *  proposals, and the positions of its feed, never do; the secret that how a pinned thing stood is kept under goes for
+ *  administrators alone, and so opens the addresses of the pieces pinned, which are kept sealed under it. No table says
+ *  who gave the team something, so none is a source's. A purge clears what belongs to the packet purged, the proposals it
+ *  took among it. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const COUNSEL_PACKETS_PACKAGE: PackageDeclaration<MeaningScope>;
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const COUNSEL_PACKETS_PACKAGE: PackageDeclaration<MeaningScope> = COUNSEL_PACKETS_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const COUNSEL_PACKETS_READINGS: OwnerReadings;
+export const COUNSEL_PACKETS_READINGS: OwnerReadings = COUNSEL_PACKETS_READINGSImpl;
 /** A counsel packet's id kind: prefix `BRIEF`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const PACKET_ID: IdKind<"BRIEF">;
+export const PACKET_ID: IdKind<"BRIEF"> = PACKET_IDImpl;
 /** A counsel packet's id. */
 export type PacketId = Id<"BRIEF">;
 
 /** The type of its one bundle, with one state. A search of the team's texts finds none: a packet is read on its page
  *  alone. */
-export declare const COUNSEL_PACKETS_TYPES: readonly BundleType[];
+export const COUNSEL_PACKETS_TYPES: readonly BundleType[] = COUNSEL_PACKETS_TYPESImpl;
 
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type CounselPackets = Branded<object, "CounselPackets">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, and work, bound with
  *  `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
- *  and of which project is a counsel matter; the kinds of lawful demand; the context of the scheduler's own calls,
+ *  and of which project is a counsel matter; the kinds of lawful demand; the team's jurisdiction, by
+ *  whose language words are looked through; the context of the scheduler's own calls,
  *  which sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CounselPacketsStart = {
@@ -197,6 +243,7 @@ export type CounselPacketsStart = {
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly publication: Publication;
   readonly contents: Contents;
   readonly norms: Norms;
   readonly time: Time;
@@ -205,6 +252,7 @@ export type CounselPacketsStart = {
   readonly contribute: ContributeReader;
   readonly counselMatter: CounselMatterReader;
   readonly demandKinds: DemandKindReader;
+  readonly jurisdiction: () => Jurisdiction;
   readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -222,29 +270,29 @@ export type CounselPacketsStart = {
 // canon:6yerxn — A member takes every act that commits the team
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const startCounselPackets: (
+export const startCounselPackets: (
   start: CounselPacketsStart,
 ) => Outcome<
   CounselPackets,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startCounselPacketsImpl;
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: its feed
  *  goes on past the last position given, and what each packet pins is indexed again. Every packet and version is as it
  *  was; a theory proposed and not taken into one is gone. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const counselPacketsRebuild: (packets: CounselPackets) => OwnerRebuild;
+export const counselPacketsRebuild: (packets: CounselPackets) => OwnerRebuild = counselPacketsRebuildImpl;
 
 /** The most one version holds: things it is about; statements challenged; findings of one of these, norms of one
  *  theory, or pressure; theories; and items in each lane of its chronology. A text is held to `ACTION_TEXT_MAX`, and a
  *  briefing in the member's own words to `FILINGS_MAX.words`. */
-export declare const PACKET_MAX: {
+export const PACKET_MAX: {
   readonly matters: 50;
   readonly challenged: 50;
   readonly named: 50;
   readonly theories: 50;
   readonly chronology: 500;
-};
+} = PACKET_MAXImpl;
 
 /** The id of one act here, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type PacketActId = Branded<string, "PacketActId">;
@@ -265,7 +313,8 @@ export type CounselShown = Counsel | "expunged";
 /** Something a packet is about, unchecked: a determination, or a question still open. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export type PacketMatterAsked = { readonly determination: string } | { readonly question: string };
-/** A theory counsel might weigh, unchecked: what it is; the remedy it would seek, or `null`; the norms it rests on; and
+/** A theory counsel might weigh, unchecked: what it is, worded as what may be weighed ("whether ...") and never as a
+ *  claim; the remedy it would seek, or `null`; the norms it rests on; and
  *  the proposal it was taken from, open, or taken into an earlier version of this very packet, or `null`. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 export type TheoryAsked = {
@@ -274,17 +323,23 @@ export type TheoryAsked = {
   readonly norms: readonly string[];
   readonly proposal: string | null;
 };
-/** What a packet states, unchecked: the packet a new version is of, or `null`, and the version of it that the member
- *  read (`seen`), `null` for a new packet; the action it briefs counsel for, or `null`; else the project, or `null`,
+/** How a packet read when a member looked at one version of it, opaque, and given back with the next version. It changes
+ *  with a version made since, and once words of the packet, or of a theory it took, are expunged. */
+// canon:343836 — A write over a stale base is never silently applied
+export type PacketSeen = Branded<string, "PacketSeen">;
+/** What a packet states, unchecked: the packet a new version is of, or `null`, and how that read when the member
+ *  looked (`seen`), `null` for a new packet; the action it briefs counsel for, or `null`; else the project, or `null`,
  *  which for a next version are the packet's own; whether it is for a claim or for the team's own defense; what it is
  *  about; for a defense, each statement challenged with the findings it rests on, and the pressure received, wherever
  *  it came; counsel, or `null`; the theories; a briefing in the member's own words, kept as written, or by a template's
- *  version, or `null`; and why it is made. */
+ *  version, or `null`; and why this version is made. No machine drafts that reason, so a mark of a draft on it is refused
+ *  (`arguments_malformed`); one kept from before is read with it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type PacketAsked = {
   readonly packet: string | null;
-  readonly seen: number | null;
+  readonly seen: string | null;
   readonly action: string | null;
   readonly project: string | null;
   readonly for: "claim" | "defense";
@@ -294,7 +349,7 @@ export type PacketAsked = {
   readonly counsel: Counsel | null;
   readonly theories: readonly TheoryAsked[];
   readonly brief: Wording | { readonly template: string; readonly version: number } | null;
-  readonly reason: Wording;
+  readonly reason: Wording & { readonly drafted: null };
 };
 /** The action's risk is the highest, and no counsel is named. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
@@ -309,15 +364,16 @@ export type PacketMalformed = "packet_malformed";
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type PacketUnknown = "packet_unknown";
-/** Another version was made since the one the member read, or `seen` names none it has. Nothing is written: they read
- *  the latest again, with the theories a colleague put there. */
+/** Another version was made since the member read the packet, or words of it were expunged, or `seen` is no such
+ *  reading. Nothing is written: they read the latest again, with the theories a colleague put there. */
 // canon:343836 — A write over a stale base is never silently applied
 export type PacketMoved = "packet_moved";
 
 // ---- briefing counsel ----
 
 /** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on and the norms
- *  it was judged against; or a question, whether it is still open, and the strength it has now, one letter on each axis
+ *  it was judged against, and nothing of whether one was followed: that stands in Civicsmith's own statement alone, and a
+ *  packet carries none; or a question, whether it is still open, and the strength it has now, one letter on each axis
  *  and never one for both, as `strengthOf` of `slice/question-reading` has it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export type PacketMatter =
@@ -337,27 +393,36 @@ export type PacketMatter =
 export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "not_for_filing", ..."privileged"[]];
 /** One version of a counsel packet, with its marks. Its head: the packet and version; its action and project; whether
  *  it is for a claim or a defense; the risk of its action, `undetermined` for none; counsel; why it was made, by whom
- *  and when; and whether something it draws on, that the call may see, moved since (rule: what a version holds).
+ *  and when; and whether something it draws on, that the call may see, moved since (rule: what a version holds). Beside
+ *  it, how it read (`seen`).
  *
  *  What it holds: the matters; the statements challenged and the pressure; the chronology, what others did and what the
  *  team did kept apart, read over the offices and events of its matters and whom its action speaks to, with whether
  *  either lane was cut; the exhibits beside the venue's standard; each norm with the pieces of its text relied on; the
- *  theories, each labeled a candidate, by whom, and whether the machine proposed it; the deadlines; the stake its
+ *  theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
+ *  for none, by which a next version names it again; the deadlines; the stake its
  *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
- *  template's with each blank as it reads now; the profile's legal organizations that take such matters, as facts, each
- *  with whether anybody has read its entry again at its source; and whether something it pinned is held no longer. It
- *  never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
+ *  template's with each blank of its words as it reads now; the profile's legal organizations that take such matters, as facts, each
+ *  with whether anybody has read its entry again at its source; what the call is told went, with a passage or a document
+ *  removed since, of what is read here, each document once with its last day (`removed`), an older day or a weaker letter
+ *  being then what is left; whether something it pinned, or that a determination it
+ *  is about names, is held no longer; and whether something its file must disclose, an exhibit, or what fills a blank of its briefing, is
+ *  withheld from the call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
  *
  *  The deadlines are those the profile holds for a claim, or, for a defense, those it marks as one's; and, where its
- *  action's kind has any that the team itself owes, those too. Each is counted from the day of the act of a
- *  determination the packet is about (`of`), by `dueDate` of `substrate/calendar`, and `due` is `null` where there is
- *  no such act: a deadline whose day isn't known is said, and never left out. */
+ *  action's kind has any that the team itself owes, those too. One whose time runs from the act is counted from the
+ *  day of the act of a determination the packet is about (`of`), by `dueDate` of `substrate/calendar`. `due` is `null`
+ *  where there is no such act, and where the time runs from anything else, as from service, since the packet doesn't
+ *  know that day: a deadline whose day isn't known is said, and never left out. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 // canon:svd9p8 — A packet never says "you have a claim", nor whether a protection applies
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+// canon:tytt9b — Everything prepared from an action resting on held findings says so
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
 export type PacketShown = {
   readonly packet: PacketId;
@@ -372,6 +437,7 @@ export type PacketShown = {
   readonly by: Actor;
   readonly at: Instant;
   readonly moved: boolean;
+  readonly seen: PacketSeen;
   readonly holds: {
     readonly matters: readonly PacketMatter[];
     readonly challenged: readonly { readonly statement: Written; readonly findings: readonly RestsOn[] }[];
@@ -386,6 +452,7 @@ export type PacketShown = {
       readonly norms: readonly NormId[];
       readonly by: Actor;
       readonly machine: boolean;
+      readonly proposal: WorkProposalId | null;
     }[];
     readonly deadlines: readonly {
       readonly rule: string;
@@ -409,14 +476,22 @@ export type PacketShown = {
       readonly contacts: readonly { readonly how: string; readonly value: string }[];
       readonly reread: boolean;
     }[];
+    readonly removed: readonly RemovedNote[];
     readonly gone: boolean;
+    readonly withheld: boolean;
   } | null;
 };
+/** Words of a member's own, or of the action that the packet is for, say whether somebody followed a rule (rule: words
+ *  that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
+ *  in a theory, what is to be weighed: "whether ...". */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+export type WordsAccuse = "words_accuse";
 /** Takes what a packet states and assembles it, or its next version. It is made of what the member may see alone. It
  *  may be made at any risk, before any determination, and says how each matter stands as it is. Rung: reasoned. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
-export declare const assemblePacket: Op<
+export const assemblePacket: Op<
   PacketAsked,
   { readonly packet: PacketShown },
   | ActRefused
@@ -434,47 +509,59 @@ export declare const assemblePacket: Op<
   | TemplateUnknown
   | TemplateRetired
   | TemplateNotOffered
+  | WordsAccuse
   | TooMany,
   "authored"
->;
+> = assemblePacketImpl;
 /** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has. */
-export declare const readPacket: Op<
+export const readPacket: Op<
   { readonly packet: string; readonly version: number | null },
   { readonly packet: PacketShown; readonly versions: number },
   ArgumentsMalformed | PacketUnknown,
   "look"
->;
+> = readPacketImpl;
 /** Takes an action or a project or neither, a position (or `null`) and a limit, and answers the packets the call may
  *  see, the latest version of each, newest first. To list by something the call may not see answers none, as by an id
  *  that names nothing. */
 // canon:m3nb22 — A count is a disclosure
-export declare const packets: Op<
+export const packets: Op<
   {
     readonly action: string | null;
     readonly project: string | null;
     readonly after: string | null;
     readonly limit: number;
   },
-  FilingsPage<Omit<PacketShown, "holds">>,
+  FilingsPage<Omit<PacketShown, "holds" | "seen">>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = packetsImpl;
 /** Something that version holds, or that its file must disclose, is not the caller's to see, so it is not theirs to
  *  take out. */
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
- *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it, and
- *  the stamp over its bytes (`stampFor` of `slice/filings`), with the bar and the stake of its project. It keeps
- *  nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
+ *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
+ *  but for `seen`, what is told of removals, why a blank has no value, the proposals, and every member who wrote anything:
+ *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
+ *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
+ *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
+ *  since it may be written anew, and so is what fills its briefing; and words that go while the file is made are in none.
+ *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
-export declare const exportPacket: Op<
+export const exportPacket: Op<
   { readonly packet: string; readonly version: number; readonly credit: Credit; readonly told: Leaves },
   { readonly text: string; readonly stamp: InBandStamp },
-  ArgumentsMalformed | NotASession | PositionCode | PacketUnknown | PacketWithheld | StakeUnread | CreditNotYours,
+  | ArgumentsMalformed
+  | NotASession
+  | PositionCode
+  | PacketUnknown
+  | PacketWithheld
+  | WordsAccuse
+  | StakeUnread
+  | CreditNotYours,
   "look"
->;
+> = exportPacketImpl;
 
 // ---- theories proposed ----
 
@@ -494,54 +581,62 @@ export type TheoryProposal = {
 export type TheoriesAsk = { readonly project: string | null; readonly about: readonly PacketMatterAsked[] };
 /** The kind of work by which a member has theories looked for. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const THEORIES_WORK: WorkKind<TheoriesAsk, TheoryProposal>;
+export const THEORIES_WORK: WorkKind<TheoriesAsk, TheoryProposal> = THEORIES_WORKImpl;
 /** Takes matters, and asks for theories about them: the request goes to the member, who may do it or hand it to the
- *  assistant by starting a run. Rung: reversible. */
+ *  assistant by starting a run. It concerns the project it is for, by which that run can read what it is about; for
+ *  none, the one matter, or nothing where there are several. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForTheories: Op<
+export const askForTheories: Op<
   TheoriesAsk,
   { readonly request: string },
   ActRefused | DeterminationUnknown | QuestionUnknown | TooMany | ForeignCode,
   "authored"
->;
+> = askForTheoriesImpl;
 /** Takes a theory and holds it apart, labeled the machine's where the assistant sent it. It enters a packet only as a
- *  member puts it there (`TheoryAsked`). Admitted to a member's session and to the assistant. */
+ *  member puts it there (`TheoryAsked`). The assistant's is for the project its run is over, or for none, whatever it
+ *  says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeTheory: Op<
+export const proposeTheory: Op<
   Proposed<TheoryProposal>,
   ProposalHeld,
-  ArgumentsMalformed | NotForYou | DeterminationUnknown | QuestionUnknown | NormUnknown | TextMalformed | TooMany,
+  | ArgumentsMalformed
+  | NotForYou
+  | DeterminationUnknown
+  | QuestionUnknown
+  | NormUnknown
+  | TextMalformed
+  | WordsAccuse
+  | TooMany,
   "propose"
->;
+> = proposeTheoryImpl;
 /** Answers the proposals still open (rule: how a proposed theory stands), of projects the call sees and that name
- *  nothing it may not see. */
+ *  nothing it may not see; of what is held no longer, by the rule of what a version holds. */
 // canon:3c03sk — Proposal
-export declare const openTheories: Op<
-  OpenProposalsAsked,
-  readonly OpenProposal<TheoryProposal>[],
-  ArgumentsMalformed,
-  "look"
->;
+export const openTheories: Op<OpenProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
+  openTheoriesImpl;
 /** Takes a proposed theory and why, or `null`, and sets it aside for good. It asks for no password, since the proposal
  *  is kept. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setTheoryAside: Op<
+export const setTheoryAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
   "authored"
->;
+> = setTheoryAsideImpl;
 
 // ---- removing what may not be held ----
 
 /** Takes the acts that assembled the versions of packets, or proposals, the ground and why, and removes all that a
- *  member wrote in each for good (rule: whose words), leaving a tombstone. What a packet pins of others is theirs to
+ *  member wrote in each for good (rule: whose words), with what the proposals said that a version's theories were taken
+ *  from, leaving a tombstone. A proposal that a packet took goes by that packet from then on, and only whoever may know of
+ *  the packet can name it. What a packet pins of others is theirs to
  *  remove, and a file handed out is out of reach.
  *
  *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
- *  the confidential ground waits, and the other three go on; for one of neither it waits while any hold stands in the
- *  team. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
+ *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took, it waits
+ *  while any hold stands in the team. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and
  *  never undone. */
@@ -551,7 +646,7 @@ export declare const setTheoryAside: Op<
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeFromPackets: Op<
+export const expungeFromPackets: Op<
   {
     readonly what: readonly ({ readonly act: string } | { readonly proposal: string })[];
     readonly ground: AsData<ExpungeGround>;
@@ -560,7 +655,7 @@ export declare const expungeFromPackets: Op<
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeFromPacketsImpl;
 
 // ---- slots of others ----
 
@@ -569,19 +664,19 @@ export declare const expungeFromPackets: Op<
  *  applies no sight. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export declare const actionOfPacket: (packets: CounselPackets, bundle: Id<string>) => ActionId | null;
+export const actionOfPacket: (packets: CounselPackets, bundle: Id<string>) => ActionId | null = actionOfPacketImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, or while none could be asked, in order, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`): `over` is the packet that the hold was asked of, by which whoever placed it is found.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const packetsExpungedUnderHold: (
+export const packetsExpungedUnderHold: (
   packets: CounselPackets,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = packetsExpungedUnderHoldImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the packets known to somebody outside those projects of which a version
  *  pins a piece of one of the documents, or what cites one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const packetsResting: (packets: CounselPackets) => RestingReader;
+export const packetsResting: (packets: CounselPackets) => RestingReader = packetsRestingImpl;

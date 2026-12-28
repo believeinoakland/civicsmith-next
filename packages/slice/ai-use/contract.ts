@@ -383,7 +383,8 @@ export const shareCounts: Op<
 
 // ---- what the assistant's seam asks ----
 
-/** One step's room on an account, held from the choice until its use is reported or it lapses. */
+/** One step's room on an account, held until it is ended, or lapses half an hour after the choice or the last call that
+ *  `credential` allowed under it. */
 export type UseHoldId = Branded<string, "UseHoldId">;
 
 /** How much a step may take: tokens, all that are sent and answered; calls; and, in what `choose` answers, the money,
@@ -440,17 +441,18 @@ export type FalseAlarms = {
   readonly tested: NonNullable<PartResult["tested"]>;
 };
 
-/** The account and AI a step may use, until `lapses`: who pays; the AI, by the name to send, the adapter that asks it
- *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
- *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which
- *  its provider takes the account's key, a team's own AI's being an `OwnDoor`, `null` where the gateway holds none for
- *  it, whatever else its plan takes, or the list names no door; who receives it; the name the member goes by with that provider, `null` for work of no one
- *  member's; what the part passed without, and how often the AI raised a false alarm at that part asked in that form,
- *  `null` where no test counted any, both to be kept with what the step makes, since a later test measures anew; the
- *  room the step may take, at most what was asked and what the limits leave; and, where this is not the account the
- *  work, or the act's step before, was first given, which one it moved from and why, to be shown and stoppable: that
- *  one was at a limit, had used its free amount, had no credit, served no AI offered, may not serve while its person is
- *  away, or was down, or its owners, the member or an administrator changed what pays. */
+/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; the AI,
+ *  by the name to send, the adapter that asks it where the account is connected as it is, with the settings to hand it,
+ *  by which whoever asks knows whether the AI searches by itself, and the address, `null` for a listed AI, which `door`
+ *  or its adapter knows; the door at which its provider takes the account's key, a team's own AI's being an `OwnDoor`,
+ *  `null` where the gateway holds none for it, whatever else its plan takes, or the list names no door; who receives
+ *  it; the name the member goes by with that provider, `null` for work of no one member's; what the part passed
+ *  without, and how often the AI raised a false alarm at that part asked in that form, `null` where no test counted
+ *  any, both to be kept with what the step makes, since a later test measures anew; the room the step may take, at most
+ *  what was asked and what the limits leave; and, where this is not the account the work, or the act's step before, was
+ *  first given, which one it moved from and why, to be shown and stoppable: that one was at a limit, had used its free
+ *  amount, had no credit, served no AI offered, may not serve while its person is away, or was down, or its owners, the
+ *  member or an administrator changed what pays. */
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type Chosen = {
@@ -724,8 +726,11 @@ export type AccountsForWork = {
   readonly choose: (ctx: CallContext, asked: UseAsked) => Promise<Outcome<Chosen, ChooseCode, ChooseDetail>>;
 
   /** Takes the same, and answers every other account the member may pick while the first is down, each with who pays,
-   *  what moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
+   *  whether they may with nothing more asked of the member (`payerAgreed`: they paid for the act so far, or come first
+   *  where nothing of it was paid yet, or are among those agreed; else `choose` refuses `payer_not_agreed`), what
+   *  moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
    *  nothing. */
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   readonly others: (
@@ -736,6 +741,7 @@ export type AccountsForWork = {
       readonly account: AccountLine;
       readonly ai: AiId;
       readonly adds: Estimate;
+      readonly payerAgreed: boolean;
       readonly recipientToTell: Recipient | null;
     }[]
   >;
@@ -812,7 +818,8 @@ export type AccountsForWork = {
    *  out, the member's being gone each refuse the very next call, save that a connection's test, which sends no
    *  material, is not refused for keeping away. A hold given for an unattended step stays one, and any presented in the
    *  scheduler's call is. A member's step answers `hold_absent` to a session or a run that does not act for that
-   *  member. Its holder passes it to the assistant's worker and to nothing else. */
+   *  member. What it allows has the hold lapse half an hour from then at the soonest, so the room of a call under way is
+   *  not given to others. Its holder passes it to the assistant's worker and to nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it

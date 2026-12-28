@@ -6,10 +6,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type { Arising, Matter, ObligationId, Occurrence, Occurrences, SourceUnread } from "../contract.ts";
 import { parseArising, parseOccurrences } from "./declare.ts";
 import { judgeMatter } from "./fields.ts";
-import { fieldsOf, matterKey, periodOf, seenHeld } from "./held.ts";
+import { fieldsOf, matterKey, seenHeld } from "./held.ts";
 import { triggersBy } from "./how-far.ts";
 import { dayOf, deriveAll, type EventsRead, instantOf, triggersOf, windowStart } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
+import { occurrencesRemoved } from "./removed.ts";
 import { idText, isObject, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION } from "./tables.ts";
@@ -47,7 +48,7 @@ export async function occurrencesRun(
           given: await triggersOf(state, ctx, text(held.row.id), fields, { from, to: args.value.to }, events),
         };
   if (from > to) return refuse("date_malformed");
-  const derived = deriveAll(state, ctx, held, given, asOf, periodOf(state, ctx, fields));
+  const derived = deriveAll(state, ctx, held, given, asOf);
   const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
   return accept({
     obligation: text(held.row.id) as ObligationId,
@@ -57,7 +58,9 @@ export async function occurrencesRun(
     to,
     occurrences: derived.occurrences.filter((one) => !undated(one)),
     undated: derived.occurrences.filter(undated),
+    notOwed: derived.notOwed,
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
+    removed: occurrencesRemoved(state, ctx, held),
   });
 }
 
@@ -174,17 +177,23 @@ async function readArising(
       const held = seenHeld(state, ctx, row.id);
       if (held === null) continue;
       const fields = fieldsOf(held);
-      const period = periodOf(state, ctx, fields);
       const from = windowStart(state, held, dayOf(state, asOf));
       const { given, arisen } = await triggersBy(state, ctx, held, from, asOf, events);
-      const derived = deriveAll(state, ctx, held, { ...given, items: arisen }, asOf, period);
+      const derived = deriveAll(state, ctx, held, { ...given, items: arisen }, asOf);
       whole &&= derived.whole;
       out.push({
         obligation: text(held.row.id) as ObligationId,
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
-        occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
+        occurrences: derived.occurrences.map((o) => ({
+          key: o.key,
+          trigger: o.trigger,
+          triggerRemoved: o.triggerRemoved,
+          matchRemoved: o.matchRemoved,
+          due: o.due,
+          state: o.state,
+        })),
         unread: derived.unread,
       });
     }

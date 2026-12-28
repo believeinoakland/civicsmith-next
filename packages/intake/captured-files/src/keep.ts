@@ -4,7 +4,7 @@ import { type Outcome, type Sha256Hex, sha256, startSha256 } from "@civicsmith/k
 import { arm } from "@civicsmith/kernel-scheduler";
 import { FILE_PART_MIN, fileSize, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Begun, begin as beginIn, begunOf, giveUp, make, readParts } from "./begun.ts";
+import { type Begun, begin as beginIn, begunOf, giveUp, make, NO_HASH, readParts } from "./begun.ts";
 import { isFree, putWhole } from "./bytes.ts";
 import { overLimit, type What, whatIs } from "./kinds.ts";
 import { nameAs, wordOn } from "./naming.ts";
@@ -239,7 +239,7 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     const clearAt = isUnread ? null : state.instant(before.parts === 0 ? UNFINISHED : 0);
     runIn(
       tx,
-      sql`UPDATE ${BEGUN} SET state = ${isUnread ? "made" : "done"}, whole = ${capture}, clear_at = ${clearAt} WHERE begun = ${begun} AND state = 'coming'`,
+      sql`UPDATE ${BEGUN} SET state = ${isUnread ? "made" : "done"}, whole = ${capture}, hash = ${NO_HASH}, clear_at = ${clearAt} WHERE begun = ${begun} AND state = 'coming'`,
     );
   };
   // One part, or none, is the whole itself, and was held to its digest as it was put.

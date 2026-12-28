@@ -143,6 +143,17 @@ function startTag(
   }
 }
 
+/** The attributes of the start tag at `lt`, by their local names; null when it is none that can be read. Throws for one
+ *  past the tag limit. */
+export function attributesAt(
+  d: Uint8Array,
+  lt: number,
+  where: string,
+): { readonly by: ReadonlyMap<string, string>; readonly end: number } | null {
+  const tag = startTag(d, lt, lt + TAG_MAX, () => tooLong(where));
+  return tag && { by: new Map(tag.attrs.map((a) => [split(a.name)[1], str(d, a.vs, a.ve)])), end: tag.end };
+}
+
 const split = (qn: string): [string, string] => {
   const c = qn.indexOf(":");
   return c < 0 ? ["", qn] : [qn.slice(0, c), qn.slice(c + 1)];

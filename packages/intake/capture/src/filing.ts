@@ -1,6 +1,6 @@
 // The one act by which a file becomes a document, and what is judged before it.
 
-import { oweAttestations } from "@civicsmith/intake-attestations";
+import { keepArrivalPlace, oweAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_LIMITS, keptFiles, nameFile, namingOf } from "@civicsmith/intake-captured-files";
 import {
   canonicalJson,
@@ -20,6 +20,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
+import { captureCame, hasGivenWay, markOf } from "./giving-way.ts";
 import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
@@ -39,7 +40,7 @@ import {
   type State,
   seesDocument,
 } from "./state.ts";
-import { ARRIVAL, COURSE, DOCUMENT, HOLDING, MATERIAL, PURPOSE } from "./tables.ts";
+import { ARRIVAL, COURSE, DOCUMENT, GAVE_WAY, HOLDING, MATERIAL, PURPOSE } from "./tables.ts";
 import { accept, isLine, isWords, refuse, textOrNull } from "./values.ts";
 
 type Limits = readonly Id<string>[];
@@ -188,25 +189,42 @@ function sightOf(state: State, ctx: CallContext, filing: C.DocumentFiling): Sigh
 const sameLimits = (a: Limits | null, b: Limits | null): boolean =>
   a === null || b === null ? a === b : a.length === b.length && a.every((one) => b.includes(one));
 
-/** The documents that hold these bytes and are open to the team, the first to have come first; and the one of which
- *  an arrival of this sight is a second sighting, `null` for none. */
+/** The home of these bytes that is open to the team, the first to have come, one that holds them still before one that
+ *  doesn't; the one of which an arrival of this sight is a second sighting; `null` for none; and the letters limited to
+ *  projects whose file of these bytes gave way, of which no arrival is one. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 function homesOf(state: State, capture: string, sight: Sight) {
+  // One whose file of these bytes gave way is their home still in the register, and holds them no more: they are told to
+  // be its own as they came, to the readers it has, however they are brought in, and nothing brings them back into it.
   const homes = state
-    .rows(sql`SELECT document, brought_by FROM ${DOCUMENT} WHERE capture = ${capture} ORDER BY n`)
+    .rows(
+      sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture} OR (covered = 1 AND capture = ${markOf(state, capture)})) ORDER BY holds DESC, n`,
+    )
     .map((row) => ({
       document: String(row.document) as C.InformationId,
       broughtBy: textOrNull(row.brought_by),
       limited: limitOf(state, String(row.document)),
+      holds: row.holds === 1,
     }));
+  const letters = homes.filter(({ limited, holds }) => limited !== null && !holds);
   const open = homes.find(({ limited }) => limited === null) ?? null;
   const same = homes.find(
-    (one) => sameLimits(one.limited, sight.limited) && (sight.limited === null || one.broughtBy === sight.broughtBy),
+    (one) =>
+      !letters.includes(one) &&
+      sameLimits(one.limited, sight.limited) &&
+      (sight.limited === null || one.broughtBy === sight.broughtBy),
   );
-  return { open: open?.document ?? null, same: same?.document ?? null };
+  return { open: open?.document ?? null, same: same?.document ?? null, letters };
 }
+/** Whether a member is there to be told what the file is: they give it, pull it, make a document of a page's part or
+ *  approve a copy, in a call of their own. What a request brings may be filed in a later call, with nobody there. */
+const isMemberThere = (ctx: CallContext, { observed, heldOpenly }: C.DocumentFiling): boolean =>
+  ctx.class === "interface" &&
+  (["given", "pulled", "own_browser", "in_person", "with_page"].includes(cameBy(observed)) ||
+    (observed.route === "redacted" && heldOpenly === "refuse"));
 /** An open document that holds the bytes within it, as a file of an archive or a part of a page, `null` for none. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function openWithin(state: State, capture: Sha256Hex): C.InformationId | null {
@@ -275,8 +293,12 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   const said = saidOf(filing, by, unprotected);
   // Only the latest receipt can stand for an arrival, since what is owed over it is owed over the latest.
   const latest = earlier.findLast(({ ownReceipt }) => ownReceipt);
-  const stated = latest?.said === said ? latest : null;
-  const receipt = stated === null ? receiptOf(state, tx, ctx, arriving, page) : null;
+  // The team's own copy, brought in again, shows no way in of the letter that was sent: a receipt of it would state a
+  // digest of which nothing stays once that copy gives way, and would take with it who brought it and who gave it.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  const isCopy = captureCame(state, document) !== file.capture;
+  const stated = !isCopy && latest?.said === said ? latest : null;
+  const receipt = !isCopy && stated === null ? receiptOf(state, tx, ctx, arriving, page) : null;
   const at = freeInstant(receipt?.at ?? state.instant(), earlier);
   const { directed, signedIn } = asOf(state, filing, page);
   const letter = letterKept(state, came, filing, behindOf(ctx, filing), from, page?.at ?? null, unprotected);
@@ -335,6 +357,15 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, null);
   if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
+  // Nothing is owed over bytes that gave way, nor over the team's own copy, and the place they came through is kept.
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  const isGone = hasGivenWay(state, document, file.capture);
+  if (isGone || isCopy) {
+    const through = { route: observed.route, member: fetchedFor(observed, page), signedIn: signedIn === true };
+    keepArrivalPlace(state.given.attesting, tx, document, through, filing.place);
+  }
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  if (isGone) return { arrival, at };
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   nameFile(state.given.fileHold, tx, file.capture, {
     as: "document",
@@ -343,6 +374,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     mediaType: filing.mediaType,
     fetched,
   });
+  if (isCopy) return { arrival, at };
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
   oweAttestations(state.given.attesting, tx, ctx, file.capture, document, filing.archiveSave, {
     givenByPerson: given,
@@ -480,7 +512,7 @@ const newestAt = (state: State, ctx: CallContext, normal: string | null): C.Info
     ? null
     : (arrivalsAt(state, normal).find(({ document }) => seesDocument(state, ctx, document))?.document ?? null);
 
-type Filed = Outcome<C.Captured | C.AlreadyHeld, C.FilingRefused | C.HeldOpenly>;
+type Filed = Outcome<C.Captured | C.AlreadyHeld, C.FilingRefused | C.HeldOpenly | C.LetterAsSent>;
 // canon:he108p — No intake path writes the live record directly
 // canon:vpss8v — Capture is unconditional: the bytes are hashed, stored and receipted at once
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
@@ -507,6 +539,16 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   if (homes.same !== null) {
     const again = { document: homes.same, confirmed: "same_bytes", file, filing } as const;
     return accept(sightAgain(state, open, tx, ctx, again, ready));
+  }
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  if (isMemberThere(ctx, filing)) {
+    const seen = homes.letters.find((one) => seesDocument(state, ctx, one.document));
+    if (seen !== undefined) return refuse("letter_as_sent", { items: [seen.document] });
+  } else {
+    // Whoever will read what is filed reads the letter too, so its name tells them nothing that is kept from them.
+    const alike = homes.letters.find((one) => sameLimits(one.limited, sight.limited));
+    if (alike !== undefined) return accept(cameOnceMore(state, tx, ctx, alike.document, file, filing.observed));
   }
 
   const earlier = newestAt(state, ctx, howItCame(filing.observed, filing.transport).normal);
@@ -539,8 +581,8 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   });
 };
 
-/** Bytes that would be limited and that the team holds openly: no arrival says so, since it would show the team who
- *  gave them. Kept is only from which document they came once more, and how. */
+/** Bytes that would be limited and that the team holds openly, or that a letter came as: no arrival says so, since it
+ *  would show the document's readers who gave them. Kept is only from which document they came once more, and how. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function cameOnceMore(
   state: State,
@@ -575,7 +617,7 @@ function sightAgain(
   putChanged(tx, document);
   putDue(tx, document);
   const filed = { document, arrival, file, again: true, came: ready?.came ?? "unchanged" } as const;
-  followsOf(state).follow(open, ctx, filed, ready?.given ?? null);
+  if (!hasGivenWay(state, document, file.capture)) followsOf(state).follow(open, ctx, filed, ready?.given ?? null);
   return {
     outcome: "already_held",
     document,

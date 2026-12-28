@@ -165,7 +165,7 @@ test("operands past the bound are not held and the page still reads (65,536 oper
 
 test("a direct object past the bound is absent and stated, and an input of more objects than the bound leaves the process alive and the answer within it", async () => {
   const dmax = boundOf("pdf", "direct_object");
-  const huge = `[ ${"1 ".repeat(Math.ceil(dmax / 2) + 10)}]`;
+  const huge = `[ (${"1".repeat(dmax)}) ]`;
   const r = await readPdf(
     build({
       1: "<< /Type /Catalog /Pages 2 0 R >>",

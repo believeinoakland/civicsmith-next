@@ -27,7 +27,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { type DashboardView, isUnread, legsOn, valueOf } from "./dashboard-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, courtBefore, courtBeforeAny, documentAmong, joined, line, placeOf, space, turning } from "./parts.ts";
+import {
+  asked,
+  courtBefore,
+  courtBeforeAny,
+  documentAmong,
+  joined,
+  line,
+  placeOf,
+  reasonGiven,
+  space,
+  turning,
+} from "./parts.ts";
 import { from, openIt, projectOf } from "./project-seen.ts";
 import { takingUp } from "./taking-up.ts";
 
@@ -264,12 +275,12 @@ function actsOf(view: DashboardView, project: string, item: Item): View | null {
     );
   if (leads(OPS.agreeOwner) && who !== null && summary.code === "owner_proposed")
     return act(OPS.agreeOwner, {
-      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...{ on: project, key, reason: "asked", args: ({ reason }) => ({ project, member: who, reason }) },
       ...after(OPS.agreeOwner),
     });
   if (leads(OPS.voteOwnerRemoval) && who !== null && summary.code === "owner_removal")
     return act(OPS.voteOwnerRemoval, {
-      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...{ on: project, key, reason: "asked", args: ({ reason }) => ({ project, member: who, reason }) },
       ...after(OPS.voteOwnerRemoval),
     });
   if (leads(OPS.takeUpQuestion) && subject.kind === "question") return takingUp(view, subject.id);
@@ -289,13 +300,20 @@ const MOVE = {
 function wordsOf(item: Item): View {
   const words = itemKindWords({ name: item.kind, says: [] });
   const says = words?.says(item.summary.code) ?? null;
-  const { deadline, subject } = item;
+  const { deadline, detail, subject, summary } = item;
+  const { reason } = summary.values;
+  // Of a vote, its detail says who has acted and who must still.
+  const stands = item.kind === "ballot_open" ? (words?.says(detail.code) ?? null) : null;
   return together(
     itemClass(item.class),
     space,
     says === null
       ? said(words?.name ?? "screen.project-dashboard.something")
       : said({ key: says, values: item.summary.values }),
+    // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+    stands === null ? null : layout("small", said({ key: stands, values: detail.values })),
+    // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+    summary.code === "owner_removal" && (reason === null || typeof reason === "string") ? reasonGiven(reason) : null,
     layout(
       "small",
       line(

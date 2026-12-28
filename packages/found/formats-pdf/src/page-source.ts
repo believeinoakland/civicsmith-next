@@ -12,8 +12,8 @@ import type {
   PdfStream,
   Producer,
 } from "../contract.ts";
-import { getBound, INFO_STRING_MAX, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
-import { binaryString, bytesOfBinary } from "./bytes.ts";
+import { getBound, INDEX_RUNS_MAX, INFO_STRING_MAX, REF_HOPS_MAX, WEIGHT_MOST, XREF_CHAIN_MAX } from "./bounds.ts";
+import { binaryString, bytesOfBinary, numbersIn } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
@@ -32,7 +32,7 @@ import {
   parseValueSafe,
 } from "./values.ts";
 import { writeDict, writeValue } from "./write.ts";
-import { OBJ_WINDOW, type StreamData, type XrefEntry } from "./xref.ts";
+import { OBJ_WINDOW, type StreamData, shortFilter, type XrefEntry } from "./xref.ts";
 
 export class PageFallback {
   readonly why: PageSourceWhy;
@@ -89,6 +89,8 @@ export class RangeXref {
   // What is being read now: a file whose index, or an object, can only be read through itself would never end.
   private isReadingChain = false;
   private readonly unpacking = new Set<number>();
+  // What the values read may still weigh, all of which are kept: a page's, and those on the way to it.
+  private readonly room = { left: 4 * WEIGHT_MOST };
   readonly size: number;
 
   private readonly source: PdfRangeSource;
@@ -124,10 +126,13 @@ export class RangeXref {
       const s = binaryString(b);
       const m = /^\s*(\d+)\s+(\d+)\s+obj\b/.exec(s);
       need(m && (n === null || Number(m[1]) === n), "object-not-at-offset");
-      const r = parseValueSafe(s, m[0].length);
+      const { left } = this.room;
+      const r = parseValueSafe(s, m[0].length, this.room);
+      need(this.room.left >= 0, "object-over-bound");
       need(r, "object-unparseable");
       if (r.pos >= s.length - 16 && off + b.length < this.size) {
         need(size < getBound("direct_object"), "object-over-bound");
+        this.room.left = left;
         continue;
       }
       const value: Obj = isStream(r.value) ? { ...r.value, start: off + r.value.start } : r.value;
@@ -192,14 +197,14 @@ export class RangeXref {
       const start = Number(m[1]);
       const count = Number(m[2]);
       const at = p + lead + m[0].length;
-      need(at + count * 20 <= this.size && subs.length < getBound("objects"), "xref-table");
+      need(at + count * 20 <= this.size && subs.length < INDEX_RUNS_MAX, "xref-table");
       subs.push({ start, count, at });
       p = at + count * 20;
     }
     const tb = binaryString(await this.read(p, OBJ_WINDOW));
     const ti = tb.indexOf("trailer");
     need(ti >= 0 && tb.slice(0, ti).trim() === "", "xref-trailer");
-    const r = parseValueSafe(tb, ti + 7);
+    const r = parseValueSafe(tb, ti + 7, this.room);
     need(r && r.value !== null && typeof r.value === "object" && r.value.t === "dict", "xref-trailer");
     const trailer = r.value.map;
     return {
@@ -245,6 +250,7 @@ export class RangeXref {
           typeof a === "number" && typeof c === "number" && Number.isInteger(a) && Number.isInteger(c) && c >= 0,
           "xref-stream",
         );
+        need(ranges.length < INDEX_RUNS_MAX, "xref-stream");
         ranges.push([a, c]);
       }
     } else {
@@ -323,7 +329,8 @@ export class RangeXref {
         }
     const off = pack.pairs[at + 1];
     need(at >= 0 && off !== undefined && Number.isFinite(off), "object-stream-entry");
-    const r = parseValueSafe(pack.text, pack.first + off);
+    const r = parseValueSafe(pack.text, pack.first + off, this.room);
+    need(this.room.left >= 0, "object-over-bound");
     need(r, "object-stream-entry");
     return r.value;
   }
@@ -349,7 +356,11 @@ export class RangeXref {
       const got = await this.streamData(so, this.most.decoded);
       need(got.full, "object-stream-undecodable");
       const text = binaryString(got.data);
-      const pack = { text, first, pairs: text.slice(0, first).trim().split(/\s+/).map(Number) };
+      const pack = {
+        text,
+        first,
+        pairs: numbersIn((i) => text.charCodeAt(i), Math.min(first, text.length), 2 * getBound("objects")),
+      };
       // The oldest held are let go to make room; an object already read stays read.
       for (const [k, old] of this.inner) {
         if (this.innerBytes + text.length <= this.most.decoded) break;
@@ -411,7 +422,7 @@ export class RangeXref {
 
   async streamData(st: PdfStream, max: number): Promise<StreamData> {
     const raw = await this.rawStream(st);
-    const f = await this.deref(st.dict.Filter);
+    const f = (await this.deref(st.dict.Filter)) ?? shortFilter(await this.deref(st.dict.F));
     const names: (string | null)[] =
       f === null
         ? []

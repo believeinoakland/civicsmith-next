@@ -1,11 +1,12 @@
 // The timeline of what the case finds: what they did, from the events of whomever its questions are about, each by the
 // document of the case that dates it; and what the team did, which is what it already published of the matter.
 import { type DateTime, parseEdtf } from "@civicsmith/found-civil-time";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { TimelineItem } from "@civicsmith/slice-case-facts";
 import { publishedLane } from "@civicsmith/slice-docket-signing";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { entityOf } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import {
   datedFactOf,
   dateGiven,
@@ -13,6 +14,7 @@ import {
   type Event,
   type EventWindow,
   eventsConcerning,
+  eventsRemoved,
 } from "@civicsmith/substrate-time";
 import type { ChainMade } from "./chain.ts";
 import type { Stated } from "./making.ts";
@@ -78,6 +80,12 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
     const entity = entityOf(given.entities, making.ctx, making.readAs(id));
     const concerning = eventsOf(making, id);
     if (!entity.ok || concerning === null) return null;
+    // An event that a letter alone attested is gone with the passage, so what went is told of whom it concerned, though
+    // the event may stand by another record: nothing beneath tells the two apart.
+    making.restsOnLeft(
+      { timelineOf: id as EntityId },
+      eventsRemoved(given.time, making.ctx, { concerning: id as Id<string>, kind: null }, "party"),
+    );
     for (const event of concerning) {
       const one = events.get(event.id) ?? { event, names: new Set() };
       events.set(event.id, one);
@@ -87,6 +95,7 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
   }
   const theyDid: Placed[] = [];
   for (const { event, names } of events.values()) {
+    making.restsOnLeft({ event: event.id }, event.removed);
     const document = event.status === null ? null : statedBy(making, event);
     if (event.status === null || document === null) making.rests.leftOut.events += 1;
     else {

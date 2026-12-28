@@ -27,7 +27,7 @@ import { OPS } from "./ops.ts";
 import { dateShown, gapless, inLine, moneyAt, note } from "./parts.ts";
 
 /** What is known of the other sources of a row's figure: read; or, in a list, not read yet, or not to be read now. */
-export type Stands = Pick<FactRead, "states" | "mayBeOne" | "standings"> | "waiting" | "unread";
+export type Stands = Pick<FactRead, "states" | "mayBeOne" | "standings" | "removed"> | "waiting" | "unread";
 type WithStates = Known & Called & { readonly stands?: Stands };
 const statesOf = ({ stands }: WithStates): readonly FigureState[] =>
   typeof stands === "object" ? stands.states.states : [];
@@ -109,6 +109,7 @@ export const oneOrTwo = (
               : same
                 ? "screen.money.say-one"
                 : "screen.money.say-two",
+          reason: "asked",
           args: ({ reason }) => ({ facts, same, reason }),
         })
       : null,

@@ -50,13 +50,17 @@ const blank = (words: string): boolean => plain(onlySeen(words)) === "";
 /** What `slice/registers` writes in a cell where part of it was left out as the file arrived. */
 const LEFT_OUT = ["[telephone number left out]", "[street address left out]"] as const;
 
-/** Whether a row's file is not stated as it must be: by its digest and its size, or, of an answer alone, by neither. The
- *  digest of an answer of one row lets what was left out of the row be found by trying, and its size how long that is. An
- *  answer may have lost what the extract doesn't show, so one that states neither is never wrong. */
+/** Whether a row's file is not stated as it must be: by its digest and its size, or by neither, of an answer, and of a file
+ *  whose document was expunged, whose address is told no more either. The digest of an answer of one row lets what was
+ *  left out of the row be found by trying, and its size how long that is. An answer may have lost what the extract
+ *  doesn't show, so one that states neither is never wrong. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 function isFileMisstated({ cells, leftOut, file }: RegisterExtract): boolean {
   if ((file.sha256 === null) !== (file.bytes === null)) return true;
-  if (file.of !== "answer") return file.sha256 === null;
+  const { origin } = file;
+  const address = origin.came === "served" ? origin.address : origin.published;
+  if (file.of !== "answer") return file.sha256 === null && address !== null;
   const isLessened =
     leftOut.length > 0 ||
     cells.some(({ written }) => written === null || LEFT_OUT.some((mark) => written.includes(mark)));

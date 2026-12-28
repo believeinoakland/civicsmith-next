@@ -11,7 +11,7 @@ import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
 import type { ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
-import type { Rests } from "./rests.ts";
+import { type EventBeside, entityIds, type Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -116,7 +116,7 @@ export function documentsIn(value: unknown): readonly string[] {
 }
 
 /** The documents that attest what an attestation of the event states: its dated fact's, and that of the passage. */
-function attestedIn(
+export function attestedIn(
   state: ObligationsState,
   ctx: CallContext,
   event: string,
@@ -127,6 +127,36 @@ function attestedIn(
   if (by === undefined || !("datedFact" in by)) return [];
   const fact = datedFactOf(state.time, ctx, by.datedFact);
   return [fact, by].flatMap((one) => (one?.passage == null ? [] : [one.passage.document]));
+}
+
+/** What it takes to see an occurrence's event, as it was read, beside the documents its day was read from (`daysFrom`):
+ *  nothing (`null`) where one of these attests its day, its status and that it names the entity, as whoever sees them then
+ *  sees the event. The event may go with one of them, and what it takes beside them is then known by this alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventBeside(
+  state: ObligationsState,
+  ctx: CallContext,
+  { trigger }: Pick<Occurrence, "trigger">,
+  { concerning = null, governing = null, status = null }: Pick<Rests, "concerning" | "governing" | "status">,
+): EventBeside | null {
+  if (trigger.kind !== "event") return null;
+  const day = governing !== null && attestedIn(state, ctx, trigger.ref, governing).length > 0 ? governing : null;
+  const event = eventOf(state.time, ctx, trigger.ref);
+  const isNamedThere = (entity: string) => {
+    const ids = entityIds(state, ctx, entity);
+    return (
+      day !== null &&
+      event.ok &&
+      (event.value.attestations.length === 1 ||
+        event.value.participants.some((one) => one.attestation === day && ids.has(one.entity)))
+    );
+  };
+  const beside = {
+    entity: concerning === null || isNamedThere(concerning) ? null : concerning,
+    governing: day === null ? governing : null,
+    status: status === day ? null : status,
+  };
+  return day !== null && Object.values(beside).every((one) => one === null) ? null : beside;
 }
 
 /** The documents that the days told in an occurrence's derivation were read from, beside those that the obligation itself

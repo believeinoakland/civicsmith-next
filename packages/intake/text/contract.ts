@@ -270,7 +270,8 @@ export type NoChain = "never_read" | "no_text" | "not_transcribed";
  *  a delimited file, split; how it compares with the reading before it, `null` for a first and until it has ended; and
  *  who asked for it, when and why, `null` for one the system made. A reading of some pages in place is told so from its
  *  first words on, over the document as it then stands. Its chain, cap and tier are those of the document's own text:
- *  what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts it. */
+ *  what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts it, and what a copy
+ *  without a passage says that a machine read (`MACHINE_BEGINS` of `intake/withholding`). */
 // canon:wwq7da — Reading
 // canon:h12s7h — The cap is computed; a caller never declares it
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
@@ -877,9 +878,12 @@ export type PassageOver = "passage_over";
 // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
 export type PlaceNotText = "place_not_text";
 
-/** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the
- *  envelope's; how much of what stands at the place was read; the cap its chain computes there; and whether a machine
- *  read any of it.
+/** The text of a passage, from the units it covers, in order; whether each is the document's own or the envelope's; how
+ *  much of what stands at the place was read; the cap its chain computes there; and whether a machine read any of it.
+ *
+ *  `legibility` is that of the page of a part that a machine read, as `pagesOf` has it: of all that an engine found
+ *  there, not of the part, and of no line it missed. It is `null` of any other part, and where it isn't known: no word
+ *  was rated, or the part is of no one page, as in a picture.
  *
  *  `read` is judged as `TextComplete` is, for the place alone. `whole`: nothing that stands there is missing, so that where
  *  there are no `parts` the place holds no text. `in_part`: there is text, and more is missing there, or may be: some was
@@ -892,7 +896,9 @@ export type PlaceNotText = "place_not_text";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type PassageText = {
   readonly reading: ReadingId;
-  readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[];
+  readonly parts: readonly (Omit<PassagePart, "hidden"> & {
+    readonly legibility: { readonly legible: number; readonly partlyLegible: boolean } | null;
+  })[];
   readonly read: "whole" | "in_part" | "not_read";
   readonly cap: Cap | null;
   readonly machineRead: boolean;
@@ -924,9 +930,8 @@ export const passageText: (
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passage.passageText;
 
-/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, `false` meaning what it
- *  does in `UnitShown`. */
-export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
+/** One piece of the text at a place, and whether the file hides it, as in `UnitShown`. */
+export type PassagePart = Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead" | "hidden">;
 
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
  *  as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose
@@ -990,7 +995,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put
  *  back. What the one that went was tied to is kept until no document of its line is held and no text declared from
  *  one, or a day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file and those it
- *  named. It is kept of every document expunged, since a text may be declared from it or from its line later. It
+ *  named, and what is kept of a register's file that was read from it. It is kept of every document expunged, since a text may be declared from it or from its line later. It
  *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents
  *  were copies of which or came out of which, those removed as confidential and those that never had to do with a
  *  standard among them, and test whether a file at hand was one or stood in one. No answer, search, screen, log or
@@ -1121,7 +1126,9 @@ export const unitsHeld: (
  *  own rows. */
 export type RegisterFiles = (document: Id<string>) => boolean;
 /** What the same package knows of the files its rows were read from. `of`: the documents a file was read from (`source`)
- *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each.
+ *  and those that keep rows of it (`kept`), of each of the documents and digests given. `files`: the digest of each. A
+ *  file whose digest it keeps no more, every document it was read from being expunged, is left out: which documents keep
+ *  rows of it was written down here as each of those went (`keptFrom`).
  *  It applies no sight, and no call is told of it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type FilesRead = {
@@ -1209,7 +1216,8 @@ export const readingsAfter: (
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
  *  present. Written down first is what only the document told of the line it stood in, sealed: what it was made
  *  from and who has its bytes, by ids and ways, and its file and those it named by their marks, so that `keptFrom`
- *  answers as before.
+ *  answers as before. The same goes where the document stays and its `file` gives way to a copy (`goes`, a document that
+ *  goes unless it is given); it is then one of its line that is held.
  *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
@@ -1222,6 +1230,7 @@ export const forgetText: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes?: "document" | "file",
 ) => Outcome<true, GroundIncomplete> = clear.forgetText;
 
 /** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's

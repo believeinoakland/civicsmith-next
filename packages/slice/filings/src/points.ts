@@ -3,10 +3,9 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { kindNow } from "@civicsmith/slice-action";
+import { type ConsequenceShown, consequenceOf, consequencesOf } from "@civicsmith/slice-breach-effects";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import {
-  type ConsequenceShown,
-  consequencesOf,
   type DeterminationShown,
   determinationWhole as determinationShown,
   type RestsOn,
@@ -19,9 +18,10 @@ import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
 import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
-import { actionWhole, claimOf, importedKey, restsOf } from "./rests.ts";
+import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import { asJson, must } from "./values.ts";
+import { standardOf } from "./venue.ts";
 
 type Point = C.AccountPoint;
 
@@ -75,8 +75,8 @@ class Account {
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
   findings(): readonly Point[] {
     const rows = this.held.norms
+      .filter((one) => !isOpen(one))
       .flatMap((one) => one.rows)
-      .filter((row) => row.reading !== "open")
       .flatMap(({ did, note }): readonly Point[] => {
         const said = did !== null && "piece" in did ? this.quoted(did.piece) : null;
         const words = [note?.words ?? null, said?.words ?? null].filter((one) => one !== null);
@@ -93,12 +93,19 @@ class Account {
           : claimOf(this.eyes.state, rests);
     return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
   }
-  /** What the breach did, and what of that isn't known. */
+  /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
+   *  show any more is no harm that anybody did. */
   async consequences(): Promise<readonly Point[]> {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
-    if (parts.some((one) => one.withheld)) this.eyes.withheld = true;
-    return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
+    const { effects, whole } = this.given;
+    const isKept = (one: ConsequenceShown): boolean => {
+      const all = one.withheld ? consequenceOf(effects, whole(), one.consequence) : null;
+      return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
+    };
+    if (parts.some(isKept)) this.eyes.withheld = true;
+    const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
+    return stand.flatMap((one) => this.consequence(one) ?? []);
   }
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
     const reached = "says" in affected ? affected.says.words : null;
@@ -114,19 +121,21 @@ class Account {
   }
   /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
   uncertain(): readonly Point[] {
-    return this.held.norms.flatMap(({ questions, rows }) => [
+    return this.held.norms.flatMap(({ reads, questions, rows }) => [
       ...questions.flatMap((question) => {
         const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
         return held.ok ? [this.point("uncertain", held.value.words)] : [];
       }),
-      ...rows.flatMap(({ reading, note, requires }) => {
-        if (reading !== "open") return [];
+      ...(isOpen({ reads }) ? rows : []).flatMap(({ note, requires }) => {
         const words = note?.words ?? this.quoted(requires)?.words ?? null;
         return words === null ? [] : [this.point("uncertain", words)];
       }),
     ]);
   }
 }
+/** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
+const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
+  reads === null || reads === "undetermined";
 const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
   ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
 ];
@@ -142,7 +151,9 @@ function figureIn(value: Extract<ConsequenceShown["extent"], { state: "computed"
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
-  if (held.value.withheld) eyes.withheld = true;
+  const { state, ctx } = eyes;
+  if (held.value.withheld && eyes.keeps(determinationRead(state, ctx, id), determinationWhole(state, id)))
+    eyes.withheld = true;
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
@@ -186,7 +197,7 @@ function responsibleIn(eyes: Eyes) {
 export const givenFor: GivenFor = async (eyes) => {
   const claims = await claimsRead(eyes);
   const points = await pointsOf(eyes, claims);
-  const exhibits = exhibitsSeen(eyes, eyes.action?.kind ?? null, piecesUnder(eyes, []));
+  const exhibits = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, []));
   return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 

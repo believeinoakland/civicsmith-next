@@ -52,6 +52,7 @@ import {
 } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type HeldReceipt, isAddressCut, raisedOf, receiptsWhole, withholding } from "./rows.ts";
+import { hopsBare, hopsWith, keepDigests, madeFromKept, sourceSeenBy, sourcesObserved } from "./sources.ts";
 import { DETERMINATIONS, DIRECTIONS, GIVERS, RAISED, RECEIPT_COUNT, RECEIPTS, REGISTER, SYSTEM } from "./tables.ts";
 
 /** The most containers an unpacked capture may lie inside: the platform's bound on how deep archives nest. */
@@ -132,9 +133,9 @@ function parentOf(
     if (!within(seen, outer)) return refuse("container_restricted");
     const { hops, fetched, source, addressCut } = held.receipt;
     const documents = [document, ...held.cutFrom];
-    const { fetch, depth, page, seq: receipt, giverReceipt } = held;
+    const { fetch, depth, page, seq: receipt, giverReceipt, sources } = held;
     return accept({
-      container: { hops, fetched, fetch, source, depth, documents, page, addressCut, receipt, giverReceipt },
+      container: { hops, fetched, fetch, source, depth, documents, page, addressCut, receipt, giverReceipt, sources },
     });
   }
   if (observed.route === "with_page") {
@@ -164,11 +165,21 @@ function parentOf(
   return accept(null);
 }
 
-/** Answers held receipts as the caller may see them, each with how it was fetched. Made per call. */
+/** Answers held receipts as the caller may see them, each with how it was fetched and what it was made from. Made per
+ *  call. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-function receiptSeen(kernel: Kernel, ctx: CallContext): (held: Pick<HeldReceipt, "fetch" | "receipt">) => Receipt {
+export function receiptSeen(
+  kernel: Kernel,
+  ctx: CallContext,
+): (held: Pick<HeldReceipt, "fetch" | "receipt" | "sources" | "depth">) => Receipt {
   const seen = fetchSeenBy(kernel, ctx);
-  return ({ fetch, receipt }) => Object.freeze({ ...receipt, fetch: fetch === null ? null : seen(fetch) });
+  const stated = sourceSeenBy(kernel, ctx);
+  return ({ fetch, receipt, sources, depth }) => {
+    const madeFrom = Object.freeze(sources.map((source) => stated(source, receipt)));
+    const digests = madeFrom.map((one) => (one.said === "digest" ? one.sha256 : null));
+    const hops = Object.freeze(hopsWith(receipt.hops, depth, digests).map((hop) => Object.freeze(hop)));
+    return Object.freeze({ ...receipt, hops, madeFrom, fetch: fetch === null ? null : seen(fetch) });
+  };
 }
 
 /** The instant given, or the next millisecond at which the document has no receipt: a cut and a page's part name a receipt
@@ -191,6 +202,7 @@ function instantAlone(own: Transaction, document: Id<string>, now: Instant): Ins
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function recordReceipt(
   provenance: Provenance,
   tx: Transaction,
@@ -231,13 +243,17 @@ export function recordReceipt(
     sql`SELECT max((SELECT coalesce(max(seq), 0) FROM ${RECEIPTS}),
       (SELECT coalesce(max(after_receipt), 0) FROM ${DETERMINATIONS})) AS last`,
   );
+  const container = parent.value !== null && "container" in parent.value ? parent.value.container : null;
+  const sources = sourcesObserved(observed, container?.sources ?? []);
+  const hops = hopsBare(built.hops, built.depth, sources);
+  const { cutFrom, depth } = built;
   const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,
     route: observed.route,
     fetched: built.fetched,
     source: built.source,
-    hops: Object.freeze([...built.hops]),
+    hops: Object.freeze([...hops]),
     at,
     by: ctx.caller,
     class: ctx.class,
@@ -245,7 +261,7 @@ export function recordReceipt(
     authority: built.authority,
     addressCut: isAddressCut(built),
   });
-  const { kept, withheld } = withholding(built);
+  const { kept, withheld } = withholding({ ...built, hops });
   must(
     append(own, RECEIPTS, {
       seq,
@@ -265,14 +281,16 @@ export function recordReceipt(
       authority: canonicalJson(receipt.authority as unknown as JsonValue),
       authority_status: receipt.authority.status,
       address: built.address,
-      depth: built.depth,
-      cut_from: built.cutFrom.length === 0 ? null : canonicalJson(built.cutFrom),
+      depth,
+      cut_from: cutFrom.length === 0 ? null : canonicalJson(cutFrom),
       page_document: observed.route === "with_page" ? observed.pageDocument : pageOf(parent.value),
       container_receipt: containerOf(parent.value),
       giver_receipt: giverOf(parent.value),
+      made_from: madeFromKept(sources),
     }),
     "a receipt's row",
   );
+  keepDigests(own, seq, sources);
   if (withheld.giver !== null) must(append(own, GIVERS, { seq, document, ...withheld.giver }), "a giver's row");
   if (withheld.direction !== null) {
     const { direction } = withheld;
@@ -283,7 +301,7 @@ export function recordReceipt(
   if (receipt.authority.status === "undetermined") {
     must(append(own, RAISED, { position: seq, capture, document, project: seen.project, at }), "a raised row");
   }
-  return accept(receiptSeen(kernel, ctx)({ fetch: built.fetch, receipt }));
+  return accept(receiptSeen(kernel, ctx)({ fetch: built.fetch, receipt, sources, depth }));
 }
 
 /** Every receipt of the capture the context may see, oldest first, with what its row holds beside it. */

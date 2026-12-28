@@ -4,13 +4,15 @@
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
-import { append, type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
-import { type AsJson, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { passageStands } from "@civicsmith/kernel-passages";
+import { bundleHeld, heldAndVisible, originalsGone, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { append, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type BesideHold, BODY_KINDS, type Norm, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
+import { EXPUNGED } from "./tables.ts";
 
 export class BindingState {
   readonly given: C.NormBindingStart;
@@ -53,6 +55,17 @@ export class BindingState {
     return instantAt(this.given.clock.now(), "millisecond");
   }
 
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  nowOf(documents: readonly string[]): Instant {
+    const now = this.given.clock.now();
+    const gone = documents.flatMap((document) =>
+      originalsGone(this.given.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(now, ...gone), "millisecond");
+  }
+
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */
   year(): number {
     return new Date(this.given.clock.now()).getUTCFullYear();
@@ -75,6 +88,30 @@ export class BindingState {
   sees(ctx: CallContext, bundle: string): boolean {
     const held = heldAndVisible(this.given.record, ctx, bundle as Id<string>);
     return held.ok && held.value.held === "bundle";
+  }
+
+  /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
+   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
+   *  that was only purged is hidden by sight alone. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2fvj3r — Expunging
+  stands(passage: Pick<CitedPassage, "document"> & Partial<Pick<CitedPassage, "extent">>, at: Instant): boolean {
+    const { record } = this.given;
+    return (
+      passageStands(record, passage as Parameters<typeof passageStands>[1], at) &&
+      !this.#isGone(passage.document as Id<string>)
+    );
+  }
+
+  /** Whether the document was deleted, purged since or not. */
+  #isGone(document: Id<string>): boolean {
+    const { record } = this.given;
+    if (bundleHeld(record, document)) return false;
+    return (
+      !purgedBundle(record, document) ||
+      wholeExpunging(record, document) !== null ||
+      this.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0
+    );
   }
 
   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. */
@@ -102,6 +139,19 @@ export class BindingState {
   body(ctx: CallContext, value: unknown): EntityId | null {
     const entity = entityOf(this.given.entities, ctx, value);
     return entity.ok && BODY_KINDS.includes(entity.value.kind) ? entity.value.id : null;
+  }
+
+  /** What tells whether a body is the one named: an office that was corrected and the one read in its place are one. It
+   *  asks once of each body, so one answer over many norms makes it once. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  isBody(named: string): (body: string) => boolean {
+    const read = new Map<string, EntityId>();
+    const readAs = (body: string): EntityId => {
+      const now = read.get(body) ?? this.given.readAs(body as EntityId);
+      read.set(body, now);
+      return now;
+    };
+    return (body) => body === named || readAs(body) === readAs(named);
   }
 }
 

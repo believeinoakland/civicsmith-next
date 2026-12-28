@@ -10,14 +10,17 @@ import {
   field,
   gap,
   identifier,
+  type Liking,
   layout,
   loading,
   moment,
   type Phrase,
   press,
   type Reading,
+  removedSaid,
   type SendStep,
   said,
+  screenAddress,
   thing,
   together,
   type View,
@@ -35,6 +38,8 @@ export const AT = {
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of `ui/find`'s screen that searches the record (its contract states it). */
 export const FIND = "/app/find";
+/** The address parts of `ui/ai`'s screen of a project's AI (its contract states it). */
+export const PROJECT_AI = ["app", "project-ai", ":subject"] as const;
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
 export const asked = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, undefined>> =>
@@ -123,6 +128,25 @@ export const documentAmong = (each: readonly Reading<HeldDocument>[], id: string
     ],
   });
 };
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: Parameters<typeof removedSaid>[0],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
+/** Of what the work list says went, what no need of the condition says already where it stands on the same page: the list
+ *  tells it of all of them together. */
+export const untoldIn = (
+  work: Reading<Pick<Answer<"readProject">, "progress">>,
+  removed: Parameters<typeof removedSaid>[0],
+): Parameters<typeof removedSaid>[0] => {
+  const told = work.is === "read" ? work.value.progress.needs.flatMap((need) => need.removed) : [];
+  return removed.filter((one) => !told.some(({ document, on }) => document === one.document && on >= one.on));
+};
 /** A place in a document: a page by its number, any other as its reader names it. */
 export const placeOf = ({
   kind,
@@ -156,6 +180,10 @@ export const REMARK_MAX = 1_000;
 // canon:2fvj3r — Expunging
 export const remarkOf = (says: string | null, words: string | null): View | null =>
   says !== null ? written(says) : words === "expunged" ? expunged : null;
+/** The reason given for removing an owner, on which a vote is open; `null` is one that was expunged. */
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+export const reasonGiven = (reason: string | null): View =>
+  layout("small", said("screen.project.owner-why"), space, remarkOf(reason, "expunged"));
 
 /** What is said of choices taken from readings, each with whether it is known to be of a part alone: in the place of the
  *  choices, where none is there and one of the readings hasn't come or can't be had, so that nobody is told that there

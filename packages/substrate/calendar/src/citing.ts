@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { heldAndVisible, type VersionKey } from "@civicsmith/kernel-record";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DocumentNotInUse } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -32,10 +32,15 @@ export function notInUse(state: CalendarState, ctx: CallContext, documents: read
   });
 }
 
-/** Judges the passages an act is about to cite, `null` standing for none, and the documents it names without one, and
- *  answers for each passage the bound the record could not check, or `null`; or refuses. Each distinct passage is read
- *  once. Whether the documents are in use is asked again once every passage is read, since it may be withdrawn
- *  meanwhile. */
+/** Passages judged: for each the bound the record could not check, or `null`; and whether each was judged by the version
+ *  its document has now. An act asks that in the turn in which it writes, and where it isn't so begins again: the same
+ *  place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly bounds: readonly (UncheckedBound | null)[]; readonly isOfNow: () => boolean };
+
+/** Judges the passages an act is about to cite, `null` standing for none, and the documents it names without one; or
+ *  refuses. Each distinct passage is read once. Whether the documents are in use is asked again once every passage is
+ *  read, since it may be withdrawn meanwhile. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export async function mayCite(
@@ -43,7 +48,7 @@ export async function mayCite(
   ctx: CallContext,
   cited: readonly (CitedPassage | null)[],
   documents: readonly string[] = [],
-): Answer<readonly (UncheckedBound | null)[]> {
+): Answer<Judged> {
   const seen = cited.map((one) => (one !== null && state.sees(ctx, one.document) ? one : null));
   const keys = seen.map((one) => (one === null ? null : canonicalJson(one as unknown as JsonValue)));
   const distinct = new Map(seen.flatMap((one, i) => (one === null ? [] : [[keys[i], one] as const])));
@@ -63,15 +68,23 @@ export async function mayCite(
     })),
   );
   const unchecked = new Map<string | null | undefined, UncheckedBound>();
+  const judgedBy: (readonly [Id<string>, VersionKey])[] = [];
   for (const { key, document, answer } of read) {
     const items = [document];
     if (!answer.ok) {
       if (answer.code === "passage_unknown") continue;
       return refuse(answer.code, answer.heldFor === undefined ? { items } : { items, heldFor: answer.heldFor });
     }
-    const { bounds } = answer.value;
+    const { bounds, version } = answer.value;
+    judgedBy.push([document, version]);
     if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
     if (bounds.within === "undetermined") unchecked.set(key, uncheckedBound(bounds));
   }
-  return notInUse(state, ctx, named) ?? accept(keys.map((key) => (key === null ? null : (unchecked.get(key) ?? null))));
+  return (
+    notInUse(state, ctx, named) ??
+    accept({
+      bounds: keys.map((key) => (key === null ? null : (unchecked.get(key) ?? null))),
+      isOfNow: () => judgedBy.every(([document, version]) => state.versionOf(ctx, document) === version),
+    })
+  );
 }

@@ -37,21 +37,25 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -60,6 +64,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -242,6 +247,8 @@ export const STATUS = "in_hand";
 
 /** The project Ann sees and Bo does not; Ada owns it. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Another, which neither sees. */
+export const PROJECT_B = "PRJ-2026-0008" as Id<string>;
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
@@ -249,6 +256,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -259,7 +274,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -356,6 +373,10 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** Whether a litigation hold stands, whatever is asked of. */
   readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
@@ -396,16 +417,26 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
-  value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(
+    registerProjectReader(kernel, (project) =>
+      [PROJECT_A, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
+    ),
+  );
   const notInUse = new Set<string>();
   const holds = new Map<string, boolean | null>();
+  const meanwhile: World["meanwhile"] = { run: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(kernel, ({ document }) => {
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
         const held = holds.get(document);
         return boundsOf(held === undefined ? true : held);
       }),
     );
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   if (options.useReader !== false)
     value(
       registerUseReader(kernel, (document) =>
@@ -434,6 +465,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -619,7 +651,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       registerOccurrenceEvidence(obligations, "analysis", (ctx, ask) =>
         typeof fakes.evidence === "string"
           ? { ok: false, code: fakes.evidence as ForeignCode }
-          : { ok: true, value: fakes.withheldFrom.has(ctx.caller) ? [] : (fakes.evidence.get(ask.occurrence) ?? []) },
+          : {
+              ok: true,
+              value: {
+                evidence:
+                  ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
+                    ? []
+                    : (fakes.evidence.get(ask.occurrence) ?? []),
+                removed: [],
+              },
+            },
       ),
     );
   const fresh: Fresh = {
@@ -654,6 +695,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
@@ -672,6 +714,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
     litigation,
     policies,
   };
@@ -766,7 +810,7 @@ let captures = 0;
 
 /** A captured document, held team-wide, or restricted to project A where asked, citing the bundles given; answers its
  *  id. */
-export function captured(w: World, restricted = false, cites: readonly string[] = []): string {
+export function captured(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -780,7 +824,7 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -811,6 +855,24 @@ export async function expunged(w: World, document: string, ground: ExpungeGround
       transact(store, by, (tx) => {
         value(deleteBundle(docs, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
         return expungeHistory(docs, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  captures += 1;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(docs, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(docs, tx, w.ctx.ada, { cause: "source_status", source: bundle });
       }),
     ),
   );
@@ -900,18 +962,22 @@ export async function event(w: World, kind: string, date: unknown, concerns: rea
   });
 }
 
-/** A dated fact drawn from the first page of a fresh document restricted to project A, which Ann sees and Bo does
- *  not, for a request citing it; answers its id. */
-export async function hiddenFact(w: World, date: string): Promise<DatedFactId> {
-  const doc = captured(w, true);
-  const [fact] = await wrote(w, recordDatedFacts, {
+/** A dated fact drawn from the first page of a fresh document, restricted to project A or the one given where asked, for a
+ *  request citing it; answers its id. */
+export async function heldFact(w: World, date: string, restricted: boolean | Id<string> = false): Promise<DatedFactId> {
+  const doc = captured(w, restricted);
+  const given = {
     document: doc,
-    requestedBy: captured(w, true, [doc]),
+    requestedBy: captured(w, restricted, [doc]),
     facts: [{ passage: page(doc), kind: "meeting", value: date, method: "a member's reading", grade: "B" }],
-  });
+  };
+  const [fact] = await wrote(w, recordDatedFacts, given, typeof restricted === "string" ? w.ctx.ada : w.ctx.ann);
   if (fact === undefined) assert.fail("the dated fact was held");
   return fact.id;
 }
+
+/** A dated fact of a document restricted to project A, which Ann sees and Bo does not. */
+export const hiddenFact = (w: World, date: string): Promise<DatedFactId> => heldFact(w, date, true);
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
  *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; answers

@@ -44,6 +44,7 @@ import type {
   RelationKindUnknown,
   RelationSelf,
   RelationUnknown,
+  Removed,
   Resolution,
   ResolutionUnknown,
   SchemeIdentifier,
@@ -422,10 +423,19 @@ export const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], 
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
-  IdentifierFound,
+  IdentifierFound & Removed,
   ArgumentsMalformed | SpaceUnknown,
   "look"
 > = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);
+
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const referencesRemoved: Op<
+  { readonly document: string },
+  Removed,
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = lookOp("references_removed", parseDocument);
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const resolutionsFor: Op<
@@ -439,7 +449,7 @@ export const resolutionsFor: Op<
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   PageArgs,
-  Page<ConcernedDocument> & LeftOut,
+  Page<ConcernedDocument> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_concerning", parsePage);
@@ -448,7 +458,7 @@ export const concerns: Op<
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   PageArgs,
-  Page<DocumentId> & LeftOut,
+  Page<DocumentId> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_naming", parsePage);

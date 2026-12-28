@@ -15,7 +15,7 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused, Time, TimeStart } from "../contract.ts";
-import { askForDateRun, datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
+import { askForDateRun, datedFactsForRun, datesRemovedRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
 import {
   addParticipantRun,
@@ -48,6 +48,7 @@ import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
+import { relationshipsRemoved } from "./removed.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
@@ -84,6 +85,7 @@ export function startTime(
       ...D.RELATION_KINDS.map((kind) => `event_${kind}`),
     ].map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" as const })),
     neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask),
+    removed: (ctx, ask) => relationshipsRemoved(state.serve(), ctx, ask),
     find: searchOf(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
@@ -109,6 +111,7 @@ export function startTime(
     provide(D.askForDate, askForDateRun),
     provide(D.markDatedFactsStale, markStaleRun),
     provide(D.datedFactsFor, datedFactsForRun),
+    provide(D.datesRemoved, datesRemovedRun),
     provide(D.holdEvent, holdEventRun),
     provide(D.holdEventFound, holdEventFoundRun),
     provide(D.attest, attestRun),

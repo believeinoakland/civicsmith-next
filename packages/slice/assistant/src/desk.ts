@@ -12,7 +12,7 @@ import {
   type StepOrder,
 } from "@civicsmith/fleet-agent";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, describeOp, type ForeignCode } from "@civicsmith/kernel-ops";
+import { type CallContext, describeOp } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AccountsForWork, Chosen } from "@civicsmith/slice-ai-use";
 import { searchBy } from "@civicsmith/slice-run-web";
@@ -31,7 +31,7 @@ import {
   tokensIn,
 } from "./calls.ts";
 import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
-import { chooses, keepChosen } from "./choosing.ts";
+import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
 import { move } from "./moves.ts";
@@ -180,6 +180,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     named: chosen.ai,
     searches: searchesBy(state, run, chosen),
     room: chosen.room,
+    on: { account: chosen.account, payer: chosen.payer },
   };
   const given = state.transact(ctx, (tx) => {
     const now = stillAt(state, held, step);
@@ -283,6 +284,14 @@ const PRESENTS_NOTHING: { readonly [C in Refusal]: "again" | "waits" | "ends" } 
   secret_unreadable: "ends",
 };
 
+/** Of those, the ones that the account is refused for, and nothing else. */
+const OF_ACCOUNT: ReadonlySet<Refusal> = new Set([
+  "account_absent",
+  "account_stopped",
+  "not_connected",
+  "secret_unreadable",
+]);
+
 async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1]): ReturnType<Desk["leave"]> {
   const entered = await enters(state, held, call.step, true);
   if (entered === null) return HALT;
@@ -326,8 +335,8 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
         held,
         call.step,
         makes === "waits"
-          ? { wait: { for: "until", until: null } }
-          : { end: { why: "refused", code: code as string as ForeignCode } },
+          ? { wait: { for: "until", until: null, by: null } }
+          : refusedEnd(code, OF_ACCOUNT.has(code) ? stoppedBy(code as C.StoppedBy["code"], asks.on) : null),
       );
     return HALT;
   }

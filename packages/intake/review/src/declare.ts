@@ -275,7 +275,13 @@ export const documentStanding: typeof C.documentStanding = look("document_standi
 
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const suggestHeldCapture: typeof C.suggestHeldCapture = must(
-  declareOp<ArgsOf<typeof C.suggestHeldCapture>, "one", C.HeldSuggestion, "arguments_malformed", ProposeNature>({
+  declareOp<
+    ArgsOf<typeof C.suggestHeldCapture>,
+    "one",
+    C.HeldSuggestion & { readonly takenUp: boolean },
+    "arguments_malformed",
+    ProposeNature
+  >({
     ...base,
     name: "suggest_held_capture",
     classes: ["assistant"],

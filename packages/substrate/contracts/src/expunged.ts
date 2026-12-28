@@ -1,13 +1,24 @@
-// What contracts do once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). Each
+// What contracts do once a document is expunged, or stays while its file gives way, by the consumer that
+// `kernel/passages` makes (`whenExpunged`). Each
 // passage in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays
-// hidden from everybody, as it has been since the document was deleted. So no reader's answer moves, and nobody is told.
-// A contract's bundle gets a version without the passages, and each before it that had them goes.
-import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+// hidden from everybody, as it has been since the document was deleted, and whoever could see it as it went is told so
+// from then on (`src/removed.ts`). So no reader's answer moves.
+// A contract's bundle gets a version without the passages, and each before it that had them goes. Of a file, that is
+// what was read up to when it gave way: a version of the terms with its clauses by when it was held, a join by when it
+// was made. Every read hides it from then on and says that something went (`src/removed.ts`), before it is removed and
+// after alike; what was read in the copy stays.
+import { type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
+import {
+  type DocumentWent,
+  despiteHold,
+  type ExpungedDocument,
+  type FileWent,
+  whenExpunged,
+} from "@civicsmith/kernel-passages";
 import { bundleHeld, expungeHistory, promote, readBundle } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
-import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
+import { expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import {
@@ -20,12 +31,14 @@ import {
   RECORD_PATH,
   termsPath,
   versionCount,
+  versionMade,
 } from "./bundle.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
 import { periodOf } from "./period.ts";
 import { ContractsState, runIn, text } from "./state.ts";
+import { joinMade } from "./subcontracts.ts";
 import { CONTRACT, EXPUNGED, REWRITING, SUBCONTRACT } from "./tables.ts";
 
 /** After that of every package that rests on contracts, and before those that contracts rest on. */
@@ -52,35 +65,59 @@ function bared(value: JsonValue, document: string): JsonValue {
   );
 }
 
-const versionsOf = (state: ContractsState, ctx: CallContext, bundle: Id<string>, contract: EntityId) =>
-  Array.from({ length: versionCount(state, contract) }, (_, at) => heldVersion(state, ctx, bundle, at + 1));
+type Went = DocumentWent | FileWent;
 
-/** Of the documents named, those that contracts hold words of, each contract whose terms do being noted, since its
- *  bundle goes by a hold of its own. One whose bundle a purge took has nothing left to say. */
-function heldOf(
-  state: ContractsState,
-  tx: Transaction,
-  ctx: CallContext,
-  documents: readonly Id<string>[],
-): readonly Id<string>[] {
-  const asked = new Set<string>(documents);
-  const joined = sql`SELECT DISTINCT json_extract(cites, '$.document') AS document FROM ${SUBCONTRACT} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)}))`;
-  const held = new Set(runIn(tx, joined).map(({ document }) => text(document) as Id<string>));
+/** Whether what was read of a document at that instant goes with what went: all of it with the document; with a file,
+ *  what was read up to when it gave way. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const goesWith = (went: Went, at: Instant): boolean =>
+  went.went === "document" || Date.parse(at) <= Date.parse(went.until);
+
+/** Each version of a contract's terms as its file holds it, with when it was held. */
+const versionsOf = (state: ContractsState, ctx: CallContext, bundle: Id<string>, contract: EntityId) =>
+  Array.from({ length: versionCount(state, contract) }, (_, at) => ({
+    held: heldVersion(state, ctx, bundle, at + 1),
+    made: must(madeOf(state, contract, at + 1), "when a version was held"),
+  }));
+function madeOf(state: ContractsState, contract: EntityId, version: number): Outcome<Instant, "version_undated"> {
+  const made = versionMade(state, contract, version);
+  return made === null ? refuse("version_undated") : accept(made);
+}
+type Versions = ReturnType<typeof versionsOf>;
+
+/** The versions that say something that goes with what went. */
+const goingOf = (versions: Versions, went: Went): readonly HeldVersion[] =>
+  versions
+    .filter(({ held, made }) => goesWith(went, made) && wordedIn(held).includes(went.document))
+    .map(({ held }) => held);
+
+/** The joins that a passage of the document states and that go with what went. */
+const joinsOf = (tx: Transaction, went: Went): readonly Row[] =>
+  runIn(
+    tx,
+    sql`SELECT seq, made_at FROM ${SUBCONTRACT} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') = ${went.document}`,
+  ).filter((row) => goesWith(went, joinMade(row)));
+
+const noteBundle = (tx: Transaction, document: string, bundle: string): unknown =>
+  runIn(tx, sql`INSERT INTO ${REWRITING} (document, bundle) VALUES (${document}, ${bundle}) ON CONFLICT DO NOTHING`);
+
+/** Of what went, what contracts hold words of, each contract whose terms do being noted, since its bundle goes by a hold
+ *  of its own. One whose bundle a purge took has nothing left to say. */
+function heldOf(state: ContractsState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
+  const held = new Set(asked.filter((went) => joinsOf(tx, went).length > 0));
   for (const { entity, bundle } of runIn(tx, sql`SELECT entity, bundle FROM ${CONTRACT} ORDER BY entity`)) {
     if (!bundleHeld(state.record, text(bundle) as Id<string>)) continue;
     const versions = versionsOf(state, ctx, text(bundle) as Id<string>, text(entity) as EntityId);
-    for (const document of new Set(wordedIn(versions).filter((one) => asked.has(one)))) {
-      held.add(document as Id<string>);
-      runIn(
-        tx,
-        sql`INSERT INTO ${REWRITING} (document, bundle) VALUES (${document}, ${text(bundle)}) ON CONFLICT DO NOTHING`,
-      );
+    for (const went of asked) {
+      if (goingOf(versions, went).length === 0) continue;
+      held.add(went);
+      noteBundle(tx, went.document, text(bundle));
     }
   }
   return [...held];
 }
 
-/** The record without each date that a clause of the document states; the clause it cites stays, by which it reads as
+/** The record without each date that a clause of the document states in one of the versions given; the clause it cites stays, by which it reads as
  *  withheld. */
 function withoutDates(held: HeldRecord, versions: readonly HeldVersion[], document: string): HeldRecord {
   const stated = ({ version, path }: C.ClauseRef): boolean =>
@@ -95,7 +132,7 @@ function withoutDates(held: HeldRecord, versions: readonly HeldVersion[], docume
   if (!bounds.some(isGone)) return held;
   // A bound whose clause went with an earlier document has no date left either.
   const shown = (bound: C.PeriodBound): C.PeriodBound =>
-    isGone(bound) || (bound.stated === true && bound.value === undefined) ? { stated: "withheld" } : bound;
+    isGone(bound) || (bound.stated === true && bound.value === undefined) ? { stated: "withheld", removed: [] } : bound;
   const kept = (bound: C.PeriodBound) =>
     (isGone(bound) && bound.stated === true ? { stated: true, cites: bound.cites } : bound) as C.PeriodBound;
   // The common form is made of what each bound still says; the bounds themselves keep their clause.
@@ -104,37 +141,55 @@ function withoutDates(held: HeldRecord, versions: readonly HeldVersion[], docume
   return { ...held, period };
 }
 
-/** Writes the contract's bundle anew without what it says of the document, by contracts' own operation and in nobody's
- *  name, and takes each earlier version that names it out of the history. */
+/** Whether another file of the document that gave way later, or the document's own expunging, still waits. */
+function waitsAfter(tx: Transaction, went: Went): boolean {
+  if (went.went === "document") return false;
+  const { document, until } = went;
+  const files = runIn(tx, sql`SELECT until FROM ${EXPUNGED.gaveWay} WHERE document = ${document}`);
+  return (
+    files.some((row) => Date.parse(text(row.until)) > Date.parse(until)) ||
+    runIn(tx, sql`SELECT 1 AS waits FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0
+  );
+}
+
+/** Writes the contract's bundle anew without what it says of what went, by contracts' own operation and in nobody's
+ *  name, and takes each earlier version that says it out of the history. The bundle is noted once for the document, so
+ *  it is noted again where a later file, or the document's own expunging, waits with more of it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeFromBundle(
   state: ContractsState,
   tx: Transaction,
   ctx: CallContext,
   bundle: Id<string>,
-  { document, ground, by, hold }: ExpungedDocument,
+  went: ExpungedDocument,
 ): void {
   const { record, operation } = state;
+  const { document, ground, by, hold } = went;
   if (operation === null) throw new TypeError("contracts: startContracts registers the operation");
-  must(expunge(tx, REWRITING, { document, bundle }, ground, by, hold), "the mark of a contract to be written anew");
   const held = heldRecord(state, ctx, bundle);
   const versions = versionsOf(state, ctx, bundle, held.contract);
-  if (!wordedIn(versions).includes(document)) return;
+  const going = goingOf(versions, went);
+  const isWaiting = versions.some((one) => wordedIn(one.held).includes(document)) && waitsAfter(tx, went);
+  if (going.length === 0 && isWaiting) return;
+  must(expunge(tx, REWRITING, { document, bundle }, ground, by, hold), "the mark of a contract to be written anew");
+  if (going.length === 0) return;
+  const follows = went.went === "file" ? { follows: document, until: went.until } : { follows: document };
   const written = must(
     promote(record, tx, ctx, {
-      target: { bundle, base: must(readBundle(record, ctx, bundle), "a contract's bundle").version, follows: document },
+      target: { bundle, base: must(readBundle(record, ctx, bundle), "a contract's bundle").version, ...follows },
       writer: { writer: "mechanical", operation },
       files: [
         { held: "inline", path: "bundle.md", text: documentText(state, ctx, bundle), sha256: null },
-        inline(RECORD_PATH, withoutDates(held, versions, document)),
-        ...versions.map((one) => inline(termsPath(one.version), bared(asJson(one), document))),
+        inline(RECORD_PATH, withoutDates(held, going, document)),
+        ...going.map((one) => inline(termsPath(one.version), bared(asJson(one), document))),
       ],
       resolves: [],
     }),
     "a contract without what its document said",
   );
   if (written.landed !== "promoted") throw new TypeError("contracts: a write over the live version diverged");
-  must(expungeHistory(record, tx, ctx, { bundle, follows: document, hold }), "a contract's earlier versions");
+  must(expungeHistory(record, tx, ctx, { bundle, ...follows, hold }), "a contract's earlier versions");
+  if (isWaiting) noteBundle(tx, document, bundle);
 }
 
 /** The contracts' bundles still to be written anew without what the document said. */
@@ -158,16 +213,20 @@ export function contractsFollowExpunged(
       ...{ store, record, clock, producedBy: PRODUCED_BY, tables: EXPUNGED },
       name: "contracts-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
-      held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
+      files: true,
+      held: (tx, ctx, went) => heldOf(state, tx, ctx, went),
       // A join stays, by whom it was made and withdrawn, and keeps the document by which it is hidden.
-      remove: (tx, _ctx, { document }) =>
-        void runIn(
-          tx,
-          sql`UPDATE ${SUBCONTRACT} SET cites = json_object('document', ${document}) WHERE json_extract(cites, '$.document') = ${document}`,
-        ),
+      remove: (tx, _ctx, went) => {
+        for (const { seq } of joinsOf(tx, went))
+          runIn(
+            tx,
+            sql`UPDATE ${SUBCONTRACT} SET cites = json_object('document', ${went.document}) WHERE seq = ${Number(seq)}`,
+          );
+      },
       under: [],
-      elsewhere: (document) =>
-        rewriting(state, document).map((bundle) => ({
+      stays: () => [],
+      elsewhere: (went) =>
+        rewriting(state, went.document).map((bundle) => ({
           over: { form: "bundle", bundle },
           remove: (tx, ctx, expunged) => takeFromBundle(state, tx, ctx, bundle, expunged),
         })),
@@ -183,4 +242,4 @@ export const contractsExpungedUnderHold = (
   after: C.ContractsUnderHold | null,
   limit: number,
 ): ReturnType<typeof despiteHold<C.ContractsUnderHold>> =>
-  despiteHold(ContractsState.of(contracts).store, PACKAGE_NAME, [REWRITING], after, limit);
+  despiteHold(ContractsState.of(contracts).store, PACKAGE_NAME, [REWRITING, EXPUNGED.gaveWay], after, limit);

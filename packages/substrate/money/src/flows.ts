@@ -13,15 +13,18 @@ import type {
 } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventKinds, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventKinds, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
 import { DEPTH_DEFAULT, type Hop, NODES_MAX, type Walked, walk } from "@civicsmith/substrate-traverse";
 import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from "../contract.ts";
 import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
-import { concernsOf, factSeen, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
+import { concernsOf, factSeen, factsNamingParty, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowNow, validityOf } from "./period.ts";
+import { datesRemoved, factsRemoved, oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
@@ -78,11 +81,12 @@ export function neighboursOf(
   const kind = state.flowKind();
   if (ask.kinds !== null && !ask.kinds.includes(kind)) return accept({ items: [], next: null, hub: null });
   const node = ask.node as string;
+  const stands = state.standing();
   const rows = state
     .rows(
       sql`SELECT * FROM ${FACT} WHERE (payer_entity = ${node} OR (payer_entity IS NULL AND payer_fund = ${node}) OR payee_entity = ${node} OR (payee_entity IS NULL AND payee_fund = ${node})) AND COALESCE(payer_entity, payer_fund) IS NOT NULL AND COALESCE(payee_entity, payee_fund) IS NOT NULL ORDER BY id`,
     )
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row));
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands));
   const items = rows.flatMap((row) => flowOf(state, ctx, kind, row, ask.at) ?? []);
   if (items.length > HUB_BOUND) return accept({ items: [], next: null, hub: { setSize: items.length } });
   const after = ask.after as string | null;
@@ -95,6 +99,11 @@ export function neighboursOf(
     hub: null,
   });
 }
+
+/** What the call is told went of a node's flows: the facts that named it as a party. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const flowsRemoved = (state: MoneyState, ctx: CallContext, node: string): readonly RemovedNote[] =>
+  bundlesGaveWay(state.record, ctx).size === 0 ? [] : factsRemoved(state, ctx, node, factsNamingParty(state, node));
 
 /** A walk's refusal that only a defect can cause: money walks only kinds that are registered, from a node it checked. */
 function walked(state: MoneyState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
@@ -130,7 +139,7 @@ function chainOf(
   state: MoneyState,
   ctx: CallContext,
   event: EventId,
-): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null } {
+): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null; readonly reached: ReadonlySet<string> } {
   const kind = eventKinds(state.time).relations.authorizes;
   const hops = new Map<string, AuthorityHop>();
   const visited = new Set<string>([event]);
@@ -173,7 +182,25 @@ function chainOf(
     }
     level = next;
   }
-  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null };
+  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null, reached: visited };
+}
+
+/** What the call is told went of a chain of authority: of the events that the fact concerns, and of those authorizing
+ *  any event the chains reached, or of what said that they do. */
+// canon:tnxf4b — The removal of cited material is never silent
+function chainRemoved(
+  state: MoneyState,
+  ctx: CallContext,
+  fact: Row,
+  reached: ReadonlySet<string>,
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  return oneEach([
+    ...datesRemoved(state, ctx, [fact]),
+    ...[...reached].flatMap((to) =>
+      eventsRemoved(state.time, ctx, { to: to as Id<string>, relation: "authorizes" }, "party"),
+    ),
+  ]);
 }
 
 /** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and
@@ -190,11 +217,18 @@ export async function authorityChainRun(
   if (!args.ok) return args;
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
+  const all = new Set<string>();
   const chains = factEvents(state, ctx, text(row.id)).map((event) => {
-    const { hops, cut } = chainOf(state, ctx, event);
+    const { hops, cut, reached } = chainOf(state, ctx, event);
+    for (const one of reached) all.add(one);
     return { event, hops, held: hops.length > 0, cut };
   });
-  return accept({ fact: text(row.id) as MoneyFactId, chains, level: "meaning" });
+  return accept({
+    fact: text(row.id) as MoneyFactId,
+    chains,
+    level: "meaning",
+    removed: chainRemoved(state, ctx, row, all),
+  });
 }
 
 /** Follows flows from an entity, as of a moment within the period followed: traverse's walk over the flow kind alone. */

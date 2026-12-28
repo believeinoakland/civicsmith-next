@@ -36,6 +36,13 @@ export function tell(
   );
 }
 
+/** Whether something was told of the occurrence since the instant. */
+export const toldSince = (tx: Transaction, occurrence: C.OccurrenceKey, at: Instant): boolean =>
+  runIn(
+    tx,
+    sql`SELECT position FROM ${CHANGED} WHERE occurrence = ${occurrence} AND position >= ${Date.parse(at) * PER_MILLISECOND} LIMIT 1`,
+  ).length > 0;
+
 /** Tells the feed once, as of one withdrawn, that nobody is answered the obligation any more, since something it rests on
  *  is held no more. */
 // canon:tnxf4b — The removal of cited material is never silent

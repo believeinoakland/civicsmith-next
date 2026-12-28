@@ -17,6 +17,7 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
+    "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
@@ -27,7 +28,6 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
-    "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
@@ -39,6 +39,7 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",

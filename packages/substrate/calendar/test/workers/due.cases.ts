@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actOnLocalFact,
   type Calendar,
+  correctedDays,
   type DueDate,
   dueDate,
   factsDue,
@@ -444,6 +445,9 @@ export const Cases = casesObject({
         how: "The charter was amended.",
       });
       assert.deepEqual([corrected.status, corrected.governing], ["corrected", "America/Denver"]);
+      const over = (profile: string) => correctedDays(w.calendar, profile, "2026-03-01", "2026-03-03");
+      assert.deepEqual(over("test-harbor"), ["2026-03-01", "2026-03-02", "2026-03-03"], "a zone is every day's");
+      assert.deepEqual(over("oakland"), []);
       const holidays = "test-harbor/holidays/2026";
       const year = await wrote(w, actOnLocalFact, {
         path: "test-harbor/holidays/2027",
@@ -772,8 +776,10 @@ export const Cases = casesObject({
       });
       const told = async (ask: unknown) => {
         const answer = value(await act(w, proposeDeadline, { ask })) as unknown as Record<string, unknown>;
+        const { removed, ...rest } = answer;
         const { runtime: _, ...trace } = answer.trace as Record<string, unknown>;
-        return { ...answer, trace };
+        assert.deepEqual(removed, [], "counted from no event");
+        return { ...rest, trace };
       };
       // Christmas Day is closed on this calendar, and the day stated stands all the same.
       const law = { basisKind: "rule", statedBy: "law" };

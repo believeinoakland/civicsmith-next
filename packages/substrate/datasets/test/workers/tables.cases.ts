@@ -171,6 +171,18 @@ export const Cases = casesObject({
         ["Library", "800"],
       ]);
       assert.deepEqual(budget.leftOut?.cells, []);
+      // A cell that names its value's kind, and one that says how a request came in.
+      const kinds = value(
+        await table(
+          w,
+          "Name,Kind,Value,Source,Request\r\nCy Diaz,Home phone,5550142,Phone,5550143\r\nCy Diaz,Permit,5550144,Mail,7\r\n",
+          ["Name", "Kind", "Value", "Source", "Request"].map((name) => column(name)),
+        ),
+      ).written;
+      assert.deepEqual(await rows(kinds.key), [
+        ["Cy Diaz", "Home phone", PHONE, "Phone", "5550143"],
+        ["Cy Diaz", "Permit", "5550144", "Mail", "7"],
+      ]);
       // A number to call, in whatever form a workbook writes it; and a mark that the file came with.
       const calls = spreadsheet([
         { name: "Calls", rows: [[{ text: "phone" }], [{ number: "5.105550123E9" }], [{ text: PHONE }]] },
@@ -617,10 +629,16 @@ export const Cases = casesObject({
       value(await table(w, csv, COLUMNS, { vintage: v })).written;
     const y24 = await declared(CSV, vintage("roster", "2024-01-01", "2024-12-31"));
     const y25 = await declared(CSV.replace("Acme", "Acne"), vintage("roster", "2025-01-01", "2025-12-31"));
-    assert.deepEqual(await looked(w, tableValidOn, { vintage: "roster", at: "2024-06-01" }), { table: y24.key });
-    assert.deepEqual(await looked(w, tableValidOn, { vintage: "roster", at: "2025-06-01" }), { table: y25.key });
+    assert.deepEqual(await looked(w, tableValidOn, { vintage: "roster", at: "2024-06-01" }), {
+      table: y24.key,
+      removed: [],
+    });
+    assert.deepEqual(await looked(w, tableValidOn, { vintage: "roster", at: "2025-06-01" }), {
+      table: y25.key,
+      removed: [],
+    });
     const none = await looked(w, tableValidOn, { vintage: "roster", at: "2026-06-01" });
-    assert.deepEqual(none, { undetermined: "none_settles", tables: [y24.key, y25.key].sort() });
+    assert.deepEqual(none, { undetermined: "none_settles", tables: [y24.key, y25.key].sort(), removed: [] });
     await declared(CSV.replace("Bolt", "Boat"), vintage("roster", "2025-06-01", "2026-12-31"));
     assert.equal(
       ((await looked(w, tableValidOn, { vintage: "roster", at: "2025-07-01" })) as { undetermined?: string })
@@ -912,6 +930,7 @@ export const Cases = casesObject({
       assert.deepEqual([read.table.capture, read.table.by, read.rows.items.length], [open, "bo", 3]);
       assert.deepEqual(await looked(w, tableValidOn, { vintage: "ledger", at: "2025-06-01" }, w.ctx.bo), {
         table: ann.key,
+        removed: [],
       });
       const own = await looked(w, readTable, { table: ann.key, after: null, limit: 10 });
       assert.deepEqual([own.table.capture, own.table.focus, own.rows.items], [hidden, PROJECT_A, read.rows.items]);

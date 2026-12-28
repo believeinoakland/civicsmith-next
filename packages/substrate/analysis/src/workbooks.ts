@@ -39,6 +39,7 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
 import { keepBehind } from "./behind.ts";
+import { type CellCutter, cellCutter } from "./cell-contacts.ts";
 import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import {
   CALCULATION_ID,
@@ -465,7 +466,8 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
   }));
 
 /** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
- *  or cached, a number kept as text among them, of each text written in a formula or in what a name refers to, and of the
+ *  or cached, a number kept as text among them, and of each text written in its formula, by what stands beside the cell
+ *  too; of each in what a name refers to; and of the
  *  names of its sheets and those it defines, each held alike wherever it stands. A number, a day, a yes-or-no and an
  *  error stay as they are, and so do the cells a formula reads. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -475,7 +477,9 @@ function withoutContacts(
   envelope: Envelope,
   texts: readonly boolean[],
 ): { readonly kept: Envelope; readonly sheetOf: (sheet: string) => string } {
-  const { cut } = contactCutter(state.jurisdiction().view);
+  const { view } = state.jurisdiction();
+  const { cut } = contactCutter(view);
+  const cutIn = cellCutter(view, file);
   const sheets = namesHeld(envelope.sheets, cut);
   const sheetOf = heldUnder(file, sheets);
   const renaming = renamingOf(file, sheets, cut);
@@ -485,10 +489,13 @@ function withoutContacts(
     sheets,
     formulas: envelope.formulas.map((one) => ({
       ...on(one),
-      formula: formulaHeld(one.formula, cut, renaming),
-      cached: one.kind === "text" && one.cached !== null ? cut(one.cached) : one.cached,
+      formula: formulaHeld(one.formula, cut, renaming, (text) => cutIn(one, text)),
+      cached: one.kind === "text" && one.cached !== null ? cutIn(one, one.cached) : one.cached,
     })),
-    constants: envelope.constants.map((one, i) => ({ ...on(one), value: texts[i] ? cut(one.value) : one.value })),
+    constants: envelope.constants.map((one, i) => ({
+      ...on(one),
+      value: texts[i] ? cutIn(one, one.value) : one.value,
+    })),
     hidden: envelope.hidden.map(on),
     names: envelope.names.map(({ name, sheet, refersTo }) => ({
       name: renaming.defined(name),
@@ -575,7 +582,7 @@ export async function addWorkbookRun(
   // While the file was read, the caller may have left the project, or lost the file.
   if (!focusAllowed(state, ctx, focus)) return refuse("focus_refused");
   const { document } = captured.value;
-  if (!state.sees(ctx, document)) return refuse("capture_unknown");
+  if (!state.sees(ctx, document) || !state.isFile(document, capture)) return refuse("capture_unknown");
   const waiting = heldOutOfUse(state, ctx, [document]);
   if (waiting !== null) return waiting;
   // The findings go by the file's own cells, so that nothing left out of one changes them.
@@ -586,7 +593,7 @@ export async function addWorkbookRun(
   const { kept, sheetOf } = withoutContacts(state, read, envelope, texts);
   const lint = found.map((one) => ({ ...one, sheet: sheetOf(one.sheet) }));
   const grade = gradeOf(state, ctx, kept, [], ctx.caller);
-  const now = state.now();
+  const now = state.nowOf([document]);
   const results = {
     value: { undetermined: { undetermined: true, why: "input_undetermined" } },
     denominator: null,
@@ -723,7 +730,7 @@ export async function bindRun(
   if (cited !== null && !cited.ok) return cited;
   // While the file or the passage was asked for, the caller may have lost sight of what the workbook rests on.
   if (workbookRow(state, ctx, calculation) === null) return refuse("workbook_unknown");
-  const at = state.now();
+  const at = state.nowOf("table" in source ? [] : [(source.cites as CitedPassage).document]);
   // The source is indexed as the calculation's input, so the workbook is found by it and marked stale when it changes.
   const ref = notedBy(state, "table" in source ? source.table : (source.cites as CitedPassage).document);
   // The bindings that stand are read in the act's own transaction, since another may have been made while the passage
@@ -882,8 +889,8 @@ export async function workedOut(
     const code = file.code as ForeignCode;
     return { recompute: notHere("file_unread", code), unread: { code, of: CODES_OF.formats } };
   }
-  const { cut } = contactCutter(state.jurisdiction().view);
-  const found = compared(formulasOf(file), cells.value, cut, heldUnder(file, sheets));
+  const cutIn = cellCutter(state.jurisdiction().view, file);
+  const found = compared(formulasOf(file), cells.value, cutIn, heldUnder(file, sheets));
   const recompute = { ...found, why: null, engine, ...asked };
   return { recompute, unread: null };
 }
@@ -893,7 +900,7 @@ export async function workedOut(
 function compared(
   formulas: Envelope["formulas"],
   cells: readonly EngineCell[],
-  cut: (text: string) => string,
+  cutIn: CellCutter,
   sheetOf: (sheet: string) => string,
 ): Pick<Recompute, "outcome" | "counts" | "differing" | "cannotCompute" | "volatile"> {
   const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
@@ -935,8 +942,8 @@ function compared(
           sheet,
           cell,
           // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-          cached: formula.kind === "text" ? cut(cached) : cached,
-          computed: one.kind === "text" ? cut(one.value) : one.value,
+          cached: formula.kind === "text" ? cutIn(formula, cached) : cached,
+          computed: one.kind === "text" ? cutIn(formula, one.value) : one.value,
         });
     }
   }
@@ -1134,7 +1141,7 @@ type LintNoteCode =
   | "finding_unknown";
 
 /** Judges a member's note against a lint finding, and returns the finding and what writes the note in a transaction:
- *  the act `noteLint` and an adopted explanation perform. */
+ *  the act `noteLint` and `takeUpInAnalysis` perform. */
 export function judgeLintNote(
   state: AnalysisState,
   ctx: CallContext,

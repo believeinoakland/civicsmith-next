@@ -7,17 +7,15 @@ import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet } from "@civicsmi
 import { recordObservation } from "@civicsmith/slice-content";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
-import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  againstOffice,
   applyStatement,
   concludeQuestion,
   divideQuestion,
   keepCited,
   moveVersion,
   narrowLeg,
-  registerOfficeFinder,
+  readVersion,
   statementsBearing,
   withdrawLeg,
   writeVersion,
@@ -239,108 +237,155 @@ export const Cases = casesObject({
     assert.equal((await w.read(question)).conclusion?.applied.length, 1);
   },
 
-  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-  // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
-  "a member is asked of an office where a leg says what one did or that can't be told, and else not": async (
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+  "a conclusion whose words say whether a rule was followed is refused with them, and concluded in other words": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
     const document = await w.document(LETTER);
-    const [office, firm] = [await w.entity("office", "The Port Board"), await w.entity("body", "Harbor Freight")];
-    const question = await asked(w, "Was the port billed once?");
-    const leg = await cited(w, question, { document, place: paragraph(1) });
-    await w.done("ann", writeVersion, await writing(w, question, "One", [leg]));
-    const shown = (version = "One", who: "ann" | "bo" = "ann") => w.done(who, againstOffice, { question, version });
-    assert.deepEqual(await shown(), {
-      ...{ asked: null, offices: [], whole: false },
-      legs: [{ leg, offices: [], rule: [], act: [], bears: [] }],
-    });
-    const refused = async (answer: unknown, more = {}) =>
-      w.refused("ann", concludeQuestion, {
-        ...(await concluding(w, question, "One", more)),
-        againstOffice: answer as never,
-      });
-    assert.equal(await refused(null), "office_answer_missing", "what can't be told is asked all the same");
-
-    let did: boolean | null = false;
-    let mayBind = false;
-    const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
-    const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
-    const finder = {
-      isOffice: (_: unknown, id: string) => id === office,
-      bearsThere: () => did,
-      found: async () => found,
-      mayBind: () => mayBind,
-    };
-    assert.ok(registerOfficeFinder(w.citing, finder).ok);
-    assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
-    assert.deepEqual(await shown(), { asked: false, offices: [], legs: [], whole: true });
-    did = true;
-    assert.deepEqual(await shown(), {
-      ...{ asked: true, offices: [office], whole: true },
-      legs: [{ leg, offices: [office], rule: [], act, bears: [] }],
-    });
-    const yes = {
-      ...{ against: true, office, duty: [], did: [leg], cause: null },
-      ...{ effect: { says: "It paid twice.", legs: [leg] }, action: "Ask for the money back." },
-    };
-    assert.equal(await refused(null), "office_answer_missing");
-    assert.equal(await refused({ ...yes, office: firm }), "not_an_office");
-    assert.equal(await refused({ ...yes, duty: ["none"] }), "leg_unknown, leg none");
-    assert.match(await refused({ ...yes, action: "a".repeat(2001) }), /^office_answer_malformed/);
-    // A yes that names no rule is asked about again where a leg is on one that binds the office or may.
-    // canon:nh6ewp — The published form of an obligation-against-act finding
-    mayBind = true;
-    assert.equal(await refused(yes), `office_duty_unnamed, leg ${leg}`);
-    mayBind = false;
-    const given = { ...(await concluding(w, question, "One")), againstOffice: yes as never };
-
-    // A finding that rests on another question's conclusion is asked as that one's own legs are, and told what they are;
-    // of a question with no conclusion of its own, a project may have concluded it, so that can't be told.
-    const top = await asked(w, "Did the port keep its books?");
-    const beneath = await cited(w, top, { target: { kind: "inquiry", inquiry: question } } as never);
-    await w.done("ann", writeVersion, await writing(w, top, "Top", [beneath]));
-    const above = () => w.done("ann", againstOffice, { question: top, version: "Top" });
-    const nothing = { offices: [], rule: [], act: [], bears: [] };
-    assert.deepEqual(await above(), {
-      ...{ asked: null, offices: [], whole: false },
-      legs: [{ leg: beneath, ...nothing }],
-    });
-    assert.deepEqual((await w.done("ann", concludeQuestion, given)).conclusion.againstOffice, yes);
-    assert.deepEqual(await above(), {
-      ...{ asked: true, offices: [office], whole: true },
-      legs: [{ leg: beneath, ...nothing, offices: [office], act }],
-    });
-    did = false;
-    assert.deepEqual(await above(), { asked: false, offices: [], legs: [], whole: true });
-
-    // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept
-    // from them whole.
-    const other = await asked(w, "Who asked why?");
-    const secret = await w.document("Told in confidence.", { limitedTo: [MINE] });
-    did = false;
-    const hidden = await cited(w, other, { document: secret, place: null }, { limited: true });
-    const two = await writing(w, other, "Two", [hidden]);
-    await w.done("ann", writeVersion, { ...two, limited: true });
-    const both = async (who: "ann" | "bo") => {
-      const { asked: isAsked, legs, whole } = await w.done(who, againstOffice, { question: other, version: "Two" });
-      return [isAsked, legs.length, whole];
-    };
-    assert.deepEqual(
-      [await both("ann"), await both("bo")],
-      [
-        [false, 0, true],
-        [null, 0, false],
-      ],
+    const question = await asked(w, "Did the port violate section 4?");
+    const legs = [
+      await cited(w, question, { document, place: paragraph(0) }),
+      await cited(w, question, { document, place: paragraph(1) }),
+    ];
+    const set = (statement: string | null) => [{ label: "By the letter", legs, statement, drafted: null }];
+    const grounds = set("It ignored the law.");
+    const { version } = await w.done(
+      "ann",
+      writeVersion,
+      await writing(w, question, "One", legs, { claim: "The port violated the charter.", grounds }),
     );
-    const named = { ...yes, did: [hidden], effect: null } as never;
-    const limited = { ...(await concluding(w, other, "Two", { limited: true })), againstOffice: named };
-    await w.done("ann", concludeQuestion, limited);
-    const kept = async (who: "ann" | "bo") => (await w.done(who, readQuestion, { question: other })).conclusion;
-    assert.deepEqual([(await kept("ann"))?.againstOffice, (await kept("bo"))?.againstOffice], [named, "withheld"]);
+    assert.deepEqual(version.accuses, [
+      { in: "claim", words: "violated" },
+      { in: "reasons", words: "ignored the law" },
+    ]);
+    const refused = async (name: string, given: object = {}) =>
+      w.refused("ann", concludeQuestion, await concluding(w, question, name, given));
+    const words = (...found: readonly string[]) =>
+      ["words_accuse", ...found.map((one, i) => (i % 2 === 0 ? `in ${one}` : `words ${one}`))].join(", ");
+    assert.equal(await refused("One"), words("claim", "violated", "reasons", "ignored the law"));
+
+    // Another is written from it, with its legs and other words.
+    const claims = async (name: string, claim: string) =>
+      w.done(
+        "ann",
+        writeVersion,
+        await writing(w, question, name, legs, { claim, derivedFrom: "One", grounds: set(null) }),
+      );
+    await claims("Denied", "The port did not violate the charter.");
+    assert.match(await refused("Denied"), /^words_accuse, in claim/);
+    await claims("Asked", "Did the port violate the charter?");
+    assert.match(await refused("Asked"), /^words_accuse, in claim/);
+    await claims("Kept", "The council followed the ordinance.");
+    assert.match(await refused("Kept"), /^words_accuse, in claim/);
+    const { version: said } = await claims("Said", "The port paid twice on one invoice.");
+    assert.deepEqual(said.accuses, []);
+    assert.equal(
+      await refused("Said", { falsifier: { stated: "A paper showing that they complied with the charter." } }),
+      words("falsifier", "complied with the charter"),
+    );
+    // What was answered while members were still asked is read by nobody.
+    const { againstOffice: _, ...plain } = await concluding(w, question, "Said");
+    const { conclusion } = await w.done("ann", concludeQuestion, plain);
+    assert.deepEqual([conclusion.claim, "againstOffice" in conclusion], ["The port paid twice on one invoice.", false]);
   },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "a quotation is let stand where its words are found in what a leg cites and the caller may read, and never in doubt":
+    async (state, env) => {
+      const w = await world(state, env);
+      const ruling = await w.document("The court held that the port violated the charter.");
+      const other = await w.document("Rules are posted at the gate.");
+      const secret = await w.document("We violated the charter, they told me.", { limitedTo: [MINE] });
+      const { observation, address } = await w.done("ann", recordObservation, {
+        ...{ words: "They violated the charter.", observedAt: "2026-01-01", where: null, basis: "I stood there." },
+        ...{ relays: null, project: null, draft: null },
+      });
+      const place = paragraph(0);
+      const claim = "The court wrote that the port “violated the charter”.";
+      /** Which words stand in the way of a version of that claim on what is cited, for each of two members. */
+      const accuses = async (rests: Parameters<typeof cited>[2], limited = false) => {
+        const question = await asked(w, "What did the court hold?");
+        const leg = await cited(w, question, rests, { limited });
+        await w.done("ann", writeVersion, { ...(await writing(w, question, "One", [leg], { claim })), limited });
+        const of = async (who: "ann" | "bo") =>
+          (await w.done(who, readVersion, { question, version: "One" })).accuses.map(({ words }) => words);
+        return { question, leg, both: [await of("ann"), await of("bo")] };
+      };
+      const found = ["violated"];
+      assert.deepEqual((await accuses({ document: ruling, place })).both, [[], []]);
+      assert.deepEqual((await accuses({ document: ruling, place: null })).both, [found, found], "cited whole");
+      assert.deepEqual((await accuses({ document: other, place })).both, [found, found]);
+      const account = { target: { kind: "content", document: observation, address } };
+      assert.deepEqual((await accuses(account)).both, [found, found], "a member's own account");
+      const { question, both } = await accuses({ document: secret, place }, true);
+      assert.deepEqual(both, [[], found]);
+      await w.done("ann", moveVersion, { question, version: "One", to: "accepted", reason: null, limited: true });
+      const { seen } = await w.read(question, "bo");
+      const byBo = { ...(await concluding(w, question, "One", { limited: true })), seen };
+      assert.equal(await w.refused("bo", concludeQuestion, byBo), "words_accuse, in claim, words violated");
+      await w.done("ann", concludeQuestion, await concluding(w, question, "One", { limited: true }));
+    },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "of a set of reasons that a member may not see they learn only that something withheld stops them, where it does":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const secret = await w.document("The clerk wrote that it broke the law.", { limitedTo: [MINE] });
+      const question = await asked(w, "Was the port billed once?");
+      const open = await cited(w, question, { document, place: paragraph(1) });
+      const hidden = await cited(w, question, { document: secret, place: paragraph(0) }, { limited: true });
+      const set = (label: string, legs: readonly string[], statement: string | null) => ({
+        ...{ label, legs, statement, drafted: null },
+      });
+      /** Which words of a version that says so of the source stand in the way, for ann and for bo; and how bo concludes. */
+      const saying = async (name: string, statement: string) => {
+        const grounds = [set("Letter", [open], null), set("Source", [hidden], statement)] as never;
+        const asks = { ...(await writing(w, question, name, [open, hidden], { grounds })), limited: true };
+        const { version } = await w.done("ann", writeVersion, asks);
+        await w.done("ann", moveVersion, { question, version: name, to: "accepted", reason: null, limited: true });
+        const { accuses } = await w.done("bo", readVersion, { question, version: name });
+        const { seen } = await w.read(question, "bo");
+        const byBo = { ...(await concluding(w, question, name, { limited: true })), seen };
+        return { told: [version.accuses.length, accuses.length], byBo };
+      };
+      const own = await saying("One", "It broke the law.");
+      assert.deepEqual(own.told, [1, 0]);
+      assert.equal(await w.refused("bo", concludeQuestion, own.byBo), "reasons_withheld");
+      // What they can see is told as ever, and then nothing of the rest.
+      const stated = { ...own.byBo, falsifier: { stated: "That the port broke the law." } };
+      assert.match(await w.refused("bo", concludeQuestion, stated), /^words_accuse, in falsifier, words [^,]+$/);
+      // A true quotation from what is withheld doesn't stop them, which would tell what stands there.
+      const quoted = await saying("Two", "The clerk wrote that “it broke the law”.");
+      assert.deepEqual(quoted.told, [0, 0]);
+      await w.done("bo", concludeQuestion, quoted.byBo);
+
+      // Nor do they find out what is withheld by what they do with what they see: the source is quoted from what they
+      // cite, and each narrows it to another place, of which one has the words.
+      const both = await w.document("The port broke the law.\n\nNobody asked why.");
+      const other = await asked(w, "Did anybody ask?");
+      const wide = await cited(w, other, { document: both, place: null });
+      const kept = await cited(w, other, { document: secret, place: null }, { limited: true });
+      const statement = "The source wrote that “the port broke the law”.";
+      const grounds = [set("Port", [wide], null), set("Source", [kept], statement)] as never;
+      await w.done("ann", writeVersion, {
+        ...(await writing(w, other, "One", [wide, kept], { grounds })),
+        limited: true,
+      });
+      for (const at of [0, 1]) {
+        const name = `Narrowed ${at}`;
+        const where = { in: "version", version: "One", name, description: "Narrower.", limited: true } as const;
+        await w.done("bo", narrowLeg, { question: other, leg: wide, where, place: paragraph(at) });
+        const { seen } = await w.read(other, "bo");
+        const byBo = { ...(await concluding(w, other, name, { limited: true })), seen };
+        assert.equal(await w.refused("bo", concludeQuestion, byBo), "reasons_withheld");
+      }
+    },
 
   // canon:crekvg — Clearing a hunch means the case still holds without it
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

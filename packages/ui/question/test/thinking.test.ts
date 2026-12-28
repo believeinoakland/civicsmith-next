@@ -33,6 +33,7 @@ const listed = (over: object = {}) => ({
   regrouped: null,
   drafted: null,
   suggested: null,
+  accuses: [],
   legLeftBehind: false,
   digest: "d",
   ...over,
@@ -133,7 +134,6 @@ test("a project stands on an accepted reading while it is open, and on no other"
     at: AT,
     falsifier: { stated: "Logs." },
     falsifierDrafted: null,
-    againstOffice: null,
     comment: null,
   };
   assert.ok(!stands({ state: "concluded", conclusion }, accepted).includes("stand_on_version"));
@@ -235,6 +235,18 @@ test("what two projects concluded that can't both hold carries the mark where th
   assert.ok(
     drawn({ readings: { ...readings, conclusionMarks: naming(all, [marks]) } }).says("screen.question.how-differ"),
   );
+  // canon:tnxf4b — The removal of cited material is never silent
+  // It says so too where the document that went took the last mark there was.
+  const removed = [{ went: "document", document: "INFO-1", on: "2026-12-27" }];
+  const bare = yes([
+    { marks: [], more: false, removed },
+    { marks: [], more: false },
+  ]);
+  assert.ok(
+    drawn({ readings: { ...readings, conclusionMarks: naming(all, [bare]) } }).says(
+      "screen.subject.removed-with-document",
+    ),
+  );
 });
 
 // canon:5ph26k — A case has no strength of its own
@@ -291,7 +303,6 @@ test("a project that concluded looks again for itself, also where what moved is 
     at: AT,
     falsifier: { stated: "Logs." },
     falsifierDrafted: null,
-    againstOffice: null,
     comment: null,
   };
   const shown = (over: object, own: object | null) =>
@@ -400,4 +411,18 @@ test("what a court can reach stands over each act on readings, hunches and steps
   }
   const stands = { ...versions(listed({ state: "accepted" })), court: toldAllBut("stand_on_version") };
   assert.ok(ofProject(stance({ act: "a" }), stands).says("screen.setup.court-says"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a cause to look again says what went of it, once where the team and the project both have it", () => {
+  const cause = { ...CAUSE, removed: [{ went: "document", document: "INFO-9", on: "2026-12-20" }] };
+  const told = (teams: readonly object[]) =>
+    ofProject(
+      {
+        ...stance({}),
+        lookAgain: { causes: [{ is: "finding", cause }], unread: [], withheld: false, stamp: "s" },
+      },
+      { moved: moves({ causes: teams }) },
+    ).keys.filter((key) => key === "screen.subject.removed-with-document").length;
+  assert.deepEqual([told([cause]), told([])], [1, 1]);
 });

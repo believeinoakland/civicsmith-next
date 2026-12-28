@@ -156,6 +156,8 @@ export const DELETIONS = table({
         sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
       ],
     },
+    // Read once in a call for every bundle deleted where the call is (`bundlesGaveWay`), by the two columns alone.
+    { step: 2, statements: (t) => [sql`CREATE INDEX ${t}_by_project ON ${t} (project, bundle)`] },
   ],
 });
 
@@ -306,6 +308,29 @@ export const PURGED = table({
   ],
 });
 
+/** Each version that went as another file took the place of its bundle's captured original (`replaceOriginal`), and when,
+ *  one instant for all that went in one call, and later than that of any call before. Its tombstone states the act that expunged another bundle, which a reader
+ *  of this one isn't told. A row names its bundle and holds nothing of it, so a purge of the bundle leaves it, as it
+ *  leaves the cascades: what was read out of the file elsewhere is still to go. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const REPLACED = table({
+  name: "replaced",
+  mode: "append-only",
+  key: ["bundle", "version"],
+  purge: "clear",
+  exportClass: "exported",
+  bundleColumn: null,
+  migrations: [
+    {
+      step: 1,
+      statements: (t) => [
+        sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, version TEXT NOT NULL, at TEXT NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_project ON ${t} (project, bundle)`,
+      ],
+    },
+  ],
+});
+
 /** The key a scope's feed positions are read under a context with: one random key per project's rows (`null` for a
  *  team-wide scope), made at the first change or cascade the scope records, so a position read under a context is
  *  opaque and tells nothing of the changes between two it shows; and the last position given, to a change or to a
@@ -348,6 +373,7 @@ export const RECORD_PACKAGE: EveryScopeDeclaration = Object.freeze({
     CASCADES,
     RESTRICTIONS,
     RELEASES,
+    REPLACED,
     FEED_KEYS,
   ]),
   idKinds: Object.freeze([]),

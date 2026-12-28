@@ -12,8 +12,10 @@ export type CursorState =
   string | number | boolean | null | readonly CursorState[] | { readonly [key: string]: CursorState };
 
 // The form of the state. It changes with any change to what a reader keeps or to how a document is cut into units, so
-// a cursor stored under an earlier form is refused, never read as this one.
-const FORM = "6";
+// a cursor stored under an earlier form is refused, never read as this one. The state of a reading in progress
+// (`found/reading`, `src/machine/state.ts`) holds one, so its form changes with this: a cursor refused inside a state
+// that is not would end the reading for good.
+const FORM = "8";
 const MAX_CHARS = 2000;
 
 const checksum = (mark: string, json: string): string =>

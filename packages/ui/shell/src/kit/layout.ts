@@ -3,6 +3,7 @@
 import type { IconName } from "@civicsmith/ui-assets";
 import type {
   ArticleShown,
+  DoorShown,
   LayoutName,
   PartState,
   RowParts,
@@ -233,14 +234,15 @@ export const row = (given: RowParts): View => {
   return made(given.key === undefined ? drawn : placed(given.key, drawn));
 };
 
-export const lit = (given: View): View => {
+export const lit = (given: View, options: { readonly brings?: "keyboard" } = {}): View => {
+  const brought = options.brings === undefined ? {} : { tabindex: "-1", "data-brings": true };
   const lighten = (one: Content): Content =>
     one.is === "placed"
       ? { ...one, content: lighten(one.content) }
       : one.is === "several"
         ? { ...one, parts: one.parts.map(lighten) }
         : one.is === "element"
-          ? { ...one, attributes: { ...one.attributes, "aria-current": "true" } }
+          ? { ...one, attributes: { ...one.attributes, "aria-current": "true", ...brought } }
           : one;
   return made(lighten(contentOf(given)));
 };
@@ -335,6 +337,30 @@ export const link = (
     ),
   );
 
+export const door = ({ name, says, open, does }: DoorShown): View =>
+  made(
+    element(
+      "button",
+      { type: "button", class: "mk-door", "aria-expanded": open ? "true" : "false" },
+      [element("b", {}, [sayIt(name)]), element("span", {}, [sayIt(says)])],
+      { key: `door-${typeof name === "string" ? name : name.key}`, on: { click: does } },
+    ),
+  );
+
+export const linkBeside = (address: string, words: ViewPart, options: { readonly as?: "button" } = {}): View =>
+  made(
+    element(
+      "a",
+      {
+        href: address,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        class: options.as === undefined ? null : "cs-btn",
+      },
+      parts(words),
+    ),
+  );
+
 export const withIcon = (name: IconName, ...given: readonly ViewPart[]): View =>
   made(element("span", { class: given.length === 0 ? null : "mk-iconed" }, [icon(name), ...given.flatMap(parts)]));
 
@@ -347,6 +373,9 @@ export const picture = (address: string, says: Phrase, options: { readonly small
       loading: "lazy",
     }),
   );
+
+export const sealedPage = (address: string, says: Phrase): View =>
+  made(element("iframe", { class: "mk-sealed", sandbox: "", src: address, title: { words: [sayIt(says)] } }));
 
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export const docked = (given: {

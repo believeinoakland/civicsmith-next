@@ -18,7 +18,7 @@ test("a finding's key is lower-case words joined by hyphens, at most 64 characte
     assert.equal(isFindingKey(key), false, key);
 });
 
-test("a finding against an office states its texts in order, and leaves out what is not cited, not established or not stated", () => {
+test("a finding against an office states its texts in order, and leaves out what is not established or not stated", () => {
   const part = (says: string) => ({ says, legs: [0] });
   const against: AgainstOffice = {
     office: "The Port",
@@ -32,7 +32,6 @@ test("a finding against an office states its texts in order, and leaves out what
   assert.deepEqual(officeTexts(against), all);
   const least = { ...against, cause: "not_established", effect: null, recommendation: null } as const;
   assert.deepEqual(officeTexts(least), all.slice(0, 3));
-  assert.deepEqual(officeTexts({ ...least, criteria: "none_cited" }), ["The Port", "Did not"]);
   assert.deepEqual(officeTexts(null), []);
 });
 
@@ -47,6 +46,9 @@ test("a document lacks a timestamp and an archive's copy until each is there, an
   assert.deepEqual(lacking(site, "archive", "timestamp"), []);
   assert.deepEqual(lacking(null), ["timestamp"]);
   assert.deepEqual(lacking(null, "timestamp"), []);
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const cut = { origin: null, cutFromServed: true, attestations: [{ by: "timestamp" }] } as unknown as Material;
+  assert.deepEqual(lackingVouchers(cut), ["archive"]);
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

@@ -40,9 +40,9 @@ import {
 } from "./judge.ts";
 import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
-import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
+import { decidedSince, holdAct, isToldOf, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
-import { standingInUse } from "./standing.ts";
+import { standingDocument, standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { field, tells, textTold } from "./told.ts";
@@ -77,13 +77,17 @@ function heldIn(row: Row): MoneyProposal {
 
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a fact whose passage the call may see, or an inclusion of a fact the call may see
- *  in a held trail, with the reason proposed for it. */
+ *  in a held trail, with the reason proposed for it. Of one held, `readAt` is when it was read, and what no longer
+ *  stands is as what the call may not see. */
 function judged(
   state: MoneyState,
   ctx: CallContext,
   value: unknown,
+  readAt: Instant | null = null,
 ): Judging<MoneyProposal, "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
+  const stands = state.standing();
+  const isSeen = (document: string) => state.sees(ctx, document) && (readAt === null || stands(document, readAt));
   if (isObject(value.fact)) {
     const p = value.fact;
     if (!keysAre(p, ["figure", "kind", "phase", "stage", "basis", "period", "standing", "passage"]))
@@ -92,8 +96,8 @@ function judged(
     if (at === null || typeof p.figure !== "string" || !isObject(p.period)) return refuse("arguments_malformed");
     const standing = standingProposed(p.standing);
     if (standing === null) return refuse("arguments_malformed");
-    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
-    if (standing.passage !== null && !state.sees(ctx, standing.passage.document))
+    if (!isSeen(at.document)) return refuse("passage_unknown");
+    if (standing.passage !== null && !isSeen(standing.passage.document))
       return refuse("passage_unknown", tells(field("standing_passage")));
     return {
       fact: { ...(p as unknown as ProposedFact), standing: standing.as, passage: at },
@@ -125,19 +129,25 @@ const addressed = (given: MoneyProposal, held: MoneyProposal | null): boolean =>
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unknown"];
 
-/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
- *  neither read nor decided. */
+/** Whether the call may see everything a held proposal names, and the project whose run it was made in, and that still
+ *  stands. To a caller who may not, the proposal is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function seen(state: MoneyState, ctx: CallContext, held: MoneyProposal): boolean {
-  // A decided one that cited a document since expunged holds nothing of what it proposed.
-  if (Object.keys(held).length === 0) return false;
-  const read = judged(state, ctx, held);
+function seen(state: MoneyState, ctx: CallContext, row: Row, held = heldIn(row)): boolean {
+  // A decided one that cited what went since holds nothing of what it proposed.
+  if (Object.keys(held).length === 0 || !isToldOf(ctx, row)) return false;
+  const read = judged(state, ctx, held, text(row.made_at) as Instant);
   return !refused(read) || !UNSEEN.includes(read.code);
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
+/** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
+ *  project; `null` for a run over none, and for a member's own call. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const projectOfRun = (ctx: CallContext): string | null =>
+  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
  *  proposer's, until a member takes it up. */
@@ -157,7 +167,7 @@ export async function proposeToMoneyRun(
   if (refused(proposal)) return proposal;
   if (ctx.class === "interface" && addressed(proposal, null)) return refuse("text_malformed", tells(field("reason")));
   if ("fact" in proposal) {
-    const cited = await citePassage(state.record, ctx, proposal.fact.passage);
+    const cited = await citePassage(state, ctx, proposal.fact.passage);
     if (!cited.ok) return cited;
     const standing = await readProposed(state, ctx, proposal.fact.standing);
     if (refused(standing))
@@ -165,7 +175,8 @@ export async function proposeToMoneyRun(
       return standing.code === "vocabulary_unknown" || standing.code === "text_malformed"
         ? refuse("arguments_malformed", { facts: standing.facts ?? [] })
         : { ...standing, code: standing.code };
-    proposal = { fact: { ...proposal.fact, standing, passage: cited.value } };
+    if (!cited.value.isOfNow() || !standing.isOfNow()) return proposeToMoneyRun(state, ctx, given);
+    proposal = { fact: { ...proposal.fact, standing: standing.standing, passage: cited.value.passage } };
   }
   const id = newProposalId(state.work);
   const set = "inclusion" in proposal ? proposal.inclusion.set : null;
@@ -179,7 +190,7 @@ export async function proposeToMoneyRun(
     if (!said.ok) return said;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${projectOfRun(ctx)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...cites, standingDocument(standing))})`,
     );
     return accept({ proposal: id });
   });
@@ -210,8 +221,8 @@ export async function openMoneyProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, heldIn(row))) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -220,7 +231,7 @@ export async function openMoneyProposalsRun(
   const items: OpenProposal<MoneyProposal>[] = [];
   for (const row of rows) {
     const held = heldIn(row);
-    if (!seen(state, ctx, held)) continue;
+    if (!seen(state, ctx, row, held)) continue;
     if ("inclusion" in held && decidedSince(latestActs(state, ctx, held.inclusion.set), row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
@@ -259,24 +270,28 @@ export async function acceptMoneyProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
-  const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(
+    sql`SELECT proposal, project, made_at, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+  );
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = heldIn(row);
-  if (!seen(state, ctx, held)) return refuse("proposal_unknown");
+  if (!seen(state, ctx, row, held)) return refuse("proposal_unknown");
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (refused(content)) return content;
   if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
-  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
+  const taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);
     if (!fact.ok) return fact;
+    if (!fact.value.isOfNow() || !seen(state, ctx, row, held)) return acceptMoneyProposalRun(state, ctx, given);
+    const at = state.readAt(fact.value.restsOn, standingDocument(fact.value.standing));
     return inTransaction(state, ctx, (tx) => {
       const made = holdFact(state, ctx, tx, fact.value, ctx.caller, false, null, { payer: false, payee: false });
       if (!made.ok) return made;
-      const taken = takeUp(state, tx, ctx, taking, made.value);
+      const taken = takeUp(tx, ctx, { ...taking, at }, made.value);
       return taken.ok ? accept({ made: made.value }) : taken;
     });
   }
@@ -286,7 +301,7 @@ export async function acceptMoneyProposalRun(
   return inTransaction(state, ctx, (tx) => {
     // The reason held is the member's own, never the one proposed.
     holdAct(state, tx, ctx, set, fact, "include", reason);
-    const taken = takeUp(state, tx, ctx, taking, null);
+    const taken = takeUp(tx, ctx, { ...taking, at: state.now() }, null);
     return taken.ok ? accept({ made: null }) : taken;
   });
 }
@@ -305,7 +320,7 @@ export async function setAsideMoneyProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const { reason } = args.value;
   if (reason !== null && beginsWithAddress(reason)) return refuse("text_malformed", tells(field("reason")));
-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, heldIn(row))) return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

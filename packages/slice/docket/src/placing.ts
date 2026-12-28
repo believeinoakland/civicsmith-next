@@ -99,7 +99,7 @@ function waiting(state: State, ctx: CallContext, of: string, start: number, limi
 
 export const filingsOwed: typeof C.filingsOwed = async (docket, ctx, of, after, limit) => {
   const state = State.of(docket);
-  const { selected, copies } = await copiesFor(
+  const { selected, known } = await copiesFor(
     state,
     ctx,
     () => waiting(state, ctx, of, after ?? 0, limitOf(limit)),
@@ -115,7 +115,7 @@ export const filingsOwed: typeof C.filingsOwed = async (docket, ctx, of, after, 
       from: states !== null && "from" in states ? states.from.name : null,
       since: waitsSince(state, held),
       owed,
-      bars: barsOf(state, ctx, held, copies),
+      bars: barsOf(state, ctx, held, known),
       withdrawn: withdrawalOf(state, ctx, held)?.day ?? null,
     };
   });

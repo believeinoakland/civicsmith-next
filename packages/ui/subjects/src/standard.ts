@@ -24,6 +24,7 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   type Screen,
   said,
@@ -70,12 +71,14 @@ import {
   placed,
   placeZone,
   proceedingAt,
+  removedSaid,
   standardAt,
   type Turned,
   timelineOf,
   wordFor,
   wordsSaid,
 } from "./parts.ts";
+import { actsBeside, askActs } from "./standard-acts.ts";
 import {
   adopted,
   benchmark,
@@ -484,6 +487,11 @@ function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
 }
 
 type Bound = Norm["period"]["start"];
+/** What went with a passage of a letter, of a rule itself or of when it was in force. */
+const wentOf = ({ removed, period }: Norm): readonly RemovedFrom[] => [
+  ...removed,
+  ...[period.start, period.end].flatMap((bound) => (bound.stated ? [] : bound.removed)),
+];
 /** When it was in force: from when, and until when. An end that isn't stated is said to be so. */
 const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => {
   if (!bound.stated) return said(which === "start" ? "screen.subject.no-start" : "screen.subject.no-end");
@@ -595,6 +603,7 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
                 ),
                 beneath: [
                   whyInForce(whole, knownThrough),
+                  removedSaid(told.removed ?? [], view.liking.language),
                   told.version === null || told.version === norm.id
                     ? null
                     : link(standardAt(told.version), said("screen.standard.that-version")),
@@ -696,7 +705,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
           (body) => said({ key: codeWord("norms", "benchmark"), values: { body } }),
           "screen.standard.benchmark-for",
         ),
-        null,
+        said("screen.standard.benchmark-declared"),
         is.by,
         is.at,
         is.reason,
@@ -743,6 +752,10 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
     "screen.standard.whom",
     together(
       note("screen.standard.whom-says"),
+      removedSaid(
+        [...whom.adoptionsRemoved, ...whom.impositionsRemoved, ...whom.commitmentsRemoved],
+        view.liking.language,
+      ),
       known.length + byItself.length === 0 ? null : layout("sheet", ...byItself, ...known),
       // That a law takes it in is a link, read apart: until it is read, nobody can say that nothing binds.
       links === undefined || links.is === "waiting"
@@ -1132,6 +1145,7 @@ function listed(view: StandardView): View {
                 beneath: [
                   issuerSaid(norm, names),
                   norm.held.state === "text" ? null : said(codeWord("norms", norm.held.state)),
+                  removedSaid(norm.removed, view.liking.language),
                 ],
               }),
             ),
@@ -1186,6 +1200,7 @@ export const standard: Screen<Reads, Memory> = {
             read: askNamed(subject),
             words: askWords(subject),
             cited: askCited(subject),
+            acts: askActs(subject, memory.turnedActs),
             temporal: askRelations(subject, "temporal", memory.turnedTemporal),
             referential: askRelations(subject, "referential", memory.turnedReferential),
             versions: bundled(askNorm(subject), ({ norm: { instrument } }) =>
@@ -1247,6 +1262,7 @@ export const standard: Screen<Reads, Memory> = {
       ),
       state(read, (whole) =>
         together(
+          removedSaid(wentOf(whole.given.norm), view.liking.language),
           atAGlance(whole),
           itsWords(view, whole),
           provisionsOn(view, whole),
@@ -1254,6 +1270,7 @@ export const standard: Screen<Reads, Memory> = {
           onADay(view, whole),
           whomItBinds(view, whole),
           relationsOn(view, whole),
+          actsBeside(view, whole.given.norm.id),
           layout("links", link(ELSEWHERE.standards, withIcon("standard", said("screen.standard.all")))),
         ),
       ),

@@ -1,6 +1,7 @@
 // Files built to cost: each structure a hostile file can repeat, nest, fan out or overstate is held to a ceiling, so a
 // small file never buys unbounded work or memory, and what passes a ceiling is stated, never read as clean or whole.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import type { PdfDocument } from "../contract.ts";
 import {
@@ -40,6 +41,133 @@ test("a file of 100,000 unclosed object headers, or as many unclosed trailers, o
   assert.ok(ratio(b4.ms, b1.ms) < 9, `trailers: ${b1.ms} ms, then ${b4.ms} ms`);
 });
 
+test("the files within are looked for in time proportional to the length, however often one part of it is named, left open or repeated", async () => {
+  const shapes: Record<string, (n: number) => Uint8Array> = {
+    specifications: (n) =>
+      build({
+        1: "<< /Type /Catalog >>",
+        6: { data: "x" },
+        7: `[${"() 6 0 R ".repeat(n)}]`,
+        8: "<< /F 7 0 R >>",
+        9: `[${"<< /RF 8 0 R >>".repeat(n)}]`,
+      }),
+    unclosed: (n) => bytesOf(`%PDF-1.7\n${Array.from({ length: n }, (_, i) => `${i + 1} 0 obj <<\n`).join("")}`),
+    "strings never closed": (n) =>
+      bytesOf(`%PDF-1.7\n${Array.from({ length: n * 4 }, (_, i) => `${i + 1} 0 obj (a\n`).join("")}`),
+    "streams with no end": (n) =>
+      bytesOf(`%PDF-1.7\n${Array.from({ length: n * 4 }, (_, i) => `${i + 1} 0 obj<<>>stream\n`).join("")}`),
+    "one label": (n) =>
+      build({
+        1: "<< /Type /Catalog >>",
+        3: `(${"x".repeat(n * 100)})`,
+        6: { data: "x" },
+        7: `<< /RF << /F [${Array.from({ length: n / 20 }, (_, i) => `3 0 R ${100 + i} 0 R`).join(" ")}] >> >>`,
+        ...Object.fromEntries(Array.from({ length: n / 20 }, (_, i) => [100 + i, { data: "x" }])),
+      }),
+    "one list of names": (n) =>
+      build({
+        1: "<< /Type /Catalog /Names << /EmbeddedFiles 3 0 R >> >>",
+        3: `<< /Kids [${Array.from({ length: n }, (_, i) => `${100 + i} 0 R`).join(" ")}] >>`,
+        4: `[${"() 6 0 R ".repeat(n)}]`,
+        6: "<< /EF << /F 7 0 R >> >>",
+        7: { data: "x" },
+        ...Object.fromEntries(Array.from({ length: n }, (_, i) => [100 + i, "<< /Names 4 0 R /Kids 3 0 R >>"])),
+      }),
+    "one place in an object stream": (n) => {
+      const head = Array.from({ length: n * 2 }, (_, i) => `${100 + i} 0 `).join("");
+      return build({
+        1: "<< /Type /Catalog >>",
+        5: { dict: `/Type /ObjStm /N ${n * 2} /First ${head.length}`, data: `${head}[${"1 ".repeat(n * 20)}]` },
+      });
+    },
+    ends: (n) => bytesOf(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${"startxref 1\n".repeat(n * 20)}`),
+  };
+  for (const [name, shape] of Object.entries(shapes)) {
+    const [few, many] = [shape(2_000), shape(8_000)];
+    const small = await elapsed(() => readPdf(few));
+    const big = await elapsed(() => readPdf(many));
+    // A ratio, as above.
+    assert.ok(big.ms / Math.max(small.ms, 50) < 9, `${name}: ${small.ms} ms, then ${big.ms} ms`);
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("object streams whose objects name one another's are not inflated again without end, and the answer says where it stopped", async () => {
+  const streams = 12;
+  const file = (each: number): Uint8Array => {
+    const objs: Record<number, any> = { 1: "<< /Type /Catalog >>" };
+    for (let s = 0; s < streams; s++) {
+      const nums = Array.from({ length: each }, (_, i) => 1000 + i * streams + s);
+      const values = nums.map((n) => `<< /EF << /F ${n + 1} 0 R /UF ${n + 5} 0 R >> /RF ${n + 7} 0 R >>`);
+      let [head, at] = ["", 0];
+      nums.forEach((n, i) => {
+        head += `${n} ${at} `;
+        at += values[i]!.length + 1;
+      });
+      const data = flate(`${head}${values.join(" ")}${" ".repeat(2e6)}`);
+      objs[10 + s] = { dict: `/Type /ObjStm /N ${each} /First ${head.length} /Filter /FlateDecode`, data };
+    }
+    return build(objs);
+  };
+  const small = await elapsed(() => readPdf(file(4)));
+  const big = await elapsed(() => readPdf(file(48)));
+  assert.ok(big.value.active.some(({ kind }: any) => kind === "unread"));
+  assert.ok(big.value.notes.some(({ code }: any) => code === "links-unread"));
+  // Twelve times as many objects in as many streams, of which each was inflated for every object.
+  assert.ok(big.ms / Math.max(small.ms, 50) < 6, `${small.ms} ms, then ${big.ms} ms`);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a small file of very many specifications is answered within a worker's memory, and says where it stopped", async () => {
+  const many = (values: readonly string[]): Uint8Array => {
+    const nums = values.map((_, i) => 50 + i);
+    let [head, at] = ["", 0];
+    nums.forEach((n, i) => {
+      head += `${n} ${at} `;
+      at += values[i]!.length + 1;
+    });
+    const dict = `/Type /ObjStm /N ${values.length} /First ${head.length} /Filter /FlateDecode`;
+    return build({ 1: "<< /Type /Catalog >>", 5: { dict, data: flate(head + values.join(" ")) } });
+  };
+  for (const values of [Array(8).fill(`[${"<</EF<<>>>>".repeat(60_000)}]`), Array(200_000).fill("<</EF<<>>>>")]) {
+    const script = `const { readPdf } = await import(${JSON.stringify(new URL("../contract.ts", import.meta.url).href)});
+      const bytes = [];
+      for await (const part of process.stdin) bytes.push(part);
+      console.log(JSON.stringify((await readPdf(new Uint8Array(Buffer.concat(bytes)))).active));`;
+    const args = ["--max-old-space-size=110", "--max-semi-space-size=4", "--input-type=module", "-e", script];
+    const { stdout } = spawnSync(process.execPath, args, { input: many(values), encoding: "utf8" });
+    const active = JSON.parse(stdout);
+    assert.ok(active.some(({ kind, detail }: any) => kind === "unread" && detail === "over-bound"));
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a figure too large to be counted from ends no loop late: widths, code maps, the index and an object stream", async () => {
+  const font = (w: string, map = "") =>
+    doc([{ content: "BT /F3 10 Tf <0001> Tj ET", resources: "/Font << /F3 30 0 R >>" }], {
+      objs: {
+        30: "<< /Type /Font /Subtype /Type0 /BaseFont /B /Encoding /Identity-H /DescendantFonts [31 0 R] /ToUnicode 32 0 R >>",
+        31: `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /B /W [${w}] >>`,
+        32: { data: `begincodespacerange <0000> <FFFF> endcodespacerange 1 beginbfrange ${map} endbfrange` },
+      },
+    });
+  const huge = "9007199254740992";
+  const endless = "9".repeat(400);
+  const page = { 1: "<< /Type /Catalog /Pages 2 0 R >>", 2: "<< /Type /Pages /Kids [] /Count 0 >>" };
+  const index = (dict: string) =>
+    build({ ...page, 9: { dict: `/Type /XRef /W [1 1 1] /Root 1 0 R ${dict}`, data: "\x01\x01\x00".repeat(9) } });
+  for (const [way, file] of Object.entries({
+    "one width": font(`${huge} ${huge} 500`),
+    "a width to no end": font(`1 ${endless} 500 ${endless} ${endless} 500 0 ${huge} 500`),
+    "a list of widths": font(`${huge} [500 500]`),
+    "a code map": font("", `<20000000000000> <20000000000000> <0041> <${"F".repeat(400)}> <${"F".repeat(400)}> <0041>`),
+    "an index": index(`/Size ${huge} /Index [${huge} ${huge} 0 ${huge}]`),
+    "a size": index(`/Size ${huge}`),
+    "an object stream": build({ ...page, 9: { dict: `/Type /ObjStm /N ${huge} /First ${huge}`, data: "5 0 1" } }),
+  }))
+    assert.equal((await readPdf(file)).ok, true, way);
+});
+
 test("an object stream's /N past the pairs its header holds reads those pairs and costs nothing more", async () => {
   const f = build({
     1: "<< /Type /Catalog /Pages 2 0 R >>",
@@ -70,6 +198,23 @@ function fanOut(depth: number, leaf = "BT /F1 1 Tf (x) Tj ET", K = 10) {
 }
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("a cross-reference stream under no filter that states a predictor leaves the file's own bytes as they are", async () => {
+  const data = "\x02\x01\x01\x01".repeat(9);
+  const f = build({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [] /Count 0 >>",
+    9: { dict: "/Type /XRef /W [1 1 1] /Root 1 0 R /Size 9 /DecodeParms << /Predictor 12 /Columns 3 >>", data },
+  });
+  const at = Buffer.from(f).toString("latin1").indexOf("9 0 obj");
+  const s = Buffer.from(f)
+    .toString("latin1")
+    .replace(/startxref\s+\d+/, `startxref\n${at}`);
+  const file = Uint8Array.from(s, (c) => c.charCodeAt(0));
+  const before = file.slice();
+  await openPdf(file);
+  assert.deepEqual(file, before);
+});
+
 test("forms fanned out past the page ceiling are stated over it, never expanded without end", {
   timeout: 120_000,
 }, async () => {
@@ -81,7 +226,7 @@ test("forms fanned out past the page ceiling are stated over it, never expanded 
   const m = r.text.pages[0].undetermined.find((x: any) => x.reason === "page-over-bound");
   assert.ok(m, "the page is stated over its ceiling");
   assert.equal(m.key, "limit.pdf.page_content");
-  assert.equal(m.bound, 64 * MIB);
+  assert.equal(m.bound, 24 * MIB);
   assert.ok(m.size > m.bound);
   const d = await openPdf(f);
   assert.deepEqual(await pageImages(d, 0), { images: null, why: { code: "page-over-bound", page: 0 } });
@@ -336,7 +481,6 @@ test("words placed apart in a font that states no widths are joined only with th
   assert.deepEqual(w.text.pages[0].undetermined, []);
 });
 
-// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("ranges of one opened document asked for at once answer as each would alone", async () => {
   const f = doc([
     { content: { dict: "/Filter /FlateDecode", data: "not flate" } },

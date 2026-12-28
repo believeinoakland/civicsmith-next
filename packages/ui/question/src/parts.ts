@@ -3,11 +3,14 @@
 
 import {
   called,
+  type Liking,
   layout,
   moment,
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   said,
   screenAddress,
   thing,
@@ -25,11 +28,22 @@ export const AT = {
   add: ["app", "add", ":subject"],
   ask: ["app", "ask", ":subject"],
   explore: ["app", "explore", ":subject"],
+  matter: ["app", "matter", ":subject", ":within"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** The address of a document as this question leads to it, so that what is found there is for the question. */
 export const documentFor = (document: string, question: string): string =>
   screenAddress(AT.document, { subject: document, within: question });
+
+/** Where an act of an office is set beside the rules it was under, from what this question found (`ui/matter`). */
+export const matterFrom = (question: string): string => screenAddress(AT.matter, { subject: "new", within: question });
+
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  question: string,
+  removed: readonly RemovedFrom[],
+): View | null => removedSaid(removed, (letter) => documentFor(letter, question), liking.language);
 
 export const isObservation = (id: string): boolean => id.startsWith("OBS-");
 

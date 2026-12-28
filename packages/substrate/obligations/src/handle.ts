@@ -25,7 +25,8 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, inForceOn, seenHeld } from "./held.ts";
+import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
+import { oneEach } from "./matched.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
@@ -33,16 +34,11 @@ import { accept, refuse } from "./outcome.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
+import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
-import {
-  changeSeenRead,
-  liveDeadlinesRead,
-  overdueNoticedRead,
-  stateKnownOnRead,
-  transitionsRun,
-} from "./transitions.ts";
+import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead, transitionsRun } from "./transitions.ts";
 
 /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
 function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -133,32 +129,38 @@ export function bindingReader(obligations: Obligations): BindingReader {
 
 /** The reader `substrate/norm-binding`'s `registerCommitmentsReader` is filled with: each standing obligation under
  *  a contract's clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it,
- *  read by the norm it commits to, its clause's instrument a key or the instrument unpublished at source. */
+ *  read by the norm it commits to, its clause's instrument a key or the instrument unpublished at source; with what the call is told went of
+ *  them. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   const state = ObligationsState.of(obligations);
   return (ctx, norm: NormId) => {
     const served = state.serve();
     const out: Commitment[] = [];
-    for (const row of served.rows(
-      sql`SELECT id FROM ${OBLIGATION} WHERE commits_to = ${norm} AND withdrawn_at IS NULL ORDER BY id`,
-    )) {
+    const rows = served.rows(
+      sql`SELECT * FROM ${OBLIGATION} WHERE commits_to = ${norm} AND withdrawn_at IS NULL ORDER BY id`,
+    );
+    const removed = [...listRemoved(served, ctx, "commits_to", norm, rows)];
+    for (const row of rows) {
       const held = seenHeld(served, ctx, row.id);
       if (held === null) continue;
       const one = commitmentOf(served, ctx, held, norm);
-      if (one !== null) out.push(one);
+      if (one === null) continue;
+      out.push(one);
+      removed.push(...passagesRemoved(served, ctx, held));
     }
-    return accept(out);
+    return accept({ commitments: out, removed: oneEach(removed) });
   };
 }
 
-/** The commitment an obligation is to the norm; of a clause whose text is held no more, citing that document whole. */
+/** The commitment an obligation is to the norm; of a clause that went with its text, citing that document whole. */
 function commitmentOf(state: ObligationsState, ctx: CallContext, held: Held, norm: NormId): Commitment | null {
   const fields = fieldsOf(held);
   const s = fields.source;
   if (s.kind !== "clause" || fields.commitsTo !== norm) return null;
   const clause = clauseAt(state.contracts, ctx, s.clause);
-  const gone = held.gone.get(clauseKey(s.clause));
+  const gone = goneNow(held).get(clauseKey(s.clause));
   const cites = clause.ok ? clause.value.clause.passage : gone === undefined ? null : whole(gone.document);
   if (cites === null) return null;
   return {
@@ -204,9 +206,6 @@ export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =
 
 export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
   transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
-
-export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
-  changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);

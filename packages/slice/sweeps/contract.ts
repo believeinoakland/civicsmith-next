@@ -201,7 +201,8 @@ export type SweepsConsumer =
 
 /** Takes what is given; registers with `slice/standing-acts` the kind `sweep` and the words of a proposal; with fetch
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
- *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer; registers its
+ *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
+ *  words of one whose file alone goes; registers its
  *  consumers (`SweepsConsumer`) and the producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle,
  *  or refuses. Called once by the composition root, at startup, after `startOperations` of `slice/operations`. Nothing
  *  here fetches, writes or stops anything in a call made for a member who is away.
@@ -449,7 +450,8 @@ export type LinkSkipped =
   | AddressClosed;
 
 /** One link a run passed over: its address, the listing page that carried it, and why; and for `later_held` the document
- *  held, as it stood when the run came to the link, `null` once the call may not see that document or it was removed.
+ *  held, as it stood when the run came to the link, `null` once the call may not see that document, it was removed, or a
+ *  passage was taken out of it and its file gave way.
  *  For every other reason `held` is `null`. The words by which that document says how settled its data is are `null`
  *  where any of its text is kept from the call (`keptFrom` of `intake/text`), since nothing tells where they stand. */
 // canon:1g9bz7 — What a sweep's run does
@@ -615,8 +617,8 @@ export type StandingWork = { readonly gather: string } & (
 export const STANDING_WORK: WorkKind<StandingWork, StandingProposal> = STANDING_WORKImpl;
 
 /** Takes what a member wants gathered, and asks for a request or a sweep to be drafted, answering the request's id. It
- *  goes to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds
- *  contribute and, where a project is named, has joined it. */
+ *  concerns the project it names, or nothing; it goes to the members' list of work, and nothing here starts a run.
+ *  Admitted to a session of a member who holds contribute and, where a project is named, has joined it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:tk9pk1 — Watched addresses
 export const askForStanding: Op<
@@ -634,8 +636,9 @@ export const askForStanding: Op<
 > = askForStandingImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as the act it proposes would be, and holds it,
- *  fetching nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  fetching nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run
+ *  is over, or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeStanding: Op<

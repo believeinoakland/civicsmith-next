@@ -112,7 +112,8 @@ export const Cases = casesObject({
       const read = await readOf(w, cited.id, w.ctx.bo);
       assert.deepEqual(read.norm.held, { state: "cited", citedBy: null });
       assert.deepEqual(read.norm.copy, { declared: "codifier", saysOfItself: [page(doc, 1)], currentThrough: null });
-      assert.deepEqual(read.norm.period, { start: UNSTATED, end: UNSTATED });
+      const untold = { ...UNSTATED, removed: [] };
+      assert.deepEqual(read.norm.period, { start: untold, end: untold });
       assert.equal(read.norm.basis, null);
       assert.ok(!JSON.stringify(read).includes(hidden));
       const n = await released(w, whole(doc), {
@@ -260,7 +261,7 @@ export const Cases = casesObject({
       doc,
     );
     const read = (await readOf(w, bounded.id, w.ctx.bo)).norm;
-    assert.deepEqual(read.period.end, UNSTATED);
+    assert.deepEqual(read.period.end, { ...UNSTATED, removed: [] });
     assert.deepEqual(at(w, bounded, "2025-01-01", w.ctx.bo).reason, { boundNotStated: "end" });
     assert.ok(!JSON.stringify(read).includes(secret.id));
 
@@ -536,6 +537,10 @@ export const Cases = casesObject({
       const before = await reads();
       assert.equal(before.norm.portions.length, 1);
       assert.equal(before.file, false);
+      // canon:tnxf4b — The removal of cited material is never silent
+      const told = [{ went: "document", document: doc, on: "2026-12-21" }];
+      const { removed, period } = before.norm.norm;
+      assert.deepEqual([removed, period.start, before.inForce.removed], [told, { stated: false, removed: told }, told]);
 
       w.holds.stands = true;
       await w.fireOnce();

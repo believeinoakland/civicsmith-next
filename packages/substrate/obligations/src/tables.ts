@@ -2,7 +2,7 @@
 // obligation's row holds the pointers its reads use (its current version, who adopted it, its withdrawal); its fields
 // are its versions', never rewritten. Matches, recorded changes of state and links of uses are appended, never changed,
 // so a later act corrects an earlier one beside it. No due date and no "in force" is stored anywhere. What was read out of
-// a document since expunged is in none of them (`src/expunged.ts`).
+// a document since expunged, or of a file of one that gave way, is in none of them (`src/expunged.ts`).
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -53,8 +53,9 @@ export const OBLIGATION = table(
 
 /** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
  *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
- *  adoption. The fields of one that rests on an expunged document are that document's id alone, and nobody sees it;
- *  but where that is the text it was adopted from, they stay, each passage there naming the document whole. */
+ *  adoption. The fields of one that rests on an expunged document, or on a file of it that gave way, are that document's
+ *  id alone, and nobody sees it; but where that is the text it was adopted from, they stay, each passage there naming the
+ *  document whole. */
 export const VERSION = table(
   "version",
   "exported",
@@ -119,7 +120,8 @@ export const USE_LINK = table(
  *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
  *  by whom, when and the obligation it made, or who set it aside, when and why. Once a document that a decided one cites is
- *  expunged, `proposal` holds the document it was read from alone. `behind` is as an obligation's. */
+ *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone, and how it was
+ *  taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an obligation's. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -128,7 +130,12 @@ export const PROPOSAL = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`])),
+  ])
+    .concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`]))
+    .concat(
+      // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+      adding(3, (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`]),
+    ),
 );
 
 /** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes); the one it has
@@ -174,7 +181,7 @@ export const CHANGED = table(
   ]),
 );
 
-/** How obligations follows the documents that are expunged. */
+/** How obligations follows the documents that are expunged, and those whose file gave way. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -189,4 +196,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGED,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

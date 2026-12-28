@@ -212,6 +212,40 @@ test("the secret of a link reaches its screen alone, and is gone from the browse
   await done(tab);
 });
 
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+test("what the program that keeps keys sends the browser back with reaches one screen, once, and is kept nowhere", async () => {
+  const back = "place=civicsmith-1&given=true";
+  const came = `came: ${back}`;
+  here.keys.back = back;
+  const tab = await opened("/app/brought");
+  await tab.until(shows("nothing came"));
+  await tab.run(type("form[method=post] input[type=password]", "the-key"));
+  await tab.run(press("form[method=post] button"));
+  await tab.until(shows(came));
+  assert.deepEqual(here.keys.got, ["ticket=t1&token=the-key"]);
+  assert.equal(await tab.run("location.href"), `${here.address}/app/brought`);
+  assert.equal(await tab.run("JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('given')"), false);
+  assert.doesNotMatch(JSON.stringify(here.asked), /the-key|civicsmith-1/);
+  // Reached again, it was already given.
+  await tab.go(`${here.address}/app/brought`);
+  await tab.until(shows("nothing came"));
+
+  // Anything but what that program writes leads home, as an address without it does.
+  for (const other of ["from=elsewhere", "place=civicsmith-1", `${back}&receipt=one`, "given=true"]) {
+    await tab.go(`${here.address}/?${other}`);
+    await tab.until("document.querySelector('main')?.dataset.screen === 'home'");
+  }
+
+  // Where nobody is signed in it waits for whoever signs in.
+  session.stands = false;
+  await tab.go(`${here.address}/?${back}`);
+  await tab.until(front);
+  assert.equal(await tab.run("location.href"), `${here.address}/`);
+  await tab.run(`${signIn}; ${press(button("sign_in"))}`);
+  await tab.until(shows(came));
+  await done(tab);
+});
+
 test("Enter presses the act of a form, whose session begins at the address it names, whatever its last step came to", async () => {
   session.stands = false;
   const tab = await opened("/handed");
@@ -342,4 +376,25 @@ test("a refusal whose words can't be had is said by its code, with what was type
   await locked.run(press("[data-locked] button[type=submit]"));
   await locked.until(shows(byCode, "[data-locked]"));
   await done(locked);
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("what a screen keeps is filled in between two tabs and lost by neither, and each hears of the other's writing alone", async () => {
+  const tab = await opened("/app/keeping", own);
+  await tab.until("window.kept");
+  await tab.run("window.other = window.open('/app/keeping'); 1");
+  const [here, other] = ["window", "window.other"];
+  await tab.until(`${other}.kept`);
+  const adds = (at: string, what: string) => `${at}.kept.keep("k", (stood) => [...(stood ?? []), "${what}"])`;
+  // Begun at once in both, so that each would have read before the other wrote.
+  await tab.run(`Promise.all([${adds(here, "a")}, ${adds(other, "b")}, ${adds(here, "c")}, ${adds(other, "d")}])`);
+  assert.deepEqual((await tab.run<string[][]>(`${other}.kept.all()`)).flat().toSorted(), ["a", "b", "c", "d"]);
+  await tab.until(`${here}.heard === 2 && ${other}.heard === 2`);
+  // What is given back as it stood is no write, and what is taken away is told.
+  assert.equal(await tab.run(`${here}.kept.keep("k", (stood) => stood).then((stands) => stands.length)`), 4);
+  await tab.run(`${here}.kept.drop("k")`);
+  await tab.until(`${other}.heard === 3`);
+  assert.deepEqual(await tab.run(`${here}.kept.all()`), []);
+  assert.equal(await tab.run(`${here}.heard`), 2);
+  await done(tab);
 });

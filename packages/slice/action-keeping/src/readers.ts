@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { addressedTo, type Naming } from "./derive.ts";
 import { Eyes } from "./eyes.ts";
 import { asHappened } from "./fold.ts";
-import { type HeldAction, type HeldEntry, heldAction, lettersOf, spanOf } from "./held.ts";
+import { type HeldAction, type HeldEntry, heldAction, lettersOf, restsHeld, spanOf } from "./held.ts";
 import { actionsNaming, mayGoOut } from "./judged.ts";
 import { kindNow, listOf } from "./kinds.ts";
 import { readAs } from "./letters.ts";
@@ -151,9 +151,9 @@ export const actionTimeline: typeof C.actionTimeline = (handle) => {
 function concernedBy(eyes: Eyes): readonly Id<string>[] {
   const { held } = eyes;
   const addressee = addressedTo(held);
-  const rests = (held.part("rests")?.value ?? []).flatMap(({ on, as }) => {
+  const rests = restsHeld(held).flatMap(({ on, as }) => {
     if (as !== "rests_on") return [];
-    if ("determination" in on) return eyes.determination(on.determination) ?? [];
+    if ("determination" in on) return eyes.determination(on.determination)?.determination ?? [];
     if ("success" in on) return eyes.success(on.success) ?? [];
     return eyes.thing("question" in on ? on.question : on.document) ?? [];
   });
@@ -198,7 +198,10 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
           const at = one.receipt?.value.at ?? null;
           // With no receipt recorded its day is not known, and it is told so whatever days are asked for.
           if (ref === null && at !== null && !fallsWithin(at, from, to)) return [];
-          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null }];
+          // The day is the receipt's, as the document that holds it says.
+          const by = one.receipt?.value.held ?? null;
+          const readFrom = by !== null && "document" in by && by.document !== null ? { documents: [by.document] } : {};
+          return [{ ref: one.entry as Id<string>, when: at === null ? null : dated(at), label: null, ...readFrom }];
         }),
       ),
     );

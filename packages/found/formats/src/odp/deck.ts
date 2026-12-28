@@ -422,8 +422,8 @@ export class Deck extends Walk {
   private gives(slide: Slide): void {
     let paragraphs = 0;
     let chars = 0;
-    for (const { lines } of slide.shapes) {
-      paragraphs += lines.length;
+    for (const { lines, cells } of slide.shapes) {
+      paragraphs += lines.length + cells.size;
       for (const line of lines) chars += line.length;
     }
     for (const { piece } of slide.described) chars += piece.text.length;

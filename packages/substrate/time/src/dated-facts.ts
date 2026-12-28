@@ -5,6 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
@@ -15,6 +16,7 @@ import { orderOfMany, plain, readDate } from "./dates.ts";
 import {
   DATED_FACT_KINDS,
   parseAskForDate,
+  parseDatesRemoved,
   parseDocumentArgs,
   parseMarkStale,
   parseRecordDatedFacts,
@@ -22,6 +24,7 @@ import {
 import { inTransaction } from "./event-acts.ts";
 import { isMember } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { datesRemoved as datesRemovedOf } from "./removed.ts";
 import {
   boundedList,
   heldBound,
@@ -194,10 +197,11 @@ export async function recordDatedFactsRun(
     facts.map((fact) => fact.passage),
   );
   if (!judged.ok) return judged;
+  if (!judged.value.isOfNow()) return recordDatedFactsRun(state, ctx, given);
   // The document or the request may have gone while its passages were read.
   const gone = unasked();
   if (gone !== null) return gone;
-  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value[i] ?? null }));
+  const held = facts.map((fact, i) => ({ ...fact, unchecked: judged.value.bounds[i] ?? null }));
   return inTransaction(state, ctx, (tx) => {
     const ids = holdFacts(state, tx, ctx, document, { as: "asked", id: request }, held);
     for (const [i, fact] of held.entries()) readAgain(state, tx, ctx, ids[i] ?? "", fact);
@@ -228,12 +232,13 @@ export async function askForDateRun(
   if (!state.captured(ctx, document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [at]);
   if (!judged.ok) return judged;
+  if (!judged.value.isOfNow()) return askForDateRun(state, ctx, given);
   // The document may have gone while its passage was read.
   if (!state.captured(ctx, document)) return refuse("passage_unknown");
   const read = givenFact(state, ctx, document, args.value, false);
   if (typeof read === "string") return refuse(read);
   return inTransaction(state, ctx, (tx) => {
-    const fact = { ...read, unchecked: judged.value[0] ?? null };
+    const fact = { ...read, unchecked: judged.value.bounds[0] ?? null };
     const ids = holdFacts(state, tx, ctx, document, { as: "member", id: ctx.caller }, [fact]);
     const [held] = factsHeld(state, tx, ctx, document, ids);
     if (held === undefined) throw new TypeError("time: a dated fact just held is not read back");
@@ -243,7 +248,8 @@ export async function askForDateRun(
 
 /** Holds, in the transaction, the facts drawn from a document for what asked, each once; returns their ids in the order
  *  given. One held already stays as it is, its mark as stale too, since only a reading of its document gives it
- *  again. */
+ *  again. The same date at the same place of a copy, once the file it was read in gave way, is another fact, so its id
+ *  takes in from when that copy stands: a hold may keep the old one for years. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export function holdFacts(
   state: TimeState,
@@ -253,6 +259,7 @@ export function holdFacts(
   asked: AskedBy,
   facts: readonly Given[],
 ): readonly string[] {
+  const since = state.fileSince(document);
   return facts.map((fact) => {
     const id = sha256(
       canonicalJson([
@@ -260,6 +267,7 @@ export function holdFacts(
         fact.passage as unknown as JsonValue,
         fact.kind,
         plain(fact.value) as unknown as JsonValue,
+        ...(since === null ? [] : [since]),
       ]),
     ).slice(0, 32);
     keepDrawnFor(state, tx, ctx, { id, document }, asked);
@@ -277,7 +285,7 @@ export function holdFacts(
         grade: canonicalJson(fact.grade as unknown as JsonValue),
         unchecked: heldBound(fact.unchecked),
         author: ctx.caller,
-        made_at: state.now(),
+        made_at: state.readAt(document),
       }),
       "a dated fact",
     );
@@ -344,8 +352,10 @@ export async function markStaleRun(
   if (document === null || facts === null || !facts.every((one) => typeof one === "string"))
     return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
-  const held = state.rows(
-    sql`SELECT id FROM ${DATED_FACT} WHERE document = ${document} AND id IN (SELECT value FROM json_each(${canonicalJson(facts as readonly string[])}))`,
+  const held = state.standing(
+    state.rows(
+      sql`SELECT id, document, made_at FROM ${DATED_FACT} WHERE document = ${document} AND id IN (SELECT value FROM json_each(${canonicalJson(facts as readonly string[])}))`,
+    ),
   );
   return inTransaction(state, ctx, (tx) => {
     let marked = 0;
@@ -401,11 +411,27 @@ export async function datedFactsForRun(
   const drawn = drawingsSeen(state, ctx, document);
   return accept(
     state
-      .rows(
-        sql`SELECT f.*, g.grade AS earned, g.method AS earned_method, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.document = ${document} ORDER BY f.write_order`,
+      .standing(
+        state.rows(
+          sql`SELECT f.*, g.grade AS earned, g.method AS earned_method, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.document = ${document} ORDER BY f.write_order`,
+        ),
       )
       .map((row) => factOf(row, drawn(text(row.id)))),
   );
+}
+
+/** What the call is told went from a document's dates, where it may see the document. */
+// canon:tnxf4b — The removal of cited material is never silent
+export async function datesRemovedRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<Outcome<readonly RemovedNote[], "arguments_malformed" | "passage_unknown", OffendingItems>> {
+  const args = parseDatesRemoved(given);
+  if (!args.ok) return args;
+  const document = idText(args.value.document);
+  if (document === null) return refuse("arguments_malformed");
+  return state.sees(ctx, document) ? accept(datesRemovedOf(state, ctx, document)) : refuse("passage_unknown");
 }
 
 /** One dated fact by its id, as the call may see it, or `null`. */
@@ -414,6 +440,7 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
     sql`SELECT f.*, g.grade AS earned, g.method AS earned_method, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${EARNED} g ON g.fact = f.id LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.id = ${id}`,
   );
   if (row === undefined || !state.sees(ctx, text(row.document))) return null;
+  if (state.wentBefore(text(row.document), row.made_at)) return null;
   return factOf(row, drawingsSeen(state, ctx, text(row.document))(text(row.id)));
 }
 
@@ -434,9 +461,10 @@ export function statedOrderRun(
 ): (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" {
   const seen = [...new Set(documents)].filter((document) => state.sees(ctx, document));
   const madeOn = new Map<string, { readonly kind: string; readonly value: DateTime }[]>();
-  for (const row of state.rows(
-    sql`SELECT f.document, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id)`,
-  )) {
+  const stated = state.rows(
+    sql`SELECT f.document, f.made_at, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id)`,
+  );
+  for (const row of state.standing(stated)) {
     const value = {
       value: text(row.value),
       precision: text(row.precision) as DateTime["precision"],

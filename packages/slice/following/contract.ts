@@ -35,6 +35,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, BundleView, RecordHold, VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -718,16 +719,21 @@ export type PolicyUnknown = "policy_unknown";
 /** One version of a policy's published copy, beside the one served before it: the two documents and when each was first
  *  served; how the change was judged; and whether a later version of the policy, or an override of part of it, that the
  *  call may see is held in force from a day between the two, `null` where a date needed is not stated. One the call may
- *  not see answers exactly as one not held. Neither text is changed. */
+ *  not see answers exactly as one not held. Neither text is changed.
+ *
+ *  `removed` names each document from which something read was removed that bore on `heldChange`, as `Norm` and
+ *  `InForceAnswer` of `substrate/norms` tell it: where no change is held, what said of one may have gone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:aqwmm5 — A policy's history is rebuilt from captures and productions, and a changed text between two captures of one address is a version
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
+// canon:tnxf4b — The removal of cited material is never silent
 export type PolicyVersion = {
   readonly before: { readonly document: InformationId; readonly at: Instant };
   readonly now: { readonly document: InformationId; readonly at: Instant };
   readonly judged: FollowJudged;
   readonly heldChange: boolean | null;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes a policy, a position (or `null`) and a limit, and answers each version of its published copy that differed
@@ -785,8 +791,9 @@ export const askForFollow: Op<
 > = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
- *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run is over,
+ *  or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeFollow: Op<

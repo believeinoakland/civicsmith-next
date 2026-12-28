@@ -6,6 +6,7 @@ import {
   answerRequest,
   confirmExpertise,
   endorseAdministrator,
+  joinProject,
   rescueProject,
   voteAdministratorRemoval,
   voteOwnerRemoval,
@@ -74,7 +75,15 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   ballotOpen: kind(
     5,
     "ballot_open",
-    ["administrator_proposed", "administrator_removal", "owner_proposed", "owner_removal", "standing"],
+    [
+      "administrator_proposed",
+      "administrator_removal",
+      "owner_proposed",
+      "owner_removal",
+      "standing",
+      "unacted",
+      "enough",
+    ],
     [endorseAdministrator, voteAdministratorRemoval, agreeOwner, voteOwnerRemoval],
   ),
   expertiseDeclared: kind(6, "expertise_declared", ["declared", "from_member"], "status"),
@@ -82,6 +91,7 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   // The operator may revoke a key by the act that approves one, and no act open to a machine may resolve a To-do.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
+  projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
 // ---- the parts of an item ----
@@ -265,16 +275,49 @@ const joins = (state: State) => (ctx: CallContext) =>
     };
   });
 
+// canon:s2acrc — An invited member joins by their own act
+const invitations = (state: State) => (ctx: CallContext) =>
+  state.given.waiting.invitations(ctx).map(({ project: id, name, by, at }) => {
+    const said = words("invited", { by, project: name });
+    const key = keyOf(id, at);
+    return {
+      order: orderOf(at, key),
+      item: only({
+        ...derived(project(id), words("from_invitation", { by })),
+        kind: FEED_ITEMS.projectInvited,
+        key,
+        subject: named(project(id), name),
+        case: { kind: "project", id },
+        summary: said,
+        detail: said,
+        door: null,
+        raised: { at },
+        addressed: [{ to: "member", member: ctx.caller }],
+      }),
+    };
+  });
+
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
-/** An open ballot, told to each who may still act, whom its tally names. */
+/** How a ballot stands: nobody has acted, some have, or as many as it needs, so that it carries at one more act. */
+const standingOf = ({ acted, needed }: Tally) =>
+  acted.length === 0 ? "unacted" : acted.length < needed ? "standing" : "enough";
+/** An open ballot, told to each who may still act, with who has acted and for whom it waits, as its tally names them; of
+ *  a removal, with the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 function ballot(
   ctx: CallContext,
   code: "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal",
   op: AnyOp,
   about: { readonly ref: ItemRef; readonly title: string | null; readonly project: Id<string> | null },
   who: string,
-  { by, at, tally }: { readonly by: Actor; readonly at: Instant; readonly tally: Tally },
+  {
+    by,
+    at,
+    tally,
+    ...given
+  }: { readonly by: Actor; readonly at: Instant; readonly tally: Tally; readonly reason?: string | null },
 ) {
   const [first, ...others] = tally.awaited.map((one): Addressee => ({ to: "member", member: one }));
   if (first === undefined || !tally.awaited.includes(ctx.caller)) return [];
@@ -291,10 +334,17 @@ function ballot(
         key,
         subject: named(ref, title),
         case: of === null ? "installation" : { kind: "project", id: of },
-        summary: words(code, { who, by, project: title, ...counted }),
-        detail: words("standing", {
+        summary: words(code, {
+          who,
+          by,
+          project: title,
+          ...counted,
+          ...(given.reason !== undefined && { reason: given.reason }),
+        }),
+        detail: words(standingOf(tally), {
           ...counted,
           eligible: tally.eligible,
+          voted: tally.acted.join(", "),
           awaited: tally.awaited.join(", "),
         }),
         door: [on(op, ref)],
@@ -403,6 +453,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => {
       tasksFor(state, ctx),
     ),
     listed(state, "feed_joins", [all.joinAsked], joins(state)),
+    listed(state, "feed_invitations", [all.projectInvited], invitations(state)),
     listed(state, "feed_ballots", [all.ballotOpen], ballots(state)),
     listed(state, "feed_expertise", [all.expertiseDeclared], expertise(state)),
     listed(state, "feed_ownerless", [all.projectOwnerless], ownerless(state)),

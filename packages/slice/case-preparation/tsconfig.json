@@ -40,6 +40,9 @@
       "path": "../../substrate/organisations"
     },
     {
+      "path": "../case-check-forms"
+    },
+    {
       "path": "../case-checks"
     },
     {

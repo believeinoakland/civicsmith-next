@@ -8,8 +8,9 @@ import { sql } from "@civicsmith/kernel-store";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type * as C from "../contract.ts";
-import type { InForceRead, ObligationFields, ObligationId, OverdueOccurrence, SourceUnread } from "../contract.ts";
-import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
+import type { ObligationFields, ObligationId, OverdueOccurrence, SourceUnread } from "../contract.ts";
+import { forceReader } from "./force.ts";
+import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import {
   countedOn,
   lastAhead,
@@ -25,6 +26,7 @@ import {
   deriveOccurrence,
   governingMatch,
   instantOf,
+  type SourceForce,
   timedFromTrigger,
   triggersOf,
   windowStart,
@@ -53,7 +55,7 @@ type Walk = {
   readonly held: Held;
   readonly id: ObligationId;
   readonly fields: ObligationFields;
-  readonly inForce: () => InForceRead;
+  readonly force: SourceForce;
   readonly text: Text;
   readonly from: string;
   readonly seen: Set<string>;
@@ -94,12 +96,8 @@ function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: In
           { from: null, before: changes },
           { from: changes, before: null },
         ];
-  let read: InForceRead | null = null;
-  const inForce = (): InForceRead => {
-    read ??= inForceOn(state, ctx, fields, today, periodOf(state, ctx, fields));
-    return read;
-  };
-  const shared = { held, id: text(held.row.id) as ObligationId, fields, inForce, seen: new Set<string>() };
+  const force = forceReader(state, ctx, fields);
+  const shared = { held, id: text(held.row.id) as ObligationId, fields, force, seen: new Set<string>() };
   return texts.flatMap((one) => {
     const first = one.from !== null && one.from > from ? one.from : from;
     const last = one.before !== null && one.before <= ahead ? addDays(one.before, -1) : ahead;
@@ -149,9 +147,10 @@ async function step(
     const key = occurrenceKeyOf(id, trigger.kind, trigger.ref);
     if (walk.seen.has(key)) continue;
     walk.seen.add(key);
-    if (governingMatch(state, ctx, id, key, asOf) !== null) continue;
+    if (governingMatch(state, ctx, id, key, asOf).match !== null) continue;
     const rests = resting.get(trigger.ref) ?? null;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.inForce(), rests);
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests);
+    if (!one.isOwed) continue;
     one.unread.forEach(miss);
     if (one.occurrence.state !== "overdue") continue;
     const passed = passedAt(one.occurrence.due as unknown as DueDate);

@@ -9,18 +9,11 @@
 - `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of this screen that is met first here.
 - `slice/project-stances` `readStance` (`fl24-d.md`): what sets each of the project's own grades, and what each thing cited carries there, is shown at a project's address from `axes`.
 
-## Owed by others
-
-- `slice/citing` `openSuggestedVersions` and `slice/steps` `openStepProposals`: asking for those of one question. Until then a question's page reads the whole team's, 200 at a time, and where there are more says so and lets the member turn to the next.
-- `slice/import`: a read by an edition's own id, which is all a leg on another team's finding keeps. Until then every case held is gone through, with a request for each, for every such leg.
-- `ui/feed`: that its contract lets a package of screens import its ops' types.
-
 ## Owes
 
 - Read in my language, for the team's own writing: no op translates it (`6mxbdz`).
 - Plan what to do, with the line of its plan: `slice/plans`, then `ui/action` or `ui/matter`.
 - Help me write this, Ask the assistant and Stop the assistant: `slice/assistant`, with `ui/ai`.
-- Prepare a case from this, with the ways to a case, its review copies, publishing and its record: `ui/case`, which adds the act here.
 - "Show me how" beside the heading: `ui/wizards`, by `Guide.walks`.
 - A connection worked out from the record (`derived_connection` of `LegTarget`) can't be cited here: no read lists one with the five values its id is made from. One that is cited is shown.
 - What ops of the packages used here offer, and the canon gives to no act of a screen, so that it is built nowhere: of `slice/steps`, a step's day, reminder, waits, costs, looks and products, rewording and deleting it, and writing to those who share its cost; of `slice/understanding`, taking back the hunch of a member who has left the team; of `substrate/ties`, making a theme; of `slice/inquiry`, saying what a question is about (`tieSubjects`); of `slice/project-stances`, leaving a question that a project draws on (`setStance` with `left`, for `ui/projects`) and applying a statement of the project's own lens to its reading (`applyInProject`).

@@ -113,9 +113,6 @@
       "path": "../../../../slice/assistant"
     },
     {
-      "path": "../../../../slice/plan-replies"
-    },
-    {
       "path": "../../../../slice/public-docket"
     },
     {
@@ -129,6 +126,9 @@
     },
     {
       "path": "../../../../substrate/analysis"
+    },
+    {
+      "path": "../../../../substrate/analysis-proposals"
     },
     {
       "path": "../../../../substrate/contracts"

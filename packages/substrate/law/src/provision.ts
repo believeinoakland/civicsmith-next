@@ -3,6 +3,7 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
   type InForceAnswer,
   inForce,
@@ -22,18 +23,28 @@ import type { LawState } from "./state.ts";
 const at = (end: Relation["to"], norm: NormId, path: PortionPath): boolean =>
   end.norm === norm && (end.path === null || end.path === path);
 
+/** How an exception or a definition stands, and what the call is told went of what bears on that. */
+type Standing = { readonly stands: "read" | "limited" | "out"; readonly removed: readonly RemovedNote[] };
+
+/** One note for each letter, by its id, with the last day. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
 /** How an exception or a definition stands on the date, by the in-force answer for the provision it lies in: read
  *  with the provision where that provision is in force at its own version; read with a limit where the answer is
  *  undetermined, names another version of its instrument, or cannot be given; not read where it is not in force or is
  *  overridden. */
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
-function standing(state: LawState, ctx: CallContext, relation: Relation, date: string): "read" | "limited" | "out" {
+function standing(state: LawState, ctx: CallContext, relation: Relation, date: string): Standing {
   const answered = inForce(state.norms, ctx, { norm: relation.from.norm, path: relation.from.path, date });
-  if (!answered.ok) return "limited";
-  const { answer, version } = answered.value;
-  if (answer === "not_in_force" || answer === "overridden") return "out";
-  if (answer === "in_force" && (version === null || version === relation.from.norm)) return "read";
-  return "limited";
+  if (!answered.ok) return { stands: "limited", removed: [] };
+  const { answer, version, removed = [] } = answered.value;
+  if (answer === "not_in_force" || answer === "overridden") return { stands: "out", removed };
+  if (answer === "in_force" && (version === null || version === relation.from.norm)) return { stands: "read", removed };
+  return { stands: "limited", removed };
 }
 
 /** Reads the provision on the date. The version read is the one the in-force read names where it names one of law's
@@ -43,6 +54,7 @@ function standing(state: LawState, ctx: CallContext, relation: Relation, date: s
 // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
 // canon:z7mmxa — A machine's explanation of a rule quotes the provision, states its limits, and is legal information, not legal advice
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
+// canon:tnxf4b — The removal of cited material is never silent
 export async function readProvisionRun(
   state: LawState,
   ctx: CallContext,
@@ -78,8 +90,10 @@ export async function readProvisionRun(
   // An exception or a definition applies on the date only while the provision it lies in does; a cross-reference is
   // the read version's own words, dated with it.
   let limited = false;
+  const relatedRemoved: RemovedNote[] = [];
   const onTheDate = (one: Relation): boolean => {
-    const stands = standing(state, ctx, one, args.value.date);
+    const { stands, removed } = standing(state, ctx, one, args.value.date);
+    relatedRemoved.push(...removed);
     if (stands === "limited") limited = true;
     return stands !== "out";
   };
@@ -103,6 +117,7 @@ export async function readProvisionRun(
     exceptions,
     definitions,
     references,
+    relatedRemoved: oneEach(relatedRemoved),
     limits,
   });
 }

@@ -15,7 +15,10 @@
 // which rests on what the caller sees: a table's document, or what `TableUnknown` says of a frozen table of uses; every
 // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
 // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
-// by a position.
+// by a position. The same holds for everybody of a declaration read in a document since deleted, or in a file of it that
+// has given way since to a copy without a passage (`readBefore` of `kernel/passages`), and of a standing read there, from
+// the commit in which it was: what is declared or said from the copy counts as any other, and a table whose cells the
+// copy has too is seen by that declaration.
 //
 // Rule: which of two tables is the later. Two tables with one vintage key and period are states of the same data, and
 // one supersedes the other only where the dates that their documents state of themselves put it after
@@ -42,11 +45,13 @@
 // column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
 // workbook stores as a number, a day or a yes-or-no. Every other cell is searched, by `contactFinder`, under the
 // profiles active then, by itself and with the heading of its column before it (`headingLabel` of
-// `found/jurisdictions`), so that "612 345 678" under "Home" is found; but a cell that reads as its column's type, under a
-// heading that names a telephone number, by itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
-// that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
-// be one ("100 Broadway"); seven digits run together that no word beside them or in their column's heading says are a
-// telephone's; and a telephone number typed as a number into a column of amounts.
+// `found/jurisdictions`), so that "612 345 678" under "Home" is found, and after a cell of its row that names its
+// kind, "Home phone" under "Kind" beside "5550142" under "Value" (`inRows` of its `telephoneHeadings`, which says
+// where one does); but a cell that reads as its column's type, under a heading that names a telephone number, by
+// itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is
+// no value to anything that is counted, matched, resolved or written, and is not undetermined. So these stay: a street
+// that nothing shows to be one ("100 Broadway"); seven digits run together that no word beside them, in their column's
+// heading or in such a cell says are a telephone's; and a telephone number typed as a number into a column of amounts.
 // A heading is searched as a cell of text is, unless the member says that its column's are none of a person's: it is held
 // and answered with the mark, its place in the header after that in parentheses where two would be alike; it is given as
 // the file has it or as it is held, and the file's own heading row is known by either. The name of the sheet a table is
@@ -77,7 +82,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  LimitAsked,
+  OutsideReader,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -120,6 +132,7 @@ import {
   spotCheck as spotCheckImpl,
   stateTableData as stateTableDataImpl,
   tablesHeld as tablesHeldImpl,
+  tablesRemoved as tablesRemovedImpl,
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
 } from "./src/declare.ts";
@@ -234,7 +247,7 @@ export type Datasets = Branded<object, "Datasets">;
  *  of money, whose facts written from a table go with its document, and of time and obligations, which hold the uses of
  *  powers; the jurisdiction reader; the reader of a caller's position
  *  in a project, which alone says who has joined one; the fence, which says whether what was made in a project may be
- *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`); and the clock.
+ *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`, `ValidOn`); and the clock.
  *  What names a project as its focus is answered, listed, counted and used only for a caller to whom the fence holds that project open; to any other it is absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export type DatasetsStart = {
@@ -259,8 +272,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
  *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
- *  was read of a document goes once that is expunged, a table's rows and its key with the last document they were read
- *  from; provides every op below; and returns the
+ *  was read of a document goes once that is expunged, or in a file of it once that gave way, a table's rows and its key
+ *  with the last declaration of it that was read elsewhere, or in the copy; provides every op below; and returns the
  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
  *  `substrate/analysis`' `startAnalysis`. */
@@ -315,11 +328,12 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
- *  has said it, nor the first where the source says it row by row. `membersOnly` says that the table's words are kept from
- *  the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept inside the
- *  team), and money keeps those of its facts so too. Money's slot names a table and a binding by this package's own keys
- *  (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses to money as the
- *  decimal form of the row number its sheet gave it. */
+ *  has said it, nor the first where the source says it row by row; and what went of the first is told as money's slot
+ *  takes it (`standingRemoved`, as of the parties that a fact joins). `membersOnly` says that the table's words are
+ *  kept from the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept
+ *  inside the team), and money keeps those of its facts so too. Money's slot names a table and a binding by this
+ *  package's own keys (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses
+ *  to money as the decimal form of the row number its sheet gave it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
@@ -347,9 +361,9 @@ export type TableSource = { readonly passage: CitedPassage; readonly at: Instant
  *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
  *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
  *  internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no
- *  longer held among them, so that
- *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
- *  shows none of it to anybody. */
+ *  longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of
+ *  `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was
+ *  read from; whoever asks so shows none of it to anybody. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
 /** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
@@ -600,7 +614,13 @@ export type TableLeftOut = {
  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
  *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
- *  when. */
+ *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
+ *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`, which says who is told
+ *  where a document is itself gone), so that `standing` is what is left: till somebody says something later. It is empty
+ *  for anybody else, for a caller that any of the document's words are kept from, and wherever nothing went. `editionsRemoved` tells the same callers that a table
+ *  declared with the same vintage key went so, one that may have superseded this or stood beside it, for whichever
+ *  period it was: which is no more known. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -617,7 +637,9 @@ export type Table = {
   readonly vintage: Vintage | null;
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
+  readonly editionsRemoved: readonly RemovedNote[];
   readonly standing: TableStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly resolution: TableResolution;
   readonly sourceDate: SourceDate | null;
   readonly focus: Id<string> | null;
@@ -767,12 +789,37 @@ export const tablesHeld: Op<
   "look"
 > = tablesHeldImpl;
 
+/** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
+ *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table
+ *  of uses, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
+ *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const tablesRemoved: Op<
+  { readonly document: string },
+  { readonly removed: readonly RemovedNote[] },
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = tablesRemovedImpl;
+
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
- *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. */
+ *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default.
+ *  `removed` tells whoever may see a letter that a version was read in it before a passage of it was removed, or whoever
+ *  could see a document since gone that one was read there, and the day (`removedNotes` of `kernel/passages`), so that an older one may answer, or none: whatever date is asked, since the dates it was valid on
+ *  went with it, and whatever is declared from the letter's copy since. It is empty for a caller that any of the
+ *  document's words are kept from, and wherever nothing went.
+ *
+ *  That version is found again by a mark: a digest of its vintage's key under a secret of the team's copy, left in place
+ *  of the key for good. Mark and secret go along in both kinds of a team's copy, for
+ *  administrators alone, who could so try whether the team once held a version under a key they guess; nothing else
+ *  gives either, and no answer says whether one matches but by the note, to whom it is told. */
 // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
-export type ValidOn =
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type ValidOn = (
   | { readonly table: TableKey }
-  | { readonly undetermined: "none_settles" | "several_settle" | "vintage_open"; readonly tables: readonly TableKey[] };
+  | { readonly undetermined: "none_settles" | "several_settle" | "vintage_open"; readonly tables: readonly TableKey[] }
+) & { readonly removed: readonly RemovedNote[] };
 
 /** Takes a vintage's key and a date, and answers the table valid on that date, among the versions the call may see. */
 // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
@@ -1336,8 +1383,9 @@ export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands:
 export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => readonly (StandsOutside | null)[];
 
 /** Takes the same, and returns the reader of how a table, a set or a draw stands with whoever sees none of the projects
- *  named, by the rules of `datasetsResting`. One not held answers `hidden` alone. A set may hold calculations, which it
- *  asks of the reader given, as anything else it names. For `substrate/analysis`, whose calculations rest on these.
+ *  named, by the rules of `datasetsResting`. One not held answers one alone, as `goneOutside` of `kernel/passages` says
+ *  where no document is told. A set may hold calculations, which it asks of the reader given, as anything else it names.
+ *  For `substrate/analysis`, whose calculations rest on these.
  *  Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
@@ -1353,8 +1401,9 @@ export type SeenThrough = {
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
  *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
- *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged
- *  is among them, so that `substrate/analysis` can tell who could see what went. Internal: it applies no sight. */
+ *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged,
+ *  or whose file gave way, is among them, so that `substrate/analysis` can tell who could see what went. Internal: it
+ *  applies no sight. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const countedThrough: (
   datasets: Datasets,

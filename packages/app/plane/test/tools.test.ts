@@ -9,15 +9,15 @@ import { toolsGiven } from "../src/tools.ts";
 
 const [HELD, GONE, LATE] = ["INFO-2026-aaaaaaaaaaaaaaaa", "INFO-2026-bbbbbbbbbbbbbbbb", "INFO-2026-cccccccccccccccc"];
 const [PROJECT, OTHER] = ["PROJ-2026-aaaaaaaaaaaaaaaa", "PROJ-2026-bbbbbbbbbbbbbbbb"];
-const [ENTITY, PLAN, STANCE] = [
+const [ENTITY, ACTION, STANCE] = [
   "ENT-2026-aaaaaaaaaaaaaaaa",
-  "PLAN-2026-aaaaaaaaaaaaaaaa",
+  "ACTN-2026-aaaaaaaaaaaaaaaa",
   "STANCE-2026-aaaaaaaaaaaaaaaa",
 ];
 const TOOLS = toolsGiven(
   {
     isHeld: (id) => ([HELD, ENTITY] as readonly string[]).includes(id),
-    workOf: (id) => (id === PLAN ? (OTHER as Id<string>) : null),
+    workOf: (id) => (id === ACTION ? (OTHER as Id<string>) : null),
     goneLately: () => new Set([LATE]),
   },
   () => "2026-12-26T12:00:00Z" as never,
@@ -38,6 +38,13 @@ const reads = (name: string, asked: JsonValue, answered: JsonValue) => {
 test("no part is given more tools than every provider takes, each tells a model of itself, and all work can be handed in", () => {
   for (const uses of Object.values(PART_USES))
     assert.ok(TOOLS.filter(({ use }) => (uses as readonly string[]).includes(use)).length <= 128);
+  // What only comes with the work that asks for it is offered to no part.
+  const alone = TOOLS.filter(({ parts }) => parts?.length === 0).map(({ op }) => nameOf(op));
+  const asked = WORK_TAKEN.flatMap(({ kind, only }) => [kind.receiver.name as string, ...(only ?? []).map(nameOf)]);
+  assert.deepEqual(
+    alone.filter((name) => !asked.includes(name)),
+    [],
+  );
   for (const { op } of TOOLS) assert.notEqual(describeOp(op as Parameters<typeof describeOp>[0]).model, null);
   for (const { kind, only } of WORK_TAKEN) {
     tool(kind.receiver.name);
@@ -57,10 +64,19 @@ test("an answer's words are of what it names by id: held, just removed, and of w
     work.map(({ project, what }) => [project, what]),
     [PROJECT, STANCE, HELD, GONE, LATE, ENTITY].map((what) => [PROJECT, what]),
   );
-  assert.deepEqual(reads("plans", { project: null }, [{ plan: PLAN }]).work, [{ project: OTHER, what: PLAN }]);
+  assert.deepEqual(reads("actions", { project: null }, [{ action: ACTION }]).work, [{ project: OTHER, what: ACTION }]);
   assert.deepEqual(reads("list_cases", { project: null }, { items: [{ project: PROJECT, on: HELD }] }), {
     ...{ documents: [HELD], things: [], work: [], own: null, look: null },
   });
+});
+
+// canon:1jm62j — The assistant never accepts; every write it makes is a proposal
+test("what a member had done already is no proposal of a run's", () => {
+  const made = (madeBy: string) => tool("propose_citable").proposes?.made({ madeBy, address: "CNT-1" }, {});
+  assert.deepEqual([made("assistant"), made("member")], [{ thing: "CNT-1" }, null]);
+  const suggested = (takenUp: boolean) =>
+    tool("suggest_held_capture").proposes?.made({ suggestion: "SUG-1", takenUp }, {});
+  assert.deepEqual([suggested(false), suggested(true)], [{ thing: "SUG-1" }, null]);
 });
 
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -96,6 +112,33 @@ test("that no document names somebody is a look only where all were read and not
   assert.equal(look({ items: [], next: null }, { after: "a page" }), undefined);
 });
 
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+test("a proposal is made for its run's project and no other, wherever its form names one", () => {
+  const made = (name: string, proposal: JsonValue, project: string | null = PROJECT) => {
+    const { proposes } = tool(name);
+    assert.ok(proposes !== null && proposes.ofProject !== null, name);
+    return (proposes.ofProject({ request: null, proposal }, project as Id<string> | null) as { proposal: JsonValue })
+      .proposal;
+  };
+  for (const name of ["theory", "standing", "follow", "comparison", "drafting", "statements"])
+    assert.deepEqual(made(`propose_${name}`, { why: "Whether it was posted.", project: null }), {
+      ...{ why: "Whether it was posted.", project: PROJECT },
+    });
+  assert.deepEqual(made("propose_theory", { project: OTHER }, null), { project: null });
+  // A run says its project itself, and its owner refuses a hypothesis that names one.
+  assert.deepEqual(made("propose_hypothesis", { project: OTHER }), { project: null });
+  assert.deepEqual(made("propose_to_norms", { norm: { project: OTHER } }), { norm: { project: PROJECT } });
+  assert.deepEqual(made("propose_to_norms", { force: { portion: "a" } }), { force: { portion: "a" } });
+  assert.deepEqual(made("propose_to_obligations", { fields: { focus: null } }), { fields: { focus: PROJECT } });
+  assert.deepEqual(made("propose_step", { place: { on: "project", project: OTHER } }), {
+    place: { on: "project", project: PROJECT },
+  });
+  const onQuestions = { place: { on: "questions", questions: ["Q-1"] } };
+  assert.deepEqual(made("propose_step", onQuestions), onQuestions);
+  const parts = (project: string) => ({ proposes: { of: "parts", for: { question: null, project } } });
+  assert.deepEqual(made("propose_reading", parts(OTHER)), parts(PROJECT));
+});
+
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 test("what was sent before a stop is found among its owner's open ones by its content, and no other is", () => {
   const RUN = "run-1" as RunId;
@@ -121,16 +164,41 @@ test("what was sent before a stop is found among its owner's open ones by its co
   const isOurs = (_id: string, by: string | null) => by === "ai:ours";
   assert.deepEqual(step.same(listed, sent, RUN, isOurs), { as: { proposal: "new" } });
   assert.equal(step.same(listed.slice(2), sent, RUN, isOurs), null);
-  assert.deepEqual(step.args(sent, RUN), { request: null, after: null, limit: 200 });
+  const asked = (proposal: object) =>
+    step.args({ request: null, proposal: { ...sent.proposal, ...proposal } }, RUN, null);
+  const none = { request: null, after: null, limit: 200, question: null };
+  assert.deepEqual(asked({}), none);
+  assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1"] } }), { ...none, question: "Q-1" });
+  assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1", "Q-2"] } }), none);
 
-  const option = opens("propose_option");
-  const states = { plan: PLAN, why: "It is open." };
-  assert.deepEqual(option.args({ request: null, proposal: states }, RUN), { plan: PLAN, run: RUN });
-  const proposals = [
-    { proposal: "theirs", run: "run-2", states },
-    { proposal: "ours", run: RUN, states },
-  ];
-  assert.deepEqual(option.same({ proposals }, { request: null, proposal: states }, RUN, isOurs), {
-    as: { proposal: "ours" },
+  // Words are kept in one spelling, and a proposal of the norms is listed by its run's project whatever it says.
+  const words = (work: string) => ({ ...sent, proposal: { ...sent.proposal, work } });
+  const spelt = [open("spelt", "2026-12-26T11:00:00Z", { proposal: { ...sent.proposal, work: "Ask\nJos\u00e9." } })];
+  assert.deepEqual(step.same(spelt, words("Ask\r\nJose\u0301. "), RUN, isOurs), { as: { proposal: "spelt" } });
+  assert.deepEqual(
+    opens("propose_to_norms").args({ request: null, proposal: { force: {} } }, RUN, PROJECT as Id<string>),
+    {
+      ...{ project: PROJECT, state: "open", after: null, limit: 200 },
+    },
+  );
+
+  // Against a benchmark a row that diverges reads otherwise once it is held.
+  const compares = (reading: string, quote = "72 hours", portion = "§ 4", unanswered: string[] = []) => ({
+    ...{ project: PROJECT, event: "EVT-1", office: ENTITY, unanswered },
+    norms: [
+      { norm: "NORM-1", portion, rows: [{ requires: { document: HELD, quote }, did: null, reading, note: null }] },
+    ],
   });
+  const comparison = opens("propose_comparison");
+  const heldNow = [open("compared", "2026-12-26T11:00:00Z", { proposal: compares("below_benchmark") })];
+  const again = (proposal: object) => comparison.same(heldNow, { request: null, proposal } as JsonValue, RUN, isOurs);
+  assert.deepEqual(again(compares("diverges")), { as: { proposal: "compared" } });
+  assert.deepEqual(again(compares("diverges", "72 hours", " § 4 ")), { as: { proposal: "compared" } });
+  for (const other of [
+    compares("diverges", "24 hours"),
+    compares("aligns"),
+    compares("diverges", "72 hours", "§ 5"),
+    compares("diverges", "72 hours", "§ 4", ["Was it posted?"]),
+  ])
+    assert.equal(again(other), null);
 });
