@@ -1987,6 +1987,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1120** [A page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and where they differ the member decides](rulings/1120.md). 28 December, Bob
 - **1121** [The groups in the map of AI models fold, and each carries its overall figures, since a model may come to be assigned to a group](rulings/1121.md). 28 December, Bob
 - **1122** [Scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off](rulings/1122.md). 28 December, Bob
+- **1123** [The AI tests' results are kept in the store, the tests of all 41 jobs are confirmed, and one workflow for each model runs what is missing, from several accounts at once](rulings/1123.md). 28 December, Bob
 
 ### Leaning, not yet firm
 
