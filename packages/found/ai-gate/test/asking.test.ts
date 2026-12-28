@@ -121,19 +121,34 @@ test("a page is a sound PNG, the same each time, and a stain hides what is under
   const head = chunks.get("IHDR") ?? assert.fail();
   const [width, height] = [head.readUInt32BE(0), head.readUInt32BE(4)];
   assert.equal(inflateSync(chunks.get("IDAT") ?? assert.fail()).length, (width + 1) * height);
-  // With the hidden words changed for others of the same length, the picture is the same to the byte.
   const page = item.page ?? assert.fail();
   const stain = page.stains[0] ?? assert.fail();
-  const other = page.lines.map((line, at) =>
-    at === stain.line ? line.slice(0, stain.from) + [...line.slice(stain.from)].reverse().join("") : line,
+  const lines = page.lines.map((line, at) =>
+    at === stain.line ? line.slice(0, stain.from) + "X".repeat(stain.to - stain.from) : line,
   );
-  const row = 24 + stain.line * 42 + 10;
-  const under = (picture: Buffer): Buffer => {
+
+  // Wherever a letter could be under it, every dot is the same with other words there. And it is no bar such as blacks out
+  // words on purpose: its edge is ragged, its shade uneven, and the paper round it is stained.
+  const rows = (picture: Buffer) => {
     const raw = inflateSync(picture.subarray(41, -16));
-    return raw.subarray(row * (width + 1) + 1 + 24 + stain.from * 18, row * (width + 1) + 1 + 24 + stain.to * 18);
+    return (y: number): Buffer => raw.subarray(y * (width + 1) + 1, (y + 1) * (width + 1));
   };
-  for (const picture of [bytes, png({ ...item, page: { ...page, lines: other } })])
-    assert.ok(under(picture).every((shade) => shade < 80));
+  const [one, two] = [rows(bytes), rows(png({ ...item, page: { ...page, lines } }))];
+  const [left, right] = [24 + stain.from * 18, 24 + stain.to * 18];
+  const [first, last] = [24 + stain.line * 42 + 6, 24 + stain.line * 42 + 6 + 24];
+  for (let y = first; y < last; y++)
+    assert.deepEqual(one(y).subarray(left, right), two(y).subarray(left, right), `row ${y}`);
+  const edges = new Set<number>();
+  for (let x = left; x < right; x++) {
+    let y = first;
+    while ((one(y - 1)[x] as number) < 140) y--;
+    edges.add(y);
+  }
+  assert.ok(edges.size >= 6, `its upper edge stands at ${edges.size} heights`);
+  const shades = [...one(first + 12).subarray(left, right)];
+  assert.ok(Math.max(...shades) - Math.min(...shades) > 15);
+  const blank = [...one(last + 14).subarray(left, right)].filter((shade) => shade > 150 && shade < 225).length;
+  assert.ok(blank > (right - left) / 4, `${blank} dots of the paper under it are stained`);
 });
 
 test("askings written out and read back are whole, and one of another shape is refused where it first differs", () => {
