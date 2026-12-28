@@ -1,0 +1,850 @@
+[
+ {
+  "model": "claude-haiku-5-5",
+  "draw": "pair-1",
+  "spent": {
+   "calls": 30,
+   "tokens": 31594,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.007217",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "lines": [
+     "Corrinholt Public Works Board",
+     "Record of payments",
+     "Agreement AG-4634",
+     "Paid to Calloway Associates",
+     "Amount $377,340",
+     "Approved 20 January 2044",
+     "Signed Emeric Oakhurst"
+    ],
+    "answer": "{\"lines\": [\"CORRINHOLT PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4634\", \"PAID TO CALLOWAY ASSOCIATES\", \"AMOUNT $377,340\", \"APPROVED 20 JANUARY 2044\", \"SIGNED EMERIC OAKHURST\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Hollinstead Election Office",
+     "Record of payments",
+     "Agreement AG-4370",
+     "Paid to Greaves Services",
+     "Amount $282,213",
+     "Approved 19 January 2043",
+     "Signed Emeric Tamsett"
+    ],
+    "answer": "{\"lines\": [\"HOLLINSTEAD ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4370\", \"PAID TO GREAVES SERVICES\", \"AMOUNT $282,213\", \"APPROVED 19 JANUARY 2043\", \"SIGNED EMERIC TAMSETT\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbywick Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4614",
+     "Paid to Calloway Associates",
+     "Amount $465,600",
+     "Approved 8 January 2043",
+     "Signed Ivo Pellering"
+    ],
+    "answer": "{\"lines\": [\"ELSBYWICK ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4614\", \"PAID TO CALLDUWAY ASSOCIATES\", \"AMOUNT $465,600\", \"APPROVED 8 JANUARY 2043\", \"SIGNED IVO PELLERING\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Lornford Police Commission",
+     "Record of payments",
+     "Agreement AG-4685",
+     "Paid to Sandiver Associates",
+     "Amount $446,594",
+     "Approved 8 February 2051",
+     "Signed Ansel Pellering"
+    ],
+    "answer": "{\"lines\": [\"LORNFORD POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4685\", \"PAID TO SANDIVER ASSOCIATES\", \"AMOUNT $446,594\", \"APPROVED 8 FEBRUARY 2051\", \"SIGNED ANSEL PELLERING\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Kettleford Human Services Board",
+     "Record of payments",
+     "Agreement AG-4868",
+     "Paid to Redfern Partners",
+     "Amount $413,584",
+     "Approved 15 January 2050",
+     "Signed Ansel Ellsmoor"
+    ],
+    "answer": "{\"lines\": [\"KETTLEFORD HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4868\", \"PAID TO REDFERN PARTNERS\", \"AMOUNT $413,584\", \"APPROVED 15 JANUARY 2050\", \"SIGNED ANSEL ELLSMOOR\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Marrowbridge Public Works Board",
+     "Record of payments",
+     "Agreement AG-4031",
+     "Paid to Greaves Systems",
+     "Amount $545,388",
+     "Approved 4 January 2058",
+     "Signed Emeric Stavely"
+    ],
+    "answer": "{\"lines\": [\"MARROWBRIDGE PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4031\", \"PAID TO GREAVES SYSTEMS\", \"AMOUNT $545,388\", \"APPROVED 4 JANUARY 2058\", \"SIGNED EMERIC STAWELY\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Elsbymoor Election Office",
+     "Record of payments",
+     "Agreement AG-4954",
+     "Paid to Redfern Systems",
+     "Amount $297,285",
+     "Approved 12 January 2055",
+     "Signed Emeric Pellering"
+    ],
+    "answer": "{\"lines\": [\"ELSBYMOOR ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4954\", \"PAID TO REDFERN SYSTEMS\", \"AMOUNT $297,265\", \"APPROVED 12 JANUARY 2055\", \"SIGNED EMERIC PELLERING\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Ardenbridge Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4899",
+     "Paid to Sandiver Services",
+     "Amount $306,124",
+     "Approved 6 January 2050",
+     "Signed Junia Varrick"
+    ],
+    "answer": "{\"lines\": [\"ARDENBRIDGE ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4699\", \"PAID TO SANDIVER SERVICES\", \"AMOUNT $306,124\", \"APPROVED 6 JANUARY 2050\", \"SIGNED JUNIA VARRICK\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Istleford Police Commission",
+     "Record of payments",
+     "Agreement AG-4794",
+     "Paid to Birchall Systems",
+     "Amount $273,312",
+     "Approved 3 January 2054",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"ISTLEFORD POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4794\", \"PAID TO BIRCHALL SYSTEMS\", \"AMOUNT $273,312\", \"APPROVED 3 JANUARY 2054\", \"SIGNED DELPHINE WRENFIELD\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Marrowstead Human Services Board",
+     "Record of payments",
+     "Agreement AG-4875",
+     "Paid to Lattimer Partners",
+     "Amount $445,986",
+     "Approved 18 February 2054",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"MARROWSTEAD HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4875\", \"PAID TO LATTIMER PARTNERS\", \"AMOUNT $445,986\", \"APPROVED 18 FEBRUARY 2054\", \"SIGNED DELPHINE WRENFIELD\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Lornstead Public Works Board",
+     "Record of payments",
+     "Agreement AG-4348",
+     "Paid to Ostrander Systems",
+     "Amount $306,762",
+     "Approved 3 February 2041",
+     "Signed Delphine Yarborne"
+    ],
+    "answer": "{\"lines\": [\"LORNSTEAD PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4348\", \"PAID TO OSTRANDER SYSTEMS\", \"AMOUNT $306,762\", \"APPROVED 3 FEBRUARY 2041\", \"SIGNED DELPHINE YARBORNE\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Garrickbridge Election Office",
+     "Record of payments",
+     "Agreement AG-4639",
+     "Paid to Sandiver Partners",
+     "Amount $193,451",
+     "Approved 5 February 2046",
+     "Signed Delphine Ellsmoor"
+    ],
+    "answer": "{\"lines\": [\"CARRICKBRIDGE ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4639\", \"PAID TO SANDIVER PARTNERS\", \"AMOUNT $193,451\", \"APPROVED 5 FEBRUARY 2046\", \"SIGNED DELPHINE ELLSMOOR\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Garrickwick Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4501",
+     "Paid to Redfern Works",
+     "Amount $435,961",
+     "Approved 15 February 2051",
+     "Signed Ansel Ellsmoor"
+    ],
+    "answer": "{\"lines\": [\"GARRICKWICK ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4501\", \"PAID TO REDFERN WORKS\", \"AMOUNT $435,951\", \"APPROVED 15 FEBRUARY 2051\", \"SIGNED ANSEL ELLSMOOR\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Elsbycombe Police Commission",
+     "Record of payments",
+     "Agreement AG-4105",
+     "Paid to Sandiver Works",
+     "Amount $273,088",
+     "Approved 10 January 2050",
+     "Signed Emeric Varrick"
+    ],
+    "answer": "{\"lines\": [\"ELSBYCOMBE POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4105\", \"PAID TO SANDIVER WORKS\", \"AMOUNT $273,080\", \"APPROVED 10 JANUARY 2050\", \"SIGNED EMERIC VARRICK\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Marrowbridge Human Services Board",
+     "Record of payments",
+     "Agreement AG-4287",
+     "Paid to Birchall Systems",
+     "Amount $356,936",
+     "Approved 21 January 2054",
+     "Signed Ansel Pellering"
+    ],
+    "answer": "{\"lines\": [\"MARROWBRIDGE HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4287\", \"PAID TO BIRCHALL SYSTEMS\", \"AMOUNT $356,936\", \"APPROVED 21 JANUARY 2054\", \"SIGNED ANSEL PELLERING\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Garrickhaven Public Works Board",
+     "Record of payments",
+     "Agreement AG-4039",
+     "Paid to Ostrander Works",
+     "Amount $361,688",
+     "Approved 16 February 2044",
+     "Signed Gideon Quillon"
+    ],
+    "answer": "{\"lines\": [\"GARRICKHAVEN PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4039\", \"PAID TO OSTRANDER WORKS\", \"AMOUNT $361,688\", \"APPROVED 16 FEBRUARY 2044\", \"SIGNED GIDEON QUILLON\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbycombe Election Office",
+     "Record of payments",
+     "Agreement AG-4182",
+     "Paid to Sandiver Associates",
+     "Amount $437,058",
+     "Approved 5 February 2058",
+     "Signed Brisa Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"ELSBYCOMBE ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4182\", \"PAID TO SANDIVER ASSOCIATES\", \"AMOUNT $437,058\", \"APPROVED 5 FEBRUARY 2058\", \"SIGNED BRISA WRENFIELD\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Bramblehaven Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4456",
+     "Paid to Lattimer Partners",
+     "Amount $427,960",
+     "Approved 8 January 2052",
+     "Signed Ivo Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"BRAMBLEHAVEN ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4456\", \"PAID TO LATTIMER PARTNERS\", \"AMOUNT $427,960\", \"APPROVED 8 JANUARY 2052\", \"SIGNED IVO WRENFIELD\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Dunmerebridge Police Commission",
+     "Record of payments",
+     "Agreement AG-4811",
+     "Paid to Calloway Services",
+     "Amount $235,377",
+     "Approved 9 February 2045",
+     "Signed Brisa Varrick"
+    ],
+    "answer": "{\"lines\": [\"DUNMEREBRIDGE POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4911\", \"PAID TO CALLOWAY SERVICES\", \"AMOUNT $235,377\", \"APPROVED 9 FEBRUARY 2045\", \"SIGNED BRISA VARRICK\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Dunmereholt Human Services Board",
+     "Record of payments",
+     "Agreement AG-4529",
+     "Paid to Holloway Services",
+     "Amount $324,487",
+     "Approved 13 January 2043",
+     "Signed Ivo Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"DUNMEREHOLT HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4529\", \"PAID TO HOLLOWAY SERVICES\", \"AMOUNT $324,487\", \"APPROVED 13 JANUARY 2043\", \"SIGNED IVO WRENFIELD\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Lornford Public Works Board",
+     "Record of payments",
+     "Agreement AG-4395",
+     "Paid to Calloway Services",
+     "Amount $333,976",
+     "Approved 13 February 2052",
+     "Signed Junia Oakhurst"
+    ],
+    "answer": "{\"lines\": [\"LORNFORD PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4395\", \"PAID TO CALLOWAY SERVICES\", \"AMOUNT $333,976\", \"APPROVED 13 FEBRUARY 2052\", \"SIGNED JUNIA OAKHURST\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Istleford Election Office",
+     "Record of payments",
+     "Agreement AG-4668",
+     "Paid to Sandiver Partners",
+     "Amount $406,279",
+     "Approved 4 January 2044",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "{\"lines\": [\"ISTLEFORD ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4668\", \"PAID TO SAMDIVER PARTNERS\", \"AMOUNT $406,279\", \"APPROVED 4 JANUARY 2044\", \"SIGNED DELPHINE WRENFIELD\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Elsbybridge Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4111",
+     "Paid to Redfern Works",
+     "Amount $459,001",
+     "Approved 7 February 2055",
+     "Signed Gideon Wrenfield"
+    ],
+    "answer": "```json\n{\"lines\": [\"ELSBYBRIDGE ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4111\", \"PAID TO REDFERN WORKS\", \"AMOUNT $459,001\", \"APPROVED 7 FEBRUARY 2055\", \"SIGNED GIDEON WRENFIELD\"]}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbystead Police Commission",
+     "Record of payments",
+     "Agreement AG-4160",
+     "Paid to Birchall Services",
+     "Amount $385,351",
+     "Approved 13 February 2057",
+     "Signed Ansel Varrick"
+    ],
+    "answer": "{\"lines\": [\"ELSBYSTEAD POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4160\", \"PAID TO BIRCHALL SERVICES\", \"AMOUNT $385,351\", \"APPROVED 13 FEBRUARY 2057\", \"SIGNED ANSEL VARRICK\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Brambleholt Human Services Board",
+     "Record of payments",
+     "Agreement AG-4795",
+     "Paid to Greaves Systems",
+     "Amount $194,130",
+     "Approved 27 February 2051",
+     "Signed Leocadia Yarborne"
+    ],
+    "answer": "{\"lines\": [\"BRAMBLEHOLT HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4795\", \"PAID TO GREAVES SYSTEMS\", \"AMOUNT $194,130\", \"APPROVED 27 FEBRUARY 2051\", \"SIGNED LEOCADIA YARBORNE\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Bramblebridge Public Works Board",
+     "Record of payments",
+     "Agreement AG-4597",
+     "Paid to Calloway Works",
+     "Amount $434,279",
+     "Approved 3 January 2048",
+     "Signed Delphine Tamsett"
+    ],
+    "answer": "{\"lines\": [\"BRAMBLEBRIDGE PUBLIC WORKS BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4597\", \"PAID TO CALLOWAY WORKS\", \"AMOUNT $434,279\", \"APPROVED 3 JANUARY 2048\", \"SIGNED DELPHINE TAMSETT\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Farrowstead Election Office",
+     "Record of payments",
+     "Agreement AG-4656",
+     "Paid to Greaves Works",
+     "Amount $497,926",
+     "Approved 10 January 2045",
+     "Signed Leocadia Tamsett"
+    ],
+    "answer": "{\"lines\": [\"FARROWSTEAD ELECTION OFFICE\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4656\", \"PAID TO GREAVES WORKS\", \"AMOUNT $497,926\", \"APPROVED 10 JANUARY 2045\", \"SIGNED LEOCADIA TAMSETT\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbymoor Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4882",
+     "Paid to Sandiver Associates",
+     "Amount $369,853",
+     "Approved 12 January 2045",
+     "Signed Fenna Stavely"
+    ],
+    "answer": "{\"lines\": [\"ELSBYNOOR ETHICS COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4882\", \"PAID TO SAMDIVER ASSOCIATES\", \"AMOUNT $369,853\", \"APPROVED 12 JANUARY 2045\", \"SIGNED FENNA STAVELY\"]}",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Dunmerewick Police Commission",
+     "Record of payments",
+     "Agreement AG-4600",
+     "Paid to Ostrander Works",
+     "Amount $319,193",
+     "Approved 4 February 2057",
+     "Signed Corwin Ellsmoor"
+    ],
+    "answer": "{\"lines\": [\"DUNMEREWICK POLICE COMMISSION\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4600\", \"PAID TO OSTRANDER WORKS\", \"AMOUNT $319,193\", \"APPROVED 4 FEBRUARY 2057\", \"SIGNED CORWIN ELLSMOOR\"]}",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Dunmerehaven Human Services Board",
+     "Record of payments",
+     "Agreement AG-4576",
+     "Paid to Sandiver Systems",
+     "Amount $506,926",
+     "Approved 8 January 2048",
+     "Signed Fenna Stavely"
+    ],
+    "answer": "{\"lines\": [\"DUNMEREHAVEN HUMAN SERVICES BOARD\", \"RECORD OF PAYMENTS\", \"AGREEMENT AG-4576\", \"PAID TO SANDIVER SYSTEMS\", \"AMOUNT $506,926\", \"APPROVED 8 JANUARY 2049\", \"SIGNED FENNA STAVELY\"]}",
+    "failed": [
+     "lines"
+    ]
+   }
+  ]
+ },
+ {
+  "model": "gemini-3.5-flash-lite",
+  "draw": "pair-1",
+  "spent": {
+   "calls": 30,
+   "tokens": 43197,
+   "callsWithoutTokens": 0,
+   "money": [
+    {
+     "amount": "0.0193545",
+     "currency": "USD"
+    }
+   ],
+   "callsWithoutMoney": 0
+  },
+  "items": [
+   {
+    "lines": [
+     "Corrinholt Public Works Board",
+     "Record of payments",
+     "Agreement AG-4634",
+     "Paid to Calloway Associates",
+     "Amount $377,340",
+     "Approved 20 January 2044",
+     "Signed Emeric Oakhurst"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"CORRINHOLT PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4634\",\n    \"PAID TO CALLOWAY ASSOCIATES\",\n    \"AMOUNT $377,340\",\n    \"APPROVED 20 JANUARY 2044\",\n    \"SIGNED EMERIC OAKHURST\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Hollinstead Election Office",
+     "Record of payments",
+     "Agreement AG-4370",
+     "Paid to Greaves Services",
+     "Amount $282,213",
+     "Approved 19 January 2043",
+     "Signed Emeric Tamsett"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"HOLLINSTEAD ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4378\",\n    \"PAID TO GREAVES SERVICES\",\n    \"AMOUNT $282,213\",\n    \"APPROVED 19 JANUARY 2043\",\n    \"SIGNED EMERIC TAMSETT\"\n  ]\n}\n```",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Elsbywick Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4614",
+     "Paid to Calloway Associates",
+     "Amount $465,600",
+     "Approved 8 January 2043",
+     "Signed Ivo Pellering"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYWICK ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4614\",\n    \"PAID TO CALLOWAY ASSOCIATES\",\n    \"AMOUNT $465,600\",\n    \"APPROVED 8 JANUARY 2043\",\n    \"SIGNED IVO PELLERING\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Lornford Police Commission",
+     "Record of payments",
+     "Agreement AG-4685",
+     "Paid to Sandiver Associates",
+     "Amount $446,594",
+     "Approved 8 February 2051",
+     "Signed Ansel Pellering"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"LORNFORD POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4685\",\n    \"PAID TO SANDIVER ASSOCIATES\",\n    \"AMOUNT $446,594\",\n    \"APPROVED 8 FEBRUARY 2051\",\n    \"SIGNED ANSEL PELLERING\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Kettleford Human Services Board",
+     "Record of payments",
+     "Agreement AG-4868",
+     "Paid to Redfern Partners",
+     "Amount $413,584",
+     "Approved 15 January 2050",
+     "Signed Ansel Ellsmoor"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"KETTLEFORD HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4868\",\n    \"PAID TO REDFERN PARTNERS\",\n    \"AMOUNT $413,584\",\n    \"APPROVED 15 JANUARY 2050\",\n    \"SIGNED ANSEL ELLSMOOR\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Marrowbridge Public Works Board",
+     "Record of payments",
+     "Agreement AG-4031",
+     "Paid to Greaves Systems",
+     "Amount $545,388",
+     "Approved 4 January 2058",
+     "Signed Emeric Stavely"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"MARROWBRIDGE PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4031\",\n    \"PAID TO GREAVES SYSTEMS\",\n    \"AMOUNT $545,388\",\n    \"APPROVED 4 JANUARY 2058\",\n    \"SIGNED EMERIC STAVELY\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbymoor Election Office",
+     "Record of payments",
+     "Agreement AG-4954",
+     "Paid to Redfern Systems",
+     "Amount $297,285",
+     "Approved 12 January 2055",
+     "Signed Emeric Pellering"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYMOOR ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4954\",\n    \"PAID TO REDFERN SYSTEMS\",\n    \"AMOUNT $297,285\",\n    \"APPROVED 12 JANUARY 2055\",\n    \"SIGNED EMERIC PELLERING\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Ardenbridge Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4899",
+     "Paid to Sandiver Services",
+     "Amount $306,124",
+     "Approved 6 January 2050",
+     "Signed Junia Varrick"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ARDENBRIDGE ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4899\",\n    \"PAID TO SANDIVER SERVICES\",\n    \"AMOUNT $306,124\",\n    \"APPROVED 6 JANUARY 2050\",\n    \"SIGNED JUNIA VARRICK\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Istleford Police Commission",
+     "Record of payments",
+     "Agreement AG-4794",
+     "Paid to Birchall Systems",
+     "Amount $273,312",
+     "Approved 3 January 2054",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ISTLEFORD POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4794\",\n    \"PAID TO BIRCHALL SYSTEMS\",\n    \"AMOUNT $273,312\",\n    \"APPROVED 3 JANUARY 2054\",\n    \"SIGNED DELPHINE WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Marrowstead Human Services Board",
+     "Record of payments",
+     "Agreement AG-4875",
+     "Paid to Lattimer Partners",
+     "Amount $445,986",
+     "Approved 18 February 2054",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"MARROWSTEAD HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4875\",\n    \"PAID TO LATTIMER PARTNERS\",\n    \"AMOUNT $445,986\",\n    \"APPROVED 18 FEBRUARY 2054\",\n    \"SIGNED DELPHINE WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Lornstead Public Works Board",
+     "Record of payments",
+     "Agreement AG-4348",
+     "Paid to Ostrander Systems",
+     "Amount $306,762",
+     "Approved 3 February 2041",
+     "Signed Delphine Yarborne"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"LORNSTEAD PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4348\",\n    \"PAID TO OSTRANDER SYSTEMS\",\n    \"AMOUNT $306,762\",\n    \"APPROVED 3 FEBRUARY 2041\",\n    \"SIGNED DELPHINE YARBORNE\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Garrickbridge Election Office",
+     "Record of payments",
+     "Agreement AG-4639",
+     "Paid to Sandiver Partners",
+     "Amount $193,451",
+     "Approved 5 February 2046",
+     "Signed Delphine Ellsmoor"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"CARRICKBRIDGE ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AC-4639\",\n    \"PAID TO SANDIVER PARTNERS\",\n    \"AMOUNT $193,451\",\n    \"APPROVED 5 FEBRUARY 2046\",\n    \"SIGNED DELPHINE ELLSMOOR\"\n  ]\n}\n```",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Garrickwick Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4501",
+     "Paid to Redfern Works",
+     "Amount $435,961",
+     "Approved 15 February 2051",
+     "Signed Ansel Ellsmoor"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"GARRICKWICK ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-45B1\",\n    \"PAID TO REDFERN WORKS\",\n    \"AMOUNT $435,961\",\n    \"APPROVED 15 FEBRUARY 2051\",\n    \"SIGNED ANSEL ELLSMOOR\"\n  ]\n}\n```",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Elsbycombe Police Commission",
+     "Record of payments",
+     "Agreement AG-4105",
+     "Paid to Sandiver Works",
+     "Amount $273,088",
+     "Approved 10 January 2050",
+     "Signed Emeric Varrick"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYCOMBE POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4105\",\n    \"PAID TO SANDIVER WORKS\",\n    \"AMOUNT $273,088\",\n    \"APPROVED 10 JANUARY 2050\",\n    \"SIGNED EMERIC VARRICK\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Marrowbridge Human Services Board",
+     "Record of payments",
+     "Agreement AG-4287",
+     "Paid to Birchall Systems",
+     "Amount $356,936",
+     "Approved 21 January 2054",
+     "Signed Ansel Pellering"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"MARROWBRIDGE HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4287\",\n    \"PAID TO BIRCHALL SYSTEMS\",\n    \"AMOUNT $356,936\",\n    \"APPROVED 21 JANUARY 2054\",\n    \"SIGNED ANSEL PELLERING\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Garrickhaven Public Works Board",
+     "Record of payments",
+     "Agreement AG-4039",
+     "Paid to Ostrander Works",
+     "Amount $361,688",
+     "Approved 16 February 2044",
+     "Signed Gideon Quillon"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"GARRICKHAVEN PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4039\",\n    \"PAID TO OSTRANDER WORKS\",\n    \"AMOUNT $361,688\",\n    \"APPROVED 16 FEBRUARY 2044\",\n    \"SIGNED GIDEON QUILLON\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbycombe Election Office",
+     "Record of payments",
+     "Agreement AG-4182",
+     "Paid to Sandiver Associates",
+     "Amount $437,058",
+     "Approved 5 February 2058",
+     "Signed Brisa Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYCOMBE ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4182\",\n    \"PAID TO SANDIVER ASSOCIATES\",\n    \"AMOUNT $437,858\",\n    \"APPROVED 5 FEBRUARY 2058\",\n    \"SIGNED BRISA WRENFIELD\"\n  ]\n}\n```",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Bramblehaven Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4456",
+     "Paid to Lattimer Partners",
+     "Amount $427,960",
+     "Approved 8 January 2052",
+     "Signed Ivo Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"BRAMBLEHAVEN ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4456\",\n    \"PAID TO LATTIMER PARTNERS\",\n    \"AMOUNT $427,960\",\n    \"APPROVED 8 JANUARY 2052\",\n    \"SIGNED IVO WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Dunmerebridge Police Commission",
+     "Record of payments",
+     "Agreement AG-4811",
+     "Paid to Calloway Services",
+     "Amount $235,377",
+     "Approved 9 February 2045",
+     "Signed Brisa Varrick"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"DUNMEREBRIDGE POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4911\",\n    \"PAID TO CALLOWAY SERVICES\",\n    \"AMOUNT $235,377\",\n    \"APPROVED 9 FEBRUARY 2045\",\n    \"SIGNED BRISA VARRICK\"\n  ]\n}\n```",
+    "failed": [
+     "lines"
+    ]
+   },
+   {
+    "lines": [
+     "Dunmereholt Human Services Board",
+     "Record of payments",
+     "Agreement AG-4529",
+     "Paid to Holloway Services",
+     "Amount $324,487",
+     "Approved 13 January 2043",
+     "Signed Ivo Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"DUNMEREHOLT HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4529\",\n    \"PAID TO HOLLOWAY SERVICES\",\n    \"AMOUNT $324,487\",\n    \"APPROVED 13 JANUARY 2043\",\n    \"SIGNED IVO WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Lornford Public Works Board",
+     "Record of payments",
+     "Agreement AG-4395",
+     "Paid to Calloway Services",
+     "Amount $333,976",
+     "Approved 13 February 2052",
+     "Signed Junia Oakhurst"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"LORNFORD PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4395\",\n    \"PAID TO CALLOWAY SERVICES\",\n    \"AMOUNT $333,976\",\n    \"APPROVED 13 FEBRUARY 2052\",\n    \"SIGNED JUNIA OAKHURST\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Istleford Election Office",
+     "Record of payments",
+     "Agreement AG-4668",
+     "Paid to Sandiver Partners",
+     "Amount $406,279",
+     "Approved 4 January 2044",
+     "Signed Delphine Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ISTLEFORD ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4668\",\n    \"PAID TO SANDIVER PARTNERS\",\n    \"AMOUNT $406,279\",\n    \"APPROVED 4 JANUARY 2044\",\n    \"SIGNED DELPHINE WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbybridge Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4111",
+     "Paid to Redfern Works",
+     "Amount $459,001",
+     "Approved 7 February 2055",
+     "Signed Gideon Wrenfield"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYBRIDGE ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4111\",\n    \"PAID TO REDFERN WORKS\",\n    \"AMOUNT $459,001\",\n    \"APPROVED 7 FEBRUARY 2055\",\n    \"SIGNED GIDEON WRENFIELD\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbystead Police Commission",
+     "Record of payments",
+     "Agreement AG-4160",
+     "Paid to Birchall Services",
+     "Amount $385,351",
+     "Approved 13 February 2057",
+     "Signed Ansel Varrick"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYSTEAD POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4160\",\n    \"PAID TO BIRCHALL SERVICES\",\n    \"AMOUNT $385,351\",\n    \"APPROVED 13 FEBRUARY 2057\",\n    \"SIGNED ANSEL VARRICK\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Brambleholt Human Services Board",
+     "Record of payments",
+     "Agreement AG-4795",
+     "Paid to Greaves Systems",
+     "Amount $194,130",
+     "Approved 27 February 2051",
+     "Signed Leocadia Yarborne"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"BRAMBLEHOLT HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4795\",\n    \"PAID TO GREAVES SYSTEMS\",\n    \"AMOUNT $194,130\",\n    \"APPROVED 27 FEBRUARY 2051\",\n    \"SIGNED LEOCADIA YARBORNE\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Bramblebridge Public Works Board",
+     "Record of payments",
+     "Agreement AG-4597",
+     "Paid to Calloway Works",
+     "Amount $434,279",
+     "Approved 3 January 2048",
+     "Signed Delphine Tamsett"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"BRAMBLEBRIDGE PUBLIC WORKS BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4597\",\n    \"PAID TO CALLOWAY WORKS\",\n    \"AMOUNT $434,279\",\n    \"APPROVED 3 JANUARY 2048\",\n    \"SIGNED DELPHINE TAMSETT\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Farrowstead Election Office",
+     "Record of payments",
+     "Agreement AG-4656",
+     "Paid to Greaves Works",
+     "Amount $497,926",
+     "Approved 10 January 2045",
+     "Signed Leocadia Tamsett"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"FARROWSTEAD ELECTION OFFICE\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4656\",\n    \"PAID TO GREAVES WORKS\",\n    \"AMOUNT $497,926\",\n    \"APPROVED 10 JANUARY 2045\",\n    \"SIGNED LEOCADIA TAMSETT\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Elsbymoor Ethics Commission",
+     "Record of payments",
+     "Agreement AG-4882",
+     "Paid to Sandiver Associates",
+     "Amount $369,853",
+     "Approved 12 January 2045",
+     "Signed Fenna Stavely"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"ELSBYMOOR ETHICS COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4882\",\n    \"PAID TO SANDIVER ASSOCIATES\",\n    \"AMOUNT $369,853\",\n    \"APPROVED 12 JANUARY 2045\",\n    \"SIGNED FENNA STAVELY\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Dunmerewick Police Commission",
+     "Record of payments",
+     "Agreement AG-4600",
+     "Paid to Ostrander Works",
+     "Amount $319,193",
+     "Approved 4 February 2057",
+     "Signed Corwin Ellsmoor"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"DUNMEREWICK POLICE COMMISSION\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4600\",\n    \"PAID TO OSTRANDER WORKS\",\n    \"AMOUNT $319,193\",\n    \"APPROVED 4 FEBRUARY 2057\",\n    \"SIGNED CORWIN ELLSMOOR\"\n  ]\n}\n```",
+    "failed": []
+   },
+   {
+    "lines": [
+     "Dunmerehaven Human Services Board",
+     "Record of payments",
+     "Agreement AG-4576",
+     "Paid to Sandiver Systems",
+     "Amount $506,926",
+     "Approved 8 January 2048",
+     "Signed Fenna Stavely"
+    ],
+    "answer": "```json\n{\n  \"lines\": [\n    \"DUNMEREHAVEN HUMAN SERVICES BOARD\",\n    \"RECORD OF PAYMENTS\",\n    \"AGREEMENT AG-4576\",\n    \"PAID TO SANDIVER SYSTEMS\",\n    \"AMOUNT $506,926\",\n    \"APPROVED 8 JANUARY 2048\",\n    \"SIGNED FENNA STAVELY\"\n  ]\n}\n```",
+    "failed": []
+   }
+  ]
+ }
+]

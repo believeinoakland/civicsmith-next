@@ -204,7 +204,19 @@ Neither of the two marked what it misread: each time one character, in five line
 
 **Not yet mended:** `TO_CITE` doesn't say that a quote is to name the firm as well as the amount, and each model has lost an item by it.
 
-**Money, for all of this session's runs,** as the providers stated the use: `gpt-6-luna` $0.07, `claude-haiku-5-5` $0.17, `gemini-3.5-flash-lite` $0.18; $0.52 by the guard.
+**Money, for all of this session's runs,** as the providers stated the use: `gpt-6-luna` $0.07, `claude-haiku-5-5` $0.17, `gemini-3.5-flash-lite` $0.18; $0.52 by the guard. The two readers below came to $0.03 more.
+
+## Two readers of one page, 28 December 2026
+
+By item 1119 an AI is offered for a kind of work where at most 1 answer in 100 misleads. A character misread and not marked does, so neither reader passes for poor pages alone. The same 30 worn pages (`--draw=pair-1`), 210 lines, were read by both, for $0.03. `pages-pair-10.1-2026-12-28.json`.
+
+| | lines wrong | pages flawless |
+|---|---|---|
+| `claude-haiku-5-5` | 12 | 19 of 30 |
+| `gemini-3.5-flash-lite` | 6 | 25 of 30 |
+| wrong in both, and alike | 2 | |
+
+A line was wrong for one or both 16 times, and 14 times the two differed, so a comparison by code would have shown it. The two left ("CARRICKBRIDGE" for "Garrickbridge", AG-4911 for AG-4811) are where the print itself is worn into the other letter. These are the worst pages of the test. Ten of them had shown both models better than they are: with those, 27 and 33 of 40.
 
 ## What the stages have taught about asking
 
