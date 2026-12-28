@@ -1,10 +1,10 @@
 # The tests of AI models: one store, one workflow for each model, many accounts at once
 
-28 December 2026. Item [1123](../harvest/rulings/1123.md). A design; nothing of it is built. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
+28 December 2026. Item [1123](../harvest/rulings/1123.md). The store, its commands and its claims are built in `tools/canon/` (approved by Bob the same day, `qh7b3fjpr`); [how an account takes work](../../tools/canon/README.md#the-tests-of-ai-models). **Not built yet:** the program that asks (`tools/ai-first-tests` on its branch) still writes to files and counts money for itself, so an answer reaches the store only by the `answer` command; and the workflow for one model is steps that a session takes, with no program that runs them. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
 
-## Where results stand now
+## Where results stood before
 
-On the branch `claude/ai-first-tests`, in files: `map/*.csv` holds the figures, `results/*.json` which items failed. The whole answers stay on the machine that asked, and go with it. The page of the map has copies of the files. The questions on real papers stand as files behind that page. Nothing says which session is asking what, and each machine counts the money for itself, so only one session can test at a time.
+On the branch `claude/ai-first-tests`, in files, until they are brought in: `map/*.csv` holds the figures, `results/*.json` which items failed. The whole answers stay on the machine that asked, and go with it. The page of the map has copies of the files. The questions on real papers stand as files behind that page. Nothing there says which session is asking what, and each machine counts the money for itself, so until the asking program uses the store only one session can ask at a time.
 
 ## The store
 
@@ -19,6 +19,8 @@ The canon's own: its database for rows, its private file store for papers and wh
 | answer | each item: the answer, what the checks say, cost, time |
 | reading | each fault read: misled, missed or of form; whose fault; by whom |
 | money | for each provider the limit, what is spent, and what is held for calls under way |
+
+Also a queue of tasks, on which the claims stand, and what the map had before, marked as imported: it has no whole answers, and doesn't count for a test's present version unless it is brought in as such.
 
 An answer is never changed. A test that changes gets a new version, and its old answers stop counting. The map and its page are made from the store.
 
@@ -47,9 +49,9 @@ It may be started again at any time, by any account, for the same model or anoth
 
 ## Many accounts at once
 
-- An account is ready when its environment has the canon's token, the gateway's token, and the network for both. `canon ai-tests ready` tries each and says what is lacking.
+- An account is ready when its environment has the canon's token, the gateway's token, and the network for both. `canon ai-tests ready` says what is lacking; the gateway's token alone it can't try, since only a paid call would show it.
 - Claims keep two sessions from the same work. The money held in the store keeps them within one limit together; the guard on each machine stays behind it.
-- The providers' keys are shared, and so are their limits on speed: the store says how many may ask one provider at once.
+- The providers' keys are shared, and so are their limits on speed: the store says how many may ask one provider at once. The limit and that number are set with Bob's key alone.
 - One session writes a test; another confirms it.
 
 ## What spare Claude tokens can do, and what they can't
@@ -60,8 +62,8 @@ What does use Claude tokens, and most of the work, is the rest: writing harder t
 
 ## In what order
 
-1. The store's tables, commands and claims; what the branch holds is brought in.
-2. The queue of writing, confirming and reading, since that is what spare tokens can start on.
+1. The store's tables, commands and claims: built. What the branch holds is brought in by `canon ai-tests import` once the store is deployed.
+2. The queue of writing, confirming and reading, since that is what spare tokens can start on: built, and still to be filled. The asking program is joined to the store.
 3. The tests of the 41 jobs brought to confirmed.
 4. The workflow for one model, tried on `gpt-6-luna` and `claude-haiku-5-5`, which should find little missing.
 5. The other models, as the money allows.

@@ -136,6 +136,36 @@ Only the lines a merge brings are read: one that stood in the page before says n
 
 **Dependency: TypeScript 5.9 (`typescript@5.9.3`, pinned), for this tool only.** The repository's packages use TypeScript 7, whose npm package offers only the new compiler's API, which runs the native compiler as a separate process and has no in-process parser. The extraction needs only a parse of each file, which TypeScript 5.9's JavaScript API gives in-process, with no build step. The commands that extract (`sync-cites`, `stale --local`, `merged`, `coverage`, `outline`, `item`, `notices --below`) find it once `pnpm install` has run at the root, which gives the build cache the same version, or `npm ci` here; `npm test` needs `npm ci`. Every other command needs nothing installed. Revisit when TypeScript 7's API offers a parse in-process.
 
+## The tests of AI models
+
+A store of its own beside the canon, in the same database and bucket: which model was asked which test, what it answered, how its faults were read, and what may still be spent. Design: [`docs/engineering/ai-tests.md`](../../docs/engineering/ai-tests.md). Its tables begin with `ai_`, its files with `ai-tests/`, and no canon entry is read or written by it. Code: `src/ai-tests.js`, `cli/ai-tests.mjs`. `canon ai-tests help` lists every command.
+
+**How an account takes work:**
+
+```
+node tools/canon/cli/canon.mjs ai-tests ready                          # what this account lacks
+node tools/canon/cli/canon.mjs ai-tests next --can read,write,confirm  # claims one task and prints it; add ask with the gateway
+node tools/canon/cli/canon.mjs ai-tests renew k1234abcd                # within twenty minutes, while you work
+node tools/canon/cli/canon.mjs ai-tests done k1234abcd --note what-came-of-it.txt
+```
+
+- **Who you are** hangs on the session's name: the cloud session's own id, or `--by`. Keep it the same from a claim to its end, and never take another's.
+- **read:** `next` lists the answers. `read <answer>` prints one whole; `read <answer> <misled|missed|form|none|key> <file>` says what it is (`none`: no fault after all; `key`: the test is at fault). The latest word of a reader who didn't ask governs.
+- **write:** `test <name> <file> --job <n>` stores the words and the scoring as a new draft, whose confirming is queued by itself. The old version's answers no longer count.
+- **confirm:** try to prove the test wrong. If you can't, `confirm <name>@<version> <file>`; if you can, `done` with a note, and queue its mending with `task write <file>`. Who wrote a test can't confirm it.
+- **ask:** `hold <provider> <dollars> --for <words>`, ask, `answer <file.json> <whole answer>` for each item as it comes, `settle <hold> <dollars>`, `done` at ten answers. A hold never settled counts as spent. `missing <model> --queue` queues what a model still lacks.
+- **Material that names people** (papers, questions on them) goes in by `material <file> --for <words>`, and never into this repository. Neither do whole answers or notes on them; `export` writes figures and the verdicts of `judged.csv` alone.
+
+**What the database holds to by itself,** each in one statement, so that two sessions at once can't pass it: one holder to a claim; no more askers of a provider at once than set; money held and spent together within the limit; a hold settled once; an answer stored once for its run and item. Answers, readings, money and a test's words are never changed. A file or a text with what looks like a key is refused.
+
+**The limits are Bob's.** Until he sets a provider's, nothing of it can be held or asked. The proxy of a cloud session puts the session's token on every request, so he sets one from his own computer with his key (`limit openai 1 --at-once 2`), or in the browser's console on the viewer's page, signed in, the amount in billionths of a dollar:
+
+```
+fetch("/api/ai-tests/limit", { method: "POST", headers: { authorization: "Bearer " + localStorage.getItem("canon-token") }, body: JSON.stringify({ provider: "openai", amount: 1e9, at_once: 2 }) }).then((r) => r.json()).then(console.log)
+```
+
+What was spent before the store was there is told once, by any session: `settle --before openai <dollars> --for <words>`.
+
 ## What the Worker enforces
 
 Structure only; whether a change is right is the architecture role's judgment.
