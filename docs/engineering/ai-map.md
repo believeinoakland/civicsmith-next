@@ -2,7 +2,7 @@
 
 28 December 2026. Item [1116](../harvest/rulings/1116.md). A draft made by reading the canon and the code: the split into jobs, and each "partly", are the session's reading. An asterisk marks an inference.
 
-**What it can't say yet.** By item [1119](../harvest/rulings/1119.md) an AI is offered for a kind of work, provisionally, where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault. Every fault was sorted by reading it. Outside of pages `gpt-6-luna` misled in 5 of 670 answers and `claude-haiku-5-5` in 2 of 525, both under 1 in 100; but by chance the true share could still be about 2 in 100, and the passages are invented. So nothing here is called "capable" yet. The figures are how many answers were flawless, over invented passages, but for 84 real pages, ten items of each form, on 28 December 2026. `gpt-6-luna` and `claude-haiku-5-5` were counted for finding and reading, `gemini-3.5-flash-lite` for pages alone. For the same item `gpt-6-luna` costs about half of what `claude-haiku-5-5` does, but for pages, where they cost much the same; `gemini-3.5-flash-lite` costs two to three times as much as `claude-haiku-5-5`. The results, and what they rest on, stand in `tools/ai-first-tests/results/README.md` on `claude/ai-first-tests`. The test offers three simple tools where a real run has some forty, and never asks a model to plan a run or to mend what was sent back. A job with no figure was not tried.
+**What it can't say yet.** By item [1119](../harvest/rulings/1119.md) an AI is offered for a kind of work, provisionally, where at most 1 answer in 100 would mislead a member and at least 90 in 100 have no fault. Every fault was sorted by reading it. Outside of pages `gpt-6-luna` misled in 5 of 710 answers and `claude-haiku-5-5` in 2 of 565, both under 1 in 100; but by chance the true share could still be about 2 in 100, and the passages are invented. So nothing here is called "capable" yet. The figures are how many answers were flawless, over invented passages, but for 84 real pages, ten items of each form, on 28 December 2026. `gpt-6-luna` and `claude-haiku-5-5` were counted for finding and reading, `gemini-3.5-flash-lite` for pages alone. For the same item `gpt-6-luna` costs about half of what `claude-haiku-5-5` does, but for pages, where they cost much the same; `gemini-3.5-flash-lite` costs two to three times as much as `claude-haiku-5-5`. The results, and what they rest on, stand in `tools/ai-first-tests/results/README.md` on `claude/ai-first-tests`. The test offers three simple tools where a real run has some forty, and never asks a model to plan a run or to mend what was sent back. A job with no figure was not tried.
 
 **To come, for each model and job:** a grade (not tested, not capable, meets the bar, beyond it), with the number of items it rests on, price, speed, consistency, and the protocol it was asked by.
 
@@ -32,9 +32,9 @@
 | 9. Extract typed facts | document → dates, events, money, duties, powers, norms, people and offices, lines | extract | partly: amounts approved and paid, a duty and its day, a thing done, an office held, in Spanish and from a table too; no norms, powers, events or people's lines | built | 843ch5, 6kg9g3, 7ezg7z, j63jg6, m3dd1t, 25zm7h | 40 of 40 | 38 of 40; twice it left out a day due |
 | 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | document + record → link with quote | extract, investigate, explore | partly: which paper answers which of four questions, or none; no themes, no cases | built | 4dhsem, zkyqpz, 3r4djs | 20 of 20 | 20 of 20 |
 | 11. Read an outside policy into statements | policy → proposed statements | extract | partly: what must, must not and may be done, in a short policy; no long one | built | r3byxf | 10 of 10 | 10 of 10; `gemini-3.5-flash-lite` 1 of 3, it passes over a permission in other words |
-| 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | no | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc |  |  |
+| 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | partly: the roles of six columns; no recipe, no lint | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc | 10 of 10 | 10 of 10 |
 | 13. Clean text; choose parts to interpret | text → derived text; parts with quotes | extract | no | built (parts); cleaned text is provisional canon | 0z3x76, ekk9ac |  |  |
-| 33. Note beside a source | document + question → short account, each sentence quoted | draft | no | built | fen5qw |  |  |
+| 33. Note beside a source | document + question → short account, each sentence quoted | draft | partly: one short source | built | fen5qw | 9 of 10 | 10 of 10 |
 | 37. Translate a passage | text + language → text | draft | partly: one passage from Spanish into English | built | 6mxbdz | 9 of 10: once it left the days in Spanish | 10 of 10 |
 
 ## Finding
@@ -53,7 +53,7 @@
 |---|---|---|---|---|---|---|---|
 | 14. Flag redaction candidates | document → places to redact | check, extract | partly: home addresses and private telephone numbers beside an office's; no names of minors, no health | built | jxjkb9 | 10 of 10 | 10 of 10 |
 | 23. Adversarial check of a question or project | passages → conflicting values | check | yes (conflict, clean, injected, repeat, long) | built | v21az0, bg71yn | 50 of 50 |  |
-| 24. Judge whether two statements contradict; name respects in which they may differ | pair → 1 of 5 labels; respects | check | no | code exists, switched off (`IS_JUDGING_MEASURED=false`) | qtt0qv, 74bbh4 |  |  |
+| 24. Judge whether two statements contradict; name respects in which they may differ | pair → 1 of 5 labels; respects | check | partly: five short pairs under the five labels; no pair in its place, and it names no respects | code exists, switched off (`IS_JUDGING_MEASURED=false`) | qtt0qv, 74bbh4 | 10 of 10 | 10 of 10 |
 | 25. Set an act beside a norm; find passages for its questions | act + norms → aligns/diverges/open rows + passages | check | partly: five requirements and two short papers; it finds no passages itself | built | bjt473, n6hchy, dwfzth | 7 of 10: it didn't count the days | 10 of 10 |
 
 ## Planning
@@ -93,7 +93,7 @@
 
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
-| 2. Turn a plain request into something made or done* | free words → proposed step or act | ask | no (Q&A only) | built | zjwnw1, gqnn38 |  |  |
+| 2. Turn a plain request into something made or done* | free words → proposed step or act | ask | partly: what six plain requests call for; no act is prepared | built | zjwnw1, gqnn38 | 10 of 10 | 10 of 10 |
 | 38. Translate the interface's words | short strings → drafts | none seen (yqsc3s, 5dbd27 say the assistant) | no | designed, put off | 5dbd27, j8x901 |  |  |
 | 40. Write a wizard script; walk a member through one | wish → script of steps | none | no | asking side built; the assistant doesn't take it yet | 37g14z, gkk1bp |  |  |
 
