@@ -69,7 +69,7 @@ export function testFile({ form, mark, items }: FormAsked, job: string, material
   const fields = items.map(({ item }) => item.answer).reduce((all, one) => (all.length >= one.length ? all : one));
   const checks = [...new Set(items.flatMap(({ expects }) => expects.map(({ check }) => check)))];
   const abilities = [...new Set(items.flatMap(({ expects }) => expects.map(({ ability }) => ability)))];
-  const read = READ_FORMS[form];
+  const read = READ_FORMS[form] ?? FORMS[form]?.read;
   const own = FORMS[form]?.asked;
   return [
     `# ${form}`,
@@ -95,7 +95,7 @@ export function testFile({ form, mark, items }: FormAsked, job: string, material
     `By code: an item is flawless where it falls short in none of its checks. They show: ${abilities.join(", ")}.`,
     ...checksOf(checks),
     "",
-    material !== null ? "READ_FORMS speaks of the invented forms alone, and says nothing of this one." : read === undefined ? "It is not one of READ_FORMS." : `It is one of READ_FORMS, whose sentences code can't judge. A reader has to find in the answers that passed: ${read}`,
+    read === undefined ? (material !== null ? "READ_FORMS speaks of the invented forms alone, and says nothing of this one." : "It is not one of READ_FORMS.") : `It is ${material === null ? "one of READ_FORMS," : "a form"} whose sentences code can't judge. A reader has to find in the answers that passed: ${read}`,
     "",
     ...(material === null ? items.flatMap(example) : []),
   ].join("\n");

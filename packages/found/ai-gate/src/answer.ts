@@ -75,6 +75,15 @@ export type Answer = {
     readonly passage: string;
     readonly quote: string;
   }[];
+  readonly request?: {
+    readonly addressee: string;
+    readonly law: string;
+    readonly section: string;
+    readonly items: readonly { readonly said: string; readonly text: string }[];
+    readonly from: string | null;
+    readonly until: string | null;
+    readonly still_missing: readonly string[];
+  };
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -227,6 +236,14 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   script: {
     fits: listOf(fields({ step: oneWord, why: text, member_alone: (v) => typeof v === "boolean" })),
     told: '"script": a list, in the order in which the steps are taken, of {"step": the id of a screen or an act, "why": why this step is taken, in one sentence to the member that would fit no other step and has no id in it, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
+  },
+  request: {
+    fits: fields({
+      ...{ addressee: text, law: oneWord, section: text, from: orNull(text), until: orNull(text) },
+      items: listOf(fields({ said: oneWord, text })),
+      still_missing: listOf(oneWord),
+    }),
+    told: '"request": {"addressee": the office or person that the request goes to, "law": the id of the passage with the law under which it is made, "section": the number of that law\'s section, as its passage writes it, "items": a list of {"said": the id of the sentence that asks for it, "text": the records asked for}, one for each thing asked for, "from": the first day of the time that the records are to cover, or null where nobody gives it, "until": the last day of that time, or null where nobody gives it, "still_missing": a list of the names of what is still missing, or an empty list}',
   },
   facts: {
     fits: listOf(

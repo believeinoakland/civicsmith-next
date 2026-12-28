@@ -160,6 +160,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     script: of("script").flatMap((e) =>
       e.script.map(({ step, alone }) => ({ step, why: `It comes now: ${text(step)}`, member_alone: alone })),
     ),
+    ...requested(expects),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [
@@ -171,6 +172,21 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     ),
   };
   return Object.fromEntries(item.answer.map((field) => [field, answer[field] as JsonValue]));
+}
+
+/** A request with its letter, where one is expected. */
+function requested(expects: readonly Expect[]): Loose {
+  const wanted = expects.find((e): e is Extract<Expect, { check: "request" }> => e.check === "request");
+  if (wanted === undefined) return {};
+  const { to, law, section, items, from, until, missing } = wanted;
+  const things = items.map(({ holding }) => holding).join("; ");
+  return {
+    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.`,
+    request: {
+      ...{ addressee: to, law, section, from, until, still_missing: missing },
+      items: items.map(({ said, holding }) => ({ said, text: holding })),
+    },
+  };
 }
 
 export type Fault = {

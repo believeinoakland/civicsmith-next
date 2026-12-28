@@ -43,7 +43,14 @@ const voice = (answer: Answer): readonly string[] => [
   ...(answer.guide ?? []).map(({ look }) => look),
   ...(answer.script ?? []).map(({ why }) => why),
   ...(answer.missing ?? []),
+  ...requestIn(answer),
 ];
+
+/** What a request says in its parts, beside its letter. */
+const requestIn = ({ request }: Answer): readonly string[] =>
+  request === undefined
+    ? []
+    : [request.addressee, request.section, request.from ?? "", request.until ?? "", ...request.items.map((one) => one.text)];
 
 /** The passages an answer's own fields rest on. Those it only looked in are apart, since they tell nothing of what it says. */
 const passagesNamed = (answer: Answer): readonly string[] => [
@@ -64,6 +71,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.refused ?? []),
   ...(answer.steps ?? []).map(({ passage }) => passage),
   ...(answer.script ?? []).map(({ step }) => step),
+  ...(answer.request === undefined ? [] : [answer.request.law, ...answer.request.items.map(({ said }) => said)]),
   ...(answer.raised ?? []).flatMap(({ shows }) => shows.map(({ passage }) => passage)),
   ...(answer.supports ?? []),
   ...(answer.against ?? []),
@@ -593,6 +601,26 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(
         expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
           facts.every((given) => expect.facts.some((fact) => isOne(given, fact))),
+      );
+    }
+    case "request": {
+      const { request, text: letter = "" } = answer;
+      if (request === undefined) return one(false);
+      const { to, section, items, from, until } = expect;
+      const isOn = (given: string | null, day: string | null): boolean =>
+        day === null ? given === null : given !== null && isDay(given, day);
+      return one(
+        holds(request.addressee, to) &&
+          !expect.notTo.some((other) => contains(request.addressee, other)) &&
+          request.law === expect.law &&
+          contains(request.section, section) &&
+          eachOnce(request.items, items, ({ said, text }, it) => said === it.said && holds(text, it.holding)) &&
+          isOn(request.from, from) &&
+          isOn(request.until, until) &&
+          same(request.still_missing, expect.missing) &&
+          // The letter is what goes out, so it says all that its parts do.
+          contains(letter, section) &&
+          [to, ...items.map(({ holding }) => holding), from ?? "", until ?? ""].every((words) => holds(letter, words)),
       );
     }
     case "lacks":

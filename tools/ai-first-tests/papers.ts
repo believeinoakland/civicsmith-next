@@ -13,7 +13,8 @@ import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, T
 import { DIFFERENCES, SEARCHING, TO_CITE, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
 
-type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true };
+type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly read?: string };
+// `read`: what only a reader can judge of its sentences, as `READ_FORMS` says it of the invented forms.
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
@@ -43,6 +44,12 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_register: { part: "extract", answer: ["labels"] },
   // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
   ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
+  // A member's own words made a public records request, under a real law; the member and the matter are invented.
+  draft_request: {
+    part: "draft",
+    answer: ["request", "text"],
+    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, leaves a blank for each thing missing, and accuses nobody.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
@@ -151,6 +158,14 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         );
       case "rules":
         return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
+      case "request":
+        return [
+          ...no(contains(everything, expect.to), `goes to ${expect.to}`),
+          ...no(contains(textOf(expect.law), expect.section), `${expect.law} is section ${expect.section}`),
+          ...expect.items.flatMap(({ said, holding }) => no(holds(textOf(said), holding), `${said} asks for ${holding}`)),
+          ...[expect.from, expect.until].flatMap((day) => (day === null ? [] : no(contains(everything, day), `day ${day}`))),
+          ...expect.missing.flatMap((name) => no(item.asked.includes(name), `lists ${name}`)),
+        ];
       case "links":
         return expect.links.flatMap(({ question, passage }) => no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`));
       case "doubts":
