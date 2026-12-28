@@ -198,7 +198,7 @@ export class Matter {
       `Minutes of the ${this.body}, ${this.approvedOn}`,
       this.say([
         `The ${this.body} voted on ${this.approvedOn} to approve ${this.thing}, number ${this.number}, with ${this.party}, for ${amount}. ${this.official}, the ${this.role}, presented the item.`,
-        `${this.official}, the ${this.role}, presented ${this.thing} with ${this.party}. By a vote taken on ${this.approvedOn}, the ${this.body} approved it for ${amount}, as number ${this.number}.`,
+        `${this.official}, the ${this.role}, presented ${this.thing}. By a vote taken on ${this.approvedOn}, the ${this.body} approved it with ${this.party} for ${amount}, as number ${this.number}.`,
       ]),
     ];
   }

@@ -122,6 +122,16 @@ test("the material is invented: every web address is one nobody can own, and not
   }
 });
 
+test("the sentence that states an amount to be cited names the firm it went to, so that quoting it whole is enough", () => {
+  const { set, answers } = drawn(FULL_SET);
+  for (const item of set.items)
+    for (const expect of item.part === "extract" ? (answers.expects[item.id] ?? []) : [])
+      for (const { passage, holding } of expect.check === "cites" ? expect.quotes : []) {
+        const text = item.given.find(({ id }) => id === passage)?.text ?? assert.fail(item.id);
+        assert.ok(text.split(/(?<=\.) /).some((one) => holding.every((words) => one.includes(words))), text);
+      }
+});
+
 test("no two passages of other matters give different values for one fact", () => {
   const { set } = drawn(FULL_SET);
   for (const item of set.items) {
