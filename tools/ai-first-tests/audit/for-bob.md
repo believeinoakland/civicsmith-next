@@ -1,6 +1,6 @@
 # For Bob: where a right answer still fails
 
-The test is stricter now (version 18.2; `changed-18.2.md` says what that one changed). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
+The test is stricter now (version 19.1; `changed-19.1.md` says what that one changed). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
 
 ## The answer key was wrong
 

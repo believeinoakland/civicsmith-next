@@ -1,4 +1,4 @@
-# What version 18.2 changed
+# What version 19.1 changed
 
 Two readers read the first run's answers and tried wrong ones of their own. Each wrong answer below passed at 18.1 and fails now; none that failed passes. What would let more answers pass is in `for-bob.md`.
 
