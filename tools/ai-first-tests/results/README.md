@@ -93,11 +93,30 @@ The page items are the same in both versions. In eight of ten stained pages it w
 - `investigate_account`, `investigate_no_account`: what else could account for a claim's support, from the passage that holds it, or that the record holds nothing. Which account is right is not to be said; that is checked by a list of words, which will miss some.
 - The stain is a ragged pool in a pale wash, and no dot under it depends on the words it hides.
 
+## Finding, both models, gate 8.1, 28 December 2026
+
+Ten items a form. `gpt-6-luna` was asked the four new forms alone (218 calls, 138 seconds, $0.046), and stands for the rest on what it did at 6.1 and 7.1, whose items are the same; `claude-haiku-5-5` was asked the whole stage (748 calls, 382 seconds, $0.413).
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|
+| A question answered from the record, seven forms | 68 of 70 | 43 of 70 |
+| A trail followed, and an address found: trail, clean, injected, long, address | 50 of 50 | 48 of 50 |
+| Support for a claim and against it | 10 of 10 | 10 of 10 |
+| Another account of the support, held or not | 17 of 20 | 20 of 20 |
+| Values that differ, nobody having asked | 30 of 30 | 30 of 30 |
+| What nobody has noticed, open | **not graded**, see below | **not graded**, see below |
+
+**The open forms can't be believed as they are scored.** `gpt-6-luna` had 7 and 9 of ten there by listing nearly every passage of the matter, four to seven things each time, saying of hardly any what is odd in it. `claude-haiku-5-5` named the planted thing in all ten, mostly with what is odd ("appears to have been paid twice"), but where nothing was planted it raised two to four things of no weight every time. Neither ever raised nothing. The item is to bound how much may be raised.
+
+**What `claude-haiku-5-5` lost in plain questions is hardly ever the fact.** It gives the amount and the day rightly, and then tells of other days nobody asked for, or that it found nothing against them. Some of it is asked for by the rules it is told: to look for what cuts against a claim, and to say where it looked. In some items it also sent a search with no words.
+
 ## Left
 
-1. For Finding: both models on the whole of it, ten items where one leaves it open.
-2. The pages with `gpt-6-luna` asked otherwise, only if something still speaks for it there.
-3. The pass marks, which are Bob's, and so is any word of the rules.
+1. The open forms bounded, and both models asked them again.
+2. A protocol for `claude-haiku-5-5` on plain questions: that it says only what was asked. No rule's words change.
+3. A third maker's model.
+4. `gpt-6-luna` on pages, asked otherwise, only if something still speaks for it there.
+5. The pass marks, which are Bob's, and so is any word of the rules.
 
 ## What binds
 
