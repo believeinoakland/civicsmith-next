@@ -62,7 +62,7 @@ What does use Claude tokens, and most of the work, is the rest: writing harder t
 
 ## In what order
 
-1. The store's tables, commands and claims: built. What the branch holds is brought in by `canon ai-tests import` once the store is deployed.
+1. The store's tables, commands and claims: built, live since 28 December 2026, and what the branch held is in it: the map as history, the papers and questions, every whole answer of that day, the readings, and what was spent.
 2. The queue of writing, confirming and reading, since that is what spare tokens can start on: built, and still to be filled. The asking program is joined to the store.
 3. The tests of the 41 jobs brought to confirmed.
 4. The workflow for one model, tried on `gpt-6-luna` and `claude-haiku-5-5`, which should find little missing.
