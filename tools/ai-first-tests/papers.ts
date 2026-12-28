@@ -41,6 +41,8 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_doubts: { part: "case_account", answer: ["doubts"] },
   hard_differ: { part: "check", answer: ["raised"] },
   hard_register: { part: "extract", answer: ["labels"] },
+  // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
+  ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
