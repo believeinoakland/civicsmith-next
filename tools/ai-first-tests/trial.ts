@@ -12,7 +12,7 @@ import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { papersIn } from "./papers.ts";
+import { FORMS, papersIn } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
@@ -414,7 +414,7 @@ for (const form of new Set(chosen.map((item) => item.form))) {
   }
   const stated = own.flatMap(({ cost }) => cost ?? []);
   const cost = stated.length === 0 ? "not stated" : inDollars(stated.reduce((sum, one) => sum + one, 0) / stated.length);
-  console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}${READ_FORMS[form] === undefined ? "" : "; to be read"}`);
+  console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}${(papers === undefined ? READ_FORMS[form] : FORMS[form]?.read) === undefined ? "" : "; to be read"}`);
 }
 // A page's lines, each misread one beside what is printed.
 const plain = (line: unknown): string => String(line).toLowerCase().replaceAll(/[\s,.]/g, "");
