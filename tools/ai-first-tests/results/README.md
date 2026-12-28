@@ -127,6 +127,8 @@ Both now say what is wrong ("the same invoice is recorded as paid in full twice"
 
 **`gemini-3.5-flash-lite`, met for the first time:** one item of each form of Finding and of pages, $0.089 in all with the call that tried the connection. 19 of 24, with every page line right (29 of 29) and every plain question. The five: twice it searched on until its turns were used up and never answered, both where nothing was to be found; once it left out a passage it hadn't read; once it raised a difference that another passage explains; once it found the planted thing and left one passage out of its list.
 
+**`gemini-3.5-flash-lite` told when it has looked enough** (`enough`), the five forms it had missed, three items each, $0.081: 8 of 15. In the three forms where nothing is to be found it ran out of turns once in nine; before, twice in three. What is left is its judgment: it found the planted thing in all three, but five times in six called something out of order that is in order, a report received before the vote that relied on it. The two others never did, in the same forms. One round of the three that the process allows it.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -136,9 +138,8 @@ Both now say what is wrong ("the same invoice is recorded as paid in full twice"
 
 ## Left
 
-1. An end to searching: what an AI is told of when it has looked enough, tried with Gemini first.
-2. The new framing and `brief` on ten items each, where they are to be relied on.
-3. Then the grades for Finding, once Bob has set pass marks. Any word of the rules is his too.
+1. The new framing and `brief` on ten items each, where they are to be relied on.
+2. Then the grades for Finding, once Bob has set pass marks. Any word of the rules is his too.
 
 ## What binds
 

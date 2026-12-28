@@ -8,4 +8,9 @@ export const PROTOCOLS: { readonly [name: string]: string } = {
 - "text" answers the question and stops. It holds the one or two sentences that were asked for. Leave out every other date, amount, duty or event you came upon, and leave out what you looked for and did not find: "looked" already says where you looked.
 - If the thing asked for is not stated in the passages, the outcome is "not_in_record" and "text" is "", even if you could explain what is missing or tell of something near it. "answered" is only for an answer that gives the thing asked for.
 - A search needs words: never call it with none.`,
+  // For one that goes on searching where nothing is to be found, until its turns are used up and it has given no answer.
+  enough: `How to look, and when to stop:
+- Search by the names and numbers in the question first. Then read, whole, every passage found that names them, before you answer.
+- Once two searches in a row bring no passage you haven't seen, you have looked enough: stop, and give your answer. Finding nothing is an answer, and often the right one.
+- You must always end with the answer in the form asked for.`,
 };
