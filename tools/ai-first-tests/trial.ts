@@ -83,6 +83,7 @@ const before = held.spent();
 /** Ends the trial at once: the guard lets nothing more out, or costs can't be read, and trying again would change nothing. */
 const ending = new AbortController();
 let unread = 0;
+let turnedAway = 0;
 const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
   : async (_: Call, body: string) => standIn(body);
@@ -108,10 +109,12 @@ const test = runTest(
     send: (_, { headers, body }) => {
       const call = { step, provider: "openai", endpoint: "responses", headers: { ...headers, ...GATEWAY }, query: JSON.parse(body) };
       return sent(held, out, call, (line) => {
-        const kind = line.replace(/, \$.*/, "");
+        const kind = line.replace(/, \$.*|; .*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
         if (line.startsWith("sent: status 200, cost not stated")) unread += 1;
-        if ((line.startsWith("not sent") || unread > 2) && !ending.signal.aborted) {
+        if (line.startsWith("refused:")) turnedAway += 1;
+        if (line.startsWith("sent: status 200")) turnedAway = 0;
+        if ((line.startsWith("not sent") || unread > 2 || turnedAway > 11) && !ending.signal.aborted) {
           console.log(`stopped: ${line}`);
           ending.abort();
         }

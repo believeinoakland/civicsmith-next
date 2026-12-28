@@ -48,7 +48,7 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
   } catch {
     // What it cost isn't known, and all it could goes on counting.
   }
-  const took = guard.settle(held.call, answer);
+  const took = guard.settle(held.call, answer, response.status);
   if (!response.ok) {
     const { error } = (answer ?? {}) as { readonly error?: { readonly code?: unknown; readonly type?: unknown } };
     const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|retry-after)/.test(name));

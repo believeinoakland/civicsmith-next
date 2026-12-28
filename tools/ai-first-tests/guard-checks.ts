@@ -55,6 +55,14 @@ export function checkGuard(folder: string, say: (line: string) => void): void {
   assert.match(why(small.guard.hold("C", body())), /ceiling for all/);
   assert.equal(small.guard.settle(second.call, { usage: { input_tokens: 10, output_tokens: 10 } }), 7_500);
   assert.equal(why(small.guard.hold("C", body())), "sent");
+  // One turned away for coming too fast cost nothing. One refused for another reason goes on counting.
+  const fast = fresh();
+  const [away, other] = [fast.guard.hold("A", body()), fast.guard.hold("A", body())];
+  assert.ok(away.ok && other.ok);
+  const both = fast.guard.spent();
+  assert.equal(fast.guard.settle(away.call, { error: { code: "rate_limit_exceeded" } }, 429), 0);
+  assert.equal(fast.guard.settle(other.call, { error: { code: "server_error" } }, 500), null);
+  assert.equal(fast.guard.spent(), both / 2);
   const dear = fresh();
   const one = dear.guard.hold("A", body());
   assert.ok(one.ok);

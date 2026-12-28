@@ -141,7 +141,12 @@ export function guard({ ledger, stop, ceilings = CEILINGS, mostWritten = MOST_WR
     },
     /** Writes what a call cost by the use it stated. One that stated none, or was refused, goes on counting as all it
      *  could. Fails where that can't be written: what was held then stands. */
-    settle(call: string, answer: unknown): number | null {
+    settle(call: string, answer: unknown, status = 200): number | null {
+      // A call turned away for coming too fast was never given to the AI, and so cost nothing. Nothing else is let off.
+      if (status === 429 && isFields(answer) && isFields(answer.error) && answer.error.code === "rate_limit_exceeded") {
+        alone((_, add) => add({ at: now(), call, took: 0 }));
+        return 0;
+      }
       const usage = isFields(answer) && isFields(answer.usage) ? answer.usage : {};
       const { input_tokens: read, output_tokens: wrote } = usage;
       if (!isCount(read) || !isCount(wrote)) return null;
