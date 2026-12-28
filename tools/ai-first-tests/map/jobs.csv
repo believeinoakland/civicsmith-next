@@ -6,7 +6,7 @@ job,stage,name,what,part,covers,tested
 20,"Collecting","Find comparable standards elsewhere; say how they differ","body's policy → other standards + differences","investigate","not tried","no"
 21,"Collecting","Search or match public registers","words or rows → filter, match by number","ask, investigate, explore","not tried","no"
 5,"Reading","Explain a charge or rule","rule text → plain meaning, right version by date","explain_rule","tried","yes"
-7,"Reading","Transcribe a page picture","image → lines, [illegible]","transcribe","tried in part","partly: clear, worn and stained made-up print; a poor photocopy tried beside them; no tables, columns, handwriting, real scans or other languages"
+7,"Reading","Transcribe a page picture","image → lines, [illegible]","transcribe","tried in part","partly: invented print, clear, worn and stained; 58 real scans of 1840 to 1930, typed, printed, in tables and handwritten; no pages of today's offices, no other languages"
 8,"Reading","Pick passages worth citing","document → exact quotes + names","extract","tried in part","yes, for amounts approved or paid, and names, only"
 9,"Reading","Extract typed facts","document → dates, events, money, duties, powers, norms, people and offices, lines","extract","tried in part","partly: amounts approved and paid, a duty and its day, a thing done, an office held, in Spanish and from a table too; no norms, powers, events or people's lines"
 10,"Reading","Connect a document to questions, themes or cases (incl. spotting a response to a case)","document + record → link with quote","extract, investigate, explore","not tried","no"

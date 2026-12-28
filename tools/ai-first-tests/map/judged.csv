@@ -1,7 +1,7 @@
 job,model,verdict,why
-7,gpt-6-luna,not capable,"Reads clean print, and misreads poor pages in six ways of asking, seldom marking a doubt."
-7,claude-haiku-5-5,not alone,"On 30 badly worn pages it misread 12 of 210 lines and marked none, so it would mislead more than 1 time in 100."
-7,gemini-3.5-flash-lite,not alone,"On 30 badly worn pages it misread 6 of 210 lines and marked none, so it would mislead more than 1 time in 100."
+7,gpt-6-luna,not alone,"Reads real typed pages well, with a few wrong figures in tables. Fails on print drawn in dots, and misreads about one handwritten line in five without marking it."
+7,claude-haiku-5-5,not alone,"Best on real typed pages: no misread line in 76, and right in every table figure the models differed on. But it misreads about one handwritten line in four, and badly worn print, without marking it."
+7,gemini-3.5-flash-lite,not capable,On a real table it gave at least 25 of about 240 figures to the wrong row. Google's filter returned nothing for 7 of 58 real pages.
 35,gemini-3.5-flash-lite,not capable,"Finds plain errors, and misses most that are easily read over: 'may' told as 'must', or a total that a note corrects. One way of asking tried."
 22,gemini-3.5-flash-lite,not pursued,Calls things out of order that are in order. One of three rounds used.
 8,gemini-3.5-flash-lite,not pursued,Mixes up the fields of its answer and leaves names out. Two of three rounds used; Haiku does it better for less.

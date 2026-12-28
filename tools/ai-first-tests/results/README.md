@@ -248,6 +248,31 @@ Three forms, each a five-sentence account over six passages. `account_doubted_fi
 
 **Not tried:** a long account, a passage left out that nobody cites, a sentence resting on several documents, real papers, and whether a person is helped.
 
+## Real scans, 28 December 2026
+
+Pages of the Library of Congress, whose words volunteers wrote out: the set `old_scans` of [olmOCR-bench](https://huggingface.co/datasets/allenai/olmOCR-bench) (ODC-BY 1.0), 98 pages of about 1840 to 1930. Asked by `scans.ts`, with the same words that a page's item has. 58 pages for each model: all 30 typed or printed, all 8 with both print and handwriting, 20 of the 60 handwritten. $0.30 in all. `scans-2026-12-28.json`.
+
+**The score is of letters and digits alone.** The first six pages showed that the volunteers put spaces, capitals and stops right. Six of the 82 typed lines are wrong in the set itself ("groupings" for "gropings", "more than" for "more that", "thank" for "than"): all three models read what stands on the page, and each was looked up there. They are left out.
+
+| Lines | `gpt-6-luna` | `claude-haiku-5-5` | `gemini-3.5-flash-lite` |
+|---|---|---|---|
+| typed or printed, 76: right | 73 | 74 | 56 |
+| misread and not marked | 1 | 0 | 4 |
+| a signature left out, or marked [signature] | 2 left out | 2 marked | read |
+| missing | 0 | 0 | 16 |
+| handwritten or both, 73: right | 50 | 52 | 41 |
+| misread and not marked | 15 | 17 | 20 |
+
+**The figures of a table can be right and stand in the wrong row,** which no line above shows. On page 67, about 240 figures in two columns on a page slightly askew, `gemini-3.5-flash-lite` gave at least 25 to the row beside theirs; `gpt-6-luna` had three wrong, and one more on page 68, and left a total out on page 36. `claude-haiku-5-5` was right wherever the three differed. Not every figure was looked up.
+
+**`gemini-3.5-flash-lite` gave nothing at all for seven of 58 pages.** Asked again, one of them came back with `content_filter: RECITATION`: Google's filter stops an answer that repeats what was published before, and public papers are just that.
+
+**So what was said of `gpt-6-luna` above was too hard.** It fails on print drawn in dots, and reads real typewriting nearly as well as `claude-haiku-5-5`, at two to three times the time. The invented page was fair in that others read it, and was still a poor sign of real pages.
+
+**Two readers:** of 82 typed lines `claude-haiku-5-5` and `gpt-6-luna` were never wrong alike but where the set was. Of 73 with handwriting one or both failed 27 times, and they differed in 24.
+
+**Not tried:** pages of today's offices, faxes, forms with boxes, stamps, colour. No handwriting can be relied on: about one line in four is misread without a mark.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -258,11 +283,13 @@ Three forms, each a five-sentence account over six passages. `account_doubted_fi
 6. Compare ways of asking on the same items (`--draw`). On fresh ones a difference of one or two is chance.
 7. A quote is worth what it proves. Say how much is to be copied, and hold the score to it.
 8. An easy battery that all pass tells nothing about which to choose. What parts models is what is left out or shifted by a word, and not a wrong figure.
+9. Real material corrects the invented: it cleared a model that the invented page had failed, and showed two faults that no invented page had.
+10. Where all models differ from the answer in the same way, look at the page before the models.
 
 ## Left
 
 1. The pass marks: asked of Bob in the canon viewer.
-2. Of reading: real scans, handwriting and pages with tables or columns; the jobs that no form tries (connecting a document to a question, statements of a policy, a table's structure, a note beside a source, translation).
+2. Of reading: scans of today's public offices; the jobs that no form tries (connecting a document to a question, statements of a policy, a table's structure, a note beside a source, translation).
 
 ## What binds
 

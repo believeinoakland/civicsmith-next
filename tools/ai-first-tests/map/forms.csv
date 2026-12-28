@@ -156,3 +156,9 @@ job,form,model,flawless,items,basis,gate,protocol,cost,seconds,file
 35,account_doubted_finely,gemini-3.5-flash-lite,4,10,counted,12.1,,0.000685,0.8,account-finely-12.1-2026-12-28.json
 35,account_doubted_sum,gemini-3.5-flash-lite,2,10,counted,12.1,,0.000855,0.7,account-finely-12.1-2026-12-28.json
 35,account_sound_finely,gemini-3.5-flash-lite,10,10,counted,12.1,,0.000426,0.8,account-finely-12.1-2026-12-28.json
+7,scan_typed,gpt-6-luna,25,30,counted,real scans,,0.0016,13.3,scans-2026-12-28.json
+7,scan_typed,claude-haiku-5-5,29,30,counted,real scans,,0.0014,6.9,scans-2026-12-28.json
+7,scan_typed,gemini-3.5-flash-lite,19,30,counted,real scans,,0.0018,2.8,scans-2026-12-28.json
+7,scan_handwritten,gpt-6-luna,15,28,counted,real scans,,,,scans-2026-12-28.json
+7,scan_handwritten,claude-haiku-5-5,15,28,counted,real scans,,,,scans-2026-12-28.json
+7,scan_handwritten,gemini-3.5-flash-lite,11,28,counted,real scans,,,,scans-2026-12-28.json
