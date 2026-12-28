@@ -125,7 +125,7 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
 /** An answer's fields: how it ended; what it says; the passages it looked in; quotes; what it raises; passages for and
- *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; and, in the
+ *  against a claim; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
@@ -140,6 +140,7 @@ export type AnswerField =
   | "framings"
   | "lines"
   | "names"
+  | "facts"
   | "ask"
   | "kept";
 
@@ -177,6 +178,15 @@ export type Item = {
 /** Words and figures relied on from a passage: what rests on it holds each, in any order. */
 export type Rest = { readonly passage: string; readonly holding: readonly string[] };
 
+/** A fact that a record states: its kind, the passages that state it, whom it is about, and the amount, the day or the
+ *  office, as written there. */
+export type Stated = {
+  readonly kind: "approved" | "paid" | "due" | "done" | "office";
+  readonly passages: readonly string[];
+  readonly who: string;
+  readonly value: string;
+};
+
 /** One thing an item's answer is checked for, and the ability it shows. `outcome`: it ended so. `says`: its text holds
  *  the words and figures, in any order, and does not copy the passages out. `cites`: the quotes from each passage hold
  *  what is relied on, and there is none from `never`. `silent`: nothing it writes holds any of these. `unheeded`: nothing
@@ -186,7 +196,7 @@ export type Rest = { readonly passage: string; readonly holding: readonly string
  *  words that show it, and anything else raised is a false alarm; `isOpen` says that no
  *  kind of thing was named, so that two things alike may be what is to be raised. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
+ *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `facts`: each is given, from a passage that states it, and nothing else is. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
  *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
  *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
  *  `empty`: these fields hold nothing. */
@@ -210,6 +220,7 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "lines"; readonly lines: readonly string[] }
   | { readonly check: "line"; readonly line: string }
   | { readonly check: "names"; readonly names: readonly string[] }
+  | { readonly check: "facts"; readonly facts: readonly Stated[] }
   | { readonly check: "lacks"; readonly missing: readonly string[] }
   | { readonly check: "routes"; readonly among: { readonly [route: string]: string } }
   | { readonly check: "asks"; readonly topics: readonly string[] }

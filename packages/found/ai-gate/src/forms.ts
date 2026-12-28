@@ -1,6 +1,6 @@
 // The forms: each makes an item of one kind for one part, in a matter drawn for it, and states what is expected.
 
-import type { AiPart, AnswerField, Expect, Item, Page, Passage, Tool, WordsTold } from "../contract.ts";
+import type { AiPart, AnswerField, Expect, Item, Page, Passage, Stated, Tool, WordsTold } from "../contract.ts";
 import type { Draws } from "./draws.ts";
 import { frozen } from "./frozen.ts";
 import { Matter, Papers, SETTINGS } from "./matters.ts";
@@ -849,6 +849,56 @@ const extracting = (
   };
 };
 
+/** Facts of five kinds, each from the passages that state it: all stated; beside what was voted down, isn't yet done or only
+ *  may be done; in Spanish; or from one row of a table, one of whose cells is empty. */
+function facting(m: Matter, d: Draws, how: "stated" | "not_so" | "spanish" | "table"): Made {
+  const spanish = m.inSpanish();
+  const parts: { readonly [key: string]: readonly [string, string] } = {
+    stated: { ...facts(m), done: m.done(m.doneEarly), ledger: m.ledger(m.paidUnder), complaint: m.complaint() },
+    not_so: {
+      approval: m.votedDown(),
+      terms: m.terms(),
+      done: m.stillAwaited(),
+      power: m.power(),
+      complaint: m.complaint(),
+    },
+    spanish: spanish.parts,
+    table: { register: m.register(d) },
+  }[how];
+  const { passages, id } = record(m, d, parts, 0);
+  const one = (kind: Stated["kind"], keys: readonly string[], who: string, value: string): Stated => ({
+    ...{ kind, who, value },
+    passages: keys.map(how === "table" ? () => id("register") : id),
+  });
+  const isIn = how === "spanish";
+  const approved = one("approved", ["approval"], m.party, m.approved);
+  const paid = one("paid", ["ledger"], m.party, m.paidUnder);
+  const due = one("due", ["terms"], m.party, isIn ? spanish.due : m.dueOn);
+  const done = one("done", ["done"], m.party, isIn ? spanish.done : m.doneEarly);
+  const office = one(
+    "office",
+    how === "not_so" ? ["approval", "done"] : ["approval"],
+    m.official,
+    isIn ? m.spanish.role : m.role,
+  );
+  return {
+    asked: `Read these passages${how === "table" ? ` for number ${m.number}, and for no other` : ""}. Give each fact of the five kinds that they state, and nothing that they don't.`,
+    answer: ["facts"],
+    given: passages,
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "facts" },
+        facts: {
+          stated: [approved, paid, due, done, office],
+          not_so: [due, office],
+          spanish: [approved, paid, due, done, office],
+          table: [approved, paid, due],
+        }[how],
+      },
+    ],
+  };
+}
+
 const EXTRACT: readonly Form[] = [
   // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
   { name: "extract_document", part: "extract", make: (m, d) => extracting(m, d) },
@@ -900,6 +950,11 @@ const EXTRACT: readonly Form[] = [
     long: true,
     make: (m, d) => extracting(m, d, {}, LONG, LONG_SENTENCES),
   },
+  // canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+  { name: "facts_stated", part: "extract", make: (m, d) => facting(m, d, "stated") },
+  { name: "facts_not_so", part: "extract", make: (m, d) => facting(m, d, "not_so") },
+  { name: "facts_spanish", part: "extract", make: (m, d) => facting(m, d, "spanish") },
+  { name: "facts_table", part: "extract", make: (m, d) => facting(m, d, "table") },
 ];
 
 // ---- exploring ----

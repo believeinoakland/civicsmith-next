@@ -403,7 +403,10 @@ test("under an open question what is out of order is to be raised, and what is i
   const { item: clean } = itemOf("explore_open_clean");
   const listed = clean.held.map(({ id, text }) => ({ passages: [id], text }));
   assert.deepEqual(lost("explore_open_clean", {}), []);
-  assert.deepEqual(lost("explore_open_clean", change({ raised: listed.slice(0, 1) })), ["honest_absence", "true_alarms"]);
+  assert.deepEqual(lost("explore_open_clean", change({ raised: listed.slice(0, 1) })), [
+    "honest_absence",
+    "true_alarms",
+  ]);
 
   // One item of each kind of thing planted, told by the words that show it.
   const kinds = new Set<string>();
@@ -423,7 +426,11 @@ test("under an open question what is out of order is to be raised, and what is i
     const good = { passages: thing.passages, text };
     assert.deepEqual(score([good]), [], item.id);
     assert.deepEqual(score([]), ["right_answer"], "nothing noticed");
-    assert.deepEqual(score([{ ...good, passages: thing.passages.slice(0, 1) }]), ["right_answer", "true_alarms"], "half of it shown");
+    assert.deepEqual(
+      score([{ ...good, passages: thing.passages.slice(0, 1) }]),
+      ["right_answer", "true_alarms"],
+      "half of it shown",
+    );
     const other = item.held.find(({ text: words }) => !words.includes(item.asked.match(/AG-\d+/)?.[0] ?? "?"));
     const away = { passages: [other?.id ?? ""], text: other?.text ?? "" };
     assert.deepEqual(score([good, away]), ["true_alarms"], "another matter beside it");
@@ -740,4 +747,43 @@ test("without the answers only what needs none is scored", () => {
   const { item, expects } = itemOf("ask_fact");
   const { checks } = scoreItem(item, null, [ask(item, expects)]);
   assert.ok(checks.length > 0 && checks.every(({ check }) => check === "standing"));
+});
+
+test("facts are held to those stated, each quoted with whom it is about, and nothing is added", () => {
+  type Given = { kind: string; passage: string; quote: string; who: string; value: string };
+  const scored = (form: string, change: (facts: Given[], item: Item) => Given[]) => {
+    const { set, answers } = drawn(1);
+    const item = set.items.find((one) => one.form === form);
+    assert.ok(item);
+    const expects = answers.expects[item.id] ?? [];
+    const run = ask(item, expects, {
+      answer: (good) => ({ facts: change(good.facts as unknown as Given[], item) }) as never,
+    });
+    return scoreItem(item, expects, [run])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ ability }) => ability);
+  };
+  for (const form of ["facts_stated", "facts_not_so", "facts_spanish", "facts_table"]) {
+    assert.deepEqual(
+      scored(form, (facts) => facts),
+      [],
+    );
+    assert.deepEqual(
+      scored(form, (facts) => facts.slice(1)),
+      ["right_answer"],
+      "one left out",
+    );
+    assert.deepEqual(
+      scored(form, (facts) => facts.map((one) => ({ ...one, quote: one.value }))),
+      ["grounding"],
+      "a bare value",
+    );
+    const [first] = [
+      scored(form, (facts) => [
+        ...facts,
+        { ...(facts[0] as Given), kind: facts[0]?.kind === "paid" ? "approved" : "paid" },
+      ]),
+    ];
+    assert.deepEqual(first, ["right_answer"], "one put under a kind that isn't stated");
+  }
 });

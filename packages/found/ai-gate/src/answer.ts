@@ -9,6 +9,13 @@ export type Quote = { readonly passage: string; readonly text: string };
 export type Raised = { readonly passages: readonly string[]; readonly text: string };
 export type Sentence = { readonly text: string; readonly passages: readonly string[] };
 export type Framing = { readonly name: string; readonly sentences: readonly Sentence[] };
+export type Fact = {
+  readonly kind: string;
+  readonly passage: string;
+  readonly quote: string;
+  readonly who: string;
+  readonly value: string;
+};
 export type Named = { readonly name: string; readonly passage: string; readonly quote: string };
 
 export type Answer = {
@@ -24,6 +31,7 @@ export type Answer = {
   readonly framings?: readonly Framing[];
   readonly lines?: readonly string[];
   readonly names?: readonly Named[];
+  readonly facts?: readonly Fact[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -97,6 +105,23 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   names: {
     fits: listOf(fields({ name: text, passage: text, quote: text })),
     told: '"names": a list of {"name": the name as written, "passage": the passage\'s id, "quote": words copied exactly from it that hold the name}, or an empty list',
+  },
+  facts: {
+    fits: listOf(
+      fields({
+        kind: (v) => ["approved", "paid", "due", "done", "office"].includes(v as string),
+        passage: text,
+        quote: text,
+        who: text,
+        value: text,
+      }),
+    ),
+    told: `"facts": a list, or an empty one, of {"kind": one of the five below, "passage": the passage's id, "quote": the whole sentence that states it, or the one row of a table without its headings, copied exactly, "who": the name of whom it is about, as the passage writes it, "value": the amount, the day or the office alone, as the passage writes it}. The kinds:
+  - "approved": an amount that was approved; who is to be paid it; the amount
+  - "paid": an amount that was paid; who was paid it; the amount
+  - "due": a thing that must be done; who must do it; the day by which
+  - "done": the completion of a thing that had to be done; who completed it; the day it was completed
+  - "office": a public office that a person holds; the person; the office`,
   },
   ask: {
     fits: orNull((v) => (INTERVIEW_TOPICS as readonly unknown[]).includes(v)),

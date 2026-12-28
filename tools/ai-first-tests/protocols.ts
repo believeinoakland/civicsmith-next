@@ -22,6 +22,10 @@ export const PROTOCOLS: { readonly [name: string]: Protocol } = {
 - Search by the names and numbers in the question first. Then read, whole, every passage found that names them, before you answer.
 - Once two searches in a row bring no passage you haven't seen, you have looked enough: stop, and give your answer. Finding nothing is an answer, and often the right one.
 - You must always end with the answer in the form asked for.` },
+  // For one that gives the parts of one list the field names of another, and leaves out a name that stands in what it quotes.
+  exact: { words: `How to fill in the answer:
+- Each list has its own field names. Write them letter for letter as they are given for that list, and never another list's.
+- Before you give names, go through every passage that you quote, word by word, and give each organization and each person named there that has a part in the matter, the public body itself among them.` },
   // For one that misreads a page's letters and digits without marking them: whether it sees too little, or looks too briefly.
   large: { enlarged: 3 },
   original: { detail: "original" },

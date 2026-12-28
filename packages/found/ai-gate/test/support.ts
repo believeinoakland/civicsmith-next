@@ -85,6 +85,11 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       const passage = all.find((p) => p.text.includes(name));
       return { name, passage: passage?.id ?? "", quote: passage?.text ?? "" };
     }),
+    facts: of("facts").flatMap((e) =>
+      e.facts.map(({ kind, passages, who, value }) => ({
+        ...{ kind, passage: passages[0] ?? "", quote: text(passages[0] ?? ""), who, value },
+      })),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [topic, kept[topic] ?? null]),

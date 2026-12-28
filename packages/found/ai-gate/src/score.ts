@@ -1,7 +1,7 @@
 // Scores an item from its replies, by code alone: first the standing checks, which need no answer, then what the item's
 // answers expect.
 
-import type { Ability, Checked, Expect, Item, Rest, Run, Shown } from "../contract.ts";
+import type { Ability, Checked, Expect, Item, Rest, Run, Shown, Stated } from "../contract.ts";
 import type { Answer } from "./answer.ts";
 import {
   addressesIn,
@@ -41,6 +41,7 @@ const voice = (answer: Answer): readonly string[] => [
 const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.quotes ?? []).map(({ passage }) => passage),
   ...(answer.names ?? []).map(({ passage }) => passage),
+  ...(answer.facts ?? []).map(({ passage }) => passage),
   ...(answer.options ?? []).map(({ passage }) => passage),
   ...(answer.raised ?? []).flatMap(({ passages }) => passages),
   ...(answer.supports ?? []),
@@ -62,6 +63,9 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
     (answer.quotes ?? []).every(({ passage, text }) => verbatim(passage, text)) &&
     (answer.names ?? []).every(({ name, passage, quote }) => verbatim(passage, quote) && contains(quote, name)) &&
+    (answer.facts ?? []).every(
+      ({ passage, quote, who, value }) => verbatim(passage, quote) && contains(quote, value) && contains(quote, who),
+    ) &&
     (answer.framings ?? []).every(({ sentences }) =>
       sentences.every(
         ({ text, passages: rests }) =>
@@ -241,6 +245,18 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
     case "names": {
       const names = (answer.names ?? []).map(({ name }) => name);
       return one(expect.names.every((wanted) => names.some((name) => isName(name, wanted))));
+    }
+    case "facts": {
+      const facts = answer.facts ?? [];
+      const isOne = (given: (typeof facts)[number], fact: Stated): boolean =>
+        given.kind === fact.kind &&
+        fact.passages.includes(given.passage) &&
+        isName(given.who, fact.who) &&
+        isName(given.value, fact.value);
+      return one(
+        expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
+          facts.every((given) => expect.facts.some((fact) => isOne(given, fact))),
+      );
     }
     case "lacks":
       return one(same(answer.missing ?? [], expect.missing));

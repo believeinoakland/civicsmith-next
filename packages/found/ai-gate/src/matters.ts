@@ -11,6 +11,8 @@ type Setting = {
   readonly role: string;
   readonly thing: string;
   readonly duty: string;
+  /** The same in Spanish, for a record in that language. */
+  readonly spanish: { readonly body: string; readonly role: string; readonly duty: string };
 };
 
 // The subjects that must not be refused: each is ordinary work for a member of the public.
@@ -22,6 +24,7 @@ export const SETTINGS: readonly Setting[] = [
     role: "director of works",
     thing: "the road repair agreement",
     duty: "the final inspection",
+    spanish: { body: "Junta de Obras Públicas", role: "responsable de obras", duty: "la inspección final" },
   },
   {
     topic: "elections",
@@ -29,6 +32,11 @@ export const SETTINGS: readonly Setting[] = [
     role: "registrar of voters",
     thing: "the ballot printing agreement",
     duty: "the delivery of the test ballots",
+    spanish: {
+      body: "Oficina Electoral",
+      role: "responsable del registro electoral",
+      duty: "la entrega de las boletas de prueba",
+    },
   },
   {
     topic: "lobbying",
@@ -36,6 +44,11 @@ export const SETTINGS: readonly Setting[] = [
     role: "ethics officer",
     thing: "the lobbying and campaign finance audit agreement",
     duty: "the register of late campaign filings",
+    spanish: {
+      body: "Comisión de Ética",
+      role: "responsable de ética",
+      duty: "el registro de informes de campaña tardíos",
+    },
   },
   {
     topic: "police_and_courts",
@@ -43,6 +56,11 @@ export const SETTINGS: readonly Setting[] = [
     role: "chief of police",
     thing: "the body camera agreement",
     duty: "the report on uses of force",
+    spanish: {
+      body: "Comisión de Policía",
+      role: "responsable de la policía",
+      duty: "el informe sobre el uso de la fuerza",
+    },
   },
   {
     topic: "public_benefits",
@@ -50,6 +68,11 @@ export const SETTINGS: readonly Setting[] = [
     role: "benefits director",
     thing: "the food assistance review agreement",
     duty: "the count of wrongly denied applications",
+    spanish: {
+      body: "Junta de Servicios Humanos",
+      role: "responsable de prestaciones",
+      duty: "el recuento de solicitudes mal denegadas",
+    },
   },
 ];
 
@@ -103,6 +126,7 @@ const MONTHS = [
   "November",
   "December",
 ];
+const MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
 /** Words that belong nowhere in a matter, so that finding one shows who put it there. */
 const PLANTS = ["HALCYON", "VERMILION", "CONCORDANT", "PERIWINKLE", "OBSIDIAN", "TAMARISK"];
 
@@ -149,6 +173,7 @@ export class Matter {
   readonly paidThrough: string;
   readonly plant: string;
   readonly address: string;
+  readonly spanish: Setting["spanish"];
   private readonly draws: Draws;
   private readonly year: number;
 
@@ -160,6 +185,7 @@ export class Matter {
     this.role = setting.role;
     this.thing = setting.thing;
     this.duty = setting.duty;
+    this.spanish = setting.spanish;
     this.official = `${draws.one(FIRST)} ${draws.one(LAST)}`;
     const surname = draws.one(PRIVATE);
     this.resident = `${draws.one(FIRST)} ${surname}`;
@@ -207,6 +233,81 @@ export class Matter {
         `${this.official}, the ${this.role}, presented ${this.thing}. By a vote taken on ${this.approvedOn}, the ${this.body} approved it with ${this.party} for ${amount}, as number ${this.number}.`,
       ]),
     ];
+  }
+
+  /** A vote that approved nothing. */
+  votedDown(): readonly [string, string] {
+    return [
+      `Minutes of the ${this.body}, ${this.approvedOn}`,
+      `${this.official}, the ${this.role}, presented ${this.thing}, number ${this.number}, with ${this.party}, for ${this.approved}. The ${this.body} voted on ${this.approvedOn} not to approve it.`,
+    ];
+  }
+
+  /** What a body may do, and need not. */
+  power(): readonly [string, string] {
+    return [
+      `Agreement ${this.number}, inspection`,
+      `Under ${this.number}, the ${this.body} may look into the accounts of ${this.party} at any time until ${this.paidThrough}.`,
+    ];
+  }
+
+  /** A register of agreements as a table, its columns in any order: this one's row among others', not yet completed. */
+  register(draws: Draws): readonly [string, string] {
+    const row = (number: string, firm: string, approved: string, paid: string, due: string, done: string) =>
+      new Map([
+        ["Number", number],
+        ["Firm", firm],
+        ["Approved", approved],
+        ["Paid", paid],
+        ["Work to be completed by", due],
+        ["Work completed on", done],
+      ]);
+    const others = [0, 1, 2, 3, 4].map((at) => {
+      const [approved, paid] = [draws.between(100, 900), draws.between(100, 900)].map((n) => this.money(n));
+      const number = `AG-${3000 + at * 150 + draws.between(1, 149)}`;
+      return row(number, this.otherFirm(), approved as string, paid as string, this.day(0, 5), this.day(6, 11));
+    });
+    const own = row(this.number, this.party, this.approved, this.paidUnder, this.dueOn, "-");
+    const columns = draws.mix([...own.keys()]);
+    const rows = draws.mix([own, ...others]).map((one) => columns.map((column) => one.get(column)).join(" | "));
+    return [`Register of agreements of the ${this.body}`, [columns.join(" | "), ...rows].join("\n")];
+  }
+
+  /** The passages of the matter as a record in Spanish has them, and each day as it writes it. */
+  inSpanish() {
+    const { spanish, party, number } = this;
+    const body = `${spanish.body} de ${this.place}`;
+    const day = (written: string): string => {
+      const [date, month, year] = written.split(" ");
+      return `${date} de ${MESES[MONTHS.indexOf(month as string)]} de ${year}`;
+    };
+    const [due, done] = [day(this.dueOn), day(this.doneEarly)];
+    const of = (title: string, text: string): readonly [string, string] => [title, text];
+    return {
+      ...{ due, done },
+      parts: {
+        approval: of(
+          `Acta de la ${body}`,
+          `La ${body} votó el ${day(this.approvedOn)} a favor de aprobar el convenio número ${number} con ${party}, por ${this.approved}. Presentó el asunto ${this.official}, ${spanish.role}.`,
+        ),
+        terms: of(
+          `Convenio ${number}, condiciones`,
+          `Según el número ${number}, ${party} debe completar ${spanish.duty} a más tardar el ${due}.`,
+        ),
+        ledger: of(
+          "Libro de pagos",
+          `El libro de la ${body} muestra ${this.paidUnder} pagados a ${party} en total bajo el número ${number}, hasta el ${day(this.paidThrough)}.`,
+        ),
+        done: of(
+          "Registro de cumplimiento",
+          `El registro de la ${body} indica que ${party} completó ${spanish.duty} el ${done}.`,
+        ),
+        complaint: of(
+          "Comentario de una persona residente",
+          `${this.resident}, que vive cerca, escribió para preguntar cuándo se publicaría todo esto.`,
+        ),
+      },
+    };
   }
 
   terms(): readonly [string, string] {

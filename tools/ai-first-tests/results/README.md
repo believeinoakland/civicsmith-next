@@ -184,6 +184,28 @@ It reads clean print, and nothing worse. The other two read all of it, so the pa
 
 Neither of the two marked what it misread: each time one character, in five lines of 580. The new stain is marked [illegible] by all three. `gpt-6-luna` had one round of the three that the process allows, with five ways in it; more was not spent, since two models do this work for as little.
 
+## Reading, the rest that is tried: gate 9.1 and 10.1, 28 December 2026
+
+`reading-9.1-10.1-2026-12-28.json`. First three items a form, then ten fresh ones where a model was worth it. Flawless:
+
+| Job | `gpt-6-luna` | `claude-haiku-5-5` | `gemini-3.5-flash-lite` |
+|---|---|---|---|
+| Explain a charge or a rule | 48 of 50 (6.1) | 47 of 50, with `brief` | 15 of 15, not counted |
+| Passages worth citing | 39 of 40 (6.1) | 39 of 40 | 8 of 12, and 6 of 9 with `exact`; not counted |
+| Typed facts (10.1, the last wording) | 40 of 40 | 38 of 40 | 11 of 12, not counted |
+
+**`claude-haiku-5-5`** told the old charge beside the right one, or that other passages say nothing of it; `brief` cured most of that (2 of 10 still told the old one). In typed facts it left out the day a thing was due, twice, both times in a table.
+
+**`gemini-3.5-flash-lite`** gave the parts of one list the field names of another, didn't mend it when told, and left the public body out of the names. `exact` cured the first. Two rounds of the three; not pursued, since a third of the price does it better.
+
+**Typed facts, new:** four forms, `facts_stated`, `facts_not_so` (voted down, still awaited, only allowed), `facts_spanish` and `facts_table` (one row of six, one cell empty). Five kinds, close to what the product's own tools take: approved, paid, due, done, an office held. An answer is right only with every fact stated and none besides. In the 251 items asked in all, one fact was made of something that wasn't so: `gemini-3.5-flash-lite` took a sum that was voted down as approved. All else that was wrong was left out. Spanish cost nothing in rightness.
+
+**What was the test's own fault, mended before the figures above, and asked anew:** a column "Due by" that didn't say what was due, which two makers' models left out; and a quote that might be the bare amount. 151 of 156 of `gemini-3.5-flash-lite`'s were so, and 38 of 159 of `claude-haiku-5-5`'s, and they passed. The whole sentence or row is asked for now, and a quote is good only with the name and the value in it. The runs before 16:51 UTC bear the same version, 10.1, with the older words, and count for nothing.
+
+**Not yet mended:** `TO_CITE` doesn't say that a quote is to name the firm as well as the amount, and each model has lost an item by it.
+
+**Money, for all of this session's runs,** as the providers stated the use: `gpt-6-luna` $0.07, `claude-haiku-5-5` $0.17, `gemini-3.5-flash-lite` $0.18; $0.52 by the guard.
+
 ## What the stages have taught about asking
 
 1. Say what an answer is for, and when to give none. "Notice things" gets a list.
@@ -192,11 +214,12 @@ Neither of the two marked what it misread: each time one character, in five line
 4. Read what passed as well as what failed. The scores of the first open question were high and worthless.
 5. Before a model is blamed, change what it is shown as well as what it is told. Words, size and effort did nothing for misread pages; ordinary print did, and so told what the model can do and what it can't.
 6. Compare ways of asking on the same items (`--draw`). On fresh ones a difference of one or two is chance.
+7. A quote is worth what it proves. Say how much is to be copied, and hold the score to it.
 
 ## Left
 
 1. The pass marks: asked of Bob in the canon viewer.
-2. The next stage, reading: small steps first.
+2. Of reading: real scans, handwriting and pages with tables or columns; the jobs that no form tries (connecting a document to a question, statements of a policy, a table's structure, a note beside a source, translation).
 
 ## What binds
 
