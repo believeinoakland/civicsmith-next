@@ -55,9 +55,10 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
   }
   const took = guard.settle(held.call, answer, response.status);
   if (!response.ok) {
-    const { error } = (answer ?? {}) as { readonly error?: { readonly code?: unknown; readonly type?: unknown } };
+    // The gateway's own errors are a list, and a provider's is one.
+    const [error] = [(answer as { readonly error?: unknown } | null)?.error].flat() as { readonly [field: string]: unknown }[];
     const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|anthropic-ratelimit-|retry-after)/.test(name));
-    tell(`refused: ${String(error?.type)}, ${String(error?.code)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
+    tell(`refused: ${String(error?.type)}, ${String(error?.code)}, ${String(error?.message).slice(0, 200)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
   }
   tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);
   const kept = ["content-type", "retry-after", "cf-aig-log-id"].flatMap((name) => {

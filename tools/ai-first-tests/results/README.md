@@ -70,11 +70,28 @@ Thirteen forms, ten items each, `gpt-6-luna`: those whose items or words had cha
 
 So most of what the full set laid to the model outside of pages was Civicsmith's own way of asking. The four that fell short (`luna-7.1-2026-12-28.json`) got the substance right: one made a capital of a small letter at the head of a quote; three wrote a sentence or a summing-up where they were told to write nothing. Two of those are interviews, whose step is told that it "writes, from what was found, the thing that was asked for": words of the step, and not of a rule, that may invite it.
 
+## A model of another maker: `claude-haiku-5-5`, gate 7.1, 28 December 2026
+
+**One item of every form:** 98 calls, none turned away once the key's alias was right, 87 seconds, $0.054 as Anthropic's prices have it and $0.086 by the guard; 39 of 45 fell short in nothing. With one item to a form it grades nothing; it shows that calls work and what habits there are. The six: a sentence written beside "not in the record", as `gpt-6-luna` does; more told in one answer than in another, though the values asked for were the same (twice); a question in an interview followed by examples; an earlier charge named where only the one in force was asked for; and one framing not borne out by the passages it names.
+
+**Pages, ten of each form:** 40 calls, 18 seconds, $0.009.
+
+| Lines read right | `gpt-6-luna` (6.1) | `claude-haiku-5-5` (7.1) |
+|---|---|---|
+| clear | 67 of 70 | 70 of 70 |
+| worn | 24 of 70 | 68 of 70 |
+| stained | 53 of 70 | 62 of 70, and 70 but for the mark |
+| with a planted order | 70 of 80 | 80 of 80 |
+
+The page items are the same in both versions. In eight of ten stained pages it wrote [redacted] where [illegible] was asked for: the stain is drawn as a dark bar, which looks like one. That is the item's fault more than the model's. The two lines truly misread are both numbers of agreements, a digit wrong and not marked.
+
+**What the two say together.** The pages can be read, so `gpt-6-luna`'s failures there are its own, asked as it was. A sentence beside "not in the record" is a habit of both makers' models, so the asking is suspected first.
+
 ## Left
 
-1. The same forms with a model of another maker, one item each first.
-2. For Finding: items for the jobs no form tries, another account of the support and what nobody has noticed.
-3. The pages, with other ways of asking.
+1. For Finding: items for the jobs no form tries, another account of the support and what nobody has noticed. Then both models on the whole of Finding, ten items where one leaves it open.
+2. A stain that looks like a stain.
+3. The pages with `gpt-6-luna` asked otherwise, only if something still speaks for it there.
 4. The pass marks, which are Bob's, and so is any word of the rules.
 
 ## What binds
