@@ -4,11 +4,11 @@ As of 28 December 2026, 16:30 UTC, for **Arch #22**, from Arch #21 (`session_018
 
 **Your work now is the map of AI models,** at Bob's word: what he wants is in items [1115](rulings/1115.md) to [1118](rulings/1118.md), the process in [`ai-process.md`](../engineering/ai-process.md), the map in [`ai-map.md`](../engineering/ai-map.md). The test, its results and what they taught about asking are on the branch `claude/ai-first-tests` alone: read `tools/ai-first-tests/results/README.md` there first. Finding is counted for two models. **Next: reading,** in small steps, one to three items a form, pages first. You go on without asking (1118); the rules' words, the pass marks, any new limit of money and code on `main` are his. Read what passed as well as what failed before you believe a score.
 
-**Waiting for him in the viewer:** the pass marks (`qy8w0qmrm`). **To fold,** once the process has been through a second stage: 1115 to 1117.
+**The pass marks** are his since item [1119](rulings/1119.md): two standards, one to offer an AI and one to publish. **To fold,** once the process has been through a second stage: 1115 to 1117.
 
 **No building goes on, and no Port session runs:** "To do first" (4) and the order below wait for his word.
 
-Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1125, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1119.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Nothing of them is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
+Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1125, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1120.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Nothing of them is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
 
 ## To do first
 
@@ -56,7 +56,7 @@ Every contract is folded. Without code on `main`: `plans`, `plan-replies` and th
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** the pass marks (`qy8w0qmrm`), and no approval. He approved the three changes to the Foundation, `cakxx5xdx` among them. He often answers in chat: record it in his words with `canon answer ... --as architect`.
+**Open in the viewer:** no question, and no approval waits (28 December). He approved the three changes to the Foundation, `cakxx5xdx` among them. He often answers in chat: record it in his words with `canon answer ... --as architect`.
 
 **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md)). Not settled with him: whether civicsmith.dev, which he named for fault reports (item [1113](rulings/1113.md)), is the civicsmith.org of the canon.
 
