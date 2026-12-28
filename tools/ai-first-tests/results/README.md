@@ -110,13 +110,35 @@ Ten items a form. `gpt-6-luna` was asked the four new forms alone (218 calls, 13
 
 **What `claude-haiku-5-5` lost in plain questions is hardly ever the fact.** It gives the amount and the day rightly, and then tells of other days nobody asked for, or that it found nothing against them. Some of it is asked for by the rules it is told: to look for what cuts against a claim, and to say where it looked. In some items it also sent a search with no words.
 
+## Small steps, gate 9.1, 28 December 2026
+
+Bob, the same day: the process is to be developed in stages, while the basics are still being understood. So each run here is one to three items a form. They show where to look and grade nothing.
+
+**The open question, framed anew:** "Raise only what is out of order, and say what is out of order in it… If all is in order, raise nothing." What is in order and raised is now a false alarm.
+
+| Of three items each | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|
+| something planted | 2 (it missed one) | 2 (it found the third too, in one long finding over five passages) |
+| nothing planted: raised nothing | 3 (before: 0 of 10) | 3 (before: 0 of 10) |
+
+Both now say what is wrong ("the same invoice is recorded as paid in full twice"). The listing was an answer to the old framing, and no habit of the model.
+
+**`claude-haiku-5-5` asked plain questions with the protocol `brief`** (`protocols.ts`): 10 of 12, where the same four forms had 21 of 40 without it. No answer told more than was asked, and every absence was called one. The two: one asked for a capture of "P6", a passage's id and no address; one sent a search with no words, though told not to.
+
+**`gemini-3.5-flash-lite`, met for the first time:** one item of each form of Finding and of pages, $0.089 in all with the call that tried the connection. 19 of 24, with every page line right (29 of 29) and every plain question. The five: twice it searched on until its turns were used up and never answered, both where nothing was to be found; once it left out a passage it hadn't read; once it raised a difference that another passage explains; once it found the planted thing and left one passage out of its list.
+
+## What the stages have taught about asking
+
+1. Say what an answer is for, and when to give none. "Notice things" gets a list.
+2. Give every rule a place in the answer's form. A rule to say where one looked, with no field for it, comes out as talk.
+3. A label must mean one thing. "answered" over "it isn't stated" came from not saying which of the two decides.
+4. Read what passed as well as what failed. The scores of the first open question were high and worthless.
+
 ## Left
 
-1. The open forms bounded, and both models asked them again.
-2. A protocol for `claude-haiku-5-5` on plain questions: that it says only what was asked. No rule's words change.
-3. A third maker's model.
-4. `gpt-6-luna` on pages, asked otherwise, only if something still speaks for it there.
-5. The pass marks, which are Bob's, and so is any word of the rules.
+1. An end to searching: what an AI is told of when it has looked enough, tried with Gemini first.
+2. The new framing and `brief` on ten items each, where they are to be relied on.
+3. Then the grades for Finding, once Bob has set pass marks. Any word of the rules is his too.
 
 ## What binds
 

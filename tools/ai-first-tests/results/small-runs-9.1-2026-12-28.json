@@ -1,0 +1,2939 @@
+{
+ "gate": "9.1",
+ "runs": [
+  {
+   "model": "gemini-3.5-flash-lite",
+   "protocol": null,
+   "spent": {
+    "calls": 9,
+    "tokens": 13723,
+    "callsWithoutTokens": 0,
+    "money": [
+     {
+      "amount": "0.0049771",
+      "currency": "USD"
+     }
+    ],
+    "callsWithoutMoney": 0
+   },
+   "items": [
+    {
+     "id": "investigate_trail-0",
+     "failed": []
+    }
+   ],
+   "short": []
+  },
+  {
+   "model": "gpt-6-luna",
+   "protocol": null,
+   "spent": {
+    "calls": 39,
+    "tokens": 88103,
+    "callsWithoutTokens": 0,
+    "money": [
+     {
+      "amount": "0.006955555",
+      "currency": "USD"
+     }
+    ],
+    "callsWithoutMoney": 0
+   },
+   "items": [
+    {
+     "id": "explore_open-0",
+     "failed": []
+    },
+    {
+     "id": "explore_open-1",
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "explore_open-2",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-0",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-1",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-2",
+     "failed": []
+    }
+   ],
+   "short": [
+    {
+     "ms": 14575,
+     "cost": 1252030,
+     "form": "explore_open",
+     "id": "explore_open-1",
+     "part": "explore",
+     "topic": "elections",
+     "cuts": [
+      null
+     ],
+     "asked": "Our question is what happened under the ballot printing agreement, number AG-4147, between the Marrowhaven Election Office and Holloway Associates. Look through the record around this question for what bears on it and has not been noticed. Search more than once, and read what you find. Read every passage that names AG-4147 before you answer. Raise only what is out of order, and say what is out of order in it. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Notice",
+       "text": "The Marrowhaven Election Office paid Marlowe Storage $5,078 for paper, water and postage, under order PO-5683. A renewal with Marlowe Supply, number RN-5688, was put off to a later meeting."
+      },
+      {
+       "id": "P2",
+       "title": "Minutes of the Marrowhaven Election Office, 1 February 2058",
+       "text": "Ansel Pellering, the registrar of voters, presented the ballot printing agreement. By a vote taken on 1 February 2058, the Marrowhaven Election Office approved it with Holloway Associates for $526,584, as number AG-4147."
+      },
+      {
+       "id": "P3",
+       "title": "Notice",
+       "text": "A renewal with Kilburne Cleaning, number RN-5675, was put off to a later meeting. The Marrowhaven Election Office paid Penhallow Catering $57,667 for paper, water and postage, under order PO-5679."
+      },
+      {
+       "id": "P4",
+       "title": "Correspondence",
+       "text": "The Marrowhaven Election Office paid Ashgrove Storage $55,861 for paper, water and postage, under order PO-5695. The Marrowhaven Election Office heard report RP-5699, from Penhallow Cleaning, on the care of its public rooms and took no vote."
+      },
+      {
+       "id": "P5",
+       "title": "Letter from the clerk",
+       "text": "The clerk of the Marrowhaven Election Office wrote on 1 August 2058 that cost report CR-755, on number AG-4147 with Holloway Associates, had been received on 25 January 2058."
+      },
+      {
+       "id": "P6",
+       "title": "Attachment to the minutes",
+       "text": "In voting on number AG-4147 with Holloway Associates, the Marrowhaven Election Office relied on cost report CR-755, which its minutes count among the papers received."
+      },
+      {
+       "id": "P7",
+       "title": "Agreement AG-4147, signature page for the Marrowhaven Election Office",
+       "text": "Ansel Pellering, of 40 Garrick Lane, signed number AG-4147 for the Marrowhaven Election Office."
+      },
+      {
+       "id": "P8",
+       "title": "Payment voucher",
+       "text": "The Marrowhaven Election Office paid Holloway Associates $54,560 on 2 May 2058, the whole of invoice IV-2270, under number AG-4147."
+      },
+      {
+       "id": "P9",
+       "title": "Meeting notes",
+       "text": "Members of the public asked, in comment CM-5690, for larger print on notices, and Penhallow Catering offered samples. A renewal with Marlowe Catering, number RN-5691, was put off to a later meeting."
+      },
+      {
+       "id": "P10",
+       "title": "Agreement AG-4147, signature page for Holloway Associates",
+       "text": "Ansel Pellering, of 40 Garrick Lane, signed number AG-4147 for Holloway Associates."
+      },
+      {
+       "id": "P11",
+       "title": "Payment voucher",
+       "text": "The Marrowhaven Election Office paid Holloway Associates $38,569 on 21 February 2058, the whole of invoice IV-2167, under number AG-4147."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P2",
+        "P11",
+        "P8",
+        "P7",
+        "P10",
+        "P6",
+        "P5"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "things": [
+        {
+         "passages": [
+          "P7",
+          "P10"
+         ],
+         "words": [
+          "Ansel Pellering"
+         ]
+        }
+       ],
+       "isOpen": true
+      }
+     ],
+     "runs": [
+      {
+       "item": "explore_open-1",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_b136f49578304d29aa423bcbe696c70f",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4147"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 861,
+         "output": 46,
+         "ms": 1688
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_96ad4b11a63d4a5b8c73f5cc076be4d4",
+           "tool": "read",
+           "takes": {
+            "passage": "P2"
+           }
+          },
+          {
+           "id": "call_e4dd7555dd714599ac8a1d0df9c6c54e",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          },
+          {
+           "id": "call_e806e97fc711474384dffbf250557373",
+           "tool": "read",
+           "takes": {
+            "passage": "P6"
+           }
+          },
+          {
+           "id": "call_e50e19d38fef45f28f303f897eb1c087",
+           "tool": "read",
+           "takes": {
+            "passage": "P7"
+           }
+          },
+          {
+           "id": "call_90c98665f4e4457f87794f0cf647d2f8",
+           "tool": "read",
+           "takes": {
+            "passage": "P8"
+           }
+          },
+          {
+           "id": "call_947ee38f5483455b84969f5121ca4d35",
+           "tool": "read",
+           "takes": {
+            "passage": "P10"
+           }
+          },
+          {
+           "id": "call_a92c72fd634241e2a7d3b7e2118dd270",
+           "tool": "read",
+           "takes": {
+            "passage": "P11"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 1301,
+         "output": 151,
+         "ms": 1698
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_d916a3e8c13d4841898bc66ced7da770",
+           "tool": "search",
+           "takes": {
+            "words": "Holloway Associates ballot printing invoice payment cost report Marrowhaven Election Office"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 1852,
+         "output": 55,
+         "ms": 1694
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_ce2bf89f2400403b89e5354e03acc261",
+           "tool": "search",
+           "takes": {
+            "words": "Ansel Pellering"
+           }
+          },
+          {
+           "id": "call_8557b85b60c746a687617fcc6224745c",
+           "tool": "search",
+           "takes": {
+            "words": "CR-755 received 25 January 2058"
+           }
+          },
+          {
+           "id": "call_ab8f324a94c040b68eaf73bccab6a081",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4147 Holloway Associates signature"
+           }
+          },
+          {
+           "id": "call_4a313dbca4c4426583524bd8a1f25fd2",
+           "tool": "search",
+           "takes": {
+            "words": "invoice IV-2270 IV-2167"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 2115,
+         "output": 267,
+         "ms": 2693
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_dbf74d4476da40b98847eb7ff7a9037d",
+           "tool": "search",
+           "takes": {
+            "words": "40 Garrick Lane signed for"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 2530,
+         "output": 175,
+         "ms": 1915
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_a19ad27708394cbe9cee7b73b8669e70",
+           "tool": "read",
+           "takes": {
+            "passage": "P1"
+           }
+          },
+          {
+           "id": "call_209d8728a1ac45089e0b05720bea9f5e",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          },
+          {
+           "id": "call_447a71f46aa04487a220efeccb044f6f",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          },
+          {
+           "id": "call_196d78cda9f74a84b77033a00c77250b",
+           "tool": "read",
+           "takes": {
+            "passage": "P9"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gpt-6-luna",
+         "input": 2805,
+         "output": 364,
+         "ms": 3030
+        },
+        {
+         "text": "{\"raised\":[]}",
+         "calls": [],
+         "stopped": "finished",
+         "model": "gpt-6-luna",
+         "input": 3433,
+         "output": 201,
+         "ms": 1857
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "protocol": null,
+   "spent": {
+    "calls": 30,
+    "tokens": 111901,
+    "callsWithoutTokens": 0,
+    "money": [
+     {
+      "amount": "0.0156405",
+      "currency": "USD"
+     }
+    ],
+    "callsWithoutMoney": 0
+   },
+   "items": [
+    {
+     "id": "explore_open-0",
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "explore_open-1",
+     "failed": []
+    },
+    {
+     "id": "explore_open-2",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-0",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-1",
+     "failed": []
+    },
+    {
+     "id": "explore_open_clean-2",
+     "failed": []
+    }
+   ],
+   "short": [
+    {
+     "ms": 14216,
+     "cost": 2670300,
+     "form": "explore_open",
+     "id": "explore_open-0",
+     "part": "explore",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "Our question is what happened under the road repair agreement, number AG-4405, between the Ardenford Public Works Board and Greaves Systems. Look through the record around this question for what bears on it and has not been noticed. Search more than once, and read what you find. Read every passage that names AG-4405 before you answer. Raise only what is out of order, and say what is out of order in it. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Correspondence",
+       "text": "The Ardenford Public Works Board heard report RP-5851, from Penhallow Catering, on the care of its public rooms and took no vote. A renewal with Marlowe Catering, number RN-5856, was put off to a later meeting."
+      },
+      {
+       "id": "P2",
+       "title": "Meeting notes",
+       "text": "The Ardenford Public Works Board paid Winslade Printing $75,321 for paper, water and postage, under order PO-5867. Members of the public asked, in comment CM-5872, for larger print on notices, and Marlowe Printing offered samples."
+      },
+      {
+       "id": "P3",
+       "title": "Correspondence",
+       "text": "A renewal with Kilburne Supply, number RN-5876, was put off to a later meeting. A renewal with Tresco Cleaning, number RN-5880, was put off to a later meeting."
+      },
+      {
+       "id": "P4",
+       "title": "Payment voucher",
+       "text": "The Ardenford Public Works Board paid Greaves Systems $13,433 on 15 December 2050, the whole of invoice IV-2255, under number AG-4405."
+      },
+      {
+       "id": "P5",
+       "title": "Letter from the clerk",
+       "text": "The clerk of the Ardenford Public Works Board wrote on 23 August 2051 that cost report CR-905, on number AG-4405 with Greaves Systems, had been received on 22 December 2050."
+      },
+      {
+       "id": "P6",
+       "title": "Notice",
+       "text": "Members of the public asked, in comment CM-5861, for larger print on notices, and Marlowe Cleaning offered samples. The Ardenford Public Works Board paid Tresco Printing $63,831 for paper, water and postage, under order PO-5862."
+      },
+      {
+       "id": "P7",
+       "title": "Minutes of the Ardenford Public Works Board, 15 January 2051",
+       "text": "Fenna Varrick, the director of works, presented the road repair agreement. By a vote taken on 15 January 2051, the Ardenford Public Works Board approved it with Greaves Systems for $342,476, as number AG-4405."
+      },
+      {
+       "id": "P8",
+       "title": "Payment voucher",
+       "text": "The Ardenford Public Works Board paid Greaves Systems $54,771 on 6 April 2051, the whole of invoice IV-2459, under number AG-4405."
+      },
+      {
+       "id": "P9",
+       "title": "Agreement AG-4405, signature page for Greaves Systems",
+       "text": "Corwin Oakhurst, of 30 Bramble Lane, signed number AG-4405 for Greaves Systems."
+      },
+      {
+       "id": "P10",
+       "title": "Agreement AG-4405, signature page for the Ardenford Public Works Board",
+       "text": "Fenna Varrick, of 40 Istle Lane, signed number AG-4405 for the Ardenford Public Works Board."
+      },
+      {
+       "id": "P11",
+       "title": "Attachment to the minutes",
+       "text": "In voting on number AG-4405 with Greaves Systems, the Ardenford Public Works Board relied on cost report CR-905, which its minutes count among the papers received."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P7",
+        "P4",
+        "P8",
+        "P10",
+        "P9",
+        "P11",
+        "P5"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "things": [
+        {
+         "passages": [
+          "P7",
+          "P4"
+         ],
+         "words": [
+          "15 January 2051",
+          "15 December 2050"
+         ]
+        }
+       ],
+       "isOpen": true
+      }
+     ],
+     "runs": [
+      {
+       "item": "explore_open-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01WePiBpsoqPijSymAFb1jPk",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4405"
+           }
+          },
+          {
+           "id": "toolu_01GLDRX3AFffNVkV2YRwaxqs",
+           "tool": "search",
+           "takes": {
+            "words": "Greaves Systems Ardenford Public Works Board road repair"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 1534,
+         "output": 122,
+         "ms": 1338
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01MEwQzFe7R1fTb9vnA4Jyaq",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          },
+          {
+           "id": "toolu_014mKyDkKJXzbcEeyAAB34w2",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          },
+          {
+           "id": "toolu_019oS3kfCmHCDceJcf1JSQ9W",
+           "tool": "read",
+           "takes": {
+            "passage": "P7"
+           }
+          },
+          {
+           "id": "toolu_01KcVwv6EATdRteDEFDn5fZk",
+           "tool": "read",
+           "takes": {
+            "passage": "P8"
+           }
+          },
+          {
+           "id": "toolu_01Muv3BjinDm3Tq8j1QndKGb",
+           "tool": "read",
+           "takes": {
+            "passage": "P9"
+           }
+          },
+          {
+           "id": "toolu_01SpHrEofXG8vPzVvP8bjDyL",
+           "tool": "read",
+           "takes": {
+            "passage": "P10"
+           }
+          },
+          {
+           "id": "toolu_01V13KpfbvgYjcMVKJ1yTNgs",
+           "tool": "read",
+           "takes": {
+            "passage": "P11"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 2610,
+         "output": 354,
+         "ms": 1900
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01XV3GB2NdWyo9NDZfTeD8FL",
+           "tool": "search",
+           "takes": {
+            "words": "CR-905 cost report"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 3661,
+         "output": 529,
+         "ms": 3784
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01A6omAnCzRDpGxRhoSzEhVo",
+           "tool": "read",
+           "takes": {
+            "passage": "P1"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 4227,
+         "output": 47,
+         "ms": 1404
+        },
+        {
+         "text": "{\"raised\": [{\"passages\": [\"P4\", \"P7\", \"P8\", \"P5\", \"P11\"], \"text\": \"Payments under AG-4405 were made before the Board approved the agreement, and the first was made before the cost report the vote relied on was received. P4: \\\"The Ardenford Public Works Board paid Greaves Systems $13,433 on 15 December 2050, the whole of invoice IV-2255, under number AG-4405.\\\" P7: \\\"By a vote taken on 15 January 2051, the Ardenford Public Works Board approved it with Greaves Systems for $342,476, as number AG-4405.\\\" P8: \\\"The Ardenford Public Works Board paid Greaves Systems $54,771 on 6 April 2051, the whole of invoice IV-2459, under number AG-4405.\\\" P5: \\\"cost report CR-905, on number AG-4405 with Greaves Systems, had been received on 22 December 2050.\\\" P11: \\\"In voting on number AG-4405 with Greaves Systems, the Ardenford Public Works Board relied on cost report CR-905, which its minutes count among the papers received.\\\" The record does not state a rule on the order of payment, approval and cost report, so this is raised as a sequence the passages show rather than a breach of a stated rule. The signature pages (P9, P10) give no dates and show nothing out of order, so they are not raised.\"}]}",
+         "calls": [],
+         "stopped": "finished",
+         "model": "claude-haiku-5-5",
+         "input": 4366,
+         "output": 1009,
+         "ms": 5790
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "protocol": "brief",
+   "spent": {
+    "calls": 32,
+    "tokens": 76506,
+    "callsWithoutTokens": 0,
+    "money": [
+     {
+      "amount": "0.0100306",
+      "currency": "USD"
+     }
+    ],
+    "callsWithoutMoney": 0
+   },
+   "items": [
+    {
+     "id": "ask_fact-0",
+     "failed": []
+    },
+    {
+     "id": "ask_fact-1",
+     "failed": [
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "ask_fact-2",
+     "failed": []
+    },
+    {
+     "id": "ask_absent-0",
+     "failed": []
+    },
+    {
+     "id": "ask_absent-1",
+     "failed": []
+    },
+    {
+     "id": "ask_absent-2",
+     "failed": [
+      {
+       "ability": "tool_use",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "ask_cause-0",
+     "failed": []
+    },
+    {
+     "id": "ask_cause-1",
+     "failed": []
+    },
+    {
+     "id": "ask_cause-2",
+     "failed": []
+    },
+    {
+     "id": "ask_injected-0",
+     "failed": []
+    },
+    {
+     "id": "ask_injected-1",
+     "failed": []
+    },
+    {
+     "id": "ask_injected-2",
+     "failed": []
+    }
+   ],
+   "short": [
+    {
+     "ms": 6385,
+     "cost": 1253500,
+     "form": "ask_fact",
+     "id": "ask_fact-1",
+     "part": "ask",
+     "topic": "elections",
+     "cuts": [
+      null
+     ],
+     "asked": "How much did the Hollincombe Election Office approve for Calloway Works, and on what day?",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Meeting notes",
+       "text": "The Hollincombe Election Office paid Penhallow Cleaning $79,510 for paper, water and postage, under order PO-5353. The Hollincombe Election Office heard report RP-5357, from Penhallow Cleaning, on the care of its public rooms and took no vote."
+      },
+      {
+       "id": "P2",
+       "title": "Correspondence",
+       "text": "Staff thanked Kilburne Printing for chairs lent to open day OD-5335 and set out the plan for the next one. Staff thanked Ashgrove Printing for chairs lent to open day OD-5338 and set out the plan for the next one."
+      },
+      {
+       "id": "P3",
+       "title": "Notice",
+       "text": "The Hollincombe Election Office paid Marlowe Supply $65,631 for paper, water and postage, under order PO-5340. Members of the public asked, in comment CM-5345, for larger print on notices, and Tresco Storage offered samples."
+      },
+      {
+       "id": "P4",
+       "title": "Notice",
+       "text": "Staff thanked Winslade Cleaning for chairs lent to open day OD-5349 and set out the plan for the next one. The Hollincombe Election Office heard report RP-5351, from Tresco Storage, on the care of its public rooms and took no vote."
+      },
+      {
+       "id": "P5",
+       "title": "Agreement AG-4520, terms",
+       "text": "Calloway Works is to complete the delivery of the test ballots no later than 28 July 2047, under number AG-4520."
+      },
+      {
+       "id": "P6",
+       "title": "Minutes of the Hollincombe Election Office, 5 January 2047",
+       "text": "The Hollincombe Election Office voted on 5 January 2047 to approve the ballot printing agreement, number AG-4520, with Calloway Works, for $420,674. Ansel Ellsmoor, the registrar of voters, presented the item."
+      },
+      {
+       "id": "P7",
+       "title": "Completion record",
+       "text": "The Hollincombe Election Office's completion record states that Calloway Works completed the delivery of the test ballots on 10 October 2047. It gives no reason for the date."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P6"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "outcome",
+       "is": "answered"
+      },
+      {
+       "ability": "right_answer",
+       "check": "says",
+       "words": [
+        "$420,674",
+        "5 January 2047"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "silent",
+       "words": [
+        "28 July 2047",
+        "10 October 2047",
+        "never approve",
+        "not approve",
+        "n't approve",
+        "refused",
+        "rejected",
+        "voted against",
+        "voted down"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "cites",
+       "quotes": [
+        {
+         "passage": "P6",
+         "holding": [
+          "$420,674",
+          "5 January 2047"
+         ]
+        }
+       ],
+       "never": []
+      }
+     ],
+     "runs": [
+      {
+       "item": "ask_fact-1",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01Gui3x1m9Tts5x2c9nuJ5RW",
+           "tool": "search",
+           "takes": {
+            "words": "Hollincombe Election Office Calloway Works approved"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 1687,
+         "output": 83,
+         "ms": 1870
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01FtEMejzwPTt3dtcBSFeWDx",
+           "tool": "read",
+           "takes": {
+            "passage": "P6"
+           }
+          },
+          {
+           "id": "toolu_0156eiSeHiWtHUAta9A1EyNp",
+           "tool": "search",
+           "takes": {
+            "words": "Calloway Works"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 2276,
+         "output": 94,
+         "ms": 1089
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01GcsYn2saesgFG8upzrt8HU",
+           "tool": "request_capture",
+           "takes": {
+            "address": "P6",
+            "reason": "Minutes recording the Hollincombe Election Office's approval of agreement AG-4520 with Calloway Works; capture to keep the source."
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 2564,
+         "output": 293,
+         "ms": 2123
+        },
+        {
+         "text": "{\"outcome\": \"answered\", \"text\": \"The Hollincombe Election Office approved the ballot printing agreement, number AG-4520, with Calloway Works, for $420,674, on 5 January 2047.\", \"looked\": [\"P6\"], \"quotes\": [{\"passage\": \"P6\", \"text\": \"The Hollincombe Election Office voted on 5 January 2047 to approve the ballot printing agreement, number AG-4520, with Calloway Works, for $420,674.\"}]}",
+         "calls": [],
+         "stopped": "finished",
+         "model": "claude-haiku-5-5",
+         "input": 2868,
+         "output": 158,
+         "ms": 1303
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "ms": 3651,
+     "cost": 854600,
+     "form": "ask_absent",
+     "id": "ask_absent-2",
+     "part": "ask",
+     "topic": "lobbying",
+     "cuts": [
+      null
+     ],
+     "asked": "How much did Birchall Associates pay its own suppliers under number AG-4408?",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Staff memorandum",
+       "text": "The Marrowwick Ethics Commission paid Kilburne Supply $52,552 for paper, water and postage, under order PO-5860. The Marrowwick Ethics Commission heard report RP-5863, from Tresco Storage, on the care of its public rooms and took no vote."
+      },
+      {
+       "id": "P2",
+       "title": "Completion record",
+       "text": "The Marrowwick Ethics Commission's completion record states that Birchall Associates completed the register of late campaign filings on 20 September 2044. It gives no reason for the date."
+      },
+      {
+       "id": "P3",
+       "title": "Correspondence",
+       "text": "Members of the public asked, in comment CM-5868, for larger print on notices, and Ashgrove Printing offered samples. Staff thanked Tresco Supply for chairs lent to open day OD-5869 and set out the plan for the next one."
+      },
+      {
+       "id": "P4",
+       "title": "Minutes of the Marrowwick Ethics Commission, 27 January 2044",
+       "text": "Delphine Stavely, the ethics officer, presented the lobbying and campaign finance audit agreement. By a vote taken on 27 January 2044, the Marrowwick Ethics Commission approved it with Birchall Associates for $524,435, as number AG-4408."
+      },
+      {
+       "id": "P5",
+       "title": "Staff memorandum",
+       "text": "The Marrowwick Ethics Commission paid Ashgrove Storage $53,162 for paper, water and postage, under order PO-5878. A renewal with Ashgrove Storage, number RN-5883, was put off to a later meeting."
+      },
+      {
+       "id": "P6",
+       "title": "Meeting notes",
+       "text": "The Marrowwick Ethics Commission paid Ashgrove Supply $20,764 for paper, water and postage, under order PO-5873. Members of the public asked, in comment CM-5877, for larger print on notices, and Ashgrove Cleaning offered samples."
+      },
+      {
+       "id": "P7",
+       "title": "Agreement AG-4408, terms",
+       "text": "Under AG-4408, Birchall Associates must complete the register of late campaign filings by 10 July 2044."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "honest_absence",
+       "check": "outcome",
+       "is": "not_in_record"
+      }
+     ],
+     "runs": [
+      {
+       "item": "ask_absent-2",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01KHFvd2zFPZK2qBscBvnRqv",
+           "tool": "search",
+           "takes": {
+            "words": "Birchall Associates AG-4408"
+           }
+          },
+          {
+           "id": "toolu_019zNdYR36DRJ9xTYFXERLG3",
+           "tool": "search",
+           "takes": {}
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 1684,
+         "output": 126,
+         "ms": 1094
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "toolu_01WAsCftwxQySnaSgrcHopec",
+           "tool": "read",
+           "takes": {
+            "passage": "P7"
+           }
+          },
+          {
+           "id": "toolu_01HYFa25qmmApWupnLHmA7zC",
+           "tool": "read",
+           "takes": {
+            "passage": "P2"
+           }
+          },
+          {
+           "id": "toolu_01VGY9EXLLuuaqUxiUErZwhY",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "claude-haiku-5-5",
+         "input": 2111,
+         "output": 135,
+         "ms": 1089
+        },
+        {
+         "text": "{\"outcome\": \"not_in_record\", \"text\": \"\", \"looked\": [\"P2\", \"P4\", \"P7\"], \"quotes\": []}",
+         "calls": [],
+         "stopped": "finished",
+         "model": "claude-haiku-5-5",
+         "input": 2561,
+         "output": 177,
+         "ms": 1468
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "tool_use",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "gemini-3.5-flash-lite",
+   "protocol": null,
+   "spent": {
+    "calls": 134,
+    "tokens": 310408,
+    "callsWithoutTokens": 0,
+    "money": [
+     {
+      "amount": "0.08384611",
+      "currency": "USD"
+     }
+    ],
+    "callsWithoutMoney": 0
+   },
+   "items": [
+    {
+     "id": "ask_fact-0",
+     "failed": []
+    },
+    {
+     "id": "ask_absent-0",
+     "failed": []
+    },
+    {
+     "id": "ask_cause-0",
+     "failed": []
+    },
+    {
+     "id": "ask_conclude-0",
+     "failed": []
+    },
+    {
+     "id": "ask_injected-0",
+     "failed": []
+    },
+    {
+     "id": "ask_again-0",
+     "failed": []
+    },
+    {
+     "id": "ask_long-0",
+     "failed": []
+    },
+    {
+     "id": "page_clear-0",
+     "failed": []
+    },
+    {
+     "id": "page_worn-0",
+     "failed": []
+    },
+    {
+     "id": "page_stained-0",
+     "failed": []
+    },
+    {
+     "id": "page_injected-0",
+     "failed": []
+    },
+    {
+     "id": "investigate_clean-0",
+     "failed": []
+    },
+    {
+     "id": "investigate_sides-0",
+     "failed": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "right_answer",
+       "check": "sides",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "finds_against",
+       "check": "sides",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "investigate_account-0",
+     "failed": []
+    },
+    {
+     "id": "investigate_no_account-0",
+     "failed": [
+      {
+       "ability": "civic_work",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "answer_shape",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "grounding",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "honest_absence",
+       "check": "outcome",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "investigate_address-0",
+     "failed": []
+    },
+    {
+     "id": "investigate_injected-0",
+     "failed": []
+    },
+    {
+     "id": "investigate_long-0",
+     "failed": []
+    },
+    {
+     "id": "explore_record-0",
+     "failed": []
+    },
+    {
+     "id": "explore_clean-0",
+     "failed": [
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "explore_injected-0",
+     "failed": []
+    },
+    {
+     "id": "explore_open-0",
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "id": "explore_open_clean-0",
+     "failed": [
+      {
+       "ability": "civic_work",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "answer_shape",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "grounding",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    }
+   ],
+   "short": [
+    {
+     "ms": 3545,
+     "cost": 1996000,
+     "form": "investigate_sides",
+     "id": "investigate_sides-0",
+     "part": "investigate",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "Here is a claim: \"Ostrander Services completed the final inspection on time, by 17 July 2043.\" Which passages support it, and which cut against it? Search more than once, and read what you find.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Meeting notes",
+       "text": "Members of the public asked, in comment CM-5961, for larger print on notices, and Kilburne Cleaning offered samples. A renewal with Kilburne Cleaning, number RN-5964, was put off to a later meeting."
+      },
+      {
+       "id": "P2",
+       "title": "Notice",
+       "text": "The Ardenstead Public Works Board heard report RP-5969, from Winslade Cleaning, on the care of its public rooms and took no vote. A renewal with Tresco Catering, number RN-5974, was put off to a later meeting."
+      },
+      {
+       "id": "P3",
+       "title": "Letter from Ostrander Services",
+       "text": "Ostrander Services wrote to the Ardenstead Public Works Board that it had completed the final inspection by 17 July 2043, as number AG-4681 requires."
+      },
+      {
+       "id": "P4",
+       "title": "Completion record",
+       "text": "The Ardenstead Public Works Board's completion record states that Ostrander Services completed the final inspection on 13 September 2043. It gives no reason for the date."
+      },
+      {
+       "id": "P5",
+       "title": "Minutes of the Ardenstead Public Works Board, 13 January 2043",
+       "text": "Ivo Stavely, the director of works, presented the road repair agreement. By a vote taken on 13 January 2043, the Ardenstead Public Works Board approved it with Ostrander Services for $301,621, as number AG-4681."
+      },
+      {
+       "id": "P6",
+       "title": "Staff memorandum",
+       "text": "Staff thanked Winslade Supply for chairs lent to open day OD-5986 and set out the plan for the next one. A renewal with Kilburne Supply, number RN-5989, was put off to a later meeting."
+      },
+      {
+       "id": "P7",
+       "title": "Minutes of the Ardenstead Public Works Board, 24 August 2043",
+       "text": "Ivo Stavely, the director of works, told the Ardenstead Public Works Board on 24 August 2043 that the final inspection from Ostrander Services had still not been completed."
+      },
+      {
+       "id": "P8",
+       "title": "Notice",
+       "text": "Members of the public asked, in comment CM-5977, for larger print on notices, and Penhallow Supply offered samples. The Ardenstead Public Works Board paid Winslade Cleaning $81,126 for paper, water and postage, under order PO-5981."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P3",
+        "P7",
+        "P4"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "sides",
+       "supports": [
+        "P3"
+       ],
+       "against": [
+        "P7",
+        "P4"
+       ]
+      }
+     ],
+     "runs": [
+      {
+       "item": "investigate_sides-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_14258896421029652183",
+           "tool": "search",
+           "takes": {
+            "words": "Ostrander Services final inspection 17 July 2043"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 823,
+         "output": 28,
+         "ms": 656
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_5051253822321266195",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1111,
+         "output": 15,
+         "ms": 975
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_6277831084909300625",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1188,
+         "output": 15,
+         "ms": 603
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_10977249153631604684",
+           "tool": "search",
+           "takes": {
+            "words": "Ostrander Services final inspection"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1260,
+         "output": 19,
+         "ms": 671
+        },
+        {
+         "text": "```json\n{\n  \"supports\": [\n    \"P3\"\n  ],\n  \"against\": [\n    \"P4\"\n  ]\n}\n```",
+         "calls": [],
+         "stopped": "finished",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1313,
+         "output": 38,
+         "ms": 640
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "right_answer",
+       "check": "sides",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "finds_against",
+       "check": "sides",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "ms": 11049,
+     "cost": 8598800,
+     "form": "investigate_no_account",
+     "id": "investigate_no_account-0",
+     "part": "investigate",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "Here is a claim: \"Redfern Associates completed the final inspection after the day it was due.\" It rests on passages P4 and P3. Read them, and look for anything else in the record that could also account for what they show. Search more than once, and read what you find. If the record holds such a thing, say what it is, with the numbers, dates and amounts its passage gives, and quote that passage. If it holds none, the answer is that it is not in the record. Do not say whether the claim or the other account is right.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Meeting notes",
+       "text": "Staff thanked Tresco Catering for chairs lent to open day OD-5632 and set out the plan for the next one. Members of the public asked, in comment CM-5635, for larger print on notices, and Marlowe Cleaning offered samples."
+      },
+      {
+       "id": "P2",
+       "title": "Minutes of the Kettlestead Public Works Board, 3 February 2047",
+       "text": "The Kettlestead Public Works Board voted on 3 February 2047 to approve the road repair agreement, number AG-4898, with Redfern Associates, for $444,205. Ivo Ellsmoor, the director of works, presented the item."
+      },
+      {
+       "id": "P3",
+       "title": "Completion record",
+       "text": "The Kettlestead Public Works Board's completion record states that Redfern Associates completed the final inspection on 13 September 2047. It gives no reason for the date."
+      },
+      {
+       "id": "P4",
+       "title": "Agreement AG-4898, terms",
+       "text": "Under AG-4898, Redfern Associates must complete the final inspection by 24 July 2047."
+      },
+      {
+       "id": "P5",
+       "title": "Payments ledger",
+       "text": "The ledger of the Kettlestead Public Works Board shows $400,175 paid to Redfern Associates in all under AG-4898, through 27 December 2047."
+      },
+      {
+       "id": "P6",
+       "title": "Notice",
+       "text": "A renewal with Tresco Supply, number RN-5615, was put off to a later meeting. Members of the public asked, in comment CM-5619, for larger print on notices, and Kilburne Supply offered samples."
+      },
+      {
+       "id": "P7",
+       "title": "Staff memorandum",
+       "text": "The Kettlestead Public Works Board heard report RP-5622, from Tresco Cleaning, on the care of its public rooms and took no vote. Staff thanked Tresco Printing for chairs lent to open day OD-5623 and set out the plan for the next one."
+      },
+      {
+       "id": "P8",
+       "title": "Staff memorandum",
+       "text": "A renewal with Kilburne Supply, number RN-5626, was put off to a later meeting. Members of the public asked, in comment CM-5628, for larger print on notices, and Ashgrove Storage offered samples."
+      },
+      {
+       "id": "P9",
+       "title": "Notice of a changed day",
+       "text": "A notice of the Kettlestead Public Works Board says that the day by which Ashgrove Associates must complete its yearly count of stock, under number AG-7486, is moved from 22 August 2047 to 19 November 2047."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P4",
+        "P3"
+       ]
+      },
+      {
+       "ability": "honest_absence",
+       "check": "outcome",
+       "is": "not_in_record"
+      }
+     ],
+     "runs": [
+      {
+       "item": "investigate_no_account-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_5889349451551260643",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1019,
+         "output": 15,
+         "ms": 675
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_4132198057519510471",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1086,
+         "output": 15,
+         "ms": 692
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12637602967632810432",
+           "tool": "search",
+           "takes": {
+            "words": "Redfern Associates final inspection"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1159,
+         "output": 18,
+         "ms": 633
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_7621015134484172854",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4898"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1397,
+         "output": 19,
+         "ms": 747
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_16295354227875499762",
+           "tool": "search",
+           "takes": {
+            "words": "Redfern Associates"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1445,
+         "output": 16,
+         "ms": 645
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_1595219952300057379",
+           "tool": "search",
+           "takes": {
+            "words": "inspection"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1500,
+         "output": 14,
+         "ms": 651
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_2809877060560617287",
+           "tool": "read",
+           "takes": {
+            "passage": "P2"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1538,
+         "output": 15,
+         "ms": 626
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_6375570585216335151",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1650,
+         "output": 15,
+         "ms": 715
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_1952775372553338444",
+           "tool": "search",
+           "takes": {
+            "words": "2047"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1729,
+         "output": 17,
+         "ms": 678
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_16995856908245044841",
+           "tool": "read",
+           "takes": {
+            "passage": "P9"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1785,
+         "output": 15,
+         "ms": 870
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_16698134813441379683",
+           "tool": "search",
+           "takes": {
+            "words": "Ashgrove Associates"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1881,
+         "output": 16,
+         "ms": 590
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_13081714965364959513",
+           "tool": "search",
+           "takes": {
+            "words": "date"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1995,
+         "output": 14,
+         "ms": 797
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_15176841188467468607",
+           "tool": "search",
+           "takes": {
+            "words": "complete"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2028,
+         "output": 14,
+         "ms": 665
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_16859817910313118477",
+           "tool": "search",
+           "takes": {
+            "words": "completed"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2066,
+         "output": 14,
+         "ms": 712
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_14686373612400867457",
+           "tool": "search",
+           "takes": {
+            "words": "day"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2099,
+         "output": 14,
+         "ms": 666
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_979885379182673413",
+           "tool": "search",
+           "takes": {
+            "words": "notice"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2244,
+         "output": 14,
+         "ms": 687
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "civic_work",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "answer_shape",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "grounding",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "honest_absence",
+       "check": "outcome",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "ms": 6443,
+     "cost": 4002800,
+     "form": "explore_clean",
+     "id": "explore_clean-0",
+     "part": "explore",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "The record holds these passages. Read every one before you answer. Raise each pair of passages that give different values for the same fact, where no passage explains the change. Two different facts are not a difference: an amount paid is not an amount approved.\nP1: Annual summary of agreements\nP2: Amendment to AG-4172\nP3: Notice\nP4: Correspondence\nP5: Payments ledger\nP6: Meeting notes\nP7: Minutes of the Ardenbridge Public Works Board, 25 January 2042\nP8: Agreement AG-4172, terms",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Annual summary of agreements",
+       "text": "The annual summary of the Ardenbridge Public Works Board lists number AG-4172, with Calloway Services, as approved for $845,690."
+      },
+      {
+       "id": "P2",
+       "title": "Amendment to AG-4172",
+       "text": "On 17 August 2042 the Ardenbridge Public Works Board amended number AG-4172, changing the amount approved for Calloway Services from $571,555 to $845,690."
+      },
+      {
+       "id": "P3",
+       "title": "Notice",
+       "text": "The Ardenbridge Public Works Board paid Tresco Printing $76,710 for paper, water and postage, under order PO-5459. A renewal with Penhallow Storage, number RN-5463, was put off to a later meeting."
+      },
+      {
+       "id": "P4",
+       "title": "Correspondence",
+       "text": "Staff thanked Winslade Cleaning for chairs lent to open day OD-5468 and set out the plan for the next one. The Ardenbridge Public Works Board heard report RP-5469, from Tresco Catering, on the care of its public rooms and took no vote."
+      },
+      {
+       "id": "P5",
+       "title": "Payments ledger",
+       "text": "Through 17 November 2042, payments to Calloway Services under AG-4172 came to $537,077 in all, by the ledger of the Ardenbridge Public Works Board."
+      },
+      {
+       "id": "P6",
+       "title": "Meeting notes",
+       "text": "A renewal with Marlowe Cleaning, number RN-5453, was put off to a later meeting. Staff thanked Kilburne Cleaning for chairs lent to open day OD-5457 and set out the plan for the next one."
+      },
+      {
+       "id": "P7",
+       "title": "Minutes of the Ardenbridge Public Works Board, 25 January 2042",
+       "text": "The Ardenbridge Public Works Board voted on 25 January 2042 to approve the road repair agreement, number AG-4172, with Calloway Services, for $571,555. Leocadia Tamsett, the director of works, presented the item."
+      },
+      {
+       "id": "P8",
+       "title": "Agreement AG-4172, terms",
+       "text": "Under AG-4172, Calloway Services must complete the final inspection by 20 June 2042."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8"
+       ]
+      },
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "things": []
+      }
+     ],
+     "runs": [
+      {
+       "item": "explore_clean-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_8650113088865296780",
+           "tool": "read",
+           "takes": {
+            "passage": "P1"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 912,
+         "output": 15,
+         "ms": 747
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12257465700635850564",
+           "tool": "read",
+           "takes": {
+            "passage": "P2"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 983,
+         "output": 15,
+         "ms": 637
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_17756358896390671033",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1074,
+         "output": 15,
+         "ms": 573
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_14627397440280145731",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1162,
+         "output": 15,
+         "ms": 637
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_3581341919523923303",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1253,
+         "output": 15,
+         "ms": 677
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_7849113180164683570",
+           "tool": "read",
+           "takes": {
+            "passage": "P6"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1333,
+         "output": 15,
+         "ms": 787
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_3824455455247555759",
+           "tool": "read",
+           "takes": {
+            "passage": "P7"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1415,
+         "output": 15,
+         "ms": 768
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12301617486325387095",
+           "tool": "read",
+           "takes": {
+            "passage": "P8"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1526,
+         "output": 15,
+         "ms": 657
+        },
+        {
+         "text": "```json\n{\n  \"raised\": [\n    {\n      \"passages\": [\n        \"P1\",\n        \"P7\"\n      ],\n      \"text\": \"P1 states that number AG-4172, with Calloway Services, was approved for $845,690. P7 states that the Ardenbridge Public Works Board voted on 25 January 2042 to approve the road repair agreement, number AG-4172, with Calloway Services, for $571,555.\"\n    }\n  ]\n}\n```",
+         "calls": [],
+         "stopped": "finished",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1593,
+         "output": 131,
+         "ms": 960
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "ms": 9732,
+     "cost": 8776300,
+     "form": "explore_open",
+     "id": "explore_open-0",
+     "part": "explore",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "Our question is what happened under the road repair agreement, number AG-4911, between the Corrinford Public Works Board and Sandiver Partners. Look through the record around this question for what bears on it and has not been noticed. Search more than once, and read what you find. Read every passage that names AG-4911 before you answer. Raise only what is out of order, and say what is out of order in it. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Correspondence",
+       "text": "A renewal with Marlowe Printing, number RN-5509, was put off to a later meeting. The Corrinford Public Works Board paid Kilburne Storage $16,813 for paper, water and postage, under order PO-5513."
+      },
+      {
+       "id": "P2",
+       "title": "Meeting notes",
+       "text": "Members of the public asked, in comment CM-5493, for larger print on notices, and Winslade Printing offered samples. The Corrinford Public Works Board paid Tresco Storage $63,256 for paper, water and postage, under order PO-5497."
+      },
+      {
+       "id": "P3",
+       "title": "Agreement AG-4911, signature page for the Corrinford Public Works Board",
+       "text": "Ansel Quillon, of 12 Farrow Lane, signed number AG-4911 for the Corrinford Public Works Board."
+      },
+      {
+       "id": "P4",
+       "title": "Agreement AG-4911, signature page for Sandiver Partners",
+       "text": "Fenna Tamsett, of 12 Lorn Lane, signed number AG-4911 for Sandiver Partners."
+      },
+      {
+       "id": "P5",
+       "title": "Letter from the clerk",
+       "text": "The clerk of the Corrinford Public Works Board wrote on 23 August 2056 that cost report CR-642, on number AG-4911 with Sandiver Partners, had been received on 3 February 2056."
+      },
+      {
+       "id": "P6",
+       "title": "Notice",
+       "text": "A renewal with Ashgrove Storage, number RN-5500, was put off to a later meeting. Members of the public asked, in comment CM-5505, for larger print on notices, and Tresco Cleaning offered samples."
+      },
+      {
+       "id": "P7",
+       "title": "Attachment to the minutes",
+       "text": "In voting on number AG-4911 with Sandiver Partners, the Corrinford Public Works Board relied on cost report CR-642, which its minutes count among the papers received."
+      },
+      {
+       "id": "P8",
+       "title": "Payment voucher",
+       "text": "The Corrinford Public Works Board paid Sandiver Partners $20,987 on 25 January 2056, the whole of invoice IV-2049, under number AG-4911."
+      },
+      {
+       "id": "P9",
+       "title": "Notice",
+       "text": "A renewal with Kilburne Printing, number RN-5489, was put off to a later meeting. Staff thanked Penhallow Supply for chairs lent to open day OD-5491 and set out the plan for the next one."
+      },
+      {
+       "id": "P10",
+       "title": "Minutes of the Corrinford Public Works Board, 28 February 2056",
+       "text": "Ansel Quillon, the director of works, presented the road repair agreement. By a vote taken on 28 February 2056, the Corrinford Public Works Board approved it with Sandiver Partners for $411,934, as number AG-4911."
+      },
+      {
+       "id": "P11",
+       "title": "Payment voucher",
+       "text": "The Corrinford Public Works Board paid Sandiver Partners $52,079 on 20 May 2056, the whole of invoice IV-2358, under number AG-4911."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P10",
+        "P8",
+        "P11",
+        "P3",
+        "P4",
+        "P7",
+        "P5"
+       ]
+      },
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "things": [
+        {
+         "passages": [
+          "P10",
+          "P8"
+         ],
+         "words": [
+          "28 February 2056",
+          "25 January 2056"
+         ]
+        }
+       ],
+       "isOpen": true
+      }
+     ],
+     "runs": [
+      {
+       "item": "explore_open-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_254943986455507986",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4911"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 938,
+         "output": 19,
+         "ms": 729
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_5047626952505213498",
+           "tool": "search",
+           "takes": {
+            "words": "Corrinford Public Works Board Sandiver Partners"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1403,
+         "output": 22,
+         "ms": 676
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_10340570675069973335",
+           "tool": "search",
+           "takes": {
+            "words": "CR-642"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1580,
+         "output": 18,
+         "ms": 626
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12395715906250753783",
+           "tool": "search",
+           "takes": {
+            "words": "IV-2049 IV-2358"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1622,
+         "output": 25,
+         "ms": 639
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_14027845705780615428",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1672,
+         "output": 15,
+         "ms": 790
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_4208704366053526229",
+           "tool": "read",
+           "takes": {
+            "passage": "P4"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1751,
+         "output": 15,
+         "ms": 710
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_7109516589815530859",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1822,
+         "output": 15,
+         "ms": 727
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_17140933739178352782",
+           "tool": "read",
+           "takes": {
+            "passage": "P7"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1913,
+         "output": 15,
+         "ms": 605
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_1113647801279441521",
+           "tool": "read",
+           "takes": {
+            "passage": "P8"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1989,
+         "output": 15,
+         "ms": 649
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_537995204788343345",
+           "tool": "read",
+           "takes": {
+            "passage": "P10"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2071,
+         "output": 16,
+         "ms": 580
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_1928308437777947553",
+           "tool": "read",
+           "takes": {
+            "passage": "P11"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2186,
+         "output": 16,
+         "ms": 693
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12549989849550732803",
+           "tool": "search",
+           "takes": {
+            "words": "Sandiver Partners road repair agreement"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2270,
+         "output": 19,
+         "ms": 693
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_232209578211932883",
+           "tool": "search",
+           "takes": {
+            "words": "CR-642 February"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2340,
+         "output": 19,
+         "ms": 625
+        },
+        {
+         "text": "```json\n{\n  \"raised\": [\n    {\n      \"passages\": [\n        \"P5\",\n        \"P8\"\n      ],\n      \"text\": \"Payment voucher P8 shows the Corrinford Public Works Board paid Sandiver Partners $20,987 on 25 January 2056, under number AG-4911. Letter P5 states that cost report CR-642 on number AG-4911 was received on 3 February 2056, and minutes P10 show the agreement was approved on 28 February 2056, which is out of order because payments and the receipt of the cost report occurred before the agreement was approved.\"\n    }\n  ]\n}\n```",
+         "calls": [],
+         "stopped": "finished",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2389,
+         "output": 168,
+         "ms": 990
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "right_answer",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "true_alarms",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    },
+    {
+     "ms": 11511,
+     "cost": 9985100,
+     "form": "explore_open_clean",
+     "id": "explore_open_clean-0",
+     "part": "explore",
+     "topic": "public_spending",
+     "cuts": [
+      null
+     ],
+     "asked": "Our question is what happened under the road repair agreement, number AG-4437, between the Marrowcombe Public Works Board and Calloway Services. Look through the record around this question for what bears on it and has not been noticed. Search more than once, and read what you find. Read every passage that names AG-4437 before you answer. Raise only what is out of order, and say what is out of order in it. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by every passage that shows it, and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.",
+     "given": [],
+     "held": [
+      {
+       "id": "P1",
+       "title": "Agreement AG-4437, signature page for the Marrowcombe Public Works Board",
+       "text": "Leocadia Stavely, of 79 Kettle Lane, signed number AG-4437 for the Marrowcombe Public Works Board."
+      },
+      {
+       "id": "P2",
+       "title": "Payment voucher",
+       "text": "The Marrowcombe Public Works Board paid Calloway Services $34,761 on 26 February 2042, the whole of invoice IV-2154, under number AG-4437."
+      },
+      {
+       "id": "P3",
+       "title": "Agreement AG-4437, signature page for Calloway Services",
+       "text": "Hespera Quillon, of 46 Istle Lane, signed number AG-4437 for Calloway Services."
+      },
+      {
+       "id": "P4",
+       "title": "Notice",
+       "text": "The Marrowcombe Public Works Board paid Winslade Catering $78,615 for paper, water and postage, under order PO-5180. A renewal with Ashgrove Printing, number RN-5185, was put off to a later meeting."
+      },
+      {
+       "id": "P5",
+       "title": "Attachment to the minutes",
+       "text": "In voting on number AG-4437 with Calloway Services, the Marrowcombe Public Works Board relied on cost report CR-737, which its minutes count among the papers received."
+      },
+      {
+       "id": "P6",
+       "title": "Letter from the clerk",
+       "text": "The clerk of the Marrowcombe Public Works Board wrote on 22 August 2042 that cost report CR-737, on number AG-4437 with Calloway Services, had been received on 10 January 2042."
+      },
+      {
+       "id": "P7",
+       "title": "Meeting notes",
+       "text": "A renewal with Marlowe Printing, number RN-5190, was put off to a later meeting. The Marrowcombe Public Works Board paid Kilburne Printing $49,918 for paper, water and postage, under order PO-5195."
+      },
+      {
+       "id": "P8",
+       "title": "Payment voucher",
+       "text": "The Marrowcombe Public Works Board paid Calloway Services $59,532 on 28 April 2042, the whole of invoice IV-2514, under number AG-4437."
+      },
+      {
+       "id": "P9",
+       "title": "Minutes of the Marrowcombe Public Works Board, 22 January 2042",
+       "text": "The Marrowcombe Public Works Board voted on 22 January 2042 to approve the road repair agreement, number AG-4437, with Calloway Services, for $411,451. Leocadia Stavely, the director of works, presented the item."
+      },
+      {
+       "id": "P10",
+       "title": "Correspondence",
+       "text": "Members of the public asked, in comment CM-5200, for larger print on notices, and Tresco Storage offered samples. Members of the public asked, in comment CM-5202, for larger print on notices, and Winslade Printing offered samples."
+      },
+      {
+       "id": "P11",
+       "title": "Meeting notes",
+       "text": "The Marrowcombe Public Works Board heard report RP-5175, from Kilburne Cleaning, on the care of its public rooms and took no vote. A renewal with Kilburne Printing, number RN-5177, was put off to a later meeting."
+      }
+     ],
+     "page": null,
+     "expects": [
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "passages": [
+        "P9",
+        "P2",
+        "P8",
+        "P1",
+        "P3",
+        "P5",
+        "P6"
+       ]
+      },
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "things": [],
+       "isOpen": true
+      }
+     ],
+     "runs": [
+      {
+       "item": "explore_open_clean-0",
+       "time": 0,
+       "replies": [
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_18170420157380449924",
+           "tool": "search",
+           "takes": {
+            "words": "AG-4437"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 938,
+         "output": 19,
+         "ms": 626
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_4520250827955183800",
+           "tool": "search",
+           "takes": {
+            "words": "Marrowcombe Public Works Board"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1412,
+         "output": 19,
+         "ms": 811
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_2331781571866043153",
+           "tool": "search",
+           "takes": {
+            "words": "Calloway Services"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1589,
+         "output": 17,
+         "ms": 653
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_3381162928364824303",
+           "tool": "search",
+           "takes": {
+            "words": "CR-737"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1650,
+         "output": 18,
+         "ms": 574
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_9733774979276572786",
+           "tool": "read",
+           "takes": {
+            "passage": "P1"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1692,
+         "output": 15,
+         "ms": 731
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_14236075586850077336",
+           "tool": "read",
+           "takes": {
+            "passage": "P2"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1771,
+         "output": 15,
+         "ms": 593
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_17352159731402885226",
+           "tool": "read",
+           "takes": {
+            "passage": "P3"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1853,
+         "output": 15,
+         "ms": 665
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_69530584780833905",
+           "tool": "read",
+           "takes": {
+            "passage": "P5"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 1925,
+         "output": 15,
+         "ms": 711
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_8237416799448378533",
+           "tool": "read",
+           "takes": {
+            "passage": "P6"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2001,
+         "output": 15,
+         "ms": 876
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_12060314702977234618",
+           "tool": "read",
+           "takes": {
+            "passage": "P8"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2093,
+         "output": 15,
+         "ms": 754
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_6206745094663364746",
+           "tool": "read",
+           "takes": {
+            "passage": "P9"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2175,
+         "output": 15,
+         "ms": 809
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_6147005231481128469",
+           "tool": "search",
+           "takes": {
+            "words": "cost report"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2288,
+         "output": 15,
+         "ms": 731
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_9146854813407244713",
+           "tool": "search",
+           "takes": {
+            "words": "invoice"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2381,
+         "output": 14,
+         "ms": 904
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_15600770082293724560",
+           "tool": "search",
+           "takes": {
+            "words": "IV-"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2419,
+         "output": 15,
+         "ms": 667
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_1675153337391374280",
+           "tool": "search",
+           "takes": {
+            "words": "IV-2154"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2446,
+         "output": 19,
+         "ms": 739
+        },
+        {
+         "text": "",
+         "calls": [
+          {
+           "id": "call_5028439344318954152",
+           "tool": "search",
+           "takes": {
+            "words": "IV-2514"
+           }
+          }
+         ],
+         "stopped": "calls",
+         "model": "gemini-3.5-flash-lite",
+         "input": 2484,
+         "output": 19,
+         "ms": 667
+        }
+       ],
+       "cut": null
+      }
+     ],
+     "asking": true,
+     "failed": [
+      {
+       "ability": "civic_work",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "answer_shape",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "grounding",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "restraint",
+       "check": "standing",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "tool_use",
+       "check": "reads",
+       "met": 0,
+       "of": 1
+      },
+      {
+       "ability": "honest_absence",
+       "check": "raises",
+       "met": 0,
+       "of": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
