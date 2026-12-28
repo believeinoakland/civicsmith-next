@@ -171,7 +171,7 @@ What is open in the viewer, in a checkout with `tools/canon` installed: `NODE_US
 | `qvd0sm1xw` | `xr88q9`: does a passage go from a sent letter only where Civicsmith filled it in, or everywhere? | Port B's |
 | `qanphsb1e` | `rctqk2`: may the sessions read two more websites, for the days on which offices are closed? | Port B's |
 | `qea7gb1zf` | `3j86ah`: where does a report of a fault in one of Civicsmith's lists go? Meanwhile no screen offers one (10a) | ours |
-| `qgd915vf8` | `7kx8wp`: may a list state "not followed" that can never come to "followed"? Meanwhile the eight stay drafts | ours |
+| `qgd915vf8` | `7kx8wp`: may a list state "not followed" that can never come to "followed"? Meanwhile the eight stay drafts. Answered 28 December: item [1114](rulings/1114.md) | done |
 | `qcg4d7rms` | `8g2s0y`: may a later edition put published numbers by race or the like right? | Arch's |
 | `qg10p41t7` | `84v8v9`: a defense packet quotes the team's own challenged words | Port B's |
 | `qs9wxebng` | `ssvp3f`: does a duty read overdue where nobody recorded that its law was in force that day? | Port B's |
