@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
-import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn } from "./papers.ts";
@@ -17,11 +17,13 @@ import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { storeAt } from "./store.ts";
+import { inventedForms, paperForms } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|(each|pace|most|model|part|forms|protocol|draw|print|papers)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 const twice = names.find((name, at) => names.indexOf(name) !== at);
@@ -71,6 +73,23 @@ const isChosen = (item: Item): boolean => (forms?.includes(item.form) ?? true) &
 const chosen = set.items.filter(isChosen);
 if (chosen.length === 0) throw new Error("the part has none of the forms");
 const isWhole = chosen.length === set.items.length;
+
+/** `--store=<path of canon.mjs>`: the run holds its money in the tests' store and sends its answers there (`store.ts`). A
+ *  stand-in's are for a store on this machine alone. What is asked for practice (`--draw`, `--print`, or whatever
+ *  `--practice` says it of) holds its money too, and its answers aren't sent. */
+const canon = option("store");
+if (canon !== undefined && !isReal && !process.env.CANON_DB) throw new Error("a stand-in's answers go to no store but one on this machine: set CANON_DB");
+if (canon !== undefined && isReal && process.env.CANON_DB) throw new Error("money that is really spent is held in the store that all sessions share: unset CANON_DB");
+const isPractice = given.includes("--practice") || draw !== undefined || option("print") !== undefined;
+const run = `${isPractice ? "practice" : "trial"}-${new Date().toISOString()}-${randomBytes(3).toString("hex")}`.replaceAll(":", "-");
+const store =
+  canon === undefined
+    ? null
+    : storeAt({ ...{ canon, provider, model, protocol: protocol ?? "plain", run, isPractice }, folder: isReal ? join(here, "ledger", "to-store") : join(tmpdir(), "ai-trial-to-store") });
+if (store !== null) {
+  const known = papers === undefined ? inventedForms() : paperForms(papers);
+  await store.find(new Map([...new Set(chosen.map(({ form }) => form))].map((form) => [form, known.get(form)?.mark ?? ""])));
+}
 
 /** What each item opens with, as it stands in a request, its page's picture among it. */
 const openings = new Map(
@@ -266,7 +285,29 @@ const out = isReal
 const told = new Map<string, number>();
 /** What each item cost by the use its answers stated. */
 const costs = new Map<string, number>();
+/** An item with what its askings came to, and the checks it failed. */
+function wholeOf(item: Item, runs: readonly Run[]) {
+  const cuts = runs.map(({ cut }) => cut);
+  const ms = runs.flatMap(({ replies }) => replies).reduce((sum, reply) => sum + (reply.ms ?? 0), 0);
+  const whole = { ms, cost: costs.get(item.id) ?? null, form: item.form, id: item.id, part: item.part, topic: item.topic, cuts, asked: item.asked, given: item.given, held: item.held, page: item.page, expects: expects(item), runs };
+  if (!cuts.some((cut) => cut !== "unreached")) return { ...whole, asking: false, failed: [] };
+  const failed = scoreItem(item, expects(item), runs.filter(({ cut }) => cut !== "unreached")).checks.filter(({ met, of }) => met < of);
+  return { ...whole, asking: true, failed };
+}
+/** Sends an item to the store once each of its askings is through. One that isn't whole when the run ends is not sent. */
+const through = new Map<string, Run[]>();
+function toStore(ran: Run): void {
+  const item = chosen.find(({ id }) => id === ran.item);
+  if (store === null || item === undefined || ran.cut === "unreached") return;
+  const runs = [...(through.get(item.id) ?? []), ran].sort((a, b) => a.time - b.time);
+  through.set(item.id, runs);
+  if (runs.length < item.times) return;
+  const { failed, ms, cost, ...whole } = wholeOf(item, runs);
+  const said = failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`);
+  store.answer({ form: item.form, item: item.id, failed: said, cost, ms, whole: JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole }, null, 1) });
+}
 const began = Date.now();
+await store?.take(CEILING, () => held.spent() - before, () => ending.abort());
 const test = runTest(
   {
     asked: {
@@ -297,7 +338,8 @@ const test = runTest(
         await paced(tokens);
       }
       const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(body) };
-      const answer = await sent(held, out, call, (line) => {
+      if (store?.isStopping()) return Response.json({ error: { code: "api_key_spend_limit_exceeded" } }, { status: 429 });
+      const asking = sent(held, out, call, (line) => {
         const kind = line.replace(/, \$.*|; .*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
         if (line.startsWith("sent: status 200, cost not stated")) unread += 1;
@@ -308,6 +350,7 @@ const test = runTest(
           ending.abort();
         }
       });
+      const answer = await (store?.under(asking) ?? asking);
       const cost = answer.ok ? statedCost(model, await answer.clone().json().catch(() => null)) : null;
       const { id } = itemIn(body);
       if (cost !== null) costs.set(id, (costs.get(id) ?? 0) + cost);
@@ -322,7 +365,7 @@ const test = runTest(
       }),
     limit: (ms) => AbortSignal.timeout(Math.min(ms, ms > CALL_MS ? ms : CALL_MS)),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ...(papers === undefined ? {} : { drawn: { set, answers } }) },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: toStore, ...(papers === undefined ? {} : { drawn: { set, answers } }) },
   },
 );
 const ticking = setInterval(() => {
@@ -331,6 +374,7 @@ const ticking = setInterval(() => {
 }, 30_000);
 const over = await test.over;
 clearInterval(ticking);
+await store?.close();
 const counted = held.spent() - before;
 rmSync(scratch, { recursive: true, force: true });
 
@@ -350,15 +394,7 @@ for (const part of AI_PARTS) {
     );
 }
 // What each item came to, by its form and the checks it failed; the whole of it, invented as it is, in a file of its own.
-const each = chosen.map((item) => {
-  const runs = (holds?.runs ?? []).filter((run) => run.item === item.id);
-  const cuts = runs.map(({ cut }) => cut);
-  const ms = runs.flatMap(({ replies }) => replies).reduce((sum, reply) => sum + (reply.ms ?? 0), 0);
-  const whole = { ms, cost: costs.get(item.id) ?? null, form: item.form, id: item.id, part: item.part, topic: item.topic, cuts, asked: item.asked, given: item.given, held: item.held, page: item.page, expects: expects(item), runs };
-  if (!cuts.some((cut) => cut !== "unreached")) return { ...whole, asking: false, failed: [] };
-  const failed = scoreItem(item, expects(item), runs.filter(({ cut }) => cut !== "unreached")).checks.filter(({ met, of }) => met < of);
-  return { ...whole, asking: true, failed };
-});
+const each = chosen.map((item) => wholeOf(item, (holds?.runs ?? []).filter((run) => run.item === item.id)));
 const ran = each.filter(({ asking }) => asking);
 const short = each.filter(({ failed }) => failed.length > 0);
 for (const { id, cuts } of each) if (cuts.length === 0 || cuts.some((cut) => cut !== null)) console.log(`  not whole: ${id}: ${cuts.join(", ") || "never begun"}`);
@@ -401,6 +437,6 @@ if (EACH <= 3 || papers !== undefined) for (const { form, part, failed } of shor
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1));
+  writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1));
   console.log(`every item, whole: ${file}`);
 }

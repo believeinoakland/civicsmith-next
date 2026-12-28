@@ -1,0 +1,102 @@
+// What the tests' store keeps of a form as the words of its test: what it asks, what an answer must hold, how it is scored,
+// and whether code can judge all of it. `register.ts` writes it, and a run with `--store` checks by its mark that the
+// store's test is the one it asks.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { drawSet, type Expect, GATE_VERSION, type Item, READ_FORMS } from "../../packages/found/ai-gate/contract.ts";
+import { FORMS, papersIn } from "./papers.ts";
+
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+/** How many examples of an invented form its file shows. */
+const EXAMPLES = 3;
+/** Its mark changes with the gate's version, its words, its items and what they must hold. */
+export type FormAsked = { readonly form: string; readonly mark: string; readonly items: readonly { readonly item: Item; readonly expects: readonly Expect[] }[] };
+
+function byForm(items: readonly Item[], expects: { readonly [item: string]: readonly Expect[] }): ReadonlyMap<string, FormAsked> {
+  return new Map(
+    [...new Set(items.map(({ form }) => form))].map((form) => {
+      const own = items.filter((item) => item.form === form).map((item) => ({ item, expects: expects[item.id] ?? [] }));
+      return [form, { form, mark: sha256(JSON.stringify([GATE_VERSION, own])), items: own }];
+    }),
+  );
+}
+/** The invented forms, by the same few items every time. A model is asked others, drawn anew. */
+export function inventedForms(): ReadonlyMap<string, FormAsked> {
+  const drawn = drawSet(sha256("the examples that the store shows"), EXAMPLES, sha256, instructionsFor);
+  if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
+  return byForm(drawn.set.items, drawn.answers.expects);
+}
+/** The forms of a folder of real papers, by every item it holds. */
+export function paperForms(folder: string): ReadonlyMap<string, FormAsked> {
+  const { set, answers } = papersIn(folder, GATE_VERSION, Number.POSITIVE_INFINITY);
+  return byForm(set.items, answers.expects);
+}
+
+/** What each check looks for, as the gate's contract says it, taken from its text so that the two can't part. */
+function checksOf(names: readonly string[]): readonly string[] {
+  const source = readFileSync(new URL("../../packages/found/ai-gate/contract.ts", import.meta.url), "utf8");
+  const end = source.indexOf("export type Expect =");
+  const said = source.slice(source.lastIndexOf("/**", end), source.lastIndexOf("*/", end)).trim().replaceAll(/\s*\n \*[ /]\s*/g, " ");
+  return names.map((name) => {
+    const found = said.match(new RegExp(`\`${name}\`: (.*?)(?= \`\\w+\`: |$)`, "s"))?.[1];
+    if (found === undefined) throw new Error(`the contract doesn't say what ${name} looks for`);
+    return `- ${name}: ${found.trim()}`;
+  });
+}
+
+const passages = (said: string, list: Item["given"]): readonly string[] =>
+  list.length === 0 ? [] : [`${said}:`, "", ...list.flatMap(({ id, title, text }) => [`[${id}] ${title}`, text, ""])];
+const example = ({ item, expects }: FormAsked["items"][number], n: number): readonly string[] => [
+  `## Example ${n + 1}`,
+  "",
+  `Asked: ${item.asked}`,
+  "",
+  ...passages("Shown at once", item.given),
+  ...passages("Reached by its tools alone", item.held),
+  ...(item.page === null ? [] : [`Its page, sent as a picture: ${JSON.stringify(item.page, null, 1)}`, ""]),
+  ...(item.member === null ? [] : [`What the member says to each thing asked: ${JSON.stringify(item.member, null, 1)}`, ""]),
+  `Its answer must hold: ${JSON.stringify(expects, null, 1)}`,
+  "",
+];
+
+/** The file for `ai-tests test`. Real papers name people, and so do the questions on them: of such a form the file has the
+ *  description alone, and names the store's material that holds the rest. */
+export function testFile({ form, mark, items }: FormAsked, job: string, material: string | null): string {
+  const [first] = items;
+  if (first === undefined) throw new Error(`${form} has no item`);
+  const { item } = first;
+  const fields = items.map(({ item }) => item.answer).reduce((all, one) => (all.length >= one.length ? all : one));
+  const checks = [...new Set(items.flatMap(({ expects }) => expects.map(({ check }) => check)))];
+  const abilities = [...new Set(items.flatMap(({ expects }) => expects.map(({ ability }) => ability)))];
+  const read = READ_FORMS[form];
+  const own = FORMS[form]?.asked;
+  return [
+    `# ${form}`,
+    "",
+    `Job ${job}; part ${item.part}; the gate's version ${GATE_VERSION}.`,
+    `The mark of its question and scoring: ${mark}`,
+    material === null
+      ? `Its items are invented, and drawn anew for every run (packages/found/ai-gate/src/forms.ts). ${items.length} examples stand below.`
+      : `Its ${items.length} items are on real papers or kept pages, the same for every model. They name people, so they stand in the store's material ${material} alone: passages.json, and those of items.json with the form ${form}.`,
+    "",
+    "## What is asked",
+    "",
+    `Each item is asked ${item.times === 1 ? "once" : `${item.times} times, each in a conversation of its own`}, with at most ${item.turns} replies${item.long ? ", over a long text" : ""}. The answer's fields: ${fields.join(", ")}.`,
+    ...item.tools.map(({ name, does, takes }) => `Tool ${name} (${takes.join(", ")}): ${does}`),
+    ...(material === null ? [] : [own === undefined ? "Each item brings its own question." : `The question: ${own}`]),
+    "",
+    "What the AI is told first:",
+    "",
+    item.told,
+    "",
+    "## How it is scored",
+    "",
+    `By code: an item is flawless where it falls short in none of its checks. They show: ${abilities.join(", ")}.`,
+    ...checksOf(checks),
+    "",
+    material !== null ? "READ_FORMS speaks of the invented forms alone, and says nothing of this one." : read === undefined ? "It is not one of READ_FORMS." : `It is one of READ_FORMS, whose sentences code can't judge. A reader has to find in the answers that passed: ${read}`,
+    "",
+    ...(material === null ? items.flatMap(example) : []),
+  ].join("\n");
+}

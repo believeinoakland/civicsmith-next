@@ -16,7 +16,7 @@ import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.t
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
-const FORMS: { readonly [name: string]: Form } = {
+export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: ANSWERING },
   real_absent: { part: "ask", answer: ANSWERING },
   real_two: { part: "ask", answer: ANSWERING },

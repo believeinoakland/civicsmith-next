@@ -40,6 +40,8 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly only?: (item: Item) => boolean;
   /** Where it is given, this set is asked in place of one drawn. For trying alone, on material that no draw makes. */
   readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
+  /** Where it is given, told of each asking as it ends. For trying. */
+  readonly ran?: (run: Run) => void;
 };
 
 /** How many askings are under way at once. */
@@ -271,6 +273,7 @@ class Test {
             const { run, isRefused } = await this.#asking(next.item, next.time);
             const key = keyOf(next.item, next.time);
             this.#runs.set(key, run);
+            this.#deps.ran?.(run);
             if (isRefused) refused.add(key);
           }
         } catch (failure) {
