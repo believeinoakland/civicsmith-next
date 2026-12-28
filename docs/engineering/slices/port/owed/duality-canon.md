@@ -6,7 +6,7 @@ Kinds: **A** something unsupported can enter a published case; **B** something e
 
 ## Bob's answers since, which govern over what stands below
 
-All are in the canon viewer, in his words, for Arch #20 to fold; nothing was folded or changed with this page. The audits were written before all of these but `qfahwq7eq`, `qvbxdr79y` and `q0yjp3ex9`.
+All are folded since, as items [1086](../../../../harvest/rulings/1086.md) to [1095](../../../../harvest/rulings/1095.md), with the findings below that follow from them. The audits were written before all of these but `qfahwq7eq`, `qvbxdr79y` and `q0yjp3ex9`.
 
 | Question | What he answered | What it changes below |
 |---|---|---|
@@ -17,7 +17,7 @@ All are in the canon viewer, in his words, for Arch #20 to fold; nothing was fol
 | `q4r5z9g6r` | "Approve both rules": rule 14 of the AI's rules reworded, and a 24th added | Settles code 11 and rule 14 in canon 20 |
 | `qvbxdr79y`, `q0yjp3ex9` | The page gives the reason where no outcome is stated; the owner is warned first and may take the rule out | Canon 7 |
 
-**Still for Bob, not yet asked in the viewer:** two owners who disagree; the owner's final say on naming a person; whether fixed disclosures stay whatever the owner wants; whether a hidden project's thinking may be published with its case.
+**His answers on the last four points:** all owners agree (item 1090); a person's part stays in, by name or title (1091); bias is always declared, with its impact (1092); a hidden project's thinking may be published with its case (1093).
 
 **Before 6b-2 lands:** code 3. That unit rewrites the code by which every live determination must be stated, and keeps the behavior.
 

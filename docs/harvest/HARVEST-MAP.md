@@ -1950,6 +1950,31 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1083** [The founder of a team can never be voted out as an administrator](rulings/1083.md). 27 December, Bob
 - **1084** [While a vote on a removal is open, nobody may remove for good the reasons given in it](rulings/1084.md). 27 December, Bob
 - **1085** [The canon follows what was built on 27 December, and the system never offers the reason for opening an escalation](rulings/1085.md). 27 December, a session, under Bob's delegation
+- **1086** [Everything in a published case is supported by the evidence, and the member has the final say on what goes in](rulings/1086.md). 27 December, Bob
+- **1087** [A published case holds two kinds of content, clearly declared: what is based on facts, and opinion](rulings/1087.md). 28 December, Bob
+- **1088** [Civicsmith checks how a case marks its facts and opinions, and then the publisher confirms](rulings/1088.md). 28 December, Bob
+- **1089** [Evidence that points the other way may be left out only if the case says so, and no conclusion conflicts with it](rulings/1089.md). 28 December, Bob
+- **1090** [All owners of a project agree on what goes into its case, and one of them signs](rulings/1090.md). 28 December, Bob
+- **1091** [A person's part stays in a case, and the publication chooses between name and title](rulings/1091.md). 28 December, Bob
+- **1092** [Bias is declared and its impact shown in all publications](rulings/1092.md). 28 December, Bob
+- **1093** [A hidden project's internal thinking may be published along with its case if the publisher agrees](rulings/1093.md). 28 December, Bob
+- **1094** [Rule 14 that every AI is told is reworded, and a 24th is added on opinions](rulings/1094.md). 28 December, Bob
+- **1095** [A case may claim no broken rule; where it cites one and can state no outcome it gives the reason, and the owner is warned first](rulings/1095.md). 27 December, Bob
+- **1096** [Whoever holds material limited to some projects is told which other projects could use it, and can share it with those](rulings/1096.md). 27 December, Bob
+- **1097** [A reset link that an administrator makes for another reaches only the one who lost their password](rulings/1097.md). 27 December, Bob
+- **1098** [No outcome goes out of the team on a withheld source's document that nothing shows to be genuine](rulings/1098.md). 27 December, Bob
+- **1099** [An act that the office undid counts as putting the breach right](rulings/1099.md). 27 December, Bob
+- **1100** [Where a law asks that a letter name the breach, the letter keeps the law's heading, and no sentence says that a rule was broken](rulings/1100.md). 27 December, Bob
+- **1101** [A letter already sent shows that Civicsmith's statement has changed, and nobody has to write again](rulings/1101.md). 27 December, Bob
+- **1102** [Where a new edition states another outcome than an earlier one, Civicsmith says so beside the rule](rulings/1102.md). 27 December, Bob
+- **1103** [A member doesn't say in their own words that a rule was followed, either](rulings/1103.md). 27 December, Bob
+- **1104** [The sessions may read two more websites, so that two offices' deadlines can show one day](rulings/1104.md). 27 December, Bob
+- **1105** [A short passage goes from a sent letter only where Civicsmith filled it in, and the member is told](rulings/1105.md). 27 December, Bob
+- **1106** [A packet for the team's defense quotes word for word what the team said and is attacked for](rulings/1106.md). 28 December, Bob
+- **1107** [A case comes first: a letter says that a rule was broken only once a case states it](rulings/1107.md). 27 December, Bob
+- **1108** [A law that expired has expired, and what rests on it is worked out anew](rulings/1108.md). 28 December, Bob
+- **1109** [Other numbers by race or the like over the same acts are published only where nobody can be singled out](rulings/1109.md). 28 December, Bob
+- **1110** [A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before](rulings/1110.md). 28 December, Bob
 
 ### Leaning, not yet firm
 
