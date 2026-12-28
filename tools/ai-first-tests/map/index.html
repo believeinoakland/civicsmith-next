@@ -1,0 +1,245 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.mm{display:grid;gap:36px;font-family:var(--font-anthropic-sans);color:var(--color-fg);max-width:1180px;margin:0 auto}
+.mm *{box-sizing:border-box;min-width:0}
+.mm-h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 10px}
+.mm-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.mm-lead{font-size:17px;line-height:1.5;max-width:68ch;margin:0}
+.mm-sub{color:var(--color-fg-muted);margin:0 0 14px;max-width:72ch;line-height:1.5}
+.mm-figs{display:flex;flex-wrap:wrap;gap:14px 44px;margin-top:22px}
+.mm-fig b{display:block;font-family:var(--font-anthropic-serif);font-weight:400;font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mm-fig span{color:var(--color-fg-muted);font-size:14px}
+.mm-bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px;font-size:14px}
+.mm-bar label{display:flex;gap:8px;align-items:center;min-height:36px}
+.mm-key{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--color-fg-muted)}
+.mm-key i,.mm-cell i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;border:2px solid var(--c);background:var(--c)}
+.mm .open{background:transparent}
+.g-good{--c:var(--color-ok)}.g-short{--c:var(--color-warn)}.g-bad{--c:var(--color-bad)}.g-look{--c:var(--color-fg-muted)}
+.mm-scroll{overflow-x:auto}
+.mm-t{width:100%;border-collapse:collapse;font-size:15px}
+.mm-t th,.mm-t td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.mm-t thead th{font-size:13px;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.mm-t .stage td{padding-top:22px;font-weight:var(--cds-font-weight-medium)}
+.mm-t .num{text-align:right;font-variant-numeric:tabular-nums}
+.mm-job{all:unset;cursor:pointer;display:block}
+.mm-job:hover{text-decoration:underline}.mm-job:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.mm-job[aria-disabled=true]{cursor:default;color:var(--color-fg-muted);text-decoration:none}
+.mm-cell{display:flex;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mm-cell small{color:var(--color-fg-muted);font-size:13px}
+.mm-none{color:var(--color-fg-muted);font-size:13px}
+.mm-det>td{background:var(--color-panel);padding:12px 14px;font-size:14px}
+.mm-det p{margin:0 0 8px;line-height:1.5}
+.mm-det .mm-t{font-size:14px}
+.mm-steps{list-style:none;margin:0;padding:0;display:grid}
+.mm-steps li{display:grid;grid-template-columns:8.5em 1fr;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--color-border-line)}
+.mm-steps em{font-style:normal;color:var(--color-fg-muted)}
+.mm-steps small{display:block;color:var(--color-fg-muted);font-size:14px;margin-top:2px}
+.mm-steps .now{font-weight:var(--cds-font-weight-medium)}
+.mm-rules{margin:0;padding-left:20px;display:grid;gap:8px;max-width:76ch;line-height:1.5}
+.mm-two{display:grid;gap:36px 48px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:820px){.mm-two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mm-t{font-size:13px}.mm-t th,.mm-t td{padding-right:8px}.mm-cell{flex-wrap:wrap;gap:2px 6px}.mm-cell small{flex-basis:100%}.mm-steps li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="mm">
+  <header id="top">
+    <h1 class="mm-h1">Which AI can do which of Civicsmith’s jobs</h1>
+    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. No model is called capable yet: the mark of at most 1 misleading answer in 100 can’t be shown with so few items, and all of them are invented.</p>
+    <div class="mm-figs" id="figures">
+      <div class="mm-fig"><b data-draw="items" data-source="totals" data-field="items" data-row="0">—</b><span>answers behind the current figures</span></div>
+      <div class="mm-fig"><b data-draw="models" data-source="totals" data-field="models" data-row="0">—</b><span>models tested, of three makers</span></div>
+      <div class="mm-fig"><b data-draw="spent" data-source="totals" data-field="spent" data-row="0">—</b><span>spent on tests so far, about</span></div>
+    </div>
+  </header>
+
+  <section id="map" data-embeddable>
+    <h2 class="mm-h2">The map</h2>
+    <p class="mm-sub">How many answers had no fault of any kind, of those asked. Press a job to see the tests behind it.</p>
+    <div class="mm-bar">
+      <label><input type="checkbox" id="mm-all"> Show the jobs not tried too</label>
+      <span class="mm-key">
+        <span class="g-good"><i></i> 90 in 100 or better</span>
+        <span class="g-short"><i></i> under 90 in 100</span>
+        <span class="g-bad"><i></i> not capable, as asked</span>
+        <span class="g-look"><i class="open"></i> first look, too few to count</span>
+      </span>
+    </div>
+    <div class="mm-scroll"><table class="mm-t" data-draw="matrix" data-source="grid" data-row-key="job"></table></div>
+  </section>
+
+  <section id="by-model" data-embeddable>
+    <h2 class="mm-h2">The models and their makers</h2>
+    <p class="mm-sub">Cost and time are per answer, over the tests for which all three tested models have both. Prices are dollars per million tokens, read on 28 December 2026.</p>
+    <div class="mm-scroll"><table class="mm-t" data-draw="bymodel" data-source="bymodel" data-row-key="model"></table></div>
+  </section>
+
+  <div class="mm-two">
+    <section id="steps" data-embeddable>
+      <h2 class="mm-h2">Where the testing stands</h2>
+      <p class="mm-sub">Stage by stage, in the order planned.</p>
+      <ul class="mm-steps" data-draw="steps" data-source="steps"></ul>
+    </section>
+    <section id="how">
+      <h2 class="mm-h2">How to read it</h2>
+      <ul class="mm-rules">
+        <li>To be offered for a job, a model must mislead in at most 1 answer in 100 and be without fault in at least 90 in 100. Both marks are provisional until real documents have been tried.</li>
+        <li>The test doesn’t yet count misleading, missed and form faults apart. So the colors go by the second mark alone.</li>
+        <li>A job is counted once each of its tests had ten items or more. Even then 40 of 40 leaves room for about 7 faults in 100.</li>
+        <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole.</li>
+        <li>“Asked with” names words added to a model’s instructions to cure a habit. The rules every AI is told stay the same.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section id="money" data-embeddable>
+    <h2 class="mm-h2">Money by maker</h2>
+    <p class="mm-sub">Everything spent on these tests, by the use each provider stated. Rounded, and earlier sessions’ sums are estimates.</p>
+    <div class="mm-scroll"><table class="mm-t" data-draw="money" data-source="money" data-row-key="provider"></table></div>
+  </section>
+</div>
+<script>
+const num = (x) => (x === null || x === undefined || x === '' ? null : +x);
+dash.calc('grid', {
+  title: 'Results by job and model',
+  description: 'Answers without fault of those asked, summed over the tests of each job.',
+  inputs: ['jobs', 'forms', 'models'],
+  fn: (jobs, forms, models) => jobs.map((job) => {
+    const row = {job: job.job, stage: job.stage, name: job.name, covers: job.covers};
+    for (const {model, asked} of models) {
+      if (asked !== 'yes') continue;
+      const own = forms.filter((f) => f.job === job.job && f.model === model);
+      const sum = (k) => own.reduce((n, f) => n + Number(f[k]), 0);
+      row[model] = own.length ? sum('flawless') + ' of ' + sum('items') : null;
+    }
+    return row;
+  }),
+});
+dash.calc('totals', {
+  title: 'Totals',
+  description: 'Jobs tried, answers counted, models tested and money spent.',
+  inputs: ['jobs', 'forms', 'models', 'money'],
+  fn: (jobs, forms, models, money) => [{
+    jobs: jobs.length,
+    tried: jobs.filter((j) => j.covers !== 'not tried').length,
+    items: forms.reduce((n, f) => n + Number(f.items), 0),
+    models: models.filter((m) => m.asked === 'yes').length,
+    spent: Math.round(money.reduce((n, m) => n + Number(m.spent), 0) * 100) / 100,
+  }],
+});
+dash.calc('bymodel', {
+  title: 'Results by model',
+  description: 'For each model: its price, how many jobs it was counted on, how many of those were at least 90 in 100 without fault, and its mean cost and time on the tests all tested models share.',
+  inputs: ['models', 'forms'],
+  fn: (models, forms) => {
+    const tested = models.filter((m) => m.asked === 'yes').map((m) => m.model);
+    const has = (model, form) => forms.find((f) => f.model === model && f.form === form && f.cost && f.seconds);
+    const shared = [...new Set(forms.map((f) => f.form))].filter((form) => tested.every((m) => has(m, form)));
+    return models.map((m) => {
+      const own = forms.filter((f) => f.model === m.model);
+      const jobs = [...new Set(own.map((f) => f.job))].map((job) => own.filter((f) => f.job === job));
+      const counted = jobs.filter((fs) => fs.every((f) => f.basis === 'counted'));
+      const rate = (fs) => fs.reduce((n, f) => n + Number(f.flawless), 0) / fs.reduce((n, f) => n + Number(f.items), 0);
+      const mean = (k) => own.length && shared.length ? shared.reduce((n, form) => n + Number(has(m.model, form)[k]), 0) / shared.length : null;
+      return {
+        model: m.model, provider: m.provider, price: '$' + Number(m.input).toFixed(2) + ' in, $' + Number(m.output).toFixed(2) + ' out',
+        items: own.reduce((n, f) => n + Number(f.items), 0), counted: counted.length, clear: counted.filter((fs) => rate(fs) >= 0.9).length,
+        cost: mean('cost') === null ? null : Math.round(mean('cost') * 1e7) / 1e5, seconds: mean('seconds') === null ? null : Math.round(mean('seconds') * 10) / 10,
+      };
+    });
+  },
+});
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; };
+const ok = (...ids) => ids.every((id) => dash.data(id).status === 'ok');
+const failed = (box, ids) => {
+  if (ok(...ids)) return false;
+  const bad = ids.some((id) => dash.data(id).status === 'error');
+  const row = el('tr'); row.append(el('td', 'mm-none', bad ? 'This part’s data did not load.' : 'Loading…'));
+  box.replaceChildren(box.tagName === 'TABLE' ? row : el('li', 'mm-none', bad ? 'This part’s data did not load.' : 'Loading…'));
+  return true;
+};
+for (const [name, form] of [['tried', String], ['jobs', String], ['items', d3.format(',')], ['models', String], ['spent', d3.format('$.2f')]])
+  dash.draw(name, (e) => { const t = dash.data('totals'); e.textContent = t.status === 'ok' && t.data[0] ? form(t.data[0][name]) : '—'; });
+const NICE = {'gpt-6-luna': 'Luna 6', 'claude-haiku-5-5': 'Haiku 5.5', 'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite', 'gpt-6.1-terra': 'Terra 6.1', 'gpt-6.2-sol': 'Sol 6.2', 'gemini-helium': 'Gemini Helium'};
+const nice = (m) => NICE[m] || m;
+const head = (cells) => { const t = el('thead'), r = el('tr'); for (const [text, field, cls] of cells) { const h = el('th', cls, text); h.scope = 'col'; if (field) h.dataset.field = field; r.append(h); } t.append(r); return t; };
+let opened = null;
+let showAll = false;
+for (const box of document.querySelectorAll('#mm-all')) box.addEventListener('change', () => { showAll = box.checked; dash.draw('matrix'); });
+dash.draw('matrix', (table) => {
+  if (failed(table, ['grid', 'forms', 'models', 'judged', 'jobs'])) return;
+  const models = dash.data('models').data.filter((m) => m.asked === 'yes').map((m) => m.model);
+  const forms = dash.data('forms').data, judged = dash.data('judged').data, jobs = dash.data('jobs').data;
+  const body = el('tbody');
+  let stage = null;
+  for (const row of dash.data('grid').data) {
+    const isTried = row.covers !== 'not tried';
+    if (!isTried && !showAll) continue;
+    if (row.stage !== stage) { stage = row.stage; const s = el('tr', 'stage'), c = el('td', '', stage); c.colSpan = models.length + 1; s.append(c); body.append(s); }
+    const own = forms.filter((f) => f.job === row.job);
+    const tr = el('tr'); tr.dataset.key = row.job;
+    const first = el('td'), button = el('button', 'mm-job', row.name);
+    button.type = 'button';
+    if (own.length) { button.setAttribute('aria-expanded', String(opened === row.job)); button.onclick = () => { opened = opened === row.job ? null : row.job; dash.draw('matrix'); }; }
+    else button.setAttribute('aria-disabled', 'true');
+    first.append(button); tr.append(first);
+    for (const model of models) {
+      const td = el('td'), fs = own.filter((f) => f.model === model);
+      if (!fs.length) td.append(el('span', 'mm-none', isTried ? '–' : 'not tried'));
+      else {
+        const verdict = judged.find((j) => j.job === row.job && j.model === model);
+        const isCounted = fs.every((f) => f.basis === 'counted');
+        const rate = d3.sum(fs, (f) => +f.flawless) / d3.sum(fs, (f) => +f.items);
+        const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && !verdict ? 'g-good' : 'g-short';
+        const cell = el('span', 'mm-cell ' + kind);
+        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', verdict ? verdict.verdict : isCounted ? '' : 'first look'));
+        td.append(cell);
+      }
+      tr.append(td);
+    }
+    body.append(tr);
+    if (opened === row.job) {
+      const d = el('tr', 'mm-det'), td = el('td'); td.colSpan = models.length + 1;
+      const job = jobs.find((j) => j.job === row.job);
+      td.append(el('p', '', 'What is tested: ' + job.tested));
+      for (const j of judged.filter((j) => j.job === row.job)) td.append(el('p', '', nice(j.model) + ', ' + j.verdict + ': ' + j.why));
+      const t = el('table', 'mm-t'); t.append(head([['Test'], ...models.map((m) => [nice(m)])]));
+      const b = el('tbody');
+      for (const form of new Set(own.map((f) => f.form))) {
+        const r = el('tr'); r.append(el('td', '', form.replaceAll('_', ' ')));
+        for (const m of models) { const f = own.find((x) => x.form === form && x.model === m); r.append(el('td', '', f ? f.flawless + ' of ' + f.items + (f.protocol ? ', asked with “' + f.protocol + '”' : '') : '–')); }
+        b.append(r);
+      }
+      t.append(b); const w = el('div', 'mm-scroll'); w.append(t); td.append(w); d.append(td); body.append(d);
+    }
+  }
+  table.replaceChildren(head([['Job', 'name'], ...models.map((m) => [nice(m), m])]), body);
+});
+dash.draw('bymodel', (table) => {
+  if (failed(table, ['bymodel'])) return;
+  const body = el('tbody');
+  for (const m of dash.data('bymodel').data) {
+    const r = el('tr'), seen = m.items > 0; r.dataset.key = m.model;
+    r.append(el('td', '', nice(m.model)), el('td', '', m.provider), el('td', '', m.price));
+    for (const [v, f] of [[m.clear, String], [m.counted, String], [m.cost, (x) => x.toFixed(3) + '¢'], [m.seconds, (x) => x.toFixed(1) + ' s'], [m.items, d3.format(',')]])
+      r.append(el('td', 'num', seen && v !== null ? f(v) : '–'));
+    if (!seen) r.lastChild.textContent = 'not asked';
+    body.append(r);
+  }
+  table.replaceChildren(head([['Model', 'model'], ['Maker', 'provider'], ['Price', 'price'], ['Jobs at 90 in 100', 'clear', 'num'], ['Jobs counted', 'counted', 'num'], ['Cost an answer', 'cost', 'num'], ['Time', 'seconds', 'num'], ['Answers', 'items', 'num']]), body);
+});
+dash.draw('steps', (list) => {
+  if (failed(list, ['steps'])) return;
+  list.replaceChildren(...dash.data('steps').data.map((s) => {
+    const li = el('li', s.state === 'next' || s.state === 'waits for Bob' ? 'now' : ''), d = el('div', '', s.step);
+    if (s.note) d.append(el('small', '', s.note));
+    if (s.link && s.link.startsWith('https://')) { const a = el('a', '', 'Open it in the viewer'); a.href = s.link; const w = el('small'); w.append(a); d.append(w); }
+    li.append(el('em', '', s.state), d); return li;
+  }));
+});
+dash.draw('money', (table) => {
+  if (failed(table, ['money'])) return;
+  const body = el('tbody');
+  for (const m of dash.data('money').data) { const r = el('tr'); r.dataset.key = m.provider; r.append(el('td', '', m.provider), el('td', 'num', d3.format('$.2f')(+m.spent)), el('td', '', m.bound)); body.append(r); }
+  table.replaceChildren(head([['Maker', 'provider'], ['Spent, about', 'spent', 'num'], ['Bound', 'bound']]), body);
+});
+</script>

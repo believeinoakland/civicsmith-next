@@ -1,0 +1,12 @@
+# The page of the map
+
+A private page, "Civicsmith AI model map" (slug `a6fc602c-8915-4e8b-9aaa-173f4643d14b`), shows what these files hold: which model did how well at which job, what was tested, by which protocol, at what cost, and what comes next. It is made from the artifact type "Data"; its page is `index.html` here, the document `files/index.html` of its database.
+
+**After each stage,** in this order:
+
+1. `docs/engineering/ai-map.md` on `main`, then `jobs.ts` with its path, which writes `jobs.csv`.
+2. `forms.csv`: one row for each test and model, the newest counted round in place of the older. `basis` is `counted` from ten items a form, else `first look`. `cost` (dollars) and `seconds` (the median) as `trial.ts` prints them, or empty.
+3. `judged.csv` for a verdict that figures alone don't give, and why. `steps.csv` for what is done and what is next. `models.csv` where a model or a price is new.
+4. Upload the changed files as new assets, and `update` each one's `source.url` and `updated` in its `datasets/<name>`.
+
+`money.csv`, what was spent with each provider, stands on the page alone and never in this repository, which is public.

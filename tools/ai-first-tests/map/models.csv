@@ -1,0 +1,7 @@
+model,provider,asked,input,output
+gpt-6-luna,OpenAI,yes,0.1,0.5
+claude-haiku-5-5,Anthropic,yes,0.1,0.5
+gemini-3.5-flash-lite,Google,yes,0.3,2.5
+gpt-6.1-terra,OpenAI,no,1,5
+gpt-6.2-sol,OpenAI,no,2,10
+gemini-helium,Google,no,1.5,7.5
