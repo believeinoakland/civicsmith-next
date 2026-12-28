@@ -12,6 +12,8 @@
 
 **Whose fault is it?** Where a model fails, the same items go to another. If models of different makers fail alike, the item, the words or the design is suspected first. If one fails alone, it is that model.
 
+6. **Bring the page up to date.** Bob asked on 28 December 2026 for one page that shows the state of the map and the figures for each model and provider, and for it to be kept current. It is private; how it is made and updated stands in `tools/ai-first-tests/map/README.md` on `claude/ai-first-tests`. After each stage the map comes first, then the page.
+
 ## In what order
 
 1. **Finding,** in the record a team holds: five jobs, four of them tried in whole or part.
