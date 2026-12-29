@@ -67,7 +67,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     asked: `${wordsOf("Read this policy into its rules")} Nor is one that says what a thing is or covers, or what follows where a rule isn't kept.`,
   },
   real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote, and something else than the others." },
-  real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  real_doubts: { part: "case_account", answer: ["doubts"], asked: `${wordsOf("S1 to S5 are the sentences")} In "wrong" give no more than the few words that hold what is wrong.` },
   // Harder ones, for what nearly all pass. Each item brings its own question.
   hard_history: { part: "ask", answer: NAMING, read: TOLD },
   hard_rule: { part: "explain_rule", answer: NAMING, read: `${RULED} No page is copied whole or in long pieces.` },
@@ -230,7 +230,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // A county's papers of today: made into poor copies from files whose own text is the key, and as the county scanned them.
   office_copy: COPYING,
   office_scan: COPYING,
-  real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  real_borne_out: { part: "case_account", answer: ["doubts"], asked: `${wordsOf("S1 to S5 are the sentences")} In "wrong" give no more than the few words that hold what is wrong.` },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
 function wordsOf(begins: string): string {
