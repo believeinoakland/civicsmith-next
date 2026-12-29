@@ -13,6 +13,7 @@ import { daysOfDue } from "./option-dates.ts";
 import { phasesOf } from "./phases.ts";
 import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
 import { type Door, type Eyes, Withheld } from "./sight.ts";
+import type { State } from "./state.ts";
 import { everyItem, isObject, PLANS_PAGE_MAX } from "./values.ts";
 
 type Shown = C.WhereItStands;
@@ -71,14 +72,16 @@ const wordless = (due: Due): Due =>
       } as Due)
     : due;
 /** The earliest first, and those of which no day is known after all others. */
-function byDay(one: { readonly due: Due }, other: { readonly due: Due }): number {
-  const [first, second] = [one, other].map(({ due }) => {
-    const days = daysOfDue(due);
-    return days?.first ?? days?.last ?? null;
-  });
-  if (first === second) return 0;
-  return second === null || (first !== null && String(first) < String(second)) ? -1 : 1;
-}
+const byDay =
+  (state: State) =>
+  (one: { readonly due: Due }, other: { readonly due: Due }): number => {
+    const [first, second] = [one, other].map(({ due }) => {
+      const days = daysOfDue((at) => state.today(at), due);
+      return days?.first ?? days?.last ?? null;
+    });
+    if (first === second) return 0;
+    return second === null || (first !== null && String(first) < String(second)) ? -1 : 1;
+  };
 /** Every entry of an action's clock that the call sees, `null` where it doesn't see the action. */
 const clockOf = (eyes: Eyes, action: string): readonly ClockHeld[] | null =>
   eyes.once(`clock ${action}`, () => {
@@ -167,7 +170,7 @@ export async function gathered(door: Door): Promise<StoodHeld> {
       .flatMap((action) => clockOf(eyes, action) ?? [])
       .filter(({ stands }) => AWAITED.has(stands))
       .map(({ clock, action, due }) => ({ clock, action, due: wordless(due) }))
-      .toSorted(byDay),
+      .toSorted(byDay(state)),
     checkpoints: checkpoints.flatMap((of) => of.checkpoints),
     holds: holds?.map(({ hold }) => hold.hold) ?? null,
     declined: rows.options.filter((option) => rows.dispositionOf(option) === "declined").map(({ option }) => option),
