@@ -2,6 +2,7 @@
 // the words it is given. A case's own text is another's, so nothing of it reaches the terminal but as letters.
 
 import type { Source } from "@civicsmith/found-formats-container";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
 import { type CaseRule, fixedWords, type JudgedRef } from "@civicsmith/slice-case-document";
@@ -305,6 +306,15 @@ function sayNone(words: Fixed, rule: CaseRule | undefined): string {
   return rule.none === "overridden" ? said.replace("{by}", () => shown(rule.overriddenBy.join("; "))) : said;
 }
 
+/** The part of a rule that its outcome speaks of, and what wasn't looked at, as the page of the case says it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const sayPart = (words: Fixed, part: ListPart | null): string =>
+  part === null
+    ? words["rule.whole"]
+    : words["rule.part"]
+        .replace("{speaks_of}", () => shown(part.speaksOf))
+        .replace("{not_looked_at}", () => shown(part.notLookedAt.join("; ")));
+
 /** What came of each rule. A sentence is said to be Civicsmith's only where it came out the same here by a list and a
  *  calendar that this program knows, and what it rests on stands in the case. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
@@ -342,7 +352,7 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
       yield `${say("rule.none", at)} ${sayNone(words, rule)}`;
       continue;
     }
-    const { reads, agrees, list } = one;
+    const { reads, part, agrees, list } = one;
     const says = rule !== undefined && "says" in rule ? shown(rule.says) : "";
     const isShown =
       !failing.has(JSON.stringify([one.at.determination, one.at.norm])) &&
@@ -350,7 +360,7 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
     const isCivicsmiths = isShown && agrees === true && list.is !== "not_known" && !unknown.has(JSON.stringify(one.at));
     yield `${say("rule.none", at)} ${isCivicsmiths ? words["rule.states"].replace("{says}", () => says) : say("rule.case_states", { says })}`;
     const came = reads === null ? null : say(`rule.reads.${reads}`);
-    yield `  ${reads === null ? say("rule.not_worked_out") : say(agrees ? "rule.agrees" : "rule.differs", { reads: came })}`;
+    yield `  ${reads === null ? say("rule.not_worked_out") : `${say(agrees ? "rule.agrees" : "rule.differs", { reads: came })} ${sayPart(words, part)}`}`;
     if (list.is !== "corrected") yield `  ${say(`rule.list.${list.is}`)}`;
     else {
       yield `  ${say("rule.list.corrected", { version: list.by })}`;

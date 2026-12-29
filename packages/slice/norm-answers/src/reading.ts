@@ -1,6 +1,6 @@
 // An act and a norm as a call reads them: what the evidence shows, worked out for the project, less whatever would tell the
 // call of a document that it may not see.
-import { type AnswerGiven, type RuleQuestion, readLaid, sayings } from "@civicsmith/found-rule-questions";
+import { type AnswerGiven, type RuleQuestion, readLaid, samePart, sayings } from "@civicsmith/found-rule-questions";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -12,7 +12,7 @@ import { goneSince } from "./gone.ts";
 import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
 import { eachNotedOf } from "./noted-row.ts";
-import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { ACT_DAYS, countedFrom, outcomeOf, partOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { type Out, outsOf, outsStated } from "./outs.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
@@ -234,6 +234,7 @@ function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean):
   const { list, worked } = working;
   return {
     by: list.ref,
+    part: list.list.part,
     worked: worked as unknown as Extract<C.Shows, { by: unknown }>["worked"],
     sayings: sayings(list.list, worked) as unknown as Extract<C.Shows, { by: unknown }>["sayings"],
     reaches: reachesOf(working),
@@ -263,6 +264,7 @@ const eachHad = (state: State, pair: Pair) =>
       const had = {
         outcome: orNullText(row.outcome),
         list,
+        part: row.part === null ? null : readAs(row.part),
         from: String(row.from_at),
         until: String(row.until_at),
         moved: String(row.moved),
@@ -270,11 +272,11 @@ const eachHad = (state: State, pair: Pair) =>
       } as C.OutcomeHad;
       return { had, documents };
     });
-/** The documents of an outcome that was noted last and is another by now. Its history lacks it until that is noted, and
+/** The documents of an outcome that was noted last and is another by now, or is of another part of the norm. Its history lacks it until that is noted, and
  *  whom it is kept from then is told no sooner that nothing is. */
 const documentsUnnoted = (state: State, working: Working): readonly string[] =>
   eachNotedOf(state, working.pair)
-    .filter(({ outcome }) => outcome !== outcomeOf(working))
+    .filter(({ outcome, part }) => outcome !== outcomeOf(working) || !samePart(part, partOf(working)))
     .flatMap(({ documents, each }) => [...documents, ...Object.values(each).flatMap(({ u }) => u)]);
 /** Every document that an outcome it had rested on, one that isn't noted as past yet too. */
 export const documentsHad = (state: State, working: Working): readonly string[] => [

@@ -5,7 +5,7 @@ import type * as C from "../contract.ts";
 import { pairNamed } from "./spelling.ts";
 import { State } from "./state.ts";
 import { CHANGED } from "./tables.ts";
-import { limitOf, orNullText } from "./values.ts";
+import { limitOf, orNullText, readAs } from "./values.ts";
 
 const PAGE_MAX = 500;
 export const normAnswersChangedAfter: typeof C.normAnswersChangedAfter = (handle, after, limit) => {
@@ -23,6 +23,7 @@ export const normAnswersChangedAfter: typeof C.normAnswersChangedAfter = (handle
         of: { project, event, office, norm, portion },
         did: String(row.did) as C.NormAnswersChanged["did"],
         had: orNullText(row.had),
+        part: row.part === null ? null : readAs<C.NormAnswersChanged["part"]>(row.part),
         by: orNullText(row.by_actor) as Actor | null,
         at: String(row.at) as Instant,
       },

@@ -13373,6 +13373,10 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.set-by": { en: "Set beside these rules by" },
   "screen.matter.none-stated": { en: "No outcome stated" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.matter.an-outcome": { en: "Civicsmith states an outcome" },
+  "screen.matter.speaks-of": { en: "It speaks of {part}. Not looked at: {rest}." },
+  "screen.matter.speaks-of-all": { en: "It speaks of all that the rule asks." },
   "screen.matter.says-unread": {
     en: "What Civicsmith states of this rule couldn't be read. Open this page again to read it.",
   },

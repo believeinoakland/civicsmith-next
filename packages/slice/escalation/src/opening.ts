@@ -72,7 +72,7 @@ function notToEscalate(state: State, breach: Breach): readonly Refusal[] {
     live: [],
     superseded: [{ code: "determination_superseded", ...naming([lastOf(line).determination]) } as const],
     undetermined: [{ code: "determination_unsettled", ...naming([held.determination]) } as const],
-    no_breach: [{ code: "not_a_breach", ...naming([held.determination]) } as const],
+    none_shown: [{ code: "not_a_breach", ...naming([held.determination]) } as const],
   }[breachOf([line[0]])];
   return [...why, ...others];
 }
@@ -89,7 +89,7 @@ const which = shapes.record("Which determination.", { determination: shapes.text
 
 export const beforeEscalating: typeof C.beforeEscalating = look("before_escalating", PARSE.before, {
   purpose:
-    "Says why an escalation of a determination, which presses an office stage by stage over a rule it did not follow, would be refused, and what the record holds that a member may weigh before they write why to open one. `removed` names a document from which something was removed that bore on the act's day, on whether a rule not followed was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left.",
+    "Says why an escalation of a determination, which presses an office stage by stage over a rule it did not follow, would be refused, and what the record holds that a member may weigh before they write why to open one. `removed` names a document from which something was removed that bore on the act's day, on whether a rule not followed was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. A cure speaks of the `part` of the rule that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at.",
   args: which,
 });
 /** What the record holds for the reason: ids alone, which weigh nothing. */
@@ -105,7 +105,7 @@ async function openingFacts(state: State, breach: Breach): Promise<C.OpeningFact
   const breaches = lineFrom(state, first) ?? line;
   const cures = curesSeen(breaches, shownTo(state, reader.ctx, breaches))
     .filter(({ key }) => broken.has(key))
-    .map(({ cure: { cure, norm, portion, by } }) => ({ cure, norm, portion, by }));
+    .map(({ cure: { cure, norm, portion, part, by } }) => ({ cure, norm, portion, part, by }));
   const pressed = actionsOn(state, reader, breaches);
   const harm = await call(state.given.ops, reader.ctx, consequencesOf, { determination: held.determination });
   // What was recorded of a breach that the evidence doesn't show any more is no harm of one.

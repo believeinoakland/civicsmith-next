@@ -47,6 +47,7 @@ export const named: RuleNamed = {
 export const none = (code: Exclude<WhyNoneStated, "overridden">, over: Partial<CaseRule> = {}): CaseRule =>
   ({ ...named, none: code, rows: [], ...over }) as CaseRule;
 
+export const VOTE = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "whether it was filed"] } as const;
 type States = OutcomeTold["worked"]["states"];
 const base = { restsOn: ["in_force", { question: "amount" }], bothWays: [], compares: null } as const;
 export const told = (
@@ -56,6 +57,7 @@ export const told = (
   ({
     ...named,
     list: { list: "contracts", version: 3, sha256: digest("the list") },
+    part: VOTE,
     questions: [
       asked("amount", "Is it over $50,000?", {
         quotes: ["contract over $50,000"],

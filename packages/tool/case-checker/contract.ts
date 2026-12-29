@@ -12,7 +12,7 @@ import type {
   Source,
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
-import type { ListForm, OutcomeKind, OutcomeMethod } from "@civicsmith/found-rule-questions";
+import type { ListForm, ListPart, OutcomeKind, OutcomeMethod } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Branded, Id, Instant, Outcome, Refused, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -709,13 +709,16 @@ export type ListStands =
       readonly touches: boolean;
     };
 /** What came of one rule: that the case states no outcome of it, and why as the case has it, with nothing more, though a
- *  list may be known here; or what it reads as worked out here, `null` where it couldn't be, whether that and the
+ *  list may be known here; or what it reads as worked out here, `null` where it couldn't be, and on which `part` of the
+ *  rule, `null` for all of it and where it couldn't be, whether that and the
  *  sentences are what the case states, how its list stands, and the limits. A corrected list lowers no result. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type RuleCheck = { readonly at: JudgedRef } & (
   | { readonly none: WhyNoneStated }
   | {
       readonly reads: OutcomeKind | null;
+      readonly part: ListPart | null;
       readonly agrees: boolean | null;
       readonly list: ListStands;
       readonly limits: RuleLimits;

@@ -1,12 +1,16 @@
 // What the earlier editions of a case gave of a rule, held to what a later one says that they gave.
 
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import { type ListPart, type OutcomeKind, samePart } from "@civicsmith/found-rule-questions";
 import type { CaseDocument, CaseRule, JudgedRef } from "../contract.ts";
 
 const readsOf = (rule: CaseRule): OutcomeKind | null => ("none" in rule ? null : rule.worked.states.is);
-/** A rule by the determination it stands in, its id and its portion. */
-const keyOf = (determination: string, { norm, portion }: CaseRule): string =>
-  JSON.stringify([determination, norm, portion]);
+/** The part of a rule that its outcome speaks of, `null` for all of it. */
+const partOf = (rule: CaseRule): ListPart | null => ("none" in rule ? null : rule.part);
+/** A rule by the determination it stands in, its id and its portion, with the part of it that its outcome speaks of: an
+ *  outcome on another part is no other outcome of this one. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const keyOf = (determination: string, rule: CaseRule): string =>
+  JSON.stringify([determination, rule.norm, rule.portion, partOf(rule)?.key ?? null]);
 /** Whether two editions name one rule, as a reader of both can tell: one record may take another's place since, so an id
  *  that differs settles nothing where the citation or the words are the same. */
 const isSameRule = (one: CaseRule, other: CaseRule): boolean =>
@@ -15,7 +19,7 @@ const isSameRule = (one: CaseRule, other: CaseRule): boolean =>
 
 type Read = { readonly at: JudgedRef; readonly reads: OutcomeKind };
 type Edition = { readonly document: CaseDocument; readonly stated: ReadonlyMap<string, Read> };
-/** An edition with every outcome that it states, by its rule. */
+/** An edition with every outcome that it states, by its rule and its part. */
 function editionOf(document: CaseDocument): Edition {
   const stated = new Map<string, Read>();
   for (const [determination, { determination: id, rules = [] }] of document.determinations.entries())
@@ -68,7 +72,8 @@ export function readBefore(
       return false;
     }
     const there = named.document.determinations[before.at.determination]?.rules?.[before.at.norm];
-    return there === undefined || !isSameRule(rule, there) || readsOf(there) !== before.reads;
+    if (there === undefined || !isSameRule(rule, there) || !samePart(partOf(rule), partOf(there))) return true;
+    return readsOf(there) !== before.reads;
   };
   const wrong = document.determinations.flatMap(({ determination: id, rules = [] }, determination) =>
     rules.flatMap((rule, norm) => (isWrong(id, rule) ? [{ determination, norm }] : [])),
