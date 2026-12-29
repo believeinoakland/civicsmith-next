@@ -376,7 +376,7 @@ export const Cases = casesObject({
   },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it":
     async (state, env) => {

@@ -7,6 +7,7 @@ import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
 import { SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES, startSuccessRecords } from "@civicsmith/slice-success-records";
 import { starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { reviewingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -16,7 +17,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf } from "@civicsmith/world-determinations";
+import { answersOf, determinationsOf } from "@civicsmith/world-determinations";
 import { stancesOf } from "@civicsmith/world-stances";
 import { importingOf } from "@civicsmith/world-stances/reevaluating";
 
@@ -62,6 +63,7 @@ export const successesOf = starter("slice-success-records", (w) => {
       ops: own.ops,
       record: own.record(SUCCESS_RECORDS_TYPES),
       determinations: determinationsOf(w),
+      answers: answersOf(w),
       effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
@@ -70,6 +72,7 @@ export const successesOf = starter("slice-success-records", (w) => {
       editionAddress: (at) => editionAddress(at),
       importing: importingOf(w),
       contents: contentsOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),

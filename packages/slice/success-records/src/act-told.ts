@@ -1,6 +1,5 @@
 // What a case says of the act itself (rule: what is said of the act), and whether anything held shows it any more (rule:
 // what no paper shows any more).
-import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText } from "@civicsmith/intake-text";
@@ -9,21 +8,24 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import type { PieceNamed } from "@civicsmith/slice-content";
-import { actCalled, type DeterminationHeld } from "@civicsmith/slice-determinations";
+import { actCalled, type DeterminationHeld, type NormShown, type Statement } from "@civicsmith/slice-determinations";
+import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Attestation, datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
 import { countsIn, isHeld } from "./held.ts";
 import type { State } from "./state.ts";
 import { zoneOf } from "./successes.ts";
+import { isDayCarried } from "./walked.ts";
 
 type When = Event["when"];
+const UNKNOWN = Object.freeze({ kind: "other", when: null, putOff: false, status: null } as const);
 type Passage = { readonly document: Id<string>; readonly extent: unknown };
 
 /** The event as though it held only those attestations that rest on no document, or on documents that count in the
  *  project: as who sees that project and no other's material reads it. `null` where it holds none such. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-function eventIn(state: State, project: Id<string>, event: Id<string>): Event | null {
+export function eventIn(state: State, project: Id<string>, event: Id<string>): Event | null {
   const whole = state.given.whole();
   const alone = { ...whole, sight: { projects: [project], skeleton: [], administers: false } };
   return eventListed(state.given.time, alone as unknown as CallContext, event);
@@ -56,19 +58,35 @@ export function wordsAt({ given }: State, { document, extent }: Passage): WordsR
   };
 }
 
-/** The first and the last day of a when, in the team's zone; one that is open at an end, by itself. */
-function daysOf(state: State, when: NonNullable<When>): string {
-  const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
-  if (earliest === null || latest === null) return canonicalJson(when as unknown as JsonValue);
-  const zone = zoneOf(state) ?? when.zone;
-  // `latest` is the first instant after it, so the last day is that of the second before.
-  const last = `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
-  return canonicalJson([earliest, last].map((instant) => localDay(instant, zone)) as unknown as JsonValue);
+/** The first and the last day of a when, in the zone given; one that is open at an end, by itself. */
+const daysOf = (when: NonNullable<When>, zone: string | undefined): string =>
+  canonicalJson((daysGiven(when, zone ?? when.zone) ?? when) as unknown as JsonValue);
+
+/** A norm of a determination, with what Civicsmith states of it by papers that may go; `null` for nothing. */
+export type StatedOf = { readonly norm: NormShown; readonly statement: Statement | null };
+/** The days that a case calls an act by: those that the outcomes stated of its norms go by, while what travels gives them;
+ *  none, in the zone that such an outcome is worked out by, where there is no such outcome, by which the event's own are
+ *  told; and `several` where two go by other days, since one sentence would then rest on another's. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInCase, "asCarried">) {
+  const each = all.flatMap(({ norm: { dated }, statement }): ActDated[] => {
+    if (statement === null || dated === null || statement.from.by.act === null) return [];
+    const { act, place } = statement.from.by;
+    const isGiven = statement.actShownBy.every((one) => {
+      const carried = can.asCarried(one);
+      return carried !== null && carried !== "waits" && isDayCarried(one, carried, place);
+    });
+    return isGiven ? [{ zone: dated.zone, days: { first: act.first, last: act.last } }] : [];
+  });
+  if (new Set(each.map((one) => JSON.stringify(one.days))).size > 1) return "several";
+  const zone = all.flatMap(({ norm: { dated } }) => dated?.zone ?? [])[0] ?? zoneOf(state);
+  return each[0] ?? (zone === null ? null : { zone, days: null });
 }
 
 export type ActTold = Pick<CaseDetermination["act"], "what" | "when" | "actedBy">;
-/** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
+ *  `stated` has its norms. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 export function actTold(
@@ -76,9 +94,10 @@ export function actTold(
   { project, act }: Pick<DeterminationHeld, "project" | "act">,
   can: Pick<CarriedInCase, "asCarried">,
   goes: (document: Id<string>) => boolean,
+  stated: readonly StatedOf[],
 ): ActTold {
   const event = act.event === null ? null : eventIn(state, project, act.event);
-  if (event === null) return { what: actCalled({ kind: "other", when: null } as Event), when: null, actedBy: [] };
+  if (event === null) return { what: actCalled(UNKNOWN, null), when: null, actedBy: [] };
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
    *  covered nobody can tell whether it was the day or the name. */
@@ -95,13 +114,19 @@ export function actTold(
   );
   const isHeldBack = [...papers.keys()].some((id) => !going.has(id));
 
+  const dated = daysStated(state, stated, can);
+  const zone = (dated === "several" ? null : dated?.zone) ?? zoneOf(state) ?? undefined;
   const given = dateGiven(event);
   const governs = event.attestations.find((one) => one.governs)?.id ?? "";
   const alike = [...papers].find(([id, { when }]) => {
-    return given !== null && when !== null && going.has(id) && daysOf(state, when) === daysOf(state, given);
+    return given !== null && when !== null && going.has(id) && daysOf(when, zone) === daysOf(given, zone);
   });
   const isWord = !papers.has(governs) && papers.size === 0;
-  const when = given === null ? null : going.has(governs) || isWord ? given : (alike?.[1].when ?? null);
+  const told = given === null ? null : going.has(governs) || isWord ? given : (alike?.[1].when ?? null);
+  // An act is called by the days that its outcome goes by, and no other day stands beside those.
+  const days = dated === "several" ? null : (dated?.days ?? null);
+  const isOther = told !== null && days !== null && daysOf(told, zone) !== canonicalJson(days as unknown as JsonValue);
+  const when = isOther ? null : told;
 
   const { kindBy } = event;
   const isKindTold = kindBy !== null && (papers.has(kindBy) ? going.has(kindBy) : !isHeldBack);
@@ -117,7 +142,10 @@ export function actTold(
     return read.ok ? [read.value.label] : [];
   });
   return {
-    what: actCalled({ ...event, kind: isKindTold ? event.kind : "other", when }),
+    what: actCalled(
+      { ...event, kind: isKindTold ? event.kind : "other", when: dated === "several" ? null : when },
+      dated === "several" ? null : dated,
+    ),
     when,
     actedBy: [...new Set(labels)],
   };

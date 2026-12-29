@@ -43,7 +43,7 @@
 // | another rule overrode it that the list doesn't name | that, with its words beside what was done, where what may go shows the same of what overrode it (`overriddenBy` of `stoodFor`); else `not_stated` |
 // | `statementOf`, with what may go in this case, gives none | `not_stated` |
 // | a reason for leaving something out has no words any more | `not_stated` |
-// | words read in a document can't be given as they travel, or what travels comes to another outcome than `statementOf` | `not_stated`, and `settles` holds the documents back |
+// | words read in a document can't be given as they travel, or a copy covers a day that is stated beside them (of the act, of a document or of a list), or what travels comes to another outcome than `statementOf` | `not_stated`, and `settles` holds the documents back |
 // | otherwise | what `stateRule` returns |
 //
 // `statementOf` is asked with what may go for this rule. What a document that may not go tells is told nowhere else
@@ -95,7 +95,10 @@
 // that here, since nobody is asked to make it.
 //
 // What the act is called holds the kind and the day, so it is made of the event so told, for the case and for what
-// `stateRule` is given alike. A document may go here where it may for any rule of the determination, its passages apart.
+// `stateRule` is given alike; and it is called by the days that the outcomes stated of its rules go by, in the zone of
+// their list (`actCalled` of `slice/determinations`), where they go by the same ones and what travels gives them. No other
+// day stands beside those: `when` is `null` where the governing one is another. Where two outcomes go by different days it
+// is called by its kind alone. A document may go here where it may for any rule of the determination, its passages apart.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.

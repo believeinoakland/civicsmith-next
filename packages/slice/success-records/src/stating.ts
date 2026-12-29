@@ -27,7 +27,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { actShownBy, actTold } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { isHeld, isKeptFrom, stillHeld } from "./held.ts";
-import { type Ruled, ruled } from "./ruling.ts";
+import { asking, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
 
@@ -141,10 +141,10 @@ export class Determining {
     if (actShownBy(state, held).length === 0) return null;
     const office = entityOf(entities, whole(), held.act.office);
     if (!office.ok) return "unread";
-    const each = held.norms.map(({ norm, portion }) => ({ determination: held.determination, norm, portion }));
-    const goes = (document: Id<string>) => each.map((of) => can.mayGo(document, of)).includes(true);
-    const act: Act = { ...actTold(state, held, can, goes), office: office.value.label };
-    const rules = held.norms.flatMap((norm) => ruled(state, held, norm, can, act) ?? []);
+    const each = held.norms.map((norm) => asking(state, held, norm, can));
+    const goes = (document: Id<string>) => each.map(({ of }) => can.mayGo(document, of)).includes(true);
+    const act: Act = { ...actTold(state, held, can, goes, each), office: office.value.label };
+    const rules = each.flatMap((one) => ruled(state, held, one, can, act) ?? []);
     // One whose every norm is gone has nothing to set the act beside.
     return rules.length === 0 ? null : { held, act, rules };
   }

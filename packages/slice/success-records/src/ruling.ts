@@ -128,8 +128,28 @@ export function broughtBy(state: State, norm: NormShown, statement: Statement): 
 const PUBLIC: ReadonlySet<string> = new Set(["no_list", "other_wording", "other_citation"]);
 type Public = "no_list" | "other_wording" | "other_citation";
 
+/** A norm of a determination with what is stated of it by what may go: asked of each before the act is told, which is
+ *  called by the days that its outcomes go by. `goes` notes in `asked` each document that it is asked about. */
+type Asking = {
+  readonly of: RuleOf;
+  readonly norm: NormShown;
+  readonly asked: ReadonlySet<D>;
+  readonly goes: (document: D) => boolean;
+  readonly statement: Statement | null;
+};
+export function asking(state: State, held: DeterminationHeld, norm: NormShown, can: CarriedInCase): Asking {
+  const { determinations, whole } = state.given;
+  const of: RuleOf = { determination: held.determination, norm: norm.norm, portion: norm.portion };
+  const asked = new Set<D>(wordsOf(state, norm.norm, norm.portion));
+  const goes = (document: D): boolean => {
+    asked.add(document);
+    return can.mayGo(document, of);
+  };
+  const stated = statementOf(determinations, whole(), held.determination, norm, goes);
+  return { of, norm, asked, goes, statement: stated.ok ? stated.value : null };
+}
 /** One rule of a determination, by its place there, as this case can state it; `null` for one that is held no more, which
- *  nobody can name. `act` is told once every rule was asked about, so it is asked for when it is needed. */
+ *  nobody can name. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
@@ -137,19 +157,13 @@ type Public = "no_list" | "other_wording" | "other_citation";
 export function ruled(
   state: State,
   held: DeterminationHeld,
-  norm: NormShown,
+  { of, norm, asked, goes, statement }: Asking,
   can: CarriedInCase,
   act: ActInWords,
 ): Ruled | null {
-  const { determinations, norms, whole } = state.given;
+  const { norms, whole } = state.given;
   const read = normOf(norms, whole(), norm.norm);
   if (!read.ok) return null;
-  const of: RuleOf = { determination: held.determination, norm: norm.norm, portion: norm.portion };
-  const asked = new Set<D>(wordsOf(state, norm.norm, norm.portion));
-  const goes = (document: D): boolean => {
-    asked.add(document);
-    return can.mayGo(document, of);
-  };
   const words = can.ruleWords(norm.norm, norm.portion);
   const given = words === null || words === "waits" ? null : words;
   const stood = standing(state, held, of, goes, act.office);
@@ -178,7 +192,6 @@ export function ruled(
     ...more,
   });
 
-  const stated = statementOf(determinations, whole(), held.determination, norm, goes);
   if (words === null) return unstated();
   const isWaiting = words === "waits";
   const none = "none" in norm.shows ? norm.shows.none : null;
@@ -192,8 +205,7 @@ export function ruled(
       return { ...plain, rule: { ...named(null), none, overriddenBy } };
     return unstated();
   }
-  if (!stated.ok) return unstated();
-  const statement = stated.value;
+  if (statement === null) return unstated();
   const reasonsGone = statement.leftOut.flatMap(({ question, says }) => (says.words === null ? [question] : []));
   if (reasonsGone.length > 0) return unstated({ reasonsGone: [...new Set(reasonsGone)] });
 

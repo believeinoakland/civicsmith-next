@@ -1,7 +1,6 @@
 // What a determination, or an outcome of one, rests on, by which `slice/case-checks` judges whether a reader outside the
 // team may be told of it. It is read by the sight of the whole record, says nothing of who may see any of it, and is
 // `null` where not all of it can be told.
-import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
@@ -11,7 +10,7 @@ import {
   type Evidence,
   type NormShown,
 } from "@civicsmith/slice-determinations";
-import { type LaidShown, stoodFor } from "@civicsmith/slice-norm-answers";
+import { daysGiven, type LaidShown, stoodFor } from "@civicsmith/slice-norm-answers";
 import { adoptionsOf, type BindingBasis, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import {
   type Norm,
@@ -23,8 +22,8 @@ import {
   roleKinds,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { eventDateHeld, eventDocuments } from "@civicsmith/substrate-time";
-import { attestedBy } from "./act-told.ts";
+import { dateGiven, eventDocuments } from "@civicsmith/substrate-time";
+import { attestedBy, eventIn } from "./act-told.ts";
 import { countsIn, isHeld } from "./held.ts";
 import { type Carried, evidenceOf } from "./outcomes.ts";
 import { isPiece } from "./said.ts";
@@ -65,18 +64,16 @@ function eventRests({ given }: State, event: string): readonly RestedOn[] | null
 
 // ---- a norm on the day of the act ----
 
-/** The days an act is judged at, both ends of what its event gives, each once; none where it gives none. */
+/** The days that a norm is read at, each once: those its outcome goes by, else both ends of what the event gives by what
+ *  counts in the project; none where neither gives any. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-function daysOf(state: State, event: string): readonly string[] {
-  const when = eventDateHeld(state.given.time, event);
-  const span = when === null ? null : bounds(when);
-  if (when === null || span === null || !("latest" in span) || span.earliest === null || span.latest === null)
-    return [];
-  const zone = zoneOf(state) ?? when.zone;
-  // `latest` is the first instant after it, so the last day is that of the second before.
-  const last = `${new Date(Date.parse(span.latest) - 1000).toISOString().slice(0, 19)}Z`;
-  const days = [span.earliest, last].map((instant) => localDay(instant, zone));
-  return [...new Set(days.flatMap((day) => (typeof day === "string" ? [day] : [])))];
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function daysOf(state: State, { project, act }: DeterminationHeld, { dated }: NormShown): readonly string[] {
+  const event = act.event === null ? null : eventIn(state, project, act.event);
+  const when = event === null ? null : dateGiven(event);
+  const zone = dated?.zone ?? zoneOf(state) ?? when?.zone;
+  const days = dated?.days ?? (when === null || zone === undefined ? null : daysGiven(when, zone));
+  return days === null ? [] : [...new Set([days.first, days.last])];
 }
 const standard = (norm: NormId): RestedOn => ({ kind: "standard", norm, portion: null });
 
@@ -258,7 +255,6 @@ export function determinationRests(state: State, project: Id<string> | null, id:
   if (!read.ok || (project !== null && read.value.project !== project)) return null;
   const { curedBy: _, cures: __, ...own } = read.value;
   const { act, rests, norms, cause } = own;
-  const days = act.event === null ? [] : daysOf(state, act.event);
   const inProject = (all: readonly RestedOn[] | null) => countingIn(state, own.project, all);
   return together([
     removedOf(own),
@@ -267,8 +263,8 @@ export function determinationRests(state: State, project: Id<string> | null, id:
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
       answersRests(state, read.value, norm),
-      inProject(forceRests(state, norm, days)),
-      inProject(bindingRests(state, act.office, norm, days)),
+      inProject(forceRests(state, norm, daysOf(state, read.value, norm))),
+      inProject(bindingRests(state, act.office, norm, daysOf(state, read.value, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },

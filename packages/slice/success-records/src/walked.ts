@@ -17,15 +17,22 @@ type D = Id<string>;
 type Read = WordsRead<D>;
 const orNull = <T, U>(one: T | null, make: (one: T) => U): U | null => (one === null ? null : make(one));
 
+type Place = Asked<D>["by"]["place"];
+/** Whether what travels of words gives the days that they do. */
+export function isDayCarried(one: Read, carried: Read, place: Place): boolean {
+  const days = ({ words }: Read) => JSON.stringify(daysIn(words, place).map(({ day }) => day));
+  return carried.words === one.words || days(carried) === days(one);
+}
+
 /** What the walk met: the documents whose words can't be given as they travel; those of which something is covered; and
  *  whether a copy, or a text, isn't there yet. Where one of the first or the last was met, what it made isn't used. */
 export class Walk {
   readonly #can: Pick<CarriedInCase, "asCarried" | "listed">;
-  readonly #place: Asked<D>["by"]["place"];
+  readonly #place: Place;
   readonly lost = new Set<D>();
   readonly covered = new Set<D>();
   waits = false;
-  constructor(can: Pick<CarriedInCase, "asCarried" | "listed">, place: Asked<D>["by"]["place"]) {
+  constructor(can: Pick<CarriedInCase, "asCarried" | "listed">, place: Place) {
     this.#can = can;
     this.#place = place;
   }
@@ -45,8 +52,7 @@ export class Walk {
   // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
   dated = (one: Read): Read => {
     const carried = this.read(one);
-    const days = ({ words }: Read) => JSON.stringify(daysIn(words, this.#place).map(({ day }) => day));
-    if (carried.words !== one.words && days(carried) !== days(one)) this.lost.add(one.passage.document);
+    if (!isDayCarried(one, carried, this.#place)) this.lost.add(one.passage.document);
     return carried;
   };
   #of = ({ document, as, marks, copy, had, dated }: DocumentLaid<D>): DocumentLaid<D> => {
