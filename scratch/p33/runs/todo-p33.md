@@ -7,3 +7,9 @@
 - 19:55 1239 MERGED (1203), its 7 notices closed.
 - 19:56 br-route-3 = item 1219; next free 1220.
 - 19:59 br-route-3 READ (44618250a, its check passed); second reader and lander STARTED (a leak of sight on removing words; the panels).
+- 20:05 PORT B opens a joint PR at ~21:00 (substrate/norms and others, reruns nearly all): 1208 and br-route-3 before it; tell it if one can't. act-named (substrate/time) reruns much too: best soon after or before, not between.
+- 20:05 1208 NINTH READING: four leaks mended (46333d1df, head 1c11f639e); TENTH READER of that commit alone STARTED; a storage timeout in slice/case-evidence to be looked at in ci. Then merge26 1208 nymfre95t.
+- 20:06 br-route-3 = PR 1251 (3338c5725, read by me); merges with n2rth6sey.
+- 20:11 1251 MERGED (1219, 1206), n2rth6sey closed.
+- 20:14 NOTICES: 17 closed (units/notices/checked-33.md), nsvy3k2y0 and n6de30600 by 1251 (mine). n0x0z867a: two old titles in slice/publication, goes with the small ones after X. nwnyhrw3f with 12b.
+- 20:14 1208's ci green on 1c11f639e (case-evidence passed). STARTED: Y (item 1204), claude/br-public on claude/br-people-1. NEXT free place: njgrz556e + 516a39275 + n0x0z867a in one PR after X.
