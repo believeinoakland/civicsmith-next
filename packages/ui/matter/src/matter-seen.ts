@@ -30,6 +30,7 @@ import {
 } from "./pursued-seen.ts";
 import type { Ground } from "./removing.ts";
 import { isWithheld, namedByRule, type Rule, ruleKey } from "./rule-seen.ts";
+import { askBetter, askWaiting, type Better, type Waiting } from "./successes-seen.ts";
 import { type Named, type Piece, plain, type Shows, type Things, thingsOf, type With, withThings } from "./things.ts";
 
 export type Judged = Answer<"readDetermination">["determination"];
@@ -38,14 +39,17 @@ type Judging = With<Answer<"readDetermination">>;
 
 /** A determination, and the one that took its place, with the one that took the place of that. */
 type Line = { readonly given: Answer<"readDetermination">; readonly each: readonly Reading<Line>[] };
-/** What an escalation leads to: the determination it pursues, what came of that, and what the team does about it. */
+/** What an escalation leads to: the determination it pursues, what came of that, what the team does about it, and what
+ *  changed for the better. */
 type OfPursued =
   | { readonly of: "judged"; readonly is: Judging }
   | { readonly of: "harm"; readonly is: With<Harm> }
   | { readonly of: "line"; readonly is: Line }
   | { readonly of: "whether"; readonly is: Whether }
   | { readonly of: "before"; readonly is: BeforeIt }
-  | { readonly of: "escalations"; readonly is: Escalations };
+  | { readonly of: "escalations"; readonly is: Escalations }
+  | { readonly of: "better"; readonly is: Better }
+  | { readonly of: "waiting"; readonly is: Waiting };
 export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
@@ -57,6 +61,9 @@ export type Reads = {
   readonly whether?: Whether;
   readonly before?: BeforeIt;
   readonly escalations?: Escalations;
+  /** What changed for the better, and what waits for a case's next edition. */
+  readonly better?: Better;
+  readonly waiting?: Waiting;
   /** Of one that names an escalation. */
   readonly pursued?: { readonly given: Answer<"readEscalation">; readonly each: readonly Reading<OfPursued>[] };
 } & MakingReads &
@@ -214,6 +221,8 @@ export const asks = (
         whether: askWhether(id),
         before: askBefore(id),
         escalations: askEscalations(id, null),
+        better: askBetter(id),
+        waiting: askWaiting(id),
       }),
     ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory.whole) }),
     ...askMaking(address, memory.making),
@@ -229,6 +238,8 @@ const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pu
     taken(askWhether(String(determination)), (is): OfPursued => ({ of: "whether", is })),
     taken(askBefore(String(determination)), (is): OfPursued => ({ of: "before", is })),
     taken(askEscalations(String(determination), escalation), (is): OfPursued => ({ of: "escalations", is })),
+    taken(askBetter(String(determination)), (is): OfPursued => ({ of: "better", is })),
+    taken(askWaiting(String(determination)), (is): OfPursued => ({ of: "waiting", is })),
   ]);
 
 // ---- what was read ----
@@ -242,6 +253,8 @@ const PARTS = [
   "whether",
   "before",
   "escalations",
+  "better",
+  "waiting",
 ] as const satisfies readonly OfPursued["of"][];
 type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
 /** One of these, whichever of the two the address names. */
