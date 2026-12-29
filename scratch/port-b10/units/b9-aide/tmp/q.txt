@@ -1,0 +1,37 @@
+# questions bad
+Did the mayor take the money again?
+Does the mayor still take the money?
+Did the mayor take more money?
+Did the mayor take another payment?
+Was the payment to the mayor recorded?
+Did the mayor's second house get reported?
+Did the payment to the mayor clear?
+Was the wrong lease filed?
+Perhaps the mayor took the money again.
+Whether the payment to the mayor was recorded.
+Perhaps the payment to the mayor was recorded.
+Did the mayor take the money too?
+Did anyone else take the money?
+# questions good
+Did the Council publish the lease?
+Did the clerk go to the mayor?
+Is the lease still in force?
+Does the clerk still hold the lease of the pier?
+Did the vendor send any other invoices?
+Are there other leases?
+What else does the lease say?
+What does the lease say about rent?
+Was the second invoice paid?
+Did the Council approve the lease with Acme Paving?
+Must the Council publish the lease?
+Is the rent the same as in the lease?
+Was more than one bid received?
+Whether the vendor was paid on time.
+Perhaps the lease was signed late.
+Does the pier need repairs?
+Which department holds the budget?
+Who owns the pier?
+Did the staff report describe the bids for the pier?
+Did the City Clerk keep the minutes of the meeting?
+Has the lease of the pier expired?
+Would the budget cover repairs?

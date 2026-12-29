@@ -1,0 +1,464 @@
+ng7xv0gj5  contract  substrate/entities: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:03.224Z
+      In the contract of ngy87k:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+nwdm7dbzh  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/entities/contract.ts ((file)), packages/substrate/entities/src/citing.ts (Judged), packages/substrate/entities/src/expunged.ts ((file)), packages/substrate/entities/src/resolve.ts (keepReference), packages/substrate/entities/src/state.ts (EntitiesState.standing), packages/substrate/entities/test/workers/handle.cases.ts (Cases.what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew)
+nfq5frcpd  contract  substrate/time: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:07.160Z
+      In the contract of y74wrq:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+nnfz45aa5  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/time/contract.ts ((file)), packages/substrate/time/src/citing.ts (Judged), packages/substrate/time/src/events.ts ((file)), packages/substrate/time/src/events.ts (outdatedBy), packages/substrate/time/src/expunged.ts ((file)), packages/substrate/time/src/expunged.ts (readSince), packages/substrate/time/src/moved.ts ((file)), packages/substrate/time/src/state.ts (TimeState.wentBefore), packages/substrate/time/src/state.ts (TimeState.standing), packages/substrate/time/src/state.ts (TimeState.readAt), packages/substrate/time/test/workers/gave-way.cases.ts (Cases.what time read in a letter whose file gave way is hidden at once, told to who sees it, removed, and read again in the copy), packages/substrate/time/test/workers/gave-way.cases.ts (Cases.what is read in the copy in the very millisecond in which it took the file's place is of the copy), packages/substrate/time/test/workers/resting.cases.ts (Cases.what was read in a letter's old file is told still to rest on the letter once that is expunged, and is hidden as it is limited)
+
+ndw074jt6  requirement  fgqh1e  A norm that changed since a member last looked is marked beside it, though the determination still holds  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      Where a norm that a determination names changed since a member last looked, and the determination still holds, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+    body now:
+      Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.
+  cited at: packages/substrate/time/contract.ts (ChangesSeen)
+
+nkdd4pcra  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/time/contract.ts ((file)), packages/substrate/time/src/events.ts ((file)), packages/substrate/time/src/proposals.ts (acceptTimeProposalRun), packages/substrate/time/test/workers/proposals.cases.ts (Cases.a proposal is held apart until a member takes it up, which performs it as the member's act)
+
+ns2gwprd0  flaw  Timeline  (open)
+  from: report by vm:27205 2026-12-27T05:33:41.972Z
+      `timeline` gives no word that something it would list went with a passage removed from a letter (tnxf4b), though `Event`, `datesRemoved` and `eventsRemoved` do. An event that such a letter alone attested is gone from both lanes, or stands on an older day, and the answer reads as the whole. Timeline and Proceeding of `ui/subjects` say it by each event read whole, which can't tell of one that is gone; the story on Project dashboard (`ui/projects`) and Case's (`ui/case`) read `timeline` alone and say nothing.
+      What mends it: `Timeline` answers `removed`, in the caller's sight, of the events that concern what it is read over; the screens then show it by `removedSaid` of `ui/shell`.
+n9s40my49  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/obligations/src/fields.ts (obligorBinding), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.a person's binding is read on the read's date, and under a court's source as under a law)
+
+n7a88wz1g  contract  substrate/obligations: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:05.513Z
+      In the contract of k7jj2s:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+njqgte3zy  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/obligations/src/expunged.ts ((file)), packages/substrate/obligations/src/held.ts (textsGone), packages/substrate/obligations/src/rests.ts (daysStand), packages/substrate/obligations/src/state.ts (ObligationsState.stands), packages/substrate/obligations/src/state.ts (ObligationsState.filesOf), packages/substrate/obligations/test/workers/resting.cases.ts (Cases.what obligations read in a file that gave way counts no more at once, is told once and goes once no hold keeps it; what is read in the copy stays until the document is deleted, and so does a duty that names the letter as its matter alone; one adopted from its text stays without the places), packages/substrate/obligations/test/workers/resting.cases.ts (Cases.once a file gave way, a change is recorded anew from the copy though in the same second, a live deadline is told by the change that stands before one a hold keeps, a change by an item withheld from a member is told them by no note, and no due date counted by a duty that went is left)
+
+n1aamfsfr  requirement  843ch5  Who does what with obligations: the member, the system and the assistant  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; determines, in Action, whether a rule was broken |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one and never says an act was within or outside a power |
+    body now:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; brings in what shows, in Action, whether a rule was followed |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one and never says an act was within or outside a power |
+  cited at: packages/substrate/obligations/contract.ts (ObligationsProposal), packages/substrate/obligations/src/proposals.ts (acceptRun), packages/substrate/obligations/src/state.ts ((file)), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.only a member in their own session declares, revises or withdraws), packages/substrate/obligations/test/workers/transitions.cases.ts (Cases.the consumer records each change of state once, by the system, and a firing repeated records nothing)
+
+n3cmktcvz  requirement  y4pe10  From a clause to a question  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A member adopts an obligation from a clause: the franchise requires a report each quarter. The system derives the occurrences: one per quarter, each with a due date and its basis. A member matches an event to an occurrence: the report filed on a date. A calculation registered as measured evidence may also count as a match, cited as such. An occurrence with no matching event past its due date becomes "overdue", the change is recorded, and members see "Noticed" once, with the derivation. Whether anything was violated is for a member to determine.
+    body now:
+      A member adopts an obligation from a clause: the franchise requires a report each quarter. The system derives the occurrences: one per quarter, each with a due date and its basis. A member matches an event to an occurrence: the report filed on a date. A calculation registered as measured evidence may also count as a match, cited as such. An occurrence with no matching event past its due date becomes "overdue", the change is recorded, and members see "Noticed" once, with the derivation. Whether a rule was broken is for the evidence to decide, in a determination.
+  cited at: packages/substrate/obligations/contract.ts ((file)), packages/substrate/obligations/src/matching.ts (matchRun)
+
+n7bbkhwak  requirement  dmshf0  An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      An obligation may arise under a contract, cited to the contract, the clause and its parties. It binds the parties as a commitment under the contract: a failure is a breach of the contract, a member's determination, and is never presented as unlawful unless a law or order makes it so.
+    body now:
+      An obligation may arise under a contract, cited to the contract, the clause and its parties. It binds the parties as a commitment under the contract: a failure is a breach of the contract, stated only in a determination, and is never presented as unlawful unless a law or order makes it so.
+  cited at: packages/substrate/obligations/contract.ts ((file)), packages/substrate/obligations/src/fields.ts (judgeHeld), packages/substrate/obligations/src/handle.ts (commitmentsReader), packages/substrate/obligations/test/workers/reads.cases.ts (Cases.a clause's obligation is read held under the contract, with the contract's period beside it for every caller), packages/substrate/obligations/test/workers/slots.cases.ts (Cases.the norms core reads commitments made to a norm under contracts through obligations' reader)
+
+n9hjw9sg2  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/obligations/contract.ts ((file)), packages/substrate/obligations/src/declare.ts ((file)), packages/substrate/obligations/src/proposals.ts (acceptRun), packages/substrate/obligations/test/workers/proposals.cases.ts (Cases.a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's)
+
+nctafppr7  requirement  ssvp3f  Occurrences  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    why before:
+      This is where the system comes closest to saying a rule was broken, and must not: an obligation that is overdue raises a question, and a violation is a member's determination, in Action.
+    why now:
+      This is where the system comes closest to saying a rule was broken, and must not: an obligation that is overdue raises a question, and whether a rule was broken is for the evidence to decide, in a determination, in Action.
+  cited at: (nowhere in this package)
+n26d5pxre  contract  substrate/money: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:04.385Z
+      In the contract of bb0wwv:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+n890sv6wn  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/money/contract.ts ((file)), packages/substrate/money/src/citations.ts (OfNow), packages/substrate/money/src/expunged.ts ((file)), packages/substrate/money/src/facts.ts (factSight), packages/substrate/money/src/record.ts (isLive), packages/substrate/money/src/state.ts (MoneyState.standing), packages/substrate/money/test/workers/resting.cases.ts (Cases.what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew), packages/substrate/money/test/workers/resting.cases.ts (Cases.a table's facts are gone with the letter's file and told of though the table's binding is answered no more, and stand where another document gives it), packages/substrate/money/test/workers/resting.cases.ts (Cases.what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited)
+
+nj9fvqa0z  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/money/contract.ts ((file)), packages/substrate/money/contract.ts ((file)), packages/substrate/money/src/figures.ts (sayWhetherSameRun), packages/substrate/money/src/proposals.ts (acceptMoneyProposalRun), packages/substrate/money/test/workers/sets.cases.ts (Cases.the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion)
+
+n8s85ms61  flaw  AuthorityChain  (open)
+  from: report by vm:27229 2026-12-27T05:33:42.817Z
+      `authorityChain` answers with no word that an event of the chain, or the relation by which one authorizes another, went with a passage removed from a letter (tnxf4b). With it gone, `held` may be false and Money of `ui/subjects` says that no authorizing event is held, though the team held one.
+      What mends it: `AuthorityChain` answers `removed`, in the caller's sight, of the events the fact concerns and of the relations to them (`eventsRemoved` of `substrate/time` tells both); the screen then shows it by `removedSaid` of `ui/shell`.
+nwm90013f  flaw  Walked  (open)
+  from: report by vm:27217 2026-12-27T05:33:42.396Z
+      `explore` answers `Walked` with no word that a link it would walk went with a passage removed from a letter (tnxf4b), so what is left is drawn as the whole: on Explore connections (`ui/find`) and in a person's picture (`ui/subjects`), beside lists of the same person's lines that do say it.
+      What mends it: `Walked` answers `removed`, in the caller's sight, of the things it walked through, as the packages that own the links tell it; the screens then show it by `removedSaid` of `ui/shell`.
+nccpd5xe5  contract  substrate/calendar: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:02.498Z
+      In the contract of q31m4r:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+n6qxamga5  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/calendar/src/citing.ts (Judged), packages/substrate/calendar/src/expunged.ts ((file)), packages/substrate/calendar/src/observed.ts (Anchor), packages/substrate/calendar/src/progressions.ts (basisHeld), packages/substrate/calendar/src/recurrences.ts ((file)), packages/substrate/calendar/src/state.ts (CalendarState.stands), packages/substrate/calendar/src/state.ts (CalendarState.readAt), packages/substrate/calendar/test/workers/sight.cases.ts (Cases.what was read in a file that gave way is hidden at once and goes once no hold keeps it, whoever may see the letter is told so, and what is read in the copy stays)
+
+n1qj2rnn7  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/calendar/src/acts.ts ((file))
+n58czv8kk  flaw  openAnalysisProposals  (open)
+  from: report by vm:8325 2026-12-26T23:40:38.501Z
+      What goes wrong: `openAnalysisProposals` admits the assistant's class and answers it nothing, ever: `openAnalysisProposalsRun` returns an empty page to whoever is no member with their own suggestions on (`src/proposals.ts:331`). A proposal is sent once by looking for it among the open ones of its owner after a stop (`ToolGiven` of `slice/run-kinds`, `proposes.open`), and `proposeToAnalysis` holds the same sent twice twice. So a run could never find what it had sent, and would have a member shown two.
+      
+      What it breaks: `p5p0rd`. `app/plane` therefore gives `proposeToAnalysis` as no tool, nor its three kinds of work, and the assistant proposes no recipe, column type, table structure or explanation of lint (`fahg3b`) until this is mended.
+      
+      How sure: read in the contract's comment and in the code.
+      
+      What should stand: the assistant's own call is answered what it sent itself (`by` is the call's caller), as `openRegisterProposals` of `slice/register-imports` does for a search and `openGuideProposals` of `slice/guides` for a run's own. A member is answered as now.
+
+njqbhzm8w  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/analysis/src/stated.ts (bindingRests)
+
+n3q4z3bj0  requirement  7xt021  People of whom no group is stated are counted, as "not stated"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People of whom no group is stated are counted, as "not stated"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison by race, ethnicity, sex, age or the like, those of whom no held document states it are counted and shown as "not stated".
+  cited at: (nowhere in this package)
+
+n45a1t77w  requirement  1q03pn  People may be compared by race, ethnicity, sex, age or the like, inside the team  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      People may be compared by race, ethnicity, sex, age or the like, inside the team
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      The class by which a member compares the people that acts were done to may be their race, ethnicity, sex, age or the like. The record holds these facts of a person for that.
+  cited at: (nowhere in this package)
+
+naqg4kn79  requirement  7cyfr6  The group a person belongs to is taken from a cited document, never guessed  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      The group a person belongs to is taken from a cited document, never guessed
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A person's race, ethnicity, sex, age or the like is taken only from what a cited document states of that person. It is never inferred from a name, a face or a neighborhood, by a member's table or by a machine.
+  cited at: (nowhere in this package)
+
+ncxgxxaj9  flaw  registerOccurrenceEvidence  (open)
+  from: report by read-lastnotes 2026-12-27T04:40:46.434Z
+      What goes wrong: a member named an accepted calculation as measured evidence of an occurrence of a duty, and the calculation went with a letter's old file (a figure or a table that it was made from was read there). The source that `substrate/analysis` registers (`occurrenceEvidence`, `src/calculations.ts`) leaves it out, so the occurrence, which was "met", is "overdue" again, and neither `Occurrence.matchRemoved` nor `Occurrences.removed` says that anything went: the documents behind a calculation aren't among those of a recorded change (`daysFrom`). `staleSince` tells it on the calculation's own line alone.
+      
+      What a member would wrongly read: that a public body didn't meet its duty, with no word that something by which it was met was removed.
+      
+      What it breaks: `tnxf4b`, "The removal of cited material is never silent." It is the mistake of nb5m4bbkk, by another way of meeting an occurrence.
+      
+      What the mend needs: the slot's answer carries beside the calculations what the call is told went of those named for the occurrence (`wentRemoved` of `packages/substrate/analysis/src/removed.ts`, where `couldSee` lets the call hear of it), and `deriveOccurrence` and `occurrencesRemoved` of `substrate/obligations` hand it on beside what went of a match. Nothing of it is kept with a recorded change.
+      
+      When it shows: only once something calls `registerSentLetters`.
+      
+      How sure: read in the code, 27 December 2026, by the blind reading of claude/sm-b5-lastnotes; not run.
+
+nvybgcmty  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/analysis/src/citations.ts (asFilesStand), packages/substrate/analysis/src/expunged.ts ((file)), packages/substrate/analysis/src/expunged.ts ((file)), packages/substrate/analysis/src/proposals.ts ((file)), packages/substrate/analysis/src/proposals.ts (isNamedSeen), packages/substrate/analysis/src/state.ts (AnalysisState.stands), packages/substrate/analysis/src/state.ts (AnalysisState.isFile), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what was made of a letter's file that gave way is shown to nobody from then on, is told of once and goes once no hold keeps it, while what is made of the copy stands), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names no letter, and a target tells that what made it bind went), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.a figure of a letter that a member put in the place of what was proposed goes with the letter's file, and one of the copy stays), packages/substrate/analysis/test/workers/resting.cases.ts (Cases.what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited)
+
+nw0yv6579  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/analysis/contract.ts ((file)), packages/substrate/analysis/src/proposals.ts (acceptProposalRun), packages/substrate/analysis/src/state.ts ((file)), packages/substrate/analysis/test/workers/proposals.cases.ts (Cases.taking a proposal up performs its act as the member's own: a calculation, a table, or a note against lint)
+n33c4cax9  flaw  freezeUses  (open)
+  from: report by Arch #17 2026-12-27T01:00:59.089Z
+      What goes wrong: in the table that `freezeUses` makes of the held uses of powers, four of the columns are never filled. The subject's class, the stated reason and the outcome are empty and marked as not looked for in every row, and the relationship reads "none held" in every row (`NOT_LOOKED_FOR`, `src/uses.ts`). Nothing beneath holds them for an act: the event kinds discretion, waiver and assessment of `substrate/time` have no provision, stated reason or outcome.
+      
+      What it breaks: `ka8qc0` (each use of a power is an event with decider, subject, date, provision, stated reason and outcome; for a waiver its scope, conditions and expiry) and `9pqt3j` (the share of each outcome by decider, subject, the subject's class, period, stated reason or relationship; consistency among like cases; reasons missing or repeated word for word). So a member can't measure from the record whether like cases were treated alike, nor what those treated otherwise have in common. By hand they can: a table of their own, declared as a dataset. `consistency` of `substrate/analysis` is a name for a calculation without a recipe of its own, and no screen freezes the uses, links an act to a power, or compares by a column.
+      
+      What to do: hold provision, reason and outcome with the act, each cited; answer the four columns from what is held, and "not looked for" only where nobody has; then a recipe for consistency, and the screens (`ui/subjects`). It is a unit of its own over several packages, not a small mend.
+      
+      How sure: read in the code on main (17739a78c) on 27 December 2026, no test run. Bob wrote the same day that the pattern of inconsistency is often a central element of a case; the question of what a policy holds an office to is `q5xdnrxsn` on `nyrt0k`, and doesn't hold this up.
+
+n8qmx5nb2  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/datasets/src/expunged.ts ((file)), packages/substrate/datasets/src/expunged.ts (readAgain), packages/substrate/datasets/src/expunged.ts ((file)), packages/substrate/datasets/src/state.ts (DatasetsState.stands), packages/substrate/datasets/src/state.ts (DatasetsState.isFile), packages/substrate/datasets/src/state.ts (DatasetsState.fileMoved), packages/substrate/datasets/test/workers/resting.cases.ts (Cases.what was read in a letter's file that gave way is shown to nobody from then on, and goes once no hold keeps it, while what the copy says is read as any), packages/substrate/datasets/test/workers/resting.cases.ts (Cases.a table read again from the copy as the file gives way stands and is kept from nobody for the place an emptied reading left, and one frozen from a power that went with a letter is told of on it), packages/substrate/datasets/test/workers/resting.cases.ts (Cases.what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited)
+
+n73epesh2  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/datasets/src/state.ts ((file))
+nh303fzqf  contract  substrate/ties: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:06.783Z
+      In the contract of gsxg34:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+ntmdg3pfd  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/ties/contract.ts ((file)), packages/substrate/ties/src/citing.ts (Judged), packages/substrate/ties/src/connections.ts (restingNow), packages/substrate/ties/src/expunged.ts ((file)), packages/substrate/ties/src/state.ts (TiesState.standing), packages/substrate/ties/test/workers/citing.cases.ts (Cases.what was read in a letter's file that gave way is hidden at once and goes, and what is read in the copy is held anew)
+
+nevmkt6gj  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: (nowhere in this package)
+n1d3c8ftj  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/judgments/src/proceedings.ts (facetFrom), packages/substrate/judgments/src/state.ts (JudgmentsState.readAt), packages/substrate/judgments/src/state.ts (JudgmentsState.stands), packages/substrate/judgments/test/workers/proceedings.cases.ts (Cases.what a facet read in a file that gave way is hidden at once and goes once no hold keeps it, whoever may see the letter is told so, and what was read in the copy stays)
+
+ngedtkc6a  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/judgments/src/state.ts ((file))
+ns457ctfx  contract  substrate/organisations: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:05.865Z
+      In the contract of 4c80v3:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+neg6msza3  flaw  staffingAt  (open)
+  from: report by read-lastnotes 2026-12-27T04:40:47.627Z
+      What goes wrong: a roster table read in a letter's old file goes with that file. `staffingAt` then answers without it among `rosters`, and says nothing: its `removed` is of the lines alone, and the source that `substrate/datasets` registers (`rosterSource`, `src/handle.ts`) goes only through the tables that the call still sees.
+      
+      What a member would wrongly read: that no roster names somebody in the office on that day, where the team once held one that did.
+      
+      What it breaks: `tnxf4b`, "The removal of cited material is never silent." It is the mistake of n0rwsrgd4, in another answer from a table.
+      
+      What the mend needs: a mark left as the table's roster roles and matches are taken, of the organisations that its rows named, since nothing finds the table by them afterwards; the source's answer hands on what the call is told by it, and `staffingAt` adds that to `removed`. The note stands on an organisation, so it is about a `party` (`3d7khy`).
+      
+      When it shows: only once something calls `registerSentLetters`.
+      
+      How sure: read in the code, 27 December 2026, by the blind reading of claude/sm-b5-lastnotes; not run.
+
+ned33xad0  requirement  xr88q9  What Civicsmith filled into a letter from a document goes once that document is expunged  (open)
+  change cea5fca6p: Harvest map §6 item 986 (Bob, 27 December 2026, "As recommended.", to qbravbxk2): a sent letter that is limited to some projects, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't.
+    body before:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. A copy that differs from it by a single byte isn't recognized, and is kept.
+    body now:
+      Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  cited at: packages/substrate/organisations/src/citations.ts (Judged), packages/substrate/organisations/src/expunged.ts ((file)), packages/substrate/organisations/src/state.ts (OrgState.standing), packages/substrate/organisations/test/workers/expunge.cases.ts (Cases.what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew), packages/substrate/organisations/test/workers/resting.cases.ts (Cases.what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited)
+
+nv6c0sp13  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: packages/substrate/organisations/contract.ts ((file)), packages/substrate/organisations/src/acts.ts ((file)), packages/substrate/organisations/src/line-acts.ts (importSourceLinesRun), packages/substrate/organisations/src/proposals.ts (acceptOrganisationsProposalRun), packages/substrate/organisations/test/workers/lines.cases.ts (Cases.a line a member withdrew is not written again until its source's row states otherwise), packages/substrate/organisations/test/workers/proposals.cases.ts (Cases.a proposed person or line is held apart until a member takes it up as their own act; a match makes nothing)
+n3w1zx00g  requirement  vf1wqe  The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    title before:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+    title now:
+      The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+    body before:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, determines, files and sends.
+    body now:
+      In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, concludes, files and sends. Whether a norm was followed is decided by neither: the evidence decides it.
+  cited at: (nowhere in this package)

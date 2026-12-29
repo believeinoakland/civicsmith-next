@@ -1,0 +1,153 @@
+(node:6478) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+344 read project_standing | Read a project's name, whether it is open, and where you stand in it. You see only the project your run is over.
+199 read team_profiles | Read the jurisdiction profiles the team works under.
+877 read content_of | Reads what the reader of a document's kind found in it: the facts of the document, and the things it names, each with where it was read. None of it is a finding. Where `membersOnly` is given, some were left out, being of a text th
+1304 read find_documents_naming | Finds the documents that name something, newest first, by the key its source gives it or by a name. A document not listed may be unread, so an empty answer says nothing about what other documents name. Nothing here names a documen
+856 read cells_in | Reads the cells of an interpreted range of a sheet, or table of a word-processing document, row by row. No row is taken for a header, and no formula is worked out. Where `membersOnly` is given, some cells were left out, being of a
+564 read compare_captures | Compares two documents captured at one address, the earlier first, and answers what changed between them and how far that could be told. Where `membersOnly` is given, the words of what changed are left out, since only members may 
+381 read held_document | Reads what the record holds of one captured document: where it came from, its grade, its weighing, whether it is released for citing, and what it repeats.
+696 read unread_of | Lists what of a document's text was not read, or was read in part, where it stands and why.
+1123 read calculations_of | List the calculations a project focuses on, or that use an input. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.
+752 read read_calculation | Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `target
+11745 read trial_evaluation | Work out a calculation from a recipe over held inputs, with every step, and store nothing.
+768 read expected_meetings | Read a body's meetings its schedule leads one to expect, against those held in the record. `removed` names a document from which a schedule read there was removed, and the day: say so. In the team's sight it is always empty.
+6639 read propose_deadline | Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing. `removed` names a document from which something of the event it is counted from was removed, and the day: say so.
+554 read read_contract | Read a contract's record: its kind, period, clauses and requirements, and whether its parties are recorded. `removed`, also where no party is recorded, and `joinsRemoved` name a document from which something read there was removed
+3536 read contract_value | Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settl
+694 read tables_held | List the tables declared from captured files, and the frozen tables of uses, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.
+876 read read_table | Read a table declared from a captured file, with its columns and a page of its rows. `standingRemoved` names a document from which what it said of how settled the data is was removed, and the day, and `editionsRemoved` one from wh
+990 read subjects_named | Search for entities whose label or an alias contains some words.
+420 read read_entity | Read a person, organization, place or other entity: its kind, label, aliases and identifiers. `removed` names a document from which something read there of its identifiers was removed, and the day: say so.
+666 read entity_by_identifier | Find what held an official identifier, such as a parcel or vendor number, on a date. `removed` names a document from which something that said who holds it was removed, and the day: say so.
+681 read read_proceeding | Read a legal proceeding: its forum, number, kind, description and parties. `removed` names a document from which something read there was removed, and the day: say so.
+1126 read judgments_in | List the judgments held, by kind, proceeding or issuer.
+392 read read_judgment | Read a court's or agency's judgment held in the record, with its proceeding. There `removed` names a document from which something read there was removed, and the day: say so.
+924 read laws | List the laws held, by kind or issuer.
+655 read read_law_provision | Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a defini
+715 read read_money_fact | Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is giv
+631 read money_facts_from_passage | Find the money facts already read from a passage of a document.
+962 read follow_flow | Follow money from one entity to others, payment by payment, each hop cited. `removed` names a document from which something this rests on was removed, and the day: say so, since a payment may be missing.
+2901 read money_of | List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is give
+470 read read_norm | Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. `adoptionsRemoved` and `impositionsRemoved` name a document from which one of thos
+580 read norm_binds_at | Find whether a norm bound a body on a date. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.
+1797 read norms_in | List the norms held, by kind, instrument, portion or citation, or only those in force on a date. `removed`, on a norm or a bound of its period, names a document from which something read there was removed, and the day: say so.
+1079 read norm_in_force_at | Find what was in force on a date: whether a norm was, or which version of an instrument. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left
+616 read read_obligation | Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved`, `whyRemoved` and `usesRemoved`, and `removed` of whether it binds a person, name a document from which s
+1137 read occurrences_of | Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and of one time `triggerRemoved` and `matchRemoved`, name a document from which a day, or something of the event that s
+1297 read obligations_of | List the obligations and powers of an entity, as read on a date. `removed` names a document from which one of them was removed, and the day: say so.
+297 read read_line | Read one line between people and organizations, such as who holds an office, with its basis.
+529 read holder_at | Find who held an office on a date.
+645 read career_of | Read a person's posts, memberships, education and credentials, in order.
+1505 read lines_of_entity | List the lines of an entity: its posts, parts, funders, relations and the like. `removed` names a document from which a line read there was removed, and the day, here and in the reads below: say so.
+350 read person_facts_of | Read the facts documents state of a person. Read `person_facts_removed` too: it tells whether one went that an answer lacks.
+283 read read_policy | Read a body's policy or commitment, with its detail.
+288 read read_standard | Read one edition of a standard, with its detail.
+858 read connections_of | List the connections of an entity or a document, strongest first. Where membersOnly is given, one through an entity that is named at an end only in a text that only members may read is left out, whether or not there is any, and no
+731 read themes | Search for themes whose name or test holds some words, newest first.
+459 read read_event | Read an event: its kind, when it was, who took part and what the documents attest of it. `removed` names a document from which something of the event was removed, and `participantsRemoved` one from which who took part was, each wi
+319 read dated_facts_for | Read the dates a document states of itself, such as when it was adopted, issued or received.
+1099 read timeline | Read a timeline over entities and events, in lanes. The answer's own `removed` names a document from which something was removed that said what happened, so that something may be missing here, and the day: say so.
+390 read who_was_sent | Read who the documents say was sent, copied on or present at an event. It never says who knew. `removed` names a document from which one of them was removed, and the day: say so.
+1922 read events_for | List the events an entity took part in or that concern it. `removed` names a document from which something of the event was removed, and `participantsRemoved` one from which who took part was, each with the day: say so. The answer
+1581 read explore | Follow connections outward from one thing in the record, or find the paths between two, as of a moment. Each hop is cited and graded. References in a text that only members may read were not counted, whether or not there are any. 
+731 read action_kinds | Lists the kinds of action a member can start here, by legal risk, those whose venue is the office given first, each with its venue and the records laws that bind that office's body; where one says untold, whether it is that office
+731 read correspondence | Lists what the team sent under one action, what came back and what never came, in the order it happened. An entry taken back is listed and counts for nothing.
+2050 read actions | Lists the team's actions, newest first, each with how it stands, whose move it is and the date that comes next. By an office it finds the open ones with that office.
+654 read read_action | Reads one action whole: whom it speaks to, what it asks, its laws, what it rests on and what that has to disclose, how it stands, the date that comes next and whether a litigation hold reaches it. `removed` names a document from w
+1927 read clocks | Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. Those of an action that has end
+815 read read_lens | Reads the lens in force: the declared statements that govern how evidence is weighed for a project, or that none does.
+365 read read_case_draft | Reads a draft of a case as it is written, part by part, each with its stamp.
+669 read versions_of | Lists the alternative accounts of a question's support, newest first, with how each stands.
+418 read read_version | Reads one account of a question's support, with what each of its legs rests on.
+729 read content_of_document | Lists the passages already marked in a document, in its order, whoever marked them.
+348 read read_observation | Reads a member's own account of what they saw or heard. It is testimony: it rests on that member's word alone.
+3175 read candidates | Lists candidate contradictions with both sides, and says why where there are none. It never lists or counts one over a document that holds text only members may read, and membersOnly says that what was asked about is in such a doc
+535 read read_candidate | Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. removed says that something this conflict was judged or explained by was read in a document that was removed since, or tha
+4413 read pairs_to_judge | Reads pairs as they are to be judged: the words, date, kind and standing of each side and what joined them, and nothing more. Judge from this alone.
+1925 read determinations | Lists the determinations the caller may see, newest first: which act each judges, how it was found against each norm, and how it stands now. Each filter may be null for any.
+659 read read_determination | Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since. `removed` names a docume
+553 read comparison_from | Answers the two sides of a conflict in the record as a comparison may start from them: what is required, and what was done, each in the record's words with its source and date.
+606 read read_outgoing | Reads a text prepared to be sent: its words, each sentence with what it rests on and what is wrong with it, its blanks, what it discloses, its exhibits, who approved it, and whether it was sent.
+5427 read search | Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that 
+3802 read browse | Lists what is held, with no words, the last changed first unless another order is asked: documents, the team's items and registered subjects.
+2543 read find_in_this | Finds by kind in some documents: people the registry holds, amounts of money, dates and periods, sentences that say somebody shall or must, the items of an agenda or minutes, or a phrase. It says of each document it could not read
+278 read vocabulary | Lists what a search can be asked: its lanes, every field with what it holds, the two arms, and the kinds of record no search looks in.
+1673 read follows | Lists what the team's members follow: public bodies, registers, a register's answers for one identifier, datasets and policy portals. Each is told with whether it is being read, or why not.
+1274 read guides_in_force | Read the guide in force for each kind of document asked: what to look for in it, the same checklist the member reads by.
+889 read procedure_guides | Read the procedure guides for a kind of action: the jurisdiction profiles' and the team's. Legal information, not legal advice; no route is preferred to another.
+1298 read read_frontier | Read, at one search level, what has been looked at, what is worth looking at again, or what is known of and nobody has looked at. It says where to look and fetches nothing. Where membersOnly is given, the words of a reference and 
+1352 read watches | List the web addresses the team watches for change, with how often each is looked at, whether it runs and what the last look found.
+963 read accounts | Lists what a project's members recall and shared, newest first: interviews, notes, and claims to find. None is evidence.
+662 read selection | Lists what a project selected as bearing on its work, by id or by passage, newest first.
+1085 read project_stances | Lists the questions a project draws on, with where the project itself stands on each, the last changed first.
+992 read read_project_stance | Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it. `removed` of the reading names a document from which something was rem
+678 read project_bar | Reads the standard of evidence a project declared, the team's default beside it, and each it had before.
+339 read read_project | Tells what a project set out to establish, what would decide it, how far the record has come, and what goes on in it.
+692 read gaps_of | Lists what a project's condition needs that the record doesn't hold yet: the work list. `removed` is as `progress_of` has it.
+508 read progress_of | Tells how far the record has come toward a project's condition, need by need, worked out from the record now. `removed` names a document from which something was removed that an instance was judged by, a stage or an amount of it, 
+1774 read questions | Lists questions, newest first, by how they stand, what they are about, or a project.
+485 read read_question | Reads a question whole: its words, how it stands, what supports it and what cuts against it, its own conclusion, its waits and its hunches. `removed` on a piece of evidence names a document from which something it is read by was r
+629 read resting_on | Lists the questions that rest on something, such as a document or another question, and by which evidence.
+1011 read strength_of | Says what a question's evidence is worth, one answer for how well the documents are established, one for how well they connect, and one for people's own accounts, never joined into one. `removed` names a document from which someth
+375 read reevaluation_of | Says what one finding should be looked at again for: what moved of what it rests on, what could not be read, and what members have looked at since.
+790 read registers | Lists the public registers there are: what each is, who publishes it, its size, its columns, the limit on its use, and what the team holds of it.
+4522 read search_registers | Finds rows held of the public registers by the names, numbers, amounts, days, places and kinds of entry in them. Where membersOnly is given, rows were left out, whether or not they meet what was asked, since only members may read 
+714 read read_row | Reads one row of a public register with its versions, in the order of the files they stand in. A version with membersOnly has no cells, since only members may read them.
+1595 read steps | Lists the work done on a question, in a project or for the team, newest first.
+302 read read_step | Reads one step: its work, its questions and outcomes, what it waits for, its day and its costs.
+355 read alike_steps | Lists the steps that do the work described or work like it, on any question and in any state. Look here before proposing a step.
+841 read hypotheses | Lists what members suppose about a question, oldest first. Each is a hypothesis: a member's supposition with no grade, never a fact, and nothing rests on it.
+1252 read noticed_findings | Lists what the system's own checks noticed that nobody asked for, by its newest instance. Each is a hint and never a fact. A source named in `unread` could not be read, so what it noticed is not known.
+798 read list_cases | List the cases the team has published, the most recent first.
+496 read read_case | Read a published case: its text, how each finding opens, its signatures, its editions and its case file.
+690 read imported_cases | Lists the cases of other teams that this team brought in. It is another team's work, brought in and checked here: say whose it is, and that recreating a finding shows it consistent, never true.
+1048 read imported_findings | Lists an edition's findings, each with its strength as published, what came of recreating it and whether this team accepted it. It is another team's work, brought in and checked here: say whose it is, and that recreating a finding
+1162 read read_text | Reads a document's extracted text in order, unit by unit, each with its place, and whether a machine read it from a picture. Where `membersOnly` is given, some units were left out, being of a text that only members may read.
+945 read beside_text | Lists what a document holds beside its text, one kind of thing at a time, with what the file says of itself. Where `membersOnly` is given, some were left out, being of a text that only members may read.
+778 read links_of | Lists the links that a captured page carries, which are the source's own words: where each leads, whether the record holds a document for it, and whether that is the version the page pointed at.
+962 read read_content | Reads one marked passage: what part of which document it is, its words as they stood when it was marked, how its text was made, and what a citation of it may claim. Stretches marked machineRead were read from a picture, or drafted
+847 read documents_concerning | List the documents that concern an entity, each with its strongest resolution, strongest first. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any, and that nothi
+832 read documents_naming | List the documents that name an entity by one of its aliases, resolved to it or not. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any, and that nothing says whe
+450 web search_web | Searches the open web, and answers each result's address, title and words. Nothing it answers enters the record.
+536 web read_web_page | Reads one public web page, and answers its title, its words and the addresses on it. Nothing it answers enters the record. A PDF file or another document is not read here: ask for its capture.
+1864 capture request_capture | Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read
+913 propose_passage propose_citable | Marks a place in a document as a passage worth citing. It is a proposal: nothing rests on it until a member cites it. The passage's exact words are required wherever the place has text. A text that only members may read is theirs 
+1105 propose_connection propose_for_theme | Propose that a passage belongs to a theme. It is held as a hunch until a member places it.
+897 propose_connection suggest_held_capture | Suggests to the members who work a question that a captured document nobody has released yet may bear on it. It links nothing and notifies nobody.
+4822 propose_connection suggest_response | Suggests that a document the record holds is a response, a statement or a reaction to an edition of a published case. It files nothing: a member decides.
+8733 propose_reading propose_reading | Proposes what a document says beyond what its readers found, or parts of it to interpret. It is held apart, labeled as machine work, until a member takes it up. No grade is offered: what each name earns is worked out. In a text th
+3156 propose_reading propose_statements | Proposes statements read from an outside policy, held apart until a member decides.
+4954 propose_reading propose_to_money | Propose a money fact read from a passage, or a fact's place in a money trail. It is held apart until a member takes it up.
+7761 propose_reading propose_to_norms | Propose a norm, a portion's force, a relation between norms, an adoption or an imposition. It is held apart until a member adopts it.
+16935 propose_reading propose_to_obligations | Propose an obligation or a power read from a charter, code, contract, order or budget. It is held apart until a member adopts it.
+3788 propose_reading propose_to_organisations | Propose a person, a line or a possible identity match that a member asked for. It is held apart until a member takes it up.
+5358 propose_reading propose_to_time | Propose a dated fact, an event, a participant, a relation between events or a deadline read from a document. It is held apart until a member takes it up.
+1397 propose_question surface_question | Raises a question for members to judge, from things found alike in this run. Raise one question for all that one check found alike, never one for each.
+1034 propose_question surface_noticed | Raises one question from something the system's checks noticed, for all its instances together. It stands as surfaced until a member asks it, and decides nothing of the finding.
+2877 propose_version suggest_version | Suggests an alternative account of a question's support, which a member then takes up or sets aside. It groups no legs and states no grade.
+5119 propose_hypothesis propose_hypothesis | Proposes a hypothesis that might explain what a question holds. It is kept apart, marked as machine work, and is nobody's until a member takes it up. Say how it was worked out and what each thing contributes; never say how likely,
+2450 propose_step propose_step | Proposes a step toward an answer, or that a question refer to a step that does the work already.
+5317 propose_judgment propose_judgment | Proposes whether the two sides of one pair conflict. A member decides what becomes of it. membersOnly in the answer says that whether the pair was judged before isn't told; it is no reason to propose again.
+1309 propose_judgment recommend_respects | Recommends in which respects the two sides of a candidate may differ, so that both could be so. Never which side is wrong.
+3687 propose_comparison propose_comparison | Sets what norms require beside what an office did, row by row, for a member who will judge it. It says how the two sit in each row, and never whether the act complied: it has no place for an outcome.
+12709 propose_account propose_drafting | Proposes the account of a case, or what changed since its last edition, or flags sentences that their cites do not support. Nothing of the draft changes until a member acts.
+5048 propose_for_action propose_for_action | Proposes something for one action: the laws that govern it, its risk, what a records request seeks, a date with its basis, or how a reply bears on each claim. It is held apart, and changes nothing until a member takes it up.
+1439 propose_for_filing propose_for_filings | Proposes sentences of a text prepared to be sent that a member should look at again, since each reads as asserting a breach, stating a policy position, asking something for the team, or naming staff.
+2036 propose_for_filing propose_theory | Proposes one theory that a lawyer might weigh about some matters. A member decides whether to use it.
+6614 propose_standing propose_standing | Propose that an address be watched, that one document be fetched and kept up to date, or that listing pages be swept. It is held apart and fetches nothing until a member takes it up.
+5736 propose_standing propose_follow | Proposes that the team follow a public body, a register, a register's answer for one identifier, a dataset or a policy portal. Nothing is fetched, and nothing is followed until a member takes it up.
+2756 propose_standing propose_for_registers | Proposes a search of the registers held, whose number a row's is, or a number to watch for a project. Nothing is done until a member takes it up.
+4407 propose_guide propose_guide | Propose a guide: what to look for in one kind of document, or the sourced routes of one kind of action. It is held apart until a member takes it up or sets it aside.
+3003 propose_redaction flag_for_redaction | Marks places in a document that may need to be covered before a copy of it leaves the team, for a member to look at. Nothing is covered or removed by it.
+{"ask":{"usual":{"minutes":10,"passes":1,"calls":30,"tokens":400000,"sent":40000000,"looks":40,"pages":40,"web":10,"captures":5,"proposals":10},"most":{"minutes":60,"passes":1,"calls":100,"tokens":2000000,"sent":200000000,"looks":150,"pages":200,"web":50,"captures":20,"proposals":40}},"draft":{"usual":{"minutes":10,"passes":1,"calls":15,"tokens":250000,"sent":20000000,"looks":20,"pages":30,"web":0,"captures":0,"proposals":5},"most":{"minutes":45,"passes":1,"calls":60,"tokens":1000000,"sent":100000000,"looks":80,"pages":120,"web":0,"captures":0,"proposals":20}},"transcribe":{"usual":{"minutes":5,"passes":1,"calls":3,"tokens":60000,"sent":40000000,"looks":0,"pages":0,"web":0,"captures":0,"proposals":1},"most":{"minutes":15,"passes":1,"calls":6,"tokens":150000,"sent":100000000,"looks":0,"pages":0,"web":0,"captures":0,"proposals":1}},"check":{"usual":{"minutes":30,"passes":2,"calls":60,"tokens":1000000,"sent":100000000,"looks":100,"pages":100,"web":0,"captures":0,"proposals":20},"most":{"minutes":120,"passes":5,"calls":250,"tokens":5000000,"sent":500000000,"looks":400,"pages":500,"web":0,"captures":0,"proposals":100}},"interview":{"usual":{"minutes":10,"passes":1,"calls":6,"tokens":60000,"sent":5000000,"looks":0,"pages":0,"web":0,"captures":0,"proposals":2},"most":{"minutes":30,"passes":1,"calls":15,"tokens":200000,"sent":20000000,"looks":0,"pages":0,"web":0,"captures":0,"proposals":5}},"case_account":{"usual":{"minutes":20,"passes":1,"calls":30,"tokens":600000,"sent":60000000,"looks":40,"pages":100,"web":0,"captures":0,"proposals":10},"most":{"minutes":60,"passes":1,"calls":100,"tokens":2500000,"sent":250000000,"looks":150,"pages":400,"web":0,"captures":0,"proposals":30}},"explain_rule":{"usual":{"minutes":5,"passes":1,"calls":12,"tokens":150000,"sent":12000000,"looks":15,"pages":20,"web":0,"captures":0,"proposals":3},"most":{"minutes":30,"passes":1,"calls":50,"tokens":800000,"sent":80000000,"looks":60,"pages":80,"web":0,"captures":0,"proposals":10}},"investigate":{"usual":{"minutes":60,"passes":3,"calls":120,"tokens":2500000,"sent":250000000,"looks":200,"pages":200,"web":40,"captures":20,"proposals":30},"most":{"minutes":480,"passes":8,"calls":500,"tokens":12000000,"sent":900000000,"looks":800,"pages":1000,"web":200,"captures":80,"proposals":150}},"extract":{"usual":{"minutes":30,"passes":3,"calls":60,"tokens":1000000,"sent":100000000,"looks":30,"pages":100,"web":0,"captures":0,"proposals":60},"most":{"minutes":240,"passes":10,"calls":300,"tokens":6000000,"sent":600000000,"looks":150,"pages":600,"web":0,"captures":0,"proposals":300}},"explore":{"usual":{"minutes":30,"passes":1,"calls":60,"tokens":1000000,"sent":100000000,"looks":100,"pages":80,"web":20,"captures":0,"proposals":10},"most":{"minutes":120,"passes":3,"calls":200,"tokens":4000000,"sent":400000000,"looks":300,"pages":300,"web":60,"captures":0,"proposals":30}}}
+ask 7 117 reads 109 130164 all 154977
+draft 1 109 reads 109 130164 all 130164
+transcribe 0 0 reads 0 0 all 0
+check 8 117 reads 109 130164 all 150258
+interview 0 0 reads 0 0 all 0
+case_account 2 110 reads 109 130164 all 142873
+explain_rule 1 109 reads 109 130164 all 130164
+investigate 11 124 reads 109 130164 all 168734
+extract 6 121 reads 109 130164 all 191589
+explore 6 118 reads 109 130164 all 147974

@@ -1,0 +1,37 @@
+(node:3974) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b8-aide
+> node --no-warnings tools/build-cache/src/cli.ts check packages/app/plane packages/slice/assistant packages/slice/run-kinds
+
+--- @civicsmith/slice-assistant#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a run paused while its provider is down is moved by whatever that comes to, and by its member's coming back (9050.548186ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { for: 'provider_down', movesAt: null, others: [], payer: null }
+  - { for: 'provider_down', movesAt: null, others: [] }
+      at test/workers/alone.cases.ts:489:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 197 tasks in 2.8 minutes
+  189 had passed before (0 from the shared cache, 189 from this machine's)
+  8 ran, 1 failed
+  failed: @civicsmith/slice-assistant#test
+  slowest: @civicsmith/app-plane#test 168 s, @civicsmith/slice-assistant#test 109 s, @civicsmith/app-plane#test:names 29 s
+  7 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798378723158.log
+ ELIFECYCLE  Command failed with exit code 1.
+exit 1

@@ -1,0 +1,12 @@
+# Second reading: 3b0ce009c alone (27 December 2026). Mended in 7a8cce4cf
+## Mended
+1 (low) A race left over in exportRun. What another team says of itself (rests of a determination, a challenged finding, discloses) can be expunged by expungeImported while the file is made, and nothing compared it: the file carried it, against the contract ("words that go while the file is made are in none"). Now what must be disclosed is taken before the first wait and compared with the last reading; where it differs the file is made again. No case shows it: this package's test world has no accepted edition, and building one was not worth it for one comparison. packets.test.ts (12) and words.test.ts (6) pass, and the type-check.
+## Read, no fault
+- exportRun's refusals: a blank withheld answers packet_withheld, the same code and item as an exhibit, a disclosure or a pin; it doesn't say which. words_accuse comes only after the caller was found to see it all, and names words they read themselves.
+- Making it again can't go on for ever: each round compares two readings of the same state by the same call, none depending on the clock but the blank "today", which differs once at midnight.
+- A packet that can never be exported: tried. A blank would be withheld from everybody if something under it were gone and its owner didn't clean up. Purged in turn (determination, norm, act's document, office) and the only letter that states the act's event expunged: each blank reads undetermined or not_recorded, never withheld, so the file isn't kept back. The trial cases were not kept.
+- seen in theories.ts: the owner's answer while the thing is held, as before; once gone, the rule of a version's pins. A question or norm that is held is a bundle, so its "was" is open or its projects, never untold: no proposal of the machine's is left with nobody who could see it. A question is only ever opened later, never limited, so "open" shows nobody more.
+- The look over the blanks: every blank in a member's words is in it; those left out are a document's passage, a citation, a day, the profile's and the team's name.
+## Judged, left as it is
+- A document cited by the chronology that is expunged in those moments: the file keeps its id and the day read from it, no words. couldSee lets one gone pass on purpose.
+- A proposal of a project that is itself held no longer is seen by nobody, as a packet of one is. Older than this commit.

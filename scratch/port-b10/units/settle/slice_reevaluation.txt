@@ -1,0 +1,30 @@
+nsxj7vxta  flaw  causesOn  (open)
+  from: report by vm:9510 2026-12-27T01:38:03.347Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/reevaluation takes `staleSince` in the scheduler's sight. It doesn't hand that note on.
+      
+      What a member would wrongly read: "Gone stale" of a calculation that went, with no word why.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: ask again in the member's sight where the To-do is told. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+nshpsbpvt  contract  substrate/analysis.Staled, staleSince  (open)
+  from: report by ci 2026-12-27T04:02:57.819Z
+      In the contract of g5dgnf:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/analysis` `Staled`, `staleSince` -> `slice/reevaluation`: where it tells a member that a calculation went, hand on `removed`, asked in that member's own sight.
+      
+      Staled, changed.
+      Before:
+      /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input * changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are. */ export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
+      After:
+      /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input * changes too where the call now reads otherwise which of its figures count, or how settled their sources say they * are. Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the * day (`removedNotes` of `kernel/passages`); it is empty for any other. */ export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant; readonly removed: readonly RemovedNote[]; };
+      
+      staleSince, changed.
+      Before:
+      /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each * calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once, * however many causes came or went while it stayed so, and again only where it was marked anew after its mark was * lifted; and once more each that went with an expunged document, to whoever could see all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as * when a document's date is marked stale; until then the calculation reads as stale. With the position to read after: * the one given where nothing it may see was marked since. A position must be one this package made, and the limit * within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */ export const staleSince: ( analysis: Analysis, ctx: CallContext, after: StalePosition | null, limit: number, ) => Outcome< { readonly items: readonly Staled[]; readonly next: StalePosition | null }, ArgumentsMalformed | PositionMalformed >;
+      After:
+      /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each * calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once, * however many causes came or went while it stayed so, and again only where it was marked anew after its mark was * lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see * all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as * when a document's date is marked stale; until then the calculation reads as stale. With the position to read after: * the one given where nothing it may see was marked since. A position must be one this package made, and the limit * within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */ export const staleSince: ( analysis: Analysis, ctx: CallContext, after: StalePosition | null, limit: number, ) => Outcome< { readonly items: readonly Staled[]; readonly next: StalePosition | null }, ArgumentsMalformed | PositionMalformed >;

@@ -1,0 +1,122 @@
+TAP version 13
+# Subtest: crossing.cases.ts
+    # Subtest: one a hidden project's run found is everybody's once taken up, and its question is handed back when a side is expunged
+    ok 1 - one a hidden project's run found is everybody's once taken up, and its question is handed back when a side is expunged
+      ---
+      duration_ms: 3041.005528
+      type: 'test'
+      ...
+    # Subtest: what pairs were formed from goes with an account expunged, though its question is written again after
+    ok 2 - what pairs were formed from goes with an account expunged, though its question is written again after
+      ---
+      duration_ms: 1717.400146
+      type: 'test'
+      ...
+    # Subtest: what pairs are formed from travels as its rule and is worked out again from the feeds
+    ok 3 - what pairs are formed from travels as its rule and is worked out again from the feeds
+      ---
+      duration_ms: 3239.744061
+      type: 'test'
+      ...
+    1..3
+ok 1 - crossing.cases.ts
+  ---
+  duration_ms: 10462.466523
+  type: 'test'
+  ...
+# Subtest: judging.cases.ts
+    # Subtest: an AI's judgment is held only once it was measured under these instructions and called no false conflict
+    ok 1 - an AI's judgment is held only once it was measured under these instructions and called no false conflict
+      ---
+      duration_ms: 2486.6686
+      type: 'test'
+      ...
+    # Subtest: a judgment is refused where its label or its quotation cannot be, and turned with the pair it names
+    ok 2 - a judgment is refused where its label or its quotation cannot be, and turned with the pair it names
+      ---
+      duration_ms: 2110.776256
+      type: 'test'
+      ...
+    # Subtest: a judgment of no conflict is counted and told beside the pair, never as a conflict; a member may say otherwise
+    ok 3 - a judgment of no conflict is counted and told beside the pair, never as a conflict; a member may say otherwise
+      ---
+      duration_ms: 2111.951884
+      type: 'test'
+      ...
+    # Subtest: what a run over a hidden project judged is that project's alone until a member acts on it
+    ok 4 - what a run over a hidden project judged is that project's alone until a member acts on it
+      ---
+      duration_ms: 1989.361619
+      type: 'test'
+      ...
+    # Subtest: expunging what a hidden project's run said opens the conflict to all, and asking what may differ does not
+    ok 5 - expunging what a hidden project's run said opens the conflict to all, and asking what may differ does not
+      ---
+      duration_ms: 2041.704506
+      type: 'test'
+      ...
+    # Subtest: one judged or flagged by somebody who cannot see that is new, everybody's, and takes its place
+    ok 6 - one judged or flagged by somebody who cannot see that is new, everybody's, and takes its place
+      ---
+      duration_ms: 2083.268329
+      type: 'test'
+      ...
+    # Subtest: pairs are asked for by name and never by their words, and one no rule forms is refused
+    ok 7 - pairs are asked for by name and never by their words, and one no rule forms is refused
+      ---
+      duration_ms: 1913.023435
+      type: 'test'
+      ...
+    1..7
+ok 2 - judging.cases.ts
+  ---
+  duration_ms: 16542.67276
+  type: 'test'
+  ...
+# Subtest: projects.cases.ts
+    # Subtest: no project's conclusion is found wrong while it stands on it, dismissed, or said twice to differ in nothing
+    ok 1 - no project's conclusion is found wrong while it stands on it, dismissed, or said twice to differ in nothing
+      ---
+      duration_ms: 2161.383547
+      type: 'test'
+      ...
+    # Subtest: two conclusions taken up are cited as their one question in each role, and neither project's is found wrong
+    ok 2 - two conclusions taken up are cited as their one question in each role, and neither project's is found wrong
+      ---
+      duration_ms: 1873.363113
+      type: 'test'
+      ...
+    1..2
+ok 3 - projects.cases.ts
+  ---
+  duration_ms: 5680.864678
+  type: 'test'
+  ...
+# Subtest: telling.cases.ts
+    # Subtest: a lead is noticed and a duty is a to-do, each with the acts that would not be refused
+    ok 1 - a lead is noticed and a duty is a to-do, each with the acts that would not be refused
+      ---
+      duration_ms: 2647.709607
+      type: 'test'
+      ...
+    # Subtest: a lead on an amount read from no passage offers no taking up, which would be refused
+    ok 2 - a lead on an amount read from no passage offers no taking up, which would be refused
+      ---
+      duration_ms: 1940.924829
+      type: 'test'
+      ...
+    1..2
+ok 4 - telling.cases.ts
+  ---
+  duration_ms: 6252.901703
+  type: 'test'
+  ...
+1..4
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39363.096915
