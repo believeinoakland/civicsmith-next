@@ -10,8 +10,9 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { actDay } from "./act-day.ts";
 import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
 import type { MarkHeld } from "./held.ts";
 import { accountOfDetermination } from "./points.ts";
@@ -130,9 +131,8 @@ class Reading {
    *  found by each norm. */
   async determination(id: string): Promise<readonly Evidence[]> {
     const { eyes, state } = this;
-    const beneath = (determinationWhole(state, id)?.rests ?? []).flatMap((one) =>
-      one.from === "accepted" ? [one.finding] : [],
-    );
+    const whole = determinationWhole(state, id);
+    const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
     const { act, norms, cause } = account.held;
@@ -142,7 +142,7 @@ class Reading {
       evidence(
         [
           ...account.points.map((one) => one.says),
-          event === null ? null : dayOf(dateGiven(event)),
+          whole === null || event === null ? null : dayOf(actDay(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
@@ -267,7 +267,6 @@ const NEITHER = evidence([], { determined: ["unclear"] });
  *  read that is told: of statements of fact, or of every one. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 export async function checked(
   eyes: Eyes,
   sentences: readonly SentenceAsked[],

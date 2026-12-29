@@ -13,6 +13,9 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
@@ -98,6 +101,9 @@
     },
     {
       "path": "../litigation-holds"
+    },
+    {
+      "path": "../norm-answers"
     },
     {
       "path": "../project-journal"
