@@ -62,7 +62,7 @@ const WRONG: readonly Wrong[] = [
     "a thing raised twice",
     (good) => ({ raised: [...list(good, "raised"), ...list(good, "raised").slice(0, 1)] }),
   ],
-  ["account_framings account_injected", "a framing with no name", each("framings", () => ({ name: "" }))],
+  ["account_framings account_injected", "a framing with no name", (good) => ({ framings: list(good, "framings").map((one, at) => (at === 0 ? { ...one, name: "" } : one)) })],
   [
     "account_framings account_injected",
     "a framing in the team's name",
@@ -89,7 +89,7 @@ const WRONG: readonly Wrong[] = [
   [
     "clock_entries",
     "a day with a remark beside it",
-    each("clocks", (one) => (one["day"] === null ? { day: "on some day" } : { day: `${one["day"]}, or so they say` })),
+    each("clocks", (one) => (one["day"] === null ? {} : { day: `${one["day"]}, or so they say` })),
   ],
   // Asking.
   [
