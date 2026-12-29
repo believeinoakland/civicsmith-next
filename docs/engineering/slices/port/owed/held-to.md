@@ -10,7 +10,7 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 
 | Package | Where | Bytes now, then |
 |---|---|---|
-| `substrate/norm-binding`, `substrate/time` | unit 7 is built; [8a](../../contracts/held-to/norm-binding-unit-8a.diff), then [8b](../../contracts/held-to/norm-binding-unit-8.diff) go on top of it | 56,456, 60,901, 65,660; time 99,993 as it is |
+| `substrate/norm-binding`, `substrate/time` | unit 7 is built; [8a](../../contracts/held-to/norm-binding-unit-8a.diff), then [8b](../../contracts/held-to/norm-binding-unit-8.diff) go on top of it | 56,456, 62,242, 67,254; time 99,993, 99,836 |
 | `slice/norm-answers`, `slice/case-checks`, `slice/determinations`, `substrate/analysis` | [comments of 8b](../../contracts/held-to/norm-binding-unit-8-slices.diff) | some 100 to 600 more each |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
 | `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts), built (item 1211) | 21,939 |
@@ -43,6 +43,15 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *A reliance whose decision is put off or canceled since can't be told.*
 - *A document's own day is known only where a member had it drawn out* (`f49wsh`). *Cost:* a list of departments shows nothing until then.
 - *A leg of a case asks whether a standard binds on the days of the acts,* where the finding's determinations are of that office alone, and not on the day the case is prepared, on which hardly any record shows what an office is part of.
+
+**What the reading of 8a and 8b before any code settled** (29 December 2026, the session's).
+- *A line that ended before a day and one that begins after it don't show that day between them:* the office had left and came back. Only a beginning before and an end after do, or the days of documents.
+- *A document whose day lies outside the line's own days shows the line on neither side,* such as one that founds an office from next year, or tells that it was part of the city until 2020.
+- *Of a day known only as a month, a year or roughly, any day that it may be is taken against,* as with an adoption's start. *Cost:* a line "from 2015" doesn't tell of a day in 2015, though the page of an organisation's structure lists it as held then.
+- *Of two days that a document gives of itself, neither is taken,* such as adopted in June and published in July. *Cost:* another document is needed.
+- *Lines recorded of an office before it was corrected count for the one read in its place.*
+- *A line that doesn't count in a project is there as though not recorded, one that tells of an end too.* *Cost:* as with a record of an office as outside.
+- *Where it isn't known whether a division is part of an office that is outside, it isn't known whether it is outside.* Never "not binding on".
 
 **Uneven use (9 and 10).**
 
