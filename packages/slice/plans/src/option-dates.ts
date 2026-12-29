@@ -93,6 +93,8 @@ export function daysOfDue(
 
 /** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */
 const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>(["pending", "possibly_overdue", "overdue"]);
+/** Whether an entry is owed no more since its law ended; one met, waived or taken back is not, though its law ended too. */
+const isEnded = ({ stands }: ClockHeld): boolean => stands === "source_ended";
 /** The entry of the option's action that is the same date: due the same certain day and not settled, the first stated
  *  where several are, else one of that day that is owed no more since its law ended; `null` where there is none that the
  *  call sees. */
@@ -106,7 +108,7 @@ function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null)
   const same = course.value.dates
     .filter((entry) => certainDay(entry.due) === day)
     .toSorted((one, other) => compareInstants(one.at, other.at));
-  return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(({ ended }) => ended !== null) ?? null;
+  return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(isEnded) ?? null;
 }
 
 /** A date as it is now for a door: when it is due, `null` where that turns on an event withheld, and the entry of its
@@ -120,7 +122,7 @@ export type DateNow = {
 export function dateNow(door: Door, option: OptionHeld, date: DateHeld): DateNow {
   const now = counted(door.rows, door.eyes, date);
   const entry = onClock(door, option, now);
-  const isOver = entry !== null && entry.ended !== null;
+  const isOver = entry !== null && isEnded(entry);
   return { due: now, clock: isOver ? null : entry, over: isOver ? entry : null };
 }
 

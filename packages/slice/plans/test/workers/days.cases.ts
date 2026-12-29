@@ -420,6 +420,10 @@ export const Cases = casesObject({
         const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
         const attestation = String(attestations.at(-1)?.id);
         await w.done("ann", chooseGoverning, { event, attestation, reason: "The board wrote it later." });
+        await deeds.breathe();
+        // The day's pass records that the duty is owed no more, by which it is known who sees that.
+        w.clock.advance(DAY);
+        await w.settle();
       };
       await ends("2026-06-30");
       const [first, ...more] = await over();
@@ -440,9 +444,13 @@ export const Cases = casesObject({
         both.map((item) => [item.id, item.summary.values.phases, whose(item)]),
         [[first?.id, 4, "ann bo"]],
       );
+      // Who can't see that it ended isn't named as told.
+      await lays(w, plan.plan, its, null, "cy");
+      assert.deepEqual((await over()).map(whose), ["ann bo"]);
+      assert.deepEqual(await over("cy"), []);
       await ends("2026-06-29");
       const again = await over();
-      assert.deepEqual([again.length, again[0]?.id === first?.id], [1, false]);
+      assert.deepEqual([again.length, again[0]?.id === first?.id, again.map(whose)], [1, false, ["all_who_see"]]);
       const { seen } = await reads(w, plan.plan);
       await w.done("ann", closePlan, { plan: plan.plan, seen, reason: words("It is over."), differently: null });
       assert.deepEqual(await over(), []);

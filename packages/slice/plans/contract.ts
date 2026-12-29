@@ -71,8 +71,8 @@
 // | `matter` | the first day it stood so, or its escalation was at that stage |
 // | `occurrence` | the day the change to that state was recorded; of `null`, for the first occurrence whose trigger is not before the day the phase was laid out |
 //
-// An occurrence that is owed no more, as the source of its duty ended before it was due, comes to none of those states: the
-// phase that waits for it doesn't start by it, and says that the source ended, and on what day.
+// An occurrence owed no more, its duty's source having ended before it was due, comes to none of those states, nor does a
+// first one come after that end: the phase that waits for it says that the source ended, and on what day.
 //
 // Rule: the plan's own days. They are read in the team's zone, and undetermined where none is held. All end as the plan
 // closes, and while it is paused only its day to look again is due.
@@ -1593,8 +1593,8 @@ export type OptionReminderCode = "reminder";
 /** What an item about a member who left says: that days of the plan were theirs to be told of, or milestones of the
  *  project. */
 export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_one_who_left";
-/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, the last day it was in
- *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more by that. */
+/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, its last day in
+ *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more. */
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
 /** The kinds of item plans puts before members, for the composition root to bind to the catalog. One about a plan is
@@ -1615,7 +1615,7 @@ export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
  *  under actions are `slice/action-dates`' to tell of.
  *
  *  A Status, once for a plan not closed, a source and the day it ended, where a phase waits for what is owed no more by
- *  that (`sourceEnded`), as the reader sees it: to whom the checkpoints of such phases go, else to all who see. */
+ *  that (`sourceEnded`), as the reader sees it: to whom their checkpoints go, if known to see it, else to all who do. */
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:xenz0n — One date gives one reminder
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it

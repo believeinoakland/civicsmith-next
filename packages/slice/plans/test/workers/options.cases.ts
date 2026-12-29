@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { ACTION_PACKAGE, actionOf, changeWithReason } from "@civicsmith/slice-action";
-import { stateClock } from "@civicsmith/slice-action-dates";
+import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -359,13 +359,17 @@ export const Cases = casesObject({
       } as never);
       const law = String(held.laws[0]?.law);
       const states = { says: words("They answer"), owedBy: "them", law, proposed: null, basis: window_("2026-12-24") };
-      await w.done("ann", stateClock, { action, entry: null, states } as never);
+      const { clock } = await w.done("ann", stateClock, { action, entry: null, states } as never);
       assert.deepEqual(await now(), [{ norm, lastDay: "2026-06-30", exact: true }, null, 0, 0]);
       const refused = await w.ask("ann", remindMeOfOption, ask("2027-01-20"));
       assert.deepEqual(refused.ok || [refused.code, refused.facts?.at(-1)], [
         "reminder_refused",
         { name: "state", code: "source_ended", owner: PLANS_PACKAGE.name },
       ]);
+
+      // One that was met is not said to be owed no more.
+      await w.done("ann", settleClock, { clock: clock.clock, as: { met: "2026-12-24" }, why: null });
+      assert.equal((await now())[0], null);
     },
 
   // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why

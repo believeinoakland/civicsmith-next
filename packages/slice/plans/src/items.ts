@@ -16,7 +16,6 @@ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type MilestoneKey, remindersLeft, remindMeOfMilestone } from "@civicsmith/slice-project-journal";
 import { normOf } from "@civicsmith/substrate-norms";
-import { obligationOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { PhaseStood } from "./answers.ts";
 import { checkpointClaim, type DayHeld, daysOf, isDue } from "./days.ts";
@@ -32,7 +31,7 @@ import {
   takeUpItem,
 } from "./declare.ts";
 import { certainDay, dateNow, dateOf, reminderStands } from "./option-dates.ts";
-import { phasesOf } from "./phases.ts";
+import { normBehind, phasesOf } from "./phases.ts";
 import type { ScenarioHeld } from "./rows.ts";
 import { type Door, doorOf, inSession } from "./sight.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
@@ -339,11 +338,9 @@ async function endedUnder(door: Door): Promise<readonly Over[]> {
     for (const stood of await phasesOf(door, scenario)) {
       const { ended, phase } = stood;
       if (ended === null || phase.starts.on !== "occurrence") continue;
-      const duty = obligationOf(state.given.obligations, ctx, phase.starts.obligation, state.today() ?? "");
-      if (!duty.ok || duty.value.withdrawn !== null || !("norm" in duty.value.fields.source)) continue;
-      const { norm } = duty.value.fields.source;
-      const law = normOf(state.given.norms, ctx, norm);
-      if (!law.ok) continue;
+      const norm = normBehind(eyes, phase.starts.obligation);
+      const law = norm === null ? null : normOf(state.given.norms, ctx, norm);
+      if (norm === null || !law?.ok) continue;
       // Found to have ended on another day, it is another item, since what was told wasn't so.
       const key = keyOf(rows.plan, norm, ended.lastDay);
       const phases = [...(found.get(key)?.phases ?? []), { scenario, stood }];
@@ -352,11 +349,13 @@ async function endedUnder(door: Door): Promise<readonly Over[]> {
   }
   return [...found.values()];
 }
-/** Whoever answers for the phases, as their checkpoints' days go to them; where nobody does, whoever sees the plan. */
+/** Whoever answers for the phases, as their checkpoints' days go to them, of those known to see that the source ended, so
+ *  that nobody is named as told who isn't; where there is none, whoever sees it. */
 function answering(door: Door, { norm, phases }: Over): Addressed {
   const each = phases.flatMap(({ scenario, stood }) => {
+    if (stood.endedBy === null) return [];
     const { first, on } = checkpointClaim(door.rows, scenario, stood);
-    const { addressed } = toldOf(door, { first, on: [...on, { kind: "norm", id: norm }] });
+    const { addressed } = toldOf(door, { first, on: [...on, { kind: "norm", id: norm }, stood.endedBy] });
     return typeof addressed === "string" ? [] : addressed;
   });
   const [one, ...others] = new Map(each.map((to) => [JSON.stringify(to), to])).values();
