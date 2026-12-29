@@ -125,7 +125,7 @@ type Owned = Pick<
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
-  Pick<typeof watches, "limitedBearings"> &
+  Pick<typeof watches, "limitedBearings" | "limitedLook" | "setLimitedLooks"> &
   Pick<typeof datasets, "tablesRemoved"> &
   Pick<
     typeof entities,
@@ -193,6 +193,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   labelsOf: opRef("labels_of"),
   limitedBearings: opRef("limited_bearings"),
   limitedDocuments: opRef("limited_documents"),
+  limitedLook: opRef("limited_look"),
   limitToProjects: opRef("limit_to_projects"),
   linksOf: opRef("links_of"),
   linkVerdicts: opRef("link_verdicts"),
@@ -246,6 +247,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayOneIsWrong: opRef("say_one_is_wrong"),
   search: opRef("search"),
   setAsideRecommendation: opRef("set_aside_recommendation"),
+  setLimitedLooks: opRef("set_limited_looks"),
   shareWithProjects: opRef("share_with_projects"),
   shownGenuineStated: opRef("shown_genuine_stated"),
   sourcePartStanding: opRef("source_part_standing"),
