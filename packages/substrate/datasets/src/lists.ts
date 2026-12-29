@@ -9,7 +9,7 @@ import { HELD_LIST } from "./tables.ts";
 
 /** Each list by what it is of: a set's ids, by its key; what a draw drew, by its key; the rows an ingest was asked for,
  *  by its key; by the number of a declaration, the acts a frozen table of uses holds, each with its grade, and
- *  what states each thing its rows tell, and what each power among these rests on; and, by an expunged document, or by one whose file gave way and when, the declarations of such
+ *  what states each thing its rows tell, what each power among these rests on, and the places its quotations were read in; and, by an expunged document, or by one whose file gave way and when, the declarations of such
  *  tables found to have gone with it, since what a power rested on may be told no more by the time their rows may go. */
 export const listOf = {
   ids: (set: string) => `ids ${set}`,
@@ -18,6 +18,7 @@ export const listOf = {
   uses: (declaration: number) => `uses ${declaration}`,
   rests: (declaration: number) => `rests ${declaration}`,
   powers: (declaration: number) => `powers ${declaration}`,
+  places: (declaration: number) => `places ${declaration}`,
   went: (document: string, until: string | null) => `went ${document}${until === null ? "" : ` ${until}`}`,
 } as const;
 

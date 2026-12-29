@@ -278,6 +278,10 @@ function takeKeys(state: DatasetsState, tx: Transaction, lost: readonly string[]
       tx,
       sql`UPDATE ${DATA_TABLE} SET columns = replace(columns, ${key}, ${standIn}) WHERE instr(columns, ${key}) > 0`,
     );
+    runIn(
+      tx,
+      sql`UPDATE ${DATA_TABLE} SET frozen = replace(frozen, ${key}, ${standIn}) WHERE instr(frozen, ${key}) > 0`,
+    );
     runIn(tx, sql`UPDATE ${DATA_TABLE} SET key = ${standIn} WHERE key = ${key}`);
   }
 }
@@ -301,6 +305,7 @@ function takePlaces(
     sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${canonicalJson(own)})) OR declaration IN (SELECT value FROM json_each(${canonicalJson(own)})) RETURNING key`,
   );
   for (const { key } of asks) tookList(tx, listOf.asked(text(key)), gone);
+  for (const declaration of own) tookList(tx, listOf.places(declaration), gone);
   const draws = runIn(
     tx,
     sql`SELECT * FROM ${DRAW} WHERE frame_hash <> '' AND frame IN (SELECT value FROM json_each(${canonicalJson(lost)})) ORDER BY write_order`,
@@ -418,7 +423,7 @@ function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
   keepRosterNotes(state, tx, declarations);
   runIn(
     tx,
-    sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,
+    sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, frozen = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,
   );
 }
 

@@ -43,8 +43,9 @@ const READ_IN: readonly Migration[] = [
  *  (a sheet's place in it where something is left out of the sheet's name), the document whose sight it follows (`null`
  *  for a frozen table of uses, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
  *  key and vintage (as JSON); its focus; who declared it and when; and what was left out of its cells (as JSON; `null`
- *  for a frozen table of uses, and for one declared before step 2). What a frozen table of uses is seen by is in
- *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
+ *  for a frozen table of acts, and for one declared before step 2); and, of a frozen table of acts, what it was asked
+ *  for with what is told beside its rows (`FrozenOf`, as JSON; `null` for any other, and for one frozen before step 4).
+ *  What a frozen table of acts is seen by, and where its quotations stand, is in `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
  *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
  *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
  *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
@@ -71,6 +72,7 @@ export const DATA_TABLE = table(
         sql`CREATE INDEX ${t}_by_stand_in ON ${t} (stand_in, seq)`,
       ],
     },
+    { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN frozen TEXT`] },
   ],
 );
 
