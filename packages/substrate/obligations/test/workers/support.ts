@@ -292,7 +292,7 @@ const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {})
 const LAW: LayerRegistration = {
   layer: pkg("substrate-law"),
   kinds: [kind("statute", { imposes: true }), kind("ordinance", { imposes: true }), kind("court")],
-  roles: [],
+  roles: (["amends", "repeals"] as const).map((role) => ({ role, from: null, to: null })),
   own: [],
   detail: {},
 };
@@ -381,6 +381,8 @@ export type World = {
   readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
   readonly policies: LayerHold;
+  /** The laws layer's hold, which writes an amendment or a repeal. */
+  readonly laws: LayerHold;
 };
 
 export type Options = {
@@ -591,7 +593,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     jurisdiction: () => current,
     clock,
   });
-  value(registerLayer(norms, LAW));
+  const laws = value(registerLayer(norms, LAW));
   const policies = value(registerLayer(norms, POLICIES));
   value(registerLayer(norms, JUDGMENTS));
   value(openNorms(norms));
@@ -718,6 +720,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     replaces,
     litigation,
     policies,
+    laws,
   };
 }
 
