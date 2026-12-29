@@ -315,7 +315,7 @@ test("askings larger than the account may send, or cut for its sake, are no sile
   const over = () => refusal(status, { message, type: "tokens", code: "rate_limit_exceeded" });
   for (const isCut of [false, true]) {
     const large = new Set<string>();
-    const { found, pauses } = trying(
+    const { found, heard, pauses } = trying(
       (one, call) => {
         const words = one.said[0] ?? "";
         if (call > 0 && large.size < 6) large.add(words);
@@ -326,8 +326,11 @@ test("askings larger than the account may send, or cut for its sake, are no sile
       "draft",
       "case_account",
     );
-    const { measure, parts, endedEarly } = await found();
+    const { measure, parts, endedEarly, spent } = await found();
     assert.deepEqual([endedEarly, pauses], [null, []]);
+    // Each is asked at each of the four bounds once. An answer that was cut is paid for, and not a second time.
+    assert.equal(heard.filter(({ said }) => large.has(said[0] ?? "")).length, 6 * 4);
+    assert.equal(spent.calls, heard.length - 6 * (isCut ? 3 : 4));
     // Only their own part is unfinished, and none passes by it.
     assert.deepEqual([measure.parts.draft?.unfinished, measure.parts.case_account?.unfinished], [6, 0]);
     assert.deepEqual([parts.draft.verdict, parts.draft.because], ["not_rated", "unfinished"]);
@@ -362,7 +365,8 @@ test("an answer that came, though cut for the account's sake, breaks a run of as
     return { stopped: "length" };
   });
   const { endedEarly, measure } = await found();
-  assert.deepEqual([endedEarly, measure.parts.case_account?.unfinished], [null, 0]);
+  // The three are asked once more, and the one that was cut isn't.
+  assert.deepEqual([endedEarly, measure.parts.case_account?.unfinished], [null, 1]);
 });
 
 test("a test whose every asking is more than the account may send ends soon, and says that", async () => {

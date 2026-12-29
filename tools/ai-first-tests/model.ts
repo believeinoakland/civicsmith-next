@@ -355,8 +355,8 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
 const SAID = join(dirname(KEPT), isReal ? "said" : `ai-trial-said-${process.pid}`);
 const saidOfTests: string[] = [];
 /** What `trial.ts` came to. `code` and `why` are its own words for what kept items from coming through, or empty; `answers`
- *  is how many answers could be read, `isAsked` whether any call went out, and `givenUp` which items brought no answer however often they were asked. */
-type Came = { readonly cost: number; readonly isAsked: boolean; readonly code: string; readonly why: string; readonly answers: number; readonly givenUp: readonly number[] };
+ *  is how many answers could be read, `isAsked` whether any call went out, `givenUp` which items brought no answer however often they were asked, and `tooLarge` which are larger than the account may send in a minute. */
+type Came = { readonly cost: number; readonly isAsked: boolean; readonly code: string; readonly why: string; readonly answers: number; readonly givenUp: readonly number[]; readonly tooLarge: readonly number[] };
 /** Runs `trial.ts` for these items under one ceiling. */
 async function trial({ test, version, form, folder, way, task }: Wanted, items: readonly number[], under: number): Promise<Came> {
   // A page's picture is a material by itself, since many are too large for one.
@@ -403,7 +403,8 @@ async function trial({ test, version, form, folder, way, task }: Wanted, items: 
   }
   const answers = Number(/^answers that could be read: (\d+)/m.exec(said)?.[1] ?? 0);
   const isAsked = /^calls: (.*; )?\d+ (sent|failed): /m.test(said);
-  return { cost, isAsked, code: kind ?? "", why, answers, givenUp: [...said.matchAll(/^given up: \S+-(\d+)$/gm)].map(([, n]) => Number(n)) };
+  const named = (what: string): readonly number[] => [...said.matchAll(new RegExp(`^${what}: \\S+-(\\d+)$`, "gm"))].map(([, n]) => Number(n));
+  return { cost, isAsked, code: kind ?? "", why, answers, givenUp: named("given up"), tooLarge: named("too large") };
 }
 /** The items that a test still lacks, by what the store and this machine have now, or `null` where it is another session's. */
 async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly number[]; readonly count: number; readonly waiting: number } | null> {
@@ -435,7 +436,10 @@ async function work(one: Wanted): Promise<number> {
   const passedOver = (): string => `passed over: ${[...over.keys()].map((n) => `${one.test}-${n}`).join(", ")}: ${[...over.values()][0]}`;
   let isFirst = true;
   let tries = 0;
+  /** Those of the last asking that were too large for the account: asked again they would be cut alike, and paid for again. */
+  let large: readonly number[] = [];
   for (;;) {
+    for (const n of large) if (!over.has(n)) over.set(n, "the request is larger than the provider lets this account send in a minute");
     const lacks = await lackingOf(one);
     if (lacks === null) {
       one.why = `${one.why === "" ? "" : `${one.why}; and `}another session has it by now, or its test was changed`;
@@ -454,9 +458,10 @@ async function work(one: Wanted): Promise<number> {
     // It may have waited, or this machine slept, for longer than a claim holds: then what is lacking is looked at anew.
     if (!(await isRenewed(one))) continue;
     const before = countOf(await status(), one);
-    const { cost, isAsked, code, why, answers, givenUp } = await trial(one, items, under);
+    const { cost, isAsked, code, why, answers, givenUp, tooLarge } = await trial(one, items, under);
     one.cost += cost;
     spent += cost;
+    large = tooLarge;
     one.code = code;
     one.isAsked ||= isAsked;
     // Another session was quicker to hold what was left.
@@ -465,7 +470,7 @@ async function work(one: Wanted): Promise<number> {
     const came = now.all - before.all;
     // A provider that refuses what is asked is there.
     const isRefusal = code === "form_refused" || code === "account_limit";
-    one.isAnswered ||= answers + came > 0 || isRefusal;
+    one.isAnswered ||= answers + came > 0 || isRefusal || tooLarge.length > 0;
     isPatient ||= came > 0;
     // Ended for its claim alone: whether that is lost is seen above.
     if (came === 0 && /^stopped by |claim on the test is lost/.test(why) && ++tries < 4 && stopped === null) continue;

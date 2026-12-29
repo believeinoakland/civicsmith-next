@@ -40,8 +40,8 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly only?: (item: Item) => boolean;
   /** Where it is given, this set is asked in place of one drawn. For trying alone, on material that no draw makes. */
   readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
-  /** Where it is given, told of each asking as it ends. For trying. */
-  readonly ran?: (run: Run) => void;
+  /** Where it is given, told of each asking as it ends, and what kept it from coming through. For trying. */
+  readonly ran?: (run: Run, why: Extract<Called, { readonly ok: false }>["why"] | null) => void;
   /** Where it is given, each asking is made within it, so that a call sent can be laid to its item. For trying: two items may
    *  ask the same in the same words. */
   readonly within?: <T>(item: Item, asking: () => Promise<T>) => Promise<T>;
@@ -269,7 +269,7 @@ class Test {
   }
 
   /** Makes every asking of a part's items, and once more those in which the AI was not reached, but for those larger than
-   *  the account may send, which would be refused alike. A part is left out where
+   *  the account may send, which would be refused alike, or cut alike and paid for again. A part is left out where
    *  the provider refused the form of its requests and no asking of it was gone through; where others were, what was
    *  refused was that asking's own words, and it stays one that was not reached. */
   async #ask(part: AiPart, items: readonly Item[]): Promise<void> {
@@ -293,7 +293,7 @@ class Test {
             const { run, why } = await (this.#deps.within?.(item, asking) ?? asking());
             const key = keyOf(next.item, next.time);
             this.#runs.set(key, run);
-            this.#deps.ran?.(run);
+            this.#deps.ran?.(run, why);
             if (why === "form_refused") refused.add(key);
             if (why === "over_rate") overRate.add(key);
           }
@@ -327,7 +327,7 @@ class Test {
         this.#silent = 0;
         if (called.isHeldBack) {
           this.#isOverRate = true;
-          return { run: { ...run, cut: "unreached" }, why: "unreached" };
+          return { run: { ...run, cut: "unreached" }, why: "over_rate" };
         }
         run.replies.push(called.reply);
         continue;

@@ -426,10 +426,12 @@ async function exported(db) {
   };
 }
 
-/** The files of the map, as history. A test or a protocol that isn't there gets a first version without words. */
+/** The files of the map, as history. A test or a protocol that isn't there gets a first version without words. What
+ *  `exported` wrote of the store's own answers is passed over, since they would count twice, and told. */
 async function imported(db, body, by) {
   const line = (r, name, max = 2000) => text(r[name], name, { max, or: "" });
-  const forms = rows(body.forms ?? [], "forms").map((r) => ({
+  const given = rows(body.forms ?? [], "forms"), brought = given.filter((r) => r.file !== "store");
+  const forms = brought.map((r) => ({
     job: count(r.job, "job", { min: 1, max: 999 }), test: text(r.test, "form", { form: NAME }), model: text(r.model, "model", { form: NAME }),
     protocol: r.protocol ? text(r.protocol, "protocol", { form: NAME }) : "plain",
     ...Object.fromEntries(["flawless", "items", "misled", "missed", "form"].map((n) => [n, count(r[n], n)])),
@@ -456,7 +458,7 @@ async function imported(db, body, by) {
       ON CONFLICT (test, model, protocol) DO UPDATE SET flawless = excluded.flawless, items = excluded.items, misled = excluded.misled, missed = excluded.missed, form = excluded.form,
         basis = excluded.basis, gate = excluded.gate, cost = excluded.cost, ms = excluded.ms, file = excluded.file, version = excluded.version, by = excluded.by, at = excluded.at`).bind(f, by, at, body.as_counted === true ? 1 : 0),
   ]);
-  return { forms: forms.length, jobs: jobs.length, judged: judged.length, models: models.length, counted: body.as_counted === true };
+  return { forms: forms.length, own: given.length - forms.length, jobs: jobs.length, judged: judged.length, models: models.length, counted: body.as_counted === true };
 }
 
 // ---------- the routes ----------
