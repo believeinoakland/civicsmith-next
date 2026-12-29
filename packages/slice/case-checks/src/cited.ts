@@ -247,7 +247,9 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 
 // ---- an occurrence ----
 
-/** One occurrence of an obligation, read as of the instant the case is prepared. */
+/** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first never
+ *  fell due: no day is given of it, as of one whose event was canceled. One that was excused keeps the day it was due. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
   making: Making,
@@ -273,12 +275,13 @@ export async function occurrenceStated(
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
   derivedPinned(making, target, at);
+  const isEnded = derivation.sourceEnded !== undefined;
   // An uncertain day, between several, is no one day.
   return {
     duty: held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`,
     owedBy,
     owedTo,
-    due: "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: !isEnded && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
   };
 }

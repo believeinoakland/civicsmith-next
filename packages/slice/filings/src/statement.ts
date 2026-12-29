@@ -125,10 +125,13 @@ const reasonOf = ({ facts = [] }: OffendingItems): Reason =>
 export const statedNow = (state: State, of: Of): StatedNow | NoneNow =>
   state.once(null, `stated ${ofKey(of)}`, () => statedTo(state, state.given.whole(), of));
 
-/** The case that states a rule wasn't followed, where that is what is stated: `null` where none does, or none is needed. */
+/** The case that states a rule wasn't followed, where that is what is stated: `null` where none does, or none is needed.
+ *  A page asks it several times, and the cases that name the rule are read to tell. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 const caseOf = (state: State, now: StatedNow) =>
-  now.reads === "not_followed" ? caseStating(state.given.actions, now, state.given.whole()) : null;
+  now.reads === "not_followed"
+    ? state.once(null, `case ${ofKey(now)}`, () => caseStating(state.given.actions, now, state.given.whole()))
+    : null;
 
 /** What the action carries, each with how it stands there. */
 export const carriedBy = (state: State, action: string) =>
@@ -196,6 +199,8 @@ type Standing = {
   /** Where it moved only since the action carries others than are placed: those that are on one side alone. */
   readonly others: readonly Of[];
   readonly statedBy: C.StatementPlaced["statedBy"];
+  /** Whether how it stands turns on a case that isn't published: one that is held, or that none is. */
+  readonly onHeld: boolean;
 };
 const isSent = (state: State, { text, version }: VersionOf): boolean =>
   sentNow(state, text.text)?.version === version.version;
@@ -220,18 +225,20 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
   );
   return placed.map((one): Standing => {
     const now = statedNow(state, one);
-    if (!("says" in now)) return { placed: one, now, stands: "gone", others: [], statedBy: null };
+    if (!("says" in now)) return { placed: one, now, stands: "gone", others: [], statedBy: null, onHeld: false };
     const statedBy = sent ? null : caseOf(state, now);
-    const of = { placed: one, now, others: [], statedBy };
+    const onHeld = !sent && now.reads === "not_followed" && !(statedBy !== null && "published" in statedBy);
+    const of = { placed: one, now, others: [], statedBy, onHeld };
     if (one.says === null) return { ...of, stands: null };
     if (now.says !== one.says || turned.has(ofKey(one))) return { ...of, stands: "moved" };
     if (others.length > 0) return { ...of, stands: "moved", others };
-    const lacks = !sent && now.reads === "not_followed" && statedBy === null;
-    return { ...of, stands: lacks ? "no_case" : "stands" };
+    return { ...of, stands: onHeld && statedBy === null ? "no_case" : "stands" };
   });
 }
 /** Whether a call may be told how each placed statement stands: it sees all that it was worked out from, and all that it
- *  would be now; and, where it moved for others that the action carries, of those too. */
+ *  would be now; where it turns on a case that isn't published, takes part in the project, since to any other call a held
+ *  case is as none; and, where it moved for others that the action carries, of those too. */
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:m3nb22 — A count is a disclosure
 function toldOf(eyes: Eyes, all: readonly Standing[]): ReadonlySet<Standing> {
   return quietly(eyes, () => {
@@ -243,8 +250,9 @@ function toldOf(eyes: Eyes, all: readonly Standing[]): ReadonlySet<Standing> {
     return new Set([...seen].filter(({ others }) => others.every(isOtherTold)));
   });
 }
-function isSeen(eyes: Eyes, { placed, now }: Standing): boolean {
+function isSeen(eyes: Eyes, { placed, now, onHeld }: Standing): boolean {
   const { state, ctx } = eyes;
+  if (onHeld && !eyes.takesPart()) return false;
   const documents = [...placed.documents, ...("says" in now ? now.documents : [])];
   const mine = [placed.determination, ...documents].map((one) => eyes.sees(one) || eyes.went(one) !== null);
   if (!mine.every((one) => one)) return false;
@@ -276,7 +284,7 @@ export function placedShown(eyes: Eyes, of: VersionOf): readonly C.StatementPlac
 
 const WITHHELD: RefusalFact = { name: "reason", code: "withheld" };
 /** What of the statements of a version doesn't stand: none; or the facts of each, as far as a call is told; and `untold`,
- *  whether that anything doesn't stand is kept from it. A version whose blank stands empty while the action carries a
+ *  whether that anything doesn't stand, or whether it does, is kept from it. A version whose blank stands empty while the action carries a
  *  statement places none of what it must place whole. */
 export function notCurrent(
   eyes: Eyes,
@@ -292,7 +300,9 @@ export function notCurrent(
   }
   const seen = toldOf(eyes, all);
   // Of one whose words are removed nothing is told but that: its blank stands open.
-  const fallen = all.filter(({ stands }) => stands !== "stands" && stands !== null);
+  // One that turns on a held case is told alike whether it stands or not to a call that isn't told of such a case.
+  const isKept = ({ onHeld }: Standing) => onHeld && !eyes.takesPart();
+  const fallen = all.filter((one) => (one.stands !== "stands" && one.stands !== null) || isKept(one));
   if (fallen.length === 0) return null;
   const told = fallen.filter((one) => seen.has(one));
   const facts = told.flatMap(({ stands, now }): readonly RefusalFact[] => [

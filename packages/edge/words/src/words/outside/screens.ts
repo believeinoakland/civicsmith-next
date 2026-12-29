@@ -968,7 +968,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.falsifier-none": {
     en: "It isn't stated what would overturn this finding. It was published without that by",
   },
-  "screen.published.fell-due": { en: "Fell due" },
+  "screen.published.fell-due": { en: "Due" },
   "screen.published.file-archive": { en: "Part {n} of its case file" },
   "screen.published.file-check": { en: "Check a file you hold" },
   "screen.published.file-check-means": {
