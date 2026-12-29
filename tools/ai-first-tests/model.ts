@@ -375,7 +375,7 @@ async function work(one: Wanted): Promise<number> {
   for (;;) {
     const lacks = await lackingOf(one);
     if (lacks === null) {
-      one.why ||= "another session has it by now, or its test was changed";
+      one.why = `${one.why === "" ? "" : `${one.why}; and `}another session has it by now, or its test was changed`;
       return 0;
     }
     const left = lacks.numbers.filter((n) => !over.has(n));

@@ -145,6 +145,20 @@ function marks(): void {
   assert.deepEqual(changedBy("text.ts", "|given that", ""), ["ask_conclude"]);
   console.log("a mark is the same each time, and a change of the scoring, the walk or a page's drawing changes those of the forms it touches alone");
 
+  /** The state of the scoring, once the gate's `score.ts` is changed so. */
+  const stateWith = (from: string, into: string): string => {
+    const path = join(at, "packages/found/ai-gate/src/score.ts");
+    const code = readFileSync(path, "utf8");
+    writeFileSync(path, code.replace(from, into));
+    const { stdout } = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", `import { scoringState } from ${JSON.stringify(join(program, "tried.ts"))}; console.log(scoringState());`], { encoding: "utf8" });
+    writeFileSync(path, code);
+    return stdout;
+  };
+  const state = stateWith("", "");
+  assert.match(state, /^[0-9a-f]{64}\n$/);
+  assert.equal(stateWith("// Scores an item", "// Another comment.\n\n/** And one\n *  more. */\n// Scores an item"), state);
+  assert.notEqual(stateWith("given.length)", "given.length + 0)"), state);
+
   const anew = join(program, "anew.csv");
   const before = readFileSync(anew, "utf8");
   rmSync(to, { recursive: true });

@@ -43,9 +43,12 @@ if (own?.loses && nth >= own.nth && nth < own.nth + own.loses) process.on("exit"
 if (own?.refuses && nth >= own.nth) { console.error("canon: no such thing (no_such_test)"); process.exit(1); }
 }
 const isAlive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+// Who holds the turn, where that program is gone. The next one may have taken it since, so it is looked at twice.
+const gone = () => { try { const pid = readFileSync(db + ".turn", "utf8"); return Number(pid) > 0 && !isAlive(Number(pid)) ? pid : null; } catch { return null; } };
 for (;;) {
   try { writeFileSync(db + ".turn", String(process.pid), { flag: "wx" }); break; } catch {}
-  try { const pid = Number(readFileSync(db + ".turn", "utf8")); if (pid > 0 && !isAlive(pid)) rmSync(db + ".turn"); } catch {}
+  const was = gone();
+  if (was !== null) { await new Promise((done) => setTimeout(done, 50)); if (gone() === was) rmSync(db + ".turn", { force: true }); }
   await new Promise((done) => setTimeout(done, 5));
 }
 process.on("exit", () => rmSync(db + ".turn", { force: true }));
@@ -488,7 +491,8 @@ async function scoresAgain(): Promise<void> {
   assert.equal(kept.code, 4, "three can't be stored");
   says(kept, /12 answers are stored under their test's present version; 0 stood there already; 3 are not stored/);
   const now = answersIn(db).filter(({ version }) => version === 2);
-  assert.deepEqual([now.length, now.filter(({ failed }) => failed !== "[]").length], [12, 1]);
+  // The one that turned to falling short, and not the one that did before.
+  assert.deepEqual([now.length, now.filter(({ failed }) => failed !== "[]").map(({ item, failed }) => `${item} ${failed}`)], [12, ['check_tier-1 ["right_answer (labels) 0/1"]']]);
   assert.ok(now.every(({ run }) => /-again-2-scored-\w{8}$/.test(run)));
   assert.equal(inside(db, "SELECT * FROM ai_money WHERE kind = 'hold'").length, 2, "no money is held or spent for it");
   says(await keeps(), /0 answers are stored under their test's present version; 24 stood there already/);
@@ -778,6 +782,9 @@ async function tellsOfChange(): Promise<void> {
   const again = await begin("rescore.ts", db, ["--test=check_tier@2"]).over;
   assert.equal(again.code, 4, again.out);
   says(again, /!!! check_tier@2: its words are of another question or scoring/);
+  // They were scored by another state, as far as their runs' names tell, and it was seen that none turns.
+  says(other, /10 stored answers of 1 tests were scored by another state/);
+  assert.doesNotMatch((await model(db, ["--dry"]).over).out, /scored by another state/);
   register(db, "check_tier");
   const dry = await model(db, ["--dry"]).over;
   says(dry, /check_tier@3 lacks 10 answers that an earlier version has.*rescore\.ts .*--test=check_tier --keep/);
