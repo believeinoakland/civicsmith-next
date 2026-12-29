@@ -57,7 +57,7 @@ For Arch; the other three of the ten rules are on [the other page](held-to.md). 
 
 **One order for all, here and on [the other page](held-to.md):** 9a, 7, 2, 1, 3, 4, 5, 8, 9b, 10a, 10b, 6, 11, 12, 13. Of the packages of the rebuild that 8, 9b and 12 waited for, 3b-3, 6b-2 and `slice/assistant` are on `main`. Before 3 comes a cut of `substrate/datasets`, drawn as [the other splits](../../splits/). What can run beside another: 9a and 7 beside 2 and 1; 8 beside 4 and 5, 7 and 5 never together (`ui/subjects`), nor 10a or 10b with 6. 2 goes before 1, whose code asks `heldUses` by power.
 
-Contracts of 1 and 4 are written and read before any code. Those of 1 and 2 are: [`like-cases-units-1-2.md`](../../contracts/like-cases-units-1-2.md); of 3 and 4: [`like-cases-units-3-4.md`](../../contracts/like-cases-units-3-4.md).
+Contracts of 1 and 4 are written and read before any code. Those of 1 and 2 are: [`like-cases-units-1-2.md`](../../contracts/like-cases-units-1-2.md); of 3: [`like-cases-units-3-4.md`](../../contracts/like-cases-units-3-4.md); of 4, anew on 29 December: [`like-cases-unit-4.md`](../../contracts/like-cases-unit-4.md).
 
 The contracts of units 1 to 4, and those of 7 to 10, are written and read, on the branch `claude/sm-b13-like`, where units 9 and 10 are cut in two and 13 is added; their entries are folded (items [1057](../../../../harvest/rulings/1057.md) and [1058](../../../../harvest/rulings/1058.md)).
 

@@ -1,59 +1,42 @@
 diff --git a/packages/substrate/norm-binding/contract.ts b/packages/substrate/norm-binding/contract.ts
-index 3d2ba13..285ecc8 100644
+index 7d2a0ff1a2..d094b9b989 100644
 --- a/packages/substrate/norm-binding/contract.ts
 +++ b/packages/substrate/norm-binding/contract.ts
-@@ -13,13 +13,36 @@
- // its `Relation` does, that adoption, imposition, declaration or relation is neither answered, named, counted nor
+@@ -15,12 +15,28 @@
  // applied, and each answer is worked out as if it were not held. The same holds for everybody of one that was read in a
  // document since deleted, or in a file of it that has given way since to a copy without a passage (`readBefore` of
--// `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other. A reliance and an
+ // `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other. A reliance and an
 -// office recorded as outside go by the same rule.
-+// `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other. A reliance, an
-+// office recorded as outside and a line by which one body is part of another go by the same rule.
++// office recorded as outside go by the same rule, and so does a line by which one body is part of another.
  //
 -// Rule: what is recorded and not counted. That an office relied on a policy or a commitment to justify one of its
--// decisions, and that an office is outside a norm, or outside all that a body issues, passes and adopts, are recorded,
+-// decisions, and that an office is outside a norm, or outside what a body issues, passes and adopts, are recorded,
 -// listed, and told in the feed. What `binds` answers goes by neither, so whoever lists one doesn't say on its account
 -// that a norm binds the office, or that it doesn't.
-+// Rule: what a body is part of. A policy or a law that a body issued, and a policy, a law or a standard that it adopted,
-+// holds for every body that is part of it, at any remove, by the lines `part_of` that `NormBindingStart.partsOf` gives.
-+// What a court or an agency decided binds whom it names and nobody by this rule; nor is what a law imposes on a body
-+// carried to its parts.
++// Rule: what holds for the parts of a body. A policy or a law that a body issued, and any norm that it adopted, holds
++// for every body that is part of it then (rule: what a body is part of), from the day it holds for that body itself.
++// What a court or an agency decided binds whom it names and nobody by this rule, a standard that a body only issued
++// binds nobody by it, and neither what a law imposes on a body, nor what a body relied on, is carried to its parts.
 +//
-+// | Of such a line, on the day | The one is |
-+// |---|---|
-+// | its own days say that it holds (`validAt`) | part of the other |
-+// | they say that it doesn't | not, by that line |
-+// | the standing lines of the two show it on that day or an earlier one, and on that day or a later one, and none of them begins or ends between the two | part of the other |
-+// | anything else, as where nothing shows it since | not known to be: `part_undetermined`, naming the line |
-+//
-+// A line shows it on the day it begins, on the day it ends, and on the day that the document it was read in gives as its
-+// own (`PartLine.shownOn`), never on the day that was captured. So a line with no days, as a list of departments has it,
-+// shows it on the day of the list. That no end is recorded is never taken for its still being so: another team may hold the
-+// end, and the two would contradict each other. Nor is a line that begins later: an office may have left and come back. A
-+// member mends it once, by a later document that shows the two so.
-+//
-+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
-+//
-+// Rule: outside. An office recorded as outside a norm, or as outside all that a body issues, passes and adopts, isn't
-+// bound by the rule before, on the days recorded; what puts the norm in force for it otherwise still does. Where nothing
-+// else does, the record shows that the norm doesn't bind it: a benchmark, a law too. Where a text itself says whom it
-+// covers, that is recorded so, with that passage.
++// Rule: outside. An office recorded as outside a norm, or outside all, of the kinds recorded, that a body issues, passes
++// and adopts, isn't bound by the rule before on the days recorded, and no more is a body that is part of the office, on
++// every way that leads through it; by another way that norm still holds. What the office issued, adopted or relied on
++// itself, what a law imposes on it, and what another norm that binds it incorporates, bind it as before. Where nothing
++// binds it, or may, the record shows that the norm doesn't: that is a benchmark, of a law too, and whether the office is
++// part of the body needs no telling then.
++// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 +//
 +// Rule: reliance. An office that relied on a policy or a commitment to justify one of its decisions is held to that very
-+// version, on every day on which it is in force, before the decision and after.
++// version on every day on which it is in force, before the decision and after. While the decision has no date that the
++// call may read, as once it is put off or canceled, that can't be told.
++// canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
++//
++// Rule: which reason. Where it can't be told whether a norm binds, `why` is that of the first ground which leaves it so,
++// in the order of `BindingBasis`; `restsOn` names each.
  //
- // Rule: one body. An office that an administrator corrected and the one read in its place are one body, as are two that
- // read as the same one (`readAs` of `NormBindingStart`). What was issued by, adopted by, imposed on or declared of any of
-@@ -28,6 +51,7 @@
- // feed, which tells of no correction. No correction is hidden from anybody, so an answer that rests on one tells nothing
- // that its reader couldn't learn; what the call may not see (the rule before this) is no more seen under another id.
- 
-+import type { Validity } from "@civicsmith/found-civil-time";
- import type { PortionPath } from "@civicsmith/found-passages";
- import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
- import type {
-@@ -111,10 +135,12 @@ import type {
+ // Rule: what a body is part of. It is told by the standing lines `part_of` that `NormBindingStart.partsOf` gives, those of
+ // a body and of the one read in its place (rule: one body), at any remove.
+@@ -131,6 +147,7 @@ import type {
  } from "@civicsmith/substrate-norms";
  import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
  import {
@@ -61,81 +44,23 @@ index 3d2ba13..285ecc8 100644
    adoptionsOf as adoptionsOfImpl,
    bindingTurnsOn as bindingTurnsOnImpl,
    binds as bindsImpl,
-   bindsWithout as bindsWithoutImpl,
-+  bodiesAbove as bodiesAboveImpl,
-   bodiesBound as bodiesBoundImpl,
- } from "./src/binding.ts";
- import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
-@@ -181,6 +207,27 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, NormsProposal> = NORMS_WORK_KI
-  *  the slot below is filled. */
- export type NormBindings = Branded<object, "NormBindings">;
- 
-+/** A line by which a body is part of another, as it stands: its id, the body above, its days as recorded, and the day that
-+ *  the document it was read in gives as its own, of the dates by which `statedOrder` of `substrate/time` goes: `null` where
-+ *  it gives none, gives several, gives one less exact than a day, or where the line was read in no document. */
-+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
-+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-+export type PartLine = {
-+  readonly line: Id<string>;
-+  readonly of: EntityId;
-+  readonly valid: Validity;
-+  readonly shownOn: string | null;
-+};
-+/** Takes a call's context and a body, and answers at once its standing lines `part_of` that the call may see, whether there
-+ *  are more than were read, by which what it is part of can't be told, and what the call is told went of them. The
-+ *  composition root makes it of `linesConcerning` of `substrate/organisations`, which this package never imports, and of
-+ *  the dates that `substrate/time` holds of the documents. */
-+// canon:tnxf4b — The removal of cited material is never silent
-+export type PartsReader = (
-+  ctx: CallContext,
-+  body: EntityId,
-+) => { readonly lines: readonly PartLine[]; readonly more: boolean; readonly removed: readonly RemovedNote[] };
-+
- /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
-  *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `readAs`, which answers at once the body to read in a
-  *  body's place, itself for one never corrected (rule: one body), bound by the composition root to `officeReadAs` of
-@@ -194,6 +241,7 @@ export type NormBindingStart = {
-   readonly norms: Norms;
-   readonly entities: Entities;
-   readonly time: Time;
-+  readonly partsOf: PartsReader;
-   readonly readAs: (body: EntityId) => EntityId;
-   readonly clock: Clock;
- };
-@@ -391,7 +439,7 @@ export const recordImposition: Op<
- 
- /** That an office relied on a policy or a commitment to justify one of its decisions: its id, the norm, the office, the
-  *  decision, as an event, the passage in which the office does so, the member, the instant, the reason, and its withdrawal
-- *  or `null`. */
-+ *  or `null` (rule: reliance). */
- // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
- export type Reliance = {
-   readonly id: BindingFactId;
-@@ -435,7 +483,7 @@ export const recordReliance: Op<
- /** That an office is outside a norm, or outside all that a body issues, passes and adopts, though it is part of the body:
-  *  its id; of which; the office; the passage that shows it, of the norm's own text or of any document; the first and the
-  *  last day it is so, each `null` where the passage states none, and then every day on that side counts; the member, the
-- *  instant, the reason, and its withdrawal or `null`. */
-+ *  instant, the reason, and its withdrawal or `null` (rule: outside). */
- // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
- // canon:ynygee — Where a policy says whom it covers, that governs
- export type Outside = {
-@@ -516,8 +564,9 @@ export const declareBenchmark: Op<
+@@ -573,7 +590,10 @@ export const declareBenchmark: Op<
    "authored"
  > = declareBenchmarkImpl;
  
 -/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition, a
-- *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
-+/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition; that
-+ *  it is part of a body, by these lines from the one asked about upward, which issued the norm or adopted it so
-+ *  (`partOf`); its reliance on it; that it is recorded as outside it; a benchmark declaration; or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
++/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition; its
++ *  reliance on it; that it is part of a body, by these lines, which issued the norm or adopted it (`partOf`); that it, or
++ *  a body it is part of by these lines, none for its own, is recorded as outside (`outside`), named only where the norm
++ *  would else hold by the rule of the parts of a body, or where the answer is a benchmark by it; a
+  *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
   *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions and
   *  incorporations; and never a benchmark or `kindDefault`, by which nothing incorporated comes to bind, so that it
-  *  may be empty. It carries that where the answer, read from its beginning, first names it; named again, as where two
-@@ -534,20 +583,31 @@ export type BindingBasis =
+@@ -591,21 +611,33 @@ export type BindingBasis =
        };
      }
    | { readonly imposition: BindingFactId }
++  | { readonly reliance: BindingFactId }
 +  | {
 +      readonly partOf: {
 +        readonly body: EntityId;
@@ -143,16 +68,16 @@ index 3d2ba13..285ecc8 100644
 +        readonly by: { readonly issued: true } | { readonly adoption: BindingFactId };
 +      };
 +    }
-+  | { readonly reliance: BindingFactId }
-+  | { readonly outside: BindingFactId }
++  | { readonly outside: { readonly fact: BindingFactId; readonly lines: readonly Id<string>[] } }
    | { readonly benchmark: BindingFactId }
    | { readonly kindDefault: "undetermined" };
  
  /** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
   *  kind, as where it had ended by then or an adoption starts later, which `restsOn` still names; a date or an adoption
 - *  needed to decide is undetermined; or it can't be told whether the norm was in force on the date. */
-+ *  needed to decide is undetermined; whether the body was then part of one that issued or adopted it can't be told, which
-+ *  `restsOn` names with the lines (`part_undetermined`); or it can't be told whether the norm was in force on the date. */
++ *  needed to decide is undetermined; it can't be told whether the body was then part of one that issued or adopted it
++ *  (`part_undetermined`), which `restsOn` names with the lines; or it can't be told whether the norm was in force on the
++ *  date. */
  // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
  // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
  export type BindingUndetermined =
@@ -162,48 +87,40 @@ index 3d2ba13..285ecc8 100644
  /** Whether a norm binds a body on a date: binds, benchmark ("not binding on" the body) or undetermined, each naming
 - *  what it rests on. A benchmark rests on a member's declaration alone, which `restsOn` names, and never on nothing
 - *  being recorded: that is undetermined. The declaration lets the difference be shown and doesn't settle whether the
-+ *  what it rests on. A benchmark rests on the office's being recorded as outside the norm, by which the record shows that it
-+ *  doesn't bind; or else on a member's declaration alone; `restsOn` names it; and never on nothing being recorded: that is
-+ *  undetermined. A declaration lets the difference be shown and doesn't settle whether the
-  *  norm binds the body, so a label that rests on one says so, and whoever states an outcome takes it for undetermined.
+- *  norm binds the body, so a label that rests on one says so, and whoever states an outcome takes it for undetermined.
++ *  what it rests on. A benchmark rests on a record that the office is outside, by which the norm doesn't bind it
++ *  (rule: outside); or on a member's declaration alone; `restsOn` names which; and never on nothing being recorded: that
++ *  is undetermined. A declaration lets the difference be shown and doesn't settle whether the
++ *  norm binds the body, so a label that rests on one alone says so, and whoever states an outcome takes it for undetermined.
   *  Computed from the record on every read, never stored and never taken from a proposal. */
  // canon:g6tgnw — Binds
-@@ -579,7 +639,8 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
-  *  itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside
-  *  that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer,
-  *  however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts
-- *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
-+ *  none of them in force, and leaves none undetermined, by itself. What holds for a body by what it is part of, or by
-+ *  its reliance, incorporates for it as anything that binds it does (the rules of the head). What the call may not see is neither read nor named
-  *  (the head's rule). An office that was corrected and the one read in its place are answered alike (rule: one body).
-  *  Read by obligations, the slices and the layers. */
- // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
-@@ -648,9 +709,43 @@ export const adoptionsOf: (
-   body?: EntityId,
- ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
+ // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
+@@ -618,7 +650,7 @@ export type Binding =
  
-+/** A body that another is part of, at any remove: by which lines, from that other upward; and `part`, whether it is so on
-+ *  the day asked about, or that can't be told (rule: what a body is part of). */
-+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
-+export type BodyAbove = {
-+  readonly body: EntityId;
-+  readonly lines: readonly Id<string>[];
-+  readonly part: "yes" | "not_known";
-+};
-+/** Takes the handle, the call's context, a body and a day, and answers at once every body it is part of then, each once,
-+ *  the nearest first, `yes` before what can't be told; and with `null` for the day, every one that a standing line leads
-+ *  to, whatever its days, each `not_known`, for a package that keeps an answer and has to know by whose lines it may have
-+ *  been another. It is the one place where these lines are walked for what holds for a body. */
-+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
-+// canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
-+export const bodiesAbove: (
-+  bindings: NormBindings,
-+  ctx: CallContext,
-+  ask: { readonly body: EntityId; readonly date: string | null },
-+) => Outcome<readonly BodyAbove[], EntityUnknown | DateMalformed> = bodiesAboveImpl;
-+/** Takes the handle, the call's context, a norm, a body and a day, and answers the standing adoptions that may hold for the
-+ *  body then: its own, and those of each body above it (`through`, `null` for its own), but for those that it is
-+ *  outside of; each as `adoptionsOf` gives it. For the layers' own reads (standards' edition in force). */
+ /** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
+  *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that
+- *  an adoption or an imposition of the norm, or, where it doesn't bind by a ground of its own, of one that leads to
++ *  an adoption, an imposition or a reliance of the norm, what recorded the office as outside, or a line, or, where it doesn't bind by a ground of its own, of one that leads to
+  *  it, was read in a letter a passage of which was removed since, or in a document that was, and the day. It is told till a later adoption or
+  *  imposition of that same norm for the body, which the call may see, stands. Since it is asked of a body, what went
+  *  as confidential is told only to whoever could see the document that was removed too. And that something which bore
+@@ -638,7 +670,7 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
+  *  however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts
+  *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
+  *  (the head's rule). An office that was corrected and the one read in its place are answered alike (rule: one body).
+- *  Read by obligations, the slices and the layers. */
++ *  Read by obligations, analysis, the slices and the layers. */
+ // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+ // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+ // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+@@ -729,23 +761,48 @@ export const bodiesAbove: (
+   EntityUnknown | DateMalformed
+ > = bodiesAboveImpl;
+ 
++/** Takes the handle, the call's context, a norm, a body and a day, and answers the standing adoptions that may hold for
++ *  the body then: its own, and those of each body above it (`through`, `null` for its own) but where a record of an office
++ *  as outside cuts every way there; each as `adoptionsOf` gives it. For the layers' own reads (standards' edition in
++ *  force). */
 +// canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 +export const adoptionsFor: (
 +  bindings: NormBindings,
@@ -214,52 +131,83 @@ index 3d2ba13..285ecc8 100644
 +  NormUnknown | EntityUnknown | DateMalformed
 +> = adoptionsForImpl;
 +
++/** A fact by which a norm may bind a body or not: what it is, the body it was recorded for, and the document it was read
++ *  in, by which whoever counts by documents tells whether it counts. */
++export type BindingFact = {
++  readonly fact: BindingFactId;
++  readonly is: "adoption" | "imposition" | "reliance" | "outside";
++  readonly body: EntityId;
++  readonly document: Id<string>;
++};
  /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
 - *  that incorporates it; `facts`, the body's adoptions of it and its impositions on the body; `laws`, each that imposes
 - *  it so, on whose own force that rests; and `events`, each at which such an adoption starts or by which it was made. How a norm, a law or an event stands is their
-+ *  that incorporates it; `facts`, the body's adoptions of it, its impositions on the body, the body's reliance on it, what
-+ *  records the body as outside it, and the adoptions by the bodies above; `laws`, each that imposes
-+ *  it so, on whose own force that rests; and `events`, each at which such an adoption starts or by which it was made, or
-+ *  that is the decision of such a reliance. How a norm, a law or an event stands is their
-  *  owners' to tell, and nothing of it is said here. */
+- *  owners' to tell, and nothing of it is said here. */
++ *  that incorporates it; `facts`, the adoptions of it by the body and by each above it, its impositions on the body, the
++ *  body's reliances on it, and what records the body, or one above it, as outside; `lines`, each on a way to a body above
++ *  that issued or adopted it; `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
++ *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
++ *  or an event stands is their owners' to tell, and nothing of it is said here. */
  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
  export type BindingTurnsOn = {
-@@ -662,7 +757,8 @@ export type BindingTurnsOn = {
+   readonly norm: NormId;
+-  readonly facts: readonly BindingFactId[];
++  readonly facts: readonly BindingFact[];
++  readonly lines: readonly Id<string>[];
+   readonly laws: readonly NormId[];
+   readonly events: readonly EventId[];
+ };
  
  /** Takes the handle, the call's context, a norm and what tells whether a body is the one meant, which is asked of the body
-  *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and
-- *  answers at once what it turns on whether the norm binds that body, on any date and whatever `binds` answers now: the
-+ *  where given, which bodies are above it (`bodiesAbove`), answers at once what it turns on whether the norm binds that
-+ *  body, on any date and whatever `binds` answers now: the
-  *  norm first, then every one that leads to it by incorporations, however far, each once, by the adoptions and
-  *  impositions that stand. For a package that keeps an answer and has to know that it may have been another for a while.
+- *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and
++ *  that something was recorded for, and, where that isn't it, of the one read in its place (rule: one body); and the
++ *  bodies above that one, as `bodiesAbove` gives them for no day; and
+  *  answers at once what it turns on whether the norm binds that body, on any date and whatever `binds` answers now: the
+- *  norm first, then every one that leads to it by incorporations, however far, each once, by the adoptions and
+- *  impositions that stand. For a package that keeps an answer and has to know that it may have been another for a while.
++ *  norm first, then every one that leads to it by incorporations, however far, each once, by the facts that stand. For a package that keeps an answer and has to know that it may have been another for a while.
   *  The head's rule holds, so it is asked for what is so with a context that sees the whole record, as the scheduler's own
-@@ -673,6 +769,7 @@ export const bindingTurnsOn: (
+  *  calls do. */
+ // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+@@ -754,6 +811,7 @@ export const bindingTurnsOn: (
    ctx: CallContext,
    norm: NormId,
    isBody: (body: EntityId) => boolean,
-+  isAbove?: (body: EntityId) => boolean,
++  above: readonly BodyAbove[],
  ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
  
  /** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
-@@ -691,8 +788,8 @@ export const bodiesBound: (
+@@ -762,7 +820,9 @@ export type BodyBound = { readonly body: EntityId; readonly binds: boolean };
+ 
+ /** Takes the handle, the call's context and a norm, and answers at once, each once, every body on whose account `binds`
+  *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, whom each of these was
+- *  adopted by or imposed on, and for whom the norm itself was declared a benchmark. For a package that keeps an answer:
++ *  adopted by or imposed on, who relied on it, who is recorded as outside it or all of whose norms one is outside of, and
++ *  for whom the norm itself was declared a benchmark. What is part of one of them isn't told: that is asked of the body in
++ *  question, and of each `bodiesAbove` gives. For a package that keeps an answer:
+  *  once one of them is corrected to the body asked about, or a correction of it is taken back, the answer may be another
+  *  (rule: one body), which no feed here tells. The head's rule holds. */
+ // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+@@ -772,8 +832,9 @@ export const bodiesBound: (
    norm: NormId,
  ) => Outcome<readonly BodyBound[], NormUnknown> = bodiesBoundImpl;
  
 -/** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption
 - *  or an imposition; an event, with each adoption that starts at it or was made by it; a law or a norm that leads to
 +/** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
-+ *  an imposition or a reliance; what records it as outside, which is then as though not recorded; a line; an event, with each adoption that starts at it or was made by it; a law or a norm that leads to
++ *  an imposition or a reliance; what records one as outside, or a line, each then as though it were not recorded; an event,
++ *  with each adoption that starts at it or was made by it, and each reliance for it; a law or a norm that leads to
   *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
   *  learns whether something that stood unmoved bound the body all the while. */
  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
-@@ -969,7 +1066,8 @@ export type BindingPosition = Branded<number, "BindingPosition">;
- /** What was done to an adoption, an imposition, a reliance, an office recorded as outside or a benchmark declaration, and
-  *  when, with every norm it names, the one it is of first, and the body it is about: the one that adopted the norm, that it
-  *  is imposed on, that relied on it, that is outside it, or that it is a benchmark for. `allOf` is the body all of whose
-- *  norms an office is outside of, when `norms` names none; else `null`. Each but a declaration is told as withdrawn too once the document it cites is expunged, or the
-+ *  norms an office is outside of, when `norms` names none; else `null`. That a line moved is told by no entry here:
-+ *  `linesAboveMark` of `substrate/organisations`, asked of the body and of each that `bodiesAbove` gives, tells it. Each but a declaration is told as withdrawn too once the document it cites is expunged, or the
-  *  file that it was read in gave way. */
+@@ -1050,7 +1111,9 @@ export type BindingPosition = Branded<number, "BindingPosition">;
+ /** What was done to an adoption, an imposition, a reliance, an office recorded as outside or a benchmark declaration,
+  *  and when, with every norm it names, the one it is of first, and the body it is about: the one that adopted the
+  *  norm, that it is imposed on, that relied on it, that is outside it, or that it is a benchmark for. `allOf` is the
+- *  body all of whose norms, or of some kinds, an office is outside of, when `norms` names none; else `null`. Each but
++ *  body all of whose norms, or of some kinds, an office is outside of, when `norms` names none; else `null`. What concerns a body bears on every
++ *  body that is part of it too, and that a line moved is told by no entry here: whoever keeps an answer goes by each body
++ *  that `bodiesAbove` gives, with `linesAboveMark` of `substrate/organisations` of the office and of each of them. Each but
+  *  a declaration is told as withdrawn too once the document it cites is expunged, or the file that it was read in gave
+  *  way. */
  export type BindingChanged = {
-   readonly position: BindingPosition;

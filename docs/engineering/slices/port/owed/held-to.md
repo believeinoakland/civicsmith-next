@@ -10,10 +10,11 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 
 | Package | Where | Bytes now, then |
 |---|---|---|
-| `substrate/norm-binding` | unit 7 is built; [unit 8](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of it | 49,007, 54,551, 61,518 |
+| `substrate/norm-binding`, `substrate/time` | unit 7 is built; [8a](../../contracts/held-to/norm-binding-unit-8a.diff), then [8b](../../contracts/held-to/norm-binding-unit-8.diff) go on top of it | 56,456, 60,901, 65,660; time 99,993 as it is |
+| `slice/norm-answers`, `slice/case-checks`, `slice/determinations`, `substrate/analysis` | [comments of 8b](../../contracts/held-to/norm-binding-unit-8-slices.diff) | some 100 to 600 more each |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
 | `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts), built (item 1211) | 21,939 |
-| `slice/policy-use`, new | contract (on branch claude/sm-b13-like until its unit is built) | 23,832 |
+| `slice/policy-use`, new | [diff](../../contracts/held-to/policy-use.diff), with a read each in `slice/determinations` and `slice/norm-answers`, and `UseWorded` of `slice/use-counts` | 26,601 |
 | `slice/case-facts` | [diff](../../contracts/held-to/case-facts.diff) | 95,461, 96,622 |
 | `slice/case-document` | [diff](../../contracts/held-to/case-document.diff) | 89,378, 92,054 |
 | `slice/case-judging` | [diff](../../contracts/held-to/case-judging.diff) | 75,797, 76,793 |
@@ -34,6 +35,14 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 4. **The lines are walked in one place,** `bodiesAbove`. `substrate/norm-binding` is given them (`partsOf`) and never imports `substrate/organisations`, as unit 3c does for corrected offices.
 5. **Where a body and one above it adopted different editions, two decide.** *Cost:* undetermined until one is withdrawn or an office is recorded outside.
 6. **The assistant doesn't propose the two records** at first. *Cost:* a member types them.
+
+**What drawing unit 8 anew settled** (29 December 2026, the session's).
+- *What is part of an office that is outside is outside with it,* on every way that leads through it. *Why:* a division of the port isn't bound by the city's policy where the port isn't. *Cost:* where a record lists the division under the city too, the policy holds by that way until somebody records it outside.
+- *Every line on every way up is asked whether it counts in the project,* not the nearest alone, since a second one read in another project's paper would bind the office unseen.
+- *A record of an office as outside that doesn't count in a project is there as though not recorded,* and nothing says so. *Cost:* two projects may state two outcomes until the paper is open to both.
+- *A reliance whose decision is put off or canceled since can't be told.*
+- *A document's own day is known only where a member had it drawn out* (`f49wsh`). *Cost:* a list of departments shows nothing until then.
+- *A leg of a case asks whether a standard binds on the days of the acts,* where the finding's determinations are of that office alone, and not on the day the case is prepared, on which hardly any record shows what an office is part of.
 
 **Uneven use (9 and 10).**
 
@@ -72,9 +81,10 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 | Unit | Packages | Waits for |
 |---|---|---|
 | **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both; until unit 8 `binds` goes by neither record, and its contract says so |
-| **8. What they do** | `substrate/norm-binding` (the rest of its diff), `substrate/standards`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `substrate/analysis`, `edge/words`, `app/plane`: all at once, since each reads `BindingBasis` by name. Closes `n72a0thfv`. Before unit 6 | 7 |
+| **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | 7 |
+| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | 8a, and the main chain's word for its packages |
 | **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
-| **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 9a; units 2 and 3 of like cases for the acts' condition and the columns |
+| **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 8b, 9a; units 2 and 3 of like cases for the acts' condition and the columns |
 | **10a. The form and its checker** | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker`, with a line each in `slice/publication`, `slice/public-read`, `slice/review-copies` | 9a; 12b of the rebuild; before unit 6, which changes the same. `slice/publication` gives `editionsTellingOfPeople` |
 | **10b. How a case says it** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records` (`takenOn`), `ui/case`, `ui/published`, `edge/words`, `app/plane` | 8, 9b, 10a |
 | **11. The comparison of texts** | `slice/norm-comparisons`, `ui/subjects`, `ui/published`, `edge/words`, `app/plane` | 7 |
@@ -87,19 +97,9 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 **`slice/norm-answers`.** In its rule "whether it binds, for the outcome", after "with that reason.": "A line `part_of`, a reliance and what records an office as outside count by the documents they rest on, as adoptions do; `binds` is asked without those that don't count here (`bindsWithout`). An office recorded as outside is that record." Its consumer compares `linesAboveMark` of the office and of each body that `bodiesAbove` gives, and `BindingChanged.allOf`; and it reads anew what the days of the documents behind such lines show, which no mark tells. How the norm stood, with these, is in `AnswersMark` of a norm with a list too.
 
-**`slice/determinations`** (93,152), after `determinationsOnFindings`:
+**`slice/determinations`** (93,152) and **`slice/norm-answers`** (72,213), for unit 9b:
 
-```ts
-/** Takes the handle, a project, and acts each with an office, a norm and its portion or `null`, and returns for each every
- *  live determination made there of that act and norm, in the order they were made. It answers at once. Internal: it
- *  applies no sight. It is for `slice/policy-use`. */
-// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
-export const determinationsOfActs: (
-  determinations: Determinations,
-  project: Id<string>,
-  of: readonly Pick<ActAndNorm, "event" | "office" | "norm" | "portion">[],
-) => readonly (readonly DeterminationId[])[];
-```
+`determinationsOfActs`, as [the diff](../../contracts/held-to/policy-use.diff) has it: of acts, each with an office, a norm and its portion, every determination that names them and whose place none took, with how it stands. It gives no outcome: that is `normsHeld` of `slice/norm-answers`, the same for every determination of an act. And `eventsCount` there: which events count in a project, so that the rule stands in one place.
 
 **`slice/success-records`, `slice/case-checks`** (unit 8): words for `partOf` ("it is part of a body that issued this"), `reliance` and `outside`; the first also fills `takenOn` from `whomItBinds` (unit 10b). `slice/breach-effects`, `slice/action-keeping`, `slice/action`, `slice/escalation`, `slice/action-dates` and `slice/filings`: nothing.
 
