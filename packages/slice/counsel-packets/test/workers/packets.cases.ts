@@ -19,6 +19,7 @@ import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
+import { stateInCase } from "@civicsmith/world/stated-cases";
 import { aboveOf, determinationsOf, preparedOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
@@ -572,6 +573,7 @@ export const Cases = casesObject({
       const one = await oneOfEach(w);
       const { determination, event, office, norm, rule, question } = one;
       const statement = { determination, norm, portion: null };
+      stateInCase(w, one);
       const stating = {
         ...{ project: TIPS, kind: "records_request", name: wrote("The lease"), asks: null, rests: [] },
         ...{ to: { is: "office" as const, office }, states: [statement], claimsBreach: false, override: null },

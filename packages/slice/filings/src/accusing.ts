@@ -5,14 +5,13 @@ import { type Accusing, accusingUnlessGiven, accusingWords } from "@civicsmith/f
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import { entryOf, mayStandOutside } from "@civicsmith/slice-action";
+import { entryOf } from "@civicsmith/slice-action";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
   type DeterminationId,
   findingStands,
   type RestsOnHeld,
-  statementOf,
 } from "@civicsmith/slice-determinations";
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -28,12 +27,14 @@ import {
   said,
   type VersionHeld,
   versionsHeld,
+  writtenBy,
 } from "./held.ts";
 import { accountOf, actionWhole, determinationsUnder, determinationWhole, versionPublished } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { sentencesAt } from "./splitting.ts";
 import { State } from "./state.ts";
-import { filledAt, sentenceKey, spelled } from "./values.ts";
+import { isCleared } from "./statement.ts";
+import { filledAt, STATEMENT, sentenceKey, spelled } from "./values.ts";
 
 /** What is found of a sentence: its words that accuse; or `null` where only what is withheld from the call could tell that
  *  a quotation in it stands. */
@@ -153,16 +154,14 @@ const isNamed = ({ blank, from, acts }: FillHeld): boolean =>
 /** Whether every norm of the determinations an action rests on, one at least, reads in a statement that may stand outside
  *  as followed or as asking nothing, so that a starter's sentence that names them as broken would be false. */
 function allCleared(state: State, action: string): boolean {
-  const { actions, determinations, whole } = state.given;
-  const mayGo = (document: Id<string>) => mayStandOutside(actions, document);
-  const norms = determinationsUnder(actionWhole(state, action)).flatMap((id) =>
-    (determinationWhole(state, id)?.norms ?? []).map(({ norm, portion }) => {
-      const stated = statementOf(determinations, whole(), id, { norm, portion }, mayGo);
-      const reads = stated.ok ? stated.value.worked.states.is : null;
-      return reads === "followed" || reads === "asked_nothing";
-    }),
+  const norms = determinationsUnder(actionWhole(state, action)).flatMap((determination) =>
+    (determinationWhole(state, determination)?.norms ?? []).map(({ norm, portion }) => ({
+      determination,
+      norm,
+      portion,
+    })),
   );
-  return norms.length > 0 && norms.every((one) => one);
+  return norms.length > 0 && norms.every((one) => isCleared(state, one));
 }
 /** The sentences of the starter version that a version's words were last taken from, as they stand there, their blanks
  *  open; none where they were taken from none. */
@@ -189,8 +188,10 @@ export function accusedIn(eyes: Eyes, of: VersionHeld, purpose: C.TextPurpose): 
   const { state, action } = eyes;
   const open = said(state, of.act, "words")?.words ?? null;
   if (open === null) return new Map();
-  const fills = fillsHeld(state, of);
-  const { words, spans, at } = filledAt(open, new Map(fills.map(({ blank, value }) => [blank, value])));
+  // Civicsmith's own statement is none of the team's words: it is left out whole, though it begins as a forged one does.
+  const fills = fillsHeld(state, of).filter(({ blank }) => blank !== STATEMENT);
+  const { words, spans: all, at } = filledAt(open, writtenBy(fills));
+  const spans = all.filter(({ blank }) => blank !== STATEMENT);
   const place = state.given.jurisdiction();
   const own = [...(accusingWords(words, place) ?? []), ...forgedIn(words)];
   const quoted = accusingUnlessGiven(words, place, () => []) ?? [];
@@ -236,10 +237,10 @@ export function accusedIn(eyes: Eyes, of: VersionHeld, purpose: C.TextPurpose): 
       );
       untold = more.length > 0 && quotable.untold;
     }
-    const all = [...certain, ...(untold ? [] : more)].map((one) => one.words);
+    const told = [...certain, ...(untold ? [] : more)].map((one) => one.words);
     // Two equal sentences are one, and have one mark.
     const before = found.get(key);
-    if (all.length > 0) found.set(key, [...new Set([...(before ?? []), ...all])]);
+    if (told.length > 0) found.set(key, [...new Set([...(before ?? []), ...told])]);
     else if (untold && before === undefined) found.set(key, null);
   }
   return found;

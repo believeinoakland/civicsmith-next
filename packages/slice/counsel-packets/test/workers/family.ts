@@ -36,6 +36,7 @@ import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -90,6 +91,7 @@ export const actionsOf = starter("slice-action", (w) => {
       record: w.holds(ACTION_KEEPING_PACKAGE).record(ACTION_TYPES),
       obligations: obligationsOf(w),
       sources: sourcesOf(w),
+      cases: casesOf(w),
       passagesRemoved: () => null,
     }),
   );

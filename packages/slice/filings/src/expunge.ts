@@ -55,7 +55,7 @@ import {
   textHeld,
   type VersionHeld,
   versionsHeld,
-  wordsFilled,
+  wordsWritten,
 } from "./held.ts";
 import { actOnText, isToldOf as isProposalTold, textSeen } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
@@ -76,7 +76,18 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { accept, jsonOf, keyedFingerprint, keyedPrint, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
+import {
+  accept,
+  jsonOf,
+  keyedFingerprint,
+  keyedPrint,
+  limitOf,
+  must,
+  refuse,
+  STATEMENT,
+  sentenceKey,
+  wordsOf,
+} from "./values.ts";
 
 // ---- one removal ----
 
@@ -187,7 +198,7 @@ function removeOne(
 ): boolean {
   const why = { ground, by, hold };
   const going = slots().filter((slot) => isHeld(state, slot));
-  const rests = new Map(passages === true ? going.flatMap((one) => restOf(state, one)) : []);
+  const rests = new Map(passages === true ? going.flatMap((one) => restOf(state, one, going)) : []);
   const stays = passages === true && from !== null ? going.flatMap((one) => staysOf(state, from, one)) : [];
   for (const { act, slot } of going) {
     take(tx, WORDS, { act, slot, ...(from === null ? {} : { bundle: from }) }, why);
@@ -255,11 +266,20 @@ function staysOf(state: State, text: string, { act, slot }: Slot): readonly (Slo
 /** What stays of an approved file once a passage goes from its words: what is printed with them. What is left of the
  *  words themselves is the version's (`partsLeft`). */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-function restOf(state: State, { act, slot }: Slot): readonly (readonly [act: string, rest: string])[] {
+function restOf(
+  state: State,
+  { act, slot }: Slot,
+  going: readonly Slot[],
+): readonly (readonly [act: string, rest: string])[] {
   const file = slot === "file" ? (said(state, act, slot)?.words ?? null) : null;
   if (file === null) return [];
-  const { language, lines, exhibits } = jsonOf<FileRest>(file);
-  return [[act, JSON.stringify({ language, lines, exhibits } satisfies FileRest)]];
+  const { language, lines, exhibits, statements } = jsonOf<FileRest>(file);
+  const text = actHeld(state, act)?.bundle ?? "";
+  const version = approvalsHeld(state, text).find((one) => one.approval === act)?.version;
+  const wrote = versionsHeld(state, text).find((one) => one.version === version)?.act;
+  const goes = going.some((one) => one.act === wrote && one.slot === fillSlot(STATEMENT));
+  const rest: FileRest = { language, lines, exhibits, statements: goes ? [] : statements };
+  return [[act, JSON.stringify(rest)]];
 }
 /** Takes out what was said of the sentences of a version that held words now removed: the key of each, a digest by which
  *  a short one could be guessed; why it was pointed out; and what a proposal says of it. What a member wrote of one, how
@@ -267,7 +287,7 @@ function restOf(state: State, { act, slot }: Slot): readonly (readonly [act: str
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Omit<Why, "reason">): void {
   const { act, text: outgoing, version } = of;
-  const left = new Set(sentencesOf(state, wordsFilled(state, of) ?? "", of.language).map(sentenceKey));
+  const left = new Set(sentencesOf(state, wordsWritten(state, of) ?? "", of.language).map(sentenceKey));
   for (const { mark, sentence, as, resolved, covered } of marksHeld(state, of)) {
     if (left.has(sentence)) continue;
     take(tx, MARK, { outgoing, version, mark }, why);

@@ -26,6 +26,7 @@ import { basisMoved, basisNow, basisSeen } from "../../src/basis.ts";
 import { blanksGiven } from "../../src/blanks.ts";
 import type { RestsUpon } from "../../src/given.ts";
 import { Eyes } from "../../src/sight.ts";
+import { carrying } from "./cited.ts";
 import { stateOf } from "./kept.ts";
 import { OWN, prepare, readAs } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
@@ -112,7 +113,7 @@ export const Cases = casesObject({
       const office =
         created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`))?.office ??
         assert.fail(`no ${role}`);
-      const action = await opened(w, office, { claimsBreach: true, override: OVERRIDE });
+      const action = await opened(w, office);
       const { blanks, refusedFor } = await before(w, action, "ann", OWN);
       const venue = blanks.filter((one) => one.name === "venue").map(({ value: name, ...one }) => [name, one]);
       await changed(w, action, "tier", { tier: "file_with_caution" });
@@ -121,7 +122,7 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await ask("Town Clerk"), [
       [["the Town Clerk's office", { name: "venue", from: "profile" }]],
-      ["risk_unstated"],
+      [],
       "filing",
       ["advice"],
     ]);
@@ -136,15 +137,10 @@ export const Cases = casesObject({
   "a request to a federal office goes to a venue that no profile can name, and none is printed": async (state, env) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
     const office = await entity(w, "office", "Records Officer");
-    const action = await opened(
-      w,
-      office,
-      { claimsBreach: true, override: OVERRIDE },
-      { kind: "federal_records_request" },
-    );
+    const action = await opened(w, office, {}, { kind: "federal_records_request" });
     const { blanks, refusedFor } = await before(w, action, "ann", OWN);
     const { venue, venue_how } = read(blanks);
-    assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", ["risk_unstated"]]);
+    assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", []]);
   },
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -214,7 +210,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const mine = await oneOfEach(w);
-      const claims = { ...resting(mine.determination), claimsBreach: true };
+      const claims = { ...carrying(mine, "not_followed"), tier: "undetermined" as const };
       const action = await opened(w, mine.office, claims);
       const first = await before(w, action);
       assert.deepEqual(

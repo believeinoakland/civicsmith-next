@@ -526,6 +526,7 @@ export const templateBlanks = Object.freeze([
   "act_day",
   "norms",
   "findings",
+  "statement",
   "laws",
   "dates",
   "venue",

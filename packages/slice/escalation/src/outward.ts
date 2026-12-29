@@ -70,7 +70,7 @@ function lookedAt(cleared: readonly C.ShownNoBreach[]): string {
  *  evidence showed, since that a rule was not followed is stated in the case alone, by Civicsmith. Each is of the past, for
  *  the evidence may show something else since. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
 function saidOf(
   { did, to, ending }: ActDone,
@@ -117,7 +117,7 @@ const mayGo =
     mayStandOutside(given.actions, document);
 /** Whether Civicsmith's statement of a norm can be given outside the team, by the newest determination of a line, the one
  *  that is live if any is. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function isStated(state: State, of: string, { norm, portion }: Named): boolean {
   const { determinations, whole } = state.given;
   const line = lineFrom(state, of);

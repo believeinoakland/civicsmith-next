@@ -249,6 +249,7 @@ export {
   actionsExpungedUnderHold,
   actionsHeld,
   actionsNaming,
+  caseStating,
   claimStands,
   correspondence,
   deedsOf,
@@ -563,11 +564,15 @@ export type StatementUnknown = "statement_unknown";
 /** Why a statement is not put on an action; the items name its determination and norm. For `no_statement` a fact gives the
  *  `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`,
  *  `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or
- *  the action of none, since whoever sees the action reads what it states. `not_publishable` alone names in the items,
+ *  the action of none, since whoever sees the action reads what it states; or, asked last, `no_case`, where the outcome is
+ *  `not_followed` and no case states the same of the act (`caseStating`), which tells that outcome and so is told to a call
+ *  alone that is told it. `not_publishable` alone names in the items,
  *  after these, each document that counts there and may not stand outside, and none where it is something else that can't
  *  be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts;
  *  any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or
- *  somebody who may opens the document. */
+ *  somebody who may opens the document; or they prepare the case, which states the rule once its owners put it in, and add
+ *  the statement then. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type StatementRefused = StatementUnknown | NoStatement;

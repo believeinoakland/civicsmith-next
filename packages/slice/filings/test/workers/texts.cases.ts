@@ -30,7 +30,7 @@ import {
   texts,
   textsOfAction,
 } from "../../contract.ts";
-import { beforeEvent, codes, mark, meetingIn } from "./cited.ts";
+import { beforeEvent, carrying, codes, mark, meetingIn } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, says, send, sending } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
@@ -155,7 +155,7 @@ export const Cases = casesObject({
       const caution = { tier: "file_with_caution" } as const;
       const start = (given: Partial<ActionSays> = {}) => opened(w, mine.office, { ...caution, ...given });
       const told = async (text: string) => (await refusals(w, text)).map((one) => one.code);
-      const grounded = { ...resting(mine.determination), claimsBreach: true };
+      const grounded = carrying(mine, "not_followed");
 
       const { text: open } = await prepare(w, await start(), "On {{reference}} and {{period}}: please answer.");
       assert.deepEqual(await refusals(w, open), [

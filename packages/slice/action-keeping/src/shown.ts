@@ -61,7 +61,9 @@ function statementShown(eyes: Eyes, one: C.StatementKept): C.StatementShown | nu
   const isTold = eyes.isTold(read);
   return {
     ...{ determination, norm, portion },
-    ...(isTold ? { gave: one.gave, stands: standsBy(one, judged, read) } : { gave: null, stands: null }),
+    ...(isTold
+      ? { gave: one.gave, part: one.part, stands: standsBy(one, judged, read) }
+      : { gave: null, part: null, stands: null }),
   };
 }
 
