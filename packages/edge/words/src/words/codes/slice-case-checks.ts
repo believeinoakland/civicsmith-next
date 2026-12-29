@@ -100,7 +100,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   standard_changed: "A standard is held otherwise now, or one was found in a document of the case.",
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
-  determination_changed: "A determination or an outcome has changed.",
+  determination_changed:
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",

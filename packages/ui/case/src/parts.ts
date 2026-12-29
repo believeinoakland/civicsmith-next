@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
 import {
   called,
@@ -65,6 +66,14 @@ export const importedAt = (id?: string, edition?: number): string =>
 /** The public page of a published case, or of one edition of it (`ui/published` states them). */
 export const publicCase = (id: string, edition?: number): string =>
   `/public/cases/${encodeURIComponent(id)}${edition === undefined ? "" : `/${edition}`}`;
+/** One act of an office beside its rules, as the team has it (`ui/matter` states it). */
+export const matterAt = (determination: string): string =>
+  screenAddress(["app", "matter", ":subject"], { subject: determination });
+/** The facts a case's text states: its last line holds them alone (`writeCaseDocument` of `slice/case-document`). */
+export function factsIn(text: string): CaseDocument {
+  const whole = text.trimEnd();
+  return JSON.parse(whole.slice(whole.lastIndexOf("\n") + 1)) as CaseDocument;
+}
 /** The declared bias as a project has it (`ui/settings` states it). */
 export const biasOf = (project: string): string => `/app/bias/${encodeURIComponent(project)}`;
 export const isDraft = (id: string): boolean => id.startsWith("DRAFT-");
