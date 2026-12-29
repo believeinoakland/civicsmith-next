@@ -972,6 +972,131 @@ test("a font's list of widths ends where its letters now end", async () => {
   assert.match(holds(r.bytes), /\/LastChar 108/);
 });
 
+/** A TrueType program of a square for each place of its one map: the glyph after the first is one unit wide, and so on. */
+function squares(platform: number, encoding: number, places: readonly number[]): Buffer {
+  const u16 = (...all: number[]): Buffer => Buffer.from(all.flatMap((n) => [(n >> 8) & 255, n & 255]));
+  const glyph = (n: number): Buffer =>
+    Buffer.concat([u16(1, 0, 0, n, n, 3, 0), Buffer.from([1, 1, 1, 1]), u16(0, n, 0, -n, 0, 0, n, 0)]);
+  const count = places.length + 1;
+  const glyphs = Array.from({ length: count }, (_, i) => glyph(i + 1));
+  const size = glyphs[0]!.length;
+  const by = [...places.entries()].sort((a, b) => a[1] - b[1]);
+  const n = by.length + 1;
+  const map =
+    platform === 1
+      ? Buffer.concat([u16(0, 262, 0), Buffer.from(Array.from({ length: 256 }, (_, c) => places.indexOf(c) + 1))])
+      : Buffer.concat([
+          u16(4, 16 + 8 * n, 0, 2 * n, 0, 0, 0, ...by.map(([, c]) => c), 0xffff, 0, ...by.map(([, c]) => c), 0xffff),
+          u16(...by.map(([i, c]) => i + 1 - c), 1, ...Array.from({ length: n }, () => 0)),
+        ]);
+  const head = Buffer.alloc(54);
+  head.writeUInt16BE(1000, 18);
+  const hhea = Buffer.alloc(36);
+  hhea.writeUInt16BE(count, 34);
+  const tables: [string, Buffer][] = [
+    ["cmap", Buffer.concat([u16(0, 1, platform, encoding, 0, 12), map])],
+    ["glyf", Buffer.concat(glyphs)],
+    ["head", head],
+    ["hhea", hhea],
+    ["hmtx", u16(...glyphs.flatMap(() => [600, 0]))],
+    ["loca", u16(...Array.from({ length: count + 1 }, (_, i) => (i * size) / 2))],
+    ["maxp", u16(1, 0, count)],
+  ];
+  let at = 12 + 16 * tables.length;
+  const list = tables.map(([name, d]) => {
+    const entry = Buffer.alloc(16);
+    entry.write(name, "latin1");
+    entry.writeUInt32BE(at, 8);
+    entry.writeUInt32BE(d.length, 12);
+    at += d.length;
+    return entry;
+  });
+  return Buffer.concat([u16(1, 0, tables.length, 0, 0, 0), ...list, ...tables.map(([, d]) => d)]);
+}
+/** The widths of the squares a copy's program shows for places of its first map; 0 where it shows none. */
+async function squaresAt(b: Uint8Array, places: readonly number[]): Promise<number[]> {
+  const doc = (await openPdf(b))!;
+  for (const v of valuesOf(doc)) {
+    if (v === null || typeof v !== "object" || v.t !== "stream") continue;
+    const d = Buffer.from((await doc.streamDecoded(v)) ?? []);
+    if (d.length < 12 || d.readUInt32BE(0) !== 0x00010000) continue;
+    const table = (name: string): Buffer => {
+      for (let i = 12; ; i += 16)
+        if (d.toString("latin1", i, i + 4) === name)
+          return d.subarray(d.readUInt32BE(i + 8)).subarray(0, d.readUInt32BE(i + 12));
+    };
+    const [cmap, loca, glyf] = [table("cmap"), table("loca"), table("glyf")];
+    const map = cmap.subarray(cmap.readUInt32BE(8));
+    return places.map((place) => {
+      let glyph = 0;
+      if (map.readUInt16BE(0) === 6) {
+        const i = place - map.readUInt16BE(6);
+        glyph = i >= 0 && i < map.readUInt16BE(8) ? map.readUInt16BE(10 + 2 * i) : 0;
+      } else {
+        const n = map.readUInt16BE(6) / 2;
+        for (let i = 0; i < n; i++)
+          if (map.readUInt16BE(14 + 2 * i) === place) glyph = (place + map.readUInt16BE(16 + 4 * n + 2 * i)) & 0xffff;
+      }
+      const from = loca.readUInt32BE(4 * glyph);
+      return glyph === 0 || loca.readUInt32BE(4 * glyph + 4) === from ? 0 : glyf.readUInt16BE(from + 6);
+    });
+  }
+  throw new Error("no program");
+}
+const own = (encoding: string, program: Buffer, map = "", key = "FontFile2") => ({
+  90:
+    `<</Type /Font /Subtype /${key === "FontFile" ? "Type1" : "TrueType"} /BaseFont /ABCDEF+X /FirstChar 0 /LastChar 255 /Widths [${"600 ".repeat(256)}] ` +
+    `${encoding && `/Encoding ${encoding} `}/FontDescriptor 101 0 R ${map && "/ToUnicode 103 0 R"}>>`,
+  101: `<</Type /FontDescriptor /FontName /X /Flags 32 /${key} 102 0 R>>`,
+  102: { dict: "", data: program },
+  103: { dict: "", data: map },
+});
+
+test("each letter that stays keeps its glyph, by whichever map its font's program is read", async () => {
+  // A quote mark after the name, whose place in the Macintosh's encoding is another than in Windows'.
+  const content = "BT /F1 10 Tf 131.1 700 Td (JB) Tj 0 -100 Td (A\\222\\351) Tj ET";
+  const older = own("/WinAnsiEncoding", squares(1, 0, [0x4a, 0x42, 0x41, 0xd5, 0x8e, 0x92]));
+  const mac = copied(await redactFile(pages([{ content }], older), [NAME]));
+  assert.deepEqual(await squaresAt(mac.bytes, [0x41, 0xd5, 0x8e, 0x4a]), [4, 5, 6, 0]);
+  const newer = own("/WinAnsiEncoding", squares(3, 1, [0x4a, 0x42, 0x41, 0x2019, 0xe9]));
+  const windows = copied(await redactFile(pages([{ content }], newer), [NAME]));
+  assert.deepEqual(await squaresAt(windows.bytes, [0x41, 0x2019, 0xe9, 0x4a]), [4, 5, 6, 0]);
+});
+
+test("a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph", async () => {
+  // The name is of codes 1 and 2, and "AB" and a joined "fi" follow, so that all came in the order of their codes.
+  const encoding = "<</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /J /K 150 /fi]>>";
+  const map =
+    "1 begincodespacerange <00> <ff> endcodespacerange 5 beginbfchar <01> <004A> <02> <004B> <41> <0041> <42> <0042> <96> <00660069> endbfchar";
+  const content = "BT /F1 10 Tf 131.1 700 Td <0102> Tj 0 -100 Td <414296> Tj ET";
+  const program = squares(3, 1, [0x4a, 0x4b, 0x41, 0x42, 0xfb01]);
+  const r = copied(await redactFile(pages([{ content }], own(encoding, program, map)), [NAME]));
+  assert.equal((await texts(r.bytes))[0]!.trim(), "ABfi");
+  assert.match(holds(r.bytes), /\/Differences \[1 \/A 2 \/B 3 \/fi\]/);
+  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x42, 0xfb01, 0x4a]), [4, 5, 6, 0]);
+  // An older program goes, and its joined letters are named too.
+  const older = own(encoding, Buffer.from("%!PS-AdobeFont-1.0"), map, "FontFile");
+  const plain = copied(await redactFile(pages([{ content }], older), [NAME]));
+  assert.match(holds(plain.bytes), /\/Differences \[1 \/A 2 \/B 3 \/fi\]/);
+});
+
+test("a drawn group written again names its own font, though the page's has the same name and size", async () => {
+  const form = {
+    100: {
+      dict: "/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources <</Font <</F1 101 0 R>>>>",
+      data: "BT /F1 10 Tf 131.1 700 Td (AB) Tj 0 -100 Td (CD) Tj ET",
+    },
+    101: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding <</BaseEncoding /WinAnsiEncoding /Differences [67 /X /Y]>> /ToUnicode 102 0 R>>",
+    102: {
+      dict: "",
+      data: "1 begincodespacerange <00> <ff> endcodespacerange 4 beginbfchar <41> <0041> <42> <0042> <43> <0058> <44> <0059> endbfchar",
+    },
+  };
+  const content = "BT /F1 10 Tf 100 500 Td (Stays) Tj ET /G Do";
+  const r = copied(await redactFile(pages([{ content, resources: "/XObject <</G 100 0 R>>" }], form), [NAME]));
+  assert.match((await texts(r.bytes))[0]!, /XY/);
+});
+
 test("an older font whose glyphs are named by their letters is left out, and its text still reads", async () => {
   // "Zyx Quincy-Vaughn came in" and "the rest stays here", in a Type 1 program LibreOffice carries.
   const r = copied(await redactFile(fixture("type1.pdf"), [area(0, 90, 75, 193, 83)]));

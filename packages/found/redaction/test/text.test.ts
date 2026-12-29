@@ -26,6 +26,9 @@ test("neither the blanks after a name in a column nor what a page says of it bes
   }
   assert.equal(copies[0], `Name              Race\n\n${MARK}  Black\n\nEnd.`);
   assert.equal(copies[0], copies[1]);
+  // Two such beside each other share the blanks between them.
+  const both = copied(await redactFile(utf8("Ng        Li      Black\n\nEnd."), [para(0, [0, 2]), para(0, [10, 12])]));
+  assert.equal(textOf(both.bytes), `${MARK}  ${MARK}  Black\n\nEnd.`);
   const page = utf8(
     '<html><body><main><p id="q-4711" title="Quigley, Jane A."><span aria-label="Ms. Q">Jane Quigley</span></p><p title="Kept">was heard</p></main></body></html>',
   );

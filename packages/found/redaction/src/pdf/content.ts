@@ -903,7 +903,14 @@ class Content {
     const m = graph.numbers(x.dict.Matrix);
     const ctm = m?.length === 6 ? times(m as unknown as Matrix, this.state.ctm) : this.state.ctm;
     this.tell();
-    const { ctm: _, ...text } = this.state;
+    // What it begins in is a font it can't name: the same name in it may be of another.
+    const { ctm: _, ...own } = this.state;
+    const [scale, spacing, wordSpacing, leading, rise, mode] = own.told;
+    const text: Omit<State, "ctm"> = {
+      ...own,
+      as: null,
+      told: [scale, spacing, wordSpacing, leading, rise, mode, null],
+    };
     const { sight } = this;
     if (sight && look) text.look = sight.within(look, x.dict, ctm);
     const layers = sight?.enters(x.dict);

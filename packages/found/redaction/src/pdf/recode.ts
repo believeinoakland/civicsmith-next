@@ -58,6 +58,7 @@ export function numbered(
       continue;
     }
     if (isSpaced && next === 32) next++;
+    if (isSpaced && next > 255) throw unproven("font_tells");
     to.set(code, next++);
   }
   return to;
@@ -132,6 +133,7 @@ export async function recodeContents(
   walk: Walk,
   by: Recoded,
   drawn: Iterable<PdfValue>,
+  rest: () => Promise<void>,
   {
     contentOf,
     setContent,
@@ -142,11 +144,13 @@ export async function recodeContents(
 ): Promise<void> {
   if (by.size === 0) return;
   for (const page of g.pages) {
+    await rest();
     const plain = await contentOf(page);
     const again = plain && recoded(g, plain, g.inherited(page, "Resources"), by, true);
     if (again) await setContent(page, again);
   }
   for (const n of new Set([...walk.painted, ...[...drawn].flatMap((v) => refOf(v) ?? [])])) {
+    await rest();
     const s = g.get(g.objects.get(n));
     if (!isStream(s) || g.name(s.dict.Subtype) === "Image") continue;
     const plain = await g.plain(s);

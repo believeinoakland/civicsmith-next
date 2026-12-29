@@ -919,6 +919,13 @@ test("what a program notes of a name beside its letters goes too: the copy is th
   ];
   assert.deepEqual(unzip(one.bytes)["word/document.xml"], unzip(other.bytes)["word/document.xml"]);
 
+  // A table of many columns stays on its page.
+  const broad = changed(plain, {
+    "word/document.xml": (s) => s.replace('<w:gridCol w:w="1100"/>', '<w:gridCol w:w="1100"/>'.repeat(9)),
+  });
+  const wide = copied(await redactFile(broad, [cell], { shownElsewhere: "allow" }));
+  assert.equal(textOf(unzip(wide.bytes)["word/document.xml"]!).split('<w:gridCol w:w="1000"/>').length, 10);
+
   const slideOf = (inside: string, wide: number) =>
     changed(fixture("deck.pptx"), {
       "ppt/slides/slide1.xml": (s) =>

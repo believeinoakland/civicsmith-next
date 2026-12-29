@@ -3,10 +3,10 @@
 // used is often named so, by six letters and a plus, but need not be; so every one is cut.
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
-import { bytesOf, latin1 } from "../platform.ts";
+import { bytesOf, decodeAs, latin1 } from "../platform.ts";
 import { unproven } from "../refusal.ts";
 import type { LeftOuts } from "../words.ts";
-import { nameOfLetter } from "./carried.ts";
+import { nameOfLetter, oneOf } from "./carried.ts";
 import type { FontUse } from "./content.ts";
 import {
   emptyGlyphs,
@@ -257,6 +257,16 @@ function cutEncoding(g: Graph, use: Cut, made: Dict, isNamedAnew = false): Reado
       at++;
     }
   }
+  // A letter that the encoding's base told by its code alone has another code now, and so is named.
+  const told = new Set(left.map(([code]) => code));
+  if (use.isRenumbered && !isNamedAnew)
+    for (const code of use.after) {
+      const { letters } = use.before.get(code)!;
+      if (told.has(use.to(code)) || letters === null) continue;
+      const n = nameOfLetter(letters);
+      if (n === null) throw unproven("font_tells");
+      left.push([use.to(code), n]);
+    }
   left.sort(([a], [b]) => a - b);
   made.Encoding = dict(copyOf({ ...encoding, Differences: list(left.flatMap(([code, n]) => [code, name(n)])) }));
   return names;
@@ -280,29 +290,53 @@ function cutWidths(g: Graph, use: Cut, made: Dict): void {
   );
 }
 
+/** The places of letters in the older of a program's two maps, which is by the Macintosh's own encoding. */
+const macintosh = new Map(
+  Array.from({ length: 224 }, (_, i) => [decodeAs(Uint8Array.of(i + 32), "macintosh"), i + 32] as const),
+);
+
+/** Where a program's map has these letters, as a reader looks one up that the font names; undefined where it is read by
+ *  the font's codes alone. */
+function placeIn(m: GlyphMap, letters: string | null): number | undefined {
+  const one = letters === null ? null : oneOf(letters);
+  if (one === null) return undefined;
+  if (m.platform === 1) return macintosh.get(one);
+  return m.platform === 0 || m.encoding !== 0 ? one.codePointAt(0) : undefined;
+}
+
 // The maps of a simple font's program by the codes its letters have now, and the glyphs they lead to, by their letters.
+// A font that names its letters is read by these names, and by its codes where a map has none of them; any other by its
+// codes, as they are or past 0xf000.
 function mapsBy(
   use: Cut,
   parts: TrueType,
-  isByName: boolean,
+  isNamed: boolean,
 ): { readonly glyphs: readonly number[]; readonly maps: readonly GlyphMap[] } {
   const glyphs: number[] = [];
   const maps = parts.maps.map((m) => {
     const now = new Map<number, number>();
-    for (const code of use.after) {
-      const letter = use.before.get(code)!.letters?.codePointAt(0);
-      // A program's map by letters is read by them, as any is where the font names its letters; any other by the codes, as
-      // they are or past 0xf000.
-      const isRead = isByName || (m.platform === 3 && m.encoding !== 0);
-      const byLetter = isRead && letter !== undefined ? m.glyphs.get(letter) : undefined;
-      if (byLetter !== undefined) now.set(letter!, byLetter);
-      else
-        for (const past of [0, 0xf000]) {
-          const one = m.glyphs.get(past + code);
-          if (one !== undefined) now.set(past + use.to(code), one);
-        }
-      if (letter !== undefined && !use.isRenumbered && m.glyphs.has(letter)) now.set(letter, m.glyphs.get(letter)!);
+    const put = (at: number, glyph: number | undefined): void => {
+      if (glyph !== undefined && !now.has(at)) now.set(at, glyph);
+    };
+    const places = [...use.after].map((code) => {
+      const place = placeIn(m, use.before.get(code)!.letters);
+      return { code, place, glyph: place === undefined ? undefined : m.glyphs.get(place) };
+    });
+    const byName = (): void => {
+      for (const { place, glyph } of places) if (place !== undefined) put(place, glyph);
+    };
+    // Where a letter's place is another's code, what is read first is right.
+    if (isNamed) byName();
+    for (const { code, place, glyph } of places) {
+      if (isNamed && glyph !== undefined) continue;
+      for (const past of [0, 0xf000]) {
+        const own = m.glyphs.get(past + code);
+        put(past + use.to(code), own);
+        // A letter that only its code told may be named now.
+        if (isNamed && use.isRenumbered && place !== undefined) put(place, own);
+      }
     }
+    if (!isNamed) byName();
     glyphs.push(...now.values());
     return { ...m, glyphs: now };
   });
@@ -329,17 +363,17 @@ async function cutSimple(
   const parts = program ? readTrueType(program) : null;
   if (parts?.maps.length && isStream(file)) {
     if (use.isPacked) {
-      const { glyphs, maps } = mapsBy(use, parts, g.dict(use.font.dict.Encoding) !== null);
+      const { glyphs, maps } = mapsBy(use, parts, g.get(use.font.dict.Encoding) !== null);
       const packed = packGlyphs(parts, glyphs, maps);
       next.FontFile2 = ref(g.add(await compressed({ ...file.dict, Length1: packed.length }, packed)));
       return;
     }
     const kept = new Set<number>();
     for (const code of use.after) {
-      const letter = use.before.get(code)!.letters?.codePointAt(0);
+      const { letters } = use.before.get(code)!;
       for (const m of parts.maps)
-        for (const c of [code, 0xf000 + code, ...(letter === undefined ? [] : [letter])]) {
-          const glyph = m.glyphs.get(c);
+        for (const c of [code, 0xf000 + code, letters?.codePointAt(0), placeIn(m, letters)]) {
+          const glyph = c === undefined ? undefined : m.glyphs.get(c);
           if (glyph !== undefined) kept.add(glyph);
         }
     }

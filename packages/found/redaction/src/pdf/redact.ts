@@ -342,7 +342,7 @@ export async function redactPdf(
   removeFields(g, fields, passages);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
   for (const n of await cutFonts(g, walk.fonts, leftOut, recoded)) gone.add(n);
-  await recodeContents(g, walk, recoded, annotationsDrawn(g), {
+  await recodeContents(g, walk, recoded, annotationsDrawn(g), rest, {
     contentOf: (page) => contentOf(g, page),
     setContent: async (page, plain) => {
       const content = await g.addStream(copyOf({}), plain);

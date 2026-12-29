@@ -7,7 +7,9 @@ import type { Edits, Element, Markup } from "./xml.ts";
 import { valueOf } from "./xml.ts";
 
 /** What a width that was fitted to the words is put to: any, but always the same. */
-const WIDE = { box: "1828800", column: "2000", cell: "20" } as const;
+const WIDE = { box: "1828800", cell: "20" } as const;
+/** So for a table's columns, which together take no more than a page has beside its margins. */
+const [COLUMN, SHEET] = [2000, 9000] as const;
 
 const above = (e: Element | null, test: (e: Element) => boolean): Element | null => {
   for (let x = e; x; x = x.parent) if (test(x)) return x;
@@ -91,8 +93,9 @@ function widenColumns(m: Markup, cell: Element, e: Edits): void {
     ?.child((x) => x.local === "tcW" && valueOf(m, x, "w:type") === "auto");
   if (!isFitted) return;
   const grid = above(cell, ({ name }) => name === "w:tbl")?.child((x) => x.local === "tblGrid");
-  for (const x of grid?.children() ?? [])
-    if (x.local === "gridCol") putAll(e, x, (name) => name === "w:w", WIDE.column);
+  const columns = [...(grid?.children() ?? [])].filter((x) => x.local === "gridCol");
+  const wide = String(Math.min(COLUMN, Math.floor(SHEET / columns.length)));
+  for (const x of columns) putAll(e, x, (name) => name === "w:w", wide);
 }
 
 /** Widens a sheet's columns that a program fitted to their longest words, where some of those went. */

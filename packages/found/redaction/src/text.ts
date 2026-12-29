@@ -180,13 +180,16 @@ function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: R
     // A paragraph stands in the file as it was read, but that a line may end there in a carriage return too.
     const found = locate(text, p.text, at);
     if (!found) throw unproven("copy_differs");
+    let past = 0;
     for (const s of ordered(cut.get(i) ?? [])) {
       const [from, to] = [found[s.from]!, found[s.to - 1]! + 1];
       // The blanks that set a column of a plain text at its place are as many as the words beside them leave.
+      // Those between two passages go with the first: a change that reached into another would not be made.
       const before =
-        format === "text" ? (/ {3,}$/.exec(text.slice(Math.max(0, from - PADDED), from))?.[0].length ?? 0) : 0;
+        format === "text" ? (/ {3,}$/.exec(text.slice(Math.max(past, from - PADDED), from))?.[0].length ?? 0) : 0;
       const after = format === "text" ? (/^ {3,}/.exec(text.slice(to, to + PADDED))?.[0].length ?? 0) : 0;
       e.put(from - before, to + after, `${before ? "  " : ""}${MARK}${after ? "  " : ""}`);
+      past = to + after;
     }
     at = found.at(-1)! + 1;
   });
