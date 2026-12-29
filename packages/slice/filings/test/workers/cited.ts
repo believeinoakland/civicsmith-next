@@ -1,18 +1,21 @@
 // What a sentence of a test cites: a finding of a prepared case, as it is held or published, and a letter of an action.
 // And a text whose marks are judged as an act that prepares or revises one judges them.
+import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ActionId, EntryId } from "@civicsmith/slice-action";
 import type { EntryKept } from "@civicsmith/slice-action-keeping";
 import { type citeLeg, concludeQuestion } from "@civicsmith/slice-citing";
-import type { FindingAsked } from "@civicsmith/slice-determinations";
+import { type FindingAsked, statementOf } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { type ArgsOf, at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, opened as asked, cited } from "@civicsmith/world/slice-inquiry";
-import { preparedOf } from "@civicsmith/world-actions";
+import { determinationsOf, preparedOf } from "@civicsmith/world-actions";
+import type { OneOfEach } from "@civicsmith/world-actions/cases";
 import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
 import { versionsHeld } from "../../src/held.ts";
 import { type Marked, marksJudged, sentencesShown } from "../../src/sentences.ts";
@@ -138,3 +141,20 @@ export const mark = (sentence: string, more: Partial<SentenceMark> = {}): Senten
   ...more,
 });
 export const codes = (one: SentenceShown | undefined) => one?.faults?.map(({ code }) => code) ?? null;
+
+/** Says of every paper that a determination's statement rests on that no one gave it: of one that nobody said it of, it
+ *  isn't known whether whoever gave it may be told. */
+export async function statementsOpened(w: World, { norm }: OneOfEach, determination: string) {
+  const papers = new Set<Id<string>>();
+  const of = { norm: id(norm) as never, portion: null };
+  statementOf(determinationsOf(w), await w.as("ann"), determination, of, (paper) => {
+    papers.add(paper);
+    return true;
+  });
+  for (const document of papers) {
+    const arrived = arrivedAt(w, document);
+    const given = await w.refused("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay there." });
+    // What the copy fetched itself was given by nobody.
+    assert.ok(["accepted", "not_given"].includes(given), given);
+  }
+}

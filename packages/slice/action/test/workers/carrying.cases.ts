@@ -8,8 +8,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, value, type World } from "@civicsmith/world";
 import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
-import { stateInCase } from "@civicsmith/world/stated-cases";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { PART, stateInCase } from "@civicsmith/world/stated-cases";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { ACTION_PACKAGE, type ActionAsked, createAction, judgeStated, type StatesAsked } from "../../contract.ts";
@@ -84,7 +84,11 @@ export const Cases = casesObject({
       value(judgeStated(actionsOf(w), ann, states(office, { states: given }))).refusedFor.map((it) => told(it as Told));
     assert.deepEqual(judge([other], elsewhere.office)[0]?.[0], "no_case");
     const part = { key: "notice", speaksOf: "when the notice was posted", notLookedAt: ["what it says"] };
-    for (const near of [{ ...other, part }, { ...other, reads: "followed" as const }, { ...of, norm: other.norm }]) {
+    for (const near of [
+      { ...other, part },
+      { ...other, reads: "followed" as const },
+      { ...of, norm: other.norm },
+    ]) {
       const takenBack = stateInCase(w, near);
       assert.deepEqual(judge([other], elsewhere.office)[0]?.[0], "no_case");
       takenBack();
@@ -107,7 +111,7 @@ export const Cases = casesObject({
     };
     const before = value(judgeStated(actionsOf(w), ann, states(one.office, { states: [of] })));
     assert.deepEqual(before.refusedFor, []);
-    assert.deepEqual(before.states, [{ ...of, gave: "not_followed", part: null, stands: "stands" }]);
+    assert.deepEqual(before.states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
     const { action, ...made } = await started(w, one.office, { states: [of] });
     // What the determination has to disclose is disclosed, though it was named by its statement alone.
     assert.deepEqual([made.states, made.rests, made.discloses], [before.states, before.rests, before.discloses]);
@@ -173,7 +177,7 @@ export const Cases = casesObject({
     await limit(w, paper, [TIPS]);
     assert.deepEqual(await start(), inTheWay);
     // What was put there before stands: whoever places its words is told that they may not go.
-    assert.deepEqual((await shown(w, action)).states, [{ ...of, gave: "not_followed", part: null, stands: "stands" }]);
+    assert.deepEqual((await shown(w, action)).states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
   },
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
