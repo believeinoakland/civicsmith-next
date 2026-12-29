@@ -130,7 +130,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       wasBroken: reads === BROKEN || wasBroken(state, pair),
       noted: eachNotedOf(state, pair).map(({ outcome }) => outcome as C.NormHeld["noted"][number]),
       rests: rests.map(idOf),
-      rested: documentsHad(state, pair).map(idOf),
+      rested: documentsHad(state, working).map(idOf),
       toldToAll: tellsProject(state, pair.project, rests),
       mark: markOf(state, working),
     };

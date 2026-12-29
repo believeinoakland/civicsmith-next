@@ -23,3 +23,4 @@ Unit 8b of [`action-answers.md`](../../contracts/action-answers.md) §3.4 and §
 - `slice/determinations` `CureShown` -> none: a comment.
 - `slice/norm-answers` `NormHeld` -> none: `noted`, `rests` and `rested` are new, and nothing else changed. `noteNorms` is new.
 - `slice/determinations` `DeterminationInLine` -> none: `noted`, `rests` and `rested` stand in place of `wasBroken`, which `slice/escalation` alone read. `noteReadings` is new, for it.
+- `slice/norm-answers` `NormRead` -> none: `withheld` is told of an outcome that has changed before its history has it, as after.

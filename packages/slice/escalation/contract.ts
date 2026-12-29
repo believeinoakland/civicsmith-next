@@ -40,7 +40,8 @@
 //
 // Rule: the norms pursued. They are every norm that the determination it was opened on names, or one that took its place
 // since, and that read as not followed when the escalation was opened or at any time since, by what the evidence shows and
-// by its history (`shows` and `had` of `NormShown`, for the whole record). One that had read so only before that is none. A
+// by its history (`shows` and `had` of `NormShown`, for the whole record). One that had read so only before that is none; but
+// one that the record had so still, since its change wasn't noted yet (`noted` of `DeterminationInLine`), is pursued. A
 // whole norm and a portion of it are two, and a portion is compared by its parsed path. One that the last determination
 // leaves out is pursued still, and reads as ever, since what the evidence shows belongs to the act and not to the
 // determination that names it. Of one that ended they are those that it pursued then.
@@ -50,7 +51,7 @@
 // | It is | When | Told as |
 // |---|---|---|
 // | put right | a cure of the breach stands, of whichever kind, one from before the opening too (`CureShown` of `slice/determinations`, whose `by` alone tells the kind) | by its kind: followed later, or undone; never the one as the other |
-// | no breach | the last determination is live, and the norm reads `followed` or `asked_nothing` | that there was none, with which answer changed, by which document and since when; never as put right |
+// | no breach | the last determination is live, the norm reads `followed` or `asked_nothing`, and that is noted, so that its history tells by what it came to | that there was none, with which answer changed, by which document and since when; never as put right |
 // | not settled | anything else: `not_followed` with no cure, `undetermined`, `no_measure`, or nothing stated | what is missing |
 //
 // A cure stands only while the breach does, so no norm is both. That the office stops, or promises to put it right,
@@ -821,7 +822,8 @@ export type ComplianceNotRestored = "compliance_not_restored";
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export type ConsequencesNotAddressed = "consequences_not_addressed";
 /** To end it with "no breach": the evidence doesn't show that there was none. A norm pursued reads otherwise than
- *  `followed` or `asked_nothing`, or the last determination of the line isn't live; the items name each such norm, and a fact
+ *  `followed` or `asked_nothing`, or came to that so lately that it isn't noted yet, or the last determination of the line
+ *  isn't live; the items name each such norm, and a fact
  *  for each outcome among them what it reads (`reads`). An undetermined outcome shows no ending, and a breach that was cured
  *  was one. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when

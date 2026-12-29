@@ -49,7 +49,7 @@
 // |---|---|
 // | counts, or is unread, or its going leaves a question not known; for every question, one that gives the act's day, and for one that counts from another's day, that other's | how that question reads, the outcome, one it had, nor what was asked for it |
 // | was left out, or went and changed nothing | that it was laid, left out or removed |
-// | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`) |
+// | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`), told `withheld` before its history has it too |
 //
 // Never its id, nor what of it is withheld.
 //
@@ -825,7 +825,8 @@ export const daysOfAct: (
  *  the mark as it was. `noted` is how it read when it was noted last, by which alone a change is told that its history
  *  (`OutcomeHad`) doesn't have yet: none where it never was, and more than one only where two acts were found to be one
  *  since. `rests` names the norm and every document that its outcome turns on, those of the act's day and of whom the norm
- *  binds too, and `rested` those that an earlier outcome did, by which it is found who may be told of either. */
+ *  binds too, and `rested` those that an earlier outcome did, the one noted last too where it is another now, by which it is
+ *  found who may be told of either. */
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
   readonly noted: readonly (OutcomeKind | null)[];
