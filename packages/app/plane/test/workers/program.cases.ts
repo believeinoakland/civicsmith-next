@@ -1,6 +1,7 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { removePassage } from "@civicsmith/intake-withholding";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
@@ -55,6 +56,55 @@ async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<R
 }
 
 const FRAMED = { "content-type": "application/x-civicsmith-ask" };
+/** Starts the program for a team's founder, with a scanner that finds nothing, and answers what does an op as a member,
+ *  the founder unless another's cookie is given, and what brings the team a file of text. */
+async function member(state: DurableObjectState, env: Parameters<typeof started>[1]) {
+  const { post, store } = await started(state, env, {
+    CLAIM,
+    PROFILES: '["oakland-alameda"]',
+    FILE_SCANNER: { fetch: findingNothing } as never,
+  });
+  const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
+  assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
+  const enter = async (handle: string): Promise<string> => {
+    const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+    return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+  };
+  const fay = await enter("fay");
+  const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
+    const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
+    const said = await told(
+      file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
+    );
+    assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+    const value = said.value as { readonly written?: unknown };
+    return (value.written ?? value) as T;
+  };
+  await does("record_team", { team: "harbor-watch" });
+  const bring = async (name: string, bytes: string) => {
+    const { upload } = await does<{ upload: string }>("begin_upload", {
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      bytes: bytes.length,
+      name,
+      mediaType: null,
+      arrival: { came: "given", from: "a clerk at the counter", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    });
+    await does("put_upload_part", { upload, index: 0 }, bytes);
+    const { document } = await does<{ document: string }>("finish_upload", { upload });
+    const isRead = async () => {
+      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
+      return state.text === "read" && state.complete === "whole";
+    };
+    return { document, isRead };
+  };
+  return { post, store, fay, enter, does, bring };
+}
+
 type Written<T> = { readonly written: T };
 
 export const Cases = casesObject({
@@ -383,49 +433,12 @@ export const Cases = casesObject({
   // canon:vm9by6 — The ancestors: every question and project reached upward by basis legs and citations, to a depth of six
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   "a document's task reaches a member's feed under the questions that rest on it": async (state, env) => {
-    const { post, store } = await started(state, env, {
-      CLAIM,
-      PROFILES: '["oakland-alameda"]',
-      FILE_SCANNER: { fetch: findingNothing } as never,
-    });
-    const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
-    assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
-    const enter = async (handle: string): Promise<string> => {
-      const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
-      return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-    };
-    const fay = await enter("fay");
-    const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
-      const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
-      const said = await told(
-        file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
-      );
-      assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-      const value = said.value as { readonly written?: unknown };
-      return (value.written ?? value) as T;
-    };
-    await does("record_team", { team: "harbor-watch" });
-    const bytes =
-      "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n\nHarbor Freight asked for the lease.\n";
-    const { upload } = await does<{ upload: string }>("begin_upload", {
-      sha256: createHash("sha256").update(bytes).digest("hex"),
-      bytes: bytes.length,
-      name: "minutes.txt",
-      mediaType: null,
-      arrival: { came: "given", from: "a clerk at the counter", where: null },
-      evidence: "document",
-      letter: "B",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      limitedTo: null,
-    });
-    await does("put_upload_part", { upload, index: 0 }, bytes);
-    const { document } = await does<{ document: string }>("finish_upload", { upload });
+    const { post, store, fay, enter, does, bring } = await member(state, env);
+    const { document, isRead } = await bring(
+      "minutes.txt",
+      "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n\nHarbor Freight asked for the lease.\n",
+    );
     // Nothing cites a file before it is scanned and read, which takes as many firings as it takes.
-    const isRead = async () => {
-      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
-      return state.text === "read" && state.complete === "whole";
-    };
     for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
       await store.alarm();
       await passes(100);
@@ -480,6 +493,51 @@ export const Cases = casesObject({
     // The founder is given no task, so with no other administrator it is anybody's.
     assert.deepEqual(await homes(await enter("bo")), { cases: [...open].sort(), unknown: ["out_of_sight"] });
     assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a passage goes from a letter that the team sent once its own document is expunged": async (state, env) => {
+    const { does, bring } = await member(state, env);
+    const passage = "No lease was published in May.";
+    const source = await bring("minutes.txt", passage);
+    const letter = await bring("letter.txt", `What you did: ${passage} Please publish it.`);
+    const { entity } = await does<{ entity: string }>("create_entity", {
+      ...{ kind: "office", label: "Office of the Harbor Clerk", aliases: [] },
+    });
+    const words = (text: string) => ({ words: text, drafted: null });
+    const { action } = await does<{ action: { action: string } }>("create_action", {
+      ...{ project: null, kind: "records_request", name: words("The lease of the pier"), asks: null, rests: [] },
+      ...{ to: { is: "office", office: entity }, claimsBreach: false, override: null, replyOwed: null },
+      ...{ follows: null, forStep: null },
+    });
+    const { text } = await does<{ text: { text: string; seen: string } }>("prepare_text", {
+      ...{ action: action.action, purpose: { for: "action" } },
+      states: {
+        ...{ words: words("Please publish the lease."), fills: {}, marks: [], language: "en" },
+        ...{ namesBallot: false, answerBy: null, given: null },
+      },
+    });
+    await does("approve_text", { text: text.text, seen: text.seen, credit: { level: "team" } });
+    await does("record_text_sent", {
+      ...{ text: text.text, version: 1, document: letter.document },
+      sent: {
+        ...{ at: { value: "2026-05-20", precision: "day", zone: "America/Los_Angeles" }, by: "email", stage: null },
+        ...{ spokenBy: null, answers: null, receipt: null, next: null },
+      },
+    });
+    await does("expunge_document", {
+      ...{ document: source.document, ground: { ground: "confidential" }, reason: "It names a child." },
+    });
+
+    // As `slice/filings` asks it, of the program started over what the members did.
+    const { withholding, whole, admitWhole } = await compose(state.storage, settings(env), RELEASE);
+    await admitWhole();
+    const going = {
+      document: letter.document,
+      words: ["What you did: ", { of: source.document }, " Please publish it."],
+    };
+    const gone = await removePassage(withholding, whole(), going as never);
+    assert.equal(gone.ok ? gone.value.removed : gone.code, "now");
   },
 
   // canon:yjtmcf — Watch mark

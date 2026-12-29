@@ -2550,7 +2550,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stake: stakeReader(projects),
     }),
   );
-  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal, withholding }))
+    kept(register());
   const packets = kept(
     startCounselPackets({
       ...holds(COUNSEL_PACKETS_PACKAGE),
@@ -3035,6 +3036,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     views,
     renditions,
     importing,
+    /** What a passage of a letter sent is taken out by, and the context that sees the whole record. */
+    withholding,
+    whole: common.whole,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */
