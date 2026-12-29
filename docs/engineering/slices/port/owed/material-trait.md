@@ -61,5 +61,5 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 - `slice/case-evidence` checkHomeDetails, CoversHere, DetailStands, HomeDetailsShown -> none: the look asks of a document that wasn't public where anybody can get it, or whether it lists private persons.
 - `slice/case-facts` Travels -> none: a case may state `private_list`.
 - `slice/case-judging` DocumentCheck, RecordCheck -> none: `private_list_told` is a new check, and what a public document prints is no fault of `home_detail_told`.
-- `slice/case-check-forms` CaseNotice, CHECKED -> none: `public_by_word` is a new notice.
+- `slice/case-check-forms` CaseNotice, CHECKED, Wanted -> none: `public_by_word` is a new notice.
 - `slice/docket` HomeDetailsPrinted, PlacingBar -> none: `private_list` is a new answer and a new bar.
