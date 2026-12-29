@@ -1,0 +1,7 @@
+What goes wrong: a run of the assistant over a hidden project can propose here something for the whole team, with free words (`why` of each sentence). They are held for whoever sees the text's action, which may be for no project, and nothing keeps the project the run was over, so words drawn from that project's own work reach members who may not see it.
+
+What it breaks: `5cnh6y` and `yw3b6b`, a hidden project's thinking reaches only those who may read it.
+
+What to do: keep the project of the run (`ctx.run`, never what the assistant says) with the proposal, and tell of it, and let it be decided, only by a call that sees that project; what a member takes up is the member's own from then on. So `substrate/money`, `substrate/obligations` and `intake/review` do it since branch claude/sm-b8-theories.
+
+How sure: read in the code, not run, 27 December 2026. The assistant isn't on main yet, so no run can do it today.

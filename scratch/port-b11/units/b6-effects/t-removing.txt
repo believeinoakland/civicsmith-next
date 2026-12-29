@@ -1,0 +1,30 @@
+(node:31841) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:31853) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# cgroup working set is at least 90% of the memory limit (12365 of 13674 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2b5e3-99f4-750a-80c7-64b9cdd57bb9/claude-code-bash"))
+# (node:31853) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: removing.cases.ts
+    # Subtest: what a comparison says goes, whether it is open, set aside or drawn on, and that there was one stays
+    ok 1 - what a comparison says goes, whether it is open, set aside or drawn on, and that there was one stays
+      ---
+      duration_ms: 4333.033139
+      type: 'test'
+      ...
+    1..1
+ok 1 - removing.cases.ts
+  ---
+  duration_ms: 9705.664093
+  type: 'test'
+  ...
+1..1
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10594.128581

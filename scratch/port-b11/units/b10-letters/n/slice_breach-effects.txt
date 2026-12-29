@@ -1,0 +1,44 @@
+ng69xdpjq  flaw  reviseConsequence  (open)
+  from: report by port-b-9 2026-12-27T14:26:25.090Z
+      What goes wrong: a member's reason for an act is given here as a `Wording`, which takes the mark of a machine's draft: `reviseConsequence`, `stateAddressed`, `linkCure`, `endCure`. So this contract lets a draft stand where a member gives their reason.
+      
+      What it breaks: `4kb8pd` (no draft is ever placed in a field that states a member's reason for an act) and `dfk3b4`.
+      
+      What would mend it: such a reason is given as plain words, as `slice/project-stances` has it ("A member's reason is given bare, since no machine drafts one"), or a mark on it is refused, as `slice/bias` does. A mark held already is kept. Texts that aren't a reason keep theirs.
+      
+      How sure: read in the contract's types on 27 December 2026; not run, and the code was only searched for a refusal of such a mark, with none found. Whether something gives such a mark today was not looked for.
+
+nph9jngkz  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/breach-effects/test/workers/removing.cases.ts (Cases.every text of every act goes, with a person named as harmed, wherever it shows, and what was done stays)
+
+nfyjffygf  requirement  vs0tsj  Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act  (open)
+  change chyvjw268: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with pull request 1111: what harm comes to once the evidence shows no breach, whose document shows an act undone, and what a link of cure starts from. That an act undone is a cure at all stays with Bob (qxq2d4wdk).
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      Compliance is restored by a cure, linked by a member to the breach. There are two kinds.
+      
+      - **Followed.** A later act of the same office, determined compliant against the same norm. A fix, once determined compliant, is one.
+      - **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. It is told as "undone", never as "followed".
+      
+      A cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.
+    body now:
+      Compliance is restored by a cure, linked by a member to the breach. There are two kinds.
+      
+      - **Followed.** A later act of the same office, determined compliant against the same norm, on the part that was broken. A fix, once determined compliant, is one.
+      - **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. That the document is the office's own is told by what it states itself: that the office wrote, sent or signed it. It is dated after the act. It is told as "undone", never as "followed".
+      
+      A cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.
+  cited at: packages/slice/breach-effects/contract.ts ((file)), packages/slice/breach-effects/src/cures.ts (standsNot), packages/slice/breach-effects/src/curing.ts (judgeUndone), packages/slice/breach-effects/test/workers/cures.cases.ts (Cases.an act undone is shown by the office's own document of a later day, is told as undone, and falls with that document)
+
+n7a42rf3h  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+  cited at: packages/slice/breach-effects/test/workers/lists.cases.ts (Cases.determinations are listed by what they name, as far as the caller sees it)

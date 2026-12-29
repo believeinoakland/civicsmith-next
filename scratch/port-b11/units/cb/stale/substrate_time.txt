@@ -1,0 +1,25 @@
+packages/substrate/time/contract.ts:1588 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/contract.ts:1595 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/contract.ts:1682 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/time/src/events.ts:151 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/time/src/proposals.ts:242 (acceptTimeProposalRun)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/time/src/resting.ts:92 (eventsOutside)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/src/resting.ts:107 (eventsResting)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/test/workers/proposals.cases.ts:57 (Cases.a proposal is held apart until a member takes it up, which performs it as the member's act)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/time/test/workers/resting.cases.ts:71 (Cases.an event and a participant that go with the document rest on it only by what cites them outside the projects)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/test/workers/resting.cases.ts:95 (Cases.an event another attestation keeps seen rests on the document, by its own attestation or one a split left elsewhere)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/test/workers/resting.cases.ts:113 (Cases.what names an event seen by the document alone rests on it, until the relation is withdrawn)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/time/test/workers/resting.cases.ts:132 (Cases.how an event or a participant stands is told by any id it answers to)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

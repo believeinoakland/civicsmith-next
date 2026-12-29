@@ -1,0 +1,27 @@
+(node:1861) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ typecheck /home/user/sm-23-g
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck
+
+--- @civicsmith/world-standing-acts#typecheck
+
+> @civicsmith/world-standing-acts@ typecheck /home/user/sm-23-g/tools/world-standing-acts
+> tsc -b
+
+../../packages/intake/capture/src/filing.ts(515,85): error TS2694: Namespace '"/home/user/sm-23-g/packages/intake/capture/contract"' has no exported member 'LetterAsSent'.
+../../packages/intake/gathering/contract.ts(40,3): error TS2305: Module '"@civicsmith/intake-capture"' has no exported member 'LetterAsSent'.
+../../packages/intake/gathering/src/filing.ts(10,8): error TS2305: Module '"@civicsmith/intake-capture"' has no exported member 'LetterAsSent'.
+../../packages/intake/withholding/src/redacting.ts(407,43): error TS2367: This comparison appears to be unintentional because the types 'FilingRefused' and '"letter_as_sent"' have no overlap.
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 208 tasks in 2.1 minutes
+  62 had passed before (10 from the shared cache, 52 from this machine's)
+  65 ran, 1 failed, 81 not reached or not finished
+  failed: @civicsmith/world-standing-acts#typecheck
+  slowest: @civicsmith/world-published#typecheck 19 s, @civicsmith/substrate-organisations#typecheck 17 s, @civicsmith/substrate-obligation-forms#typecheck 15 s, @civicsmith/world-capture#typecheck 13 s, @civicsmith/world-standing-acts#typecheck 13 s, @civicsmith/intake-inbox#typecheck 13 s, @civicsmith/intake-text#typecheck 12 s, @civicsmith/world-norms#typecheck 12 s
+  44 new passes kept for everyone, by Cloudflare's API
+  5 passes not kept: the code changed while they ran, or they rest on something undeclared
+  the whole output: .turbo/check-1798341346305.log
+ ELIFECYCLE  Command failed with exit code 2.
+exit 2

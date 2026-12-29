@@ -1,0 +1,32 @@
+(node:19886) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b10-reset-link
+> node --no-warnings tools/build-cache/src/cli.ts check packages/kernel/credentials packages/slice/restore packages/tool/team-copy
+
+--- @civicsmith/tool-team-copy#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ once a copy is put back it is said who may get in first, and the one named is given a one-time password (847.729491ms)
+  Error [AssertionError]: the founder is said first, and apart from the others
+      at test/workers/putting-back.cases.ts:154:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 185 tasks in 3.0 minutes
+  58 had passed before (0 from the shared cache, 58 from this machine's)
+  127 ran, 1 failed
+  failed: @civicsmith/tool-team-copy#test
+  slowest: @civicsmith/slice-restore#test 68 s, @civicsmith/kernel-credentials#test 40 s, @civicsmith/tool-team-copy#test 17 s, @civicsmith/slice-standing-acts#typecheck 15 s, @civicsmith/substrate-money-sums#typecheck 14 s, @civicsmith/slice-aspirations#typecheck 13 s, @civicsmith/slice-find#typecheck 13 s, @civicsmith/slice-renditions#typecheck 13 s
+  118 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798518429937.log
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,24 @@
+nk2yxdnzj  requirement  843ch5  Who does what with obligations: the member, the system and the assistant  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    body before:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; determines, in Action, whether a rule was broken |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one and never says an act was within or outside a power |
+    body now:
+      | | Does |
+      |---|---|
+      | A member | Adopts an obligation, naming the clause; matches events to occurrences; decides which "Noticed" items to pursue; brings in what shows, in Action, whether a rule was followed |
+      | The system | Derives occurrences, their states and whether an obligation is in force; records each change of state; raises "overdue" once as "Noticed"; lists an office's powers with their instruments |
+      | The assistant, where enabled | Proposes obligations and powers from documents, labeled. It never adopts one. That an act broke or followed a rule on a power it may only propose, in Action, and a member must agree |
+  cited at: packages/substrate/obligation-forms/contract.ts (Transition)
+
+nmxvc5jc6  requirement  0f52ww  Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it  (open)
+  change c5s6e70hv: Harvest map §6 item 1108 (Bob, 28 December 2026, his own words in the canon viewer, on qs9wxebng): a law that expired has expired, and what rests on it is worked out anew.
+    body before:
+      Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it.
+    body now:
+      Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it. A source known not to have been in force on the day that sets an occurrence off gives none. Where that isn't known, the occurrence stands as its dates give it, overdue too, and says beside it that nobody has recorded whether the source was in force that day.
+  cited at: packages/substrate/obligation-forms/contract.ts (Occurrence)

@@ -1,0 +1,162 @@
+(node:5989) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+files 3857 / 3857
+   3650 checked	
+     53 unread	encrypted
+     31 unread	joined-bytes
+     18 encrypted	office
+     15 unread	unaccounted
+     15 unchecked	eocd-not-found
+     14 unchecked	central-directory-truncated
+     11 unread	nul-in-text
+     11 unchecked	no-evidence
+      8 unread	part-unreadable
+      7 encrypted	zip
+      4 unread	part-malformed
+      4 unchecked	legacy-powerpoint
+      3 unread	outside-its-group
+      2 unread	objstm-undecodable
+      2 unread	eocd-not-found
+      1 unread	rels-unparseable
+      1 unread	not-a-pdf
+      1 unread	format-differs
+      1 unread	crc-mismatch
+--- differ
+1674c1674
+< poi/test-data/document/clusterfuzz-testcase-minimized-POIHWPFFuzzer-5440721166139392.doc	checked			false
+---
+> poi/test-data/document/clusterfuzz-testcase-minimized-POIHWPFFuzzer-5440721166139392.doc	unread	joined-bytes		true
+1757c1757
+< poi/test-data/document/clusterfuzz-testcase-minimized-POIHWPFFuzzer-6610789829836800.doc	checked			false
+---
+> poi/test-data/document/clusterfuzz-testcase-minimized-POIHWPFFuzzer-6610789829836800.doc	unread	joined-bytes		true
+1963c1963
+< pdfjs/test/pdfs/issue9713.pdf	checked			false
+---
+> pdfjs/test/pdfs/issue9713.pdf	unread	joined-bytes		true
+2591c2591
+< pdfjs/test/pdfs/issue6069.pdf	checked			false
+---
+> pdfjs/test/pdfs/issue6069.pdf	unread	joined-bytes		true
+2961c2961
+< pdfjs/test/pdfs/scan-bad.pdf	checked			false
+---
+> pdfjs/test/pdfs/scan-bad.pdf	unread	joined-bytes		true
+3066c3066
+< gen/asciithenzip.xml	checked			false
+---
+> gen/asciithenzip.xml	unread	nul-in-text		true
+3076,3077c3076,3077
+< gen/before-http.pdf	checked			false
+< gen/attack-beforeheader-comment.pdf	checked			false
+---
+> gen/before-http.pdf	unread	joined-bytes		true
+> gen/attack-beforeheader-comment.pdf	unread	joined-bytes		true
+3083c3083
+< gen/after-cutbyte.pdf	checked			false
+---
+> gen/after-cutbyte.pdf	unread	joined-bytes		true
+3088c3088
+< gen/after-php.pdf	checked			false
+---
+> gen/after-php.pdf	unread	joined-bytes		true
+3092c3092
+< gen/after-longcomment.pdf	checked			false
+---
+> gen/after-longcomment.pdf	unread	joined-bytes		true
+3094c3094
+< gen/after-ff.pdf	checked			false
+---
+> gen/after-ff.pdf	unread	joined-bytes		true
+3099c3099
+< gen/before-mime.pdf	checked			false
+---
+> gen/before-mime.pdf	unread	joined-bytes		true
+3101,3102c3101,3102
+< gen/after-pjl.pdf	checked			false
+< gen/before-one.pdf	checked			false
+---
+> gen/after-pjl.pdf	unread	joined-bytes		true
+> gen/before-one.pdf	unread	joined-bytes		true
+3111,3113c3111,3113
+< gen/before-pjl.pdf	checked			false
+< gen/before-comment.pdf	checked			false
+< gen/after-mz.pdf	checked			false
+---
+> gen/before-pjl.pdf	unread	joined-bytes		true
+> gen/before-comment.pdf	unread	joined-bytes		true
+> gen/after-mz.pdf	unread	joined-bytes		true
+3116c3116
+< gen/after-html.pdf	checked			false
+---
+> gen/after-html.pdf	unread	joined-bytes		true
+3119,3120c3119,3120
+< gen/after-sig.pdf	checked			false
+< gen/noeof-junk.pdf	checked			false
+---
+> gen/after-sig.pdf	unread	joined-bytes		true
+> gen/noeof-junk.pdf	unread	joined-bytes		true
+3123c3123
+< gen/replaced-member.docx	checked			false
+---
+> gen/replaced-member.docx	unread	joined-bytes		true
+3125c3125
+< gen/after-mime.pdf	checked			false
+---
+> gen/after-mime.pdf	unread	joined-bytes		true
+3136c3136
+< gen/before-psadobe.pdf	checked			false
+---
+> gen/before-psadobe.pdf	unread	joined-bytes		true
+3139c3139
+< gen2/zip.json	checked			false
+---
+> gen2/zip.json	unread	nul-in-text		true
+3144c3144
+< gen2/late-bin.eml	checked			false
+---
+> gen2/late-bin.eml	unread	nul-in-text		true
+3159,3160c3159,3160
+< gen3/zmz.pdf	checked			false
+< gen3/gz.txt	checked			false
+---
+> gen3/zmz.pdf	unread	joined-bytes		true
+> gen3/gz.txt	unread	nul-in-text		true
+3162,3167c3162,3167
+< gen3/zerothenpadded.xls	checked			false
+< gen3/mz.eml	checked			false
+< gen3/nulpdf.txt	checked			false
+< gen3/nlnlmz.pdf	checked			false
+< gen3/mz.docx	checked			false
+< gen3/far.xls	checked			false
+---
+> gen3/zerothenpadded.xls	unread	joined-bytes		true
+> gen3/mz.eml	unread	nul-in-text		true
+> gen3/nulpdf.txt	unread	nul-in-text		true
+> gen3/nlnlmz.pdf	unread	joined-bytes		true
+> gen3/mz.docx	unread	eocd-not-found		true
+> gen3/far.xls	unread	joined-bytes		true
+3169,3176c3169,3176
+< gen3/zip.xls	checked			false
+< gen3/padded.xls	checked			false
+< gen3/nlmz.xls	checked			false
+< gen3/nulmz.csv	checked			false
+< gen3/nlmz.docx	checked			false
+< gen3/mz.xls	checked			false
+< gen3/doc.csv	checked			false
+< gen3/zip.txt	checked			false
+---
+> gen3/zip.xls	unread	joined-bytes		true
+> gen3/padded.xls	unread	joined-bytes		true
+> gen3/nlmz.xls	unread	joined-bytes		true
+> gen3/nulmz.csv	unread	nul-in-text		true
+> gen3/nlmz.docx	unread	eocd-not-found		true
+> gen3/mz.xls	unread	joined-bytes		true
+> gen3/doc.csv	unread	nul-in-text		true
+> gen3/zip.txt	unread	nul-in-text		true
+3178,3179c3178,3179
+< gen3/mz.csv	checked			false
+< gen3/mz.json	checked			false
+---
+> gen3/mz.csv	unread	nul-in-text		true
+> gen3/mz.json	unread	nul-in-text		true

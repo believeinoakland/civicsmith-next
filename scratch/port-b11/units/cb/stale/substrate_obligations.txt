@@ -1,0 +1,45 @@
+packages/substrate/obligations/contract.ts:1336 (HeldUse)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/contract.ts:1349 ((file))  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/contract.ts:1442 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/obligations/contract.ts:1512 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/contract.ts:1520 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/src/declare.ts:310 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/obligations/src/fields.ts:267 (obligorBinding)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/obligations/src/powers.ts:226 (heldUsesRead)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/src/proposals.ts:279 (acceptRun)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/obligations/src/resting.ts:126 (dutiesOutside)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/src/resting.ts:135 (dutiesResting)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/acts.cases.ts:409 (Cases.a person's binding is read on the read's date, and under a court's source as under a law)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/obligations/test/workers/powers.cases.ts:181 (Cases.the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/test/workers/powers.cases.ts:223 (Cases.two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/test/workers/powers.cases.ts:249 (Cases.a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/obligations/test/workers/proposals.cases.ts:35 (Cases.a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/obligations/test/workers/resting.cases.ts:144 (Cases.an obligation naming the document alone, by a passage or a clause, goes with it, and rests on it only by what cites it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/resting.cases.ts:163 (Cases.a standing obligation naming the document beside something else, or matched or linked to what goes with it, is left behind)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/resting.cases.ts:199 (Cases.a standing obligation adopted from a proposal read from the document is left behind, whatever its fields name)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/resting.cases.ts:213 (Cases.what cites an obligation rests on an event that goes and set off an occurrence recorded of it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/resting.cases.ts:228 (Cases.whether an obligation rests on the document can't be told where it names a money fact whose table names no document)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/obligations/test/workers/resting.cases.ts:246 (Cases.how an obligation stands is told by all its versions name, withdrawn or not, and is untold only where that turns on what can't be told)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

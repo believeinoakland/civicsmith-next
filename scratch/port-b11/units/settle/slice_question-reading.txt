@@ -1,0 +1,76 @@
+npw959sew  requirement  3w90h4  Concluding, reopening and the falsifier  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+    body before:
+      What one conclusion answers, how a conclusion is reopened, the falsifier every conclusion accounts for, and whether it is a finding against an office.
+    body now:
+      What one conclusion answers, how a conclusion is reopened, the falsifier every conclusion accounts for, whether it is a finding against an office and what the office is then measured against, and that the uneven use of a policy is enough for one.
+  cited at: (nowhere in this package)
+
+nwbba8s22  requirement  xq8p37  A finding may rest on the uneven use of a policy alone  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  new entry:
+    title:
+      A finding may rest on the uneven use of a policy alone
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A finding may rest on the uneven use of a policy alone: the policy, the times it was followed, the times it wasn't, out of how many, and what the ones left out have in common. Why it was uneven is said only where there is evidence for it.
+  cited at: (nowhere in this package)
+
+n0ts8gnyx  flaw  LegShown  (open)
+  from: report by vm:9468 2026-12-27T01:38:02.010Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/question-reading takes `connectionsOf` in the whole team's sight and `supersededBy` of a norm. It doesn't hand that note on.
+      
+      What a member would wrongly read: A leg "none held", or an account that rests on a norm "not superseded", untold.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: ask again in the member's own sight where it is shown. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+nnzwaa6ep  requirement  wbsmnh  A finding against an office names what the office is measured against  (open)
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  new entry:
+    title:
+      A finding against an office names what the office is measured against
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Without a measure, that an office did wrong is only the team's opinion, and a case carries no narrative.
+    body:
+      A finding against an office names what the office is measured against, and cites it. That is one of these:
+      
+      - a rule that applied to what it did: a law, a policy, a court judgment, a standard it has taken on, or a duty;
+      - its own uneven use of a policy;
+      - a widely accepted standard or policy that it hasn't taken on, as a comparison and never as something it broke.
+      
+      Without one of them, what happened can still be published as a fact, against nobody.
+  cited at: (nowhere in this package)
+
+nt5a142wk  contract  substrate/obligations.OccurrenceRead, occurrenceAt  (open)
+  from: report by ci 2026-12-27T04:02:40.814Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/obligations` `OccurrenceRead`, `occurrenceAt` -> `slice/case-checks`, `slice/question-reading`: who prepares a case or reads a leg that rests on an occurrence is told by `occurrence.triggerRemoved` that its day may be an older one; ask in that reader's own sight, and publish and seal none of it.
+
+nbvgv0630  contract  substrate/ties.connectionsOf  (open)
+  from: report by ci 2026-12-27T04:02:50.026Z
+      In the contract of gsxg34:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/ties` `connectionsOf` -> `slice/question-reading`: where what a question earns rests on these connections, hand `removed` on with it.
+      
+      connectionsOf, changed.
+      Before:
+      /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections, * strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation * through the entity, through one that a connection listed runs through, or through one that the document resolves to * was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every * pair is told that too, and never that it has no connection. A document that names the entity only in a text kept from * the call is not counted among those it reaches. It may still have taken a place within the bound, so that the list is * cut sooner for that caller. That tells nothing of such a text: a list is cut alike for a document hidden from the * caller, for one not released for use, and for one that no derivation has paired yet, and which it was isn't said. * Admits a member's session, the assistant and the * scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it * as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is * left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where * one was would tell whom the text names. */ export const connectionsOf: Op< { readonly of: string; readonly after: string | null; readonly limit: number }, Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true }, ArgumentsMalformed | EndUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections, * strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation * through the entity, through one that a connection listed runs through, or through one that the document resolves to * was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every * pair is told that too, and never that it has no connection. A document that names the entity only in a text kept from * the call is not counted among those it reaches. It may still have taken a place within the bound, so that the list is * cut sooner for that caller. That tells nothing of such a text: a list is cut alike for a document hidden from the * caller, for one not released for use, and for one that no derivation has paired yet, and which it was isn't said. * Admits a member's session, the assistant and the * scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it * as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is * left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where * one was would tell whom the text names. `removed` tells of the whole list, on the first page alone, and only a caller * that nothing is ever kept from (`Removed` of `substrate/entities`). */ export const connectionsOf: Op< { readonly of: string; readonly after: string | null; readonly limit: number }, Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true }, ArgumentsMalformed | EndUnknown | PositionMalformed, "look" >;

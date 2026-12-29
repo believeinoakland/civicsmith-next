@@ -1,0 +1,430 @@
+##### 0yvtgx 1 ng4d0vt7t substrate/contracts open
+  body: In its own words, Civicsmith never says "overpaid", "unauthorized", "breach" or "conflict" of a contract. [-A breach-] {+Whether a clause was followed+} is {+stated only in+} a [-member's determination.-] {+determination, as what the evidence shows.+} 
+  detail: keys:before,after,changes,sites
+##### 1kgn89 1 nbge9kxa3 slice/filings open
+  title: {+A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere+} 
+  body: {+When a document is expunged, a passage of 16 letters or more that Civicsmith filled in from it goes from the team's copy of a sent letter wherever it is found there. A shorter one, such as a name, goes only from the place where it was filled in. The copy then says at its head that a few of the words may still stand in it, and the member who removed the passage is pointed to that letter. They can expunge the whole letter.+} 
+  standing: {+settled+} 
+  kind: {+rule+} 
+  detail: keys:before,after,changes,sites
+##### 3f3twv 1 nvpz43vqa slice/bias open
+  body: Only conclusions and findings supported by evidence through sound reasoning go into a work [-product.-] {+product, and a published case states nothing as fact that the evidence doesn't support. That is a gate, and nobody's wish opens it. The evidence can keep a statement out and never puts one in: what goes in is the owners' choice.+} Narrative enters only as declared bias, and bias is factored out of the published case and the action [-options. That is a gate.-] {+options.+} 
+  detail: keys:before,after,changes,sites
+##### 4c80v3 1 n2y68ys1m substrate/organisations open
+  body: The structure of bodies and offices, who held each post, and people's ties, members' own declared ones among them, each dated, cited and graded; what sector an organization is in; where an office comes from, and whether an administrator confirmed it; and what the assistant proposes in the dimension. What else is held of a person is `substrate/people`'s, and interest checks are [-`substrate/interest-checks`'.-] {+`substrate/interest-checks`'. What each act and read is asked and answers stands beneath it in `substrate/organisation-forms`, whose items it passes on.+} 
+  detail: keys:before,after,changes,sites
+##### 4p2ssf 1 n6w0anpf7 kernel/ops open
+  title: The assistant never [-concludes, determines-] {+concludes+} or [-attests-] {+attests, and may only propose that a rule was broken or followed+} 
+  body: The assistant never [-concludes, determines-] {+concludes+} or attests. A member evaluates every discrepancy it flags. [-Whether-] {+That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether+} a norm was [-followed is decided by neither:-] {+followed:+} the evidence decides it.
+  detail: keys:before,after,changes,sites
+##### 4v8k5m 6 
+  body: A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. {+So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them.+} So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  detail: keys:before,after,changes,sites
+##### 5871np 8 
+  body: There are two kinds of copy of a team's working record. A complete copy carries an administrator's signature and the whole record, sources included: who gave what, their details, consents, withdrawals and read log, all of it locked. Locked with it are the words that may name who gave something and that every reader of their document sees: who a member said gave a document, a stranger's note sent with a file, the words that show a document genuine, and a signed account's words with their signature. The person whose words a member's own account of what they saw or heard passes on isn't among these: that name travels unlocked in both kinds, with the account. A reduced copy needs no signature. It leaves out who a source is and what is held of them, and keeps the marks of a paid service and what shows a document to be genuine, whose words stay behind where they may name somebody. Each copy says which kind it is and what it left out. Neither carries a secret: a password, an AI account's sign-in or a signing key. There [-is one exception: the-] {+are two exceptions. The+} key by which sources' secrets are known goes along in a complete copy, in its locked part alone, and never in a reduced one. {+The key by which the marks of what was removed for good are read goes along in both kinds, not locked, and is shown to administrators alone.+} Files still waiting in the inbox stay behind in both kinds; whoever asks for a copy, whoever signs it and the members who may see sources are told so first.
+  detail: keys:before,after,changes,sites
+##### 5ptd22 1 nnvsgnr1b slice/basis open
+  body: An axis with no load-bearing leg is unrated, and the answer says which legs are why. A finding may be published with [-strength-] {+an axis+} stated as [-unrated.-] {+unrated, where at least one leg that supports it counts on another.+} 
+  detail: keys:before,after,changes,sites
+##### 62dj9f 1 nhq5zwacp app/plane open
+  body: An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of "no breach" it says that [-a member judged again and found-] {+the evidence now shows+} none, with both dates; who [-did-] {+ended the escalation,+} and [-why-] {+their reason,+} stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+  detail: keys:before,after,changes,sites
+##### 705rzq 1 nvd2ebnkf substrate/datasets open
+  body: The tables a team declares and their rows, the money read from them, the sets frozen for counting, {+the tables frozen of what offices did,+} and the draws from sets and tables, with their visits and estimates. What is computed from them is `substrate/analysis`'s.
+  detail: keys:before,after,changes,sites
+##### 7bzhga 1 nb72stnp2 slice/litigation-holds open
+  body: The capability is measured on six rungs. **Recorded:** a member can record an action to an office, its correspondence and its resolution. **Reached:** use everything built through screens, answer to-dos where they appear, manage the plan as it goes. **Guided:** get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile. **Checked:** have asking kept apart from asserting, the record check on what is sent, {+Civicsmith's own statement of what+} the [-override grounds, the quick route,-] {+evidence shows,+} held and accepted findings, the advocacy check, the guards against misuse. **Responsive:** record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage. **Complete and together:** record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners.
+
+The measure named for the first rungs is how many of the use cases a member completes end to end on the screens.
+  detail: keys:before,after,changes,sites
+##### 7ezg7z 1 nsxawa0vc substrate/contracts open
+  body: - **A member:** registers a contract and its identifiers; records the parties' lines and the award, signing and change-order events; declares the procurement flow; counts payments toward a contract, with a reason; adopts obligations from a contract's clauses; asks for a contract register's rows to be read into facts; [-determines,-] {+brings in what shows,+} in Action, whether a [-contract-] {+contract's clause+} was [-breached.-] {+followed.+} - **The system:** derives committed against paid, the chain of authority, missing and skipped stages, junction checks and amount checks, each as a question; refuses a sum across axes; judges whether a contract number counts as shared.
+- **The assistant, where enabled:** proposes obligations from contracts and lines from documents, labeled. It never adopts one, {+and+} never attributes a [-payment-] {+payment. That a contract's clause was broken or followed it may only propose, in Action,+} and [-never says-] a [-contract was breached.-] {+member must agree.+} 
+  detail: keys:before,after,changes,sites
+##### 7j4qch 1 necfa63ed slice/filings open
+  (body same) The starter set of templates is Civicsmith's own, not a member's work.
+  detail: keys:before,after,changes,sites
+##### 7jqj2r 16 
+  body: An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+
+{+A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.+} Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  detail: keys:before,after,changes,sites
+##### 7kx8wp 2 n7a42rf3h slice/breach-effects open; ncpw06qjn ui/subjects open
+  body: That a norm was followed is stated and kept with the same care as that it wasn't, and may start a [-plan.-] {+plan. So a list that can show that its part of a norm wasn't followed can also show that it was.+} 
+  detail: keys:before,after,changes,sites
+##### 8tgk19 1 ntd6bgbr8 slice/action-keeping open
+  (body same) That a litigation hold also covers what prompted it, with its document, and the notices recorded as sent about it, is ruled and not built. No code keeps litigation holds yet.
+  detail: keys:before,after,changes,sites
+##### 9vk4q9 59 
+  body: Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's [-release.-] {+release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.+} 
+  detail: keys:before,after,changes,sites
+##### 9w0rm1 1 ngqdkacr3 slice/export open
+  body: No password travels in a team's copy, so nobody can sign in once it is put back. Whoever puts it back names one of the administrators the copy already has: the founder where they still are one, or, with a reason, another present administrator. The one-time password lets that administrator choose a new password, and they then make a link for each other [-member.-] {+member who is no administrator. No browser is known in a copy just put back, so each other administrator is let in by whoever put it back, as the first one was.+} Every administrator is told who was let in, when, and any reason given, the founder included.
+  detail: keys:before,after,changes,sites
+##### bcw5xd 1 n67zjvjmm found/rule-questions open
+  body: Where a case brought in from another team has a determination on the same act and the same norm, the two sets of answers stand side by side: they agree, one knows more, or they differ on a question, by the two documents named. Where they differ, the team's own outcome is undetermined until one document is shown to be wrong, and {+before+} its next edition [-names-] {+is signed the owners are shown+} the other case and the difference. {+Whether that edition names the other team's case is their choice. Evidence in that case that points the other way is stated as left out where it isn't cited, as any such evidence is.+} Civicsmith doesn't tell the other team.
+  detail: keys:before,after,changes,sites
+##### dmshf0 1 n7bbkhwak substrate/obligations open
+  body: An obligation may arise under a contract, cited to the contract, the clause and its parties. It binds the parties as a commitment under the contract: a failure is a breach of the contract, {+stated only in+} a [-member's-] determination, and is never presented as unlawful unless a law or order makes it so.
+  detail: keys:before,after,changes,sites
+##### dwfzth 1 na79qwfnq slice/action-dates open
+  title: An AI's comparison of an act against a norm [-never yields-] {+settles nothing: that the norm was broken or followed is only+} a [-breach, a verdict or a determination-] {+proposal+} 
+  body: An AI's comparison of an act against a norm [-never yields "breach", "within powers",-] {+settles nothing. That the act broke the norm, or followed it, an AI may say only as+} a [-verdict or-] {+proposed determination, with all the evidence for and against, and it counts for nothing until+} a [-determination. A proposal cannot determine.-] {+member explicitly agrees.+} What Civicsmith states in a determination is no such [-comparison:-] {+proposal:+} it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  detail: keys:before,after,changes,sites
+##### found/rule-questions: who must act is not stated 1 ngv4dcb8a found/rule-questions open
+contract: In the contract of v0b54y:
+The change of this contract (merge 7c9130e943c5) doesn't say which packages must act on it.
+
+Not stated:
+- daysIn (changed), used by slice/case-judging
+- Laid (changed), used by slice/case-document, slice/case-facts, slice/case-judging, tool/case-checker
+- NotReadCode (changed), used by edge/words, slice/case-document, slice/case-facts, slice/case-judging
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### fp4kz9 2 n2rq7vtr6 slice/case-facts open; n40hzk5s0 slice/case-evidence open
+  body: The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); {+for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by;+} and the versions of the grading method and the publication checks.
+  detail: keys:before,after,changes,sites
+##### gf3b1j 1 nsfth4xxx slice/case-evidence open
+  title: {+No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine+} 
+  body: {+Where the outcome of a norm needs a document from a source whose identity is withheld, or would be changed by it, no case, letter or filing states that outcome before the document is shown independently to be genuine: the office that issued it confirms it, or a copy comes from a public source. That other evidence agrees with it isn't enough. Inside the team the outcome is shown. What the document says may still be published, by the rules on independent evidence.+} 
+  standing: {+settled+} 
+  kind: {+rule+} 
+  detail: keys:before,after,changes,sites
+##### ghfdbc 11 
+  body: A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+
+- that a norm was not followed;
+- how often the office followed a policy and how often it didn't, where its use was uneven;
+- how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+
+No member is asked for a yes or a [-no.-] {+no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule.+} What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  detail: keys:before,after,changes,sites
+##### gvzb94 5 
+  body: An action uses five kinds of link, from a closed list:
+
+- **Basis:** from an action, to the inquiry, determination or information it rests on or advances.
+- **Responds to:** from a reply, to the action.
+- **References:** from a finding of non-response, to the action.
+- **Arose from:** from a matter or project, to the response it arose from. Read both ways.
+- **Cures:** from {+what put a breach right,+} a later [-act,-] {+act or the office's own document that shows the act undone,+} to the determination [-it cures.-] {+of the breach.+} 
+  detail: keys:before,after,changes,sites
+##### hsx9r2 1 ns2vh7k82 substrate/obligations open
+  body: The system never answers "within powers" or "not within [-powers".-] {+powers". An AI may only propose that an act broke or followed a rule that grants or limits a power, as it may of any other rule.+} 
+  detail: keys:before,after,changes,sites
+##### intake/acquisition: who must act is not stated 1 nh5rmezjh intake/acquisition open
+contract: In the contract of ptkff5:
+The change of this contract (merge fb8b31a489ac) doesn't say which packages must act on it.
+
+Not stated:
+- startAcquisition (changed), used by edge/words, ui/document, app/plane
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### intake/attestations: who must act is not stated 1 nxpaxames intake/attestations open
+contract: In the contract of g5ypmw:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### intake/capture: who must act is not stated 1 n1js2vheq intake/capture open
+contract: In the contract of w2v7z3:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### intake/gathering: who must act is not stated 1 njh0phcpm intake/gathering open
+contract: In the contract of 39fkyd:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### intake/inbox: who must act is not stated 1 nyr42sbta intake/inbox open
+contract: In the contract of r4pxde:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Not stated:
+- FileItemCode (changed), used by edge/words, ui/entry, ui/intake, slice/docket-inbox
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### intake/review: who must act is not stated 1 nthnb8h0f intake/review open
+contract: In the contract of hcfqvy:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### k8jkfx 5 
+  body: A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is [-covered.-] {+covered, and, where it lists private persons with their race, ethnicity, sex, age or the like, what tells who they are.+} A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.
+  detail: keys:before,after,changes,sites
+##### kernel/record-forms: who must act is not stated 1 n0vm0s0v5 kernel/record-forms open
+contract: In the contract of 2aj85f:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### kernel/record: who must act is not stated 1 nfd5c9yp4 kernel/record open
+contract: In the contract of 3va2xz:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### nh6ewp 1 nvs6yrwea ui/matter open
+  body: In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy [-position.-] {+position, and is marked as a suggestion, apart from what the evidence shows.+} 
+  detail: keys:before,after,changes,sites
+##### nh6ewp 1 n9xwqhfc7 slice/determinations open
+  body: In the published form of {+a finding against+} an [-obligation-against-act finding,-] {+office,+} criteria and condition are filled as facts from the two [-sides.-] {+sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do.+} Cause [-is written by a member-] and {+effect are claims of their own, each+} published only [-when evidenced; otherwise-] {+with its evidence. Without evidence for the cause,+} the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy [-position.-] {+position, and is marked as a suggestion, apart from what the evidence shows.+} 
+  detail: keys:before,after,changes,sites
+##### rab5ae 1 ntqe6c0st slice/litigation-holds open
+  body: A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, {+the agreement of every owner included,+} and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+  detail: keys:before,after,changes,sites
+##### razm7v 6 
+  body: A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. {+Once the document that the file was held as has been expunged, neither its fingerprint nor its size is stated, and the case says so.+} Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.
+  detail: keys:before,after,changes,sites
+##### ryzrxm 1 ncpdw21tg slice/filings open
+  (body same) A machine proposes template wording and nothing else.
+  detail: keys:before,after,changes,sites
+##### s6dgdk 1 nzzg6j4va slice/case-preparation open
+  body: Two further checks before signing are assigned to publication by other parts of the work and run with these: a [-relied-on-] calculation that differs or is [-unbound and-] {+tied to no source+} is [-not-] {+refused,+} disclosed [-as such is refused;-] {+or not;+} and each publishing member attests that they have no undeclared tie, vendors named in the case's money facts included.
+  detail: keys:before,after,changes,sites
+##### s8rx2c 1 ny85seeta slice/filings open
+  (body same) Starting wording, with named blanks, for one kind of filing.
+  detail: keys:before,after,changes,sites
+##### slice/case-check-forms: who must act is not stated 1 ncy8x5dw1 slice/case-check-forms open
+contract: In the contract of k4c3mz:
+The change of this contract (merge 8be003b04e2a) doesn't say which packages must act on it.
+
+Not stated:
+- CaseNotice (changed), used by edge/words, slice/case-checks, slice/case-preparation, ui/case
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### slice/case-document.CaseRule, readBefore 1 n5nc7myjb slice/publication open
+contract: In the contract of f2amss:
+Its author says who must act, and how (merge 80a81b044a31): `slice/case-document` `CaseRule`, `readBefore` -> `slice/success-records`, `slice/case-checks`, `slice/publication`: units 6a and 6b, by `case-held-answers.md` §13. Fill `before` where the newest earlier edition that stated an outcome of the same rule and act stated another; within one edition take the determination of the same id first; and leave it out where neither the rule's id nor its citation nor its words are what that edition has, since `readBefore` finds that wrong. Hold it to the editions by `readBefore`.
+##### slice/case-judging.CaseFileEntry, checkManifest, StatedCheck, StatedFault, readStatedParts, checkStated, checkAnswerWords 1 nx9hdjb3w slice/publication open
+contract: In the contract of 2cpmkk:
+Its author says who must act, and how (merge 7c9130e943c5): `slice/case-judging` `CaseFileEntry`, `checkManifest`, `StatedCheck`, `StatedFault`, `readStatedParts`, `checkStated`, `checkAnswerWords` -> `slice/publication`: unit 6a. List the two files of each rule with an outcome, `lists/<digest>.json` and `places/<digest>.json`, and call the third set of checks where it calls `checkCaseDocument`; from then on a case is refused while its members' own words accuse (`words_accuse`), a case without rules too.
+
+CaseFileEntry, changed.
+Before:
+/** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text * and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation * whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or * observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was * taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's * cleaned copy. */ export type CaseFileEntry = | { readonly is: "case_document" | "case_signature" | "complete_edition" } | { readonly is: "finding" | "finding_signature"; readonly finding: string } | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex } | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex } | { readonly is: "calculation_input" | "workbook"; readonly sha256: Sha256Hex };
+After:
+/** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text * and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation * whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or * observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was * taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; a workbook's * cleaned copy; and a rule's list, or the profile of its place, by its digest, each the canonical JSON of what * Civicsmith shipped. */ export type CaseFileEntry = | { readonly is: "case_document" | "case_signature" | "complete_edition" } | { readonly is: "finding" | "finding_signature"; readonly finding: string } | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex } | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex } | { readonly is: "calculation_input" | "workbook" | "rule_list" | "place_profile"; readonly sha256: Sha256Hex };
+##### slice/sweeps: who must act is not stated 1 n8ec4t25z slice/sweeps open
+contract: In the contract of kg652s:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### slice/watches: who must act is not stated 1 nexcwx2jm slice/watches open
+contract: In the contract of x39jdq:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### ssvp3f 1 nctafppr7 substrate/obligations open
+  (body same) Each instance of an obligation falling due: derived on read, with its state; the changes of state, the one thing in this dimension that is recorded; and the events matched to it. An overdue occurrence raises a question; it never says a rule was broken.
+  detail: keys:before,after,changes,sites
+##### substrate/calendar: who must act is not stated 1 nccpd5xe5 substrate/calendar open
+contract: In the contract of q31m4r:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/contracts: who must act is not stated 1 ngn1rryna substrate/contracts open
+contract: In the contract of k36rq5:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/entities: who must act is not stated 1 ng7xv0gj5 substrate/entities open
+contract: In the contract of ngy87k:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/interest-checks: who must act is not stated 1 n3343behr substrate/interest-checks open
+contract: In the contract of b62mnn:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/law: who must act is not stated 1 nbtjk9t01 substrate/law open
+contract: In the contract of bvq9y4:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/money-sums: who must act is not stated 1 nv0rcq1gr substrate/money-sums open
+contract: In the contract of h4cjzp:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/money: who must act is not stated 1 n26d5pxre substrate/money open
+contract: In the contract of bb0wwv:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/norm-binding: who must act is not stated 1 nsvzqp1qa substrate/norm-binding open
+contract: In the contract of vq90gy:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/norms: who must act is not stated 1 n75jwytgv substrate/norms open
+contract: In the contract of xcrk91:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/obligation-forms: who must act is not stated 1 n4th7qkzd substrate/obligation-forms open
+contract: In the contract of 2c0b51:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/obligations: who must act is not stated 1 n7a88wz1g substrate/obligations open
+contract: In the contract of k7jj2s:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/organisations: who must act is not stated 1 ns457ctfx substrate/organisations open
+contract: In the contract of 4c80v3:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/people: who must act is not stated 1 nv971v7j8 substrate/people open
+contract: In the contract of 7nmas2:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/standards: who must act is not stated 1 nnn9w7hm7 substrate/standards open
+contract: In the contract of 23t589:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/ties: who must act is not stated 1 nh303fzqf substrate/ties open
+contract: In the contract of gsxg34:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### substrate/time: who must act is not stated 1 nfq5frcpd substrate/time open
+contract: In the contract of y74wrq:
+The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+
+Lines that can't be read:
+- `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### t0cxsk 1 nhpje6fp8 intake/inbox open
+  body: No secret of any kind is ever written into the record, with [-one exception:-] {+two exceptions. One is+} the key by which sources' secrets were known in a Civicsmith that the record came from. It is kept there only encrypted, and leaves only in the locked part of a complete [-copy.-] {+copy. The other is the key by which the marks of what was removed for good are read. It goes along in both kinds of copy, and is shown to administrators alone.+} 
+  detail: keys:before,after,changes,sites
+##### thntxt 1 nzg7xe84t kernel/credentials open
+  (body same) That a member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents, is ruled and not built. The assistant has a contract, and no code yet.
+  detail: keys:before,after,changes,sites
+##### tool/case-checker: who must act is not stated 1 n7h22qeyj tool/case-checker open
+contract: In the contract of pwyvbf:
+The change of this contract (merge 7c9130e943c5) doesn't say which packages must act on it.
+
+Not stated:
+- checkCaseFile (changed), used by slice/import-keeping
+- FindingCheck (changed), used by slice/import-keeping, slice/import
+- runProgram (changed), used by dist/bundler
+
+Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+##### v2vz12 1 nrgxerqfd slice/breach-effects open
+  body: Ending is a member's act. It is refused, naming what is missing, unless one of two things holds.
+
+- **Restored.** Every norm the escalation pursues is settled, and the consequences read addressed. A norm is settled by a recorded cure of either kind (a later act that followed it, or the act undone by the office), one made before the escalation opened too; or because the evidence now shows that it was not broken. At least one is settled by a cure. The page says of each cure whether the norm was followed or the act undone.
+- **No breach.** The evidence now shows of every norm pursued that it was not broken: it was followed, or it asked nothing of the act. Nothing is asked of the consequences then.
+
+A new determination of the same act never shows that a breach was put right, since the evidence on one act reads alike in all its determinations. An undetermined outcome shows neither ending.
+
+The consequences stay with the breach, whichever determination of the act is the newest. While the evidence shows the breach, one that was cured too, members add to them and say that they were put right. Where it comes to show no breach, they stay and say so, and nothing is added. {+They are then no harm of any breach: no total adds them up. The one change they still take is to be settled as measuring zero, by a member, where the norm is shown to have been followed or to have asked nothing. If the breach is shown again, that zero reads undetermined until a member revises it.+} Consequences never recorded read undetermined and block the end as restored. A team that judges the breach did no harm records an assessed part saying so, and addresses it.
+
+Where one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.
+  detail: keys:before,after,changes,sites
+##### vby91z 2 nbnjkdz8y slice/publication open; n0z06pv2h slice/case-evidence open
+  body: Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding [-is.-] {+is. What an outcome stated on that finding was worked out from is such evidence too, whether or not the finding cites it. The owners are shown it before signing, and it stays out where they take the rule out. What shows a breach or a cure that the case names as an outcome is such evidence as well. Nothing of it that may not stand outside the team crosses, and the case states no outcome that needs it or that it would change.+} 
+  detail: keys:before,after,changes,sites
+##### vdyj3p 1 nxv1496jp slice/publication open
+  body: The documents a case relies on travel whole and unredacted, with [-one exception-] {+two exceptions+} for what a document says of a person. {+The first is for a document that lists private persons with their race, ethnicity, sex, age or the like: what tells who they are is covered in the copy the case carries. The second is for a home address and a phone number.+} Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+
+The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+  detail: keys:before,after,changes,sites
+##### vf1wqe 2 n3w1zx00g kernel/dimension open; nevmkt6gj substrate/ties open
+  title: The machine looks, finds, proposes and prepares; a member declares, adopts, [-determines,-] {+concludes,+} files and sends
+  body: In every dimension the machine looks, finds, proposes and prepares. A member declares, adopts, [-determines,-] {+concludes,+} files and [-sends.-] {+sends. Whether a norm was followed is decided by neither: the evidence decides it.+} 
+  detail: keys:before,after,changes,sites
+##### vkn739 7 
+  body: No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+
+While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+
+A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this [-sense.-] {+sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.+} The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  detail: keys:before,after,changes,sites
+##### wtjztg 8 
+  body: The evidence stays shared. Captured material and questions are visible to the team's members generally. The exceptions: testimony, identity claims, interest checks and hypotheses held in a hidden project stay fenced and uncounted; a question asked in a member's own private matter is seen only there until the member makes it a team question; a question the assistant surfaced in a run over a hidden project is seen only there until a member opens it to the team; policy text captured from a hidden project's confidential material answers as absent; and material a member received in confidence and limited to named projects is seen only by their [-members-] {+members, and by those of projects its holder shares it with later,+} until it is opened to the team. Once a hidden project is made discoverable, a hypothesis held in it shows to everyone who sees its question, and the screen that opens the project says so.
+  detail: keys:before,after,changes,sites
+##### xr88q9 20 
+  body: Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. {+Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches.+} A copy that differs from it by a single byte isn't recognized, and is kept.
+  detail: keys:before,after,changes,sites
+##### y4pe10 1 n3cmktcvz substrate/obligations open
+  body: A member adopts an obligation from a clause: the franchise requires a report each quarter. The system derives the occurrences: one per quarter, each with a due date and its basis. A member matches an event to an occurrence: the report filed on a date. A calculation registered as measured evidence may also count as a match, cited as such. An occurrence with no matching event past its due date becomes "overdue", the change is recorded, and members see "Noticed" once, with the derivation. Whether [-anything-] {+a rule+} was [-violated-] {+broken+} is for {+the evidence to decide, in+} a [-member to determine.-] {+determination.+} 
+  detail: keys:before,after,changes,sites
+##### y830vm 10 
+  body: Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a [-key.-] {+key; say whether scanned pages that seem to hold a table are read by the team's AIs too.+} Nothing else is an administrator's.
+  detail: keys:before,after,changes,sites

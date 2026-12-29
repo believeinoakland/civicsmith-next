@@ -1,0 +1,9 @@
+# The three plan packages (Port B #8): what every worker on them reads
+
+- The packages: slice/counsel-packets, slice/plans, slice/plan-replies, stacked in this order, given to Port B #8 by Arch #19 on 27 December 2026, with Bob's approved plan behind them. They were written before the rebuild by which the evidence decides whether a rule was broken.
+- Worktrees and branches, ours: /home/user/sm-b8-packets (claude/sm-b8-packets, from claude/six-counsel-packets), /home/user/sm-b8-plans (claude/sm-b8-plans, from claude/six-plans), /home/user/sm-b8-replies (claude/sm-b8-replies, from claude/six-plan-replies). The claude/six-* branches are history: read, never pushed to.
+- Notes of those who wrote them: the scratch folder's p19/b8-packets, b8-plans, b8-replies (left.md, account.md, check*/findings.md, pr.md). The rows for them stand in docs/harvest/HANDOFF.md of main ("Counsel-packets", "Plans", "Plan-replies": what to read first and settle, and what each closes).
+- The rebuild: docs/engineering/slices/port/owed/civicsmith-states-breach.md, and docs/harvest/rulings/ 990, 991, 995, 1010 and 1014 to 1023, all on main. Civicsmith states an outcome, by facts and evidence; a member never does, nor words a breach. Where one of these packages reads an outcome that a member gave, or lets a member word a breach, it takes Civicsmith's statement instead. The jobs still to come are in the contracts on claude/br-6, br-7, br-8 and claude/br-3b.
+- Not to be touched, since the main chain has them open: slice/determinations, breach-effects, norm-answers, action-keeping, action, escalation, action-dates, filings, case-checks, success-records. What is needed there is written down for the coordinator, exact item and why.
+- They land only after: counsel-packets after 3b-3 and 8a, its filings part after 9b; plans after 3b-3, 8a and 8b; plan-replies after plans.
+- No contract over 100,000 bytes is built: it is split first.

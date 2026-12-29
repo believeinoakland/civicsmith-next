@@ -1,0 +1,85 @@
+packages/slice/escalation/contract.ts:252 (EscalationEnding)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:375 (BreachEnded)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/contract.ts:392 (OpeningFacts)  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/contract.ts:395 (OpeningFacts)  canon:vs0tsj — Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
+      now: Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+packages/slice/escalation/contract.ts:412 ((file))  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/contract.ts:423 ((file))  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/contract.ts:481 (NotOfThisBreach)  canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+      now: An action sent on the override grounds is attached only once a member's revision makes it rest on the determination (retired)
+packages/slice/escalation/contract.ts:524 (Attached)  canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+      now: An action sent on the override grounds is attached only once a member's revision makes it rest on the determination (retired)
+packages/slice/escalation/contract.ts:525 (Attached)  canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+      now: An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history (retired)
+packages/slice/escalation/contract.ts:563 ((file))  canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+      now: An action sent on the override grounds is attached only once a member's revision makes it rest on the determination (retired)
+packages/slice/escalation/contract.ts:725 (JudgedAnew)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:743 (ExitShown)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/contract.ts:744 (ExitShown)  canon:vs0tsj — Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
+      now: Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+packages/slice/escalation/contract.ts:760 (ComplianceNotRestored)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/contract.ts:765 (ConsequencesNotAddressed)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/contract.ts:770 (BreachNotCleared)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:779 ((file))  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/contract.ts:781 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:818 (EscalationListed)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/escalation/contract.ts:819 (EscalationListed)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:910 (EscalationAct)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:995 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/contract.ts:1023 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/src/attaching.ts:48 (ofThisBreach)  canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+      now: An action sent on the override grounds is attached only once a member's revision makes it rest on the determination (retired)
+packages/slice/escalation/src/exit.ts:33 (curesSeen)  canon:vs0tsj — Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
+      now: Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+packages/slice/escalation/src/exit.ts:51 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/src/exit.ts:58 (exitNow)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/src/opening.ts:95 (openingFacts)  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/src/outward.ts:55 (saidOf)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/src/pursuing.ts:72 (notEnding)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/src/pursuing.ts:73 (notEnding)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/test/contract-types.ts:54 ((file))  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/test/contract-types.ts:57 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/test/contract-types.ts:60 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/test/contract-types.ts:62 ((file))  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/test/contract-types.ts:65 ((file))  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/test/workers/attaching.cases.ts:51 (Cases.an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted)  canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+      now: An action sent on the override grounds is attached only once a member's revision makes it rest on the determination (retired)
+packages/slice/escalation/test/workers/opened.cases.ts:114 (Cases.before opening one, a member is shown when each action on the breach was first sent and which of its dates passed, of those they may see)  canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+      now: Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+packages/slice/escalation/test/workers/pursuit.cases.ts:58 (Cases.an escalation stands as its table says, and ends for good with who judged anew that there was no breach)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+packages/slice/escalation/test/workers/pursuit.cases.ts:89 (Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with)  canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+      now: Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+packages/slice/escalation/test/workers/pursuit.cases.ts:146 (Cases.a cure from before the opening restores what it cures, to whoever may see it, and to nobody else)  canon:vs0tsj — Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
+      now: Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+packages/slice/escalation/test/workers/told.cases.ts:58 (Cases.a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone)  canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+      now: An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+exit 0

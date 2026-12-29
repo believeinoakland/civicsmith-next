@@ -1,0 +1,430 @@
+##### citing
+375-// canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
+376-export const citeLeg: Op<
+377-  {
+378-    readonly question: string;
+379-    readonly rests: RestsAsked;
+380-    readonly role: LegRole;
+381-    readonly stated: LettersStated;
+382-    readonly hunch: boolean;
+383-    readonly note: string | null;
+384:    readonly drafted: DraftMark | null;
+--
+449-export const changeLeg: Op<
+450-  {
+451-    readonly question: string;
+452-    readonly leg: string;
+453-    readonly was: string;
+454-    readonly role: LegRole;
+455-    readonly stated: LettersStated;
+456-    readonly hunch: boolean;
+457-    readonly note: string | null;
+458:    readonly drafted: DraftMark | null;
+--
+589-  readonly description: string;
+590-  readonly claim: string | null;
+591-  readonly derivedFrom: string | null;
+592-  readonly by: Author;
+593-  readonly at: Instant;
+594-  readonly state: VersionState;
+595-  readonly moved: { readonly by: Actor; readonly at: Instant; readonly reason: string | null } | null;
+596-  readonly hidden: boolean;
+597-  readonly regrouped: { readonly by: Actor; readonly at: Instant; readonly why: string } | null;
+598:  readonly drafted: DraftMark | null;
+--
+671-    readonly question: string;
+672-    readonly seen: string;
+673-    readonly derivedFrom: string | null;
+674-    readonly name: string;
+675-    readonly description: string;
+676-    readonly claim: string | null;
+677-    readonly legs: readonly string[];
+678-    readonly grounds: readonly GroundAsked[];
+679-    readonly regroupedWhy: string | null;
+680:    readonly drafted: DraftMark | null;
+--
+1221-// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+1222-// canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
+1223-// canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
+1224-export const concludeQuestion: Op<
+1225-  {
+1226-    readonly question: string;
+1227-    readonly seen: string;
+1228-    readonly version: string;
+1229-    readonly falsifier: { readonly stated: string } | { readonly none: true };
+1230:    readonly drafted: DraftMark | null;
+--
+1255-> = concludeQuestionImpl;
+1256-
+1257-// ---- dividing ----
+1258-
+1259-/** One question to come of a division: its words, with the mark of a machine's draft of them, its subjects, and the
+1260- *  legs of the divided question it takes. */
+1261-// canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
+1262-export type PartAsked = {
+1263-  readonly question: string;
+1264:  readonly drafted: DraftMark | null;
+--
+1493-
+1494-/** A leg a question is to be opened with: what it rests on, a passage among them already marked; what the member says
+1495- *  it does to the claim; a note, or `null`, with the mark of a machine's draft of it; and whether something limited is
+1496- *  cited knowingly. It states no letter and is no hunch. */
+1497-// canon:npv4r3 — A member draws the legs for a conclusion
+1498-export type LegOpened = {
+1499-  readonly target: LegTarget;
+1500-  readonly role: LegRole;
+1501-  readonly note: string | null;
+1502:  readonly drafted: DraftMark | null;
+--
+1526-/** A question another package opens: its words, with the mark of a machine's draft of them, or `null`; the project it
+1527- *  is asked in, or `null`; its subjects; the persons in no public role the member means to name; the package's own name
+1528- *  for what it is about, by which it is found again; whether the machine raises it, to stand at `surfaced`, from what;
+1529- *  the legs it opens with, made ready for the same project, or `null` for none, as for every question the machine
+1530- *  raises; and whether only the package concludes it. */
+1531-// canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+1532-// canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
+1533-export type OpenedFor = {
+1534-  readonly words: string;
+1535:  readonly drafted: DraftMark | null;
+--
+1581-export const concludeFor: (
+1582-  opener: QuestionOpener,
+1583-  tx: Transaction,
+1584-  ctx: CallContext,
+1585-  asked: {
+1586-    readonly question: Id<string>;
+1587-    readonly seen: string;
+1588-    readonly version: string;
+1589-    readonly falsifier: { readonly stated: string } | { readonly none: true };
+1590:    readonly drafted: DraftMark | null;
+##### contradiction-acts
+852-// canon:pqp298 — A tension mark opens a short clarifier
+853-// canon:76shbk — A contradiction in the world is one inquiry whose conclusion is the discrepancy
+854-// canon:10agp6 — An irreconcilable pair is concluded as both well supported, keeping both
+855-// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+856-export const takeUpCandidate: Op<
+857-  {
+858-    readonly candidate: string;
+859-    readonly around: SideName;
+860-    readonly words: string;
+861:    readonly drafted: DraftMark | null;
+--
+888- *  time: asked again, that one is answered. Once concluded it can be cited to the first, and show the difference.
+889- *  Rung: reversible. */
+890-// canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
+891-// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+892-export const exploreRespect: Op<
+893-  {
+894-    readonly question: string;
+895-    readonly respect: Respect;
+896-    readonly words: string;
+897:    readonly drafted: DraftMark | null;
+--
+984-// canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+985-// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+986-// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+987-export const concludeCandidate: Op<
+988-  {
+989-    readonly question: string;
+990-    readonly seen: string;
+991-    readonly version: string;
+992-    readonly falsifier: { readonly stated: string } | { readonly none: true };
+993:    readonly drafted: DraftMark | null;
+##### counsel-packets
+291-  readonly challenged: 50;
+292-  readonly named: 50;
+293-  readonly theories: 50;
+294-  readonly chronology: 500;
+295-} = PACKET_MAXImpl;
+296-
+297-/** The id of one act here, opaque. Everything a member wrote was written by an act, and is named by it. */
+298-export type PacketActId = Branded<string, "PacketActId">;
+299-/** Something a member wrote: the act that wrote it, the words, `null` once they are expunged, and the draft's mark. */
+300:export type Written = { readonly act: PacketActId; readonly words: string | null; readonly drafted: DraftMark | null };
+##### docket-signing
+506-  | { readonly place: "filing"; readonly filing: string }
+507-  | { readonly place: "receipt"; readonly filing: string; readonly reason: string }
+508-  | { readonly place: "response_withdrawn"; readonly filing: string }
+509-  | { readonly place: "new_edition"; readonly case: string; readonly newer: number }
+510-  | {
+511-      readonly place: "disclosure";
+512-      readonly case: string;
+513-      readonly edition: number;
+514-      readonly says: string;
+515:      readonly drafted: DraftMark | null;
+--
+849-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+850-// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+851-// canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+852-export type PlacingShown = {
+853-  readonly placing: PlacingId;
+854-  readonly case: Id<"CASE">;
+855-  readonly entry: number;
+856-  readonly place: EntryAsked["place"];
+857-  readonly filing: FilingId | null;
+858:  readonly drafted: DraftMark | null;
+##### docket
+402-      readonly kind: "response";
+403-      readonly inPlaceOf: FilingId | null;
+404-      readonly homeDetails: HomeDetails;
+405-    } & FromOutside<EntryFrom>)
+406-  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<
+407-      Extract<EntryFrom, { who: "subject" | "holder" }>
+408-    >)
+409-  | ({
+410-      readonly kind: "reaction";
+411:      readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;
+412-    } & FromOutside<Extract<EntryFrom, { who: "other" }>>)
+413-  | {
+414-      readonly kind: "outcome";
+415-      readonly outcome: Extract<EntryBody, { kind: "outcome" }>["outcome"];
+416-      readonly on: EntryDay;
+417-      readonly says: string;
+418:      readonly drafted: DraftMark | null;
+419-      readonly origin: string | null;
+420-      readonly printed: HomeDetailsPrinted | null;
+421-    }
+422-  | {
+423-      readonly kind: "disclosure";
+424-      readonly says: string;
+425:      readonly drafted: DraftMark | null;
+##### filing-templates
+185-export const FILING_TEMPLATES_MAX: { readonly words: 65_536 } = FILING_TEMPLATES_MAX_IMPL;
+186-
+187-/** The id of one act here, opaque. Everything a member wrote was written by an act, and is named by it. */
+188-export type TemplateActId = Branded<string, "TemplateActId">;
+189-/** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone; and the draft's mark. */
+190-export type TemplateWritten = {
+191-  readonly act: TemplateActId;
+192-  readonly words: string | null;
+193-  readonly gone: "expunged" | null;
+194:  readonly drafted: DraftMark | null;
+--
+431-  readonly version: number;
+432-  readonly digest: Sha256Hex | null;
+433-};
+434-/** A version as a text takes it: by what it is known; its words with the blanks in them, `null` once expunged, and the
+435- *  mark of the draft they began as; and `starterBorn`, whether it is a starter one or began, at whatever remove, as one.
+436- *  One that `named` gives a digest is a starter one, whose sentences are Civicsmith's. */
+437-export type VersionToUse = {
+438-  readonly named: TemplateNamed;
+439-  readonly words: string | null;
+440:  readonly drafted: DraftMark | null;
+##### inquiry
+355-// canon:ws55pr — The question, its legs and its versions are team-wide; a project's stance names the project as its focus
+356-// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+357-export const openQuestion: Op<
+358-  {
+359-    readonly question: string;
+360-    readonly project: string | null;
+361-    readonly about: readonly SubjectAsked[];
+362-    readonly requirement: RequirementAsked | null;
+363-    readonly acknowledged: readonly string[];
+364:    readonly drafted: DraftMark | null;
+--
+457-// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+458-// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+459-export const rewordQuestion: Op<
+460-  {
+461-    readonly question: string;
+462-    readonly seen: string;
+463-    readonly words: string;
+464-    readonly reason: string;
+465-    readonly acknowledged: readonly string[];
+466:    readonly drafted: DraftMark | null;
+##### plans
+353-};
+354-/** The id of one act on a plan, opaque. Everything a member wrote was written by an act, and is named by it. */
+355-export type PlanActId = Branded<string, "PlanActId">;
+356-/** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone, expunged, or kept
+357- *  from a call that a published case alone let in, since they would tell of a source; and the draft's mark. */
+358-export type Written = {
+359-  readonly act: PlanActId;
+360-  readonly words: string | null;
+361-  readonly gone: Exclude<WordsGone, "withdrawn"> | null;
+362:  readonly drafted: DraftMark | null;
+##### project-stances
+548- *  The three packages of a project's know from it which of them keeps those words, and it tells nobody anything. */
+549-export type ActId = Branded<string, "ActId">;
+550-/** Why words a member wrote are not shown: they were expunged; whoever gave them withdrew them; or they would tell of a
+551- *  source that a published case withholds, which a screen labels "Withheld", with that reason. */
+552-// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+553-export type WordsGone = "expunged" | "withdrawn" | "source";
+554-/** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone; and the mark of a
+555- *  machine's draft of them, or `null`. The words are the member's either way. */
+556-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+557:export type Written = { readonly act: ActId; readonly drafted: DraftMark | null } & (
+558-  | { readonly words: string; readonly gone: null }
+559-  | { readonly words: null; readonly gone: WordsGone }
+560-);
+561-/** A text as an act is given it: the words, and the mark of a machine's draft of them, or `null`. A member's reason is
+562- *  given bare, since no machine drafts one. */
+563-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+564-// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+565:export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+--
+705-// canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+706-// canon:9b0gb8 — Every work product cites the manifest in force when it was made
+707-export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & (
+708-  | {
+709-      readonly did: "concluded";
+710-      readonly version: string;
+711-      readonly digest: Sha256Hex;
+712-      readonly claim: string | null;
+713-      readonly falsifier: FalsifierKept;
+714:      readonly falsifierDrafted: DraftMark | null;
+--
+898-// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+899-// canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
+900-// canon:2k0v3e — A check that needs another scope's state reads it before the commit and records what it relied on
+901-export const conclude: Op<
+902-  {
+903-    readonly project: string;
+904-    readonly question: string;
+905-    readonly version: string;
+906-    readonly falsifier: { readonly stated: string } | { readonly none: true };
+907:    readonly falsifierDrafted: DraftMark | null;
+##### question-keeping
+521-
+522-/** A leg as it is held, with every mark on it: what `slice/basis` holds of one, its mark as a hunch, its set of
+523- *  reasons, its letters, its note, and who cited or changed it last and when among it; its key; the mark of a
+524- *  machine's draft of its note; the statements recorded with it, less one that came off a version as the question
+525- *  was opened to the team; and how what it names stood, `null` for a leg older than that is kept. */
+526-// canon:cz5tcg — Leg
+527-// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+528-export type HeldLeg = Omit<Leg, "applied"> & {
+529-  readonly leg: LegKey;
+530:  readonly drafted: DraftMark | null;
+531-  readonly applied: readonly AppliedHere[];
+532-  readonly stood: LegStood | null;
+533-};
+534-/** Legs in order, and their sets of reasons, each with the mark of a machine's draft of its statement. */
+535-// canon:hkn67e — Basis
+536-export type HeldBasis = {
+537-  readonly legs: readonly HeldLeg[];
+538:  readonly grounds: readonly (Ground & { readonly drafted: DraftMark | null })[];
+--
+617- *  has taken up is no version yet, and is `slice/citing`'s. */
+618-// canon:p99pbn — Basis version
+619-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+620-export type HeldVersion = HeldBasis &
+621-  Omit<BasisVersion, keyof HeldBasis> & {
+622-    readonly digest: Sha256Hex;
+623-    readonly state: Exclude<VersionState, "suggested">;
+624-    readonly moved: { readonly by: Actor; readonly at: Instant; readonly reason: string | null } | null;
+625-    readonly hidden: boolean;
+626:    readonly drafted: DraftMark | null;
+--
+664-// canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
+665-// canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
+666-// canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+667-// canon:9b0gb8 — Every work product cites the manifest in force when it was made
+668-export type ConclusionMade = {
+669-  readonly version: string;
+670-  readonly digest: Sha256Hex;
+671-  readonly claim: string;
+672-  readonly falsifier: Falsifier;
+673:  readonly drafted: DraftMark | null;
+--
+723- *    conclusion and `published`; of a leg the call may not see that one is withheld, and of such a subject nothing.
+724- *    Waits, drawings, suggestions, instances and the record's flag are no part of that: they would tell of a hidden
+725- *    project, or have a member judge again for nothing. */
+726-// canon:b2jv60 — Inquiry
+727-// canon:343836 — A write over a stale base is never silently applied
+728-// canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
+729-export type HeldQuestion = {
+730-  readonly id: QuestionId;
+731-  readonly words: string;
+732:  readonly drafted: DraftMark | null;
+--
+1111-) => readonly Id<string>[] | null = limitWhenMadeImpl;
+1112-
+1113-/** A question to be made: its words, with the mark of a machine's draft; what it is about; the requirement it asks
+1114- *  about, or `null`, judged already; the persons in no public role the member means to name; the project it is asked
+1115- *  in or its run is over, or `null`; the legs it opens with, each judged fit; what the machine raises it from, or
+1116- *  `null` where the member asks it; the package that opens it for something of its own, which it calls `of`, and
+1117- *  whether that package alone concludes it, or `null`; and the question it is a part of, or `null`. */
+1118-export type HeldOpening = {
+1119-  readonly words: string;
+1120:  readonly drafted: DraftMark | null;
+##### understanding
+331- *  hypothesis; why, and any other note a member adds to an act; and a private note. */
+332-export const TEXT_MAX: { readonly statement: 4000; readonly reason: 2000; readonly note: 100000 } = TEXT_MAXImpl;
+333-
+334-/** The id of one act, opaque. Every text a member wrote here, but for a private note, or in `slice/reevaluation` or
+335- *  `slice/aspirations`, was written by an act, and is named by it. */
+336-export type ActId = Branded<string, "ActId">;
+337-/** Something a member wrote: the act that wrote it; the words, `null` once they are expunged; and the mark of a
+338- *  machine's draft of them, or `null`. The words are the member's either way. */
+339-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+340:export type Written = { readonly act: ActId; readonly words: string | null; readonly drafted: DraftMark | null };
+341-/** A text as an act is given it: the words, and the mark of a machine's draft of them, or `null`. An act of several
+342- *  texts is given a mark for each. */
+343-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+344:export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+##### content
+907-// canon:4vcan1 — Testimony
+908-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+909-export type ObservationStated = {
+910-  readonly words: string;
+911-  readonly observedAt: JsonValue;
+912-  readonly where: string | null;
+913-  readonly basis: string;
+914-  readonly relays: Relays;
+915-  readonly project: string | null;
+916:  readonly draft: DraftMark | null;
+--
+936-export type ObservationShown = {
+937-  readonly observation: ObservationId;
+938-  readonly by: Actor;
+939-  readonly at: Instant;
+940-  readonly words: string;
+941-  readonly observedAt: AsData<DateTime>;
+942-  readonly where: string | null;
+943-  readonly basis: string;
+944-  readonly relays: Relays;
+945:  readonly draft: DraftMark | null;
+##### guides
+229-  | { readonly state: "copy" }
+230-  | { readonly state: "team"; readonly adoptedBy: Actor; readonly adoptedAt: Instant }
+231-  | { readonly state: "retired"; readonly at: Instant };
+232-
+233-/** How a guide's text began, where a machine wrote it first: a held proposal, and how the member took it up; or a draft
+234- *  placed in the field, and whether it was edited. */
+235-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+236-// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+237-export type MachineBeginning =
+238:  { readonly proposal: WorkProposalId; readonly uptake: Uptake<JsonValue>["uptake"] } | { readonly draft: DraftMark };
+--
+450-/** Takes what a guide says, what names the guide it is written from (or `null`), and the mark of a machine's draft it
+451- *  began as (or `null`), and writes it as the caller's own, usable by them at once. Every member of the team may read
+452- *  it from then on, marked as its author's and not the team's. It is never edited: a change is a new guide written from
+453- *  it. A procedure guide that carries a mark is refused, edited or not, as `acceptGuideProposal` refuses one not in the
+454- *  member's own words. Admitted to a member's session. */
+455-// canon:mwn2ab — Every member may read a member's guide before it is the team's, marked as its author's
+456-// canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+457-// canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
+458-export const writeGuide: Op<
+459:  { readonly body: GuideBody; readonly basedOn: string | ProfileGuideRef | null; readonly draft: DraftMark | null },
+##### wizard-scripts
+222-  | { readonly how: "proposed" };
+223-/** How a version's words began, where the member who wrote it didn't write them first: as a held proposal, with whether
+224- *  a machine proposed it and how it was taken up; or as a machine's draft placed in a field, with whether it was edited.
+225- *  A revision or a copy of a version whose words began so says the same of its own, as edited (`edited`) once its text
+226- *  is another; where a revision began as a draft itself, it says that draft. */
+227-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+228-// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+229-export type WordsBeginning =
+230-  | { readonly proposal: WorkProposalId; readonly machine: boolean; readonly uptake: Uptake<JsonValue>["uptake"] }
+231:  | { readonly draft: DraftMark };
+--
+421- *  recorded. A blank `what`, `why` or `draft` reads as not said. Admitted to a member's session. */
+422-// canon:ka5293 — A team's script is versioned and retired, never deleted; no person approves or widens it, and every change is recorded
+423-// canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
+424-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+425-export const reviseScript: Op<
+426-  {
+427-    readonly script: string;
+428-    readonly version: number;
+429-    readonly body: ScriptBody;
+430:    readonly mark: DraftMark | null;

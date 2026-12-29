@@ -1,0 +1,2223 @@
+######## packages/substrate/organisations/src/removed.ts
+// What is told of a line removed for good: that it was, to whoever might have seen it; and, for the package that keeps
+// the litigation holds, that an expunging went on under one.
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+import { type ExpungeGround, sql, tombstones, tombstonesFor } from "@civicsmith/kernel-store";
+import type { Page } from "@civicsmith/substrate-entities";
+import { eventOf } from "@civicsmith/substrate-time";
+import type { ExpungedDespiteHold, Organisations, RemovedForGood, UnderHoldPosition } from "../contract.ts";
+import { seenByRemoved } from "./above.ts";
+import { seesProject } from "./acts.ts";
+import { PACKAGE_NAME, parseLinesRemovedOf } from "./declare.ts";
+import { entityAt } from "./lines.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { pageLimit, text } from "./shapes.ts";
+import { OrgState } from "./state.ts";
+import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE } from "./tables.ts";
+
+/** Whether the call sees a document that something removed was seen by, or, where the document is itself gone, would
+ *  have by its limits as it went; one purged is seen by nobody. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+function mightSee(state: OrgState, ctx: CallContext, document: Id<string>): boolean {
+  if (state.sees(ctx, document)) return true;
+  if (purgedBundle(state.record, document)) return false;
+  const limits = wholeRestriction(state.record, document);
+  if (limits === null || ctx.sight.projects === "all") return true;
+  // As the record judges a bundle still held: one of its projects is seen, and the material of none is kept away.
+  const keptAway = ctx.sight.keptAway ?? [];
+  return limits.some((one) => seesProject(ctx, one)) && !limits.some((one) => keptAway.includes(one));
+}
+
+/** Whether the call sees an event; one whose day is to be worked out again is seen still. */
+export function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
+  const read = eventOf(state.time, ctx, event);
+  return read.ok || read.code === "when_stale";
+}
+
+/** What a ground names: the court order, or the kind of demand. */
+const namedBy = (ground: ExpungeGround): string | null =>
+  ground.ground === "court_order" ? ground.order : ground.ground === "lawful_demand" ? ground.demandKind : null;
+
+/** A page of the lines expunged that led from an entity, the latest first, each to a call that might see it if it still
+ *  stood. Its position is an opaque id kept beside the tombstone, so it tells of none passed over. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export async function linesRemovedOfRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<
+  Outcome<Page<RemovedForGood>, "arguments_malformed" | "entity_refused" | "position_malformed", OffendingItems>
+> {
+  const args = parseLinesRemovedOf(given);
+  if (!args.ok) return args;
+  const limit = pageLimit(args.value.limit);
+  if (limit === null) return refuse("arguments_malformed");
+  const entity = entityAt(state, ctx, args.value.entity);
+  if (entity === null) return refuse("entity_refused");
+  const told: { readonly id: string; readonly removed: RemovedForGood }[] = [];
+  for (const row of state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE entity = ${entity.id}`)) {
+    const { purged, documents, events } = seenByRemoved(state, row);
+    if (purged || !documents.every((one) => mightSee(state, ctx, one))) continue;
+    if (!events.every((one) => seesEvent(state, ctx, one))) continue;
+    // The ground, the member and the instant stand on the tombstone alone, whose key holds the line's id.
+    const left = must(tombstonesFor(state.store, LINE, { id: text(row.line) }, 0, 1), "a line's tombstone");
+    for (const { ground, by, at } of left.tombstones)
+      told.push({
+        id: text(row.id),
+        removed: { what: "line", ground: ground.ground, named: namedBy(ground), by, at },
+      });
+  }
+  const order = (one: (typeof told)[number]): string => `${one.removed.at}\u0000${one.id}`;
+  told.sort((a, b) => (order(a) < order(b) ? 1 : -1));
+  const { after } = args.value;
+  const last = after === null ? -1 : told.findIndex(({ id }) => id === after);
+  if (after !== null && last === -1) return refuse("position_malformed");
+  const page = told.slice(last + 1, last + 1 + limit);
+  return accept({
+    items: page.map(({ removed }) => removed),
+    next: last + 1 + limit < told.length ? (page.at(-1)?.id ?? null) : null,
+  });
+}
+
+/** The most one read of the feed answers, and how many tombstones it takes from storage at a time. */
+const FEED_MAX = 1000;
+
+/** The tables whose tombstones each stand for one act: a line, a declared tie, and what else was read of a file. */
+const ACTS: ReadonlySet<string> = new Set([LINE, MEMBER_TIE, EXPUNGED.gaveWay].map(({ name }) => name));
+
+/** This package's expungings that went on while a hold stood or could not be asked, each once, by the tombstone of the
+ *  line or the tie itself, or of a file's mark. One on the confidential ground never goes on so: such a tombstone that holds no answer is
+ *  from before a copy was put back, and says that no hold stood. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function linesExpungedUnderHold(
+  organisations: Organisations,
+  after: UnderHoldPosition | null,
+  limit: number,
+): { readonly expunged: readonly ExpungedDespiteHold[]; readonly next: UnderHoldPosition | null } {
+  const state = OrgState.of(organisations).serve();
+  const most = Math.min(limit, FEED_MAX);
+  const expunged: ExpungedDespiteHold[] = [];
+  const next = () => expunged.at(-1)?.position ?? after;
+  for (let from: number = after ?? 0; expunged.length < most; ) {
+    const page = tombstones(state.store, from, FEED_MAX);
+    if (page.tombstones.length === 0) break;
+    for (const [at, { owner, table, ground, by, at: instant, hold }] of page.tombstones.entries()) {
+      if (owner !== PACKAGE_NAME || !ACTS.has(table)) continue;
+      if (hold.stands === false || ground.ground === "confidential") continue;
+      // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
+      const position = tombstones(state.store, from, at + 1).next as UnderHoldPosition;
+      const answered = hold.stands === null ? "unknown" : "in_place";
+      const over = hold.over.form === "bundle" ? { over: hold.over.bundle } : {};
+      expunged.push({ position, ...over, ground: ground.ground, by, at: instant, hold: answered });
+      if (expunged.length === most) break;
+    }
+    from = page.next;
+  }
+  return { expunged, next: next() };
+}
+######## packages/substrate/organisations/src/notes.ts
+// What organisations tells of what it read in a letter whose file gave way since: that a line went, at each of its ends
+// and at the office it says the holder of, or what an organisation's sector rested on, and the day. `kernel/passages`
+// judges who is told and says it; here is where each is noted. A line joins people and organisations, and so stands on a
+// party; a link from one proceeding to another stands on neither. (`removed.ts` tells of a line that somebody expunged.)
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotedField,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Event } from "@civicsmith/substrate-time";
+import type { Line } from "../contract.ts";
+import { PROCEEDING_LINKS } from "./declare.ts";
+import { lineStands, tookToSee } from "./lines.ts";
+import { seesEvent } from "./removed.ts";
+import { json, text } from "./shapes.ts";
+import type { OrgState } from "./state.ts";
+import { EXPUNGED, LINE, LINE_WITHDRAWAL, SECTOR } from "./tables.ts";
+
+/** What each place on an entity is called: every line at it, the links of a proceeding, an office's holder, a sector. */
+type Noted = "lines" | "links" | "holder" | "sector";
+const noted = (of: unknown, field: Noted): NotePlace => ({ of: text(of) as Id<string>, field });
+
+/** Besides its document, what a line is seen by is the events that bound it. */
+const keeps = (state: OrgState): KeepsNotes => ({
+  store: state.store,
+  record: state.record,
+  tables: EXPUNGED,
+  sees: (ctx, event) => seesEvent(state, ctx, event),
+});
+
+/** What a line that went was read in, by its row, and when; nothing for one that cites no document. */
+function lineRead(row: Row): readonly ReadThen[] {
+  const { documents, events } = tookToSee(row);
+  return documents.length === 0 ? [] : [{ readIn: documents, seenBy: events, at: text(row.made_at) as Instant }];
+}
+
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+const toldOf = (state: OrgState, ctx: CallContext, of: string, field: Noted, rests: readonly ReadThen[]) => {
+  const about: NotedField["about"] = field === "links" ? "other" : "party";
+  return removedNotes(keeps(state), ctx, noted(of, field), { holds: "several", rests, about });
+};
+
+/** The rows of an entity's lines, withdrawn ones apart, that no longer stand. The rest of a list tells nothing. */
+function gone(state: OrgState, entity: string): readonly Row[] {
+  const stands = state.standing();
+  return state
+    .rows(
+      sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND document IS NOT NULL AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL})`,
+    )
+    .filter((row) => !lineStands(row, stands));
+}
+
+/** What the call is told went from the lines at an entity, whatever their kind. */
+export const linesGone = (state: OrgState, ctx: CallContext, entity: string): readonly RemovedNote[] =>
+  toldOf(state, ctx, entity, "lines", gone(state, entity).flatMap(lineRead));
+
+/** Each letter once, with the last day told of it. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const told = new Map<string, RemovedNote>();
+  for (const one of notes) {
+    const held = told.get(one.document);
+    if (held === undefined || held.on < one.on) told.set(one.document, one);
+  }
+  return [...told.values()];
+}
+
+/** The same of several entities together. */
+export const linesGoneAt = (state: OrgState, ctx: CallContext, entities: readonly string[]): readonly RemovedNote[] =>
+  oneEach(entities.flatMap((entity) => linesGone(state, ctx, entity)));
+
+/** What the call is told went of who the parties of a contract are: its lines, and who took part in its signings. */
+export const partiesGone = (
+  state: OrgState,
+  ctx: CallContext,
+  contract: string,
+  signings: readonly Pick<Event, "participantsRemoved">[],
+): readonly RemovedNote[] =>
+  oneEach([...linesGone(state, ctx, contract), ...signings.flatMap(({ participantsRemoved }) => participantsRemoved)]);
+
+const isLink = (row: Row): boolean => PROCEEDING_LINKS.some((kind) => kind === row.kind);
+
+/** What the call is told went from a proceeding's links to others. */
+export const linksGone = (state: OrgState, ctx: CallContext, proceeding: string): readonly RemovedNote[] =>
+  toldOf(state, ctx, proceeding, "links", gone(state, proceeding).filter(isLink).flatMap(lineRead));
+
+/** What the call is told went from what an office's holder is told by, given the lines that now cover the date asked: until
+ *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. */
+export function holderGone(
+  state: OrgState,
+  ctx: CallContext,
+  office: string,
+  covering: readonly Line[],
+): readonly RemovedNote[] {
+  const lines = gone(state, office).filter((row) => row.kind === "holds" && row.to_entity === office);
+  const told = toldOf(state, ctx, office, "holder", lines.flatMap(lineRead));
+  // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
+  const last = Math.max(
+    ...told.flatMap(({ document, on }) =>
+      originalsOf(state.record, document)
+        .gone.filter((one) => one.at.slice(0, 10) <= on)
+        .map((one) => Date.parse(one.at)),
+    ),
+  );
+  return covering.some((line) => Date.parse(line.at) > last) ? [] : told;
+}
+
+/** Marks that a line goes, given its row: one withdrawn was missed by nobody. */
+export function keepLineNotes(state: OrgState, tx: Transaction, row: Row, withdrawn: boolean): void {
+  if (withdrawn) return;
+  const keep = (of: unknown, field: Noted) => keepRemovedNote(tx, keeps(state), noted(of, field), lineRead(row));
+  for (const end of [row.from_entity, row.to_entity]) {
+    keep(end, "lines");
+    if (isLink(row)) keep(end, "links");
+  }
+  if (row.kind === "holds") keep(row.to_entity, "holder");
+}
+
+/** What the call is told went from an organisation's sector: of the acts later than the one that governs now for the call.
+ *  An act stays with its document and its time, so no mark is left of it. */
+export function sectorGone(state: OrgState, ctx: CallContext, organisation: string): readonly RemovedNote[] {
+  const stands = state.standing();
+  const rests: ReadThen[] = [];
+  for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${organisation} ORDER BY seq DESC`)) {
+    const at = text(row.made_at) as Instant;
+    const document = row.basis === null ? null : json<{ readonly document: Id<string> }>(row.basis).document;
+    if (document === null || (stands(document, at) && state.sees(ctx, document))) break;
+    if (!stands(document, at)) rests.push({ readIn: [document], seenBy: [], at });
+  }
+  return toldOf(state, ctx, organisation, "sector", rests);
+}
+######## packages/substrate/organisations/src/citations.ts
+// What an act that cites asks of the record before it writes: that the document is held, seen and in use, and that the
+// passage lies inside it. A read of a fact already held asks none of this but the sight.
+
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import type { OrgState } from "./state.ts";
+
+/** A passage as it is held, and whether it was judged by the version its document has now. The act asks that in the turn
+ *  in which it writes, and where it isn't so begins again: the same place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly passage: HeldPassage; readonly isOfNow: () => boolean };
+
+/** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export async function citePassage(
+  state: OrgState,
+  ctx: CallContext,
+  cited: CitedPassage,
+): Promise<Outcome<Judged, CitationRefused, OffendingItems>> {
+  const document = cited.document as Id<string>;
+  const version = state.versionOf(ctx, document);
+  const isOfNow = () => state.versionOf(ctx, document) === version;
+  const read = await readPassage(state.record, ctx, { document, extent: cited.extent as never }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
+  const passage = { document: cited.document, extent: cited.extent };
+  if (bounds.within === "inside") return accept({ passage, isOfNow });
+  const { within, level, why } = bounds;
+  return accept({ passage: { ...passage, within, level, why }, isOfNow });
+}
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
+
+/** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
+ *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
+ *  of use while the act waits. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function documentsInUse(
+  record: RecordHold,
+  ctx: CallContext,
+  documents: readonly string[],
+): Outcome<true, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  for (const document of new Set(documents)) {
+    const id = document as Id<string>;
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
+  }
+  return accept(true);
+}
+######## packages/substrate/money/src/removed.ts
+// What money tells of what it read in a letter whose file gave way since: that a fact of an entity went, one in a set, or
+// one beside another fact; what a source said of a figure's standing; what a fund's type rested on; or a fact of the
+// letter's own; and the day. `kernel/passages` judges who is told and says it; here is where each is noted. A payment
+// joins two parties, so what stands on one is told of as on a party, and so are the sets of them. Every row stays with
+// its document and its time, only its words going, so the one mark left is of the entities a fact named.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotedField,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { concernsOf, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
+import { text } from "./shapes.ts";
+import { type MoneyState, runIn } from "./state.ts";
+import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
+
+/** What each place on an entity, a fact, a set, a fund or a letter is called. */
+type Noted = "facts" | "standing" | "beside" | "states" | "acts" | "basis";
+const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
+const keeps = ({ store, record }: MoneyState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+
+/** What something was read in, and when. */
+export type Read = { readonly document: string; readonly at: Instant };
+
+/** The things read, but of those read in one file of a document only the first: a ledger's facts are many, and all that
+ *  was read in one file is told alike. One whose file still stands is left out, since it tells nothing. */
+function readsOf(state: MoneyState, reads: Iterable<Read>): readonly ReadThen[] {
+  const files = new Map<string, readonly number[]>();
+  const once = new Map<string, ReadThen>();
+  for (const { document, at } of reads) {
+    const readIn = [document as Id<string>];
+    const gone =
+      files.get(document) ?? originalsOf(state.record, document as Id<string>).gone.map((one) => Date.parse(one.at));
+    files.set(document, gone);
+    const file = gone.findIndex((until) => Date.parse(at) <= until);
+    const key = `${document} ${file}`;
+    if (file >= 0 && !once.has(key)) once.set(key, { readIn, seenBy: [], at });
+  }
+  return [...once.values()];
+}
+
+/** What the call is told went from a field, given what was read there and no longer stands. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+const toldOf = (
+  state: MoneyState,
+  ctx: CallContext,
+  of: string,
+  field: Noted,
+  about: NotedField["about"],
+  reads: Iterable<Read>,
+): readonly RemovedNote[] =>
+  removedNotes(keeps(state), ctx, noted(of, field), { holds: "several", rests: readsOf(state, reads), about });
+
+/** What each fact that no longer stands, and that nobody withdrew, was read in: a table's by its binding. */
+function factsRead(state: MoneyState, ctx: CallContext, rows: readonly Row[]): readonly Read[] {
+  const stands = state.standing();
+  return rows.flatMap((row) => {
+    const { document } = sourceSight(state, ctx, row);
+    const at = text(row.made_at) as Instant;
+    const isGone = document !== null && !stands(document, at) && withdrawnOf(state, text(row.id)) === null;
+    return isGone ? [{ document, at }] : [];
+  });
+}
+
+/** What the call is told went from an entity's facts, given the rows that name it: those once emptied name it as what they
+ *  concern alone, and by the mark. */
+export const factsRemoved = (state: MoneyState, ctx: CallContext, entity: string, rows: readonly Row[]) =>
+  toldOf(state, ctx, entity, "facts", "party", factsRead(state, ctx, rows));
+
+/** What the call is told went from the facts read in a letter, those of a table of it among them. */
+export const letterFactsRemoved = (state: MoneyState, ctx: CallContext, document: string) =>
+  toldOf(state, ctx, document, "facts", "other", readsWith(state, ctx, document));
+
+/** When each fact that a document states, and that nobody withdrew, was read there. */
+function readsWith(state: MoneyState, ctx: CallContext, document: string): readonly Read[] {
+  const tables = new Map<string, SourceSight>();
+  return state
+    .rows(
+      sql`SELECT DISTINCT made_at, sight_document, sight_table, sight_binding, table_document FROM ${FACT} WHERE (sight_document = ${document} OR (sight_table IS NOT NULL AND coalesce(table_document, ${document}) = ${document})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+    )
+    .flatMap((row) => {
+      const key = `${row.sight_document}|${row.sight_table}|${row.sight_binding}|${row.table_document}`;
+      const source = tables.get(key) ?? sourceSight(state, ctx, row);
+      tables.set(key, source);
+      return source.document === document ? [{ document, at: text(row.made_at) as Instant }] : [];
+    });
+}
+
+/** What the call is told went from a set, given the facts it has acts on. A member's act stands on it still, unseen. */
+export const actsRemoved = (state: MoneyState, ctx: CallContext, set: string, facts: readonly Row[]) =>
+  toldOf(state, ctx, set, "acts", "party", factsRead(state, ctx, facts));
+
+/** What a note on a fact stands on: on parties, where the fact names an entity on either side, or concerns one, or a
+ *  line, which joins two; an event is none. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
+  [row.payer_entity, row.payer_fund, row.payer_account, row.payee_entity, row.payee_fund, row.payee_account].some(
+    (entity) => entity !== null,
+  ) || concernsOf(state, text(row.id)).some((id) => !id.startsWith("EVT-"))
+    ? "party"
+    : "other";
+
+/** What the call is told went from beside a fact: the fact it adjusts, and those that adjust it. */
+export function besideRemoved(state: MoneyState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const beside = state.rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} OR id = ${text(row.adjusts)}`);
+  return toldOf(state, ctx, text(row.id), "beside", factAbout(state, row), factsRead(state, ctx, beside));
+}
+
+/** What the call is told went from a fact's standing, given what was said of it and went later than what governs now. */
+export const saidRemoved = (state: MoneyState, ctx: CallContext, row: Row, gone: readonly Read[]) =>
+  toldOf(state, ctx, text(row.id), "standing", factAbout(state, row), gone);
+
+/** What the call is told went from the figure a fact states: what acts on its states named beside them, each with what it
+ *  took to see the act. The facts stay, with their documents and their times, so no mark is left. */
+export const statesRemoved = (
+  state: MoneyState,
+  ctx: CallContext,
+  row: Row,
+  rests: readonly ReadThen[],
+): readonly RemovedNote[] =>
+  removedNotes(keeps(state), ctx, noted(text(row.id), "states"), {
+    holds: "several",
+    rests,
+    about: factAbout(state, row),
+  });
+
+/** What the call is told went from what a fund's type now rests on, given where that was read. */
+export const basisRemoved = (state: MoneyState, ctx: CallContext, fund: string, read: Read) =>
+  toldOf(state, ctx, fund, "basis", "other", [read]);
+
+/** Marks what goes from the entities that a document's facts name as a party, before the facts are emptied: of those made
+ *  up to an instant, `null` for all. What a fact concerns stands in a row of its own, and stays. */
+export function keepPartyNotes(state: MoneyState, tx: Transaction, document: string, until: string | null): void {
+  const named = new Map<string, Read[]>();
+  const sides = ["payer_entity", "payer_fund", "payer_account", "payee_entity", "payee_fund", "payee_account"] as const;
+  for (const row of runIn(
+    tx,
+    sql`SELECT DISTINCT made_at, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account FROM ${FACT} WHERE sight_document = ${document} AND figure <> 'null' AND (${until} IS NULL OR made_at <= ${until}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+  ))
+    for (const side of sides) {
+      const entity = row[side];
+      if (entity === null || entity === undefined) continue;
+      const reads = named.get(text(entity)) ?? [];
+      reads.push({ document, at: text(row.made_at) as Instant });
+      named.set(text(entity), reads);
+    }
+  for (const [entity, reads] of named) keepRemovedNote(tx, keeps(state), noted(entity, "facts"), readsOf(state, reads));
+}
+######## packages/substrate/money/src/citations.ts
+// What an act that cites asks of the record before it writes: that the document is held, seen and in use, and that the
+// passage lies inside it. A read of a fact already held asks none of this but the sight.
+
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import type { MoneyState } from "./state.ts";
+
+/** What an act rests on, as judged, and whether it was judged by the version its document has now. The act asks that in
+ *  the turn in which it writes, and where it isn't so begins again: the same place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type OfNow = { readonly isOfNow: () => boolean };
+
+/** The version of a document now, and whether it is the same still. */
+export function versionNow(state: MoneyState, ctx: CallContext, document: string): () => boolean {
+  const version = state.versionOf(ctx, document);
+  return () => state.versionOf(ctx, document) === version;
+}
+
+/** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export async function citePassage(
+  state: MoneyState,
+  ctx: CallContext,
+  cited: CitedPassage,
+): Promise<Outcome<OfNow & { readonly passage: HeldPassage }, CitationRefused, OffendingItems>> {
+  const document = cited.document as Id<string>;
+  const isOfNow = versionNow(state, ctx, document);
+  const read = await readPassage(state.record, ctx, { document, extent: cited.extent as never }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
+  const passage = { document: cited.document, extent: cited.extent };
+  if (bounds.within === "inside") return accept({ passage, isOfNow });
+  const { within, level, why } = bounds;
+  return accept({ passage: { ...passage, within, level, why }, isOfNow });
+}
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
+
+/** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
+ *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
+ *  of use while the act waits. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function documentsInUse(
+  record: RecordHold,
+  ctx: CallContext,
+  documents: readonly string[],
+): Outcome<true, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  for (const document of new Set(documents)) {
+    const id = document as Id<string>;
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
+  }
+  return accept(true);
+}
+######## packages/substrate/time/src/removed.ts
+// What time tells of what it read in a letter whose file gave way since: that something read there went from an event,
+// from who took part in it, or from the letter's own dates, and the day. `kernel/passages` judges who is told, and says it.
+// An attestation stays with its documents and its time once the words are taken out (`expunged.ts`), so it is handed over
+// itself; a dated fact goes, and leaves a mark.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotedField,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Event, EventId } from "../contract.ts";
+import { attestedOnce } from "./events.ts";
+import { text, textOrNull } from "./shapes.ts";
+import type { TimeState } from "./state.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
+
+const keepsOf = ({ store, record }: TimeState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+
+/** What an attestation rests on: the documents it was read in, one a purge cleared before it was kept standing as the
+ *  attestation itself, which nobody sees by that; none for a testimony or a source's row. */
+const readBy = (row: Row): ReadThen => ({
+  readIn: (row.form === "dated_fact"
+    ? [
+        ...new Set(
+          [textOrNull(row.fact_from) ?? text(row.id), textOrNull(row.passage_of)].filter((one) => one !== null),
+        ),
+      ]
+    : []) as unknown as readonly Id<string>[],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** What an attestation rests on that states something beside another event, which must be seen too: one that the call
+ *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went.
+ *  The event that a relation says this one lies within is shown by that relation's attestation alone (`itself`). */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly ReadThen[] {
+  const read = readBy(row);
+  if (row.beside === null || state.sees(ctx, text(row.beside))) return [read];
+  const both = attestedOnce(state, row.beside).map((more) => ({
+    ...read,
+    readIn: [...new Set([...read.readIn, ...(more as readonly Id<string>[])])],
+  }));
+  return row.itself === 1 ? [read, ...both] : both;
+}
+
+/** Whether any of it was read in a file that gave way, which of most events nothing was. */
+function anyWent(state: TimeState, rests: readonly ReadThen[]): boolean {
+  const read = rests.flatMap(({ readIn, at }) => readIn.map((document) => ({ document, made_at: at })));
+  return state.standing(read).length < read.length;
+}
+
+const told = (
+  state: TimeState,
+  ctx: CallContext,
+  of: string,
+  field: string,
+  about: NotedField["about"],
+  rests: readonly ReadThen[],
+): readonly RemovedNote[] => {
+  if (rests.length === 0) return [];
+  return removedNotes(keepsOf(state), ctx, { of: of as Id<string>, field }, { holds: "several", rests, about });
+};
+
+/** What went of an event: any attestation of it, and what it holds by one of another event, as after a split, or by one
+ *  of a relation: its status, its where, what it concerns, and the larger or the related event, which must be seen too. */
+const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
+  state
+    .rows(
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form = 'dated_fact' OR o.beside IS NOT NULL`,
+    )
+    .flatMap((row) => readBeside(state, ctx, row))
+    .filter(({ readIn }) => readIn.length > 0);
+
+/** The field under which it is told who took part in an event, by itself or among those it was sent to. */
+const PARTICIPANTS = "participants";
+
+const participantsRemoved = (
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+  roles: readonly string[] | null,
+): readonly RemovedNote[] =>
+  told(
+    state,
+    ctx,
+    event,
+    PARTICIPANTS,
+    // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+    "party",
+    state
+      .rows(
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form = 'dated_fact'`,
+      )
+      .filter(({ role }) => roles === null || roles.includes(text(role)))
+      .map(readBy),
+  );
+
+/** What the call is told went from an event, and from who took part in it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function eventRemoved(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+): Pick<Event, "removed" | "participantsRemoved"> {
+  // Whoever took part is named by an attestation of the event, so nothing went of them where none of those did.
+  const read = eventRead(state, ctx, event);
+  if (!anyWent(state, read)) return { removed: [], participantsRemoved: [] };
+  return {
+    removed: told(state, ctx, event, "event", "other", read),
+    participantsRemoved: participantsRemoved(state, ctx, event, null),
+  };
+}
+
+/** What the call is told went from whom an event was sent to, copied to, or had present. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId): readonly RemovedNote[] =>
+  participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
+
+// ---- a document's dates ----
+
+const datesOf = (document: string): NotePlace => ({ of: document as Id<string>, field: "dates" });
+
+const factRead = ({ document, made_at }: Row): ReadThen => ({
+  readIn: [text(document) as Id<string>],
+  seenBy: [],
+  at: text(made_at) as Instant,
+});
+
+/** What the call is told went of the dates read in a document, and of the happenings that a passage of it states beside
+ *  a date of another. An event that it alone attested has no place of its own left to tell it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function datesRemoved(state: TimeState, ctx: CallContext, document: string): readonly RemovedNote[] {
+  // Where its file never gave way, none of this went by that, and no mark was left.
+  if (state.fileSince(document) === null) return [];
+  const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
+  const stating = state.rows(
+    sql`SELECT id, fact_from, json_extract(passage, '$.document') AS passage_of, made_at, form FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${document}`,
+  );
+  return removedNotes(keepsOf(state), ctx, datesOf(document), {
+    ...{ holds: "several", about: "other" },
+    rests: [...facts.map(factRead), ...stating.map(readBy)],
+  });
+}
+
+/** Leaves the mark of dated facts that are about to be removed with a file of their document. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const keepDatesNote = (state: TimeState, tx: Transaction, document: string, facts: readonly Row[]): void =>
+  keepRemovedNote(tx, keepsOf(state), datesOf(document), facts.map(factRead));
+######## packages/substrate/norm-binding/src/removed.ts
+// What this package tells of an adoption or an imposition that it read in a letter whose file gave way since: that one
+// went from what binds a body, or from whom a norm binds, and the day. `kernel/passages` judges who is told and says it.
+// Each row keeps its document, what else it names and its instant once its passage is taken out, so the rows themselves
+// are handed over. One that was withdrawn is missed by nobody.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { NormId } from "@civicsmith/substrate-norms";
+import { namedBy, rowSeen } from "./facts.ts";
+import type { FactKind } from "./feed.ts";
+import { text } from "./shapes.ts";
+import type { BindingState } from "./state.ts";
+import { EXPUNGED, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+
+/** The kinds of fact that are read in a document. */
+type CitingKind = Exclude<FactKind, "benchmark">;
+
+const keeps = (state: BindingState): KeepsNotes => ({
+  store: state.given.store,
+  record: state.given.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
+});
+
+/** The rows of the kind about a norm, for the body or for any, but those withdrawn. */
+const held = (state: BindingState, kind: CitingKind, norm: string, body: string | null): readonly Row[] =>
+  state.rows(
+    sql`SELECT t.* FROM ${TABLE_OF[kind]} t WHERE t.norm = ${norm} AND (${body} IS NULL OR t.body = ${body}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+  );
+
+/** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
+function readThen(kind: CitingKind, row: Row): ReadThen {
+  const { passages, norms, events, at } = namedBy(kind, row);
+  const readIn = passages.map(({ document }) => document as Id<string>);
+  return { readIn, seenBy: [...norms, ...events].map((id) => id as Id<string>), at };
+}
+
+/** What the call is told went from the adoptions of a norm, or from its impositions. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const listRemoved = (
+  state: BindingState,
+  ctx: CallContext,
+  kind: CitingKind,
+  norm: NormId,
+): readonly RemovedNote[] =>
+  removedNotes(
+    keeps(state),
+    ctx,
+    { of: norm, field: kind },
+    { holds: "several", rests: held(state, kind, norm, null).map((row) => readThen(kind, row)), about: "other" },
+  );
+
+/** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of
+ *  each, what was recorded for the body after the last that the call still sees, since what went before that one was
+ *  answered by it already. What the question leaves out counts for nothing here either. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function bindingRemoved(
+  state: BindingState,
+  ctx: CallContext,
+  asked: NormId,
+  leading: readonly NormId[],
+  body: EntityId,
+  without: ReadonlySet<string>,
+): readonly RemovedNote[] {
+  const rests = leading.flatMap((norm) => {
+    const facts = (["adoption", "imposition"] as const).flatMap((kind) =>
+      held(state, kind, norm, body)
+        .map((row) => ({ row, read: readThen(kind, row), isSeen: rowSeen(state, ctx, kind, row) }))
+        .filter(({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one))),
+    );
+    const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
+    return facts.map(({ read }) => read).filter(({ at }) => Date.parse(at) > last);
+  });
+  return removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" });
+}
+
+/** One note for each letter, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+######## packages/substrate/calendar/src/removed.ts
+// What calendar tells of what it read in a letter whose file gave way since: that a definition's basis went, or a
+// recurrence of a body, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. What
+// norms and time tell of what a stage or a due date rests on is handed on where that is read, and kept nowhere.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { DefinitionBasis } from "../contract.ts";
+import { json, text } from "./shapes.ts";
+import type { CalendarState } from "./state.ts";
+import { EXPUNGED, RECURRENCE } from "./tables.ts";
+
+/** One note for each letter, by its id, with the last day. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
+const keeps = ({ store, record }: CalendarState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+const readIn = (document: unknown, row: Row): ReadThen => ({
+  readIn: [text(document) as Id<string>],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** A basis is noted on its own version, since the next one's is a later reading. */
+const basisNoted = ({ progression, version }: Row): NotePlace => ({
+  of: `progression:${text(progression)}:${text(version)}` as Id<string>,
+  field: "basis",
+});
+/** What a version's basis was read in: a document, or, of any other basis and of one taken out, nothing. */
+function basisRead(row: Row): readonly ReadThen[] {
+  const basis = json<DefinitionBasis>(row.basis);
+  return "statement" in basis && "document" in basis.cites ? [readIn(basis.cites.document, row)] : [];
+}
+
+/** What the call is told went from the basis of a definition's version, given its row as it is held. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const basisRemoved = (state: CalendarState, ctx: CallContext, row: Row): readonly RemovedNote[] =>
+  removedNotes(keeps(state), ctx, basisNoted(row), { holds: "one", rests: basisRead(row), about: "other" });
+/** Marks that the basis of a definition's version goes, given its row as it was held. */
+export const keepBasisNote = (state: CalendarState, tx: Transaction, row: Row): void =>
+  keepRemovedNote(tx, keeps(state), basisNoted(row), basisRead(row));
+
+const recurrencesNoted = (body: unknown): NotePlace => ({ of: text(body) as Id<string>, field: "recurrences" });
+
+/** What the call is told went from a body's standing recurrences. The note stands on an organisation, so of what went as
+ *  confidential only whoever could see the document removed is told. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const recurrencesRemoved = (state: CalendarState, ctx: CallContext, body: EntityId): readonly RemovedNote[] => {
+  const observed = state.rows(
+    sql`SELECT document, made_at FROM ${RECURRENCE} WHERE body = ${body} AND document IS NOT NULL AND withdrawn_at IS NULL`,
+  );
+  const rests = observed.map((row) => readIn(row.document, row));
+  return removedNotes(keeps(state), ctx, recurrencesNoted(body), { holds: "several", rests, about: "party" });
+};
+/** Marks that a recurrence goes, given its row; one withdrawn was missed by nobody. */
+export function keepRecurrenceNote(state: CalendarState, tx: Transaction, row: Row): void {
+  if (row.withdrawn_at === null)
+    keepRemovedNote(tx, keeps(state), recurrencesNoted(row.body), [readIn(row.document, row)]);
+}
+######## packages/substrate/contracts/src/removed.ts
+// What contracts tells of what it read in a letter whose file gave way since: that something read there went from a
+// version of the terms, from a bound of the period or from the joins of a contract, and the day. `kernel/passages` judges
+// who is told and says it. Each passage keeps its document, and each row its instant, once the words are taken out, so
+// the rows themselves are handed over; and of a period's bound that a member sets anew a row is kept that says what had
+// stated it, since nothing then holds the reference to that clause.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
+import type { Clause, ClauseRef, Period, PeriodBound, TermsVersion } from "../contract.ts";
+import type { BoundName } from "./period.ts";
+import { type ContractsState, runIn, text } from "./state.ts";
+import { joinMade } from "./subcontracts.ts";
+import { BOUND_REPLACED, EXPUNGED, SUBCONTRACT } from "./tables.ts";
+
+/** What the call is told went from a field of a contract, which is no person and no organisation. */
+const told = (
+  { store, record }: ContractsState,
+  ctx: CallContext,
+  of: string,
+  field: string,
+  what: Omit<NotedField, "about">,
+): readonly RemovedNote[] =>
+  removedNotes({ store, record, tables: EXPUNGED }, ctx, { of: of as Id<string>, field }, { ...what, about: "other" });
+
+/** A passage as read then, seen only with the others given. */
+const readIn = (at: Instant, { document }: CitedPassage, ...withThem: readonly CitedPassage[]): ReadThen => ({
+  readIn: [document as Id<string>],
+  seenBy: withThem.map((one) => one.document as Id<string>),
+  at,
+});
+
+/** What a clause rests on: its passage, and each thing it requires, which is seen with the clause alone. */
+const clauseRead = ({ passage, requires }: Clause, at: Instant): readonly ReadThen[] => [
+  readIn(at, passage),
+  ...requires.map(({ quoted }) => readIn(at, quoted, passage)),
+];
+
+/** What the call is told went from a version of a contract's terms as it is held: from its text, its clauses or what they
+ *  require. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const versionRemoved = (
+  state: ContractsState,
+  ctx: CallContext,
+  contract: EntityId,
+  { version, text: held, clauses, at }: Pick<TermsVersion, "version" | "text" | "clauses" | "at">,
+): readonly RemovedNote[] =>
+  told(state, ctx, `${contract}:${version}`, "terms", {
+    holds: "several",
+    rests: [...held.map((one) => readIn(at, one)), ...clauses.flatMap((clause) => clauseRead(clause, at))],
+  });
+
+/** What the call is told went from the clause at a reference, or from what it requires: nothing where none was held. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const clauseRemoved = (
+  state: ContractsState,
+  ctx: CallContext,
+  contract: EntityId,
+  version: number,
+  clause: Clause,
+  at: Instant,
+): readonly RemovedNote[] =>
+  told(state, ctx, `${contract}:${version}`, "clause", { holds: "several", rests: clauseRead(clause, at) });
+
+type DatedClauses = Pick<TermsVersion, "version" | "clauses" | "at">;
+
+/** The passage of the clause that states a bound, and when it was read; `null` where none is held at the reference. */
+function clauseStating(versions: readonly DatedClauses[], ref: ClauseRef) {
+  const version = versions.find((one) => one.version === ref.version);
+  const clause = version?.clauses.find((one) => one.path === ref.path);
+  return version === undefined || clause === undefined ? null : { passage: clause.passage, at: version.at };
+}
+
+/** What the call is told went from a bound of the period that it isn't given. The clause that stated it last is judged, of
+ *  those the call may see: the one cited, and before it each that a period set anew replaced. Where that one went with
+ *  its file, it is told; where a member set the period anew over it while it stood, nothing went that is missing now, and
+ *  what went earlier had been filled again. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function boundRemoved(
+  state: ContractsState,
+  ctx: CallContext,
+  contract: EntityId,
+  versions: readonly TermsVersion[],
+  name: BoundName,
+  ref: ClauseRef | null,
+): readonly RemovedNote[] {
+  const cited = ref === null ? null : clauseStating(versions, ref);
+  if (cited !== null && state.sees(ctx, cited.passage.document))
+    return told(state, ctx, contract, name, { holds: "one", rests: [readIn(cited.at, cited.passage)] });
+  const last = state
+    .rows(
+      sql`SELECT document, read_at, went FROM ${BOUND_REPLACED} WHERE contract = ${contract} AND bound = ${name} ORDER BY seq DESC`,
+    )
+    .find((row) => state.sees(ctx, text(row.document) as DocumentId));
+  if (last === undefined || Number(last.went) === 0) return [];
+  const read = { readIn: [text(last.document) as Id<string>], seenBy: [], at: text(last.read_at) as Instant };
+  return told(state, ctx, contract, name, { holds: "one", rests: [read] });
+}
+
+/** Keeps, of each stated bound of a period that is set anew, the document that stated it, when it was read and whether it
+ *  had gone with its file by then, and no word of it. Who may see that document isn't known here, so `boundRemoved` judges
+ *  by these what each call is told. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function keepReplacedBounds(
+  state: ContractsState,
+  tx: Transaction,
+  contract: EntityId,
+  versionAt: (version: number) => DatedClauses,
+  { start, end, longestExtension }: Period,
+): void {
+  const bounds: readonly (readonly [BoundName, PeriodBound])[] = [
+    ["start", start],
+    ["end", end],
+    ["longest_extension", longestExtension],
+  ];
+  for (const [name, bound] of bounds) {
+    if (bound.stated !== true) continue;
+    const stating = clauseStating([versionAt(bound.cites.version)], bound.cites);
+    if (stating === null) continue;
+    const { passage, at } = stating;
+    const went = state.stands(passage, at) ? 0 : 1;
+    runIn(
+      tx,
+      sql`INSERT INTO ${BOUND_REPLACED} (contract, bound, document, read_at, went) VALUES (${contract}, ${name}, ${passage.document}, ${at}, ${went})`,
+    );
+  }
+}
+
+/** What the call is told went from the standing joins of a contract, at either end. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function joinsRemoved(state: ContractsState, ctx: CallContext, contract: EntityId): readonly RemovedNote[] {
+  const joins = state.rows(
+    sql`SELECT cites, made_at FROM ${SUBCONTRACT} WHERE (subcontract = ${contract} OR contract = ${contract}) AND withdrawn_by IS NULL`,
+  );
+  const rests = joins.map((row) => readIn(joinMade(row), JSON.parse(text(row.cites)) as CitedPassage));
+  return told(state, ctx, contract, "joins", { holds: "several", rests });
+}
+######## packages/substrate/contracts/src/citations.ts
+// What an act that cites asks of the record before it writes: that the document is held, seen and in use, and that the
+// passage lies inside it. A read of a fact already held asks none of this but the sight, and whether the passage was read
+// in the file that its document has now.
+
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold, type VersionKey } from "@civicsmith/kernel-record";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, DocumentNotInUse, HeldPassage, PassageUnknown } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import type { ContractsState } from "./state.ts";
+
+/** Takes the passages an act cites and the act's write, and does the write with those passages as they are held, or with
+ *  the first refusal of one, in the turn in which each was judged by the live version of its document: where one took
+ *  another version while the act waited, all are judged again, since the same place may then hold other words. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export async function citing<T, C extends string>(
+  state: ContractsState,
+  ctx: CallContext,
+  given: readonly CitedPassage[],
+  write: (cited: Outcome<readonly HeldPassage[], CitationRefused, OffendingItems>) => Outcome<T, C, OffendingItems>,
+): Promise<Outcome<T, C, OffendingItems>> {
+  for (;;) {
+    const held: HeldPassage[] = [];
+    const judged: Judged[] = [];
+    let refused: Extract<Awaited<ReturnType<typeof citePassage>>, { readonly ok: false }> | null = null;
+    for (const one of given) {
+      const cited = await citePassage(state.record, ctx, one);
+      if (!cited.ok) {
+        refused = cited;
+        break;
+      }
+      held.push(cited.value.held);
+      judged.push(cited.value);
+    }
+    if (judged.every(({ held: { document }, version }) => state.versionOf(ctx, document) === version))
+      return write(refused ?? accept(held));
+  }
+}
+
+/** A passage as it is held, and the version of its document that it was judged by. */
+type Judged = { readonly held: HeldPassage; readonly version: VersionKey };
+
+/** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+async function citePassage(
+  record: RecordHold,
+  ctx: CallContext,
+  cited: CitedPassage,
+): Promise<Outcome<Judged, CitationRefused, OffendingItems>> {
+  const document = cited.document as Id<string>;
+  const read = await readPassage(record, ctx, { document, extent: cited.extent as never }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds, version } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
+  const passage = { document: cited.document, extent: cited.extent };
+  if (bounds.within === "inside") return accept({ held: passage, version });
+  return accept({ held: { ...passage, within: bounds.within, level: bounds.level, why: bounds.why }, version });
+}
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
+
+/** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
+ *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
+ *  of use while the act waits. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function documentsInUse(
+  record: RecordHold,
+  ctx: CallContext,
+  documents: readonly string[],
+): Outcome<true, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  for (const document of new Set(documents)) {
+    const id = document as Id<string>;
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
+  }
+  return accept(true);
+}
+######## packages/substrate/analysis/src/removed.ts
+// What analysis tells of a calculation that went with a letter's old file: which letter, and the day, on the line by which
+// `staleSince` tells once that it went. `kernel/passages` says it. A letter behind a calculation isn't always what it went
+// with: a table may be another document's too, and a workbook may be tied to the copy. So the files that it went with are
+// kept as it goes, and no mark is. And what it hands on of the figures that a calculation names, as the packages that hold
+// them tell this call now, and which is kept nowhere.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type FileWent, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { statesOf } from "@civicsmith/substrate-money";
+import type { Calculation, InputRef } from "../contract.ts";
+import { keepNames } from "./behind.ts";
+import { calculationRow, inputsHeld } from "./inputs.ts";
+import { text } from "./shapes.ts";
+import type { AnalysisState } from "./state.ts";
+import { tableTold } from "./states.ts";
+import { BEHIND, EXPUNGED } from "./tables.ts";
+
+/** Keeps with the staling that tells that a calculation went the files that it went with: each letter, and when that file
+ *  of it gave way. */
+export const keepFiles = (tx: Transaction, staling: string, files: readonly FileWent[]): void => {
+  if (files.length > 0)
+    keepNames(
+      tx,
+      staling,
+      files.map(({ document, until }) => `${document} ${until}`),
+    );
+};
+
+/** What the call is told of the file that a calculation went with, given the staling that tells of one that the call may
+ *  be told went (`couldSee`): of several, the one that gave way first; nothing where it went with a document that is expunged alone, nor where any word of a document so left
+ *  is kept from the call. One behind it that the call doesn't see was never needed to see it, and isn't named. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function wentRemoved(
+  state: AnalysisState,
+  ctx: CallContext,
+  { calculation, staling }: { readonly calculation: string; readonly staling: string },
+): readonly RemovedNote[] {
+  const files = state
+    .rows(sql`SELECT ref FROM ${BEHIND} WHERE holder = ${staling} AND ref <> ''`)
+    .map(({ ref }) => text(ref).split(" ") as [Id<string>, Instant])
+    .filter(([document]) => state.sees(ctx, document))
+    .sort(([, a], [, b]) => Date.parse(a) - Date.parse(b));
+  const [first] = files;
+  const keptIn = state.keptFrom(ctx);
+  if (first === undefined || files.some(([document]) => keptIn(document) !== null)) return [];
+  const { store, record } = state;
+  const place = { of: calculation as Id<string>, field: "calculation" };
+  const [document, at] = first;
+  const rests = [{ readIn: [document], seenBy: [], at }];
+  return removedNotes({ store, record, tables: EXPUNGED }, ctx, place, { holds: "one", rests, about: "other" });
+}
+
+/** One note for each letter, by its id, with the last day. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
+/** What the call is told went of how settled the figures are that the inputs name, and of their states, by which it is
+ *  judged which of them count: of money facts, of a table's data, and of those of a calculation that is an input. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function figuresRemoved(
+  state: AnalysisState,
+  ctx: CallContext,
+  inputs: readonly { readonly ref: InputRef }[],
+): Pick<Calculation, "figuresRemoved"> {
+  const facts = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
+  const held = facts.length === 0 ? [] : statesOf(state.money, ctx, [...new Set(facts)]).held;
+  const ofFacts = held.flatMap((one) =>
+    one === null ? [] : [...one.removed, ...one.states.flatMap(({ standingRemoved }) => standingRemoved)],
+  );
+  const ofOthers = inputs.flatMap(({ ref }): readonly RemovedNote[] => {
+    if ("table" in ref) return tableTold(state, ctx, ref.table)?.standingRemoved ?? [];
+    if (!("calculation" in ref) || calculationRow(state, ctx, ref.calculation) === null) return [];
+    return figuresRemoved(state, ctx, inputsHeld(state, ref.calculation)).figuresRemoved ?? [];
+  });
+  return { figuresRemoved: oneEach([...ofFacts, ...ofOthers]) };
+}
+######## packages/substrate/analysis/src/citations.ts
+// What an act newly cites, asked of the record before anything is written: whether each document is released for use, and
+// whether it holds the passage. What is held already is never asked again, so a read of it answers whatever became of
+// its document since.
+import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import type { CaptureRead } from "@civicsmith/substrate-datasets";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
+import { accept, refuse } from "./outcome.ts";
+import { CODES_OF, over, passedOn } from "./refusals.ts";
+import type { AnalysisState } from "./state.ts";
+
+/** The codes asking the record of a passage answers. */
+export type CitationCode = "passage_unknown" | "document_not_in_use" | "passages_unreadable";
+
+/** Asks the record of a passage: refused where its document is not seen; where nothing in it can be cited now, saying
+ *  why; where it does not hold the passage, saying what the passage is outside; or where no passage can be judged at
+ *  all. Else nothing, or that it is undetermined whether the document holds it, at which level and why. It is judged by
+ *  the file that stands as it is answered. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:8t6pj7 — An input bound to no source is testimony, at grade D
+export const judgePassage = (state: AnalysisState, ctx: CallContext, passage: CitedPassage) =>
+  asFilesStand(
+    state,
+    () => judgedNow(state, ctx, passage),
+    () => [passage.document],
+  );
+
+/** Judges a passage by the document's file as it stands when it is asked. */
+async function judgedNow(
+  state: AnalysisState,
+  ctx: CallContext,
+  passage: CitedPassage,
+): Promise<Outcome<readonly PassageUndetermined[], CitationCode, OffendingItems>> {
+  const document = passage.document as Id<string>;
+  const read = await readPassage(state.record, ctx, { document, extent: passage.extent as unknown as JsonValue }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? heldOut([document], read.heldFor ?? null) : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
+  if (bounds.within === "inside") return accept([]);
+  return accept([{ passage, within: bounds.within, level: bounds.level, why: bounds.why }]);
+}
+
+/** Judges what an act is to write, and judges it again where a file of a document that it rests on gave way meanwhile:
+ *  the same place may hold other words since, and what is written then would count as read in the copy. The act writes
+ *  in the same turn, dated by `nowOf` the same documents. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export async function asFilesStand<T>(
+  state: AnalysisState,
+  judge: () => Promise<T>,
+  documents: (judged: T) => readonly string[],
+): Promise<T> {
+  const began = state.nowMs();
+  // One that gave way in the very millisecond may have done so before or since, so the first is judged again.
+  for (let known = 0; ; ) {
+    const judged = await judge();
+    const now = state.gaveWay(documents(judged), began).length;
+    if (now === known) return judged;
+    known = now;
+  }
+}
+
+/** Reads a capture for an act that newly cites it, at most the bytes given (0 for none, to ask only whether it may be
+ *  cited): refused where it is not held or not seen; where its document is not released for use; or, by the code given,
+ *  where it is over the bound, naming its size and the bound. Any other refusal of the reader carries its code. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export async function readCapture<Over extends string>(
+  state: AnalysisState,
+  ctx: CallContext,
+  capture: string,
+  bound: number,
+  code: Over,
+): Promise<Outcome<CaptureRead, "capture_unknown" | "document_not_in_use" | Over | "port_refused", OffendingItems>> {
+  const read = await state.captures(ctx, capture as Sha256Hex, bound);
+  if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
+  if (read.code === "capture_unknown") return refuse("capture_unknown");
+  if (read.code === "document_not_in_use") return notInUse(state, ctx, read.items ?? []);
+  if (read.code === "capture_over") return over(code, read.size ?? null, bound);
+  return passedOn("port_refused", read.code, CODES_OF.captures);
+}
+
+/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
+  const waiting = [...new Set(documents)].filter((document) => {
+    const held = heldAndVisible(state.record, ctx, document as Id<string>);
+    return held.ok && held.value.held === "bundle" && !held.value.inUse;
+  });
+  return waiting.length === 0 ? null : notInUse(state, ctx, waiting);
+}
+
+/** The refusal of documents not in use, with why where it is one alone: of several, no reason would say whose it is. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+function notInUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
+  const [first, ...more] = documents as readonly Id<string>[];
+  const held = first === undefined || more.length > 0 ? null : heldAndVisible(state.record, ctx, first);
+  const why = held?.ok && held.value.held === "bundle" ? held.value.heldFor : null;
+  return heldOut(documents.slice(0, 50) as Id<string>[], why);
+}
+
+const heldOut = (items: readonly Id<string>[], heldFor: string | null) =>
+  refuse("document_not_in_use", { items, ...(heldFor === null ? {} : { heldFor }) });
+######## packages/substrate/money-sums/src/citations.ts
+// What a check's parameter and a detector's cite, judged before it is held: that the document is held, seen and in use, and
+// that the passage lies inside it.
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type RemovedNote, readPassage, removedNotes } from "@civicsmith/kernel-passages";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { heldAndVisible, purgedBundle, type RecordHold, type VersionKey } from "@civicsmith/kernel-record";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "@civicsmith/substrate-money";
+import { type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import type { CheckParameter } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { isObject, keysAre, memberText, passage as passageOf } from "./shapes.ts";
+import type { SumsState } from "./state.ts";
+import { EXPUNGED } from "./tables.ts";
+import { field, tells } from "./told.ts";
+
+/** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it; with the version of the document that it was judged by. The act asks `documentsInUse` again as it writes. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+async function citePassage(
+  record: RecordHold,
+  ctx: CallContext,
+  cited: CitedPassage,
+): Promise<Outcome<{ readonly passage: HeldPassage; readonly version: VersionKey }, CitationRefused, OffendingItems>> {
+  const document = cited.document as Id<string>;
+  const read = await readPassage(record, ctx, { document, extent: cited.extent as never }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds, version } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
+  const passage = { document: cited.document, extent: cited.extent };
+  if (bounds.within === "inside") return accept({ passage, version });
+  return accept({ passage: { ...passage, within: bounds.within, level: bounds.level, why: bounds.why }, version });
+}
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
+
+/** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
+ *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
+ *  of use while the act waits. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function documentsInUse(
+  record: RecordHold,
+  ctx: CallContext,
+  documents: readonly string[],
+): Outcome<true, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  for (const document of new Set(documents)) {
+    const id = document as Id<string>;
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
+  }
+  return accept(true);
+}
+
+/** What a parameter cites as its row holds it: a passage, or the member's own word; once the file that the passage was
+ *  read in gave way and nothing keeps it, its document's id alone; or, once the document is expunged, that id and whom
+ *  it was limited to, by which it is told only to who could see it that the source is gone. */
+export type HeldCites =
+  | Citing
+  | { readonly passage: { readonly document: Id<string>; readonly extent?: undefined } }
+  | { readonly expunged: { readonly document: Id<string>; readonly limitedTo: LimitedTo } };
+type Citing = { readonly passage: HeldPassage } | { readonly memberWord: string };
+
+/** What stands for a passage of a document that is expunged. Whom a purged one was limited to can't be told, so that it is
+ *  gone is then told to none but who sees every project. */
+export const goneOf = ({ record, time }: SumsState, document: Id<string>): HeldCites => ({
+  expunged: { document, limitedTo: purgedBundle(record, document) ? [[]] : limitedTo(time, document) },
+});
+
+/** Whether a parameter still states what it did: it cites the member's own word, or a passage that stands. The value
+ *  was read where the passage was, so once that is gone none is stated any more. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+export const isStated = (
+  state: SumsState,
+  { cites, at }: { readonly cites: HeldCites; readonly at: Instant },
+): boolean => "memberWord" in cites || ("passage" in cites && state.stands(cites.passage, at));
+
+/** What a parameter cites as the call sees it: nothing where it may not see the document, or could not, nor where the
+ *  file that the passage was read in gave way. That the source is gone is told from when the document is deleted,
+ *  whatever keeps the passage here a while. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function citesSeen(
+  state: SumsState,
+  ctx: CallContext,
+  { cites, at }: { readonly cites: HeldCites; readonly at: Instant },
+): CheckParameter["cites"] {
+  if ("memberWord" in cites) return cites;
+  if ("expunged" in cites) {
+    const { document, limitedTo: to } = cites.expunged;
+    return seenOrGone(state.time, ctx, document, to) ? { sourceGone: true } : null;
+  }
+  const { passage } = cites;
+  const document = passage.document as Id<string>;
+  if (state.isGone(document)) return citesSeen(state, ctx, { cites: goneOf(state, document), at });
+  if (passage.extent === undefined || !state.stands(passage, at)) return null;
+  return heldAndVisible(state.record, ctx, document).ok ? { passage } : null;
+}
+
+/** What the call is told went from a parameter of a check or a detector, `of` its code: that it was read in a letter whose
+ *  file gave way since, and the day. The row keeps its document and its instant once the passage is taken out. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const parameterRemoved = (
+  { store, record }: SumsState,
+  ctx: CallContext,
+  of: string,
+  { cites, at }: { readonly cites: HeldCites; readonly at: Instant },
+): readonly RemovedNote[] => {
+  const rests = "passage" in cites ? [{ readIn: [cites.passage.document as Id<string>], seenBy: [], at }] : [];
+  const place = { of: of as Id<string>, field: "value" };
+  return removedNotes({ store, record, tables: EXPUNGED }, ctx, place, { holds: "one", rests, about: "other" });
+};
+
+/** What an act is given to cite, judged: as it is held; and whether the document has still the version it was judged
+ *  by, which the act asks in the turn in which it writes, and begins again where it isn't so: the same place may hold
+ *  other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+type CitesJudged = { readonly cites: Citing; readonly isOfNow: () => boolean };
+
+/** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word,
+ *  which is the reason of the act, and so doesn't begin with a web address: nothing can cut it
+ *  later. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export async function readCites(
+  state: SumsState,
+  ctx: CallContext,
+  value: unknown,
+): Promise<Outcome<CitesJudged, "arguments_malformed" | "text_malformed" | CitationRefused, OffendingItems>> {
+  if (isObject(value) && keysAre(value, ["passage"])) {
+    const given = passageOf(value.passage);
+    if (given === null) return refuse("arguments_malformed");
+    const held = await citePassage(state.record, ctx, given);
+    if (!held.ok) return held;
+    const { passage, version } = held.value;
+    const isOfNow = () => state.versionOf(ctx, passage.document as Id<string>) === version;
+    return accept({ cites: { passage }, isOfNow });
+  }
+  const word = isObject(value) && keysAre(value, ["memberWord"]) ? memberText(value.memberWord) : null;
+  if (word === null) return refuse("arguments_malformed");
+  if (beginsWithAddress(word)) return refuse("text_malformed", tells(field("member_word")));
+  return accept({ cites: { memberWord: word }, isOfNow: () => true });
+}
+######## packages/substrate/datasets/src/removed.ts
+// What datasets tells of what it read in a letter whose file gave way since: that what a document said of how settled a
+// table's data is went, or a table read of a letter, and the day. `kernel/passages` judges who is told and says it. Every
+// row stays with its document and its time once what was read is taken out of it, so the rows themselves are handed over
+// and no mark is kept. A caller that any word of the document is kept from is told nothing, since what went may have been
+// one, which nothing says any more.
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { sql } from "@civicsmith/kernel-store";
+import type { ArgumentsMalformed, DocumentUnknown } from "../contract.ts";
+import { usesOf } from "./datasets.ts";
+import { parseTablesRemoved } from "./declare.ts";
+import { accept, refuse } from "./outcome.ts";
+import { standingsGone } from "./said.ts";
+import { text } from "./shapes.ts";
+import type { DatasetsState } from "./state.ts";
+import { lostOf } from "./stated.ts";
+import { DATA_TABLE, EXPUNGED } from "./tables.ts";
+
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function toldOf(
+  state: DatasetsState,
+  ctx: CallContext,
+  of: string,
+  field: string,
+  { rests, ...what }: NotedField,
+): readonly RemovedNote[] {
+  const keptIn = state.keptFrom(ctx);
+  const told = rests.filter(({ readIn }) => readIn.every((document) => keptIn(document) === null));
+  const { store, record } = state;
+  return removedNotes(
+    { store, record, tables: EXPUNGED },
+    ctx,
+    { of: of as Id<string>, field },
+    { ...what, rests: told },
+  );
+}
+
+/** What the call is told went from how settled the source of a declaration calls its data: what was said after the last
+ *  that the call still sees, which governs again. On a money fact, which joins two parties, it is told of as on them. */
+export const standingRemoved = (
+  state: DatasetsState,
+  ctx: CallContext,
+  declaration: number,
+  about: NotedField["about"] = "other",
+): readonly RemovedNote[] => {
+  const rests = standingsGone(state, ctx, declaration).map(
+    ({ document, at }): ReadThen => ({ readIn: [document as Id<string>], seenBy: [], at }),
+  );
+  return toldOf(state, ctx, `declaration:${declaration}`, "standing", { holds: "one", rests, about });
+};
+
+/** What a document's tables were read in, of those whose project the call may be told of: each declaration of its file,
+ *  and each frozen table of uses that the call would see but for what the document stated of it, with whatever else of it
+ *  went. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>): readonly ReadThen[] {
+  return state
+    .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document = ${document} OR document IS NULL ORDER BY seq`)
+    .filter((row) => state.open(ctx, row.focus))
+    .flatMap((row): readonly ReadThen[] => {
+      const at = text(row.made_at) as Instant;
+      if (row.document !== null) return [{ readIn: [document], seenBy: [], at }];
+      const lost = lostOf(state, ctx, usesOf(state, row), at);
+      const others = lost.filter((one) => one !== document).map((one) => one as Id<string>);
+      return lost.includes(document) ? [{ readIn: [document], seenBy: others, at }] : [];
+    });
+}
+
+/** Answers what the call is told went from the tables read of a document. */
+export async function tablesRemovedRun(
+  state: DatasetsState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<
+  Outcome<{ readonly removed: readonly RemovedNote[] }, ArgumentsMalformed | DocumentUnknown, OffendingItems>
+> {
+  const args = parseTablesRemoved(given);
+  if (!args.ok) return args;
+  const document = args.value.document as Id<string>;
+  if (!state.sees(ctx, document)) return refuse("document_unknown");
+  const rests = tablesRead(state, ctx, document);
+  return accept({ removed: toldOf(state, ctx, document, "tables", { holds: "several", rests, about: "other" }) });
+}
+######## packages/substrate/datasets/src/citations.ts
+// What an act newly cites, asked of the record before anything is written: whether each document is released for use. What
+// is held already is never asked again, so a read of it answers whatever became of its document since.
+import type { Id, JsonValue, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+import type { CaptureRead } from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { CODES_OF, over, passedOn } from "./refusals.ts";
+import type { DatasetsState } from "./state.ts";
+
+/** Reads a capture for an act that newly cites it, at most the bytes given: refused where it is not held or
+ *  not seen; where its document is not released for use; or where it is over the bound, naming its size and the bound.
+ *  Any other refusal of the reader carries its code. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export async function readCapture(
+  state: DatasetsState,
+  ctx: CallContext,
+  capture: string,
+  bound: number,
+): Promise<
+  Outcome<CaptureRead, "capture_unknown" | "document_not_in_use" | "table_over" | "port_refused", OffendingItems>
+> {
+  const read = await state.captures(ctx, capture as Sha256Hex, bound);
+  if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
+  if (read.code === "capture_unknown") return refuse("capture_unknown");
+  if (read.code === "document_not_in_use") return notInUse(state, ctx, read.items ?? []);
+  if (read.code === "capture_over") return over("table_over", read.size ?? null, bound);
+  return passedOn("port_refused", read.code, CODES_OF.captures);
+}
+
+/** Asks the record of a passage newly cited: refused where its document is not seen; where nothing in it can be cited
+ *  now, saying why; where it does not hold the passage, saying what the passage is outside; or where no passage can be
+ *  judged at all. Else the bound that could not be checked, or nothing. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export async function judgePassage(
+  state: DatasetsState,
+  ctx: CallContext,
+  { document, extent }: CitedPassage,
+): Promise<Outcome<Unchecked, "passage_unknown" | "document_not_in_use" | "passages_unreadable", OffendingItems>> {
+  const read = await readPassage(state.record, ctx, { document, extent: extent as unknown as JsonValue }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use"
+      ? heldOut([document], read.heldFor ?? null)
+      : read.code === "passage_unknown"
+        ? passageUnseen(document)
+        : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
+  if (bounds.within === "inside") return accept({});
+  return accept({ unchecked: { within: bounds.within, level: bounds.level, why: bounds.why } });
+}
+
+/** The refusal of a passage whose document the call may not see, naming the document as it was given. */
+export const passageUnseen = (document: Id<string>): Refused<"passage_unknown", OffendingItems> =>
+  refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [document] });
+
+/** Whether the record holds a bundle of that id and the call may see it: a row (an entity, an event) is no
+ *  document. */
+export function isBundle(state: DatasetsState, ctx: CallContext, id: string): boolean {
+  const held = heldAndVisible(state.record, ctx, id as Id<string>);
+  return held.ok && held.value.held === "bundle";
+}
+
+/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. What
+ *  is no document, a calculation or an event among the ids of a set, has no use to be released for. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function heldOutOfUse(state: DatasetsState, ctx: CallContext, documents: readonly string[]) {
+  const waiting = [...new Set(documents)].filter((document) => {
+    const held = heldAndVisible(state.record, ctx, document as Id<string>);
+    return held.ok && held.value.held === "bundle" && !held.value.inUse;
+  });
+  return waiting.length === 0 ? null : notInUse(state, ctx, waiting);
+}
+
+/** The refusal of documents not in use, with why where it is one alone: of several, no reason would say whose it is. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+function notInUse(state: DatasetsState, ctx: CallContext, documents: readonly string[]) {
+  const [first, ...more] = documents as readonly Id<string>[];
+  const held = first === undefined || more.length > 0 ? null : heldAndVisible(state.record, ctx, first);
+  const why = held?.ok && held.value.held === "bundle" ? held.value.heldFor : null;
+  return heldOut(documents.slice(0, 50) as Id<string>[], why);
+}
+
+const heldOut = (items: readonly Id<string>[], heldFor: string | null) =>
+  refuse("document_not_in_use", { items, ...(heldFor === null ? {} : { heldFor }) });
+######## packages/substrate/people/src/removed.ts
+// What stays of a claim or a person fact removed for good: beside its tombstone, whom it is told of and by what it was
+// seen; and the read that tells it.
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
+import {
+  allocateId,
+  append,
+  type ExpungeGround,
+  type Row,
+  sql,
+  type TableDeclaration,
+  type Transaction,
+  tombstonesFor,
+} from "@civicsmith/kernel-store";
+import type { Page } from "@civicsmith/substrate-entities";
+import type { RemovedForGood } from "@civicsmith/substrate-organisations";
+import { parseRemovedOfPerson, ROW_ID } from "./declare.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { json, pageLimit, text } from "./shapes.ts";
+import { personOf, type SeenBy, sawAll } from "./sight.ts";
+import { type PeopleState, runIn } from "./state.ts";
+import {
+  BROUGHT,
+  CONTACT,
+  CONTACT_REMOVED,
+  CONTACT_REMOVED_DOCUMENT,
+  IDENTITY_CLAIM,
+  PERSON_FACT,
+  PERSON_REMOVED,
+  PERSON_REMOVED_DOCUMENT,
+} from "./tables.ts";
+
+/** What is kept of something removed: its id, whom it is told of, and all that it was seen by. */
+export type Kept = {
+  readonly item: string;
+  readonly what: Exclude<RemovedForGood["what"], "line">;
+  readonly person: string;
+  readonly documents: readonly string[];
+  readonly events: readonly string[];
+};
+
+/** Where what is kept of something removed stands, with the documents it was seen by. */
+export type KeptIn = { readonly rows: TableDeclaration; readonly documents: TableDeclaration };
+/** Of an identity claim or a person fact but a contact, and of a contact. */
+export const KEPT: KeptIn = { rows: PERSON_REMOVED, documents: PERSON_REMOVED_DOCUMENT };
+export const KEPT_OF_CONTACT: KeptIn = { rows: CONTACT_REMOVED, documents: CONTACT_REMOVED_DOCUMENT };
+
+/** Keeps what is told of something removed, in the transaction that removes it. */
+export function keepRemoved(state: PeopleState, tx: Transaction, where: KeptIn, kept: Kept): void {
+  const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
+  const documents = [...new Set(kept.documents)];
+  const events = JSON.stringify([...new Set(kept.events)]);
+  must(
+    append(tx, where.rows, { ...kept, id, documents: documents.length, events }),
+    "what is kept of something removed",
+  );
+  // Of one purged already none is kept, as where the purge comes after, nor of one that a copy put back brought so that
+  // nothing tells who could see it (`src/rebuild.ts`).
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const isUntold = (document: string): boolean =>
+    purgedBundle(state.record, document as Id<string>) ||
+    runIn(tx, sql`SELECT 1 AS untold FROM ${BROUGHT} WHERE document = ${document}`).length > 0;
+  for (const document of documents.filter((one) => !isUntold(one)))
+    must(append(tx, where.documents, { kept: id, document }), "a document something removed was seen by");
+}
+
+/** What something removed was seen by, by the row kept of it. */
+function seenBy(state: PeopleState, { documents }: KeptIn, row: Row): SeenBy {
+  const left = state
+    .rows(sql`SELECT document FROM ${documents} WHERE kept = ${text(row.id)}`)
+    .map((one) => text(one.document));
+  return { purged: left.length < Number(row.documents), documents: left, events: json(row.events) };
+}
+
+/** The order or the kind of demand that a ground names. */
+const namedBy = (ground: ExpungeGround): string | null =>
+  ground.ground === "court_order" ? ground.order : ground.ground === "lawful_demand" ? ground.demandKind : null;
+
+/** What a tombstone says of the thing whose row is kept, or `null` where none stands. */
+function told(state: PeopleState, table: TableDeclaration, row: Row): RemovedForGood | null {
+  const { item, what } = row;
+  const [stone] = must(tombstonesFor(state.store, table, { id: text(item) }, 0, 1), "a tombstone").tombstones;
+  if (stone === undefined) return null;
+  const { ground, by, at } = stone;
+  return { what: text(what) as Kept["what"], ground: ground.ground, named: namedBy(ground), by, at };
+}
+
+/** A page of the person facts of a person's that were expunged, and of the identity claims whose first record they
+ *  were, the latest first, each to a call that sees all it was seen by. A position is the kept row's own opaque id, and
+ *  one of a row the call isn't told is refused as one never made. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function removedOfPersonRun(
+  state: PeopleState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<
+  Outcome<Page<RemovedForGood>, "arguments_malformed" | "entity_refused" | "position_malformed", OffendingItems>
+> {
+  const args = parseRemovedOfPerson(given);
+  if (!args.ok) return args;
+  const limit = pageLimit(args.value.limit);
+  if (limit === null) return refuse("arguments_malformed");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
+  const kept = [KEPT, KEPT_OF_CONTACT].flatMap((where) =>
+    state
+      .rows(sql`SELECT * FROM ${where.rows} WHERE person = ${person.id}`)
+      .filter((row) => sawAll(state, ctx, seenBy(state, where, row)))
+      .flatMap((row) => {
+        const from = where === KEPT_OF_CONTACT ? CONTACT : row.what === "identity_claim" ? IDENTITY_CLAIM : PERSON_FACT;
+        const removed = told(state, from, row);
+        return removed === null ? [] : [{ id: text(row.id), removed }];
+      }),
+  );
+  const place = (one: (typeof kept)[number]) => `${one.removed.at} ${one.id}`;
+  kept.sort((a, b) => (place(a) < place(b) ? 1 : -1));
+  const { after } = args.value;
+  const from = after === null ? 0 : kept.findIndex((one) => one.id === after) + 1;
+  if (after !== null && from === 0) return refuse("position_malformed");
+  const page = kept.slice(from, from + limit);
+  return accept({
+    items: page.map((one) => one.removed),
+    next: from + limit < kept.length ? (page.at(-1)?.id ?? null) : null,
+  });
+}
+######## packages/substrate/people/src/notes.ts
+// What people tells of what it read in a letter whose file gave way since: that a person fact went, or an identity claim,
+// on each of its two records, and the day. `kernel/passages` judges who is told and says it, as on a party; here is where
+// each is noted. A contact went as any other fact: nothing says that it was one. (`removed.ts` tells of what somebody
+// expunged.)
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { lineSeenBy } from "@civicsmith/substrate-organisations";
+import { claimRests, statedStill } from "./identity.ts";
+import { factStands } from "./people.ts";
+import { json, text } from "./shapes.ts";
+import { lineSeen } from "./sight.ts";
+import type { PeopleState, Standing } from "./state.ts";
+import { EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
+
+const noted = (person: unknown, field: "facts" | "identity"): NotePlace => ({ of: text(person) as Id<string>, field });
+
+/** Besides the documents, what a claim is seen by is the lines that corroborate it. */
+const keeps = (state: PeopleState): KeepsNotes => ({
+  store: state.store,
+  record: state.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id) || lineSeen(state, ctx, id),
+});
+
+const factRead = (row: Row): ReadThen => ({
+  readIn: [text(row.document) as Id<string>],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** What the call is told went from a person's facts; one withdrawn is missed by nobody. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function factsGone(state: PeopleState, ctx: CallContext, person: string): readonly RemovedNote[] {
+  const stands = state.standing();
+  const rests = PERSON_FACTS.flatMap((table) =>
+    state.rows(sql`SELECT document, made_at FROM ${table} WHERE person = ${person} AND withdrawn_at IS NULL`),
+  )
+    .filter((row) => !factStands(row, stands))
+    .map(factRead);
+  return removedNotes(keeps(state), ctx, noted(person, "facts"), { holds: "several", rests, about: "party" });
+}
+
+/** Marks that a person fact goes, given its row. */
+export function keepFactNote(state: PeopleState, tx: Transaction, row: Row): void {
+  if (row.withdrawn_at === null) keepRemovedNote(tx, keeps(state), noted(row.person, "facts"), [factRead(row)]);
+}
+
+/** The lines that corroborate a claim, given its row: those it takes to see it, and the documents of those that went with
+ *  what they were read in, by which such a line is told of once nothing is kept of it. */
+export function linesUnder(
+  state: PeopleState,
+  row: Row,
+  stands: Standing,
+): { readonly lines: readonly string[]; readonly documents: readonly string[] } {
+  const lines: string[] = [];
+  const documents: string[] = [];
+  for (const line of claimRests(row).lines) {
+    const by = lineSeenBy(state.organisations, line as Id<string>);
+    const isGone =
+      by !== null &&
+      !by.held &&
+      by.events.length === 0 &&
+      by.documents.length > 0 &&
+      by.documents.every((one) => !stands(one, text(row.made_at) as Instant));
+    if (isGone) documents.push(...by.documents);
+    else lines.push(line);
+  }
+  return { lines, documents };
+}
+
+/** What a claim that no longer stands was read in, by its row: each document it cites that gave way, or the one by which
+ *  its identifier was last stated of a record, and what a line was read in that corroborated it and went; and what else it
+ *  takes to see it. Nothing for one that stands. */
+function claimRead(state: PeopleState, row: Row, stands: Standing): readonly ReadThen[] {
+  const cited = claimRests(row).documents;
+  // An identifier was read when it was last found stated, and the rest as the claim was made.
+  const at = text(row.stated_at ?? row.made_at) as Instant;
+  const goneAt = (document: string) => originalsOf(state.record, document as Id<string>).gone.at(-1)?.at ?? "";
+  const gone = cited.filter((one) => !stands(one, at));
+  if (gone.length === 0 && row.stated_in !== null) {
+    const kept = json<ReturnType<typeof statedStill>>(row.stated_in);
+    const lost = Object.entries(statedStill(state, row, stands))
+      .filter(([, stated]) => stated.length === 0)
+      .flatMap(([record]) => kept[record] ?? [])
+      .filter((one): one is string => one !== null && goneAt(one) !== "")
+      .sort((one, other) => (goneAt(one) < goneAt(other) ? 1 : -1));
+    gone.push(...lost.slice(0, 1));
+  }
+  const { lines, documents } = linesUnder(state, row, stands);
+  if (gone.length === 0 && documents.length === 0) return [];
+  const readIn = [...new Set([...gone, ...documents])] as Id<string>[];
+  const others = [...new Set([...cited, ...lines])].filter((one) => !(readIn as string[]).includes(one));
+  return [{ readIn, seenBy: others as Id<string>[], at }];
+}
+
+/** Whether a claim, by its row, is hidden by a line that corroborated it and was read in the document: it names nothing of
+ *  that itself, and organisations keeps nothing of the line once its row goes. */
+export const isLineGone = (state: PeopleState, row: Row, document: string, stands: Standing): boolean =>
+  row.withdrawn_at === null && linesUnder(state, row, stands).documents.includes(document);
+
+/** Marks on both its records that a claim went with such a line, given its row, while the line's row still says what it
+ *  was read in. */
+export function keepClaimNote(state: PeopleState, tx: Transaction, row: Row, stands: Standing): void {
+  for (const record of [row.a, row.b])
+    keepRemovedNote(tx, keeps(state), noted(record, "identity"), claimRead(state, row, stands));
+}
+
+/** What the call is told went from the identity claims on records that are read together, each letter once, with the last
+ *  day told of it. A claim's row stays with its documents and its time, so no mark is left of it but where a line alone
+ *  took it (`keepClaimNote`). */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function claimsGone(state: PeopleState, ctx: CallContext, records: Iterable<string>): readonly RemovedNote[] {
+  const stands = state.standing();
+  const told = new Map<string, RemovedNote>();
+  for (const record of records) {
+    const rests = state
+      .rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${record} OR b = ${record}) AND withdrawn_at IS NULL`)
+      .flatMap((row) => claimRead(state, row, stands));
+    const field = { holds: "several", rests, about: "party" } as const;
+    for (const one of removedNotes(keeps(state), ctx, noted(record, "identity"), field)) {
+      const held = told.get(one.document);
+      if (held === undefined || held.on < one.on) told.set(one.document, one);
+    }
+  }
+  return [...told.values()];
+}
+######## packages/substrate/people/src/citations.ts
+// What an act that cites asks of the record before it writes: that the document is held, seen and in use, and that the
+// passage lies inside it. A read of a fact already held asks none of this but the sight.
+
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "@civicsmith/substrate-organisations";
+import { accept, refuse } from "./outcome.ts";
+import type { PeopleState } from "./state.ts";
+
+/** A passage as it is held, and whether it was judged by the version its document has now. The act asks that in the turn
+ *  in which it writes, and where it isn't so begins again: the same place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly passage: HeldPassage; readonly isOfNow: () => boolean };
+
+/** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export async function citePassage(
+  state: PeopleState,
+  ctx: CallContext,
+  cited: CitedPassage,
+): Promise<Outcome<Judged, CitationRefused, OffendingItems>> {
+  const document = cited.document as Id<string>;
+  const version = state.versionOf(ctx, document);
+  const isOfNow = () => state.versionOf(ctx, document) === version;
+  const read = await readPassage(state.record, ctx, { document, extent: cited.extent as never }, null);
+  if (!read.ok)
+    return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
+  const { bounds } = read.value;
+  if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
+  const passage = { document: cited.document, extent: cited.extent };
+  if (bounds.within === "inside") return accept({ passage, isOfNow });
+  const { within, level, why } = bounds;
+  return accept({ passage: { ...passage, within, level, why }, isOfNow });
+}
+
+/** The refusal of a document the call sees that is not released for use, with why it is held. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const notInUse = (document: Id<string>, heldFor: string | null) =>
+  refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor }),
+  });
+
+/** Takes the documents an act rests something new on, and answers whether each is held, seen and in use now, or refuses
+ *  for the first that is not. Asked in the transaction that writes, whatever was answered before: a document may go out
+ *  of use while the act waits. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function documentsInUse(
+  record: RecordHold,
+  ctx: CallContext,
+  documents: readonly string[],
+): Outcome<true, PassageUnknown | DocumentNotInUse, OffendingItems> {
+  for (const document of new Set(documents)) {
+    const id = document as Id<string>;
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle") return refuse("passage_unknown");
+    if (!held.value.inUse) return notInUse(id, held.value.heldFor);
+  }
+  return accept(true);
+}
+######## packages/substrate/entities/src/removed.ts
+// What entities tells of what it read in a letter whose file gave way since: that an identifier of an entity went, a
+// document that concerned it, what a declared relation cites, or a reference of the letter's own, and the day.
+// `kernel/passages` judges who is told and says it; here is where each is noted. An entity may be a person or an
+// organisation whatever its kind says, and a relation joins two of them, so what stands on either is of a party.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotedField,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { DocumentId, EntityId } from "../contract.ts";
+import { isGivenAll, keptIn } from "./kept.ts";
+import { type EntitiesState, runIn, type Standing, text, textOrNull } from "./state.ts";
+import { ALIAS, EXPUNGED, REFERENCE, RESOLUTION } from "./tables.ts";
+
+/** What each place on an entity, a relation or a letter is called. */
+export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references";
+const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
+
+/** When something was read that was held before its time was kept: before any file could give way. */
+const BEFORE_ANY = "1970-01-01T00:00:00.000Z" as Instant;
+
+/** A row's document and when it was read (`at`), as it is judged. */
+const readIn = ({ document, at }: Row): ReadThen => ({
+  readIn: [text(document) as Id<string>],
+  seenBy: [],
+  at: (textOrNull(at) ?? BEFORE_ANY) as Instant,
+});
+
+/** What the call is told went from a field, given its rows. Without the record nothing is known to have gone. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function toldOf(
+  { store, record }: EntitiesState,
+  ctx: CallContext,
+  of: string,
+  field: Noted,
+  rows: readonly Row[],
+): readonly RemovedNote[] {
+  if (record === null) return [];
+  const what: NotedField = {
+    holds: field === "cites" ? "one" : "several",
+    rests: rows.map(readIn),
+    about: field === "references" ? "other" : "party",
+  };
+  return removedNotes({ store, record, tables: EXPUNGED }, ctx, noted(of, field), what);
+}
+
+/** Marks that rows go from a field, given each row's document and when it was read. */
+export function keepNote(
+  { store, record }: EntitiesState,
+  tx: Transaction,
+  of: string,
+  field: Noted,
+  rows: readonly Row[],
+): void {
+  if (record === null) return;
+  const keeps: KeepsNotes = { store, record, tables: EXPUNGED };
+  keepRemovedNote(tx, keeps, noted(of, field), rows.map(readIn));
+}
+
+/** What the call is told went from the documents that concern an entity. A caller that something may be kept from is told
+ *  nothing, as it is always told that what is kept wasn't counted (`notCounted`): what went may have been of such a text,
+ *  which nothing says any more. Only what no longer stands is handed over, since the rest of a list tells nothing. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity: EntityId): readonly RemovedNote[] {
+  if (!isGivenAll(ctx)) return [];
+  const rows = state.rows(
+    sql`SELECT DISTINCT r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}`,
+  );
+  return toldOf(state, ctx, entity, "documents", gone(state.standing(), rows));
+}
+
+/** Of references that named an entity by an alias, given each with its document, when it was read, and when the alias was
+ *  given and withdrawn: those whose file gave way while the alias stood, so that what is told is the same whether the
+ *  row is kept a while or gone, and whatever comes of the alias after. */
+function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
+  const { record } = state;
+  if (record === null) return [];
+  const files = new Map<string, readonly number[]>();
+  return rows.filter(({ document, at, given, withdrawn }) => {
+    const id = text(document);
+    const ends = files.get(id) ?? originalsOf(record, id as Id<string>).gone.map((one) => Date.parse(one.at));
+    files.set(id, ends);
+    const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
+    const until = ends.find((one) => read <= one);
+    if (until === undefined || Date.parse(text(given)) > until) return false;
+    return withdrawn === null || Date.parse(text(withdrawn)) > until;
+  });
+}
+
+/** The references that an alias of an entity names, and those of a document that one of any entity does. */
+const namedBy = (entity: EntityId): Statement =>
+  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${ALIAS} a JOIN ${REFERENCE} f ON (f.text_fold = a.fold OR f.name_fold = a.fold) WHERE a.entity = ${entity}`;
+const namingIn = (document: DocumentId): Statement =>
+  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${REFERENCE} f JOIN ${ALIAS} a ON (a.fold = f.text_fold OR a.fold = f.name_fold) WHERE f.document = ${document}`;
+
+/** What the call is told went from the documents that name an entity by an alias, resolved to it or not; nothing, as for
+ *  those that concern it, to a caller that something may be kept from. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function namingRemoved(state: EntitiesState, ctx: CallContext, entity: EntityId): readonly RemovedNote[] {
+  if (!isGivenAll(ctx)) return [];
+  const rows = gone(state.standing(), state.rows(namedBy(entity)));
+  return toldOf(state, ctx, entity, "naming", namedThen(state, rows));
+}
+
+/** Marks on each entity that a reference in a document named by an alias that the reference goes, given which go. */
+export function keepNamingNotes(
+  state: EntitiesState,
+  tx: Transaction,
+  document: DocumentId,
+  isGoing: (row: Row) => boolean,
+): void {
+  for (const row of namedThen(state, runIn(tx, namingIn(document)).filter(isGoing)))
+    keepNote(state, tx, text(row.entity), "naming", [row]);
+}
+
+/** What the call is told went from the references read in a letter: nothing where any of its words are kept from it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function referencesRemoved(state: EntitiesState, ctx: CallContext, document: DocumentId) {
+  if (keptIn(state, ctx)(document) !== null) return [];
+  const rows = state.rows(sql`SELECT DISTINCT document, read_at AS at FROM ${REFERENCE} WHERE document = ${document}`);
+  return toldOf(state, ctx, document, "references", rows);
+}
+
+const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
+  rows.filter(({ document, at }) => !stands(text(document), textOrNull(at) as Instant | null));
+######## packages/substrate/ties/src/removed.ts
+// What ties tells of what it read in a letter whose file gave way since: that a connection went, on each of its ends and
+// on the entity it runs through, a mention that a member chose at an end, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
+// and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
+// it is told of as on a party; a theme is neither.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import { mentionGone } from "./connections.ts";
+import { isGivenAll } from "./kept.ts";
+import { placedAt, type TiesState, text } from "./state.ts";
+import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
+
+/** An end may be anything the record or the registry holds, so ties' own sight judges it. */
+const keeps = (state: TiesState): KeepsNotes => ({
+  store: state.store,
+  record: state.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id),
+});
+
+const connectionsNoted = (of: unknown): NotePlace => ({ of: text(of) as Id<string>, field: "connections" });
+
+/** What a held connection that no longer stands was read in: each document of which what it rests on went, or none for
+ *  one that stands. Its ends, and what else it cites, are what it takes to see it. */
+function connectionRead(state: TiesState): (row: Row) => readonly ReadThen[] {
+  const stands = state.standing();
+  return (row) => {
+    const at = text(row.made_at) as Instant;
+    const cites = JSON.parse(text(row.cites)) as readonly CitedPassage[];
+    const isGone =
+      row.kind === "mentioned_together"
+        ? [row.from_id, row.to_id].filter((_, end) => mentionGone(row, end === 0 ? "from" : "to", stands))
+        : cites.filter((one) => one.extent === undefined || !stands(one.document, at)).map((one) => one.document);
+    const readIn = [...new Set(isGone.map(text))] as Id<string>[];
+    if (readIn.length === 0) return [];
+    const others = [row.from_id, row.to_id, ...cites.map((one) => one.document)].map(text) as Id<string>[];
+    return [{ readIn, seenBy: [...new Set(others)].filter((id) => !readIn.includes(id)), at }];
+  };
+}
+
+/** What the call is told went from the connections of an entity or a document. A caller that something may be kept from is
+ *  told nothing, as it is always told that a connection may be left out: what went may have rested on such a text, which
+ *  nothing says any more. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function connectionsRemoved(state: TiesState, ctx: CallContext, node: string): readonly RemovedNote[] {
+  if (!isGivenAll(ctx)) return [];
+  const rows = state.rows(
+    sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node})`,
+  );
+  const rests = rows.flatMap(connectionRead(state));
+  return removedNotes(keeps(state), ctx, connectionsNoted(node), { holds: "several", rests, about: "party" });
+}
+
+/** Marks that a derived connection goes, given its row: the row of any other stays, and tells it. */
+export function keepConnectionNote(state: TiesState, tx: Transaction, row: Row): void {
+  const rests = connectionRead(state)(row);
+  for (const place of [row.from_id, row.to_id, row.through])
+    if (place !== null) keepRemovedNote(tx, keeps(state), connectionsNoted(place), rests);
+}
+
+/** What the call is told went from what a member chose at an end of a derived connection, given its row: the mention that
+ *  the latest choice there names, till another is chosen. The choice stays without its reference, and says itself when it
+ *  was made. A caller that something may be kept from is told nothing, as of a connection. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function choiceRemoved(
+  state: TiesState,
+  ctx: CallContext,
+  row: Row,
+  end: "from" | "to",
+): readonly RemovedNote[] {
+  if (!isGivenAll(ctx) || row.pair_key === null) return [];
+  const [here, there] = [row[`${end}_id`], end === "from" ? row.to_id : row.from_id].map(text) as [
+    Id<string>,
+    Id<string>,
+  ];
+  const rests = state
+    .rows(
+      sql`SELECT made_at FROM ${CHOICE} WHERE pair_key = ${text(row.pair_key)} AND side = ${end} AND superseded_at IS NULL`,
+    )
+    .map(({ made_at }): ReadThen => ({ readIn: [here], seenBy: [there], at: text(made_at) as Instant }));
+  const place: NotePlace = { of: text(row.id) as Id<string>, field: "choice" };
+  return removedNotes(keeps(state), ctx, place, { holds: "one", rests, about: "party" });
+}
+
+const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });
+const placementRead = (row: Row): ReadThen => ({
+  readIn: [text(row.document) as Id<string>],
+  seenBy: [],
+  at: placedAt(row),
+});
+
+/** What the call is told went from what members placed in a theme, or took out of it, which `readTheme` lists too. A hunch
+ *  that nobody took up or rejected goes untold. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function membersRemoved(state: TiesState, ctx: CallContext, theme: string): readonly RemovedNote[] {
+  const rows = state.rows(
+    sql`SELECT document, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND (standing = 'member' OR ended = 'rejected')`,
+  );
+  const rests = rows.map(placementRead);
+  return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
+}
+
+/** Marks that a placement goes, given its row; a hunch that nobody took up or rejected was missed by nobody. */
+export function keepMemberNote(state: TiesState, tx: Transaction, row: Row): void {
+  if (row.standing === "member" || row.ended === "rejected")
+    keepRemovedNote(tx, keeps(state), membersNoted(row.theme), [placementRead(row)]);
+}

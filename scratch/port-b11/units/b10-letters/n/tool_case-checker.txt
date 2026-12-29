@@ -1,0 +1,165 @@
+najfjrp1d  requirement  k8jkfx  A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.
+    body now:
+      A photo a case relies on is carried only as a copy in which the areas members marked are covered; a document a member supplied is carried as a copy cleaned of its hidden details. Every published photo, and every picture in a document a member supplied, travels without its camera details. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered, and, where it lists private persons with their race, ethnicity, sex, age or the like, what tells who they are. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.
+  cited at: packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/test/check.test.ts (a case with an unnamed source recreates, its file its own copy, and an earlier timestamp left out is the team's word), packages/tool/case-checker/test/check.test.ts (a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed)
+
+nmgz8ynf8  requirement  vdyj3p  The documents a case relies on travel whole and unredacted, but for a person's home address  (open)
+  change cdagt0xr0: Harvest map §6 item 984 (Bob, 27 December 2026, "As recommended.", to q1f684pdj): in the published copy of a document that lists private persons by their race or the like, what tells who they are is covered, and the race stays.
+    body before:
+      The documents a case relies on travel whole and unredacted, with one exception for what a document says of a person. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+      
+      The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+    body now:
+      The documents a case relies on travel whole and unredacted, with two exceptions for what a document says of a person. The first is for a document that lists private persons with their race, ethnicity, sex, age or the like: what tells who they are is covered in the copy the case carries. The second is for a home address and a phone number. Where any document a published case carries has a person's home address or phone number printed in it, the house number and street, or the number, are covered in the copy the case carries, and the case says that something is covered and why. No member leaves one visible. A member checks each covered copy, since finding addresses automatically misses some, and may say of one found that it is no person's; it then stays. The team keeps the whole original.
+      
+      The town, the ZIP code and the neighborhood stay visible, and so does the address of an office, an organization or a place that is nobody's home.
+  cited at: packages/tool/case-checker/test/check.test.ts (a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed)
+
+n7crkk72h  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change cepypnhx7: Harvest map §6 item 1046 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a counsel packet is held to the same rule on whether a rule was followed as a letter, a filing or a case, by his items 990 and 995. Asked for by Port B #8 for slice/counsel-packets.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    title before:
+      That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing or a case says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+  cited at: packages/tool/case-checker/src/program.ts (ruleLines), packages/tool/case-checker/test/rules.test.ts (the program prints as Civicsmith's only what came out the same, and of no outcome the format's words alone)
+
+nfz6j3zec  requirement  kss8r6  A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here.
+    body now:
+      A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here, with the sources its numbers rest on.
+  cited at: packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/src/calculations.ts (byWorkbook), packages/tool/case-checker/test/calculations.test.ts (a workbook's cells are compared by value with their sources, and its formulas said not to be run)
+
+nt4p05vxz  requirement  v9cwcd  A calculation that differs or is tied to no source isn't published, disclosed or not  (open)
+  change cg13mdhbh: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): everything in a published case must be supported by the evidence. Two rules let something in that nothing supports: a number shown to be wrong, if disclosed, and a finding for which no evidence counts. Findings 4 and 5 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    title before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+    title now:
+      A calculation that differs or is tied to no source isn't published, disclosed or not
+    body before:
+      Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such. This check belongs to publication.
+    body now:
+      A case isn't published with a calculation in it that differs when it is worked out again, or that is tied to no source, whether or not a finding rests on it and whether or not that is disclosed. The owners correct it, tie it to its source or leave it out. A workbook that Civicsmith can't recompute is another matter: nothing shows it wrong, and the case says that it wasn't recomputed. This check belongs to publication.
+  cited at: packages/tool/case-checker/contract.ts (Difference), packages/tool/case-checker/contract.ts (Unconfirmed), packages/tool/case-checker/src/calculations.ts (againstStated), packages/tool/case-checker/test/calculations.test.ts (a recipe the case itself says differs lowers its own result and not its finding's)
+
+nrfqbvd4e  requirement  m8t6ry  What the team's record holds on a question counts, whether or not a member cited it  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      No outcome is stated before every question that matters is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and only a member who may see that thing is told why; an outcome that reads the same without it is stated.
+    body now:
+      No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.
+  cited at: packages/tool/case-checker/contract.ts (RuleLimits), packages/tool/case-checker/src/program.ts (sayNone), packages/tool/case-checker/src/rules.ts ((file)), packages/tool/case-checker/test/rules.test.ts (of a rule with no outcome nothing is said of why)
+
+n34ngspv6  requirement  bas156  Published case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+    body now:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+      - The evidence left out that points the other way, named, or only that something was left out.
+      - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+      - The reason, where no outcome is stated of a rule.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  cited at: packages/tool/case-checker/contract.ts (TimestampFault), packages/tool/case-checker/src/timestamps.ts (judgeToken), packages/tool/case-checker/test/check.test.ts (a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops)
+
+na3j87kb6  requirement  c4nwjv  A determination names one act and one or more norms, with one of five outcomes for each norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+    body now:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them. The outcome names the part of the norm it speaks of, with what wasn't looked at beside it:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell of what the list asks, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+  cited at: packages/tool/case-checker/contract.ts (RuleCheck), packages/tool/case-checker/src/rules.ts (checkRules)
+
+nh2mhq4t3  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+  cited at: packages/tool/case-checker/contract.ts (Missing)
+
+nqzddccdw  requirement  rk77wf  Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question or is marked as asking nothing. Examples end each way. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+    body now:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question, is marked as asking nothing, or is named as not looked at. Examples end each way, followed and not followed among them. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+  cited at: packages/tool/case-checker/contract.ts (ListStands), packages/tool/case-checker/src/rules.ts (standsOf), packages/tool/case-checker/test/rules.test.ts (a list this checker doesn't know, one it can't read, and another calendar leave a finding in part)
