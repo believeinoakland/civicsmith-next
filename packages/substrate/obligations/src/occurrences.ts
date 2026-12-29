@@ -652,13 +652,15 @@ export function isNotOwed(
 /** How what a trigger gave stands, by one reading of the obligation's source and of the amounts held of its event: why it
  *  is no occurrence, where it is none (`none`: its event lies outside the condition, or the source wasn't in force on the
  *  day); the state that its dates and what met it give, or that its amount can't be told (`byAmount`); whether the source
- *  had ended before it was due; and what the source answered of the day. */
+ *  had ended before it was due, or had, but that what met it was in time (`openByMet`); and what the source answered of
+ *  the day. */
 export type Standing = {
   readonly none: "outside" | "source" | null;
   readonly stands: OccurrenceState;
   readonly reason: UndeterminedReason | null;
   readonly byAmount: boolean;
   readonly sourceEnded: SourceEnded | null;
+  readonly openByMet: boolean;
   readonly inForce: ReturnType<SourceForce>["read"];
   readonly holds: ReturnType<SourceForce>["holds"];
 };
@@ -754,13 +756,16 @@ export function deriveOccurrence(
     const holds = days === null ? "yes" : held;
     const none = lies?.lies === "outside" ? "outside" : holds === "no" ? "source" : null;
     const why = lies?.lies === "undetermined" && !("nothingOwed" in due) ? lies.why : null;
+    const ended = none !== null || dueFrom === null ? null : reader.ended(dueFrom, today);
+    // What was met in time stays so, or would be so, if its amount were told to lie within.
+    const wasMet = dates.state === "met";
     return {
       none,
       stands: why === null ? dates.state : "undetermined",
       reason: why ?? dates.reason,
       byAmount: why !== null,
-      // What was met in time stays so, or would be so, if its amount were told to lie within.
-      sourceEnded: none !== null || dueFrom === null || dates.state === "met" ? null : reader.ended(dueFrom, today),
+      sourceEnded: wasMet ? null : ended,
+      openByMet: wasMet && ended !== null,
       ...{ inForce, holds },
     };
   };

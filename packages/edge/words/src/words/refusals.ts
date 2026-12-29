@@ -4052,10 +4052,6 @@ export const REFUSALS = {
     "It is in your queue, unless another member has taken it. Do it from there, or mark it done and ask again.",
   ],
   asked_over: ["This can't be done now, so the assistant isn't started on it.", "Your queue says why, beside it."],
-  asked_run_ended: [
-    "The assistant had this already, and has ended.",
-    "To have it try again, mark this done in your queue and ask anew.",
-  ],
   not_for_assistant: [
     "The assistant can't take this: it doesn't do this kind of work, or no AI account serves you for it.",
     "Do it yourself. Everything can be done without the assistant.",

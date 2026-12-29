@@ -35,7 +35,7 @@ export type Told = {
 type Readings = Omit<Told, "on">;
 
 /** How many projects are told apart one by one: each more doubles the readings. Whoever sees more of them, and not all,
- *  goes by what the first of them show, so that they may be told less than they see, and never more. */
+ *  goes by what the first of them show, so that they may be told otherwise than they read, and never by a document that they can't see. */
 const APART_MAX = 4;
 
 /** The reading, of the projects given, that a call has. One of these that is kept from it (`Sight.keptAway`) counts as

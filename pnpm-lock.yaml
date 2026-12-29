@@ -18927,18 +18927,30 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/tool-browser-capture':
         specifier: workspace:*
         version: link:../../tool/browser-capture
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
     devDependencies:
       '@types/node':
         specifier: ^22

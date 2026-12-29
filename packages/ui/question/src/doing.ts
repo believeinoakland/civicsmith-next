@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   day,
   empty,
@@ -575,6 +576,7 @@ export function doing(view: QuestionView, question: Question): View {
       isWorked(question)
         ? layout("acts", act(OPS.askForSteps, { tone: "quiet", args: () => ({ over: "question" as const, id }) }))
         : null,
+      askedHere(view, ["next_step"]),
       !isWorked(question) || offered.length === 0
         ? null
         : subsection(
