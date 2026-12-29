@@ -86,6 +86,8 @@ class Test {
   #ended: EndedEarly | null = null;
   #isStopped = false;
   #silent = 0;
+  /** An asking was larger than the account may send in a minute, or its answer than it may be sent. */
+  #isOverRate = false;
 
   constructor(given: Given, deps: TestDeps) {
     const { ai, withKey, ceiling, own } = given.asked;
@@ -179,7 +181,12 @@ class Test {
     );
     if (!runs.some(({ cut }) => cut !== "unreached"))
       return this.#failed(
-        this.#ended ?? (this.#isUntaken || this.#leftOut.size > 0 ? "form_refused" : "provider_unreachable"),
+        this.#ended ??
+          (this.#isUntaken || this.#leftOut.size > 0
+            ? "form_refused"
+            : this.#isOverRate
+              ? "account_limit"
+              : "provider_unreachable"),
       );
     const measured = measure(set, answers, runs, own?.answersAs ?? []);
     if (!measured.ok) throw new TypeError(`ai-tester: nothing was measured: ${measured.code}`);
@@ -243,6 +250,7 @@ class Test {
       return true;
     }
     if (called.ok || called.why === "form_refused" || called.why === "too_long") this.#isUntaken = true;
+    else if (called.why === "over_rate") this.#isOverRate = true;
     else this.#end(called.why === "unreached" ? "provider_unreachable" : called.why);
     return false;
   }
@@ -254,23 +262,27 @@ class Test {
   /** Takes what kept a call from being answered for what it means to the test. */
   #judge(why: Extract<Called, { readonly ok: false }>["why"]): void {
     if (why === "too_long" || why === "form_refused") return;
-    if (why !== "unreached") this.#end(why);
+    // Refused at once, and by a provider that is there: only what asks for less can come through.
+    if (why === "over_rate") this.#isOverRate = true;
+    else if (why !== "unreached") this.#end(why);
     else if (++this.#silent >= SILENT_MOST) this.#end("provider_unreachable");
   }
 
-  /** Makes every asking of a part's items, and once more those in which the AI was not reached. A part is left out where
+  /** Makes every asking of a part's items, and once more those in which the AI was not reached, but for those larger than
+   *  the account may send, which would be refused alike. A part is left out where
    *  the provider refused the form of its requests and no asking of it was gone through; where others were, what was
    *  refused was that asking's own words, and it stays one that was not reached. */
   async #ask(part: AiPart, items: readonly Item[]): Promise<void> {
     const all = items.flatMap((item) => Array.from({ length: item.times }, (_, time) => ({ item, time })));
     const ran = () => all.flatMap(({ item, time }) => this.#runs.get(keyOf(item, time)) ?? []);
     const refused = new Set<string>();
+    const overRate = new Set<string>();
     const isTaken = () => refused.size < REFUSED_MOST || ran().some(({ replies }) => replies.length > 0);
     for (let round = 0; round < 2; round++) {
       const left = all.filter(({ item, time }) => {
         const key = keyOf(item, time);
         const run = this.#runs.get(key);
-        return run === undefined || (run.cut === "unreached" && !refused.has(key));
+        return run === undefined || (run.cut === "unreached" && !refused.has(key) && !overRate.has(key));
       });
       const work = async (): Promise<void> => {
         try {
@@ -278,11 +290,12 @@ class Test {
             if (!this.#isOpen() || !isTaken()) return;
             const { item, time } = next;
             const asking = () => this.#asking(item, time);
-            const { run, isRefused } = await (this.#deps.within?.(item, asking) ?? asking());
+            const { run, why } = await (this.#deps.within?.(item, asking) ?? asking());
             const key = keyOf(next.item, next.time);
             this.#runs.set(key, run);
             this.#deps.ran?.(run);
-            if (isRefused) refused.add(key);
+            if (why === "form_refused") refused.add(key);
+            if (why === "over_rate") overRate.add(key);
           }
         } catch (failure) {
           this.#break();
@@ -300,24 +313,28 @@ class Test {
     } else this.#done.push(part);
   }
 
-  async #asking(item: Item, time: number): Promise<{ readonly run: Run; readonly isRefused: boolean }> {
+  async #asking(
+    item: Item,
+    time: number,
+  ): Promise<{ readonly run: Run; readonly why: Extract<Called, { readonly ok: false }>["why"] | null }> {
     const talk: Conversation = { told: item.told, tools: item.tools, history: [] };
     const run = { item: item.id, time, replies: [] as Run["replies"][number][] };
     for (;;) {
       const messages = nextTurn(item, run.replies);
-      if (messages === null) return { run: { ...run, cut: null }, isRefused: false };
+      if (messages === null) return { run: { ...run, cut: null }, why: null };
       const called = await this.#caller.say(talk, messages);
       if (called.ok) {
         this.#silent = 0;
+        if (called.isHeldBack) {
+          this.#isOverRate = true;
+          return { run: { ...run, cut: "unreached" }, why: "unreached" };
+        }
         run.replies.push(called.reply);
         continue;
       }
       const { why } = called;
       this.#judge(why);
-      return {
-        run: { ...run, cut: why === "too_long" ? "too_long" : "unreached" },
-        isRefused: why === "form_refused",
-      };
+      return { run: { ...run, cut: why === "too_long" ? "too_long" : "unreached" }, why };
     }
   }
 }

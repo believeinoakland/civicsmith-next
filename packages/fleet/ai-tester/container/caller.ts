@@ -8,7 +8,7 @@ import type { AdapterName } from "../src/adapters.ts";
 import { addressOf, callsTo } from "../src/asked.ts";
 import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
 import type { Purse, Usage } from "./money.ts";
-import { errorIn, isMiswritten, isUnexplained, meaningOf, type Refusal } from "./refusal.ts";
+import { errorIn, isMiswritten, isUnexplained, meaningOf, type Refusal, statusOf } from "./refusal.ts";
 
 export type Sender = (
   url: string,
@@ -60,9 +60,13 @@ const UNSENT = new Set([
 
 export type Conversation = { readonly told: string; readonly tools: Item["tools"]; readonly history: Turn[] };
 export type Called =
-  /** `isFiltered`: the provider's own filter answered in the AI's place, so that nothing says the AI had it. */
-  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean }
-  | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "form_refused" };
+  /** `isFiltered`: the provider's own filter answered in the AI's place, so that nothing says the AI had it.
+   *  `isHeldBack`: the answer was cut, or may have been, at a bound lowered for the account's sake, so that it is no
+   *  failure of the AI's and none of its answers. */
+  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean; readonly isHeldBack: boolean }
+  /** `over_rate`: more than the account may send in a minute, whatever is let be written. The provider answers, so it is
+   *  not one that is silent (`unreached`). */
+  | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "over_rate" | "form_refused" };
 
 type Tried =
   | "ceiling"
@@ -237,15 +241,16 @@ export class Caller {
       if (got === "closed") return { ok: false, why: "unreached" };
       if ("answered" in got) {
         this.#answered = true;
-        // What was cut for the account's sake is no failure of the AI's.
-        if (isHeldBack && got.answered.stopped === "length") return { ok: false, why: "unreached" };
-        const { kept } = got.answered;
+        const { kept, stopped } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
-        return { ok: true, reply: this.#replyOf(got.answered, got.ms), isFiltered: false };
+        const reply = this.#replyOf(got.answered, got.ms);
+        return { ok: true, reply, isFiltered: false, isHeldBack: isHeldBack && stopped === "length" };
       }
       if ("miswritten" in got) {
         this.#answered = true;
-        return { ok: true, reply: { ...SILENT, calls: [MISWRITTEN], stopped: "calls", ms: got.ms }, isFiltered: false };
+        // A call cut at its length comes so too.
+        const reply: Reply = { ...SILENT, calls: [MISWRITTEN], stopped: "calls", ms: got.ms };
+        return { ok: true, reply, isFiltered: false, isHeldBack };
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
@@ -268,7 +273,7 @@ export class Caller {
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
         case "filtered":
-          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true };
+          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true, isHeldBack: false };
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
@@ -276,7 +281,7 @@ export class Caller {
           break;
         case "over_rate":
           // What may be written counts in it, so a lower bound may fit.
-          if (lower === undefined) return { ok: false, why: "unreached" };
+          if (lower === undefined) return { ok: false, why: "over_rate" };
           isHeldBack = true;
           manner = { ...manner, writes: lower };
           break;
@@ -353,7 +358,10 @@ export class Caller {
       }
       const text = await textOf(response);
       const given = shortened(jsonOf(text), ANSWER_DEEPEST);
-      const isStated = isFields(given) && isFields(given.error);
+      // Google gives its error in a list. An error in any other shape than a provider's own, as a text alone, is not
+      // stated here on purpose: whoever wrote it, the call then counts at the most it could cost.
+      const holder: unknown = Array.isArray(given) ? given[0] : given;
+      const isStated = isFields(holder) && isFields(holder.error);
       const came = { date: new Date(now()).toUTCString() };
       for (const [name, value] of headers) Object.assign(came, { [name]: value });
       const read =
@@ -379,19 +387,26 @@ export class Caller {
         this.#purse.settle(held, "unknown");
         return { miswritten: true, ms: Math.max(0, Math.round(now() - began)) };
       }
+      // Cloudflare's gateway says by a code of its own, whatever the status, that it lost the provider.
+      const isLost =
+        isFields(given) && given.success === false && read !== null && "what" in read && read.what === "down";
       // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
       // that states an error of its own did not answer.
-      const isCharged = status === 200 || UNSURE.has(status) || (status >= 500 && !isStated);
+      const isCharged = status === 200 || UNSURE.has(status) || (status >= 500 && !isStated) || isLost;
       this.#purse.settle(held, isCharged ? "unknown" : "not_charged");
       const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.
       const refused =
-        status >= 300 && status < 400 ? "model_unknown" : this.#meant(status, meaningOf(status, error, isMore), read);
+        status >= 300 && status < 400
+          ? "model_unknown"
+          : isLost
+            ? "busy"
+            : this.#meant(status, meaningOf(status, error, isMore), read);
       const isEnding = refused === "model_unknown" || refused === "key_refused" || refused === "form_refused";
       return {
         refused,
         wait: waitOf(headers, now()),
-        isUnexplained: this.#answered && isEnding && isUnexplained(status, error),
+        isUnexplained: this.#answered && isEnding && isUnexplained(statusOf(status, error), error),
       };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;

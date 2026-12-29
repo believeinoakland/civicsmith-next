@@ -116,6 +116,10 @@ function bodyOf(asking: Asking, isPlan: boolean): { readonly [field: string]: Js
   };
 }
 
+/** A call whose arguments could not be read goes back with none, since a server that reads them refuses the rest. */
+const readable = (item: Fields): Fields =>
+  item.type === "function_call" && takesOf(item.arguments) === null ? { ...item, arguments: "{}" } : item;
+
 /** Reasoning not kept with the provider can be sent back only where it came sealed. */
 const isSendable = (item: Fields): boolean => item.type !== "reasoning" || isText(item.encrypted_content);
 
@@ -193,7 +197,7 @@ function readResponse(given: Fields): Answered | Unread | null {
     }),
     cost: costIn(usage),
     // Calls that nobody answers can't be sent back.
-    kept: !isUsable && calls.length > 0 ? [] : untilSaid(items.filter(isSendable), "reasoning").map(json),
+    kept: !isUsable && calls.length > 0 ? [] : untilSaid(items.filter(isSendable), "reasoning").map(readable).map(json),
   };
 }
 

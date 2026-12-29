@@ -62,6 +62,7 @@ export const ENDED_EARLY: { readonly [C in EndedEarly]: true } = {
 export const FAILED: { readonly [C in TestFailed]: true } = {
   ...ENDED_EARLY,
   form_refused: true,
+  account_limit: true,
   stopped: true,
   tester_lost: true,
 };

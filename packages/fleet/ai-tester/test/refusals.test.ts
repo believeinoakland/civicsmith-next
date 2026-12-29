@@ -246,6 +246,118 @@ test("an answer cut at a bound lowered for the account's sake is not reached, an
   assert.equal((await own.found()).holds?.runs[0]?.cut, null);
 });
 
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("askings larger than the account may send, or cut for its sake, are no silent provider, however many in a row", async () => {
+  const [[status, message]] = OVER;
+  const over = () => refusal(status, { message, type: "tokens", code: "rate_limit_exceeded" });
+  for (const isCut of [false, true]) {
+    const large = new Set<string>();
+    const { found, pauses } = trying(
+      (one, call) => {
+        const words = one.said[0] ?? "";
+        if (call > 0 && large.size < 6) large.add(words);
+        if (!large.has(words)) return plain(one, call);
+        return isCut && one.most === 2_048 ? { stopped: "length" } : over();
+      },
+      "openai-chat",
+      "draft",
+      "case_account",
+    );
+    const { measure, parts, endedEarly } = await found();
+    assert.deepEqual([endedEarly, pauses], [null, []]);
+    // Only their own part is unfinished, and none passes by it.
+    assert.deepEqual([measure.parts.draft?.unfinished, measure.parts.case_account?.unfinished], [6, 0]);
+    assert.deepEqual([parts.draft.verdict, parts.draft.because], ["not_rated", "unfinished"]);
+  }
+});
+
+test("an answer that came, though cut for the account's sake, breaks a run of askings that were not reached", async () => {
+  const [[status, message]] = OVER;
+  const seen: string[] = [];
+  let silent = 0;
+  let isCut = false;
+  const until = async (is: () => boolean) => {
+    while (!is()) await new Promise((resolve) => setImmediate(resolve));
+  };
+  const { found } = trying(async (one, call) => {
+    if (call === 0 || isCut) return plain(one, call);
+    const words = one.said[0] ?? "";
+    if (!seen.includes(words)) seen.push(words);
+    const at = seen.indexOf(words);
+    // Three are not reached; then the fourth is cut; and only then is anything else answered.
+    if (at < 3) {
+      silent += 1;
+      return refusal(503, {}, { "retry-after": "0.001" });
+    }
+    if (at > 3) {
+      await until(() => isCut);
+      return plain(one, call);
+    }
+    if (one.most > 2_048) return refusal(status, { message, code: "rate_limit_exceeded" });
+    await until(() => silent === 3 * 8 && seen.length > 4);
+    isCut = true;
+    return { stopped: "length" };
+  });
+  const { endedEarly, measure } = await found();
+  assert.deepEqual([endedEarly, measure.parts.case_account?.unfinished], [null, 0]);
+});
+
+test("a test whose every asking is more than the account may send ends soon, and says that", async () => {
+  const [[status, message]] = OVER;
+  const over = () => refusal(status, { message, type: "tokens", code: "rate_limit_exceeded" });
+  const all = trying((one, call) => (call === 0 ? plain(one, call) : over()), "openai-chat", "case_account", "draft");
+  const state = await all.over();
+  assert.ok(state?.state === "failed" && state.because === "account_limit", JSON.stringify(state));
+  assert.deepEqual([all.pauses, state.spent.calls], [[], 1]);
+  // Each is tried at every bound once, and not again at the end of its part.
+  assert.equal((all.heard.length - 1) % 4, 0);
+  assert.equal(new Set(all.heard.map(({ said, most }) => `${most} ${said[0]}`)).size, all.heard.length);
+  const statement = trying(over);
+  const told = await statement.over();
+  assert.ok(told?.state === "failed" && told.because === "account_limit");
+  assert.equal(statement.heard.length, 4);
+});
+
+test("a call refused as written wrong, at a bound lowered for the account's sake, may have been cut and is unreached", async () => {
+  const [[status, message]] = OVER;
+  let first = "";
+  const { found } = trying((one, call) => {
+    if (call === 1) first = one.said[0] ?? "";
+    if (call === 0 || one.said[0] !== first) return plain(one, call);
+    return one.most > 2_048
+      ? refusal(status, { message, code: "rate_limit_exceeded" })
+      : refusal(400, { message: "Failed to call a function.", code: "tool_use_failed", failed_generation: '{"na' });
+  });
+  const { holds } = await found();
+  assert.deepEqual([holds?.runs[0]?.cut, holds?.runs[0]?.replies], ["unreached", []]);
+});
+
+test("a busy server's error costs nothing in a list either, so that a small ceiling is not used up by it", async () => {
+  const error = {
+    error: { code: 503, message: "The model is overloaded. Please try again later.", status: "UNAVAILABLE" },
+  };
+  const seen = new Map<string, number>();
+  const ai = provider("openai-chat", (one, call) => {
+    const words = JSON.stringify(one.body.messages);
+    const times = seen.get(words) ?? 0;
+    seen.set(words, times + 1);
+    return call > 0 && times < 2 ? Response.json([error], { status: 503 }) : plain(one, call);
+  });
+  const { tester, found } = world(ai);
+  await tester.start({ ...asked("openai-chat"), ceiling: { amount: "2", currency: "USD" }, own: small() });
+  const { spent, endedEarly, measure } = await found();
+  assert.deepEqual([spent.calls, spent.callsWithoutMoney, endedEarly], [1 + CALLS, 0, null]);
+  assert.equal(measure.parts.case_account?.unfinished, 0);
+});
+
+test("a list with an error in it that came as an answer counts at its most", async () => {
+  const { found } = trying((one, call) =>
+    call === 1 ? Response.json([{ error: { code: 503, message: "Overloaded" } }]) : plain(one, call),
+  );
+  const { spent } = await found();
+  assert.deepEqual([spent.calls, spent.callsWithoutMoney], [2 + CALLS, 1]);
+});
+
 test("a text truly too long for the AI stays so, by status 413 too", async () => {
   for (const error of [
     {},

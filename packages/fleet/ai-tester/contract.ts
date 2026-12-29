@@ -128,6 +128,8 @@ export type TestFailed =
   | EndedEarly
   /** The address took no request in the form the adapter speaks, or not the statement that comes before all else. */
   | "form_refused"
+  /** Every asking was more than the account may send in a minute, or was answered only as far as that let it be. */
+  | "account_limit"
   /** `stop` ended it. */
   | "stopped"
   /** The container was lost with the test in it, or its program failed. All that was asked and answered was in that
@@ -306,7 +308,8 @@ export type AiTester = {
    *  its provider refuses it is the AI's own slip: it counts as one that cannot be read. An answer that used up all it may
    *  write before it said a word is one cut at its length, also where the provider says so by an error. A request larger
    *  than the account may send in a minute is tried with less to be written; an asking that does not come through so, or
-   *  whose answer is then cut, is not reached, and is never the AI's failure. */
+   *  whose answer is then cut, is not reached, and is never the AI's failure. It ends no test and leaves its part
+   *  unfinished; a test in which no asking came through for it comes to nothing by `account_limit`. */
   // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   readonly start: (test: TestAsked) => Promise<Started>;

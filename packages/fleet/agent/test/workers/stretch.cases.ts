@@ -562,6 +562,35 @@ export const Cases = casesObject({
     });
   },
 
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "after a slow statement the call is made in a waking of its own, by the same id, and both are made once": async (state) => {
+    const { ai, heard } = gateway((_, n) => {
+      w.clock.ms += 9 * 60_000;
+      return says(n === 0 ? '{"objects":false,"words":""}' : DONE);
+    });
+    let isOpen = true;
+    const { as, asked } = desk([order({ tools: [] })], {
+      leave: async () => ({ ...LEAVE, opening: isOpen ? { for: "one_member", statement: "S" } : null }),
+      told: async () => {
+        isOpen = false;
+        return { go: true };
+      },
+    });
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    const began = w.clock.ms;
+    await w.wake();
+    assert.deepEqual([heard.length, w.clock.ms - began, w.alarm.at], [1, 9 * 60_000, w.clock.ms]);
+    await w.run(30);
+    const [first, again] = only(asked, "leave").map(({ id }) => id);
+    assert.deepEqual([heard.length, again], [2, first]);
+    assert.deepEqual(
+      only(asked, "told").map(({ call }) => call.call),
+      [`${first}:opening`, first],
+    );
+    assert.deepEqual(dids(asked).at(-1), { step: "STEP-1", answer: { text: "done" }, cut: false });
+  },
+
   "where the desk halts on what was said to the statement, the work's own call is not made, and is told of as never sent":
     async (state) => {
       const { ai, heard } = gateway(() => says('{"objects":true,"words":"No."}'));

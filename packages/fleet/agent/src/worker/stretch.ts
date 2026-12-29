@@ -81,7 +81,8 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 /** While a stretch works, the platform is to wake this object again so soon after, should it have been stopped. */
 const BEAT_MS = MINUTE;
-/** How long one waking works before it has itself woken anew, with time and processor of its own. */
+/** How long one waking works before it has itself woken anew, with time and processor of its own. The platform ends an
+ *  alarm's run after 15 minutes, and what is begun just before this may last ten. */
 const SLICE_MS = 4 * MINUTE;
 /** Longer than any bearer lasts, after which nobody would answer. */
 const LONGEST_MS = 65 * MINUTE;
@@ -363,9 +364,12 @@ class Walk {
   #talk: Talk | null = null;
   readonly #turns: Turn[] = [];
   #isLoaded = false;
+  /** When this waking began to walk. */
+  readonly #since: number;
 
   constructor(deps: StretchDeps, held: Held, hold: Hold) {
     this.#deps = deps;
+    this.#since = deps.now();
     this.#held = held;
     this.#hold = hold;
   }
@@ -535,6 +539,9 @@ class Walk {
       const heard = await this.#hold.wait(desk.told(this.#held, order.step, told));
       await this.#dropText(TELLING);
       if (isHalt(heard)) return "halted";
+      // After a slow statement the call waits for the next waking, which asks leave for it anew: two of ten minutes don't fit
+      // into the 15 that the platform gives one alarm, and a call cut off there would be made, and paid for, once more.
+      if (now() - this.#since >= SLICE_MS) return now();
     }
 
     await this.#put({ ...talk, call: { id, at, connecting, stage: "sent" } });

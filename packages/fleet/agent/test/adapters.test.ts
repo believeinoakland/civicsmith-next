@@ -1144,6 +1144,13 @@ test("a call whose arguments can't be read goes back with none, since a server t
   assert.deepEqual([chat.calls[0]?.takes, chat.calls[1]?.takes], [null, { words: "road" }]);
   assert.deepEqual(chat.kept, [message("{}", '{"words":"road"}')]);
 
+  const item = (given: string) => ({ type: "function_call", call_id: "c1", name: "find_documents", arguments: given });
+  for (const form of ["openai-responses", "openai-chatgpt"] as const) {
+    const got = answered(form, { status: "completed", output: [item('{"words": "ro'), item('{"words":"road"}')] });
+    assert.deepEqual([got.calls[0]?.takes, got.calls[1]?.takes], [null, { words: "road" }]);
+    assert.deepEqual(got.kept, [item("{}"), item('{"words":"road"}')]);
+  }
+
   const own = answered("workers-ai", { response: "", tool_calls: [{ name: "find_documents", arguments: "{" }] });
   assert.equal(own.calls[0]?.takes, null);
   assert.equal(
@@ -1171,4 +1178,50 @@ test("a count that a stream's last event leaves open is the one given at its sta
   assert.deepEqual([open.input, open.cache_read, open.output], [25, 4, 9]);
   const told = usage({ input_tokens: 30, cache_read_input_tokens: 0, output_tokens: 9 });
   assert.deepEqual([told.input, told.cache_read, told.output], [30, 0, 9]);
+});
+
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+// The words are those of `fleet/ai-tester`'s `test/provider-errors.ts`, which says where each is from and has many more.
+test("an error is read for what its provider means by it, in its own words", () => {
+  const error = (message: string, more: object = {}) => ({ error: { message, ...more } });
+  const raw = JSON.stringify({
+    type: "error",
+    error: { message: "prompt is too long: 209752 tokens > 200000 maximum" },
+  });
+  const cases: readonly (readonly [status: number, body: unknown, what: Unread["what"]])[] = [
+    [424, { message: "The request failed due to an error while processing the model." }, "down"],
+    [498, error("Flex tier capacity exceeded", { code: "capacity_exceeded" }), "down"],
+    [503, error("The content filter is temporarily unavailable. Please retry."), "down"],
+    [200, error("The content filter is unavailable"), "down"],
+    [503, error("No available channel for model m", { code: "model_not_found" }), "down"],
+    [413, error("Request too large for model `m` on tokens per day (TPD): Limit 8000, Requested 9000"), "limit"],
+    [429, error("Suspended", { type: "exceeded_current_quota_error" }), "no_credit"],
+    [429, error("Your account is not active", { code: "billing_not_active" }), "no_credit"],
+    [400, error("The free tier is not available in your country. Please enable billing on your project."), "no_credit"],
+    [
+      403,
+      { code: "No permission", error: "Your newly created team doesn't have any credits or licenses yet." },
+      "no_credit",
+    ],
+    [200, error("User not found.", { code: 401 }), "credential_refused"],
+    [200, error("This request requires more credits", { code: 402 }), "no_credit"],
+    [200, error("Provider returned error", { code: 400 }), "down"],
+    [400, { object: "error", type: "invalid_model", code: "1500", message: "Invalid model: m" }, "model_gone"],
+    [400, error("Model x/m is not available", { code: 400 }), "model_gone"],
+    [400, error("The input token count (12) exceeds the maximum number of tokens allowed (10)."), "too_long"],
+    [400, error("Please reduce the length of the messages or completion."), "too_long"],
+    [400, error("the request exceeds the available context size. try increasing the context size"), "too_long"],
+    [422, { error: "`inputs` tokens + `max_new_tokens` must be <= 4096. Given: 4000 `inputs` tokens" }, "too_long"],
+    [400, error("Provider returned error", { code: 400, metadata: { raw, provider_name: "X" } }), "too_long"],
+  ];
+  for (const [status, body, what] of cases)
+    assert.equal((read("openai-chat", body, status) as Unread).what, what, `${status} ${JSON.stringify(body)}`);
+  const refused: readonly (readonly [status: number, body: unknown])[] = [
+    [503, error("Output blocked by content filtering policy")],
+    [403, { code: "No permission", error: "Content violates usage guidelines. Failed check: SAFETY_CHECK_TYPE_BIO" }],
+    [400, error("Content Exists Risk", { code: "invalid_request_error" })],
+    [400, error("Input data may contain inappropriate content.", { code: "data_inspection_failed" })],
+  ];
+  for (const [status, body] of refused)
+    assert.equal((read("openai-chat", body, status) as Answered).stopped, "refused", JSON.stringify(body));
 });
