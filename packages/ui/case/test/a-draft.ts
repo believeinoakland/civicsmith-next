@@ -112,3 +112,41 @@ export const at = (readings: Readings = {}, memory: object = {}, me?: object) =>
       ...readings,
     },
   });
+
+const POSTED = { key: "posting", speaksOf: "when the agenda was posted", notLookedAt: ["what it says"] };
+/** One act beside two rules: the first is chosen for the case, and of the second an owner alone is told. */
+export const CHOSEN = { determination: "DETR-1", norm: "NORM-1", portion: null };
+export const NOT_CHOSEN = { ...CHOSEN, norm: "NORM-2" };
+const judged = (norm: string, says: string) => ({
+  ...{ norm, portion: null, reads: "followed", says, shows: { by: {}, part: POSTED }, answers: [] },
+});
+export const RULES = part([{ key: "r1", rule: CHOSEN }]);
+/** The acts as they are read for whoever stands so in the project; an owner is given what else may be chosen. */
+export const ruled = (position: string, rules = RULES) => {
+  const given = {
+    ...{
+      determination: "DETR-1",
+      act: { event: "EVT-1", office: "ENT-1" },
+      standing: { is: "live" },
+      supersedes: null,
+    },
+    norms: [judged("NORM-1", "THE FIRST"), judged("NORM-2", "THE SECOND")],
+  };
+  const acts = [{ determination: "DETR-1", act: yes({ given, each: [] }) }];
+  return yes({ given: { position }, each: [beside(draft({ rules }), [{ acts, stated: [], isPart: false }])] });
+};
+const stated = { heldIn: [], rows: [], words: "w", title: "Posting", citedAs: "Gov. Code § 54954.2", portion: null };
+/** The same act as a case states it, by what each of its rules comes to. */
+export const determined = (...rules: readonly object[]) => [
+  {
+    ...{ determination: "DETR-1", rests: [], norms: [], cause: "not_established", effect: null },
+    act: { what: "The Council met", office: "City Clerk", when: null, actedBy: [] },
+    rules: rules.map((one) => ({ ...stated, norm: "NORM-1", ...one })),
+  },
+];
+/** What an owner is told of rules: of the one chosen, of the one left out, and of none by name. */
+export const TOLD = [
+  { notice: "rule_not_stated", none: "held_back", ...CHOSEN },
+  { notice: "left_out_against", named: true, part: POSTED, ...NOT_CHOSEN },
+  { notice: "left_out_others" },
+];

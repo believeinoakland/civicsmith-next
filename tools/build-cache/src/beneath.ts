@@ -21,7 +21,7 @@ const { usesOf } = (await import(new URL("../../canon/cli/contracts.mjs", import
 };
 
 /** Where a package's list stands, from its folder. */
-const LIST = ".turbo/beneath";
+export const LIST = ".turbo/beneath";
 
 /** What the tests of each package of the checkout at `root` rest on beneath it, by the package's folder: one line for
  *  each thing, with its digest. They are the items it uses of contracts, and what these refer to at any depth, without
