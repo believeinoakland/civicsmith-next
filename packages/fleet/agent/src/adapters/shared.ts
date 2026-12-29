@@ -1,7 +1,7 @@
 // What the adapters share: the parts of an answer that all forms state alike, and a stream of events read whole.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
-import type { Answered, Asking, Incoming, Metered, OwnSearch, Tool } from "../../contract.ts";
+import type { Answered, Asking, Incoming, Metered, OwnSearch, Tool, Turn } from "../../contract.ts";
 import { SAID } from "../instructions.ts";
 import { base64, count, type Fields, isFields, isShallow, isText, json, parsed, text } from "../values.ts";
 
@@ -61,12 +61,14 @@ export const nameBack = (name: string): string =>
   NAME.test(name) ? name : `unknown_${name.replace(/[^a-zA-Z0-9_-]/gu, "_") || "tool"}`.slice(0, 64);
 
 /** The ids of an answer's calls, by which each result finds its call: as they came, but one of our own for a call that has
- *  none, or that has the id of one before it. */
-export function idsOf(given: readonly string[]): readonly string[] {
-  const taken = new Set(given);
+ *  none, or that has the id of one before it, in this answer or in the turns it was asked with. */
+export function idsOf(given: readonly string[], turns: readonly Turn[]): readonly string[] {
+  const results = turns.flatMap((turn) => (turn.from === "us" ? turn.messages : []));
+  const before = new Set(results.flatMap((message) => (message.kind === "result" ? [message.call] : [])));
+  const taken = new Set([...before, ...given]);
   return given.map((id, at) => {
-    if (id !== "" && given.indexOf(id) === at) return id;
-    let own = `call-${at}`;
+    if (id !== "" && !before.has(id) && given.indexOf(id) === at) return id;
+    let own = `call-${before.size + at}`;
     while (taken.has(own)) own += "x";
     taken.add(own);
     return own;
@@ -74,14 +76,19 @@ export function idsOf(given: readonly string[]): readonly string[] {
 }
 
 /** A call's arguments as the text they are sent back in: as they came, but an object of none where they were none or can't
- *  be read, since some servers read them again and refuse the whole request. */
-export const argumentsBack = (given: unknown): string =>
-  isText(given) && given.trim() !== "" && takesOf(given) !== null ? given : JSON.stringify(takesOf(given) ?? {});
+ *  be read, and written anew where they hold half of a pair of surrogates (`bodyText`), since some servers read them
+ *  again and refuse the whole request. */
+export function argumentsBack(given: unknown): string {
+  const takes = takesOf(given);
+  const anew = bodyText(takes ?? {});
+  return isText(given) && given.trim() !== "" && takes !== null && anew === JSON.stringify(takes) ? given : anew;
+}
 
 /** A request's body. Half of a pair of surrogates, as an AI may leave of a sign it cut, is no text, and a server that
- *  reads strictly refuses a body that holds one. */
-export const bodyText = (body: { readonly [field: string]: JsonValue }): string =>
-  JSON.stringify(body, (_, value: unknown) => (isText(value) ? value.replace(/\p{Surrogate}/gu, "\ufffd") : value));
+ *  reads strictly refuses a body that holds one, in a field's name too. `JSON.stringify` writes such a half, and no
+ *  other sign, as an escape that begins with `\ud`. */
+export const bodyText = (body: JsonValue): string =>
+  JSON.stringify(body).replace(/(?<!\\)((?:\\\\)*)\\ud[89a-f][0-9a-f]{2}/g, "$1\ufffd");
 
 export const modelOf = (given: Fields): string | null =>
   isText(given.model) && given.model !== "" ? given.model : null;

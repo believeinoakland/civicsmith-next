@@ -204,7 +204,7 @@ export class Stretch {
     const put: Record<string, unknown> = {};
     const telling = await this.#telling();
     if (telling !== null) Object.assign(put, owedAs(telling, now()));
-    // One never sent has no end to wait for.
+    // One never sent has no end to wait for. A leave that is asked for may still be given, so that is told of later too.
     const due = talk?.call?.stage === "given" ? now() : now() + LOST_MS;
     const lost = this.#lost(talk?.call ?? null).map((told) => owedAs(told, due));
     // It may have come to its end since, and then what is known of it stands.
@@ -213,11 +213,11 @@ export class Stretch {
     return { drop: keys, put };
   }
 
-  /** The calls of whose end nothing is known, and those that were given leave and never sent. */
+  /** The calls of whose end nothing is known, and those that were given leave, or may have been, and never sent. */
   #lost(call: Talk["call"]): readonly CallTold[] {
-    if (call === null || call.stage === "asked") return [];
+    if (call === null) return [];
     const made = { call: call.id, connecting: call.connecting, at: call.at };
-    if (call.stage === "given") return [toldLost(made, false)];
+    if (call.stage === "asked" || call.stage === "given") return [toldLost(made, false)];
     return call.stage === "sent"
       ? [toldLost(made, true)]
       : [toldLost({ ...made, call: openingId(call.id) }, true), toldLost(made, false)];
@@ -504,8 +504,9 @@ class Walk {
     if (adapter === undefined || !adapter.settings(settingsOf(order.ai))) return this.#give(null, false, []);
     // An id once asked leave for goes on being this call's until it is sent.
     const id = talk.call?.id ?? draw();
+    // Until the leave says which connecting it presents, the first stands for it: every account has had that one.
     if (talk.call === null)
-      await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 0, stage: "asked" } });
+      await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 1, stage: "asked" } });
     const sends = lengthOf(adapter.write(this.#asking(order, { mostWritten: 1, mostSearches: 0 })));
     const conversation = (await storage.get<{ readonly name: string }>(CONVERSATION))?.name ?? id;
     // Reckoned from before the leave is given, however long that takes to be heard.
@@ -518,7 +519,11 @@ class Walk {
         await this.#hold.owe(owedAs(toldLost(never, false), now()));
       },
     );
-    if (isHalt(leave)) return "halted";
+    if (isHalt(leave)) {
+      // Heard now that it has no leave, a call first asked for here is nothing to tell of.
+      if (talk.call === null) await this.#put(talk);
+      return "halted";
+    }
     const { connecting, opening, presents } = leave;
     const at = new Date(now()).toISOString();
     const main = { call: id, connecting, at };

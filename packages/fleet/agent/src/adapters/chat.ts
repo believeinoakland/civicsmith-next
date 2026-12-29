@@ -207,10 +207,23 @@ function sendable({ tool_calls: called, ...message }: Fields, calls: readonly Ca
     const written = { ...own, name: nameBack(text(own.name)), arguments: argumentsBack(own.arguments) };
     return { ...call, id: calls[at]?.id, function: written };
   });
-  return { ...message, tool_calls };
+  if (!Array.isArray(message.reasoning_details)) return { ...message, tool_calls };
+  // OpenRouter puts Google's signature of a call here, under the call's id, so it takes the id that the call goes back
+  // by. Of several calls that came with one id, each has the entry of its place among them, and the last any more.
+  const came = fieldsIn(called).map(({ id }) => text(id));
+  const taken = new Map<string, number>();
+  const reasoning_details = message.reasoning_details.map((entry: unknown) => {
+    const id = isFields(entry) ? text(entry.id) : "";
+    const own = calls.filter((_, at) => id !== "" && came[at] === id);
+    const nth = taken.get(id) ?? 0;
+    taken.set(id, nth + 1);
+    const call = own[Math.min(nth, own.length - 1)];
+    return isFields(entry) && call !== undefined ? { ...entry, id: call.id } : entry;
+  });
+  return { ...message, tool_calls, reasoning_details };
 }
 
-function readCompletion(given: Fields): Answered | Unread | null {
+function readCompletion(given: Fields, turns: readonly Turn[]): Answered | Unread | null {
   const [choice] = list(given.choices);
   if (!isFields(choice)) return null;
   const reason = text(choice.finish_reason);
@@ -221,7 +234,10 @@ function readCompletion(given: Fields): Answered | Unread | null {
   if (!isFields(choice.message) && !isSilent) return null;
   const message = under(choice, "message");
   const called = fieldsIn(message.tool_calls);
-  const ids = idsOf(called.map(({ id }) => text(id)));
+  const ids = idsOf(
+    called.map(({ id }) => text(id)),
+    turns,
+  );
   const calls = called.map((call, at): Call => {
     const { name, arguments: takes } = under(call, "function");
     return { id: ids[at] ?? "", tool: text(name), takes: takesOf(takes) };
@@ -328,18 +344,19 @@ export const openaiChat: Adapter = {
     headers: { "content-type": "application/json" },
     body: bodyText(bodyOf(asking)),
   }),
-  read: (came) => {
+  read: (came, turns = []) => {
     if (came.by !== "request") return BROKEN;
     if (came.status >= 400) return refusalOf(came);
-    return guarded(came, liftedError(isStream(came) ? wholeOf(came.body) : parsed(came.body)), readCompletion);
+    const given = liftedError(isStream(came) ? wholeOf(came.body) : parsed(came.body));
+    return guarded(came, given, (whole) => readCompletion(whole, turns));
   },
 };
 
 /** An answer of the platform's own: a completion, from its newer models; or the words and calls by themselves, whose
  *  calls have no ids. */
-function readBuiltIn(given: Fields): Answered | Unread | null {
+function readBuiltIn(given: Fields, turns: readonly Turn[]): Answered | Unread | null {
   const answer = isFields(given.result) ? given.result : given;
-  if (Array.isArray(answer.choices)) return readCompletion(answer);
+  if (Array.isArray(answer.choices)) return readCompletion(answer, turns);
   const { response, tool_calls: called } = answer;
   if (response === undefined && called === undefined) return null;
   // An answer held to a schema comes as the value itself.
@@ -349,7 +366,10 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
       ? ""
       : JSON.stringify(response);
   const written = fieldsIn(called);
-  const ids = idsOf(written.map(({ id }) => text(id)));
+  const ids = idsOf(
+    written.map(({ id }) => text(id)),
+    turns,
+  );
   const calls = written.map((call, at): Call => {
     const by = isFields(call.function) ? call.function : call;
     return { id: ids[at] ?? "", tool: text(by.name), takes: takesOf(by.arguments) };
@@ -418,8 +438,9 @@ export const workersAi: Adapter = {
       body: bodyText(body),
     };
   },
-  read: (came) => {
+  read: (came, turns = []) => {
     if (came.by !== "request") return BROKEN;
-    return came.status >= 400 ? refusalOf(came) : guarded(came, parsed(came.body), readBuiltIn);
+    if (came.status >= 400) return refusalOf(came);
+    return guarded(came, parsed(came.body), (given) => readBuiltIn(given, turns));
   },
 };

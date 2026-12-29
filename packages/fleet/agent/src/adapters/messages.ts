@@ -168,7 +168,10 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const reason = text(given.stop_reason);
   const stopped = known(STOPPED, reason) ?? "length_unknown";
   const called = blocks.filter(({ type }) => type === "tool_use");
-  const ids = idsOf(called.map(({ id }) => text(id)));
+  const ids = idsOf(
+    called.map(({ id }) => text(id)),
+    turns,
+  );
   const calls = called.map(
     (block, at): Call => ({ id: ids[at] ?? "", tool: text(block.name), takes: takesOf(block.input) }),
   );
