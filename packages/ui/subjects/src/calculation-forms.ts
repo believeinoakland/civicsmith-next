@@ -26,6 +26,7 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
+import { askWhereItIs } from "./calculation-asking.ts";
 import { dataFields, dataGiven } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
 import {
@@ -57,7 +58,10 @@ import {
 } from "./parts.ts";
 
 /** The file of the document chosen, by which an op knows it; or why it can't be read in. */
-const fileOf = ({ readings }: CalculationView, chosen: string | null): { capture: string } | { missing: Phrase } => {
+export const fileOf = (
+  { readings }: CalculationView,
+  chosen: string | null,
+): { capture: string } | { missing: Phrase } => {
   if (chosen === null) return { missing: "screen.calculation.document-needed" };
   const held = isRead(atTimes(readings.chosen));
   if (held === null || held.document !== chosen) return { missing: "screen.calculation.document-waiting" };
@@ -99,6 +103,7 @@ export function aTable(view: CalculationView): View {
     sourceIn(view, "table", "screen.calculation.table-document"),
     line(view, "sheet", "screen.calculation.sheet", "screen.calculation.sheet-help"),
     line(view, "range", "screen.calculation.range", "screen.calculation.range-help"),
+    chosen === null ? null : askWhereItIs(view, () => fileOf(view, chosen)),
     field({
       name: names,
       label: "screen.calculation.columns",

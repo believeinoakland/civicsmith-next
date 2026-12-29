@@ -1,9 +1,10 @@
 // The contract of `substrate/analysis-proposals`: what is proposed in the analysis dimension, and how a member takes it
 // up or sets it aside. A proposal is a recipe for a member's question, a table's column types, a table's structure, or an
-// explanation of a finding of lint. It is held apart in the meaning scope, labeled with who proposed it, and carries no
-// figure of its own; nothing beneath this package reads one. What a proposal makes once it is taken up is kept beneath:
-// a calculation and a note against lint in `substrate/analysis`, which judges a recipe and makes what a member takes up,
-// and a table in `substrate/datasets`. The reader of what rests on a document about to be limited to some projects is
+// explanation of a finding of lint. A member asks here for one to be made (`askForAnalysis`). It is held apart in the
+// meaning scope, labeled with who proposed it, and carries no figure of its own; nothing beneath this package reads one.
+// What a proposal makes once it is taken up is kept beneath: a calculation and a note against lint in
+// `substrate/analysis`, which judges a recipe and makes what a member takes up, and a table in `substrate/datasets`. The
+// reader of what rests on a document about to be limited to some projects is
 // told of no proposal: whoever may not see that document from then on is not told of the proposal either.
 //
 // Rule: the states of a proposal. It is open until a member decides it, once and for good: taken up, or set aside. The
@@ -21,8 +22,16 @@
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 
-import type { Branded, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { Branded, Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+} from "@civicsmith/kernel-ops";
 import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -41,10 +50,12 @@ import type {
   OwnWordsRequired,
   ProposalSetAside,
   Proposed,
+  RouteAbsent,
   SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
+  WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type {
   Analysis,
@@ -159,8 +170,8 @@ export const analysisProposalsExpungedUnderHold: (
   readonly next: AnalysisProposalsUnderHold | null;
 } = expunged.analysisProposalsExpungedUnderHold;
 
-/** The three kinds of work asked for here, each received by `proposeToAnalysis`: a recipe for a member's question, a
- *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
+/** The three kinds of work asked for here (`askForAnalysis`), each received by `proposeToAnalysis`: a recipe for a
+ *  member's question, a table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
  *  authored statement. The composition root binds them to `kernel/work` with this package's hold. */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export const ANALYSIS_WORK_KINDS: readonly [
@@ -216,14 +227,115 @@ export type AnalysisProposal =
       };
     };
 
-/** Which text a refusal here calls wrong, told under `field` in its facts: a reason, an explanation of lint, or a
- *  source's words. What the act beneath refuses it tells by its own (`RefusedPart` of `substrate/analysis`). */
+/** Which text a refusal here calls wrong, told under `field` in its facts: a reason, an explanation of lint, a source's
+ *  words, or the question a recipe is asked for. What the act beneath refuses it tells by its own (`RefusedPart` of
+ *  `substrate/analysis`). */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
-export type ProposalPart = "reason" | "note" | "words";
+export type ProposalPart = "reason" | "note" | "words" | "question";
 
 /** The calling member has not switched the assistant's suggestions on for their own account, or nothing can say that
  *  they have. */
 export type SuggestionsOff = "suggestions_off";
+
+// ---- what a member asks for ----
+
+/** What a recipe is asked for from: the question in the member's own words, which the recipe repeats, and the tables, the
+ *  documents, the money facts and the calculations they chose for it, one of any at least and 200 in all at most. Nothing
+ *  else is looked for. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+export type RecipeAsked = {
+  readonly question: string;
+  readonly tables: readonly TableKey[];
+  readonly documents: readonly Id<string>[];
+  readonly facts: readonly Id<string>[];
+  readonly calculations: readonly CalculationId[];
+};
+/** What a member asks for, under the name of what is then proposed: a recipe; the types of a table's columns; where the
+ *  table is in a captured file, and its headings; or what a finding of lint means, named as `readWorkbook` answers it. */
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+export type AnalysisAsked =
+  | { readonly recipe: RecipeAsked }
+  | { readonly types: { readonly table: TableKey } }
+  | { readonly structure: { readonly capture: Sha256Hex } }
+  | {
+      readonly lint: {
+        readonly calculation: CalculationId;
+        readonly kind: LintKind;
+        readonly sheet: string;
+        readonly cell: string;
+      };
+    };
+/** What the request holds (`WorkRequest` of `kernel/work`): what was asked, and beside a table, a file or a workbook the
+ *  document it is from, `null` where it is from none, since whoever does the work looks for nothing. */
+export type AnalysisWork =
+  | { readonly recipe: RecipeAsked }
+  | { readonly types: { readonly table: TableKey; readonly document: Id<string> | null } }
+  | { readonly structure: { readonly capture: Sha256Hex; readonly document: Id<string> } }
+  | {
+      readonly lint: Extract<AnalysisAsked, { readonly lint: unknown }>["lint"] & {
+        readonly document: Id<string> | null;
+      };
+    };
+
+/** A recipe is asked for from nothing. */
+export type NothingChosen = "nothing_chosen";
+/** A recipe is asked for from more than 200 things; the facts name how many (`size`) and the limit (`bound`). */
+export type TooMany = "too_many";
+/** The call sees no such project. */
+export type ProjectUnknown = "project_unknown";
+/** The member sees all they chose, but a run over the project they named, or over none, wouldn't: something of it is
+ *  limited to another project. */
+export type OutOfReach = "out_of_reach";
+
+/** Takes what is asked and the project it is for (`null` for none), and asks for that work, answering the request's id.
+ *  It writes nothing: the request goes to the member, who does the work or starts the assistant on it. Refused where the
+ *  member's suggestions are off, where the call may not see something chosen or it is held out of use, and where a run
+ *  over that project, or over the team's record alone, could not. What is limited to a project whose material is kept
+ *  from AI is refused only as it is handed over, since a member may do the work themselves. A document, a money fact or
+ *  a calculation that isn't there is `input_unknown`, named in the items. Of a finding of lint only its workbook and
+ *  sheet are looked up: whether it is reported is judged as a note is taken up. Admitted to a member's own session.
+ *  Rung: reversible. */
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export const askForAnalysis: Op<
+  { readonly project: Id<string> | null; readonly ask: AnalysisAsked },
+  { readonly request: WorkRequestId },
+  | ArgumentsMalformed
+  | NotAMember
+  | SuggestionsOff
+  | ProjectUnknown
+  | TextMalformed
+  | ContactInText
+  | NothingChosen
+  | TooMany
+  | TableUnknown
+  | InputUnknown
+  | CaptureUnknown
+  | DocumentNotInUse
+  | WorkbookUnknown
+  | FindingUnknown
+  | OutOfReach
+  | RouteAbsent
+  | ForeignCode,
+  "authored"
+> = core.askForAnalysis;
+
+/** Takes the handle, the context of the call in which a request made here is handed over, the project its run would be
+ *  over (`null` for none) and what it asks (`AnalysisWork`), and answers whether all it names is still there for such a
+ *  run to read: some of it may have been removed, limited or held out of use since. The composition root asks it, for
+ *  `slice/assistant`'s `mayHandOver`. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+// canon:2fvj3r — Expunging
+export const analysisWorkStands: (
+  proposals: AnalysisProposals,
+  ctx: CallContext,
+  project: Id<string> | null,
+  ask: unknown,
+) => Promise<boolean> = start.analysisWorkStands;
+
+// ---- proposing, and taking up ----
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same

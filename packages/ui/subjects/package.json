@@ -27,6 +27,7 @@
     "@civicsmith/slice-register-imports": "workspace:*",
     "@civicsmith/slice-register-list": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-analysis-proposals": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",

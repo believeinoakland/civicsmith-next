@@ -18618,6 +18618,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-analysis-proposals':
+        specifier: workspace:*
+        version: link:../../substrate/analysis-proposals
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
