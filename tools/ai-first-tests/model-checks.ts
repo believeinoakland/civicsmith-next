@@ -601,6 +601,16 @@ async function settlesWhatIsLeft(): Promise<void> {
   assert.equal(lost.code, 4, lost.out);
   assert.deepEqual([openHolds(db).length, answersIn(db).length], [0, 0]);
   assert.deepEqual(inside<{ amount: number }>(db, "SELECT amount FROM ai_money WHERE kind = 'spend'").map(({ amount }) => amount), [0]);
+  // The store took the hold only after its run had looked for it: the record of it stays, and the next run settles it.
+  const late = storeWith(["page_clear"]);
+  howIs(late, { hold: { nth: 1, fails: 1 } });
+  const asks = await trial(late, ["--forms=page_clear"]).over;
+  assert.equal(asks.code, 1, asks.out);
+  const [record] = readdirSync(join(`${late}.tmp-one`, "ai-trial-holds"));
+  store(late, "one", "hold", "openai", "1", "--for", `${record?.slice(0, -5)}: ${MODEL}`);
+  howIs(late, {});
+  assert.equal((await model(late).over).code, 0);
+  assert.deepEqual(openHolds(late), []);
   console.log("a stop that comes by two ways settles the hold all the same, and one that was held without its run hearing of it is settled with nothing");
 }
 

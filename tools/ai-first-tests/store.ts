@@ -2,7 +2,7 @@
 // holds the run's ceiling at the provider, sends every whole answer as it comes, and settles the hold once with what the
 // ledger counted, also after a failure or a stop. The guard on this machine stands behind it, and knows nothing of it.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { guard } from "./guard.ts";
@@ -19,6 +19,8 @@ export const UNREACHED = 3;
 const LAST_CALLS_MS = 5_000;
 /** A stop may come by two ways at once, and only a second one after this is somebody's impatience. */
 const IMPATIENT_MS = 1_000;
+/** After so long a hold whose answer was lost was never made, where it doesn't stand in the store. */
+const LATE_MS = 60_000;
 const AT_ONCE = 8;
 
 export type Told = { readonly code: number; readonly out: string; readonly why: string };
@@ -99,6 +101,11 @@ export async function settleLeft(command: ReturnType<typeof commandOf>, holds: s
         open = JSON.parse(out).money.open_holds as readonly OpenHold[];
       }
       const hold = open.find(({ what }) => what.startsWith(`${run}: `));
+      if (hold === undefined && Date.now() - statSync(file).mtimeMs < LATE_MS) {
+        // Nobody holds it now, and what was asked a moment ago may still be on its way there: a later run looks again.
+        left -= 1;
+        continue;
+      }
       if (hold !== undefined) {
         const took = guard({ ledger, stop: "" }).spent(step);
         const { code, why } = await command("settle", hold.id, dollars(took));
