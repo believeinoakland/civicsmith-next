@@ -34,9 +34,14 @@ export class Days {
   around(ms: number, per: "day" | "month"): Stretch {
     const today = this.of(ms);
     if (per === "day") return this.between(today, today);
-    const [year, month] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
-    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    return this.between(`${today.slice(0, 7)}-01` as Day, `${today.slice(0, 7)}-${last}` as Day);
+    return this.month(today.slice(0, 7));
+  }
+
+  /** A whole month, by its text. */
+  month(month: string): Stretch {
+    const [year, of] = [Number(month.slice(0, 4)), Number(month.slice(5, 7))];
+    const last = new Date(Date.UTC(year, of, 0)).getUTCDate();
+    return this.between(`${month}-01` as Day, `${month}-${last}` as Day);
   }
 }
 

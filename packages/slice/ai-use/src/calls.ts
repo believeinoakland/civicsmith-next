@@ -25,7 +25,7 @@ import {
   ZERO,
 } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
-import { payerOf } from "./owners.ts";
+import { isActive, payerOf } from "./owners.ts";
 import { json, jsonOrNull, MACHINE, textOrNull } from "./running.ts";
 import { onPlan } from "./serving.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
@@ -41,6 +41,8 @@ type Hold = {
   readonly account: Accounts.AiAccountId;
   readonly payer: Accounts.AccountOwner | null;
   readonly member: Actor | null;
+  /** The member a look through limited documents is for; `null` for any other step. */
+  readonly whose: Actor | null;
   readonly madeBy: Actor;
   readonly part: Accounts.WorkToPay["part"];
   readonly use: Accounts.AiUse;
@@ -63,6 +65,7 @@ function holdOf(state: UseState, id: unknown): Hold | null {
         account: row.account as Accounts.AiAccountId,
         payer: payerOf(row.owner),
         member: textOrNull<Actor>(row.member),
+        whose: textOrNull<Actor>(row.whose),
         madeBy: row.made_by as Actor,
         part: row.part as Accounts.WorkToPay["part"],
         use: row.use as Accounts.AiUse,
@@ -122,8 +125,11 @@ function stillServes(
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
   if (held === null) return refuse("hold_absent");
   const whose = whoseStep(held);
+  // A look through limited documents is nobody's asking: no session and no run presents it, its holder's among them.
+  if (held.whose !== null && (by !== "scheduler" || !isActive(state, held.whose))) return refuse("hold_absent");
   if (by !== "scheduler" && whose !== null && whose !== by) return refuse("hold_absent");
-  const { member, payer, project, part, use } = held;
+  const { payer, project, part, use } = held;
+  const member = held.member ?? held.whose;
   // A purged project's account went with it, whether or not its row is cleared yet.
   if (payer === null || (payer.kind === "project" && state.given.projects(payer.project) === null))
     return refuse("account_absent");
@@ -303,8 +309,8 @@ export function count(
 
   state.write(held.member ?? held.madeBy, (put) => {
     put(
-      sql`INSERT INTO ${AI_CALL} (hold, call, account, member, act, use, ai, ms, metered, tokens, cost, currency, cost_by, answered_by, other_model, ended, charged)
-        VALUES (${made.hold}, ${made.call}, ${held.account}, ${held.member}, ${held.row.act ?? null}, ${held.use}, ${held.ai}, ${Date.parse(at)}, ${JSON.stringify(use)}, ${tokensOf(use)},
+      sql`INSERT INTO ${AI_CALL} (hold, call, account, member, whose, act, use, ai, ms, metered, tokens, cost, currency, cost_by, answered_by, other_model, ended, charged)
+        VALUES (${made.hold}, ${made.call}, ${held.account}, ${held.member}, ${held.whose}, ${held.row.act ?? null}, ${held.use}, ${held.ai}, ${Date.parse(at)}, ${JSON.stringify(use)}, ${tokensOf(use)},
           ${cost?.amount ?? null}, ${cost?.currency ?? null}, ${costFrom}, ${answeredBy}, ${otherModel ? 1 : 0}, ${made.ended}, ${charged})
         ON CONFLICT (hold, call) DO UPDATE SET metered = excluded.metered, tokens = excluded.tokens, cost = excluded.cost, currency = excluded.currency,
           cost_by = excluded.cost_by, answered_by = excluded.answered_by, other_model = excluded.other_model, charged = excluded.charged`,

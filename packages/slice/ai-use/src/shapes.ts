@@ -2,6 +2,7 @@
 // not one. Pure: nothing here reads storage or the clock.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { Day } from "@civicsmith/slice-ai-catalog";
+import type { Month } from "../contract.ts";
 
 export type Read<T> = (value: unknown) => T | undefined;
 type Loose = { readonly [key: string]: unknown };
@@ -82,6 +83,10 @@ export const either =
   };
 
 export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
+
+/** A month, `YYYY-MM`. */
+export const month: Read<Month> = (value) =>
+  typeof value === "string" && isCalendarDate(`${value}-01`) ? (value as Month) : undefined;
 
 /** Maps every name of a closed list to what `of` gives it. */
 export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>
