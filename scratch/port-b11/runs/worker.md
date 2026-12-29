@@ -3,6 +3,7 @@
 **FIRST OF ALL: run no test that isn't needed.** Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever." He said it again on 29 December, to Arch. So:
 - Tests run through the record alone, `pnpm check <package>` or `pnpm test`, which skips what has passed. `node --test <file>` only for the one file you are changing, once after the change.
 - Never a run "to be sure", never one of what a writer or ci passed already (a reader runs only what the reader's own mend changed), never main beside a branch, no timing or profiling runs. A cause is found by reading the code and from the times in ci's logs.
+- Item 1191 (docs/harvest/rulings/1191.md): no test is run unless something it rests on has changed since it last passed.
 - This goes before every other line on tests, here or in an older note.
 
 S=/tmp/claude-0/s/555847949125/scratchpad. The repository is believeinoakland/civicsmith-next; you work in the worktree your prompt names, on its branch, and in no other. This is Bob's approved plan, and merging what is finished has his standing word (the coordinator merges, you don't, unless your prompt says so).

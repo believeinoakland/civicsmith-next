@@ -37,3 +37,6 @@
 - 1211 joined+pushed, LANDS (land-1211.log) with its 24 ids. After: flaw notices on slice/plans (h1.md 5 checkpoint copy; ended.md portion case told by nobody), tell Arch (item 1177)
 - after 1211: close also ntyfccyqs,nkfhxjmnn by hand (digitless ids my filter missed)
 - after 1211 by hand: ntyfccyqs,nkfhxjmnn,nw6a22vsj,njqw705nb,n60yvkmtn,nnw0c5t1z,nb1q0hte3 (pr.md line 30)
+- slow-case PR opened (item 1186): fc681bb10 READ by me. Lands behind 1211 (reruns all suites once in ci)
+- 1219 (slow-case) ci cancelled on purpose: after 1211 merges take main in, push, then bg.sh 1219 ''
+- Arch is now #31: session_012hdw2R9UFjcKAaPBFqbVLh. Item 1191 = the rule on tests
