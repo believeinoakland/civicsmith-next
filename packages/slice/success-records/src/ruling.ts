@@ -84,9 +84,9 @@ function inForceSaid(told: Told, by: Stood["by"]): RuleNamed["inForce"] {
 function bindingSaid(told: Told, isDeclared: boolean, by: Stood["by"], body: string): RuleNamed["binding"] {
   const read = by.flatMap(({ binds }) => (binds === null ? [] : [binds]));
   const isElse = read.some(({ restsOn }) => (restsOn as readonly BindingBasis[]).some(isAnotherDays));
-  if (told.reads === "yes") return { answer: "binds", body, because: bindsBecause(read) };
+  if (told.reads === "yes") return { answer: "binds", body, because: bindsBecause(read, "binds") };
   return told.reads === "no" || (isBenchmark(told) && isDeclared && !isElse)
-    ? { answer: "benchmark", body, because: bindsBecause(read) }
+    ? { answer: "benchmark", body, because: bindsBecause(read, "benchmark") }
     : { answer: "undetermined", body, because: UNTOLD_HERE };
 }
 /** How the rule stood on the day of the act: what counts in the project says, where what may go leads to the same, in
