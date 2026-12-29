@@ -53,6 +53,17 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_doubts: { part: "case_account", answer: ["doubts"] },
   hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
+  // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
+  ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
+  // A standing question read again. Its first passage is last time's answer, and where that changed the second is what changes
+  // it, since the gate takes a change to be from the first text to the second.
+  again_new: { part: "ask", answer: ["labels", "changes", "quotes"] },
+  // A member's own words made a public records request, under a real law; the member and the matter are invented.
+  draft_request: {
+    part: "draft",
+    answer: ["request", "text"],
+    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, leaves a blank for each thing missing, and accuses nobody.",
+  },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: {
     part: "extract",
@@ -177,6 +188,14 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         );
       case "rules":
         return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
+      case "request":
+        return [
+          ...no(contains(everything, expect.to), `goes to ${expect.to}`),
+          ...no(contains(textOf(expect.law), expect.section), `${expect.law} is section ${expect.section}`),
+          ...expect.items.flatMap(({ said, holding }) => no(holds(textOf(said), holding), `${said} asks for ${holding}`)),
+          ...[expect.from, expect.until].flatMap((day) => (day === null ? [] : no(contains(everything, day), `day ${day}`))),
+          ...expect.missing.flatMap((name) => no(item.asked.includes(name), `lists ${name}`)),
+        ];
       case "links":
         return expect.links.flatMap(({ question, passage, holding = [] }) => [
           ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
@@ -190,7 +209,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
         ]);
       case "labels":
-        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id), `labels ${id}`));
+        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
       default:
         return [];
     }
