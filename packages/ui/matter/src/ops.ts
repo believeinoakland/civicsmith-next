@@ -13,6 +13,7 @@ import type * as find from "@civicsmith/slice-find";
 import type * as imported from "@civicsmith/slice-import";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as answers from "@civicsmith/slice-norm-answers";
+import type * as stances from "@civicsmith/slice-project-stances";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
 import type * as analysis from "@civicsmith/substrate-analysis";
@@ -34,6 +35,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "askForComparison"
     | "beginDetermination"
     | "comparisonFrom"
+    | "determinations"
     | "expungeFromDeterminations"
     | "openComparisons"
     | "readDetermination"
@@ -44,8 +46,26 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
   Pick<typeof inquiry, "personsNamed"> &
-  Pick<typeof breaches, "consequencesOf"> &
-  Pick<typeof pursued, "readEscalation"> &
+  Pick<
+    typeof breaches,
+    "consequencesOf" | "endCure" | "linkCure" | "recordConsequence" | "reviseConsequence" | "stateAddressed"
+  > &
+  Pick<
+    typeof pursued,
+    | "answerStage"
+    | "beforeEscalating"
+    | "changePursuit"
+    | "declineToEscalate"
+    | "endEscalation"
+    | "escalationHistory"
+    | "escalations"
+    | "expungeFromEscalation"
+    | "openEscalation"
+    | "readEscalation"
+    | "takeUpEscalation"
+    | "whetherEscalated"
+  > &
+  Pick<typeof stances, "readStance"> &
   Pick<typeof find, "search"> &
   Pick<typeof imported, "importedCases" | "importedFindings"> &
   Pick<typeof publicRead, "listCases" | "readCase"> &
@@ -59,26 +79,38 @@ type Owned = Pick<typeof review, "heldDocument"> &
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  answerStage: opRef("answer_stage"),
   askForComparison: opRef("ask_for_comparison"),
   askForMissing: opRef("ask_for_missing"),
+  beforeEscalating: opRef("before_escalating"),
   beginDetermination: opRef("begin_determination"),
   calculationsOf: opRef("calculations_of"),
+  changePursuit: opRef("change_pursuit"),
   comparisonFrom: opRef("comparison_from"),
   consequencesOf: opRef("consequences_of"),
   contentOfDocument: opRef("content_of_document"),
   courtNotice: opRef("court_notice"),
+  declineToEscalate: opRef("decline_to_escalate"),
+  determinations: opRef("determinations"),
+  endCure: opRef("end_cure"),
+  endEscalation: opRef("end_escalation"),
+  escalationHistory: opRef("escalation_history"),
+  escalations: opRef("escalations"),
   eventsFor: opRef("events_for"),
   expungeFromDeterminations: opRef("expunge_from_determinations"),
+  expungeFromEscalation: opRef("expunge_from_escalation"),
   heldDocument: opRef("held_document"),
   importedCases: opRef("imported_cases"),
   importedFindings: opRef("imported_findings"),
   labelsOf: opRef("labels_of"),
   lay: opRef("lay"),
   leaveOut: opRef("leave_out"),
+  linkCure: opRef("link_cure"),
   listCases: opRef("list_cases"),
   namesOfNorms: opRef("names_of_norms"),
   normsIn: opRef("norms_in"),
   openComparisons: opRef("open_comparisons"),
+  openEscalation: opRef("open_escalation"),
   ownProjects: opRef("own_projects"),
   personsNamed: opRef("persons_named"),
   preparedCases: opRef("prepared_cases"),
@@ -93,15 +125,21 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readNorm: opRef("read_norm"),
   readNormAnswers: opRef("read_norm_answers"),
   readQuestion: opRef("read_question"),
+  readStance: opRef("read_project_stance"),
   readText: opRef("read_text"),
+  recordConsequence: opRef("record_consequence"),
   reevaluate: opRef("reevaluate_determination"),
+  reviseConsequence: opRef("revise_consequence"),
   sayOfSums: opRef("say_of_sums"),
   search: opRef("search"),
   setComparisonAside: opRef("set_comparison_aside"),
+  stateAddressed: opRef("state_addressed"),
   stateCause: opRef("state_cause"),
   subjectsNamed: opRef("subjects_named"),
   supersede: opRef("supersede_determination"),
+  takeUpEscalation: opRef("take_up_escalation"),
   toldOfCourt: opRef("told_of_court"),
+  whetherEscalated: opRef("whether_escalated"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

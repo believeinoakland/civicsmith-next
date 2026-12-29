@@ -239,7 +239,9 @@ CREATE TABLE IF NOT EXISTS ai_reading (      -- several may stand; the latest by
   why     TEXT NOT NULL,
   by      TEXT NOT NULL,
   second  INTEGER NOT NULL,                  -- 1 where the reader isn't who asked
-  at      TEXT NOT NULL
+  at      TEXT NOT NULL,
+  spanish INTEGER NOT NULL DEFAULT 0,        -- 1 where the reader said that they know Spanish
+  no_rule INTEGER NOT NULL DEFAULT 0         -- 1 where the reader said that no rule was broken
 );
 CREATE INDEX IF NOT EXISTS ai_reading_answer ON ai_reading(answer, second, id);
 CREATE TRIGGER IF NOT EXISTS ai_reading_kept BEFORE UPDATE ON ai_reading BEGIN SELECT RAISE(ABORT, 'a reading is never changed'); END;
@@ -252,6 +254,7 @@ CREATE TABLE IF NOT EXISTS ai_history (      -- counts from before the store, im
   version  INTEGER,                          -- the test's version they count for (--as-counted); NULL where for none
   by       TEXT NOT NULL,
   at       TEXT NOT NULL,
+  cleared_counted INTEGER,                   -- how many of the flawless a reader had cleared; NULL where it isn't told
   PRIMARY KEY (test, model, protocol)
 );
 CREATE VIEW IF NOT EXISTS ai_count AS        -- how many items have an answer, by test, version, model and protocol
