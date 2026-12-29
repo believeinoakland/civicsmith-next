@@ -417,6 +417,9 @@ export const READ_AS: Readonly<
   "substrate/entities": {
     refusal: ["PassageJudge"],
   },
+  "substrate/like-cases": {
+    analysis: ["MeasureOf"],
+  },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
     // The acts that refuse by the last five are of the layers above and of `substrate/norm-binding`.
