@@ -21,6 +21,7 @@ In the pull request's description.
 - `slice/case-facts` * -> none: `not_stated` is gone; whoever gives a reason gives one of the four.
 - `slice/case-judging` * -> none: a document that states no rule is judged as before.
 - `slice/case-drafts` * -> none: `rules` is a part like the others, and stays empty until somebody writes it.
+- `slice/case-preparation` * -> none: a comment names the new checks alone.
 - `slice/case-evidence` * -> none: `ReachAsked.chosen` is given by `slice/case-checks` alone.
 - `slice/review-copies` * -> none: a copy has the new parts by the same types.
 - `slice/norm-answers` `normStatement` -> none: the argument `undated` may be left out, and only a case asks by it. `stoodFor` is used by `slice/success-records` alone.
