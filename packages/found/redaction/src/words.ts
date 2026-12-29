@@ -301,17 +301,17 @@ export class Passages {
   private readonly short = new Set<number>();
   private room: Room | null = null;
   private readonly mayStand: ReadonlySet<number>;
-  /** Places that are pieces of one thing, and what each piece says, until they are put together. */
+  /** Places that are pieces of one thing, and what is said at each piece, until they are put together. */
   private readonly together: readonly (readonly number[])[];
-  private readonly pieces = new Map<number, string | null>();
+  private readonly pieces = new Map<number, Set<string>>();
   private isSettled = false;
 
   /** `mayStand` has the places whose words may stand elsewhere where a reader sees them, and nowhere else; `together`
-   *  lists of places, each the pieces of one thing in their order. */
+   *  lists of places, each the pieces of one thing in their order, or one place that is a thing by itself as well. */
   constructor(mayStand: readonly number[] = [], together: readonly (readonly number[])[] = []) {
     this.mayStand = new Set(mayStand);
-    this.together = together.filter((all) => all.length > 1 && all.length <= PIECES_MOST);
-    for (const all of this.together) for (const place of all) this.pieces.set(place, null);
+    this.together = together.flatMap((all) => (all.length > PIECES_MOST ? all.map((place) => [place]) : [all]));
+    for (const place of this.together.flat()) this.pieces.set(place, new Set());
   }
 
   /** Holds what is to be looked for to `room` from here on, for a file whose few bytes may say much. */
@@ -324,7 +324,7 @@ export class Passages {
   add(place: number, text: string, shown = true): void {
     const piece = this.isSettled || !shown ? undefined : this.pieces.get(place);
     if (piece === undefined) this.seek([place], text, shown);
-    else this.pieces.set(place, piece === null ? text : `${piece} ${text}`);
+    else piece.add(text);
   }
 
   // Puts the pieces together, once each is known: the whole of what they are, and what of it tells of a home by itself.
@@ -332,16 +332,19 @@ export class Passages {
     if (this.isSettled) return;
     this.isSettled = true;
     for (const all of this.together) {
-      const says = all.map((place) => this.pieces.get(place) ?? null);
-      if (says.includes(null)) {
-        // Of one that is not all there each piece stands for itself.
-        for (const [i, one] of says.entries()) if (one !== null) this.seek([all[i]!], one, true);
+      const texts = all.map((place) => [...this.pieces.get(place)!]);
+      const says = texts.map((those) => those.filter((one) => one.trim() !== ""));
+      if (says.some((those) => those.length !== 1)) {
+        // Of one that is not all there, or of which a piece says more than itself, as a line does that a remark lies on,
+        // each piece stands for itself.
+        for (const [i, place] of all.entries())
+          for (const one of says[i]!.length > 0 ? says[i]! : texts[i]!) this.seek([place], one, true);
         continue;
       }
       for (let from = 0; from < all.length; from++)
         for (let to = from + 1; to <= all.length; to++) {
           const isWhole = to - from === all.length;
-          const text = says.slice(from, to).join(" ");
+          const text = says.slice(from, to).flat().join(" ");
           if (isWhole || TELLS_A_HOME.test(text)) this.seek(all.slice(from, to), text, true);
         }
     }

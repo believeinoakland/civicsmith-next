@@ -176,7 +176,10 @@ export async function tellingOf(
       format === "ods"
         ? isDrawnFromOds
         : (reference, areas) =>
-            references.in(reference, "")?.some((a) => areas.some((b) => a.sheet === b.sheet && meets(a, b))) ?? true,
+            // A cell that is named without its sheet is of the sheet that the drawing lies on, which isn't told here.
+            references
+              .in(reference, "")
+              ?.some((a) => a.sheet === "" || areas.some((b) => a.sheet === b.sheet && meets(a, b))) ?? true,
   };
 }
 
@@ -471,6 +474,20 @@ async function removeOdsCells(
       e.put(x.from, x.to, "");
       leftOut.add("hidden_words");
     }
+    for (const x of m.elements) {
+      // A pivot table's words are written out as any others, and say of what a formula gave what no cell of its says.
+      const source = x.name === "table:source-cell-range" ? valueOf(m, x, "table:cell-range-address") : null;
+      if (source !== null && reached.areas.length > 0 && isDrawnFromOds(source, reached.areas))
+        throw unproven("part_unread");
+      // A field of a form keeps what its cell says.
+      const linked = valueOf(m, x, "form:linked-cell");
+      if (linked === null || !isDrawnFromOds(linked, gone)) continue;
+      without(m, e, x, (name) => {
+        const isValue = /^form:(?:current-)?value$/.test(name);
+        if (isValue) leftOut.add("hidden_words");
+        return isValue;
+      });
+    }
     // How wide or high the longest text asked a column or a row to be.
     for (const x of m.elements) {
       if (/^(?:1|true)$/.test(valueOf(m, x, "style:use-optimal-row-height") ?? ""))
@@ -630,8 +647,11 @@ async function emptyCharts(parts: Parts, isDrawn: (reference: string) => boolean
         }
       } else if (isChart) {
         for (const f of m.elements) {
-          if (f.local !== "f" || !isDrawn(textIn(m, f))) continue;
-          for (const c of f.parent?.children() ?? []) if (/Cache$|^lvl$/.test(c.local)) e.put(c.from, c.to, "");
+          // A series that a filter hides says where it is drawn from in an extension, further in than what it kept.
+          if (!/^(?:f|sqref)$/.test(f.local) || !isDrawn(textIn(m, f))) continue;
+          let of = f.parent;
+          if (f.local === "sqref") while (of && !/^(?:str|num|multiLvlStr)Ref$/.test(of.local)) of = of.parent;
+          for (const c of of?.children() ?? []) if (/Cache$|^(?:lvl|v)$/.test(c.local)) e.put(c.from, c.to, "");
         }
       } else {
         const drawn = m.elements.some((x) =>

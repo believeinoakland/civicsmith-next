@@ -41,6 +41,10 @@ test("the pieces of one address are looked for together: a street's name alone m
   assert.equal(refused(await make("at 1234 MAIN", [[0, 1, 2]])), SHOWN);
   assert.equal(textOf(r.bytes).split("\n")[1], `${MARK},"${MARK}, Oakland",${MARK},x`);
   assert.deepEqual(r.unsought, []);
+  // A piece that is a thing by itself too is looked for by itself, and so are those of which one says several things.
+  assert.equal(refused(await make("Main hall", [[0, 1, 2], [1]])), SHOWN);
+  const two = [piece("A2", 4), cells("csv", "B2:C2")];
+  assert.equal(refused(await redactFile(csv("x"), two, { declaredType: "text/csv", together: [[0, 1]] })), SHOWN);
 });
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason

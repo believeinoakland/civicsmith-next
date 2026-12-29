@@ -360,7 +360,7 @@ function standingAt(details: ReadonlyMap<string, Detail>, asked: readonly C.ToCo
       const named = places.map(placeKey);
       if (!named.some((place) => askedAt.has(place))) continue;
       const pieces = named.flatMap((place) => askedAt.get(place) ?? []);
-      if (pieces.length > 1 && pieces.length === named.length) together.push(pieces);
+      if (pieces.length > 0 && pieces.length === named.length) together.push(pieces);
       taken.add(bare(words));
       for (const place of named) known.add(place);
     }
@@ -373,7 +373,9 @@ function standingAt(details: ReadonlyMap<string, Detail>, asked: readonly C.ToCo
   // A number that others are joined to is told by itself as well.
   for (const { what, words } of details.values())
     if (what === "phone_number" && taken.has(bare(words))) for (const one of numbersWithin(words)) taken.add(one);
-  return { letters: [...taken], byHand, together };
+  // What stands at one place is told by itself only where that is a piece of something else too.
+  const several = new Set(together.filter((all) => all.length > 1).flat());
+  return { letters: [...taken], byHand, together: together.filter((all) => all.length > 1 || several.has(all[0]!)) };
 }
 
 /** The page of a PDF that a place is on, `null` for a place on none. */

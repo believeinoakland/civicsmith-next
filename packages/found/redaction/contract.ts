@@ -273,8 +273,9 @@ export interface RedactRefusal {
  *  `together` lists places that are the pieces of one thing, each by its index in `places` and in the thing's own order,
  *  as `findPlaces` gives them for an address whose house number and street stand in two cells. They are looked for
  *  as the whole that they make, and as what of it is a house number with words after it; not each by itself, or a street
- *  called Main would refuse a copy that says "Main contractor". Pieces of which one says nothing that can be read, and
- *  more than twelve, are looked for each by itself.
+ *  called Main would refuse a copy that says "Main contractor". Pieces of which one says nothing that can be read or
+ *  several things, as a line of a page does that a comment lies on, and more than twelve, are looked for each by itself;
+ *  so is a place that a list of its own names, which is a thing by itself as well as a piece of another.
  *
  *  `bySight` names the places, each by its index in `places`, that somebody marked by what they saw. Of those that lie on
  *  a page of a PDF, where one lies on a picture, or on no letter that shows, every letter goes from that page that shows

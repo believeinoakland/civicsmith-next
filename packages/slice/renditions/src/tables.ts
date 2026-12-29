@@ -106,6 +106,8 @@ export const COVERED = table(
         sql`DELETE FROM ${t} WHERE format = 'pdf'`,
         sql`ALTER TABLE ${t} ADD COLUMN followed TEXT NOT NULL DEFAULT '[]'`,
       ],
+      // A workbook's copy kept what its formulas had given of a covered cell: so likewise.
+      (t) => [sql`DELETE FROM ${t} WHERE format IN ('xlsx', 'ods')`],
     ],
   },
   (t) => [

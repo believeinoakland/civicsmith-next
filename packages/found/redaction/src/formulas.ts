@@ -38,7 +38,7 @@ const [COLUMNS, ROWS] = [16_384, 1_048_576] as const;
 const UNFOLLOWED =
   /^(?:INDIRECT|OFFSET|CELL|INFO|GETPIVOTDATA|ANCHORARRAY|CUBE\w*|EVALUATE|GET\.\w+|CALL|EXEC|PY|DDE|RTD|_xludf\..*)$/i;
 /** Those that read as many cells as another range of theirs has, from the first of the one they name. */
-const RESIZING = /\b(?:SUMIF|AVERAGEIF)\(/i;
+const RESIZING = /\b(?:SUMIF|AVERAGEIF|LOOKUP)\(/i;
 /** Functions that a workbook with macros can't have given another meaning. In one without, every function is known. */
 const PLAIN = /^(?:SUM|SUMIFS?|COUNT|COUNTA|COUNTIFS?|AVERAGE|MIN|MAX|IF|IFERROR|AND|OR|NOT|ROUND(?:UP|DOWN)?|ABS)$/i;
 
@@ -75,6 +75,20 @@ function between(
   return { sheet, left: Math.min(c, d), right: Math.max(c, d), top: Math.min(e, f), bottom: Math.max(e, f) };
 }
 
+/** What a formula that names these areas reads. */
+function widened(formula: string, named: readonly Area[] | null): readonly Area[] | null {
+  if (named === null || !RESIZING.test(formula)) return named;
+  const [wide, high] = [
+    Math.max(0, ...named.map((a) => a.right - a.left)),
+    Math.max(0, ...named.map((a) => a.bottom - a.top)),
+  ];
+  return named.map((a) => ({
+    ...a,
+    right: Math.max(a.right, a.left + wide),
+    bottom: Math.max(a.bottom, a.top + high),
+  }));
+}
+
 /** Tells what a workbook's formulas read. */
 export class References {
   private readonly isOds: boolean;
@@ -98,18 +112,9 @@ export class References {
 
   /** The areas that a formula in `sheet` names, or `null` where it may read others. */
   in(formula: string, sheet: string): readonly Area[] | null {
-    if (this.isOds && !OPEN_FORMULA.test(formula)) return null;
-    const read = this.read(this.isOds ? formula.replace(OPEN_FORMULA, "") : formula, sheet, false);
-    if (read === null || !RESIZING.test(formula)) return read;
-    const [wide, high] = [
-      Math.max(0, ...read.map((a) => a.right - a.left)),
-      Math.max(0, ...read.map((a) => a.bottom - a.top)),
-    ];
-    return read.map((a) => ({
-      ...a,
-      right: Math.max(a.right, a.left + wide),
-      bottom: Math.max(a.bottom, a.top + high),
-    }));
+    // One that the file leaves empty beside its result is not known.
+    if (this.isOds ? !OPEN_FORMULA.test(formula) : formula.trim() === "") return null;
+    return widened(formula, this.read(this.isOds ? formula.replace(OPEN_FORMULA, "") : formula, sheet, false));
   }
 
   // `fixed` holds a name's references to those that are the same for every cell.
@@ -136,12 +141,19 @@ export class References {
         const other = take(SHEET);
         const own = other ? this.sheets.get((other[1]?.replaceAll("''", "'") ?? other[2]!).toLowerCase()) : sheet;
         if (own === undefined) return null;
+        const begins = at;
         const m = take(REFERENCE);
         if (m) {
-          if (fixed && (!other || m.slice(1).some((part) => part !== undefined && !part.startsWith("$")))) return null;
           const [, a, b, c, d, left, right, top, bottom] = m;
-          out.push(between(own, [a ?? left, b ?? top], [c ?? a ?? right, d ?? b ?? bottom])!);
-          continue;
+          const area = between(own, [a ?? left, b ?? top], [c ?? a ?? right, d ?? b ?? bottom])!;
+          if (area.right <= COLUMNS && area.bottom <= ROWS) {
+            if (fixed && (!other || m.slice(1).some((part) => part !== undefined && !part.startsWith("$"))))
+              return null;
+            out.push(area);
+            continue;
+          }
+          // Past the last column or row it is no cell, and may be a name, as ZIP1 is.
+          at = begins;
         }
         if (other && !take(ERROR)) return null;
         if (other) continue;
@@ -175,7 +187,7 @@ export class References {
     if (this.isOds && !OPEN_FORMULA.test(says)) {
       const area = this.pointed(says, sheet, true);
       read = area && [area];
-    } else read = this.read(says.replace(OPEN_FORMULA, ""), sheet, true);
+    } else read = widened(says, this.read(says.replace(OPEN_FORMULA, ""), sheet, true));
     this.named.set(key, read);
     return read;
   }

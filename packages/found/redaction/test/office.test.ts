@@ -695,6 +695,10 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     ["COUNTA(Payments!A1:INDEX(Payments!C:C,3))", false],
     ["LEN(Payments:Other!A2)", false],
     ["LEN(nobody)", false],
+    // A name that only looks like a cell; a formula that the file doesn't give; a look-up as long as what it looks in.
+    ["LEN(ZIP1)", false],
+    ["", false],
+    ['LOOKUP("x",Payments!C2:C4,Payments!A1)', false],
     ["LEFT(Payments!A3,3)", true],
     ['"Payments!A2"&amp;Payments!C2', true],
     ["LOG10(SUM(Payments!2:2 Payments!B:B))+1E5", false],
@@ -705,12 +709,19 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     "xl/workbook.xml": (s) =>
       s.replace(
         "</sheets>",
-        '</sheets><definedNames><definedName name="Who">Payments!$A$2</definedName></definedNames>',
+        '</sheets><definedNames><definedName name="Who">Payments!$A$2</definedName><definedName name="ZIP1">Payments!$A$2</definedName></definedNames>',
       ),
     "xl/drawings/drawing1.xml": (s) =>
       s.replace(
         /<\/xdr:wsDr>/,
-        '<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="9" cy="9"/><xdr:sp macro="" textlink="Other!$A$20"><xdr:nvSpPr><xdr:cNvPr id="9" name="TextBox 9"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr/><xdr:txBody><a:bodyPr/><a:p><a:r><a:t>gave</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:absoluteAnchor></xdr:wsDr>',
+        `${["Other!$A$20", "$A$2"].map((shows, i) => `<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="9" cy="9"/><xdr:sp macro="" textlink="${shows}"><xdr:nvSpPr><xdr:cNvPr id="${9 + i}" name="TextBox ${9 + i}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr/><xdr:txBody><a:bodyPr/><a:p><a:r><a:t>gave</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:absoluteAnchor>`).join("")}</xdr:wsDr>`,
+      ),
+    // A series that a filter hides, and a name as newer charts keep it.
+    "xl/charts/chart1.xml": (s) =>
+      s.replace(
+        "</c:chartSpace>",
+        () =>
+          '<c:extLst><c:ext><c:strRef><c:extLst><c:ext><c:formulaRef><c:sqref>Other!$A$20</c:sqref></c:formulaRef></c:ext></c:extLst><c:strCache><c:pt idx="0"><c:v>gave</c:v></c:pt></c:strCache></c:strRef><c:txData><c:f>Other!$A$21</c:f><c:v>gave</c:v></c:txData></c:ext></c:extLst></c:chartSpace>',
       ),
     "xl/worksheets/sheet2.xml": (s) =>
       s.replace(
@@ -729,7 +740,9 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
   // The formula stays, and neither the height its result asked for nor a drawing that shows it tells of that.
   assert.match(sheet, /<row r="20"><c r="A20" t="str"><f>LEFT\(Payments!A2,3\)<\/f>/);
   assert.match(sheet, /<row r="50" ht="31" customHeight="1">/);
-  assert.match(textOf(parts["xl/drawings/drawing1.xml"]!), new RegExp(`<a:t>${MARK}</a:t>`));
+  const shown = textOf(parts["xl/drawings/drawing1.xml"]!).match(/<a:t>.*?<\/a:t>/g);
+  assert.deepEqual(shown, [`<a:t>${MARK}</a:t>`, `<a:t>${MARK}</a:t>`]);
+  assert.doesNotMatch(textOf(parts["xl/charts/chart1.xml"]!), /gave/);
 
   const ods: Formulas = [
     ["of:=LEFT([$Payments.A2];3)", false],
@@ -761,6 +774,25 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     ods.map(([, isKept]) => (isKept ? "gave" : MARK)),
   );
   assert.ok(textOf(unzip(o.bytes)["content.xml"]!).includes('table:formula="of:=LEFT([$Payments.A2];3)"'));
+  // A form's field that shows such a cell keeps nothing of it, and what a pivot table made of such cells can't be told.
+  const beside = (of: string) =>
+    changed(open, { "content.xml": (s) => s.replace("<table:named-expressions>", (names) => of + names) });
+  const field = (cell: string) => `<form:text form:linked-cell="${cell}" form:current-value="gave"/>`;
+  const form = changed(open, {
+    "content.xml": (s) =>
+      s.replace(
+        /<office:forms([^>]*)\/>/,
+        (_, attrs) => `<office:forms${attrs}>${field("More.A1")}${field("More.A8")}</office:forms>`,
+      ),
+  });
+  const kept = textOf(unzip(copied(await redactFile(form, [street])).bytes)["content.xml"]!);
+  assert.deepEqual(kept.match(/<form:text.*?\/>/g), ['<form:text form:linked-cell="More.A1"/>', field("More.A8")]);
+  const pivot = (range: string) =>
+    beside(
+      `<table:data-pilot-tables><table:data-pilot-table table:name="P"><table:source-cell-range table:cell-range-address="${range}"/></table:data-pilot-table></table:data-pilot-tables>`,
+    );
+  assert.equal(refused(await redactFile(pivot("More.A1:More.A3"), [street])), "removal_unproven/part_unread/null");
+  copied(await redactFile(pivot("More.A8:More.A9"), [street]));
 });
 
 test("a number that stands in another sheet is still shown there, by its sheet", async () => {
