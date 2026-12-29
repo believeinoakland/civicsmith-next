@@ -51,7 +51,7 @@
 // | It is | When | Told as |
 // |---|---|---|
 // | put right | a cure of the breach stands, of whichever kind, one from before the opening too (`CureShown` of `slice/determinations`, whose `by` alone tells the kind) | with its part, by its kind: followed later, or undone; never the one as the other |
-// | no breach | the last determination is live, the norm reads `followed` or `asked_nothing` on every part that it ever read as broken on (`breachEnded` of `slice/breach-effects`), and that is noted, so that its history tells by what it came to | that there was none, on which part and what wasn't looked at, with which answer changed, by which document and since when; never as put right |
+// | no breach | the last determination is live, the norm reads `followed` or `asked_nothing` on every part that was broken (`breachEnded` of `slice/breach-effects`), and that is noted, so that its history tells by what it came to | that there was none, on which part and what wasn't looked at, with which answer changed, by which document and since when; never as put right |
 // | not settled | anything else: `not_followed` with no cure, `undetermined`, `no_measure`, or nothing stated | what is missing |
 //
 // A cure stands only while the breach does, so no norm is both. That the office stops, or promises to put it right,
@@ -829,7 +829,7 @@ export type ComplianceNotRestored = "compliance_not_restored";
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export type ConsequencesNotAddressed = "consequences_not_addressed";
 /** To end it with "no breach": the evidence doesn't show that there was none. A norm pursued reads otherwise than
- *  `followed` or `asked_nothing`, or doesn't read so on every part that it ever read as broken on, or came to that so
+ *  `followed` or `asked_nothing`, or doesn't read so on every part that was broken, or came to that so
  *  lately that it isn't noted yet, or the last determination of the line isn't live; the items name each such norm, and how
  *  it reads is told by `ExitShown`, with its part. An undetermined outcome shows no ending, and a breach that was cured
  *  was one. */
@@ -1073,7 +1073,8 @@ export const escalationsOf: (
  *  each kind of act, each stage and each ending, with the office's label in `substrate/entities`, of the office so read
  *  when the escalation was opened (rule: days and offices): no act changes a label, and a correction made since alters
  *  no sentence. No word that a member wrote is in it, a stop's reason is `null`, and an end with "no breach" says that
- *  the evidence had shown none, with the day since which it did and the day of the end, and never that anything was put
+ *  the evidence had shown none, with the day since which it did, the part of each norm that this speaks of with what
+ *  wasn't looked at, and the day of the end, and never that anything was put
  *  right, by whom or by which document. An end as restored doesn't say what cured which norm: the case does. It is `null` where any
  *  part can't be read. `sees` answers whether the call may see each escalation asked about, or, for no call, whether
  *  anything of it is public.

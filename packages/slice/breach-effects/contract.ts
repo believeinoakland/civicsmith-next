@@ -28,7 +28,7 @@
 // reads undetermined while its determination does. The harm and the cures stay as they are: a part says how the norm reads
 // now (`breachReads`), and a cure stands no more. An act that reads as kept shows no harm: such a part is in no total and
 // no count. It can be read, said to be addressed and removed, and a cure ended; and it can be revised, where the norm reads
-// `followed` or `asked_nothing` on every part that it once read as broken on, to one of the same norm that measures zero,
+// `followed` or `asked_nothing` on every part that was broken (`broken` of `NormHeld`), to one of the same norm that measures zero,
 // which settles it: nothing broke the norm, so nothing was done by a breach of it. That measured nothing else: while the evidence doesn't show so any more, such a part
 // reads undetermined, by the reason that was given for it, until it is revised. No other part is recorded or revised, and no cure linked, until the norm reads
 // `not_followed` again (`not_a_breach`). No case states either of them meanwhile (`outcomeStands`).
@@ -38,7 +38,7 @@
 //
 // | A cure is | Shown by | Stands while | Told as |
 // |---|---|---|---|
-// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part that the breach reads or ever read as broken on, or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part on which the norm reads as broken, or did when that part was last read (`broken` of `NormHeld`), or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
 // | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
 //
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
@@ -530,7 +530,7 @@ export const outcomeStands: (
 
 /** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
  *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one
- *  names it, on every part that it once read as broken on (`coversPart` of `found/rule-questions`); `cure`, that a cure of the breach stands, of either kind (`CureShown.by`), whenever it was linked; or `null`,
+ *  names it, on every part that was broken (`broken` of `NormHeld`, `coversPart` of `found/rule-questions`); `cure`, that a cure of the breach stands, of either kind (`CureShown.by`), whenever it was linked; or `null`,
  *  that nothing does. The first settles a norm and never by itself makes an ending one of a breach put right. A promise to
  *  do better is neither. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

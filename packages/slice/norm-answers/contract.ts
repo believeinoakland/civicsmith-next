@@ -822,8 +822,8 @@ export const daysOfAct: (
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
  *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on
- *  which it reads or ever read, by its history, that the norm was not followed, `null` for all of it, and none where it
- *  never did; `toldToAll`, whether whoever sees the
+ *  which it reads that the norm was not followed, or did by the last that its history tells of that part, `null` for all
+ *  of it: one on which it came to read as followed since, or as asking nothing, is none, whatever part is asked about now; `toldToAll`, whether whoever sees the
  *  project, the assistant too, may be told how it reads, since the norm and each document it turns on are open to every
  *  member or limited to that project alone, so that what a search reads may turn on it (one limited to another too is
  *  kept from the assistant once that other says "no AI"); and `mark`, opaque and shown to

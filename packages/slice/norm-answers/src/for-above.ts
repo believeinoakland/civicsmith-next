@@ -1,7 +1,7 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import type { ListPart } from "@civicsmith/found-rule-questions";
+import { coversPart, type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
@@ -107,14 +107,43 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 };
 
 const BROKEN = "not_followed";
-/** Each part of a norm on which it reads so, `now`, or ever did, by what was noted last and by its history. */
+type Read = { readonly outcome: string | null; readonly part: ListPart | null };
+/** Each part of a norm on which it was broken by the last that was told of it: by how it reads `now`, by what was noted last
+ *  and by its history. One on which it came to read as followed since, or as asking nothing, is none, and stays none when
+ *  its list asks about another part. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-function partsBroken(state: State, pair: Pair, now: readonly (ListPart | null)[]): readonly (ListPart | null)[] {
-  const noted = eachNotedOf(state, pair).flatMap(({ outcome, part }) => (outcome === BROKEN ? [part] : []));
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | null)[] {
   const had = spellingsOf(state, pair)
-    .flatMap((one) => state.rows(sql`SELECT DISTINCT part FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN}`))
-    .map(({ part }) => (part === null ? null : readAs<ListPart>(part)));
-  return [...new Map([...now, ...noted, ...had].map((part) => [part?.key ?? null, part])).values()];
+    .flatMap((one) =>
+      state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one} AND outcome IS NOT NULL`),
+    )
+    .map((row) => ({
+      outcome: String(row.outcome),
+      part: row.part === null ? null : readAs<ListPart>(row.part),
+      from: String(row.from_at),
+      until: String(row.until_at),
+    }));
+  const noted = eachNotedOf(state, pair).map(({ outcome, part, since }) => ({
+    outcome,
+    part,
+    from: since,
+    until: null,
+  }));
+  const before = [...had, ...noted]
+    .filter(({ outcome }) => outcome !== null)
+    .sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
+  // Of two acts found to be one, what the one read says nothing of the other, so only what it read afterwards does.
+  const isStill = (one: (typeof before)[number]): boolean => {
+    const { until } = one;
+    const since = until === null ? [] : before.filter(({ from }) => from >= until);
+    const last = [...since, now].findLast(({ outcome, part }) => outcome !== null && coversPart(part, one.part));
+    return last?.outcome !== "followed" && last?.outcome !== "asked_nothing";
+  };
+  const broken = [now, ...before.filter((one) => one.outcome === BROKEN && isStill(one)).toReversed()]
+    .filter(({ outcome }) => outcome === BROKEN)
+    .map(({ part }) => part);
+  return broken.filter((part, at) => broken.findIndex((one) => samePart(one, part)) === at);
 }
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
@@ -133,7 +162,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     return {
       reads,
       part,
-      broken: partsBroken(state, pair, reads === BROKEN ? [part] : []),
+      broken: partsBroken(state, pair, { outcome: reads, part }),
       noted: eachNotedOf(state, pair).map((one): C.NormHeld["noted"][number] => ({
         reads: one.outcome as C.NormHeld["reads"],
         part: one.part,

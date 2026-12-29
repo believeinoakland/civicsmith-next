@@ -1706,8 +1706,8 @@ export const REFUSALS = {
     "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
   ],
   breach_not_cleared: [
-    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or reads so on another part of it than the one that was broken, or the latest determination doesn't stand.",
-    "Bring what is missing to the rule's questions, or look at the determination again. A breach that was cured was one, and ends as put right.",
+    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or doesn't read so on every part of it that was broken; or that changed so lately that its history doesn't tell it yet; or the latest determination doesn't stand.",
+    "Bring what is missing to the rule's questions, or look at the determination again. If a rule came to read otherwise just now, try again tomorrow. If its questions don't ask any more about a part that was broken, you can stop pursuing it. A breach that was cured was one, and ends as put right.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_not_in_force: [

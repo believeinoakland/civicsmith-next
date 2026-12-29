@@ -26,7 +26,7 @@ import {
   removeAnswers,
 } from "../../contract.ts";
 import { runIn } from "../../src/state.ts";
-import { NOTED } from "../../src/tables.ts";
+import { HAD, NOTED } from "../../src/tables.ts";
 import {
   begun,
   certified,
@@ -137,6 +137,21 @@ export const Cases = casesObject({
         ["undetermined", part],
       ],
     );
+    // A part on which it came to read as followed is broken no more, though its list asks about another by now; and one of
+    // which the last that was told is that nobody can tell is so still.
+    const [last] = (await read(w, of)).had;
+    const broken = (outcome: string) => {
+      transact(storeOf(w), by, (tx) => ({
+        ok: true,
+        value: runIn(
+          tx,
+          sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents) SELECT project, pair, ${outcome}, list, version, part, ${last?.until ?? ""}, ${last?.until ?? ""}, moved, by_what, documents FROM ${HAD} WHERE outcome = 'not_followed' LIMIT 1`,
+        ),
+      }));
+      return normsHeld(answersOf(w), [of], null)[0]?.broken;
+    };
+    assert.deepEqual(broken("followed"), [part]);
+    assert.deepEqual(broken("undetermined"), [part, earlier]);
   },
 
   // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
