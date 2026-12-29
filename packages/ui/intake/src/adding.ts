@@ -173,7 +173,7 @@ export function purposeOf(view: Adding, { chosen }: Pick<Given, "chosen">): { [K
 export const questionChosen = (which: string | null): string | null => (which === NO_QUESTION ? null : which);
 
 /** Whether what is added is kept to the project it is added for: a box, where there is one. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const keptToProject = (view: Adding, means: "screen.add.keep-file" | "screen.add.keep-account"): View | null =>
   openedFrom(view.address).project === null
     ? null

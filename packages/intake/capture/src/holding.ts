@@ -3,7 +3,7 @@
 import { namingOf } from "@civicsmith/intake-captured-files";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { releaseRestriction, restrictBundles } from "@civicsmith/kernel-record";
+import { releaseRestriction, restrictBundles, widenRestriction } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { arrivalRows } from "./arrivals.ts";
@@ -169,10 +169,14 @@ export const limitDocuments: typeof C.limitDocuments = (hold, open, ctx, documen
   return accept(true);
 };
 
-export const openDocuments: typeof C.openDocuments = (hold, open, ctx, documents, reason) => {
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export const openDocuments: typeof C.openDocuments = (hold, open, ctx, documents, reason, to) => {
   const { state, tx, each } = overHeld(hold, open, ctx, documents, true);
+  if (to?.length === 0) throw new TypeError("capture: documents are shared with at least one project");
+  const { record } = state.given;
   for (const document of each) {
-    must(releaseRestriction(state.given.record, tx, ctx, { bundle: document, reason }), "a document's opening");
+    if (to === null) must(releaseRestriction(record, tx, ctx, { bundle: document, reason }), "a document's opening");
+    else must(widenRestriction(record, tx, ctx, { bundle: document, projects: to, reason }), "a document's sharing");
     putChanged(tx, document);
     putDue(tx, document);
   }

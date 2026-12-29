@@ -36,6 +36,8 @@
 //   whether a call may see a thing marked, or its flags    `itemSeen` and `flagsAreSeen` (`marked.ts`), of the thing's
 //                                                          owner, each time
 //   what changed in a thing marked                         `changesOf` (`marked.ts`), worked out at each reading
+//   whether limited material bears on a question           `tellingOf` (`bearing.ts`), as `offers.ts` asks it, never kept
+//   which entities a limited document names                `NAMED`, made by the consumer in `named.ts`
 //   what a member marked                                   `MARK`, read by `marks.ts`
 //   the open flag of a thing, and its note                 `openFlagOf` (`flags.ts`)
 //   until when a member is told of a duty                  `dutyTold` (`answers.ts`), from the answers on its links
@@ -66,6 +68,7 @@ export class State {
   readonly given: C.WatchesStart;
   plans: C.PlanReader | null = null;
   questions: C.StandingQuestions | null = null;
+  subjects: C.SubjectsReader | null = null;
   readonly markable = new Map<string, C.MarkableReader>();
   constructor(given: C.WatchesStart) {
     this.given = given;

@@ -14,6 +14,7 @@ import {
   registerRestrictionJudge,
   releaseRestriction,
   restrictBundles,
+  widenRestriction,
 } from "@civicsmith/kernel-record";
 import { askHold } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -182,6 +183,21 @@ export const Cases = casesObject({
     );
     assert.deepEqual(others, [false, true]);
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "a home shared with more projects is of those from then on, beside another of the same member that has them already":
+    async (s) => {
+      const w = await withProjects(s);
+      const [first, second] = [limited(w, "ann", "a giver"), limited(w, "ann", "a giver", [OTHER, ANNS])];
+      const widening = { bundle: first.document, projects: [OTHER], reason: "They work on it too." };
+      value(inTx(w.intakeStore, (tx) => widenRestriction(w.intake, tx, w.ctx.ann, widening)));
+      assert.deepEqual(homesOf(w.provenance, w.ctx.cy, PACKET), homed(first.document, second.document));
+      const both = again(w, w.ctx.scheduler, [ANNS, OTHER], "ann");
+      assert.deepEqual(both, { ok: false, code: "home_held", holder: first.document });
+      const alone = again(w, w.ctx.scheduler, [ANNS], "ann");
+      assert.deepEqual(value(alone), { registered: "home" }, "it is of the first project alone no more");
+    },
 
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   "a home opened to the team and deleted since still refuses a second open one": async (s) => {
