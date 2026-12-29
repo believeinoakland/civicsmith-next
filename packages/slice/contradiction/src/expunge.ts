@@ -24,6 +24,7 @@ import {
   type Candidate,
   candidateHeld,
   candidatesOn,
+  isOfAside,
   seesRecommendation,
   seesWhole,
   whyRaised,
@@ -71,8 +72,8 @@ function groundRefused(state: ContradictionState, ground: ExpungeGround): Ground
 // ---- a member's act ----
 
 /** What an act was done through or on, by which it is seen: an expunging of its words is seen by the same. */
-type Through = Pick<Act, "question" | "recommendation">;
-const OPEN: Through = { question: null, recommendation: null };
+type Through = Pick<Act, "question" | "recommendation"> & { readonly aside: boolean };
+const OPEN: Through = { question: null, recommendation: null, aside: false };
 /** One project's own words to the others: as it asked, or in a response of an id. */
 type Exchange = { readonly project: string; readonly response: string | null };
 /** Words to go, and through what they were written; `null` for one project's own exchange, which is then named. */
@@ -150,13 +151,14 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
     if (held === null || !seesRecommendation(eyes, held)) return null;
     // What went with a letter's old file is there for nobody, though a hold may keep its row.
     if (Number(held.machine) === 1 && wentOf(state, candidate, String(held.at), proposal)) return null;
-    const through = { question: null, recommendation: String(held.proposal) as WorkProposalId };
+    const through = { question: null, recommendation: String(held.proposal) as WorkProposalId, aside: false };
     return { table: REASONS, key: { proposal, candidate }, through };
   }
   const isRaising = "raised" in words || words.act === sha256(candidate);
   if (isRaising && whyRaised(state, one) === null) return null;
   const act = isRaising ? candidate : "act" in words ? words.act : "";
-  const through = isRaising ? OPEN : actsSeen(eyes, candidate).find((each) => each.act === act);
+  const done = isRaising ? undefined : actsSeen(eyes, candidate).find((each) => each.act === act);
+  const through = isRaising ? OPEN : done && { ...done, aside: isOfAside(done) };
   const row = state.row(sql`SELECT 1 AS held FROM ${WORDS} WHERE act = ${act} AND candidate = ${candidate}`);
   return through === undefined || row === null ? null : { table: WORDS, key: { act, candidate }, through };
 }
@@ -239,6 +241,7 @@ export async function expungeRun(
           did: "expunged",
           question: through?.question ?? null,
           recommendation: through?.recommendation ?? null,
+          ...(through?.aside === true ? { said: { ofAside: true } } : {}),
           wrote: { words: isNamed.has(key) ? reason : null },
         });
       if (all.size > 0) openToAll(tx, one);
@@ -253,7 +256,7 @@ const hasExchange = (state: ContradictionState, candidate: string, project: stri
     sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${candidate} AND project = ${project}`,
   ) !== null;
 const throughKey = (through: Through | null): string =>
-  JSON.stringify(through === null ? null : [through.question, through.recommendation]);
+  JSON.stringify(through === null ? null : [through.question, through.recommendation, through.aside]);
 
 /** The same words as those that go, wherever another act on the candidate wrote them, as its own words or beside a
  *  side: each goes too, and the rest of what that act wrote stays. */
@@ -269,13 +272,17 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
   const named = new Set(going.map(({ key }) => key.act));
   return state
     .rows(
-      sql`SELECT w.act, w.beside, a.question, a.recommendation FROM ${WORDS} w LEFT JOIN ${ACT} a ON a.act = w.act WHERE w.candidate = ${candidate} AND w.words IN (SELECT value FROM json_each(${JSON.stringify(texts)})) ORDER BY w.act, w.beside`,
+      sql`SELECT w.act, w.beside, a.question, a.recommendation, a.did, a.said FROM ${WORDS} w LEFT JOIN ${ACT} a ON a.act = w.act WHERE w.candidate = ${candidate} AND w.words IN (SELECT value FROM json_each(${JSON.stringify(texts)})) ORDER BY w.act, w.beside`,
     )
     .filter(({ act }) => !named.has(act))
-    .map(({ act = null, beside = null, question, recommendation }) => ({
+    .map(({ act = null, beside = null, question, recommendation, did, said }) => ({
       table: WORDS,
       key: { act, candidate, beside },
-      through: { question: textOrNull(question), recommendation: textOrNull(recommendation) },
+      through: {
+        question: textOrNull(question),
+        recommendation: textOrNull(recommendation),
+        aside: did !== null && isOfAside({ did: String(did) as Act["did"], said: said == null ? {} : json(said) }),
+      },
     }));
 }
 /** What some words were asked for by, as a refusal names them. */
