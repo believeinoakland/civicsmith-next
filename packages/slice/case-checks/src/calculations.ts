@@ -276,9 +276,8 @@ function showsRows(making: Making, document: Id<string>, table: TableInput): boo
   if (travels === undefined) return false;
   if (travels.as === "whole" || travels.as === "cleaned_copy") return true;
   if (travels.as === "photo_copy") return !travels.covered;
-  const how = making.stated(document)?.travels;
-  if (how?.as !== "covered_copy") return false;
-  const read = coveredText(making.state.given.renditions, making.ctx, document, how.copy);
+  if (travels.as !== "covered_copy") return false;
+  const read = coveredText(making.state.given.renditions, making.ctx, document, travels.copy);
   if (!read.ok) return false;
   const lines = read.value.units.flatMap(({ text }) => text.split("\n"));
   const rows = table.rows as readonly Readonly<Record<string, unknown>>[];

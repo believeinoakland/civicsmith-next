@@ -57,7 +57,7 @@ export function asCovered(
   passage: CitedPassage,
 ): CitedPassage | "unread" | null {
   if (travels.as !== "covered_copy") return passage;
-  const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy);
+  const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy.digest);
   if (!text.ok) return "unread";
   const { units } = text.value;
   const stands = (one: CitedPassage) => checkPassage(one, writeExtractedText(units)).ok;

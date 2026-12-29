@@ -7,8 +7,8 @@
 // **Never evidence.** None of these is a capture or content, and none is graded or can be cited. A picture and a
 // translation say what they were made from; a copy is asked for, and told of, by its document. All are made by this
 // program, but a translation, which names its model. The file of a copy is made of its document's file and never of the
-// text read of it, so a new reading changes none; the text that goes with a covered copy is of the current reading, and
-// leaves out what it can't vouch for (`coveredText`).
+// text read of it, so a new reading changes none; the text that goes with a covered copy is read from that
+// copy's own file, and leaves out what it can't vouch for (`coveredText`).
 //
 // **Sight and use.** A document the call may not see answers exactly as one that is not held, in every item that takes
 // a context. Whether the file may be used is asked at each use, and of a file read a part at a time at each part: one
@@ -872,16 +872,12 @@ export const printedDetails: (
 > = printedDetailsImpl;
 
 /** One place to be covered, and what of a person stands there. What tells who a private person listed by race or the like
- *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is.
- *  `found` is said of a place as `printedDetails` gives it, where nothing but what was found there is to go. Any other
- *  place is covered by hand: what stood there besides what was found is told in no text of the copy. The same place may
- *  be given both ways, and is then covered by hand. */
+ *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is. */
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace; readonly found?: true };
+export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace };
 
-/** The copy of a document in which something is covered: the digest and size of its file; `of`, an opaque mark of the
- *  places it was made of and of the reading they were places in, since copies of other places may be the same file, byte for byte, and have another text; its
- *  format; what is covered, each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
+/** The copy of a document in which something is covered: the digest and size of its file; its format; what is covered,
+ *  each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
  *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
  *  The document itself stays as it is. */
@@ -889,7 +885,6 @@ export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace;
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type CoveredCopy = {
   readonly digest: Sha256Hex;
-  readonly of: string;
   readonly bytes: number;
   readonly format: RedactableFormat;
   readonly covered: readonly HomeDetail[];
@@ -938,24 +933,32 @@ export const coverDocument: (
   >
 > = coverDocumentImpl;
 
-/** Takes the handle, the call's context, a document and its covered copy, and returns the text a case
- *  carries with that copy: the document's own words, without its comments, its notes and what was struck out with changes
- *  tracked, as a case tells of one that travels whole; in the units of the document's current reading and at their places, so that a passage quoted
- *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
- *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered a passage, a cell, an area or a page by hand, since no reading says which of its words are meant, and
- *  then every chart too, since one repeats the cells it is drawn of; any of a picture
- *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
- *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
- *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the
- *  document's own text. */
+/** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
+ *  carries with that copy, which is read from the copy's own file as that is made and kept with it: so it tells nothing
+ *  that the file doesn't, one file has one text, whatever was marked and by whom. It holds the
+ *  document's own words, without its comments, its notes and what was struck out with changes tracked, as a case tells of
+ *  a document that travels whole. `slice/case-facts`' `COVERED_MARK` stands where something is covered: the copy itself
+ *  has the mark there, but for a page of a PDF, which has a black area and in its text nothing, and a chart, which loses a cell's value; there
+ *  the mark is put where words of the document's are missing.
+ *
+ *  Its units stand at the document's own places, so that a passage quoted is found where it is cited. `leftOut` gives
+ *  each place of which nothing is told: where the copy has no words left, and where it can't be told which of its words
+ *  stand there, or whether all that was meant is gone. Such are a page of a PDF of which half a word was covered, or
+ *  whose words then read in another order; one so long that it is read in runs, where anything of it is covered; and one
+ *  that shows a picture and on which a member marked an area, since words that nobody sees may lie beside the picture's.
+ *
+ *  One thing no program reads in the file: a page that is a picture, whose words a machine read, or one with letters whose
+ *  font doesn't say which they are. Where nothing is covered on such a page the copy shows it as the document does, and
+ *  its words are told as the document's current reading has them, unless something that is covered elsewhere stands in
+ *  them; else a page that a machine read is in `leftOut`. A machine's words of a picture beside a document's text are in
+ *  neither, nor is what nobody read. A copy that was made before texts were kept so has none, and reads `copy_unknown`. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const coveredText: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
-  copy: Pick<CoveredCopy, "digest" | "of">,
+  copy: Sha256Hex,
 ) => Outcome<
   { readonly units: readonly ExtractedUnit[]; readonly leftOut: readonly Extent[] },
   DocumentUnknown | DocumentNotInUse | CopyUnknown | TextWaiting

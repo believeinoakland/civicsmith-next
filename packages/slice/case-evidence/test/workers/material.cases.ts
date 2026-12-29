@@ -181,8 +181,8 @@ export const Cases = casesObject({
         const read = value(await C.bytesOf(evidenceOf(w), await w.as("ann"), file, { offset: 0, length: 100_000 }));
         const words = new TextDecoder().decode(read.bytes);
         assert.doesNotMatch(words, /Jane|Doe|Roy|Poe/, file.is);
-        // The copy keeps the race readable; its text leaves out a passage in which something was covered by hand.
-        assert.match(words, file.is === "copy" ? /Black, denied[^]*White, granted/ : /read the list/, file.is);
+        // The race stays readable beside what is covered, in the copy and in its text, which is read from it.
+        assert.match(words, /Black, denied[^]*White, granted/, file.is);
       }
       assert.deepEqual(await lapsed(w, draft, pins), []);
 

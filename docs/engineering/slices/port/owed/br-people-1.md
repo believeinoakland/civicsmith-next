@@ -9,4 +9,4 @@ Builds part 1 of [`case-people-answers.md`](../../contracts/case-people-answers.
 - `slice/case-check-forms` * -> none: comments.
 - `slice/case-judging` * -> none: comments.
 - `slice/case-document` * -> none: one label more, which it alone prints.
-- `slice/renditions` * -> none: `printedDetails` finds the two kinds it always found, and `ToCover` takes the third, and `found`, which `slice/case-evidence` gives; `coveredText` takes the copy and not its digest alone, as `slice/case-evidence` and `slice/case-checks` give it in this change. Its text holds the document's own words alone, without comments and notes, as `slice/case-evidence` gives the text of a document carried whole already.
+- `slice/renditions` * -> none: `printedDetails` finds the two kinds it always found, and `ToCover` takes the third. `coveredText` is asked as before; its text is read from the copy's own file, holds the document's own words alone, without comments and notes, as `slice/case-evidence` gives the text of a document carried whole already, and gives a passage beside what a member covered by hand, with the mark, which it left out before.

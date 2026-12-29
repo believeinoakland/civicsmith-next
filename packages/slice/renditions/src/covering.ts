@@ -25,9 +25,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
+import { type CopyText, textOfCopy } from "./copy-text.ts";
+import { keepText } from "./covered-text.ts";
 import { Unheaded } from "./figures.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
-import { bare, type Letters, mayHold } from "./letters.ts";
+import { bare } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
@@ -282,18 +284,11 @@ function placeKey(place: RemovalPlace): string {
   return written(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** The places a copy is made of, each once, in an order of their own, by what each is found by: whether it was found or
- *  is covered by hand among it, since by that the copy's text differs. No copy made before that was told apart has such
- *  a key, so none is taken for one of the same places. */
+/** The places a copy is made of, each once, in an order of their own, by what each is found by. */
 const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, one: C.ToCover])[] =>
-  [
-    ...new Map(
-      cover.map((one) => {
-        const how = one.found === true ? "found" : "by hand";
-        return [`${how} ${one.what} ${placeKey(one.place)}`, one] as const;
-      }),
-    ),
-  ].sort(([a], [b]) => (a < b ? -1 : 1));
+  [...new Map(cover.map((one) => [`${one.what} ${placeKey(one.place)}`, one] as const))].sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  );
 /** What a covered copy is found by: the places it was made of, and the reading by which it is known what stood there: of
  *  the same page, read anew, a machine may have read another number, which the copy covers as well. */
 export function placesKey(state: RenditionsState, document: Id<string>, cover: readonly C.ToCover[]): string {
@@ -303,7 +298,7 @@ export function placesKey(state: RenditionsState, document: Id<string>, cover: r
 }
 
 type Unmade = { readonly why: C.CoverUnmade };
-type Made = Omit<C.CoveredCopy, "digest" | "of" | "bytes"> & { readonly file: Uint8Array };
+type Made = Omit<C.CoveredCopy, "digest" | "bytes"> & { readonly file: Uint8Array };
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -343,57 +338,65 @@ async function makeCover(
   return isTold ? { why: { by: "cleaning", code: "still_shown" } } : { ...copy, file: cleaned.bytes };
 }
 
-/** What stands at the places asked, by its letters; and the places of which no reading says all that stood there: those a
- *  member marked, those where nothing is found now, and every picture. A cell goes whole, so a member may mark for a
- *  name, or for a second number, the very cell that a number was found in: it is by hand, whatever was found there. */
+/** What stands at the places asked, by its letters; and the places at which nothing was found, which a member marked. */
 function standingAt(
   details: ReadonlyMap<string, Detail>,
   asked: readonly C.ToCover[],
-): { readonly letters: readonly Letters[]; readonly byHand: readonly RemovalPlace[] } {
+): { readonly letters: readonly string[]; readonly byHand: readonly RemovalPlace[] } {
   const isAsked = new Set(asked.map(({ place }) => placeKey(place)));
-  const taken = new Map<string, { at: Extent; places: readonly string[] }[]>();
+  const taken = new Set<string>();
   const known = new Set<string>();
-  for (const { what, words, stands } of details.values())
-    for (const { at, places } of stands) {
+  for (const { words, stands } of details.values())
+    for (const { places } of stands) {
       const named = places.map(placeKey);
       if (!named.some((place) => isAsked.has(place))) continue;
-      taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
-      for (const place of named) known.add(`${what} ${place}`);
+      taken.add(bare(words));
+      for (const place of named) known.add(place);
     }
-  const isFound = ({ what, place, found }: C.ToCover): boolean =>
-    found === true && known.has(`${what} ${placeKey(place)}`) && !isPicture(place);
-  const byHand = asked.filter((one) => !isFound(one)).map(({ place }) => place);
-  // What a machine read in a picture has no place of its own there, and goes with the area a member marked on it.
+  const byHand = asked.map(({ place }) => place).filter((place) => !known.has(placeKey(place)));
+  // What a machine read in a picture has no place of its own there, and goes with the area a member marked on its page.
+  const marked = new Set(byHand.map(pageAt));
   for (const { words, stands } of details.values())
-    if (stands.some(({ at, places }) => places.length === 0 && byHand.some((place) => mayHold(at, place))))
-      taken.set(bare(words), taken.get(bare(words)) ?? []);
-  // An address told across the cells of a row holds the one told in its first cell, which stands there once.
-  const isWithin = (letters: string, places: readonly string[]): boolean =>
-    [...taken].some(
-      ([longer, stands]) =>
-        longer !== letters &&
-        longer.includes(letters) &&
-        stands.some((one) => one.places.length > 1 && places.every((place) => one.places.includes(place))),
-    );
-  // A number that others are joined to is told by itself as well, and has no place but theirs.
-  const within = [...details.values()]
-    .filter(({ what, words }) => what === "phone_number" && taken.has(bare(words)))
-    .flatMap(({ words }) => numbersWithin(words))
-    .filter((letters) => !taken.has(letters));
-  return {
-    letters: [
-      ...[...taken].map(([letters, stands]) => ({
-        letters,
-        at: stands.filter(({ at, places }) => at.kind !== "image" && !isWithin(letters, places)).map(({ at }) => at),
-      })),
-      ...[...new Set(within)].map((letters) => ({ letters, at: [] })),
-    ],
-    byHand,
-  };
+    if (stands.some(({ at, places }) => places.length === 0 && at.kind === "pdf-page" && marked.has(at.page)))
+      taken.add(bare(words));
+  // A number that others are joined to is told by itself as well.
+  for (const { what, words } of details.values())
+    if (what === "phone_number" && taken.has(bare(words))) for (const one of numbersWithin(words)) taken.add(one);
+  return { letters: [...taken], byHand };
 }
 
-const isPicture = (place: RemovalPlace): boolean =>
-  place.at === "extent" && (place.extent as unknown as Extent).kind === "image";
+/** The page of a PDF that a place is on, `null` for a place on none. */
+function pageAt(place: RemovalPlace): number | null {
+  if (place.at === "metadata") return null;
+  const { page } = place.at === "extent" ? (place.extent as { readonly page?: unknown }) : place;
+  return typeof page === "number" ? page : null;
+}
+const pagesOf = (places: readonly RemovalPlace[]): ReadonlySet<number> =>
+  new Set(places.flatMap((place) => pageAt(place) ?? []));
+
+/** The text of a copy made of a file, or that the copy can't be shown to say what it should. */
+async function readBack(
+  file: Uint8Array | null,
+  { held }: Usable,
+  made: Made,
+  asked: readonly C.ToCover[],
+  byHand: readonly RemovalPlace[],
+): Promise<CopyText | Unmade> {
+  const unread = pagesOf(made.unread.map((extent) => ({ at: "extent", extent })));
+  const charset = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(held.mediaType ?? "")?.[1] ?? null;
+  const text =
+    file &&
+    (await textOfCopy(file, made.file, made.format, charset, {
+      cut: pagesOf(asked.map(({ place }) => place)),
+      unread,
+      untold: new Set([...pagesOf(byHand)].filter((page) => unread.has(page))),
+    }));
+  return (
+    text ?? {
+      why: { by: "redaction", code: "removal_unproven", rests: "copy_differs", place: null, shownAt: [] },
+    }
+  );
+}
 
 type Uncovered = Exclude<Awaited<ReturnType<typeof C.coverDocument>>, { readonly ok: true }>;
 
@@ -423,10 +426,13 @@ async function coverOnce(
     isRegisterFile(state, document) ||
     isSupplied(state, document) !== isCleaned ||
     placesKey(state, document, asked) !== of;
-  const toClean = isCleaned ? { finder, letters: letters.map((one) => one.letters) } : null;
+  const toClean = isCleaned ? { finder, letters } : null;
   const made = await makeCover(file, usable, asked, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in made) return refuse("cover_refused", made);
+  const text = await readBack(file, usable, made, asked, byHand);
+  if (!inUse(state, ctx, document).ok || isChanged()) return null;
+  if ("why" in text) return refuse("cover_refused", text);
   const { file: bytes, ...said } = made;
   const digest = sha256(bytes);
   if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
@@ -436,8 +442,9 @@ async function coverOnce(
     if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters, by_hand) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters)}, ${written(byHand)})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters.map((one) => ({ letters: one })))})`,
     );
+    keepText(tx, document, digest, text);
   });
   return null;
 }

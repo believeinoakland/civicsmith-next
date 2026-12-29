@@ -527,13 +527,13 @@ export function holdsMore(making: Making, document: CaseDocument, judged: Judgem
   const { given } = making.state;
   const covered = making.reach.materials.flatMap(({ material, by }) => {
     const one = by.includes("determination") ? making.stated(material) : null;
-    return one?.travels.as === "covered_copy" ? [{ one, copy: one.travels.copy }] : [];
+    return one?.travels.as === "covered_copy" ? [{ one, digest: one.travels.copy.digest }] : [];
   });
   if (covered.length === 0 || !document.determinations.some(({ rules }) => rules?.some((rule) => !("none" in rule))))
     return isMore;
   const parts = statedParts(document);
-  for (const { one, copy } of covered) {
-    const text = coveredText(given.renditions, making.ctx, one.material, copy);
+  for (const { one, digest } of covered) {
+    const text = coveredText(given.renditions, making.ctx, one.material, digest);
     if (!text.ok) continue;
     const { faults } = checkAnswerWords(document, parts, one.stated, writeExtractedText(text.value.units));
     for (const { determination, rule } of faults) {

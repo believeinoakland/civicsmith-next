@@ -128,9 +128,8 @@ const pageOf = (extent: unknown): number | null => {
   const { page } = (extent ?? {}) as { readonly page?: unknown };
   return typeof page === "number" ? page : null;
 };
-/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked,
- *  which is covered by hand also where something was found at the very same place. What has no place of its own is
- *  covered by its whole page, or by an area marked for it, as the same kind of thing: one marked for a name, or for
+/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked.
+ *  What has no place of its own is covered by its whole page, or by an area marked for it, as the same kind of thing: one marked for a name, or for
  *  another number, says nothing of a number that stands elsewhere on the page. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
@@ -146,7 +145,7 @@ function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: 
   for (const [index, { key, what, stands }] of told.details.entries()) {
     if (notPersonal.includes(key)) continue;
     for (const { at, places } of stands) {
-      for (const place of places) covers.set(json({ what, place }), { what, place, found: true });
+      for (const place of places) covers.set(json({ what, place }), { what, place });
       if (places.length > 0) continue;
       const page = pageOf(at);
       if (marked.some(({ place }) => place.at === "page" && place.page === page)) continue;
@@ -156,7 +155,8 @@ function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: 
       if (its.length < nth) return refuseFor("detail_unplaced", { name: "place", value: index });
     }
   }
-  return accept([...covers.values(), ...new Map(marked.map((one) => [json(one), one])).values()]);
+  for (const one of marked) covers.set(json(one), one);
+  return accept([...covers.values()]);
 }
 
 /** Whose code says why no copy could be made. */

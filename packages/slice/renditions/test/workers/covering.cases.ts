@@ -32,15 +32,13 @@ const wordsOf = ({ details }: PrintedDetails) => details.map(({ what, words }) =
 const allOf = ({ details }: PrintedDetails, holding = ""): readonly ToCover[] =>
   details
     .filter(({ words }) => words.includes(holding))
-    .flatMap(({ what, stands }) =>
-      stands.flatMap(({ places }) => places.map((place) => ({ what, place, found: true as const }))),
-    );
+    .flatMap(({ what, stands }) => stands.flatMap(({ places }) => places.map((place) => ({ what, place }))));
 const cover = async (w: World, document: string, places: readonly ToCover[]) =>
   coverDocument(w.renditions, await w.as("ann"), id(document), places);
 const bytes = async (w: World, document: string, { digest }: CoveredCopy): Promise<Uint8Array> =>
   value(await readCopy(w.renditions, await w.as("ann"), id(document), digest, { offset: 0, length: 1_000_000 })).bytes;
 const textOf = async (w: World, document: string, copy: CoveredCopy) =>
-  value(coveredText(w.renditions, await w.as("ann"), id(document), copy));
+  value(coveredText(w.renditions, await w.as("ann"), id(document), copy.digest));
 
 const MINUTES = `The Port Board met on May 3.
 
@@ -239,8 +237,11 @@ export const Cases = casesObject({
     assert.doesNotMatch(file, /Jane|Doe|0142/);
     assert.match(file, /Black,denied/);
     const { units, leftOut } = await textOf(w, document, copy);
-    assert.doesNotMatch(units.map(({ text }) => text).join("\n"), /Jane|Doe|0142/);
-    assert.equal(leftOut.length, 1);
+    const words = units.map(({ text }) => text).join("\n");
+    assert.doesNotMatch(words, /Jane|Doe|0142/);
+    // The race can be quoted beside what is covered.
+    assert.ok(words.includes(`${COVERED_MARK}\tBlack\tdenied`));
+    assert.deepEqual(leftOut, []);
   },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -253,15 +254,15 @@ export const Cases = casesObject({
       const marked = found.map(({ what, place }): ToCover => ({ what, place }));
       const words = async (copy: CoveredCopy) =>
         (await textOf(w, document, copy)).units.map(({ text }) => text).join("\n");
+      // The cell goes whole, whichever of it was marked, and its text with it.
       const one = value(await cover(w, document, found));
-      assert.match(await words(one), /Jane .* or evenings 5550199/);
+      assert.doesNotMatch(await words(one), /Jane|0142|0199/);
       // Marked besides what was found, or where what was found is said to be nobody's.
       for (const places of [[...found, ...marked], marked]) {
         const other = value(await cover(w, document, places));
         assert.equal(other.digest, one.digest);
-        assert.doesNotMatch(await words(other), /Jane|0142|0199/);
+        assert.equal(await words(other), await words(one));
       }
-      assert.match(await words(one), /Jane/);
     },
 
   // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
@@ -396,7 +397,9 @@ export const Cases = casesObject({
       ocr.say("page 1", ["Bo Reed lives at 14 Quay Street"]);
       const w = await world(state, env, { ocr });
       const page = { text: ["Ann Lee, 12 Quay Street, Oakland", "The lease ends in May"] };
-      const document = await w.fetched("ann", "lease.pdf", pdf([page, SCAN, { text: ["Nothing"] }]), "application/pdf");
+      const listed = { text: ["Cy Day, Black, denied"] };
+      const sealed = { text: ["Di Fox, white, granted"], untold: 3 };
+      const document = await w.fetched("ann", "lease.pdf", pdf([page, SCAN, listed, sealed]), "application/pdf");
       const found = await look(w, document);
       assert.deepEqual(wordsOf(found), [
         ["home_address", "12 Quay Street"],
@@ -408,20 +411,30 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         found.unread.map(({ at: where, machineRead }) => [where.ref, machineRead]),
-        [["page 2", true]],
+        [
+          ["page 2", true],
+          ["page 4", false],
+        ],
       );
       const byHand: ToCover = { what: "home_address", place: { at: "area", page: 1, box: [50, 50, 300, 100] } };
-      const copy = value(await cover(w, document, [...allOf(found), byHand]));
+      const names = [2, 3].map((on): ToCover => {
+        return { what: "listed_person", place: { at: "area", page: on, box: [30, 45, 82, 65] } };
+      });
+      const copy = value(await cover(w, document, [...allOf(found), byHand, ...names]));
       assert.doesNotMatch(latin(await bytes(w, document, copy)), /Quay/);
-      assert.deepEqual(copy.unread.length, 1);
+      assert.deepEqual(copy.unread.length, 2);
       const { units, leftOut } = await textOf(w, document, copy);
       // Which of the scan's words stood in the area nobody can tell, so none of them is carried.
       assert.deepEqual(
         leftOut.map(({ ref }) => ref),
-        ["page 2"],
+        ["page 4", "page 2"],
       );
-      assert.doesNotMatch(units.map(({ text }) => text).join("\n"), /Quay/);
-      assert.ok(units.some(({ text }) => text.includes("The lease ends in May")));
+      // Where a page shows black its text has the mark, and the race beside a covered name can be quoted; but not where
+      // the page shows more that no program read, beside which words may lie that nobody sees.
+      assert.deepEqual(
+        units.map(({ text }) => text.replace(/\s+/g, " ").trim()),
+        [`Ann Lee, ${COVERED_MARK}, Oakland The lease ends in May`, `${COVERED_MARK}, Black, denied`],
+      );
       const stated = [{ document: id(document), copy: copy.digest }];
       assert.deepEqual(tellsCovered(w.renditions, stated, ["14 Quay Street", "12 Quay St"]), [true, false]);
     },
@@ -438,28 +451,6 @@ export const Cases = casesObject({
       [["(510) 555-0142", [0, 0]]],
     );
   },
-
-  // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-  "a page read otherwise, by one letter of its covered address, than when the copy was made is left out of its text":
-    async (state, env) => {
-      const w = await world(state, env);
-      const pages = [{ text: ["Ann Lee, 12 Quay Street, Oakland"] }, { text: ["Nothing"] }];
-      const document = await w.fetched("ann", "one.pdf", pdf(pages), "application/pdf");
-      const copy = value(await cover(w, document, allOf(await look(w, document))));
-      const before = await textOf(w, document, copy);
-      assert.deepEqual([before.leftOut, before.units.length], [[], 2]);
-      // As a copy has it that was made when an earlier reader took one letter for another.
-      w.recover((letters) => letters.replace("12quaystreet", "12quavstreet"));
-      const { units, leftOut } = await textOf(w, document, copy);
-      assert.deepEqual(
-        leftOut.map(({ ref }) => ref),
-        ["page 1"],
-      );
-      assert.deepEqual(
-        units.map(({ text }) => text),
-        ["Nothing"],
-      );
-    },
 
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   "a member's document is cleaned as well as covered, and a file no copy is made of is refused, saying why": async (
@@ -499,11 +490,11 @@ export const Cases = casesObject({
       for (const answer of [
         await printedDetails(w.renditions, await w.as("ann"), id(of)),
         await cover(w, of, [page]),
-        coveredText(w.renditions, await w.as("ann"), id(of), copy),
+        coveredText(w.renditions, await w.as("ann"), id(of), copy.digest),
       ])
         assert.equal(!answer.ok && answer.code, code);
     }
-    const unknown = coveredText(w.renditions, await w.as("ann"), id(text), copy);
+    const unknown = coveredText(w.renditions, await w.as("ann"), id(text), copy.digest);
     assert.equal(!unknown.ok && unknown.code, "copy_unknown");
   },
 

@@ -102,7 +102,6 @@ function coveredCopy(state: RenditionsState, document: Id<string>, which: Exclud
   if (row === null) return null;
   const copy: CoveredCopy = {
     digest: String(row.digest) as Sha256Hex,
-    of: String(row.of),
     bytes: Number(row.bytes),
     format: String(row.format) as CoveredCopy["format"],
     covered: json(row.covered),
