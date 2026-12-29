@@ -7,6 +7,7 @@ import {
   markPhoto,
   type PhotoShown,
   photoMarks,
+  photoSaid,
   readCopy,
   withdrawMark,
 } from "../../contract.ts";
@@ -64,6 +65,9 @@ export const Cases = casesObject({
       const where = { office: "The city clerk" };
       const anybody = await saying({ publicAt: where });
       assert.deepEqual([anybody.publicBy, await by()], [{ by: "member", where }, false]);
+      // Its owners are told whose word that is.
+      const { caller: member } = await w.as("ann");
+      assert.deepEqual(photoSaid(w.renditions, id(document)).publicBy, { by: "member", member, where });
       const stood = madeOf(await offMark(anybody)).digest;
       const then = at(w.clock.now());
       const isLapsed = () =>

@@ -937,7 +937,13 @@ function photoSays({ checked, publicBy, copy }: PhotoRead): View {
           said(codeWord("renditions.photo-copy-stands.is", copy.is)),
         ),
     // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
-    none === null ? null : paragraph(said(codeWord("images", none)), space, said("screen.document.photo-other-file")),
+    none === null
+      ? null
+      : paragraph(
+          said(codeWord("images", none as Parameters<typeof codeWord<"images">>[1])),
+          space,
+          said("screen.document.photo-other-file"),
+        ),
   );
 }
 type PhotoRead = Answer<"photoMarks">;
