@@ -119,6 +119,8 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["outcome", "text", "looked", "quotes", "labels", "links"],
     read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
   },
+  // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
+  hard_policy: { part: "extract", answer: ["labels", "links"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
