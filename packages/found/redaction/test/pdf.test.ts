@@ -11,7 +11,7 @@ import {
   readPdf,
 } from "@civicsmith/found-formats-pdf";
 import { decodePng, imagePixels } from "@civicsmith/found-images";
-import { type Place, redactFile } from "../contract.ts";
+import { findPlaces, type Place, redactFile } from "../contract.ts";
 import { area, bytesOf, copied, fixture, holds, line, pages, refused } from "./support.ts";
 
 async function read(b: Uint8Array): Promise<PdfReading> {
@@ -1304,4 +1304,68 @@ test("words that show on such a page stay, and those of which it can't be told r
   // Marked on words that show, on a page without a picture, nothing else goes.
   const plain = pages([{ content: `${NAMED}BT 3 Tr /F1 10 Tf 300 300 Td (Unseen) Tj ET` }]);
   assert.match(holds(copied(await redactFile(plain, [NAME], { bySight: [0] })).bytes), /Unseen/);
+});
+
+/** A copy of a page without the words `gone`, found as a program finds them. */
+async function without(gone: string, content: string, resources = "", more: Parameters<typeof pages>[1] = {}) {
+  const file = pages([{ content, resources }], more);
+  const all = await findPlaces(file, (words) => {
+    const from = words.indexOf(gone);
+    return from < 0 ? [] : [{ from, to: from + gone.length }];
+  });
+  assert.ok(all.ok);
+  return copied(
+    await redactFile(
+      file,
+      all.found.flatMap(({ places }) => places),
+    ),
+  );
+}
+const blackOn = (copy: Uint8Array): readonly string[] =>
+  [...holds(copy).matchAll(/q 0 g ([\d.]+) [\d.]+ ([\d.]+) [\d.]+ re f Q/g)].map(([, x, width]) => `${x} ${width}`);
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("the black over words found is the same whichever they were, and ends at what stays beside them", async () => {
+  const [short, long] = ["4 Elm St", "12345 Martin Luther King Junior Way"];
+  const over = async (words: string, beside = "") => (await without(words, line(100, 700, words) + beside)).bytes;
+  assert.deepEqual(blackOn(await over(short)), ["0 600"]);
+  assert.deepEqual(await over(short), await over(long));
+  // A word, the side of a table and a word before each end it, and all three stay.
+  const beside = `${line(60, 700, "At")}${line(420, 700, "Oakland")}`;
+  const ended = await over(short, beside);
+  assert.deepEqual(ended, await over(long, beside));
+  assert.match(holds(ended), /Oakland/);
+  const [from, width] = blackOn(ended)[0]!.split(" ").map(Number);
+  assert.ok(from! > 68 && from! < 72 && Math.abs(from! + width! - 420) < 0.1);
+  assert.equal(blackOn(await over(short, "400 650 1 90 re f\n"))[0], "0 400");
+  // The line beneath them, and the ground behind them, end where they do.
+  const lined = (words: string, across: number) =>
+    over(words, `100 698 ${across} 0.5 re f 1 1 0 rg 98 694 ${across + 4} 18 re f\n`);
+  assert.deepEqual(await lined(short, 40), await lined(long, 183));
+  // An area that somebody drew is as they drew it.
+  const drawn = pages([{ content: line(100, 700, short) }]);
+  assert.deepEqual(blackOn(copied(await redactFile(drawn, [area(0, 90, 85, 200, 105)])).bytes), ["90 110"]);
+});
+
+test("a picture that words stand on loses its points as far as the black goes, and the copy says so", async () => {
+  const scan = (words: string) =>
+    without(words, `q 600 0 0 800 0 0 cm /Im Do Q\n${line(100, 700, words)}`, "/XObject <</Im 100 0 R>>", {
+      100: {
+        dict: "/Type /XObject /Subtype /Image /Width 60 /Height 80 /BitsPerComponent 8 /ColorSpace /DeviceGray",
+        data: new Uint8Array(4800).fill(200),
+      },
+    });
+  const one = await scan("4 Elm St");
+  assert.deepEqual(one.leftOut, ["drawings"]);
+  assert.deepEqual(one.bytes, (await scan("12345 Martin Luther King Junior Way")).bytes);
+});
+
+test("words that a letter follows on their line are told of, and those of a column aren't", async () => {
+  const [above, below] = [line(100, 712, "The council met in May to hear"), line(100, 688, "the matter in June.")];
+  const told = async (...content: readonly string[]) => (await without("4 Elm St", content.join(""))).followed;
+  assert.deepEqual(await told(above, line(100, 700, "from 4 Elm St, Oakland"), below), [0]);
+  assert.deepEqual(await told(above, line(100, 700, "Seen at 4 Elm St"), below), []);
+  // Its column ends where the next begins, however near.
+  const row = (y: number, words: string) => line(100, y, words) + line(147, y, "Black");
+  assert.deepEqual(await told(row(712, "9 Oak St"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), []);
 });

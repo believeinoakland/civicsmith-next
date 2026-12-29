@@ -33,10 +33,12 @@ export type Matrix = readonly [number, number, number, number, number, number];
 /** A rectangle, its corners in order. */
 export type Rect = readonly [number, number, number, number];
 
-/** An area of a page whose content goes, and the index of the place that names it. */
+/** An area of a page whose content goes, and the index of the place that names it. Where it was made to fit some words,
+ *  `black` is what is drawn over it and goes from a picture beneath it, which doesn't tell how wide they were. */
 export interface Area {
   readonly rect: Rect;
   readonly place: number;
+  readonly black?: Rect;
 }
 
 /** What becomes of a picture that reaches into an area and beyond it: the stream that stands in its place. */
@@ -324,11 +326,22 @@ export class Shown {
   /** Where each letter stands, for a walk that is asked: its stretch of the text and the rectangle that takes it and no
    *  letter of another line, or `null` where its place can't be told. */
   readonly placed: { readonly from: number; readonly to: number; readonly box: Rect | null }[] | null;
+  /** What the page paints, for a walk that is asked: the rectangle that the ink of each letter reaches, blanks aside, and
+   *  that of each picture and shape. */
+  readonly marks: { readonly letters: Rect[]; readonly drawn: Rect[] } | null;
   private end: readonly [number, number] | null = null;
   private readonly room = new Room(SHOWN_MOST);
 
-  constructor(isPlacing = false) {
-    this.placed = isPlacing ? [] : null;
+  constructor(asked: "places" | "marks" | null = null) {
+    this.placed = asked === "places" ? [] : null;
+    this.marks = asked === "marks" ? { letters: [], drawn: [] } : null;
+  }
+
+  /** Adds a picture or a shape, by its rectangle. */
+  draw(box: Rect): void {
+    if (this.marks === null) return;
+    this.room.take(PLACED_WEIGHT);
+    this.marks.drawn.push(box);
   }
 
   add(
@@ -338,10 +351,11 @@ export class Shown {
     to: readonly [number, number],
     within: Rect | null = null,
   ): void {
-    this.room.take((this.placed ? PLACED_WEIGHT : LETTER_WEIGHT) + 2 * letters.length);
+    this.room.take((this.placed || this.marks ? PLACED_WEIGHT : LETTER_WEIGHT) + 2 * letters.length);
     const gap = this.end ? Math.hypot(from[0] - this.end[0], from[1] - this.end[1]) : 0;
     if (gap > 0.15 * Math.max(box[3] - box[1], 0.01)) this.text += " ";
     this.placed?.push({ from: this.text.length, to: this.text.length + letters.length, box: within });
+    if (letters.trim() !== "") this.marks?.letters.push(box);
     this.text += letters;
     this.end = to;
   }
@@ -879,14 +893,18 @@ class Content {
     if (nameOf(x.dict.Subtype) === "Image") {
       if (look) this.sight?.picture(look, this.state.ctm, x.dict);
       this.walk.pictures++;
-      const hit = this.hit(boxOf(this.state.ctm, [0, 0, 1, 1]));
+      const box = boxOf(this.state.ctm, [0, 0, 1, 1]);
+      this.shown.draw(box);
+      const hit = this.hit(box);
       if (!hit.length) return use(null);
       this.mark(hit);
       for (const a of hit) this.walk.pictured.add(a.place);
       // What masks it draws a shape too, wherever else that is painted.
       for (const n of [...(number === null ? [] : [number]), ...masksOf(graph, x)])
         this.walk.cutPictures.set(n, hit[0]!.place);
-      if (hit.some((a) => inside(boxOf(this.state.ctm, [0, 0, 1, 1]), a.rect))) return;
+      if (hit.some((a) => inside(box, a.rect))) return;
+      // It loses what it shows beside words on their line too, which may be more than they were.
+      if (hit.some((a) => a.black !== undefined)) this.walk.cutShapes = true;
       return use(this.walk.cut ? await this.walk.cut(x, this.state.ctm, hit) : null);
     }
     if (nameOf(x.dict.Subtype) !== "Form") {
@@ -936,6 +954,7 @@ class Content {
   private inline(o: Operation): void {
     this.walk.pictures++;
     const box = boxOf(this.state.ctm, [0, 0, 1, 1]);
+    this.shown.draw(box);
     const { look } = this.state;
     if (look) this.sight?.picture(look, this.state.ctm, entriesOf(o.args));
     const hit = this.hit(box);
@@ -1011,7 +1030,7 @@ class Content {
 
   // Takes the operations that draw a path, up to the one that paints it; answers whether `o` was one.
   private shape(o: Operation, n: (i: number) => number): boolean {
-    if (!this.areas.length && !this.sight) return false;
+    if (!this.areas.length && !this.sight && !this.shown.marks) return false;
     const last = this.shapes.at(-1);
     const point = (s: Shape, x: number, y: number): void => {
       s.points.push([...at(this.state.ctm, x, y)]);
@@ -1060,9 +1079,12 @@ class Content {
     let cut = false;
     for (const s of shapes) {
       const box = around(s.points);
+      if (paint !== "n") this.shown.draw(box);
       // A rule has no height of its own to meet an area by.
       const thick: Rect = [box[0] - 2 * SLACK, box[1] - 2 * SLACK, box[2] + 2 * SLACK, box[3] + 2 * SLACK];
-      const hit = this.hit(thick).filter((a) => !plainAcross(s, box, a.rect));
+      const hit = this.areas.filter(
+        (a) => (meets(thick, a.rect) && !plainAcross(s, box, a.rect)) || isFittedTo(box, a),
+      );
       if (!hit.length) {
         left.push(s);
         continue;
@@ -1099,6 +1121,22 @@ const NEWLINE = Uint8Array.of(10);
 /** The entries of a picture written into a content, from its operands. */
 const entriesOf = (args: readonly PdfValue[]): Dict =>
   copyOf(Object.fromEntries(args.flatMap((v, i) => (i % 2 === 0 ? [[nameOf(v) ?? "", args[i + 1] ?? null]] : []))));
+
+// Whether a shape was drawn to fit the words of an area, as the line beneath them or the ground behind them: it begins and
+// ends about where they do, or within them, and would tell how wide they were as well as they themselves.
+function isFittedTo(box: Rect, { rect, black }: Area): boolean {
+  if (black === undefined) return false;
+  const [along, across] = rect[2] - rect[0] >= rect[3] - rect[1] ? ([0, 1] as const) : ([1, 0] as const);
+  const high = rect[across + 2]! - rect[across];
+  const near = high / 2;
+  return (
+    box[along] >= rect[along] - near &&
+    box[along + 2]! <= rect[along + 2]! + near &&
+    box[across] < rect[across + 2]! + near &&
+    box[across + 2]! > rect[across] - near &&
+    box[across + 2]! - box[across] <= 3 * high
+  );
+}
 
 // Whether a shape is a rule or a box that runs across an area from side to side and as far again beside it, as a page's
 // ground, a table's lines and the shading of a row do: it shows in the area only what is seen of it outside. A stroke of

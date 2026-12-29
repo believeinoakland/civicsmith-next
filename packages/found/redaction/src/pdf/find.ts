@@ -60,7 +60,7 @@ async function lookThrough<T extends Stretch>(
 ): Promise<{ readonly found: readonly FoundPlace<T>[]; readonly isRead: boolean }> {
   const { pictures } = walk;
   walk.partial = false;
-  const shown = new Shown(true);
+  const shown = new Shown("places");
   const plain = await contentOf(g, page);
   if (plain !== null) await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], shown);
   const found = [...look(shown.text, "passage", null, place(i))].map((of): FoundPlace<T> => {

@@ -414,6 +414,8 @@ export interface Copy {
   readonly bytes: Uint8Array;
   readonly stillShown: readonly Extent[];
   readonly unread: readonly Extent[];
+  /** Of a PDF alone. */
+  readonly followed?: readonly number[];
 }
 
 /** The places a removed passage still shows at, where that is allowed; else a refusal naming them. */

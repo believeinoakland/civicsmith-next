@@ -18,11 +18,13 @@ import { compressed, copyOf, type Graph, isStream, name, nameOf, ref, type Strea
 
 type Box = [number, number, number, number];
 
-/** The part of a picture of `w` by `h` samples, from its top left, that the areas take, each widened to whole samples. */
+/** The part of a picture of `w` by `h` samples, from its top left, that the areas take, each widened to whole samples: with
+ *  what is black beside words on their line. */
 export function samplesIn(areas: readonly Area[], m: Matrix, w: number, h: number): Box[] {
   const det = m[0] * m[3] - m[1] * m[2];
   if (Math.abs(det) < 1e-12) return [[0, 0, w, h]];
-  return areas.map(({ rect: [x0, y0, x1, y1] }) => {
+  return areas.map(({ rect, black }) => {
+    const [x0, y0, x1, y1] = black ?? rect;
     const corners = [
       [x0, y0],
       [x1, y0],
