@@ -2,7 +2,7 @@
 // marks under the project's secret; no words, no name, no source and no instant that can be read out of it.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { Carried } from "@civicsmith/slice-renditions";
+import { type Carried, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { isHeld, type Named, namedIn, standingOf, whose } from "./credit.ts";
 import { knowsOf, leftOutRows, lookActOf, lookOf } from "./said.ts";
@@ -54,14 +54,15 @@ export type Pins = {
   readonly credits: readonly CreditPin[];
 };
 
-/** A mark of the newest acts here on what is covered in a document or left out of it, and of whether the look through it
- *  still counts: of the act and not of what it says, so a change undone is seen. */
+/** A mark of the newest acts here on what is covered in a document or left out of it, of whether the look through it
+ *  still counts, and of whether the document was public: of the act and not of what it says, so a change undone is seen. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const coverMark = (state: State, draft: C.DraftHere, material: Id<string>): string =>
   state.sealed(draft.project, "cover", [
     material,
     lookActOf(state, draft, material),
     material.startsWith("OBS") ? null : (lookOf(state, draft, material)?.act ?? null),
+    material.startsWith("OBS") ? null : wasPublic(state.given.renditions, material),
     [...leftOutRows(state, draft, material)].map(([what, { act }]) => [what, act]),
   ]);
 export const knowsMark = (state: State, draft: C.DraftHere, material: Id<string>): string => {

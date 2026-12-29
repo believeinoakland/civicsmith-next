@@ -17,6 +17,7 @@ import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type { ChainMade } from "./chain.ts";
 import { citeKey, type Held, type Making } from "./making.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import { FOUND, OPEN_WEB } from "./said.ts";
 import { tellsUnfree } from "./unfree.ts";
 import { STATEMENTS, sentencesOf } from "./words.ts";
@@ -163,8 +164,12 @@ function looksNamed(making: Making, chain: NonNullable<ChainMade["chain"]>): rea
  *  a passage of that document that a finding rests on says the same; or whom such a document names, where the search
  *  was a reading of it. An address isn't the text. */
 function isKeptBack(making: Making, chain: NonNullable<ChainMade["chain"]>, look: LookIn, asked: string): boolean {
-  const tells = (document: Id<string>) =>
-    making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
+  const tells = (document: Id<string>) => {
+    // Nor are they given of a list of private persons that wasn't public, or of what may be one while nobody looked.
+    const as = making.stated(document)?.travels.as;
+    const isKept = as === "private_list" || as === "unchecked";
+    return isKept || making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
+  };
   const { subject } = look;
   const isSaid = subject.kind === "reference" && isRelied(chain, making.stated(subject.document)?.stated, asked);
   return !isSaid && readFrom(look).some(tells);
@@ -192,8 +197,14 @@ const isRelied = (chain: NonNullable<ChainMade["chain"]>, stated: unknown, words
 function askedFor(making: Making, subject: SubjectSeen): string | null {
   switch (subject.kind) {
     case "address":
-    case "cut_address":
-      return subject.address;
+    case "cut_address": {
+      const { address } = subject;
+      if (address === null) return null;
+      // Several documents may have come from one address; and of one that somebody gave, none is told here.
+      const from = [...making.held].flatMap(([id, held]) => (held.address === address ? [making.stated(id)] : []));
+      const isGiven = from.length > 0 && from.every((one) => one !== null && addressGiven(one, address) === address);
+      return isGiven ? address : withoutLink(address);
+    }
     case "described":
     case "lead":
       return subject.words;
