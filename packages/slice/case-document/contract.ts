@@ -1217,6 +1217,7 @@ export type FixedLabel =
   | "passage_no_chain"
   | "person"
   | "person_beside"
+  | "matters_to"
   | "person_fact"
   | "person_facts"
   | "place_area"

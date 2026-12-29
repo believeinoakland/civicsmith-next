@@ -46,10 +46,12 @@ const isItsWords = (path: readonly string[]): boolean =>
         !(path.at(-1) === "text" && path.includes("standard"));
 
 /** Of those, what no law, list or document says: of a standard or a rule, only why it was in force or binds, what was
- *  asked, done or left out, and what a member said of an answer. */
+ *  asked, done or left out, and what a member said of an answer. And a member's signed account of a document, which the
+ *  case prints. */
 export const itsWords = (path: readonly string[]): boolean => {
   const [part, within, ...under] = path;
   const last = path.at(-1);
+  if (part === "materials" && within === "attestations") return last === "statement";
   if (!isItsWords(path) || part === "rulesLeftOut") return false;
   if (path.includes("standard")) return last === "because";
   if (part !== "determinations" || (within !== "rules" && within !== "norms")) return true;

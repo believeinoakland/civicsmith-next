@@ -7,6 +7,7 @@ import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
+import { observationFile } from "@civicsmith/slice-content";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
 import type { Found } from "./checks.ts";
 import { type Making, thingKey } from "./making.ts";
@@ -33,10 +34,16 @@ export const factStood = ({ key, fact, why, cites }: DraftFact) => ({
   stood: sha256(canonicalJson(asJson({ fact, why, cites }))),
 });
 
-/** What no reader takes for words: a digest anywhere, and a figure of a calculation, whose digits may run as those of a
- *  telephone number do. */
-const isCode = (text: string, [part]: readonly string[]): boolean =>
-  /^[\da-f]{64}$/.test(text) || (part === "calculations" && /^[+-]?\d+(?:\.\d+)?$/.test(text));
+/** Where a member words a calculation, or a column of it is named. */
+const WORDED: ReadonlySet<string> = new Set(["question", "terms", "methodNote", "disclosed"]);
+/** What no reader takes for words, though its digits may run as those of a telephone number do: a digest or an id
+ *  anywhere, and a calculation's figure. One with a plus before it is written as a number with its country's code. */
+const isCode = (text: string, path: readonly string[]): boolean =>
+  /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16})$/.test(text) ||
+  (path[0] === "calculations" &&
+    !WORDED.has(path[1] ?? "") &&
+    path.at(-1) !== "name" &&
+    /^-?\d+(?:\.\d+)?$/.test(text));
 
 /** Every telephone number and street address that stands in the case's own words, but those that a member said are an
  *  office's or a place's. A document's words, quoted or as its title, are its own. */
@@ -47,6 +54,21 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
   return textsOf(document)
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
+}
+/** The same in what members observed, which the case carries whole and in their words: no look covers anything in it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function contactsObserved(making: Making): readonly Found[] {
+  const { given } = making.state;
+  const contactsIn = contactsOutside(given.jurisdiction().view, making.asked.draft.parts.offices.words ?? []);
+  return [...making.travelling.keys()].flatMap((id): readonly Found[] => {
+    if (!id.startsWith("OBS-")) return [];
+    const file = observationFile(given.contents, making.ctx, id as Id<string>);
+    if (!file.ok) return [{ isUnmade: true }];
+    // Its words stand after its id and the date it states.
+    const words = file.value.slice(file.value.indexOf("\n\n"));
+    const material = making.stated(id)?.stated ?? null;
+    return contactsIn(words).map((name) => ({ material, name }));
+  });
 }
 
 /** The columns by which a calculation goes whose headings read as a fact about a person. Of a workbook nobody can tell

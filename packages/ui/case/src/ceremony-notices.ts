@@ -121,11 +121,14 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
     case "person_facts":
       return layout(
         "stack",
-        one.facts.length === 0 ? note("screen.publish.facts-none") : small(called(one.facts.join(", "))),
+        one.facts.length === 0
+          ? note("screen.publish.facts-none")
+          : small(sentences(said("screen.publish.facts-said"), called(one.facts.join(", ")))),
         one.beside.length === 0
           ? null
           : small(sentences(said("screen.publish.facts-beside"), called(one.beside.join(", ")))),
         note("screen.publish.facts-read"),
+        one.facts.length === 0 ? null : note("screen.publish.facts-stated"),
       );
     case "public_by_word":
       return small(line(member(one.by), called("address" in one.where ? one.where.address : one.where.office)));

@@ -537,8 +537,8 @@ export type RecordCheck =
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
    *  carried. What the case gives of a document that was public doesn't count: that document stays as it prints it. Or
-   *  its own words hold a telephone number or a street address that no member said is an office's or a place's (`offices`
-   *  of `slice/case-drafts`), wherever it comes from. */
+   *  its own words, or a member's observation or signed account that it carries, hold a telephone number or a street
+   *  address that no member said is an office's or a place's (`offices` of `slice/case-drafts`), wherever it comes from. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   | "home_detail_told"

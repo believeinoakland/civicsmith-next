@@ -7,8 +7,8 @@ import { contactsTold } from "../src/person-facts.ts";
 
 const HOME = "1221 Oak Street";
 const says = `She lives at ${HOME}.`;
-/** A digest and an amount in which ten digits run as a telephone number's do. */
-const [DIGEST, AMOUNT] = [`${"ab".repeat(27)}5105550142`, "2215550142"];
+/** A digest, an id and an amount in which ten digits run as a telephone number's do. */
+const [DIGEST, ID, AMOUNT] = [`${"ab".repeat(27)}5105550142`, "INQ-2026-abc5105550142xyz", "2215550142"];
 const NOTHING = { chain: [], materials: [], calculations: [], determinations: [], outcomes: [], statements: {} };
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -39,8 +39,26 @@ test("an address is found in each place where a member wrote, and in no quotatio
     assert.deepEqual(told(its), [HOME], JSON.stringify(its));
     assert.deepEqual(told(its, [HOME]), []);
   }
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  assert.deepEqual(told({ materials: [{ title: says, attestations: [{ signed: { statement: says } }] }] }), [HOME]);
+  for (const number of [
+    "510 555 0142",
+    "510.555.0142",
+    "+1 510 555 0142",
+    "(510) 555-0142",
+    "+15105550142",
+    "5105550142",
+  ])
+    for (const its of [
+      { account: [{ text: `Call ${number} for her.` }] },
+      { timeline: { theyDid: [{ what: number }] } },
+      { calculations: [{ terms: { counts: number }, results: { output: { fields: [{ name: number }] } } }] },
+    ]) {
+      const found = told(its);
+      assert.ok(found.length > 0 && found.every((one) => one === number), JSON.stringify([its, found]));
+    }
   for (const its of [
-    { findings: [{ sha256: DIGEST }] },
+    { findings: [{ sha256: DIGEST }], chain: [{ key: "f", inquiry: ID, legs: [] }] },
     { calculations: [{ resultKey: DIGEST, results: { output: { figure: { value: AMOUNT, asRead: AMOUNT } } } }] },
     leg({ passages: [{ quoted: says }], standard: { title: says, text: says } }),
     rule({ says, words: says, questions: [{ asks: says, quotes: [says] }], rows: [{ requires: says }] }),

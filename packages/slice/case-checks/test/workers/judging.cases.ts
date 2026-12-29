@@ -5,6 +5,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseFault } from "@civicsmith/slice-case-check-forms";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
+import { recordObservation } from "@civicsmith/slice-content";
 import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
@@ -208,6 +209,26 @@ export const Cases = casesObject({
       assert.deepEqual(await told({ account }), [["1221 Oak Street", "account", "owners"]]);
       assert.deepEqual(await told({ account, offices: ["1221 Oak Street"] }), []);
     },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  "an address in what a member observed, which the case carries whole, holds it back too": async (state, env) => {
+    const w = world(state, env);
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "He went in at 1221 Oak Street.\n\nNobody voted.",
+      ...{ observedAt: "2026-12-01", where: null, basis: "I stood there.", relays: null, project: null, draft: null },
+    } as never);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const draft = await drafted(w, [await finding(w, [document, observation])], [document]);
+    const told = async (words: object) => {
+      const made = await composed(w, draft, {}, "ann", { ...words });
+      const its = made.evidence.facts.materials?.find(({ is }) => is === "observation")?.sha256;
+      return (await judged(w, made)).faults.flatMap(({ check, name, material }) =>
+        check === "home_detail_told" ? [[name, material === its]] : [],
+      );
+    };
+    assert.deepEqual(await told({}), [["1221 Oak Street", true]]);
+    assert.deepEqual(await told({ offices: ["1221 Oak Street"] }), []);
+  },
 
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why

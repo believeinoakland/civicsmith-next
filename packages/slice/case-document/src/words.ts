@@ -900,6 +900,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
   "label.person_fact": "{fact}: {why}",
   "label.rests_on": "rests on {cites}",
+  "label.matters_to": "matters to {cites}",
   "label.thinking_question": "A question the project drew on: {text}",
   "label.thinking_ruled_out": "Ruled out by {credit} at {at}: {text}",
   "label.thinking_hunch_cleared": "A hunch cleared by {credit} at {at}: {text}",

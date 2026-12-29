@@ -150,9 +150,7 @@ export const Cases = casesObject({
       assert.deepEqual([whole.bar?.capture, whole.bar?.connection, whole.bar?.reason], ["B", null, "We hold to it."]);
       assert.deepEqual(whole.stakes, { team: null, matter: { says: "We rent a berth there.", since } });
       const [key] = whole.findings.map((one) => one.key);
-      assert.deepEqual(whole.people, [
-        { name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", finding: key }] },
-      ]);
+      assert.deepEqual(whole.people, [{ name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", finding: key }] }]);
       assert.deepEqual(
         whole.ties.map(({ by, signs, ties }) => [by, signs, ties]),
         [

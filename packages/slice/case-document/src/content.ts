@@ -293,8 +293,8 @@ class Teller {
     }
   }
 
-  cites(cites: readonly Cite[]): string {
-    return this.say("label.rests_on", { cites: cites.map((cite) => this.cite(cite)).join("; ") });
+  cites(cites: readonly Cite[], how: "label.rests_on" | "label.matters_to" = "label.rests_on"): string {
+    return this.say(how, { cites: cites.map((cite) => this.cite(cite)).join("; ") });
   }
 
   /** What shows something: each part of the case that does, and that something the case does not carry does too. */
@@ -2113,7 +2113,9 @@ function people(teller: Teller): readonly Block[] {
     ),
     ...(facts.length === 0 ? [] : [paragraph(say("label.person_facts"))]),
     ...listed(
-      facts.map(({ fact, why, cites }) => item(say("label.person_fact", { fact, why }), [list([teller.cites(cites)])])),
+      facts.map(({ fact, why, cites }) =>
+        item(say("label.person_fact", { fact, why }), [list([teller.cites(cites, "label.matters_to")])]),
+      ),
     ),
   ];
 }

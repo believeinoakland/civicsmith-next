@@ -118,7 +118,7 @@ export function personFacts(view: CaseView, draft: Draft): View {
                 key: one.key,
                 mark: withIcon("subject"),
                 words: strong(called(one.fact)),
-                beneath: line(written(one.why), citesLine(view, draft, one.cites, "screen.case.person-unshown")),
+                beneath: line(written(one.why), citesLine(view, draft, one.cites, null, "screen.case.fact-matters-to")),
                 says: writes?.at === at ? calling(view, draft, all, writes) : null,
                 end: may
                   ? layout(

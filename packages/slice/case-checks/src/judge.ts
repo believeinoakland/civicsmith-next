@@ -24,7 +24,7 @@ import { foresee, reachedBy } from "./foreseen.ts";
 import { TOLD_WANT } from "./making.ts";
 import { noticesOf, stancesOf } from "./notices.ts";
 import { ownMatterStated } from "./own-matter.ts";
-import { contactsTold, personFactsSaid } from "./person-facts.ts";
+import { contactsObserved, contactsTold, personFactsSaid } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
@@ -312,7 +312,10 @@ export async function judgeCase(
   );
   const still = stillOf(state, ctx, draft, judged.evidencePins);
   const contacts = orElse(
-    () => contactsTold(state.given.jurisdiction().view, document, now.making.asked.draft.parts.offices.words ?? []),
+    () => [
+      ...contactsTold(state.given.jurisdiction().view, document, now.making.asked.draft.parts.offices.words ?? []),
+      ...contactsObserved(now.making),
+    ],
     [{ isUnmade: true }],
   );
   const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };

@@ -12172,6 +12172,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Ask the member who is in touch with the source first. The case prints these words, so nothing in them may tell who the source is.",
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
+  "screen.case.contact-observed": {
+    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
@@ -12180,6 +12183,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.fact-findings": {
     en: "Choose at least one finding that it matters to. If a calculation goes by it, choose that too.",
+  },
+  "screen.case.fact-matters-to": {
+    en: "It matters to",
   },
   "screen.case.fact-new": {
     en: "Say that such a fact matters",
@@ -12215,7 +12221,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "A published case tells somebody's race, ethnicity, sex, age or the like only where that matters to the case. This is about the case's own words. Documents that were public go as they are.",
   },
   "screen.case.found-column": {
-    en: "It goes by what reads as a fact about people. If that matters to the case, say why under Facts about people. If not, take the calculation out.",
+    en: "It goes by what reads as a fact about people. If that matters to the case, say why under Facts about people that this case gives. If not, take the calculation out.",
   },
   "screen.case.found-none": {
     en: "None of these tells such a fact about anybody",
@@ -12470,7 +12476,13 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nobody said that such a fact matters to this case, so its words have to give none.",
   },
   "screen.publish.facts-read": {
-    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it. Where somebody is named beside such a fact, a document that the finding rests on has to state it in its own words.",
+    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it.",
+  },
+  "screen.publish.facts-said": {
+    en: "Said to matter to this case:",
+  },
+  "screen.publish.facts-stated": {
+    en: "Where somebody is named beside such a fact, a document that the finding rests on has to state it in its own words.",
   },
   "screen.publish.covered-left-out": { en: "Its copy also leaves out:" },
   "screen.publish.covered-unread": { en: "It may show words that nobody could read." },
