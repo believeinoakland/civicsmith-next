@@ -2,10 +2,11 @@
 // answer it owes, and what the item's own tools answer. Then what several items ask in the same words.
 
 import type { AnswerField } from "../contract.ts";
-import { tellAnswer } from "./answer.ts";
+import { type MoreTold, tellAnswer } from "./answer.ts";
 
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
-export const tell = (words: string, answer: readonly AnswerField[]): string => `${words}\n\n${tellAnswer(answer)}`;
+export const tell = (words: string, answer: readonly AnswerField[], more?: MoreTold): string =>
+  `${words}\n\n${tellAnswer(answer, more)}`;
 
 /** Sent once when an answer is not of the shape asked for. */
 export const PUT_RIGHT =
