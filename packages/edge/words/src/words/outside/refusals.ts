@@ -131,7 +131,7 @@ export const OUTSIDE_REFUSALS = {
     "Check them and try again, or ask an administrator for a link.",
   ],
   reset_browser_unknown: [
-    "This link is for an administrator, and doesn't open in this browser. It opens only in one where they have signed in before, and never in one where whoever made it has.",
+    "This link is for an administrator, and doesn't open in this browser. It opens only in one where they have signed in before, and, if somebody else made it for them, never in one where that person has.",
     "The link is not used up: open it in such a browser. Without one, use a recovery code, or ask whoever holds your team's hosting account to let you in.",
   ],
   reset_expired: ["This link has run out.", "Ask an administrator for a new one."],
