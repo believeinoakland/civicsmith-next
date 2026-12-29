@@ -181,6 +181,7 @@ function howMuch(view: MatterView, made: HarmMade): readonly (View | null)[] {
     label: "screen.matter.assessed-on",
     look: "screen.matter.look-left-by",
     ticks: fieldOf(made, "harm-questions"),
+    held: made.shownByQuestions,
   });
   if (isNothing) return [howField(made), evidence];
   const amount = (name: "least" | "most"): View =>

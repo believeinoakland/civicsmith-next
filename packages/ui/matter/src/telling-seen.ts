@@ -37,6 +37,8 @@ export type HarmMade = Begun & {
   readonly how: HowKnown | null;
   readonly figure: Taken<"recordConsequence">["states"]["extent"] | null;
   readonly shownBy: readonly Picked[];
+  /** The questions that the part it takes the place of rested on. */
+  readonly shownByQuestions: readonly string[];
   readonly cameBy: string | null;
   readonly was: {
     readonly says: string;

@@ -321,6 +321,9 @@ function asItWas(things: Things, part: Part, toNothing: boolean) {
       : extent.restsOn.flatMap((one) =>
           "piece" in one ? [{ ...plain(one.piece), shown: pieceShown(things, plain(one.piece)) }] : [],
         ),
+    shownByQuestions: !isAssessed
+      ? []
+      : extent.restsOn.flatMap((one) => ("question" in one ? [String(one.question)] : [])),
     cameBy: !toNothing && "question" in follows && follows.question !== null ? String(follows.question) : null,
     was: {
       says: "says" in affected ? (affected.says.words ?? "") : "",
@@ -355,6 +358,7 @@ const recording = (view: MatterView, { judged }: Known, one: Rule): View =>
         how: null,
         figure: null,
         shownBy: [],
+        shownByQuestions: [],
         cameBy: null,
         was: NOTHING_WAS,
       }),
@@ -396,7 +400,7 @@ function cameOf(
           said(judged.standing.is === "undetermined" ? "screen.matter.harm-unsettled" : "screen.matter.harm-no-more"),
         ),
     now[0]?.part == null ? null : small(speaksOf(now[0].part)),
-    may && now.length === 0 ? small(said(codeWord("breach-effects", "none_recorded"))) : null,
+    may && isHere && now.length === 0 ? small(said(codeWord("breach-effects", "none_recorded"))) : null,
     ...now.map((part) => partShown(view, things, part, takesPart ? besidePart(view, known, things, one, part) : null)),
     earlier.length === 0
       ? null

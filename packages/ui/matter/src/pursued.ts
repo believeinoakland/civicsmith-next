@@ -405,6 +405,7 @@ export function whatTheTeamDoes(view: MatterView, known: Known, takesPart: boole
       told === null
         ? small(untold(whether))
         : small(strong(said(codeWord("escalation.whether-escalated.stands", told.stands)))),
+      escalation === null && (is.is === "refused" || is.is === "unreached") ? small(untold(is)) : null,
       escalation === null ? null : escalationShown(view, known, escalation, takesPart),
       told === null ? null : declinesShown(told),
       opening,

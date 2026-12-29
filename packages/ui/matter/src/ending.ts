@@ -139,7 +139,7 @@ export function endingShown(
             isOpenYet ? said("screen.matter.wants-settled") : null,
             // Where nothing was put right yet the harm may still come to be asked for, or not at all.
             isUnrighted && (isOpenYet || isAnyCured) ? said("screen.matter.wants-righted") : null,
-            !isOpenYet && !isAnyCured ? said("screen.matter.wants-standing") : null,
+            !isOpenYet && !(isUnrighted && isAnyCured) ? said("screen.matter.wants-standing") : null,
           ].filter((one) => one !== null),
         ),
       ),

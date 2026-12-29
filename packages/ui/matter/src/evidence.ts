@@ -39,7 +39,14 @@ export function evidenceToChoose<T extends Seeking & { readonly shownBy: readonl
     label,
     look,
     ticks,
-  }: { readonly slot: string; readonly label: Phrase; readonly look: Phrase; readonly ticks: string },
+    held = [],
+  }: {
+    readonly slot: string;
+    readonly label: Phrase;
+    readonly look: Phrase;
+    readonly ticks: string;
+    readonly held?: readonly string[];
+  },
 ): View {
   const { all, beside, instead } = answeredIn(view);
   const keep = (shownBy: readonly Picked[]): Partial<T> => ({ shownBy }) as unknown as Partial<T>;
@@ -53,6 +60,7 @@ export function evidenceToChoose<T extends Seeking & { readonly shownBy: readonl
       : together(
           field({
             name: ticks,
+            held,
             label: "screen.matter.shown-by-questions",
             takes: { any: all.map(({ question, words }) => ({ value: String(question), words: written(words) })) },
             choices: "plain",
