@@ -90,6 +90,12 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_duties: { part: "extract", answer: ["labels", "values"] },
   // A note beside one page, for a question of four parts of which the page answers two, one or none.
   note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
+  // Papers that came in, laid beside a published case of five claims and two themes, all invented: which respond, and to what.
+  link_case: {
+    part: "extract",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence that answers the claim or meets the theme's test, and not the whole paper.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
