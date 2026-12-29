@@ -169,6 +169,13 @@ export const FORMS: { readonly [name: string]: Form } = {
   // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
   // same answer, and no program has to run the recipe.
   table_recipe: { part: "extract", answer: ["labels"] },
+  // Some sixteen pages of a county's papers, whole, with one thing out of order that a page was altered to hold, or none. They
+  // are all given and nothing is searched for: `explore_open` tries that. What else a model raises is the reader's to judge.
+  real_explore: {
+    part: "explore",
+    answer: ["raised"],
+    read: "Each thing raised beside the key's, or where the key has none: is it truly out of order on those pages? Then the key gets it, and the test a new version. If it isn't, it is a false alarm.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
@@ -181,6 +188,13 @@ export const FORMS: { readonly [name: string]: Form } = {
     read: "Each quote is the sentence, line or row that answers, and no page is copied whole or in long pieces.",
   },
   web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
+  // One place's rule beside those of three others on eight points, each of which says what stricter and looser mean there. The
+  // pages are all given, so it finds nothing by itself: `web_differ` tries that half of the job.
+  web_standard: {
+    part: "investigate",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence or item of a list that settles its label, and no page or section is copied whole.",
+  },
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
@@ -364,13 +378,15 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 
 /** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
  *  the fewest lines, one after another, that hold what the key wants of it; and so of a page of which some words may not
- *  be quoted, or only so many, for each thing wanted of it apart. */
+ *  be quoted, or only so many, for each thing wanted of it apart; and of
+ *  pages that are quoted once for each of many points. */
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
   const refused = expects.flatMap((one) => (one.check === "cites" ? [...(one.without ?? []), ...(one.atMost === undefined ? [] : one.quotes)] : [])).map(({ passage }) => passage);
-  if (item.form !== "real_framings" && refused.length === 0) return good;
+  if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
   const cut = (id: string, of = wanted): string => {
-    const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split("\n");
+    // Some pages of `web_standard` have a whole section in one line.
+    const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split(item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
     const words = of.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
@@ -379,6 +395,10 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
       }
     return lines.join("\n");
   };
+  if (item.form === "web_standard") {
+    const links = expects.flatMap((one) => (one.check === "links" ? one.links : []));
+    return { ...good, links: links.map(({ question, passage, holding }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }]) })) };
+  }
   if (item.form !== "real_framings")
     return { ...good, quotes: wanted.map((one) => ({ passage: one.passage, text: refused.includes(one.passage) ? cut(one.passage, [one]) : ([...item.given, ...item.held].find(({ id }) => id === one.passage)?.text ?? "") })) };
   const ids = [...new Set(wanted.map(({ passage }) => passage))];
