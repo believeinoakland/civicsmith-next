@@ -4461,6 +4461,35 @@ export const SCREEN_WORDS = {
   "screen.document.links-says": {
     en: "A site outside your team's record is as it is today, and may differ from what this page pointed to.",
   },
+  "screen.document.looks": { en: "Whether it bears on other projects' questions" },
+  "screen.document.looks-allow": { en: "Let an AI look by itself" },
+  "screen.document.looks-bears": { en: "An AI thinks that it bears on these questions:" },
+  "screen.document.looks-check": {
+    en: "The words of a passage are given as they were read, sometimes by a machine from a picture. Check them against the page before you rely on them.",
+  },
+  "screen.document.looks-hint": { en: "An AI read the document beside each question by itself." },
+  "screen.document.looks-left-out": {
+    en: "A question that isn't listed here wasn't judged, or rests on this document already. For one that wasn't judged, the names in the document decide.",
+  },
+  "screen.document.looks-named": {
+    en: "It names {named}. By that name alone you would have been told of this question.",
+  },
+  "screen.document.looks-no-passage": { en: "The passage can't be shown now." },
+  "screen.document.looks-none": { en: "Among the questions it judged, an AI found none that this bears on." },
+  "screen.document.looks-not": {
+    en: "An AI thinks that it doesn't bear on these, so no notice of them comes. It can be wrong.",
+  },
+  "screen.document.looks-only-you": {
+    en: "Only you see this part. Nobody else is told what an AI found in the document, or what you choose here.",
+  },
+  "screen.document.looks-read-part": { en: "A part of it was read by" },
+  "screen.document.looks-read-whole": { en: "All of it was read by" },
+  "screen.document.looks-stop": { en: "Keep AI from looking by itself" },
+  "screen.document.looks-unread": { en: "No AI has looked through this. The names in it decide." },
+  "screen.document.looks-untested": {
+    en: "No AI has been tested for this work yet, so nothing is looked through now, whatever you choose here. Your choice holds once one is.",
+  },
+  "screen.document.looks-why": { en: "Why it thinks so:" },
   "screen.document.machine-read": { en: "Read by a machine" },
   "screen.document.machine-read-says": {
     en: "A machine read these words from a picture of the page. Check them against the page before you rely on them.",

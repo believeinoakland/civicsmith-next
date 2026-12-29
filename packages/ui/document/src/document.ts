@@ -27,6 +27,7 @@ import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
 import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
 import { carriedLinks } from "./links.ts";
+import { lookedThrough } from "./looked.ts";
 import { rereadAsked } from "./mending.ts";
 import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
@@ -98,6 +99,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
             ),
           ],
     ),
+    looked: lookedThrough(document),
     ...(memory.confiding === "share" && {
       ownProjects: look(OPS.ownProjects, {}),
       bearings: look(OPS.limitedBearings, { document }),

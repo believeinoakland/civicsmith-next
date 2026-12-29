@@ -33,6 +33,8 @@ export type Reads = {
   readonly limits: With<HeldDocument, Answer<"projectStanding">>;
   /** Of a document limited to projects: who holds it, and what each project that it is told to be limited to is called. */
   readonly confided: With<HeldDocument, WithProjects<Answer<"limitedDocuments">>>;
+  /** Of a document limited to projects, for its holder alone: what an AI's own look through it came to. */
+  readonly looked: With<HeldDocument, With<Answer<"limitedDocuments">, Answer<"limitedLook">>>;
   /** What its holder may share it with, once they ask to: the questions it may bear on, each with the projects that
    *  work on it; their own projects, and those anybody may learn of, page by page; and the members by what is typed, once they ask to hand it on. */
   readonly bearings: Answer<"limitedBearings">;

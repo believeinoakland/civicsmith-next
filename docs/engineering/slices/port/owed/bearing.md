@@ -11,7 +11,8 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 - `slice/ai-use` `AccountsForWork`, `AiUseStart` -> none: `chooseToLook` and `looksTested` are new. `app/plane` answers here that no AI is tested; `limitedLooker` of `slice/assistant` alone asks.
 - `slice/assistant` `limitedLooker`, `LookReads`, `LimitedLook` -> none: new, and `app/plane` alone gives it, to `slice/watches`.
 - `slice/watches` `registerLimitedLooker`, `LimitedLooker`, `AskedElsewhere` -> none: new, and `app/plane` fills the slot here. Whoever starts the package without it has the names decide, as before.
-- `slice/watches` `limitedLook`, `LimitedLook`, `setLimitedLooks`, `LooksSaid` -> none: new, with words in `edge/words` here; `ui/document` shows them in the unit `look-shown`.
+- `slice/watches` `limitedLook`, `LimitedLook`, `setLimitedLooks`, `LooksSaid` -> none: new, with words in `edge/words` here, and `ui/document` shows them here.
+- `ui/document` `document` -> none: the page shows a holder what an AI's look came to; how another screen leads to it is as before.
 - `slice/watches` `LIMITED_BEARS`, `LimitedBearsCode`, `WatchesConsumer`, `watchesRebuild`, `WATCHES_PACKAGE`, `startWatches` -> none: three ways of bearing more, which `edge/words` has here; a consumer more; and after a copy is put back no AI looks for a member until they say so.
 - `slice/assistant` * -> none: the head names the new asking beside a page to transcribe.
 - `slice/ai-use` `aiLooksCost`, `LooksCost`, `Month` -> none: new, and `ui/ai` shows it here.
@@ -36,14 +37,16 @@ The one question is built too: `limitedLooker` of `slice/assistant` puts it to o
 
 What the document's own words say of whoever gave it does go, such as the first lines of a mailbox kept as text, or of an e-mail saved as a PDF. An e-mail's own file (`.eml`) isn't read as text at all.
 
-**Left of item 1199,** in this order:
+**The holder's page** is built in `ui/document` (`src/looked.ts`), under "This copy": both lists, and the holder's own switch. It is asked for and drawn only where the member could share the document, and where nothing was read one sentence says so, whatever the cause. While no AI is tested, that nothing is looked through stands beside the switch (`screen.document.looks-untested`).
 
-1. **The holder's page** (`look-shown`): `ui/document`, by `limitedLook` and `setLimitedLooks` of `slice/watches`. Where nothing was read it says one sentence, whatever the cause: "No AI has looked through this. The names in it decide."
-2. **With the test** (job 42): a part of its own in `found/ai-gate`, its rows in `fleet/agent`, `fleet/ai-tester`, `dist/*`, `slice/ai-catalog` and `ui/ai`; the job's words, which stand as a draft (`TOLD`, `src/looking.ts` of `slice/assistant`) and go to no AI until Bob has approved them (`mhtmea`); then `chooseToLook` judges by that part and not by `check`, `AiUseStart.looksTested` goes, `isTested` of `app/plane` (`src/limited-looks.ts`) answers by the catalog, and so does the sentence `screen.ai.looks-untested` of `ui/ai`.
+**Left of item 1199:**
+
+- **With the test** (job 42): a part of its own in `found/ai-gate`, its rows in `fleet/agent`, `fleet/ai-tester`, `dist/*`, `slice/ai-catalog` and `ui/ai`; the job's words, which stand as a draft (`TOLD`, `src/looking.ts` of `slice/assistant`) and go to no AI until Bob has approved them (`mhtmea`); then `chooseToLook` judges by that part and not by `check`, `AiUseStart.looksTested` goes, `isTested` of `app/plane` (`src/limited-looks.ts`) answers by the catalog, and so do the sentences `screen.ai.looks-untested` of `ui/ai` and `screen.document.looks-untested` of `ui/document`.
+- **A passage that a machine read** isn't told apart by `limitedLook`, so the page says of all of them that a machine may have read them, and to check them against the page.
 
 ## Part 2: by an AI, the rest
 
-Points 1 (one asking for all), 4 (a run, a kind in `run-kinds`) and 6 ("with the holding") are overtaken: a long document goes in several askings, each is one question and no run, and what was judged is kept of the document alone. Points 1 to 6 but `ui/document` are built.
+Points 1 (one asking for all), 4 (a run, a kind in `run-kinds`) and 6 ("with the holding") are overtaken: a long document goes in several askings, each is one question and no run, and what was judged is kept of the document alone. The rest of points 1 to 7 is built.
 
 It waits for its test (below), and no AI is asked before Bob says so (item 1135).
 
