@@ -3,6 +3,8 @@
 import { foreignCodeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
+  askAsked,
+  askedHere,
   called,
   each,
   heading,
@@ -16,6 +18,7 @@ import {
   type Screen,
   said,
   screenAddress,
+  section,
   state,
   taken,
   together,
@@ -100,6 +103,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
           ],
     ),
     looked: lookedThrough(document),
+    askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
     ...(memory.confiding === "share" && {
       ownProjects: look(OPS.ownProjects, {}),
       bearings: look(OPS.limitedBearings, { document }),
@@ -284,6 +288,13 @@ function headed({ readings: { document, text } }: DocumentView): View {
   );
 }
 
+/** What was asked for about it, which nothing on this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedAbout(view: DocumentView): View | null {
+  const asked = askedHere(view, { but: [] });
+  return asked === null ? null : section("screen.shell.asked-besides", asked);
+}
+
 /** The ways to looking through it, for whatever the member came from, and to the public registers, for the project they
  *  came from. */
 // canon:a91wgz — Document
@@ -355,6 +366,7 @@ export const document: Screen<Reads, Memory> = {
           inThemes(view, held.document),
           thisCopy(view, held),
           cameFrom(view, held),
+          askedAbout(view),
         ),
       ),
     );
