@@ -81,8 +81,8 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 /** While a stretch works, the platform is to wake this object again so soon after, should it have been stopped. */
 const BEAT_MS = MINUTE;
-/** How long one waking works before it has itself woken anew, with time and processor of its own. The platform ends an
- *  alarm's run after 15 minutes, and what is begun just before this may last ten. */
+/** How long one waking goes on, whatever it did, before it has itself woken anew, with time and processor of its own. The
+ *  platform ends an alarm's run after 15 minutes, and what is begun just before this may last ten. */
 const SLICE_MS = 4 * MINUTE;
 /** Longer than any bearer lasts, after which nobody would answer. */
 const LONGEST_MS = 65 * MINUTE;
@@ -232,10 +232,12 @@ export class Stretch {
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   async wake(): Promise<void> {
     const { storage, now } = this.#deps;
-    await this.#tellOwed();
+    const began = now();
+    const isLate = () => now() - began >= SLICE_MS;
+    await this.#tellOwed(isLate);
     await this.#closing;
     const wake = await storage.get<number>(WAKE);
-    if (wake !== undefined && wake <= now()) await this.#work();
+    if (wake !== undefined && wake <= now()) await this.#work(isLate);
     const name = await storage.get<{ readonly until: number }>(CONVERSATION);
     if (name !== undefined && name.until <= now()) await storage.delete(CONVERSATION);
     await this.schedule();
@@ -257,11 +259,12 @@ export class Stretch {
   }
 
   /** Tells of the calls that are due. One that nobody hears of is tried again, ever more rarely, and then given up: the
-   *  main program counts it as made by itself. */
+   *  main program counts it as made by itself. What a waking has no time left for is due in the next. */
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-  async #tellOwed(): Promise<void> {
+  async #tellOwed(isLate: () => boolean): Promise<void> {
     const { storage, desk, sender, now } = this.#deps;
     for (const [key, owed] of await storage.list<Owed>({ prefix: OWED })) {
+      if (isLate()) return;
       if (owed.due > now()) continue;
       const { log, tries } = owed;
       let { told } = owed;
@@ -292,14 +295,14 @@ export class Stretch {
     }
   }
 
-  async #work(): Promise<void> {
+  async #work(isLate: () => boolean): Promise<void> {
     await this.#closing;
     const mine = this.#turn;
     const { over } = this.#ending;
     const { storage, now } = this.#deps;
     const [held, began] = [await storage.get<Held>(HELD), await storage.get<number>(BEGUN)];
     if (held === undefined || began === undefined) return;
-    const walk = new Walk(this.#deps, held, {
+    const walk = new Walk(this.#deps, held, isLate, {
       write: async (writing) => {
         if (this.#turn !== mine) throw new Over();
         await this.#write(writing);
@@ -322,13 +325,12 @@ export class Stretch {
       telling: () => this.#telling(),
     });
     try {
-      const since = now();
       for (;;) {
         if (now() - began > LONGEST_MS) return await this.drop();
         const came = await walk.on();
         if (came === "halted") return await this.drop();
         const wake = came === "on" ? now() : came;
-        if (came === "on" && now() - since < SLICE_MS) continue;
+        if (came === "on" && !isLate()) continue;
         if (this.#turn === mine) await this.#write({ put: { [WAKE]: wake }, drop: [SILENT] });
         return;
       }
@@ -364,12 +366,13 @@ class Walk {
   #talk: Talk | null = null;
   readonly #turns: Turn[] = [];
   #isLoaded = false;
-  /** When this waking began to walk. */
-  readonly #since: number;
+  /** Whether this waking has gone on so long that no call is begun in it: with one of ten minutes it could outlast the 15
+   *  that the platform gives one alarm, and a call cut off there would be made, and paid for, once more. */
+  readonly #isLate: () => boolean;
 
-  constructor(deps: StretchDeps, held: Held, hold: Hold) {
+  constructor(deps: StretchDeps, held: Held, isLate: () => boolean, hold: Hold) {
     this.#deps = deps;
-    this.#since = deps.now();
+    this.#isLate = isLate;
     this.#held = held;
     this.#hold = hold;
   }
@@ -522,6 +525,13 @@ class Walk {
     const send = (call: string, ai: AiAsked, outgoing: Outgoing, turns: readonly Turn[]) =>
       sender.send({ call, ai, adapter, presents, outgoing, turns, conversation, until });
 
+    // The next waking asks leave for it anew.
+    const putOff = async (): Promise<Went> => {
+      await this.#put({ ...talk, call: { id, at, connecting, stage: "given" } });
+      return now();
+    };
+    if (this.#isLate()) return putOff();
+
     if (opening !== null) {
       const first = { ...main, call: openingId(id) };
       await this.#put({ ...talk, call: { id, at, connecting, stage: "opening" } });
@@ -539,9 +549,7 @@ class Walk {
       const heard = await this.#hold.wait(desk.told(this.#held, order.step, told));
       await this.#dropText(TELLING);
       if (isHalt(heard)) return "halted";
-      // After a slow statement the call waits for the next waking, which asks leave for it anew: two of ten minutes don't fit
-      // into the 15 that the platform gives one alarm, and a call cut off there would be made, and paid for, once more.
-      if (now() - this.#since >= SLICE_MS) return now();
+      if (this.#isLate()) return putOff();
     }
 
     await this.#put({ ...talk, call: { id, at, connecting, stage: "sent" } });
