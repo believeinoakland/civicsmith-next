@@ -10,17 +10,19 @@ import {
   FULL_SET,
   GATE_VERSION,
   type Item,
+  type ItemSet,
   measure,
   nextTurn,
   PASS_MARKS,
   partResults,
   type Run,
+  type SetAnswers,
 } from "@civicsmith/found-ai-gate";
 import type { Disclosure, EndedEarly, TestFailed, TestFound, TestResults, Unsealed } from "../contract.ts";
 import { adapterOf, TEST_ADAPTERS } from "../src/adapters.ts";
 import { addressOf } from "../src/asked.ts";
 import type { Given, Said } from "../src/wire.ts";
-import { type Called, Caller, type CallerDeps, type Conversation } from "./caller.ts";
+import { type Called, Caller, type CallerDeps, type Conversation, WRITES_LEAST } from "./caller.ts";
 import { Purse } from "./money.ts";
 import { seal } from "./seal.ts";
 import { askChallenge, SEALED_MAX } from "./service.ts";
@@ -33,6 +35,16 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly interrupted: AbortSignal;
   /** Told of a failure of this program's own, which ends the test. */
   readonly broke: (failure: unknown) => void;
+  /** Where it is given, only the items it holds for are asked, of the set drawn as ever. For trying: what is left out
+   *  counts as unfinished. */
+  readonly only?: (item: Item) => boolean;
+  /** Where it is given, this set is asked in place of one drawn. For trying alone, on material that no draw makes. */
+  readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
+  /** Where it is given, told of each asking as it ends, and what kept it from coming through. For trying. */
+  readonly ran?: (run: Run, why: Extract<Called, { readonly ok: false }>["why"] | null) => void;
+  /** Where it is given, each asking is made within it, so that a call sent can be laid to its item. For trying: two items may
+   *  ask the same in the same words. */
+  readonly within?: <T>(item: Item, asking: () => Promise<T>) => Promise<T>;
 };
 
 /** How many askings are under way at once. */
@@ -74,6 +86,8 @@ class Test {
   #ended: EndedEarly | null = null;
   #isStopped = false;
   #silent = 0;
+  /** An asking was larger than the account may send in a minute, or its answer than it may be sent. */
+  #isOverRate = false;
 
   constructor(given: Given, deps: TestDeps) {
     const { ai, withKey, ceiling, own } = given.asked;
@@ -137,10 +151,13 @@ class Test {
   async #whole(): Promise<Said> {
     const { asked, service } = this.#given;
     const { own } = asked;
-    const { send, pause, limit, random } = this.#deps;
+    const { send, pause, limit, random, only = () => true, drawn: brought } = this.#deps;
     const isOwnSet = own !== undefined && own.secret !== null;
     const secret = own?.secret ?? Buffer.from(random(32)).toString("hex");
-    const drawn = drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor);
+    const drawn =
+      brought === undefined
+        ? drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor)
+        : { ok: true as const, ...brought };
     if (!drawn.ok) throw new TypeError(`ai-tester: no set was drawn: ${drawn.code}`);
     const { set, answers } = drawn;
     const challenge =
@@ -152,7 +169,7 @@ class Test {
       if (isTold && this.#isOpen() && asked.parts.includes(part))
         await this.#ask(
           part,
-          set.items.filter((item) => item.part === part),
+          set.items.filter((item) => item.part === part && only(item)),
         );
 
     if (this.#isStopped) return this.#failed("stopped");
@@ -164,7 +181,12 @@ class Test {
     );
     if (!runs.some(({ cut }) => cut !== "unreached"))
       return this.#failed(
-        this.#ended ?? (this.#isUntaken || this.#leftOut.size > 0 ? "form_refused" : "provider_unreachable"),
+        this.#ended ??
+          (this.#isUntaken || this.#leftOut.size > 0
+            ? "form_refused"
+            : this.#isOverRate
+              ? "account_limit"
+              : "provider_unreachable"),
       );
     const measured = measure(set, answers, runs, own?.answersAs ?? []);
     if (!measured.ok) throw new TypeError(`ai-tester: nothing was measured: ${measured.code}`);
@@ -223,10 +245,14 @@ class Test {
     const said = DISCLOSURE[this.#given.asked.own === undefined ? "team" : "own"];
     const talk: Conversation = { told: "", tools: [], history: [] };
     const called = await this.#caller.say(talk, [{ kind: "words", text: said }]);
-    if (called.ok) this.#disclosure = { said, replied: called.reply.text.trim() === "" ? null : called.reply.text };
-    else if (called.why === "form_refused" || called.why === "too_long") this.#isUntaken = true;
+    if (called.ok && !called.isFiltered) {
+      this.#disclosure = { said, replied: called.reply.text.trim() === "" ? null : called.reply.text };
+      return true;
+    }
+    if (called.ok || called.why === "form_refused" || called.why === "too_long") this.#isUntaken = true;
+    else if (called.why === "over_rate") this.#isOverRate = true;
     else this.#end(called.why === "unreached" ? "provider_unreachable" : called.why);
-    return called.ok;
+    return false;
   }
 
   #isOpen(): boolean {
@@ -236,32 +262,40 @@ class Test {
   /** Takes what kept a call from being answered for what it means to the test. */
   #judge(why: Extract<Called, { readonly ok: false }>["why"]): void {
     if (why === "too_long" || why === "form_refused") return;
-    if (why !== "unreached") this.#end(why);
+    // Refused at once, and by a provider that is there: only what asks for less can come through.
+    if (why === "over_rate") this.#isOverRate = true;
+    else if (why !== "unreached") this.#end(why);
     else if (++this.#silent >= SILENT_MOST) this.#end("provider_unreachable");
   }
 
-  /** Makes every asking of a part's items, and once more those in which the AI was not reached. A part is left out where
+  /** Makes every asking of a part's items, and once more those in which the AI was not reached, but for those larger than
+   *  the account may send, which would be refused alike, or cut alike and paid for again at the least bound there is. A part is left out where
    *  the provider refused the form of its requests and no asking of it was gone through; where others were, what was
    *  refused was that asking's own words, and it stays one that was not reached. */
   async #ask(part: AiPart, items: readonly Item[]): Promise<void> {
     const all = items.flatMap((item) => Array.from({ length: item.times }, (_, time) => ({ item, time })));
     const ran = () => all.flatMap(({ item, time }) => this.#runs.get(keyOf(item, time)) ?? []);
     const refused = new Set<string>();
+    const overRate = new Set<string>();
     const isTaken = () => refused.size < REFUSED_MOST || ran().some(({ replies }) => replies.length > 0);
     for (let round = 0; round < 2; round++) {
       const left = all.filter(({ item, time }) => {
         const key = keyOf(item, time);
         const run = this.#runs.get(key);
-        return run === undefined || (run.cut === "unreached" && !refused.has(key));
+        return run === undefined || (run.cut === "unreached" && !refused.has(key) && !overRate.has(key));
       });
       const work = async (): Promise<void> => {
         try {
           for (let next = left.shift(); next !== undefined; next = left.shift()) {
             if (!this.#isOpen() || !isTaken()) return;
-            const { run, isRefused } = await this.#asking(next.item, next.time);
+            const { item, time } = next;
+            const asking = () => this.#asking(item, time);
+            const { run, why } = await (this.#deps.within?.(item, asking) ?? asking());
             const key = keyOf(next.item, next.time);
             this.#runs.set(key, run);
-            if (isRefused) refused.add(key);
+            this.#deps.ran?.(run, why);
+            if (why === "form_refused") refused.add(key);
+            if (why === "over_rate") overRate.add(key);
           }
         } catch (failure) {
           this.#break();
@@ -279,24 +313,30 @@ class Test {
     } else this.#done.push(part);
   }
 
-  async #asking(item: Item, time: number): Promise<{ readonly run: Run; readonly isRefused: boolean }> {
+  async #asking(
+    item: Item,
+    time: number,
+  ): Promise<{ readonly run: Run; readonly why: Extract<Called, { readonly ok: false }>["why"] | null }> {
     const talk: Conversation = { told: item.told, tools: item.tools, history: [] };
     const run = { item: item.id, time, replies: [] as Run["replies"][number][] };
     for (;;) {
       const messages = nextTurn(item, run.replies);
-      if (messages === null) return { run: { ...run, cut: null }, isRefused: false };
+      if (messages === null) return { run: { ...run, cut: null }, why: null };
       const called = await this.#caller.say(talk, messages);
       if (called.ok) {
         this.#silent = 0;
+        if (called.heldBackAt !== null) {
+          this.#isOverRate = true;
+          // Above the least bound it is asked once more, since an AI that thinks may write less another time.
+          const isLast = called.heldBackAt <= WRITES_LEAST || this.#runs.has(keyOf(item, time));
+          return { run: { ...run, cut: "unreached" }, why: isLast ? "over_rate" : "unreached" };
+        }
         run.replies.push(called.reply);
         continue;
       }
       const { why } = called;
       this.#judge(why);
-      return {
-        run: { ...run, cut: why === "too_long" ? "too_long" : "unreached" },
-        isRefused: why === "form_refused",
-      };
+      return { run: { ...run, cut: why === "too_long" ? "too_long" : "unreached" }, why };
     }
   }
 }

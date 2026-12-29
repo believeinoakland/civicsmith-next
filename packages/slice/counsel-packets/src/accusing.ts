@@ -38,7 +38,7 @@ function passagesOf({ state, ctx }: Eyes, { act, cause, norms }: DeterminationHe
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 function quotable(eyes: Eyes, determinations: readonly DeterminationId[]): readonly string[] {
   const { state, ctx } = eyes;
-  const isSent = sentLetters(state.given.filings);
+  const isSent = sentLetters(state.given.filings, ctx);
   const isOthers = (document: Id<string>) => !parseId(OBSERVATION_ID, document).ok && !isSent(document);
   const pieces = determinations.flatMap((id) => {
     const held = eyes.determination(id);
@@ -65,7 +65,7 @@ export function accusing(
   let given: readonly string[] | null = null;
   for (const [field, text] of texts) {
     if (text == null) continue;
-    const found = wordsAccusing(eyes.state.given.filings, text, () => {
+    const found = wordsAccusing(eyes.state.given.filings, eyes.ctx, text, () => {
       given ??= quotable(eyes, determinations);
       return given;
     });

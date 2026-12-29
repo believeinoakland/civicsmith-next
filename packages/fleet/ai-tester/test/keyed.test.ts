@@ -6,7 +6,7 @@ import { aiTester } from "../src/client.ts";
 import { sentWithKey } from "../src/keyed.ts";
 import { FORM } from "./keyholder.ts";
 import { KEY, PATHS, plain, provider } from "./provider.ts";
-import { asked, small, world } from "./world.ts";
+import { asked, CALLS, small, world } from "./world.ts";
 
 const given = { ...asked("openai-chat"), own: small() };
 /** Lets everything else have its turn, as a real pause does. */
@@ -72,7 +72,8 @@ test("a test whose key is never given, or is destroyed while it runs, ends sayin
   assert.deepEqual([state.because, state.spent.calls, ai.heard.length], ["key_absent", 0, 0]);
 
   const half = provider("openai-chat", (heard, call) => {
-    if (call === 3) gone.keyholder.tests.clear();
+    // The first part is done, and the next has begun.
+    if (call === 1 + CALLS) gone.keyholder.tests.clear();
     return plain(heard, call);
   });
   const gone = world(half);
