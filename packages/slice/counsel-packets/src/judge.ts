@@ -156,7 +156,10 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
     if (!from.ok) return from;
     theories.push({ ...from.value, norms: norms.value });
   }
-  const accuses = accusing(eyes, determinationsIn(about.value), [...ownWords(words.value), ...saidByAction(action)]);
+  const accuses = accusing(eyes, action?.action ?? null, determinationsIn(about.value), [
+    ...ownWords(words.value),
+    ...saidByAction(action),
+  ]);
   if (accuses !== null) return accuses;
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
   if (action?.tier.governs === "not_without_counsel" && asked.counsel === null)
@@ -188,7 +191,7 @@ export async function templateRefused(eyes: Eyes, { template, action, about }: J
   if (!briefing.ok) return null;
   const { words, blanks } = briefing.value;
   const own: readonly Said[] = parseId(TEMPLATE_ID, template.template).ok ? [["brief", words]] : [];
-  return accusing(eyes, determinationsIn(about), [...own, ...saidByBlanks(blanks)]);
+  return accusing(eyes, action?.action ?? null, determinationsIn(about), [...own, ...saidByBlanks(blanks)]);
 }
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
