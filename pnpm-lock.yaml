@@ -7925,6 +7925,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../../found/id-spaces
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -9925,6 +9928,9 @@ importers:
 
   packages/slice/import-keeping:
     dependencies:
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -17778,6 +17784,12 @@ importers:
       '@civicsmith/slice-success-records':
         specifier: workspace:*
         version: link:../../slice/success-records
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time

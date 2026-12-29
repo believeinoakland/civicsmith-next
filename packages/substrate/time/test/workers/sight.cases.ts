@@ -21,9 +21,11 @@ import {
   chooseGoverning,
   correctParticipant,
   eventDateHeld,
+  eventDetails,
   eventForAct,
   eventMovesGone,
   eventMovesSeen,
+  eventsOfDays,
   holdEvent,
   mergeEvents,
   readEvent,
@@ -94,6 +96,19 @@ export const Cases = casesObject({
     });
     await wrote(w, attest, { event: vote.id, attestation: testimony("I was there.", "2026-11-01") });
     const larger = async (ctx: CallContext) => value(await act(w, readEvent, { event: vote.id }, ctx)).within;
+    // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+    const [hiddenOne] = vote.attestations.map(({ id }) => id);
+    assert.deepEqual(eventDetails(w.time, w.ctx.ann, vote.id), {
+      concerns: [],
+      within: [{ what: session.id, by: [hiddenOne] }],
+    });
+    assert.deepEqual(eventDetails(w.time, w.ctx.bo, vote.id), { concerns: [], within: [] });
+    const day = { from: "2026-11-01", to: "2026-11-01" };
+    const votes = (ctx: CallContext, on = day) => {
+      const found = value(eventsOfDays(w.time, ctx, ["vote"], on, 10));
+      return found.events.map(({ id }) => id);
+    };
+    assert.deepEqual([votes(w.ctx.bo), votes(w.ctx.bo, { from: "2026-11-02", to: "2026-11-09" })], [[vote.id], []]);
     assert.deepEqual([await larger(w.ctx.ann), await larger(w.ctx.bo)], [session.id, null]);
     const around = async (ctx: CallContext) =>
       value(await act(w, timeline, { over: [session.id], from: null, to: null, limit: 10 }, ctx)).whatTheyDid.map(

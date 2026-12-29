@@ -11,6 +11,7 @@ import { Lockfile } from "./lockfile.ts";
 import { readIn, settingsOf } from "./machine.ts";
 import { digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
 import type { Store } from "./stores.ts";
+import { tidied } from "./tidied.ts";
 
 const TOOL = "tools/build-cache/src/";
 /** How many passes are asked for at once. */
@@ -20,16 +21,16 @@ const AT_ONCE = 16;
 export async function inCommit<T>(root: string, commit: string, act: (folder: string) => T | Promise<T>): Promise<T> {
   const folder = mkdtempSync(join(tmpdir(), "commit-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
-  try {
+  const clean = (): void => {
+    // Twice forced, it takes one too whose laying out was cut off, which Git keeps locked.
+    spawnSync("git", ["worktree", "remove", "--force", "--force", folder], { cwd: root, stdio: "ignore" });
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(join(root, ".turbo", basename(folder)), { recursive: true, force: true });
+  };
+  return tidied(() => {
     git("worktree", "add", "--detach", "--force", folder, commit);
-    return await act(folder);
-  } finally {
-    try {
-      git("worktree", "remove", "--force", folder);
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
-  }
+    return act(folder);
+  }, clean);
 }
 
 /** Whether a commit is of the form before the present one. Of those before that no pass is taken. */
@@ -89,9 +90,15 @@ function restsOf(root: string): Map<string, string> {
   );
 }
 
-/** Each test's hash in the commit laid out at `folder`, by that commit's own rules. These read contracts by the canon
- *  tool's code beside their own and by the parser installed here: so both are laid together in this checkout. */
-async function hashesIn(root: string, turbo: string, folder: string): Promise<Map<string, string>> {
+/** Each test's hash in the commit laid out at `folder`, or that of the suites named alone, by that commit's own rules.
+ *  These read contracts by the canon tool's code beside their own and by the parser installed here: so both are laid
+ *  together in this checkout. */
+export async function hashesIn(
+  root: string,
+  turbo: string,
+  folder: string,
+  only?: readonly { readonly taskId: string; readonly directory: string }[],
+): Promise<Map<string, string>> {
   const code = join(root, ".turbo", basename(folder));
   try {
     for (const part of ["build-cache/src", "canon/cli"])
@@ -100,14 +107,19 @@ async function hashesIn(root: string, turbo: string, folder: string): Promise<Ma
     const then = (await import(
       pathToFileURL(join(code, "build-cache/src/beneath.ts")).href
     )) as typeof import("./beneath.ts");
-    then.writeBeneath(folder, then.beneathOf(folder));
+    const places = [...new Set((only ?? []).map(({ directory }) => directory))];
+    // One package's list takes a fraction of the time that all of them do.
+    if (places.length === 0 || places.length > 12) then.writeBeneath(folder, then.beneathOf(folder));
+    else for (const place of places) then.writeBeneath(folder, then.beneathOf(folder, false, place));
   } finally {
     rmSync(code, { recursive: true, force: true });
   }
   const machine = (await import(pathToFileURL(join(folder, "tools/build-cache/src/machine.ts")).href)) as {
     environment: typeof import("./machine.ts").environment;
   };
-  const names = [...new Set(packagesOf(folder).flatMap(testTasks))].filter((task) => task !== "walk");
+  const names =
+    only?.map(({ taskId }) => taskId) ??
+    [...new Set(packagesOf(folder).flatMap(testTasks))].filter((task) => task !== "walk");
   const said = execFileSync(turbo, ["run", ...names, "--dry=json"], {
     cwd: folder,
     env: machine.environment(folder, process.env),
