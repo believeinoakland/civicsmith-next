@@ -977,7 +977,7 @@ export const limitedLook: Op<
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const setLimitedLooks: Op<
   { readonly on: boolean },
-  { readonly looks: "on" | "off" },
+  { readonly looks: LooksSaid },
   ArgumentsMalformed | NotASession,
   "authored"
 > = setLimitedLooksImpl;

@@ -12,7 +12,7 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 - `slice/assistant` `limitedLooker`, `LookReads`, `LimitedLook` -> none: new, and `app/plane` alone gives it, to `slice/watches`.
 - `slice/watches` `registerLimitedLooker`, `LimitedLooker`, `AskedElsewhere` -> none: new, and `app/plane` fills the slot here. Whoever starts the package without it has the names decide, as before.
 - `slice/watches` `limitedLook`, `LimitedLook`, `setLimitedLooks`, `LooksSaid` -> none: new, with words in `edge/words` here; `ui/document` shows them in the unit `look-shown`.
-- `slice/watches` `LimitedBearsCode`, `WatchesConsumer`, `watchesRebuild`, `WATCHES_PACKAGE`, `startWatches` -> none: three ways of bearing more, which `edge/words` has here; a consumer more; and after a copy is put back no AI looks for a member until they say so.
+- `slice/watches` `LIMITED_BEARS`, `LimitedBearsCode`, `WatchesConsumer`, `watchesRebuild`, `WATCHES_PACKAGE`, `startWatches` -> none: three ways of bearing more, which `edge/words` has here; a consumer more; and after a copy is put back no AI looks for a member until they say so.
 - `slice/assistant` * -> none: the head names the new asking beside a page to transcribe.
 - `slice/ai-use` `aiLooksCost`, `LooksCost`, `Month` -> none: new, and `ui/ai` shows it here.
 - `slice/ai-use` `aiUse`, `UseLine`, `AiAttention`, `aiAttention` -> none: an account's lines leave the new use out, and attention may tell once that an account pays for it; `edge/words` and `ui/ai` have it here.

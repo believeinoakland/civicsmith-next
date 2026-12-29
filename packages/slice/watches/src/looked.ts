@@ -64,11 +64,11 @@ export async function setLooksRun(
   state: State,
   ctx: CallContext,
   { on }: { readonly on: boolean },
-): Promise<Outcome<{ readonly looks: "on" | "off" }, "not_a_session">> {
+): Promise<Outcome<{ readonly looks: C.LooksSaid }, "not_a_session">> {
   const refused = sessionRefused(ctx);
   if (refused !== null) return refuse(refused);
   return state.transact(ctx, (tx) => {
     saysLooks(tx, ctx.caller, on);
-    return accept({ looks: on ? "on" : "off" } as const);
+    return accept({ looks: looksOf(state, ctx.caller) });
   });
 }
