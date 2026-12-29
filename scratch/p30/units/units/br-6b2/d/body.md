@@ -10,6 +10,10 @@
 6. (Section 15) A rule without a published list whose words may not be published is warned of like the four reasons.
 7. (Section 15) Where only another project's paper holds a rule's words, the case says that they couldn't be read.
 
+8. A case states no outcome where a cover leaves its kind and changes what is said to be missing. *Tradeoff:* fewer undetermined outcomes are stated beside covered copies.
+9. A document left out on a member's word that is gone for good, and a reason or an account of a sum whose words were expunged, give the reason "something was permanently removed".
+10. A chosen rule whose determination another replaced, or that no finding here and no outcome carried brings in, is told to the owners (`notGiven`), and isn't said on the page to be left out by them.
+
 **What the canon needs:** `for-arch.md` 1 and 5 to 7 of the unit. Beside those, to `7jqj2r` nothing more; to `q0306b`, for Arch to weigh: "Every owner is told in the same words that the case says so." The rest follows from `m8t6ry`, `8vc2p7`, `8rmqvz` and `k1g17w`.
 
 **Must act** (for port/owed/br-6b2.md): `slice/determinations` `determinationsOnFindings` and `slice/norm-answers` `stoodFor`: nobody but `slice/success-records` and `slice/case-checks` uses them. `slice/success-records` `startSuccessRecords`: `answers`, `text`; app/plane and tools/world-actions give them.

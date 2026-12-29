@@ -20,3 +20,13 @@ Branch claude/br-6b2-d. Holds origin/main at 4bead8164 (claude/br-day with it) a
 - `actCalled(event, dated)`: by the days of the outcomes stated by papers that may go, `NormShown.dated` for the zone alone, never its days (they count every paper). Where two outcomes go by different days, the kind alone. `when` is `null` where the governing day is another than the outcome's.
 - `rests.ts` reads a norm at the days its outcome goes by; the event by the project's sight alone.
 - tools/world-actions gives `answers` and `text`; without it five packages above didn't compile.
+
+# The second session (29 December 2026): the first half read by somebody else, and the second half
+## Found in the first half, and mended
+1. `ruled` compared only the kind of outcome after the cover was put in. An undetermined outcome could stay undetermined while a covered word made something else read as missing: the case would have said that nothing shows what a paper of the team's shows. Now the whole of what is stated is compared, as slice/norm-answers does for papers that may not go.
+2. Two outcomes by different days: the act was called by its kind, but `act.when` still gave the governing day beside them.
+3. `offices` asked whether the call may see what shows the cause and the rows of every rule; `read` asks it only of what the case states. So a tie could be disclosed by who prepares. (Limits refuse most ways to it now; no test reaches it.)
+4. `statementOf` gives none where a document left out on a member's word is gone, or where the words of such a reason were expunged. `stoodFor().lacks` told neither, and `reasonsGone` of ruling.ts could never be filled: the case would have said "the team holds something it can't publish" for something removed for good. Both are in `lacks` now.
+Read and found sound: what an event tells by the project's sight; a member's word beside papers; hidden projects; what no paper shows any more; the walk over words; the order and the counts of what was left out.
+## Second half
+New: src/left-out.ts, test choosing. `chosenIn` is the one place that says which rules are the case's. A rule that the owners put in is never told as left out, though another took its determination's place or it isn't in the case.

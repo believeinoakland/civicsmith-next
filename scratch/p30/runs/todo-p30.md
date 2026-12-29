@@ -20,3 +20,4 @@
 - 04:30 1157's ci failed on formatting of escalation/CLAUDE.md alone; mended 7ab80f084, merge26 runs again.
 - 05:05 C3 WRITTEN (c14650508, b172f776d, 7bc60f328 unread, for E's writer). D told of restsOn's third argument. STARTED: 9b's paper (claude/br-9b). Use pnpm install --frozen-lockfile only.
 - 05:06 P2 WRITTEN (7f211ff11). STARTED: reader and lander of claude/br-6b2-part (takes 8b in). Four run: D, marks, 9b's paper, this.
+- 05:12 9b PAPER written (1794700b2; parts 9b-1, -2, -3). STARTED: 9b-1 (reads the paper; another team's accepted case: question if no sure way).
