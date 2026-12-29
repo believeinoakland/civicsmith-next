@@ -7,14 +7,14 @@ A document that lists private persons with their race, ethnicity, sex, age or th
 - A look from before counts for nothing: the case waits for another, and a prepared case ends. What was marked then is shown again.
 - The published case says that something is covered, and why.
 - **A leak closed:** a cell of a table goes whole. Where a member marked for a name the cell in which a telephone number had been found ("Jane Doe (510) 555-0142"), the copy covered it all, but the copy's text, published beside it, would have marked the number alone and shown the name. The same held for an address that nothing found. Such a cell is now left out of the text.
-- Apart, in a commit of its own (`nymfre95t`): the case's document said "Fell due" of a day still ahead, and "Fell due: undetermined" where nothing is owed. It now says "Due: ..." or "No day is given on which it was due: none could be determined, or nothing is owed." That `due` is `null` where nothing is owed comes with claude/br-duty-ended.
+- Apart, in a commit of its own (`nymfre95t`): the case's document said "Fell due" of a day still ahead, and "Fell due: undetermined" of one that never fell due. It now says "Due: ..." or "No day is given on which it was due: none could be determined, or it never fell due." That `due` is `null` where the law or order ended first comes with pull request 1192.
 
 ## Decisions, each a session's, for Bob to overturn
 1. *The code keeps its names with "home"* (`HomeDetail`, `checkHomeDetails`, `home_details_check`). *Tradeoff:* they say less than they mean; readers see the words, not the codes.
 2. *The answer is the saving of the look that every document needs already,* whatever a program found. *Tradeoff:* a member who saves without reading says it wrongly, and only a second reader would see.
 3. *A full date of birth tells who somebody is;* an age or a year of birth stays. *Tradeoff:* a reader can't check an age worked out from a day.
 4. *A document of which no copy can be made, and which is such a list, can't travel.* *Tradeoff:* the finding needs another copy, or does without.
-5. *Of a duty with no day, the case gives both reasons there may be,* and not which. *Tradeoff:* a reader isn't told whether nothing is owed; to say so the published form would need a field more.
+5. *Of a duty with no day, the case gives both reasons there may be,* and not which. *Tradeoff:* a reader isn't told whether it never fell due; to say so the published form would need a field more.
 
 Until part 2b a passage in which a name is covered is left out of the copy's text, so a leg can't quote its race column. That is the safe side.
 

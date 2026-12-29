@@ -91,3 +91,5 @@ The choice of which acts are set beside which rules (`1vvs96`) is 6b-2's.
   - `n4kn323g6` slice/case-judging: contract.ts:417
   - `nns0mdpkc` ui/case: src/case-record.ts:75
   - `nw9404zyw` ui/published: src/about.ts:49
+
+**Added by Port #31:** `nn6p5zymg` (slice/case-checks): a case says that the law behind a cited duty ended, where that points against a claim (items 1162 (2), 1089). Before a first case.

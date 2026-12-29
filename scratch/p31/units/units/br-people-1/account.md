@@ -3,4 +3,4 @@
 - Read, not run: §5 on uncarried documents (settling.ts) and on success-records; part 3a's writer checks them as they build.
 - Copies kept from before with an address marked by hand in a cell where a number was found keep their old text rule: the row is found by its places. No case was ever published from one.
 - `LOOK` gained a column by a second migration step; the table of states a row `lists_unsaid`.
-- Bytes: case-facts 96,013, case-evidence 90,238, case-document 89,476.
+- Bytes: case-facts 96,005, case-evidence 90,238, case-document 89,476.
