@@ -20,12 +20,12 @@
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 import type { LanguageWord } from "../../contract.ts";
-import { APART, NUMBERED, notBehind, OF } from "./en-accusing.ts";
+import { APART, CONST, NUMBERED, notBehind, OF } from "./en-accusing.ts";
 
 const R = String.raw;
 
 /** What a rule is called by, but for what is only called after one: "the rules committee", "the policy change". */
-const KEPT = R`(?:${NUMBERED}|(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|polic(?:y|ies)|requirements?|standards?|mandates?|dut(?:y|ies)|obligations?|injunctions?|consent\s+decrees?|(?:the|this|that)\s+(?:(?!(?:opening|closing|balancing|juggling|class|and|or|to|of|in|on|by|for|with|that|which|who)\s)(?:[^\s.,;:!?()\[\]"“”„«»]+|[a-z]\.)\s+){0,5}act(?!\s+of\s+(?!\d))|(?:court|council|board|commission|judge|restraining|executive|administrative)(?:['’]s)?\s+orders?|orders?\s+of\s+(?:the|an?)\s+(?:\w+\s+)?(?:court|judge))(?![\w'’-])(?!\s+(?:adoption|advocates?|amendments?|analysts?|attorneys?|boards?|books?|changes?|clerks?|clinics?|commissions?|committees?|debates?|departments?|directors?|enforcement|experts?|firms?|groups?|hearings?|journals?|librar(?:y|ies)|makers?|making|meetings?|of\s+order|officers?|panels?|professors?|proposals?|reviews?|schools?|section|sessions?|staff|students?|teams?|violations?|vote|workshops?)\b))`;
+const KEPT = R`(?:${NUMBERED}|${CONST}|(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|polic(?:y|ies)|requirements?|standards?|mandates?|dut(?:y|ies)|obligations?|injunctions?|consent\s+decrees?|(?:the|this|that)\s+(?:(?!(?:opening|closing|balancing|juggling|class|and|or|to|of|in|on|by|for|with|that|which|who)\s)(?:[^\s.,;:!?()\[\]"“”„«»]+|[a-z]\.)\s+){0,5}act(?!\s+of\s+(?!\d))|(?:court|council|board|commission|judge|restraining|executive|administrative)(?:['’]s)?\s+orders?|orders?\s+of\s+(?:the|an?)\s+(?:\w+\s+)?(?:court|judge))(?![\w'’-])(?!\s+(?:adoption|advocates?|amendments?|analysts?|attorneys?|boards?|books?|changes?|clerks?|clinics?|commissions?|committees?|debates?|departments?|directors?|enforcement|experts?|firms?|groups?|hearings?|journals?|librar(?:y|ies)|makers?|making|meetings?|of\s+order|officers?|panels?|professors?|proposals?|reviews?|schools?|section|sessions?|staff|students?|teams?|violations?|vote|workshops?)\b))`;
 const ADVERBS = R`(?:(?:[a-z]+ly|all|both|also|again|still|always|indeed|in\s+fact|in\s+full)\s+){0,2}`;
 const IS = R`(?:is|are|was|were|has\s+been|have\s+been|had\s+been)`;
 /** Not what is open, what is owed, what hasn't been done yet, nor what the writer says of their own side. "Appears to have

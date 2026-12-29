@@ -346,7 +346,7 @@ export const evidenceOf = (state: State, ctx: CallContext, document: string, cap
   receiptsOf(state.given.provenance, ctx, capture).find((one) => one.document === document)?.evidence ?? "document";
 
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export async function approveRun(
   state: State,
   ctx: CallContext,

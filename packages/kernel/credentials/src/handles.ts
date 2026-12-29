@@ -74,7 +74,7 @@ export const resetPassword: typeof C.resetPassword = authoredOp({
   name: "reset_password",
   classes: STRANGER,
   weight: OWN_SETTINGS,
-  parse: args.unknownArgs("link", "password"),
+  parse: args.unknownArgs("link", "password", "browser"),
 });
 
 export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({

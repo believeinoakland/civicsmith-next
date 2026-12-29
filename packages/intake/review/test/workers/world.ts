@@ -15,6 +15,7 @@ import {
   captureHold,
   cutArrivals,
   forgetCaptured,
+  holdingOf,
   INFORMATION,
   type InformationId,
   limitDocuments,
@@ -696,12 +697,19 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const by = written(CAPTURE_PACKAGE.name, "ann");
       value(transact(captures.store, by, (tx) => restrictBundles(captures.record, tx, ctx, asked)));
     },
-    open: async (who: Who, documents: readonly Id<string>[]) => {
+    /** Opens documents, or shares them with more projects, in which case they are limited alike before. */
+    open: async (who: Who, documents: readonly Id<string>[], projects: readonly Id<string>[] | null = null) => {
       const ctx = await as(who);
       value(
         acting(ctx, (tx) => {
-          openDocuments(captureHold(capturing), tx, ctx, documents, "It is no secret.");
-          fitLinks(reviewing, tx, ctx, documents, null);
+          openDocuments(captureHold(capturing), tx, ctx, documents, "It is no secret.", projects);
+          fitLinks(
+            reviewing,
+            tx,
+            ctx,
+            documents,
+            holdingOf(captureHold(capturing), documents[0] as Id<string>).limitedTo,
+          );
           return { ok: true, value: true } as const;
         }),
       );

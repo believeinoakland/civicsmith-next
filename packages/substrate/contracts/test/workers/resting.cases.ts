@@ -22,7 +22,7 @@ const terms = async (w: World, held: string, text: unknown[], amendedBy: unknown
   ).written;
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
   "a contract rests on the document of any version's text, and of what amended it": async (s) => {
     const w = await world(s);

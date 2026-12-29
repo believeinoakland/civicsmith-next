@@ -62,6 +62,7 @@ import {
   orNull,
   parser,
   piece,
+  reasonGiven,
   refuse,
   row,
   shape,
@@ -73,7 +74,7 @@ import { type Texts, textOf } from "./words.ts";
 
 type Judged<T, K extends string> = Outcome<T, K, OffendingItems>;
 /** Why something is done, which says of nobody that a rule was or wasn't followed. */
-function reasonOf(state: State, given: C.Wording) {
+function reasonOf(state: State, given: C.Reason) {
   const why = textOf(given, "reason", "statement");
   return why.ok && accuses(state, why.value, []) ? refuse("words_accuse", atField("reason")) : why;
 }
@@ -101,13 +102,13 @@ const STATES = {
 } as const;
 export const PARSE = {
   begin: parser<ArgsOf<typeof C.beginDetermination>>({ project: text, ...STATES }),
-  cause: parser<ArgsOf<typeof C.stateCause>>({ determination: text, cause: CAUSE_ASKED, reason: wording }),
-  supersede: parser<ArgsOf<typeof C.supersede>>({ determination: text, by: shape(STATES), reason: wording }),
+  cause: parser<ArgsOf<typeof C.stateCause>>({ determination: text, cause: CAUSE_ASKED, reason: reasonGiven }),
+  supersede: parser<ArgsOf<typeof C.supersede>>({ determination: text, by: shape(STATES), reason: reasonGiven }),
   reevaluate: parser<ArgsOf<typeof C.reevaluate>>({
     determination: text,
     seen: text,
     findings: orNull(listOf(finding)),
-    reason: wording,
+    reason: reasonGiven,
   }),
 };
 export const beginDetermination: typeof C.beginDetermination = act("begin_determination", PARSE.begin, "reasoned");

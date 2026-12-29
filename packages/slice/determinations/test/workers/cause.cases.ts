@@ -2,6 +2,7 @@
 // what a search reads.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { leaveOut } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -12,7 +13,9 @@ import {
   breachStands,
   determinationsChangedAfter,
   expungeFromDeterminations,
+  reevaluate,
   stateCause,
+  supersede,
 } from "../../contract.ts";
 import { bylaw, finding, looked, says, seenBy } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
@@ -102,7 +105,7 @@ export const Cases = casesObject({
   },
 
   // canon:m3nb22 — A count is a disclosure
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
   "a cause is told to whoever sees one of a paper's projects, and searched while no paper is limited to another too":
     async (state, env) => {
@@ -153,5 +156,23 @@ export const Cases = casesObject({
     await w.done("ann", stateCause, stating());
     await w.settle();
     assert.deepEqual([await isSearched(w, id), await seen("bo")], [false, [WORDS, 1, false]]);
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a reason takes no mark of a machine's draft, and a cause does": async (state, env) => {
+    const w = world(state, env);
+    const { id: determination, stating, contracted, certified, asked, cause } = await broken(w);
+    await contracted();
+    await certified();
+    await w.settle();
+    const marked = (words: string) => ({ words: words, drafted: { draft: newDraftId(w.randomness), edited: true } });
+    const reason = marked("The clerk said so.") as never;
+    const refused = [
+      await w.refused("ann", supersede, { determination, by: asked, reason }),
+      await w.refused("ann", reevaluate, { determination, seen: "x", findings: null, reason }),
+      await w.refused("ann", stateCause, stating({ reason }) as never),
+    ];
+    assert.deepEqual([...new Set(refused)], ["arguments_malformed"]);
+    await w.done("ann", stateCause, stating({ cause: { ...cause, says: marked(WORDS) } }));
   },
 });

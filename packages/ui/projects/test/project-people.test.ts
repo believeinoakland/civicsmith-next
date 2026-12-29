@@ -130,6 +130,15 @@ test("before a member goes it is said what they hold in confidence, which stops 
   const left = { onlyOwner: false, accounts: 1, behind: [], confidential: 3 };
   const weighed = shown({ who: three, ifGone: yes(left) }, { position: "owner", memory: { leaving: "ben" } });
   assert.ok(weighed.says("screen.project.leaving-confidential") && weighed.acts.includes("remove_participant"));
+  // Only their own is listed to them, each with the way to where it is handed on.
+  const ofAnas = {
+    confided: beside({ items: [{ document: "INFO-7", limitedTo: ["PROJ-1"] }], next: null }),
+    ifGone: yes(left),
+    who: three,
+  };
+  const listsThem = (leaving: string) =>
+    shown(ofAnas, { position: "owner", memory: { leaving } }).says("screen.project.leaving-confidential-yours");
+  assert.deepEqual([listsThem("ana"), listsThem("ben")], [true, false]);
   const untold = shown({ who: three, ifGone: yes({ ...left, confidential: null }) }, { memory: { leaving: "ana" } });
   assert.ok(untold.says("screen.project.leaving-confidential-untold") && untold.acts.includes("ask_to_leave"));
   assert.ok(!untold.says("screen.project.leaving-no-confidential"));
@@ -201,10 +210,10 @@ test("an owner whose removal is voted on votes too, and sees the reason given, o
   };
   const held = seen("Absent since May.");
   assert.ok(held.acts.includes("vote_owner_removal") && held.says("screen.project.owner-why"));
-  // Removing that reason is another owner's while the vote is open.
+  // Nobody removes that reason while the vote is open.
   assert.ok(
-    held.says("screen.project.votes-words-own") &&
-      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-own"),
+    held.says("screen.project.votes-words-wait") &&
+      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-wait"),
   );
   assert.ok(!held.says("screen.shell.expunged") && seen(null).says("screen.shell.expunged"));
 });

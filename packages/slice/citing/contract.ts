@@ -1205,8 +1205,9 @@ export type ConcludedElsewhere = "concluded_elsewhere";
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
  *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
- *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`, `reasons_withheld`). It
- *  moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
+ *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`, `reasons_withheld`). The
+ *  conclusion is answered with whether anything for it counts (`OwnConclusion.support`), since a finding with nothing
+ *  that does can't stand in a case. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
  *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody.
  *  `againstOffice` is asked of nobody, read by nobody and kept nowhere: it may be left out, and goes once nothing sends
  *  it. Rung: reasoned; no machine concludes. */
@@ -1217,6 +1218,7 @@ export type ConcludedElsewhere = "concluded_elsewhere";
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
 // canon:zfq540 — Claim and conclusion are never distinguished by how much evidence there is
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date

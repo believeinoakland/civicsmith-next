@@ -77,10 +77,12 @@ export async function occurrenceTexts(
   const held = given(eyes, mine, () => all);
   const duty = obligationOf(obligations, eyes.ctx, obligation, asOf.slice(0, 10));
   if (held === null || !duty.ok) return null;
-  const { trigger, due, met } = held.occurrence;
+  const { trigger, met, derivation } = held.occurrence;
+  // One whose source ended before the day never fell due.
+  const due = derivation.sourceEnded === undefined ? dueOf({ due: held.occurrence.due }) : null;
   const fields = duty.value.versions.find((one) => one.version === held.version)?.fields ?? duty.value.fields;
   return [
     ...[fields.performance.act, labelOf(fields.obligor), labelOf(fields.obligee)],
-    ...[trigger.label, periodOf(trigger.when), periodOf(dueOf({ due })), periodOf(met)],
+    ...[trigger.label, periodOf(trigger.when), periodOf(due), periodOf(met)],
   ];
 }

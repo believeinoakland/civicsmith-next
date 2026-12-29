@@ -32,7 +32,7 @@ export const Cases = casesObject({
   // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:3c03sk — Proposal
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's":
     async (s) => {
       const w = await world(s);

@@ -128,19 +128,19 @@ export function lineOf(given: string, field: Field, most: number): Outcome<strin
   const shows = /[^\s\p{Cc}\p{Cf}]/u.test(line) && !/\p{Cs}/u.test(line);
   return shows ? accept(line) : refuse("text_malformed", atField(field));
 }
-export function wordingOf(
-  given: C.Wording,
+export function wordingOf<Given extends C.Wording>(
+  given: Given,
   field: Field,
   most: number,
-): Outcome<C.Wording, C.TextMalformed, OffendingItems> {
+): Outcome<Given, C.TextMalformed, OffendingItems> {
   const line = lineOf(given.words, field, most);
-  return line.ok ? accept({ words: line.value, drafted: given.drafted }) : line;
+  return line.ok ? accept({ ...given, words: line.value }) : line;
 }
-export const wordingOrNull = (
-  given: C.Wording | null,
+export const wordingOrNull = <Given extends C.Wording>(
+  given: Given | null,
   field: Field,
   most: number,
-): Outcome<C.Wording | null, C.TextMalformed, OffendingItems> =>
+): Outcome<Given | null, C.TextMalformed, OffendingItems> =>
   given === null ? accept(null) : wordingOf(given, field, most);
 /** Words of somebody else's that a member copies, such as an office's: they are nobody's draft. */
 export const quotedOrNull = (
@@ -192,3 +192,6 @@ export const parser =
   (input: unknown): Outcome<A, ArgumentsMalformed> =>
     check(input) ? accept(input as A) : refuse("arguments_malformed");
 export const wording: Check = shape({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** Why a member does something, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = shape({ words: text, drafted: (value) => value === null });

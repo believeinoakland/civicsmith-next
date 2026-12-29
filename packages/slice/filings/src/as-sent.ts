@@ -100,7 +100,7 @@ function knownOf(state: State, document: Id<string>, source: Id<string>): readon
  *  taken out of it, since it holds no longer what came, though a run was stopped before that was kept. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 export const sentLetters: typeof C.sentLetters = (handle) => (document) => isLetter(State.of(handle), document);
-const isLetter = (state: State, document: Id<string>): boolean =>
+export const isLetter = (state: State, document: Id<string>): boolean =>
   takenFrom(state, document).length > 0 ||
   sendingsStanding(state, document).length > 0 ||
   (askedFor(state, document).length > 0 && gaveWay(state, document));
@@ -138,7 +138,11 @@ export const passageElsewhere = (eyes: Eyes, text: string): readonly Information
 
 // ---- the text of one ----
 
-type Parts = readonly { readonly text: string; readonly machineRead: boolean }[];
+type Parts = readonly {
+  readonly text: string;
+  readonly machineRead: boolean;
+  readonly legibility: { readonly partlyLegible: boolean } | null;
+}[];
 type Read = {
   readonly parts: Parts;
   /** Whether all that the document holds was read. */
@@ -439,7 +443,8 @@ function blanksOfOthers(state: State, sources: readonly Id<string>[], letters: r
  *  digest being under a secret that it doesn't hold, the letter's own words stand in their place, as left. So they do in
  *  the place of what a machine read, where no more than that, or nothing, was read of the letter there and the passage
  *  isn't in it as it was, so that it may stand there otherwise. `mayStay`, where some of what goes may stand in them yet:
- *  a few words of it, or what a machine read beneath a typed letter, of which nothing says how well. */
+ *  a few words of it, or what a machine read beneath a typed letter on a page that is legible in part alone, or of which
+ *  nothing says how well. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function wordsWithout(
   state: State,
@@ -476,8 +481,9 @@ function wordsWithout(
   const isAllOwn = read.isWhole && read.parts.every((one) => !one.machineRead);
   const lost = isAllOwn ? [] : letters.filter(isLost);
   if (lost.length === 0) {
-    const isBeneath =
-      read.parts.some((one) => one.machineRead) && letters.some((one) => isTyped(state, one.version, typed));
+    // A page that a machine read well leaves nothing standing otherwise than it was found.
+    const isPoorlyRead = read.parts.some((one) => one.machineRead && one.legibility?.partlyLegible !== false);
+    const isBeneath = isPoorlyRead && letters.some((one) => isTyped(state, one.version, typed));
     return { words: naming(cutOut(all, found.found, machineIn(read))), mayStay: found.isSomeLeft || isBeneath };
   }
   // What went before from between the lines that a machine read is named among the letter's own words.

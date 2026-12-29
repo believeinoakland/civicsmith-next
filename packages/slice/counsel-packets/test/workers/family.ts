@@ -30,6 +30,7 @@ import {
 import { starter, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { capturingOf, withholdingOf } from "@civicsmith/world/intake-capture";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { lettersOf } from "@civicsmith/world/letters";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -88,6 +89,7 @@ export const actionsOf = starter("slice-action", (w) => {
       ...beneath,
       record: w.holds(ACTION_KEEPING_PACKAGE).record(ACTION_TYPES),
       obligations: obligationsOf(w),
+      sources: sourcesOf(w),
       passagesRemoved: () => null,
     }),
   );

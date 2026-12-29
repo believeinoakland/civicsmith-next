@@ -55,6 +55,9 @@ export const among = (...codes: readonly string[]): Check => either(...codes.map
 export const flag: Check = (value) => typeof value === "boolean";
 /** A member's wording: its words, and the mark of the draft it began as, which is stated also where there is none. */
 export const wording: Check = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** A member's reason, which no machine's draft may be. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reason: Check = fields({ words: text, drafted: (value) => value === null });
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser = <A>(checks: Readonly<Record<string, Check>>) => {
   const holds = fields(checks);
@@ -103,6 +106,26 @@ export const blanksIn = (words: string): readonly string[] => [
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const filled = (words: string, values: ReadonlyMap<string, string | null>): string =>
   words.replace(BLANK, (blank, name: string) => values.get(name) ?? blank);
+
+/** The same, with where the value of each filled blank stands in it; and `at`, where a place of the words, outside their
+ *  blanks, came to stand. */
+export function filledAt(words: string, values: ReadonlyMap<string, string | null>) {
+  const spans: { readonly blank: string; readonly from: number; readonly to: number; readonly after: number }[] = [];
+  let grown = 0;
+  for (const found of words.matchAll(BLANK)) {
+    const [blank, name = ""] = found;
+    const value = values.get(name) ?? null;
+    if (value === null) continue;
+    const from = found.index + grown;
+    spans.push({ blank: name, from, to: from + value.length, after: found.index + blank.length });
+    grown += value.length - blank.length;
+  }
+  const at = (place: number): number => {
+    const last = spans.findLast(({ after }) => after <= place);
+    return last === undefined ? place : last.to + place - last.after;
+  };
+  return { words: filled(words, values), spans, at } as const;
+}
 
 /** The same in their order, with a place where a blank that was filled has no value any more. */
 export function partsFilled(

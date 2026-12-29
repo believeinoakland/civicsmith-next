@@ -132,7 +132,7 @@ export const Cases = casesObject({
         (await textOf(w, act))?.parts.map((one) => one.machineWritten),
         [false, true],
       );
-      // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
       await w.done("bo", stopAct, { act, reason: null });
       assert.equal(await textOf(w, act), null);
     },
@@ -191,7 +191,7 @@ export const Cases = casesObject({
     assert.ok(entry?.did === "changed" && entry.from?.proposal === second);
   },
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "taken up where the project's watch is judged against a document the member may not see, no act is told, and the watch keeps the uptake":
     async (state, env) => {
       const w = await world(state, env);

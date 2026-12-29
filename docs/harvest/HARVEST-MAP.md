@@ -1979,6 +1979,42 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1112** [A published case is bound by its claims: it is complete about them, and about nothing else](rulings/1112.md). 28 December, Bob
 - **1113** [A fault in what Civicsmith ships is reported by a short standard description, dropped to civicsmith.dev; it is built just before the first general release](rulings/1113.md). 28 December, Bob
 - **1114** [An outcome names the part of the rule it speaks of, whichever way it comes out, and what wasn't looked at stands beside it](rulings/1114.md). 28 December, Bob
+- **1115** [Civicsmith learns by one process how to talk to each AI model, and grades what the model can do, or concludes that it isn't capable](rulings/1115.md). 28 December, Bob
+- **1116** [One map says which AI model is right for which of Civicsmith's jobs, for the team that builds it and for members](rulings/1116.md). 28 December, Bob
+- **1117** [The session directs the shape of the map of AI models, the process and the order of its steps, and the tests are kept cheap](rulings/1117.md). 28 December, Bob
+- **1118** [The session goes on with the tests of AI models without asking at each step, while the costs are watched; they are developed in stages](rulings/1118.md). 28 December, Bob
+- **1119** [Two standards: one by which an AI is offered for a kind of work, and a stricter one for what is published](rulings/1119.md). 28 December, Bob
+- **1120** [A page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and where they differ the member decides](rulings/1120.md). 28 December, Bob
+- **1121** [The groups in the map of AI models fold, and each carries its overall figures, since a model may come to be assigned to a group](rulings/1121.md). 28 December, Bob
+- **1122** [Scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off](rulings/1122.md). 28 December, Bob
+- **1123** [The AI tests' results are kept in the store, the tests of all 41 jobs are confirmed, and one workflow for each model runs what is missing, from several accounts at once](rulings/1123.md). 28 December, Bob
+- **1124** [The store for the AI tests is built into the canon's own system, and its code goes on `main`](rulings/1124.md). 28 December, Bob
+- **1125** [An AI may determine that a rule was broken, as a proposed interpretation with all the evidence for and against, which a member must explicitly agree to](rulings/1125.md). 28 December, Bob
+- **1126** [Rule 14 of those every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks too](rulings/1126.md). 29 December, Bob
+- **1127** [The evidence for and against a determination, proposed or agreed to by a member, is evidence of the project's own record, and an AI only helps with what Civicsmith does without one](rulings/1127.md). 29 December, Bob
+- **1128** [An AI counts no days itself: a function of the program does, and an AI may call it](rulings/1128.md). 29 December, Bob
+- **1129** [Eight answer keys of the AI tests are mended, although each mend lets some answers pass that failed](rulings/1129.md). 29 December, Bob
+- **1130** [Eight more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1130.md). 29 December, Bob
+- **1131** [Five more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1131.md). 29 December, Bob
+- **1132** [Seven more kinds of places in 22 AI tests are mended, although each mend lets some answers pass that failed](rulings/1132.md). 29 December, Bob
+- **1133** [The limits for the AI tests are raised, to $8 for Anthropic and $7 for OpenAI](rulings/1133.md). 29 December, Bob
+- **1134** [Arch #26 is the lead Arch, and gives out the numbers of items](rulings/1134.md). 29 December, Bob
+- **1135** [No AI model is tested until the AI tests have themselves been tested, debugged and corrected](rulings/1135.md). 29 December, Bob
+- **1136** [Four more places in six AI tests are mended, although each mend lets some answers pass that failed](rulings/1136.md). 29 December, Bob
+- **1137** [Port and Port B each refresh themselves at half their context](rulings/1137.md). 29 December, Bob
+- **1138** [While Bob is away no session stops to ask him: its questions wait in the viewer](rulings/1138.md). 29 December, Bob
+- **1139** [The day of an act is told in the place's own time](rulings/1139.md). 29 December, a session, under Bob's delegation
+- **1140** [The founder is never voted out, and the reasons in an open vote stay, as built](rulings/1140.md). 29 December, a session, under Bob's delegation
+- **1141** [A duty whose law has ended is owed no more, as built](rulings/1141.md). 29 December, a session, under Bob's delegation
+- **1142** [An administrator's reset link does nothing for whoever made it, as built](rulings/1142.md). 29 December, a session, under Bob's delegation
+- **1143** [Whoever concludes is told when nothing for the finding counts, and isn't refused](rulings/1143.md). 29 December, a session, under Bob's delegation
+- **1144** [The assistant can propose in analysis, from what a member hands over and nothing else](rulings/1144.md). 29 December, a session, under Bob's delegation
+- **1145** [A counsel packet reads as moved when the evidence shows something else of a rule](rulings/1145.md). 29 December, a session, under Bob's delegation
+- **1146** [An escalation begins, goes on and ends by what the evidence shows, as built](rulings/1146.md). 29 December, a session, under Bob's delegation
+- **1147** [Whoever holds limited material can share it with more projects that they pick](rulings/1147.md). 29 December, a session, under Bob's delegation
+- **1148** [Whoever holds limited material is told, once for each question, which projects it may bear on](rulings/1148.md). 29 December, a session, under Bob's delegation
+- **1149** [A member's reason for an act takes no mark of a machine's draft](rulings/1149.md). 29 December, a session, under Bob's delegation
+- **1150** [A passage goes from a sent letter for real, and with it what an AI had made of the letter's old file](rulings/1150.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

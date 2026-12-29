@@ -4988,9 +4988,15 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
@@ -5112,12 +5118,6 @@ importers:
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
-      '@civicsmith/kernel-record':
-        specifier: workspace:*
-        version: link:../../kernel/record
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../action
@@ -8224,6 +8224,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -8964,6 +8967,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -9051,6 +9057,9 @@ importers:
       '@civicsmith/slice-litigation-holds':
         specifier: workspace:*
         version: link:../litigation-holds
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../norm-answers
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../project-journal
@@ -14681,6 +14690,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../operations
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
       '@civicsmith/slice-standing-acts':
         specifier: workspace:*
         version: link:../standing-acts
@@ -17041,6 +17053,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -17083,6 +17098,9 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../../slice/renditions
+      '@civicsmith/slice-watches':
+        specifier: workspace:*
+        version: link:../../slice/watches
       '@civicsmith/substrate-datasets':
         specifier: workspace:*
         version: link:../../substrate/datasets
@@ -17781,6 +17799,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

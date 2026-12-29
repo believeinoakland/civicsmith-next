@@ -123,13 +123,13 @@ export const Cases = casesObject({
       [["the Town Clerk's office", { name: "venue", from: "profile" }]],
       ["risk_unstated"],
       "filing",
-      ["advice", "discloses"],
+      ["advice"],
     ]);
     assert.deepEqual(await ask("Examiner of Accounts"), [
       [[null, { name: "venue", why: "not_recorded" }]],
       [],
       "communication",
-      ["discloses"],
+      [],
     ]);
   },
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -299,7 +299,6 @@ export const Cases = casesObject({
   },
 
   // canon:tytt9b — Everything prepared from an action resting on held findings says so
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
   "all that an action and the findings cited rest on is disclosed once, and no list is told as whole that isn't":
     async (state, env) => {
       const w = world(state, env);
@@ -319,15 +318,12 @@ export const Cases = casesObject({
       const ann = await asked("ann");
       assert.deepEqual(
         [ann.discloses.map((one) => one.discloses).sort(), ann.withheld],
-        [["another_team", "checked_not_published", "override"], false],
+        [["another_team", "checked_not_published"], false],
       );
       // Of an edition that isn't held any more whose it was can't be told, and it is said to be another team's.
       assert.deepEqual(ann.discloses.at(-1), { discloses: "another_team", finding: imported, work: null });
       const dee = await asked("dee", action, [other]);
-      assert.deepEqual(
-        [dee.discloses.map((one) => one.discloses).sort(), dee.withheld],
-        [["another_team", "override"], true],
-      );
+      assert.deepEqual([dee.discloses.map((one) => one.discloses).sort(), dee.withheld], [["another_team"], true]);
       assert.equal((await asked("ann", null)).discloses.length, 2);
       const hidden = await opened(w, theirs.office, {}, { project: DUES });
       assert.deepEqual(await asked("dee", hidden), { discloses: [], withheld: true });
@@ -355,7 +351,7 @@ export const Cases = casesObject({
     assert.deepEqual(codes, ["stake_unread", "credit_not_yours", "credit_not_yours"]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "what a text rests on is told to have moved, and of what a member may not see only that something is withheld":
     async (state, env) => {
       const w = world(state, env);

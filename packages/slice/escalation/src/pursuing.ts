@@ -2,19 +2,20 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { AllAddressed } from "@civicsmith/slice-breach-effects";
 import type * as C from "../contract.ts";
 import { actOn, keepAct, nothing } from "./acts.ts";
+import { toldOf } from "./breach.ts";
 import { moveBundle } from "./bundles.ts";
-import { type ArgsOf, act, DETERMINATIONS_NAME, type RunOf } from "./declare.ts";
+import { type ArgsOf, act, DETERMINATIONS_NAME, RULE_QUESTIONS_NAME, type RunOf } from "./declare.ts";
 import { type Moving, mayMove } from "./effects.ts";
-import { type ExitNow, exitNow, harmShown, type NormNow } from "./exit.ts";
+import { type ExitNow, exitNow } from "./exit.ts";
 import type { Seen } from "./eyes.ts";
 import { lastOf } from "./line.ts";
 import { inTheWay } from "./opening.ts";
+import type { NormEnded } from "./standing.ts";
 import { runIn } from "./state.ts";
 import { ENDED } from "./tables.ts";
-import { accept, naming, oneOf, parser, refuse, text, wording, written } from "./values.ts";
+import { accept, naming, oneOf, parser, reason, refuse, text, written } from "./values.ts";
 import { whoseIs } from "./whole.ts";
 
 const CHANGES = ["suspend", "resume", "stop", "reopen"] as const satisfies readonly C.PursuitChange[];
@@ -23,13 +24,13 @@ export const PARSE = {
     escalation: text,
     seen: text,
     change: oneOf(CHANGES),
-    reason: wording,
+    reason,
   }),
   end: parser<ArgsOf<typeof C.endEscalation>>({
     escalation: text,
     seen: text,
     ending: oneOf(["restored", "no_breach"] satisfies C.EscalationEnding[]),
-    reason: wording,
+    reason,
   }),
   takeUp: parser<ArgsOf<typeof C.takeUpEscalation>>({ escalation: text }),
 };
@@ -48,9 +49,14 @@ export const runChange: RunOf<typeof C.changePursuit> = (state, ctx, { change, .
     write: (
       tx,
       one,
-    ): Outcome<true, C.EscalationOver | C.PursuitNotSo | C.AlreadyEscalated | C.BreachEnded, OffendingItems> => {
+    ): Outcome<
+      true,
+      C.EscalationOver | C.PursuitNotSo | C.BreachWithheld | C.AlreadyEscalated | C.BreachEnded,
+      OffendingItems
+    > => {
       const from = barred(one, change, change === "stop" ? OVER : "pursuit_not_so");
       if (!from.ok) return from;
+      if (change === "reopen" && !toldOf(state, one).isWhole) return withheld(one);
       // canon:sp6zyd — A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped
       const [way] = change === "reopen" ? inTheWay(state, one.first, lastOf(one.line).determination) : [];
       if (way !== undefined) {
@@ -65,25 +71,40 @@ export const runChange: RunOf<typeof C.changePursuit> = (state, ctx, { change, .
 
 // ---- ending ----
 
-type NotEnding = C.ComplianceNotRestored | C.ConsequencesNotAddressed | C.BreachNotCleared;
-const named = (norms: readonly NormNow[]): OffendingItems =>
-  naming([...new Set(norms.flatMap(({ seen, norm }) => (seen ? [norm] : [])))]);
-/** Why an escalation can't end as the member means, by what shows each norm restored and by how the harm reads. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
-// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-function notEnding(
+type NotEnding = C.BreachWithheld | C.ComplianceNotRestored | C.ConsequencesNotAddressed | C.BreachNotCleared;
+/** Whoever isn't told how every norm of the line reads is refused the same, whatever it reads and whatever they ask. */
+// canon:m3nb22 — A count is a disclosure
+const withheld = ({ escalation }: Seen) =>
+  refuse<C.BreachWithheld, OffendingItems>("breach_withheld", naming([escalation]));
+const named = (norms: C.ExitShown["norms"], facts: readonly RefusalFact[] = []): OffendingItems =>
+  naming([...new Set(norms.map(({ norm }) => norm))], facts);
+/** Why an escalation can't end as the member means: each norm that isn't settled so, or how the harm reads. The one ending
+ *  that it may have, if any, is said by `mayEnd` alone. */
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+// canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+export function notEnding(
+  one: Seen,
   ending: C.EscalationEnding,
-  { norms, judgedAnew }: ExitNow,
-  harm: AllAddressed,
+  { exit: { norms, consequences, mayEnd }, isWhole }: ExitNow,
 ): Outcome<true, NotEnding, OffendingItems> {
-  if (ending === "no_breach")
-    return judgedAnew === null
-      ? refuse("breach_not_cleared", named(norms.filter(({ now }) => now !== "compliant")))
-      : accept(true);
-  const open = norms.filter(({ restoredBy }) => restoredBy === null);
-  if (open.length > 0 || norms.length === 0) return refuse("compliance_not_restored", named(open));
-  const fact: RefusalFact = { name: "consequences", code: harm, owner: DETERMINATIONS_NAME };
-  return harm === "addressed" ? accept(true) : refuse("consequences_not_addressed", naming([], [fact]));
+  if (!isWhole) return withheld(one);
+  if (mayEnd === ending) return accept(true);
+  if (ending === "no_breach") {
+    const open = norms.filter(({ settled }) => settled === null || !("noBreach" in settled));
+    const reads = new Set(open.flatMap(({ now }) => now ?? []));
+    return refuse(
+      "breach_not_cleared",
+      named(
+        open,
+        [...reads].map((code): RefusalFact => ({ name: "reads", code, owner: RULE_QUESTIONS_NAME })),
+      ),
+    );
+  }
+  const open = norms.filter(({ settled }) => settled === null);
+  if (open.length > 0) return refuse("compliance_not_restored", named(open));
+  if (mayEnd !== null) return refuse("compliance_not_restored", naming([], [{ name: "ending", code: mayEnd }]));
+  const fact: RefusalFact = { name: "consequences", code: consequences ?? "undetermined", owner: DETERMINATIONS_NAME };
+  return refuse("consequences_not_addressed", naming([], [fact]));
 }
 
 export const endEscalation: typeof C.endEscalation = act("end_escalation", PARSE.end, "terminal", {
@@ -91,19 +112,18 @@ export const endEscalation: typeof C.endEscalation = act("end_escalation", PARSE
 });
 export const runEnd: RunOf<typeof C.endEscalation> = (state, ctx, { ending, ...asked }) => {
   type Refused = C.EscalationOver | C.EscalationMoved | NotEnding;
+  const ends = (one: Seen) => notEnding(one, ending, exitNow(state, one));
   return actOn(state, ctx, asked, {
     read: async (one): Promise<Outcome<true, Refused, OffendingItems>> => {
       const from = barred(one, "ended", OVER);
-      if (!from.ok) return from;
-      const harm = ending === "restored" ? await harmShown(state, one.reader, one.line) : "none_recorded";
-      return notEnding(ending, exitNow(state, one.reader, one.line), harm);
+      return from.ok ? ends(one) : from;
     },
     write: (tx, one): Outcome<true, Refused, OffendingItems> => {
       const from = barred(one, "ended", OVER);
       if (!from.ok) return from;
       // The member read that it may end: whatever says otherwise in the commit moved since.
-      const now = exitNow(state, one.reader, one.line);
-      if (!notEnding(ending, now, now.addressed).ok) return refuse("escalation_moved");
+      if (!ends(one).ok) return refuse("escalation_moved");
+      const { norms: settled } = exitNow(state, one).exit;
       moveBundle(state, tx, ctx, one.escalation, "ended");
       const by = keepAct(state, tx, ctx, {
         did: "ended",
@@ -111,13 +131,16 @@ export const runEnd: RunOf<typeof C.endEscalation> = (state, ctx, { ending, ...a
         project: one.project,
         why: one.reason,
       });
-      const norms = now.norms.map(({ norm, portion, now: reads, restoredBy }) => ({
-        norm,
-        portion,
-        now: reads,
-        shownBy: restoredBy?.shownBy ?? null,
-        determination: restoredBy?.determination ?? null,
-      }));
+      const norms = settled.map(
+        ({ norm, portion, now, settled: by }): NormEnded => ({
+          ...{ norm, portion, now },
+          cured:
+            by !== null && "cured" in by
+              ? { cure: by.cured.cure, by: "undone" in by.cured.by ? "undone" : "followed" }
+              : null,
+          noBreach: by !== null && "noBreach" in by ? by.noBreach : null,
+        }),
+      );
       runIn(
         tx,
         sql`INSERT INTO ${ENDED} (act, over_bundle, determination, ending, norms) VALUES (${by}, ${one.escalation}, ${lastOf(one.line).determination}, ${ending}, ${written(norms)})`,

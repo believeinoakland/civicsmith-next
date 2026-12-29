@@ -36,6 +36,7 @@ import {
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
+const DAY = 24 * 60 * 60 * 1000;
 const NUMBERED = `${contract("£72,000")}\n\n24-118\n\nDray and Sons`;
 type W = Parameters<typeof answersOf>[0];
 
@@ -118,6 +119,10 @@ export const Cases = casesObject({
     const month = await attesting("It was signed in March 2026.", "2026-03");
     assert.deepEqual(days(), exact, "a less exact day adds nothing to a more exact one within it");
     await month.split();
+    // An evening is of the day that it was in the town, though UTC has the next.
+    const evening = await attesting("It was signed in the evening, at half past nine.", "2026-03-04T01:30:00Z");
+    assert.deepEqual((await read(w, of)).dated, { zone: "America/Halifax", days: exact });
+    await evening.split();
     const later = await attesting("The page was countersigned on 5 March 2026.", "2026-03-05");
     assert.deepEqual(days(), { first: "2026-03-03", last: "2026-03-05" });
     // Read anew, the paper no longer gives its day: the act's is open until the paper is found to be of another act.
@@ -140,7 +145,7 @@ export const Cases = casesObject({
     assert.deepEqual([gone.reads, gone.removedSince], ["undetermined", null]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day":
     async (state, env) => {
       const w = world(state, env);
@@ -202,7 +207,7 @@ export const Cases = casesObject({
       assert.equal((await read(w, of, "bo")).reads, "asked_nothing");
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a paper laid here, or left out, isn't limited to another project, and one that shows why isn't either": async (
     state,
     env,
@@ -347,6 +352,41 @@ export const Cases = casesObject({
     assert.deepEqual([after.reads, after.withheld, tells(after)], ["asked_nothing", true, []]);
     assert.deepEqual([after.had, (await read(w, of, "bo")).had.length], [[], 2], "what it bore on, or made change");
     assert.equal(await w.refused("ann", leaveOut, leaves), "nothing_to_leave_out");
+    // Nor of which day the act was, once a paper that they may not see gives it too.
+    assert.notEqual(after.dated?.days, null);
+    await eventAlso(w, of.event, secret, "2026-03-03");
+    const undated = await read(w, of, "dee");
+    assert.deepEqual([undated.dated?.days, undated.withheld, tells(undated)], [null, true, []]);
+    assert.deepEqual((await read(w, of, "bo")).dated, after.dated);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "that an outcome rested on what a member may not see is told them before its change is noted, as after": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    aboveOf(w).opened.set(TIPS, "team");
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    const { document: secret } = await bring(w, "It was countersigned on 5 March 2026.", { limitedTo: [TIPS] });
+    const { attestations } = await eventAlso(w, of.event, secret, "2026-03-05");
+    const fact = String((await factsOf(w, of.event)).at(-1));
+    await w.done("ann", markDatedFactsStale, { document: secret, facts: [fact] });
+    await w.pass(DAY);
+    assert.equal((await read(w, of)).reads, "undetermined");
+    const last = String(attestations.at(-1)?.id);
+    await w.done("ann", splitEvent, { event: of.event, attestations: [last], reason: "It is of another signing." });
+    const told = async () => {
+      const { reads, had, withheld } = await read(w, of, "dee");
+      return [reads, had, withheld];
+    };
+    const [held] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual([held?.noted, held?.rested.includes(secret as never)], [["undetermined"], true]);
+    const before = await told();
+    assert.deepEqual([before[0], before[2]], ["asked_nothing", true]);
+    await w.pass(DAY);
+    assert.deepEqual(await told(), before);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

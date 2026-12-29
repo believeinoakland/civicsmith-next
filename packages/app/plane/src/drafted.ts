@@ -18,8 +18,14 @@ import { keepReport, recordClaim } from "@civicsmith/slice-project-journal";
 import { askOfNoticed } from "@civicsmith/slice-understanding";
 import { reviseScript } from "@civicsmith/slice-wizard-scripts";
 
-/** `true` for a field that is a draft's mark, or words with theirs beside them. */
-type IsMarked<V> = V extends DraftMark ? true : V extends { readonly drafted: DraftMark | null } ? true : never;
+/** `true` for a field that is a draft's mark, or words with theirs beside them; a reason's mark is always `null`. */
+type IsMarked<V> = V extends DraftMark
+  ? true
+  : V extends { readonly drafted: null }
+    ? never
+    : V extends { readonly drafted: DraftMark | null }
+      ? true
+      : never;
 type Marked<A> = true extends { [K in keyof A]: IsMarked<A[K]> }[keyof A] ? A : never;
 /** The name of an act that takes a draft's mark; of any other it doesn't compile. */
 const marked = <A, T extends JsonValue, C extends string>(act: Op<A & Marked<A>, T, C, AuthoredNature>): string =>

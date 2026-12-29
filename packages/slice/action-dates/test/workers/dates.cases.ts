@@ -1,5 +1,6 @@
 // The dates an action runs under: what is judged of one, how each stands, whose eyes see what, and a member's reminder.
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { type ActionPage, actionOf, changeWithReason } from "@civicsmith/slice-action";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, withdrawObligation } from "@civicsmith/substrate-obligations";
@@ -11,6 +12,7 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
+  acceptForAction,
   beforeStarting,
   type ClockShown,
   type ClockStands,
@@ -405,5 +407,19 @@ export const Cases = casesObject({
     await settle({ open: true });
     const { items } = await w.done("ann", clocks, { ...ALL, project: id(TIPS) });
     assert.equal(items[0]?.reminder, null);
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "why a date is settled or a proposal taken up takes no mark of a machine's draft": async (state, env) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const { clock: which } = await stated(w, await opened(w, office));
+    const marked = { words: "So it is.", drafted: { draft: newDraftId(w.randomness), edited: true } } as never;
+    const waived = { clock: which, as: { waived: true }, why: marked } as const;
+    const taking = { proposal: "none" as never, taken: { uptake: "as_proposed" }, seen: "x", reason: marked } as const;
+    assert.deepEqual(
+      [await w.refused("ann", settleClock, waived), await w.refused("ann", acceptForAction, taking)],
+      ["arguments_malformed", "arguments_malformed"],
+    );
   },
 });

@@ -17,27 +17,44 @@ How the work is run, and how Bob works with you, stands in `docs/engineering/sub
 
 ## When a session ends
 
-**No session starts its successor now: Bob starts the next one.** He said on 27 December 2026, as Arch #19 passed it on: "we should stop taking on new work. The focus should be on finishing up what's been started." Until then Ports #26 to #29 were each started by the one before, by his word of the same day to Arch #18. Port #12 was depth 6, and each since has been one deeper; Port #29 was depth 23. Whether a session may start its own successor again is for Bob to say.
+**A Port or Port B session starts its own successor at 50% of its context.** Bob, 29 December 2026 (item [1137](rulings/1137.md)): "tell Port and Port B sessions to refresh themselves when their context reaches 50% or more." It goes before what stood here since 27 December, that Bob starts each next one. The successor gets the prompt that stands at the end of this file on `main` then, with the next number, one depth deeper: Port #12 was depth 6, Port #29 depth 23. Arch's successor is settled by item [1138](rulings/1138.md), reading (3): while Bob is away Arch starts it itself at 50%, and otherwise it waits for his word. What he said on 27 December, as Arch #19 passed it on, still holds for the work itself: "we should stop taking on new work. The focus should be on finishing up what's been started."
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%." A session still closes then, but starts nothing after it. So at about 50% of your context, or when Arch says that work stops:
+So at about 50% of your context, or when Arch says that work stops:
 1. Begin no new unit. Let the running ones come to an end, or to a clean stop: each branch pushed, with a `left.md` that says where it stopped. A session that starts elsewhere sees nothing but the branches and your scratch. Write in your list, for each branch, `MERGED`, or where it stands.
 2. Have a worker take the files of port/owed/ into port/OWED.md, record what has no item of §6 yet, and bring docs/harvest/HANDOFF.md up to date, and this file where it is wrong, with the prompts below for the next numbers; merge that. Where pull requests can't merge, push it to a branch, leave its pull request open, and give Bob the branch's name for the prompt.
-3. Save your scratch a last time. Tell Arch in one line that you have stopped, and Bob, in a line or two, that the handoff is on main and that the prompts for the next sessions stand at the end of this file. Then start nothing more.
+3. Save your scratch a last time. If you close at 50%, start your successor, in the Civicsmith environment and on this repository, with its prompt from the end of this file as it stands on main; if Arch said that work stops, or the handoff isn't on main, start none. Tell Arch in one line that you have stopped, and which session follows; and Bob, in a line or two, that the handoff is on main and who goes on. Then start nothing more.
 
 Leave the reading of code to workers, and answer in chat only what needs it: Port #23 used half of its context in under three hours by doing both itself.
 
 ## The starting prompts
 
-For Bob. Three sessions go on from here, each started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Start Arch first;** it gives the other two their go. Then copy the other two. What each says to begin is your word that this work may begin, so take out what you don't want yet.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Bob has nothing to start now:** Arch #27 was started on 29 December 2026, by his word. Port #30 and Port B #10 were started the same day; their prompts stay here until those sessions write the next ones, with which each starts its successor. For Arch's next one see item [1138](rulings/1138.md), reading (3). What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
 
-**1. Arch #20, the discussion session**
+**1. Arch #27, the discussion session** (29 December 2026)
 
-```
-You are Arch #20, the discussion session of the Civicsmith re-architecture (believeinoakland/civicsmith-next). Arch #19 worked before you and has stopped. You can't see its container, its session or its memory: everything you need is in the repository and the canon.
-First bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. My private rules must be in your context and the environment's settings in place, as docs/harvest/setup/README.md says; tell me plainly what is missing, and never ask for a value in chat.
-Read CLAUDE.md and your handoff, docs/harvest/ARCH-HANDOFF.md, and nothing else whole; workers read the rest.
-The others are Port #30 (the main chain) and Port B #10 (repairs and plans). I start them after you. You go first: do what your handoff lists under "To do first", then give each of them its go and the order of the merges. You alone number the decisions and change the canon. Begin nothing beyond (a) to (e) of your handoff before I say so. Questions for me go into the canon viewer first.
-```
+~~~
+You are Arch #27, the discussion session and the lead Arch of the Civicsmith re-architecture for me, Bob, the owner, in believeinoakland/civicsmith-next. Arch #26 (session_012hdw2SycjT2VcvF16canPh) has stopped. Everything you need is on GitHub, in the canon and in the tests' store.
+
+Ask no AI model, of any provider, until I say so (item 1135): first the AI modules, the test infrastructure and the AI tests are debugged and corrected. Stand-ins and hand-written answers are fine.
+
+Begin:
+1. Bring the checkout to origin/main; run bash docs/harvest/setup/check.sh; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` and `... canon.mjs ai-tests status` answer (the second is long: tail it). My private rules should be in your context; tell me if they aren't.
+2. Read CLAUDE.md, docs/harvest/DISCUSSION.md and docs/harvest/ARCH-HANDOFF.md, whose "What is done next" is your order of work.
+3. Read items 1115 to 1136, docs/engineering/ai-tests.md, ai-process.md, and "The tests of AI models" in tools/canon/README.md.
+4. Fetch claude/ai-first-tests into a worktree of its own, run `pnpm install --frozen-lockfile` there, and read tools/ai-first-tests/README.md and audit/changed-31.1.md. Fetch open-faults.md, the briefs and the papers from the store by the digests in the handoff.
+5. Tell Port #30 and Port B #10 that you have taken over. Tell me in two or three lines what you do first. Then do it.
+
+Your job: debug and correct the programs that ask and store, the shared scoring, the tests' questions, keys and papers, and the AI modules, in the handoff's order, until a whole round of fresh readers finds nothing more. Then tell me the result and wait for my word. Register no test before that. Next free item: 1137.
+
+Don't stop between steps. A finished step leads into the next in the same turn; a report or an open question that blocks nothing is no reason to stop. If a turn must end with work left, set a wake-up with send_later. Stop only for a decision that is mine, or when I say so.
+
+Limits:
+- No money is spent on any AI provider or other paid service.
+- The tests and the program that asks them stay on claude/ai-first-tests; the store and documents go to main by pull request with auto-merge (merge_method=merge). Never loosen the guard or make a test easier to pass without my yes. The rules' words and the pass marks are mine.
+- No key or token is asked for, printed or written down. The repository is public: nothing about my accounts, and nothing of the county papers, goes into it.
+
+Work with me in plain words, short and direct, with tables where they help. Use workers where you can, limit every command's output, and refresh at 50% of your context, not later.
+~~~
 
 **2. Port #30, the main chain**
 

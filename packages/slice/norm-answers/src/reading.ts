@@ -11,6 +11,7 @@ import { formOf, listNamed } from "./form.ts";
 import { goneSince } from "./gone.ts";
 import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
+import { eachNotedOf } from "./noted-row.ts";
 import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { type Out, outsOf, outsStated } from "./outs.ts";
 import { isOpen } from "./removed.ts";
@@ -240,9 +241,19 @@ function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean):
     aboutOthers: aboutOthers(state, eyes, working),
   };
 }
-/** The outcomes it had, each but one that rested on a document of which the call isn't told. */
-function hadOf(state: State, eyes: Eyes, pair: Pair) {
-  const all = spellingsOf(state, pair)
+/** The act's days as the outcome was worked out, which a removal may hold, with their zone; the days are told to nobody
+ *  from whom a document that gives one, or by its going holds them, is withheld. That the list's place has a zone tells
+ *  of no document. */
+// canon:m3nb22 — A count is a disclosure
+function datedOf(state: State, eyes: Eyes, working: Working): C.ActDated | null {
+  if ("none" in working) return null;
+  const by = bearingOn(working, ACT_DAYS);
+  const { act } = working.asked.by;
+  return { zone: working.list.zone, days: tellsAll(toldOf(state, eyes, by), by) ? act : null };
+}
+/** The outcomes it had, the newest first, each with every document it rested on or changed by. */
+const eachHad = (state: State, pair: Pair) =>
+  spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT * FROM ${HAD} WHERE pair = ${one}`))
     .sort((one, other) => Number(other.n) - Number(one.n))
     .map((row) => {
@@ -259,13 +270,26 @@ function hadOf(state: State, eyes: Eyes, pair: Pair) {
       } as C.OutcomeHad;
       return { had, documents };
     });
-  const told = toldOf(
-    state,
-    eyes,
-    all.flatMap(({ documents }) => documents),
-  );
+/** The documents of an outcome that was noted last and is another by now. Its history lacks it until that is noted, and
+ *  whom it is kept from then is told no sooner that nothing is. */
+const documentsUnnoted = (state: State, working: Working): readonly string[] =>
+  eachNotedOf(state, working.pair)
+    .filter(({ outcome }) => outcome !== outcomeOf(working))
+    .flatMap(({ documents, each }) => [...documents, ...Object.values(each).flatMap(({ u }) => u)]);
+/** Every document that an outcome it had rested on, one that isn't noted as past yet too. */
+export const documentsHad = (state: State, working: Working): readonly string[] => [
+  ...new Set([
+    ...eachHad(state, working.pair).flatMap(({ documents }) => documents),
+    ...documentsUnnoted(state, working),
+  ]),
+];
+/** The outcomes it had, each but one that rested on a document of which the call isn't told. */
+function hadOf(state: State, eyes: Eyes, working: Working) {
+  const all = eachHad(state, working.pair);
+  const past = documentsUnnoted(state, working);
+  const told = toldOf(state, eyes, [...past, ...all.flatMap(({ documents }) => documents)]);
   const had = all.filter(({ documents }) => tellsAll(told, documents)).map((one) => one.had);
-  return { had, withheld: had.length < all.length };
+  return { had, withheld: had.length < all.length || !tellsAll(told, past) };
 }
 export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const working = workingOf(state, eyes.ctx, pair);
@@ -274,7 +298,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const questions = "none" in working ? [] : working.list.list.questions;
   const each = "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one));
   const since = "none" in working || !eyes.gate.acts.may || working.act.days === null ? null : working;
-  const { had, withheld: lacksHad } = hadOf(state, eyes, pair);
+  const { had, withheld: lacksHad } = hadOf(state, eyes, working);
   const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
   const asked = spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT needs, question FROM ${ASKED} WHERE pair = ${one} ORDER BY n`))
@@ -287,6 +311,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     portion: pair.portion,
     reads: isKept ? null : outcomeOf(working),
     shows: showsOf(state, eyes, working, isKept),
+    dated: datedOf(state, eyes, working),
     had,
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),

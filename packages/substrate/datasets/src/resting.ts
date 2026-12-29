@@ -187,7 +187,7 @@ class Outside {
   }
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datasetsOutside =
   (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): CountedOutside =>
   (asked) => {
@@ -195,7 +195,7 @@ export const datasetsOutside =
     return (counted) => outside.counted(counted);
   };
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datasetsResting =
   (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader): RestingReader =>
   (documents, within, projects) => {

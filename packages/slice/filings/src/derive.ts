@@ -27,8 +27,8 @@ import { jsonOf } from "./values.ts";
 export type DrawnFrom = "act" | "edition" | "claim" | "passage" | "thing";
 type Drawn = readonly [act: string, slot: string, form: DrawnFrom, named: string];
 
-/** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake and
- *  one of an override hold a member's words, by the acts that wrote them; one of another team's finding, whose it is.
+/** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake
+ *  holds a member's words, by the act that wrote them; one of another team's finding, whose it is.
  *  The stake a project declares stands in no file, but in a slot of its own. */
 function printedIn({ lines, exhibits }: FileRest): readonly (readonly [DrawnFrom, string])[] {
   return [
@@ -36,7 +36,6 @@ function printedIn({ lines, exhibits }: FileRest): readonly (readonly [DrawnFrom
       if (line.line === "stake") return [["act", line.says.act]];
       if (line.line !== "discloses") return [];
       const { what } = line;
-      if (what.discloses === "override") return [["act", what.reason.act]];
       return what.discloses === "another_team" && what.work !== null
         ? [["edition", String(what.finding.imported)]]
         : [];

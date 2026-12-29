@@ -25,7 +25,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
 - **Before raising a question,** ask whether his words already answer it. If they do, decide, record it and tell him in one line: "Why are you presenting this as a question? You know the answer" (993).
-- **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
+- **While he is away** (494; again from 29 December 2026 until he is back, as a session reads 1138) no session stops to ask him. What is reserved to him waits for his answer (1138, reading 2), and the work that doesn't hang on it goes on. For the rest, follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation; chat gives its key, what it asks in a few plain words, and its link (`https://civicsmith-canon.believeinoakland.workers.dev/#question:<key>`). When he revises a question's text with you, put the new text up after each round (`ask --also`, then close the old one, saying that he didn't answer it). Before you mention a question or ask for an answer in chat, look again whether he has given it in the viewer.
 
 ## Recording
@@ -56,7 +56,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A city's policies, the standards it adopted and the laws it passed hold for its departments, and uneven use of a policy can itself be the finding (957, 961).
 - A widely accepted standard that a body hasn't taken on may be compared with, and never called broken; Civicsmith takes no position on what policies should be (959).
 - A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960), and a finding against an office always names what the office is measured against (976).
-- A member never claims that anybody broke a rule; Civicsmith alone states it, by fixed steps from the rule and the facts, so that two opposing groups' cases never contradict each other (990, 991).
+- A member never claims that anybody broke a rule; Civicsmith states it, by fixed steps from the rule and the facts, so that the same facts give the same outcome in every group's case (990, 991). An AI, or a member by hand, may propose that one was broken, with all the evidence for and against, and it counts for nothing until a member explicitly agrees (1125). An agreed one may stand in a case, a letter or another action, marked as a proposed reading (1127, as a session reads it), so two cases may then differ. Not settled: whether it may open an escalation.
 - An owner or an administrator whose removal is voted on votes like any other, and all owners, or all administrators, see the same of the vote (974, 985). A team's founder is never voted out as an administrator (1083), and nobody removes the reasons given in such a vote while it is open (1084).
 - People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973). In the published copy of a document that lists private persons so, what tells who they are is covered, and the race stays (984).
 - An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
@@ -67,9 +67,10 @@ What fills a session is command output, notices and documents, not talk with Bob
 - One rule for all figures: held as the source wrote them, judged when used, at the resolution asked for (714).
 - Where the better document is held, a lesser one comes in with a reason, and is never refused (715).
 - No act removes a whole follow, watch, request or sweep: its address is public (716).
-- A person is looked into like any other party; the caution is in the reporting. The 23 rules every AI is told are approved (461). Not decided: a watch on a person (`008bcy`).
+- A person is looked into like any other party; the caution is in the reporting. The 24 rules every AI is told are approved (461, 1094, 1126). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
 - A contract is one file with an outline (456); one over 100 KB is split before it is built (528).
+- No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then begins at his word (1135).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).

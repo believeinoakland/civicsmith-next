@@ -93,6 +93,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  heldInProject,
   passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
@@ -389,6 +390,7 @@ import {
   registerMarks,
   registerTeamText,
   startFind,
+  subjectsIn,
   type TeamText,
 } from "@civicsmith/slice-find";
 import {
@@ -471,6 +473,7 @@ import {
   PROJECT_JOURNAL_TEAM_TEXTS,
   PROJECT_JOURNAL_TYPES,
   projectsTimeline,
+  registerConfidential,
   startProjectJournal,
 } from "@civicsmith/slice-project-journal";
 import {
@@ -606,6 +609,7 @@ import {
   marksReader,
   registerMarkable,
   registerStandingQuestions,
+  registerSubjectsReader,
   startWatches,
   WATCHES_ITEMS,
   WATCHES_PACKAGE,
@@ -1252,7 +1256,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   ].map(({ name }) => name);
   // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  const namesAlone = [OPERATIONS_PACKAGE, WATCHES_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
+  const namesAlone = [OPERATIONS_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -2550,7 +2554,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stake: stakeReader(projects),
     }),
   );
-  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal, withholding }))
+    kept(register());
   const packets = kept(
     startCounselPackets({
       ...holds(COUNSEL_PACKETS_PACKAGE),
@@ -2594,13 +2599,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
-    ...{ record: own, whole: common.whole, position, capturing, withholding, filings, clock },
+    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, filings, clock },
     ...{ actions: actionKeeping.held, determinations: determining },
   };
   const assistant = kept(
     startAssistant({
       ...holds(ASSISTANT_PACKAGE),
       ...common,
+      record: recordOf(ASSISTANT_PACKAGE),
       items: itemsOf(ASSISTANT_PACKAGE, ASSISTANT_ITEMS),
       door: async (request) => (await serve(ops, { ...request, dryRun: false, target: undefined })) as Answered,
       agent: fleet.agent,
@@ -2632,7 +2638,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
-      mayHandOver: handOverJudge(contradictionActs, read.record, keepAwayReader(aiCatalog)),
+      mayHandOver: handOverJudge(
+        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+      ),
     }),
   );
   for (const register of assistantReaders(assistant, {
@@ -2687,6 +2695,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   for (const level of ["internet", "documents"] as const)
     kept(registerFrontierSource(looks, level, "proposal", placesProposed(runWeb, level)));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
+  kept(registerConfidential(journal, heldInProject(withholding)));
   kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
@@ -2712,7 +2721,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
   // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const apart = () => () => "apart" as const;
   const stands: OutsideReader = (asked) =>
     standsOutside(own, {
@@ -2881,6 +2890,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
+  kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
 
   // ---- a copy taken, and a copy put back ----
 
@@ -3035,6 +3045,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     views,
     renditions,
     importing,
+    /** What a passage of a letter sent is taken out by, and the context that sees the whole record. */
+    withholding,
+    whole: common.whole,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

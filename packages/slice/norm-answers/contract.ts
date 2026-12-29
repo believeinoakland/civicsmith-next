@@ -49,7 +49,7 @@
 // |---|---|
 // | counts, or is unread, or its going leaves a question not known; for every question, one that gives the act's day, and for one that counts from another's day, that other's | how that question reads, the outcome, one it had, nor what was asked for it |
 // | was left out, or went and changed nothing | that it was laid, left out or removed |
-// | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`) |
+// | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`), told `withheld` before its history has it too |
 //
 // Never its id, nor what of it is withheld.
 //
@@ -234,7 +234,8 @@ import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/subs
 import type { BindingRead, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+import type { Event, EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+import { daysGiven as daysGivenImpl } from "./src/act.ts";
 import * as declared from "./src/declare.ts";
 import * as expunging from "./src/expunging.ts";
 import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
@@ -336,7 +337,7 @@ export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuil
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): each act that laid one of them in another project, left it out there, or named it
  *  to show why something was. So a paper that an outcome rests on isn't limited away from it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const normAnswersResting: (answers: NormAnswers) => RestingReader = restingImpl;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
@@ -438,7 +439,24 @@ export type OutcomeHad = {
   readonly by: readonly { readonly question: string; readonly documents: readonly Id<string>[] }[];
 };
 
-/** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `had` are the
+/** The days of an act as an outcome is worked out: the first and the last, by every paper that counts and not by the one
+ *  that governs (rule: the day of the act), and the zone they are days of, that of the list's place. `days` is `null` where
+ *  none is known, and where a document that gives one is withheld from the call, which `NormRead.withheld` then says; so
+ *  `null` alone tells of no document. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export type ActDated = {
+  readonly zone: string;
+  readonly days: { readonly first: string; readonly last: string } | null;
+};
+/** Takes a when as an event gives it, and a zone, and returns the first and the last day it covers there, as an outcome
+ *  counts them; `null` where an end is open or not known. Whoever says of which day an act was asks this, so that no
+ *  two places name two days. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export const daysGiven: (when: NonNullable<Event["when"]>, zone: string) => ActDated["days"] = daysGivenImpl;
+
+/** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `dated`, the act's days
+ *  that it was worked out for, `null` where the norm has no list; `had` are the
  *  outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`,
  *  the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a
  *  call that may lay here alone, how many documents that it could see were removed from the team's record for good since
@@ -454,6 +472,7 @@ export type NormRead = NormThen & {
   readonly portion: PortionPath | null;
   readonly reads: OutcomeKind | null;
   readonly shows: Shows;
+  readonly dated: ActDated | null;
   readonly had: readonly OutcomeHad[];
   readonly answers: readonly QuestionShown[];
   readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[];
@@ -770,6 +789,10 @@ export const normsRead: (
  *  again for whichever isn't held, as after a team's copy is put back. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export const keepNorms: (answers: NormAnswers, tx: Transaction, of: readonly ActAndNorm[]) => void = above.keepNorms;
+/** Takes the same, and notes in the transaction how each reads now, as a firing would: so an outcome that a member goes on
+ *  stands in the norm's history, though it changes again before the next firing. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const noteNorms: (answers: NormAnswers, tx: Transaction, of: readonly ActAndNorm[]) => void = above.noteNorms;
 /** Takes the same of one, and returns what the norm said on the day of the act; or refuses one that is not held, that
  *  doesn't count in the project, which answers alike, or that was not in force then, by what counts there, which a
  *  determination can't name. One that doesn't bind the office, or of which that isn't known, is taken: its outcome says
@@ -799,9 +822,16 @@ export const daysOfAct: (
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
  *  days corrected; and of a norm without a list how it stood. A question asked for what is missing doesn't change it.
  *  What moved by nobody's act here and was put back before a firing met it, as a document limited for an hour, leaves
- *  the mark as it was. */
+ *  the mark as it was. `noted` is how it read when it was noted last, by which alone a change is told that its history
+ *  (`OutcomeHad`) doesn't have yet: none where it never was, and more than one only where two acts were found to be one
+ *  since. `rests` names the norm and every document that its outcome turns on, those of the act's day and of whom the norm
+ *  binds too, and `rested` those that an earlier outcome did, the one noted last too where it is another now, by which it is
+ *  found who may be told of either. */
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
+  readonly noted: readonly (OutcomeKind | null)[];
+  readonly rests: readonly Id<string>[];
+  readonly rested: readonly Id<string>[];
   readonly wasBroken: boolean;
   readonly toldToAll: boolean;
   readonly mark: AnswersMark;
@@ -826,7 +856,7 @@ export const normsHeld: (
  *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
   readonly event: EventId;

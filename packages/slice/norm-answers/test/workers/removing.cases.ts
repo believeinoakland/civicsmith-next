@@ -159,7 +159,7 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "what was left out on a member's word alone stands in the way of a statement outside, more so once it is gone":
     async (state, env) => {
       const w = world(state, env);
@@ -222,12 +222,12 @@ export const Cases = casesObject({
     assert.equal(joined.reads, "undetermined");
     assert.equal(questionOf(joined, "over_limit")?.laid.length, 2);
     const [before] = normsHeld(answers, [twin], null);
+    assert.deepEqual(new Set(before?.noted), new Set(["undetermined", "asked_nothing"]));
     await w.pass(DAY);
-    assert.deepEqual(
-      normsHeld(answers, [twin, of], null),
-      [before, before],
-      "the one mark, noted or not, by either name",
-    );
+    for (const held of normsHeld(answers, [twin, of], null)) {
+      assert.deepEqual([held?.reads, held?.mark], [before?.reads, before?.mark], "noted or not, by either name");
+      assert.deepEqual(held?.noted, ["undetermined"]);
+    }
     assert.deepEqual(
       (await read(w, twin)).had.map(({ outcome }) => outcome),
       ["asked_nothing"],

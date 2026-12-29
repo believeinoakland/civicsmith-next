@@ -181,23 +181,22 @@ function everyText(view: ProjectView): View {
   );
 }
 
-/** The reasons given with the votes on an owner that still wait, which an owner can remove; but not the reader's own to
- *  choose while a vote to remove them is open, since another owner has to do that. */
+/** The reasons given with the votes on who owns the project that still wait, which an owner can remove; but nobody can
+ *  those of a vote to remove an owner while it is open, so whoever it is about isn't among those to choose. */
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 const openVotes = (view: ProjectView): View => {
   const { given: all } = view.readings.who.is === "read" ? view.readings.who.value : { given: [] };
   const project = projectOf(view.address);
-  const isOwnOpen = ({ member, owner, ownership }: (typeof all)[number]): boolean =>
-    member === view.me?.member && owner && ownership !== null;
+  const isRemovalOpen = ({ owner, ownership }: (typeof all)[number]): boolean => owner && ownership !== null;
   return fold(
     "votes-words",
     "screen.project.votes-words",
     form(
       layout("small", said("screen.project.votes-words-says")),
-      all.some(isOwnOpen) ? layout("small", said("screen.project.votes-words-own")) : null,
+      all.some(isRemovalOpen) ? layout("small", said("screen.project.votes-words-wait")) : null,
       membersToChoose(
         "votes-on",
-        all.filter((one) => !isOwnOpen(one)),
+        all.filter((one) => !isRemovalOpen(one)),
       ),
       grounds(view, "votes"),
       act(OPS.expungeWords, {

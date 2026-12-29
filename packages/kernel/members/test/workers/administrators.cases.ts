@@ -248,13 +248,15 @@ export const Cases = casesObject({
     const w = await administered(state, ["ann"]);
     const vote = (by: string, target: string) =>
       w.act(`session:${by}`, voteAdministratorRemoval, { member: actor(target), reason: reason("r") });
-    value(await vote("fay", "fay"));
     assert.deepEqual(value(await vote("fay", "ann")), { votes: 1, needed: 2, removed: false });
     assert.deepEqual(value(await vote("ann", "ann")), { votes: 2, needed: 2, removed: true });
     // canon:2yqzb2 — Only the last administrator may not step down
-    refusedWith(await vote("fay", "fay"), "last_administrator");
+    w.seedAdministrator("bea");
+    value(await vote("bea", "bea"));
+    await w.done("session:fay", stepDown, {});
+    refusedWith(await vote("bea", "bea"), "last_administrator");
     assert.deepEqual(
-      await w.look("session:fay", administratorBallots, {}),
+      await w.look("session:bea", administratorBallots, {}),
       [],
       "their own vote on themself is not open",
     );

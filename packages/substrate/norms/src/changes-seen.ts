@@ -16,7 +16,8 @@ function boundsOf(norm: Row): readonly (readonly string[])[] {
   const basis = norm.basis === null ? null : json<C.VersionBasis>(norm.basis);
   return [start, end, ...saysOfItself, currentThrough, basis].map(documentsIn);
 }
-const documentsIn = (said: unknown): readonly string[] =>
+/** Every document named anywhere in what a norm says. */
+export const documentsIn = (said: unknown): readonly string[] =>
   typeof said !== "object" || said === null
     ? []
     : Object.entries(said).flatMap(([key, one]) =>

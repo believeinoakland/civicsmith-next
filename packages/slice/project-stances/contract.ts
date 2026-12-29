@@ -110,7 +110,13 @@ import type {
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { LegUncitable, LegUnknown, QuestionReading, StrengthShown } from "@civicsmith/slice-question-reading";
+import type {
+  LegUncitable,
+  LegUnknown,
+  QuestionReading,
+  StrengthShown,
+  SupportShown,
+} from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
 import {
   applyInProject as applyInProjectImpl,
@@ -522,7 +528,7 @@ export const thingsSeen: (
  *  held or not, whose owner says who sees it of a caller alone, so that its documents are asked in its place; and for
  *  one purged. It asks no caller. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const openToAll: (stances: ProjectStances, thing: Id<string>) => boolean = openToAllImpl;
 
 // ---- shared by the acts ----
@@ -881,7 +887,9 @@ export const standOn: Op<
  *  it ends the statements applied to the claim of before (`applyInProject`), which may be applied again to this one. It
  *  settles the causes they were shown, and any other stays to be looked at.
  *
- *  Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as
+ *  Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. The answer tells beside
+ *  the stance whether anything for it counts (`ProjectReading.support`), since a finding with nothing that does can't
+ *  stand in a case. A version that has as
  *  evidence what is now held as a hunch is refused, and so are words that say that somebody broke a rule or followed it, in the
  *  version, in what would overturn it or in the comment (`judgeConclusionWords` of `slice/citing`), before a version of
  *  the member's own is accepted. Whether a rule was followed is asked of no member: Civicsmith states it in a
@@ -911,7 +919,7 @@ export const conclude: Op<
     readonly seen: string | null;
     readonly was: string;
   },
-  { readonly stance: StanceListed },
+  { readonly stance: StanceListed; readonly support: SupportShown },
   | ActRefused
   | QuestionUnknown
   | QuestionDivided
@@ -1004,11 +1012,13 @@ export const applyInProject: Op<
 
 /** A question as the project reads it: the version read, or `null` for the live basis; its strength on each axis, with
  *  the project's own stance taken on each question beneath, and its lens applied, which counts everything it rests on,
- *  whoever reads it; how that stands to the bar; how many legs support the claim and how many cut against it, of those
+ *  whoever reads it; how that stands to the bar; whether anything for it counts, by the same reading (`support`), which
+ *  can't be told where the version can't be read; how many legs support the claim and how many cut against it, of those
  *  the caller may see; the statements applied that count; those that count for nothing, since the version read has no
  *  such leg (`idle`); whether something it rests on is withheld from the caller, or could not be read; and what the
  *  caller is told went of all it was read through (`removed`, as `StrengthShown` of `slice/question-reading` has it),
  *  less what would tell of a source that a published case withholds from them. That is one call's, and kept nowhere. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
@@ -1018,6 +1028,7 @@ export type ProjectReading = {
   readonly version: string | null;
   readonly strength: FrozenStrength;
   readonly against: AgainstBar;
+  readonly support: SupportShown;
   readonly supports: number;
   readonly cutsAgainst: number;
   readonly applied: readonly AppliedInProject[];

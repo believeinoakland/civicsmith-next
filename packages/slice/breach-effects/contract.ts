@@ -97,6 +97,7 @@ import type {
   FigureRead,
   FigureRefused,
   NormShown,
+  Reason,
   RegistrationRefused,
   Stirred,
   TextMalformed,
@@ -320,7 +321,7 @@ export type AlreadyRevised = "already_revised";
  *  reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const reviseConsequence: Op<
-  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Wording },
+  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Reason },
   { readonly consequence: ConsequenceShown },
   | ActRefused
   | ConsequenceUnknown
@@ -392,7 +393,7 @@ export const stateAddressed: Op<
     readonly consequence: string;
     readonly addressed: boolean;
     readonly how: PutRight | null;
-    readonly why: Wording;
+    readonly why: Reason;
     readonly shownBy: readonly EvidenceAsked[];
   },
   { readonly consequence: ConsequenceShown },
@@ -476,7 +477,7 @@ export const linkCure: Op<
     readonly norm: string;
     readonly portion: string | null;
     readonly cure: CureAsked;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly cure: CureShown },
   BreachRefused | NotABreach | NotACure | CureStands | ContentUnknown | NotCitableNow,
@@ -486,7 +487,7 @@ export const linkCure: Op<
 export type CureUnknown = "cure_unknown";
 /** Takes a cure and why, and ends the link. It stays readable as ended. Rung: reasoned. */
 export const endCure: Op<
-  { readonly cure: string; readonly why: Wording },
+  { readonly cure: string; readonly why: Reason },
   { readonly cure: CureShown },
   ActRefused | CureUnknown,
   "authored"
@@ -538,7 +539,8 @@ export type BreachRestored = Pick<NormShown, "norm" | "portion"> & {
  *  wherever in the line it is read (rule: where a breach is read): so what was recorded as harm of one that the evidence
  *  clears is asked for until it is settled as measuring zero. For "no breach" nothing of the harm is asked. `null` for no
  *  such determination. It answers at once. Internal: it applies the call's sight to cures alone, so that one hidden
- *  from the caller shows nothing restored to them. */
+ *  from the caller shows nothing restored to them; and `addressedSeen` is what `addressed` is by what the call sees of
+ *  the parts, `undetermined` where it would read as put right, or as none recorded, while a part is kept from it. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
@@ -547,4 +549,8 @@ export const breachEnded: (
   ctx: CallContext,
   determination: Id<string>,
   norms: readonly Pick<NormShown, "norm" | "portion">[],
-) => { readonly restored: readonly BreachRestored[]; readonly addressed: AllAddressed } | null = above.breachEnded;
+) => {
+  readonly restored: readonly BreachRestored[];
+  readonly addressed: AllAddressed;
+  readonly addressedSeen: AllAddressed;
+} | null = above.breachEnded;

@@ -5,10 +5,11 @@ import { canonicalJson, type Id, parseId, type Sha256Hex } from "@civicsmith/ker
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { claimStands } from "@civicsmith/slice-action";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
+import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { accusedBeside, accusedIn } from "./accusing.ts";
 import { followSending } from "./as-sent.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
@@ -17,7 +18,7 @@ import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versions
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
 import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
 import { asRead } from "./prepare.ts";
-import { type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
+import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
 import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -73,23 +74,36 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   // What else of the action is withheld refuses nothing: only what the file must say, and what a sentence cites.
   const file = Eyes.on(state, eyes.ctx, action.action);
   if (file !== null && words !== null) printedWith(file, of);
-  const unchecked = those((one) => checked.unchecked.has(one.words));
+  const accused = words === null ? new Map() : accusedIn(asking, version, text.purpose);
+  const stake = stakeDeclared(state, text.project);
+  // The stamp prints the team's own stake too.
+  const ofTeam = teamIdentityOf(state.given.publicRead).stake?.says;
+  const declared = [action.stake?.words, stake.ok ? stake.value?.says : null, ofTeam];
+  const stakes = [...new Set(declared.flatMap((one) => one ?? []))];
+  const beside = stakes.map((one) => [one, accusedBeside(asking, one)] as const);
+  const unchecked = [
+    ...those((one) => checked.unchecked.has(one.words) || accusesOf(accused, one.words) === null),
+    ...beside.flatMap(([one, accuses]) => (accuses === null ? [one] : [])),
+  ];
   if (unchecked.length > 0 || file?.withheld === true) give("text_withheld", unchecked);
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
   const contradicted = those((one) => checked.contradicted.has(one.words));
   if (contradicted.length > 0) give("sentence_contradicted_held", contradicted);
-  // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
   const unresolved = those((one) => !one.covers);
   if (unresolved.length > 0) give("sentence_unresolved", unresolved);
-  const claiming = action.claimsBreach ? [] : those((one) => one.mark?.resolved === "claims_breach");
-  if (claiming.length > 0) give("breach_not_claimed", claiming);
-  if (claimStands(state.given.actions, action.action) === "ungrounded") give("breach_ungrounded");
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  const accusing = [
+    ...those((one) => (accusesOf(accused, one.words)?.length ?? 0) > 0),
+    ...beside.flatMap(([one, accuses]) => ((accuses ?? []).length > 0 ? [one] : [])),
+  ];
+  if (accusing.length > 0) give("words_accuse", accusing);
 
   const filled = new Set<string>(fillsHeld(state, version).flatMap((one) => (one.value === null ? [] : [one.blank])));
   const open = blanksIn(words ?? "").filter((name) => !filled.has(name));
   if (open.length > 0) give("blank_open", [], open);
   if (answerAsked(text.purpose) && !answerDayStands(state, of)) give("answer_day_missing");
-  if (!stakeDeclared(state, text.project).ok) give("stake_unread");
+  if (!stake.ok) give("stake_unread");
   return refusals;
 }
 

@@ -61,9 +61,11 @@ const seesRecord = (kernel: Kernel, ctx: CallContext, project: Id<string>, recor
   heldAndVisible(kernel.start.record, ctx, record).ok ||
   projectedBundle(kernel.start.projector, { project }, record).ok;
 
+// That a document was shared with more projects gives no line, so no week is told as waiting for it.
 const seesChange =
   (ctx: CallContext) =>
-  ({ restrictedTo }: Change): boolean => {
+  ({ change, restrictedTo }: Change): boolean => {
+    if (change === "widened") return false;
     const { projects } = ctx.sight;
     return restrictedTo === null || projects === "all" || restrictedTo.some((one) => projects.includes(one));
   };

@@ -267,7 +267,7 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:s4na5x — A file inside a captured archive is part of that archive, not derived from it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type HeldDocument = {
@@ -494,7 +494,7 @@ export type DocumentDigests = {
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:w32y90 — None of the volatile-region work is put to a member
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export const digestsOf: (
   reviewing: Reviewing,
@@ -1350,14 +1350,15 @@ export const captureAccounts: Op<
 // ---- a document limited, opened, removed or cut back ----
 
 /** Takes the handle, the open transaction, which it joins, the context of the caller's own call, documents, and the
- *  projects they are about to be limited to, or `null` where they were just opened, and brings the record's links into
- *  step: about to be limited, each `links_to` edge that would name one to somebody who may not see it (`linkFrontier`)
- *  is withdrawn, so that a page's link, which is no citation, keeps nobody from limiting; opened, those that may then
- *  stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
+ *  projects they are about to be limited to, or are all limited to since they were just shared with more, or `null` where
+ *  they were just opened, and brings the record's links into step: limited, each `links_to` edge that would name one to
+ *  somebody who may not see it (`linkFrontier`) is withdrawn, so that a page's link, which is no citation, keeps nobody
+ *  from limiting; shared or opened, those that may then stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
  *  limiting is then refused (`limitDocuments` of `intake/capture`), the caller undoes the whole transaction, and no
- *  edge is gone. It is a part of `limitToProjects` and `openToTeam` of `intake/withholding`, which alone calls it. */
+ *  edge is gone. It is a part of `limitToProjects`, `shareWithProjects` and `openToTeam` of `intake/withholding`, which
+ *  alone calls it. Documents that were shared and are limited to other projects than each other are given apart. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const fitLinks: (
   reviewing: Reviewing,
   tx: Transaction,

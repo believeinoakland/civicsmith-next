@@ -270,13 +270,13 @@ export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   dependsOn: [],
 });
 
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = must(
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "administrator" | "deactivated_at"> = must(
   declareExposure(
     PACKAGE_NAME,
     "head",
     MEMBERS,
-    ["member", "active", "deactivated_at"],
-    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
+    ["member", "active", "administrator", "deactivated_at"],
+    "credentials checks inside its own ops that a member exists and is active, and whether they administer the team, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
   ),
   "the members' exposure",
 );

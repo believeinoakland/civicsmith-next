@@ -1,6 +1,7 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
 import type * as review from "@civicsmith/intake-review";
+import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as members from "@civicsmith/kernel-members";
@@ -28,6 +29,7 @@ import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldCaptures" | "heldDocument" | "releaseDocuments"> &
+  Pick<typeof withholding, "limitedDocuments"> &
   Pick<
     typeof authority,
     | "agreeOwner"
@@ -191,6 +193,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   labelsOf: opRef("labels_of"),
   leaveAsOwner: opRef("leave_as_owner"),
   linkObjective: opRef("link_objective"),
+  limitedDocuments: opRef("limited_documents"),
   listCases: opRef("list_cases"),
   lookedAtFlag: opRef("looked_at_flag"),
   memberFacts: opRef("member_facts"),
