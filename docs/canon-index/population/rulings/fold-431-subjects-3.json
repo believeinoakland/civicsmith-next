@@ -1,9 +1,0 @@
-{
- "reason": "The last three screens (Money trail, Calculation and Standard) are built in the package of the screens of what the record follows (harvest map §6 item 431, whose division gives them to it).",
- "source": "docs/harvest/HARVEST-MAP.md §6 item 431",
- "ops": [
-  { "op": "link", "src": "xqy2n0", "rel": "implements", "dst": "ctghwy" },
-  { "op": "link", "src": "xqy2n0", "rel": "implements", "dst": "x6e7zq" },
-  { "op": "link", "src": "xqy2n0", "rel": "implements", "dst": "pex8b5" }
- ]
-}

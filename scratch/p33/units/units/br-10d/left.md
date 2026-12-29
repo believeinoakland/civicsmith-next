@@ -1,0 +1,34 @@
+# 10d, stopped at the handover (29 December 2026): almost all is still to build
+Branch claude/br-10d (worktree /home/user/br-10d), pushed: ONE commit, only plumbing in ui/case (package.json, tsconfig, lockfile by hand, `ops.ts` and its test: `readDetermination`, `labelsOf`, `namesOfNorms`, `readEvent`; new dependencies substrate/entities and substrate/norms, types alone). Not compiled or tested. No page changed. `rules-seen.draft.ts` beside this file is the first new file, never compiled. No account, body or ids yet.
+
+## Read again only this
+screens-answers.md §3, §1 (7, 11) and the 10d rows of §8; case-held-answers.md §15, 1 to 4; `slice/case-check-forms` `CaseNotice` and `RuleUnstated`; ui/case/CLAUDE.md. For the manner: ui/subjects `src/standard-acts.ts`, ui/published `src/rules.ts`, ui/matter `src/standing.ts`.
+**Overtaken in screens-answers §3** by items 1095, 1114, 1156: "an owner can't leave out a rule" and "Everything your team set beside a rule goes in"; no outcome in a line without its part (d738cc), so a line says none or "Civicsmith states an outcome"; the kind of reason is public, and the warning is told to every owner alike.
+
+## Design
+1. **Case, new section after "Findings and their roles"** (`src/case-rules.ts`): "Rules it sets beside an act". Says that a case may speak of no rule; its owners choose which; the evidence decides what is said, and it goes in whole.
+   - One box an act (kind, which leads to /app/matter/<determination>; office; day), acts with a chosen rule first; within it a row a rule: citation, portion, tags "In this case", "In the last edition", and an owner's button to put it in or take it out. This leaves room for the act notices of act-named and for a proposed determination (1125, 1127).
+   - Chosen: what THE CASE says, from the evidence of the draft's copy (`determinations` of `Evidence`): `says` whole (screen.published.rule-states), `before`, or `rule-none-*`, or "Not drawn yet"; drawn and absent: the notice says why. Beneath it, for an owner, the notices of that rule.
+   - Not chosen (owners alone): the outcome's word with its part and what wasn't looked at (screen.matter.speaks-of*, as standard-acts.ts), and the team's statement (`NormShown.says`) in a fold; withheld, since-fell, none-stated as Matter has them. `says` itself names what is missing.
+   - A member who is no owner sees the chosen ones only, no button, no notice. The op takes any writer; offered to owners alone, as the comments a case carries are.
+   - Saved with `saving` over part `rules`, whole: an unseen one goes back by `{ key }`, else `{ determination, norm, portion }`; none is `null`. The composing tells of a rule the determination hasn't.
+2. **What is offered:** `determinations` asked by each finding of the draft (`finding` = its question, first 20, superseded out), since a rule goes in only on a finding of this case or an earlier edition; for a next edition also those the last one states (`readCase`; its text's last line is the facts, see `factsOf` in docket-seen.ts). Each read whole with `readDetermination`, then its names. One reading `ruled` for Case and the ceremony (`askRules`); `each` can't be the first argument of `each`, only nested. The same ask is made once.
+3. **Ceremony** (`src/ceremony-rules.ts`), after `strengths`, in the first step: "What this case states of rules", from the prepared text where there is one (last line parsed), else the draft's evidence, for every member; for an owner the notices from `noticesIn`, and taking a rule out. Out of `otherNotices` then: rule_not_stated, rule_held_by, rule_not_given, left_out_others, left_out_against, rule_reads_otherwise, left_out_unmentioned, shown_no_more, cause_not_shown, determination_left_out, waits_for_publication of a determination; shared code in `src/rules-told.ts`. rule_held_by: each document with its reason (words are in the `case-checks` vocabulary), documents nobody laid, questions held (asked in `answers[].asks`; "" = the act's days or how the rule stood), with the way to Matter. rule_reads_otherwise: two sentences, seen beside the rule or not (`screen.publish.rule-before-seen`, `-unseen`). brought_by_rules is counted under `republishes`.
+4. **Documents on Case:** at each, the rules of which the statement rests on it, worked out from the evidence as `restingOn` of ui/published does; "No finding cites it" only from the owner's `brought_by_rules`.
+5. **Citing:** offer only acts whose rules the case has (any other cite names nothing in the case), named by act, office, day and rules, never by id; the reading `determined` goes.
+6. **Faults:** a `StatedFault` names its rule by places; show it from the evidence only while `drawn` and nothing `moved`. Words that accuse in a claim (`at` is `chain[n].claim`): "Conclude the question again on another reading.", with the link.
+7. **Void prepared case:** new words for `determination_changed` in edge/words `slice-case-checks.ts` (a release corrected a list or a calendar too): what `nn7cedef0` asked. Prepare it again.
+8. **Review copy inside the team** (`review-shown.ts` `whole`, `review-file.ts`) shows no rule at all today, though a draft can now have them: add acts and rules after the findings, "Not drawn yet" included, and `rulesLeftOut`.
+9. Papers: ui/case CLAUDE.md (files, a rule), the comments of contract.ts, "As built (10d)" and §3 in screens-answers.md, ui-drawings.md, owed/br-10d.md, the ui/case row out of owed/br-6b2.md.
+
+## Gaps beneath (none stops the page, none mended)
+- `brought_by_rules` gives ids without the rule (§7, 6 asked for it): 4 above does without. `CaseFault` has no `rule: RuleOf` (§7, 7): 6 does.
+- `actCalled` can't be called from a browser, so the act stands by its event's kind and day, as on Matter.
+- The act undone waits for 6c (`about.ts` of ui/published). "Not compared" on another team's case isn't needed: ui/case shows none of their determinations.
+- Nothing about lists of private persons (1207, 1208, 1204) is touched here.
+
+## Notices
+20 open on ui/case. Met whole by this unit: `nwzz8bc5z`; and the work of `nn7cedef0` (closed). In part: `n4tsh6yh6`, `nhb9ja7tv`, `nme2dn68p` (the rules' lines alone), `n9qkjtdmk` (rules, not evidence). For units 11 to 14: nytgv3wzn, nq9wc6kn1, nr2tzqfrx, ncefh4xc3, n48ej0jmx, n2fg3tvxe, nns0mdpkc, naqyr4e4f, nv2p0h4gr, nhgkhejbg; ncjtjznyw and nhb66veet with lists of persons; not looked into: nxscmfm0q, n817c8gtv, nf9dk4rrp.
+
+## Next step
+Finish `rules-seen.ts` from the draft, put `ruled` into `asks` and `Reads` of case-seen.ts and ceremony-seen.ts, then 1, 3 and the rest in order; tests in test/case.test.ts, ceremony.test.ts and review.test.ts from readings (`a-draft.ts` has the part `rules`; ui/matter `test/given.ts` shows a determination). To draw the pages: units/br-10f-2/draw/draw.ts is the program to adapt. Then one `pnpm check` of ui/case and edge/words, biome, package-keys.

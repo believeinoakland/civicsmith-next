@@ -1,0 +1,3 @@
+A case with many rules can't be prepared: the runtime ends one call after 30 seconds of computing, and by reckoning a preparation reaches that at some 16 rules in one case. Measured on an idle machine: 4.0 seconds with one rule, 10.7 with five, some 1.7 more for each. Not tried above five. A draft takes up to 500 entries, and nothing tells its owners of the bound, so the case could neither be prepared nor signed.
+
+What would mend it, either alone or both: a larger computing limit for that Worker (the platform allows it by its configuration), or less work after the write in `prepareCase`, by which all is worked out a second time. Until then the owners should at least be told that the case has too many rules, and not meet a call that ends without an answer.

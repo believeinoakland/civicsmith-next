@@ -1,0 +1,3 @@
+- Pull request 1206, head 1b91088a8, ready, no auto-merge. 343bb8859 (the reader's mends) is read by nobody but the reader.
+- After the merge close ids.txt (four, all rightly closed).
+- Left open on these packages, not this unit's: n4e73evq6, nndb69wva (ui/matter), ndeq09c47 (slice/norm-answers), item 1158; n4kwf4sxp (ui/question), item 1161.
