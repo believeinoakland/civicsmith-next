@@ -1,7 +1,7 @@
 // Whether the norm or the order that an obligation rests on has ended, and the last day it was in force. One that was
 // amended, renumbered, recodified, renewed or superseded has not ended. Practice, a dependency and a recommendation hold no
-// end; and a contract's period, past its end, tells of no end either, since a renewal or a termination is an event that the
-// period is read beside: it stands in the derivation, and takes nothing back.
+// end; and a contract's period, past its end, takes nothing back either: what a clause asks may be due after the term, and a
+// renewal or a termination is an event that the period is read beside. It stands in the derivation.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   inForce,

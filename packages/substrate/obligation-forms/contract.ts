@@ -398,8 +398,9 @@ export type Derivation = {
  *  sets off none. Once it has ended by the instant asked, what it set off and is due only after its last day in force is
  *  owed no more: it reads `discharged`, whatever it read before, unless it was met, and its derivation's `sourceEnded` says
  *  so. What was due by that day stays as it was, overdue too. One amended, renumbered, recodified, superseded or in force
- *  again has not ended; nor has one overridden, or one of whose end or going on something isn't known; and practice, a
- *  dependency, a recommendation and a contract's clause are not asked, since of these no end is held. Where a source's
+ *  again has not ended; nor has one overridden, or one of whose end or going on something isn't known. Practice, a
+ *  dependency and a recommendation hold no end; and a contract's period, past its end, takes nothing back: what a clause asks
+ *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
  *  being in force on the day that sets it off isn't known the occurrence stands as
  *  its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
  *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
