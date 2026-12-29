@@ -47,3 +47,4 @@
 - 1253: ci failed once on app/plane names.test (use-counts missing in LIBRARIES), mended ff3b92b763, pushed; my own commits being read by ac496; then bg.sh 1253
 - my commits on joint READ sound; bg.sh 1253 runs again
 - unit 3 BUILT b6a2a6c71a (ids n33c4cax9,nr12shgm7,nwz9d3t5s + 1253's notice on datasets; new flaw nk11dd1v5 substrate/analysis for the rest); blind reader going; lands after 1253 (by #14)
+- 1253 MERGED 20:52 (9afd60058), 5 notices closed, both told. Handover being written on claude/sm-b13-handover
