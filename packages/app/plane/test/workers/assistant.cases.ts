@@ -234,6 +234,12 @@ export const Cases = casesObject({
       assert.deepEqual(await stands(wizard.id), ["script", []]);
       assert.equal((await sends("start_assistant_on", { item: wizard.id })).code, "not_for_assistant");
 
+      // Nothing is offered that its route would refuse.
+      const kept = { what: { kind: "project", project }, reason: "It names a source." };
+      await asks("keep_from_ai", { ...kept, on: true });
+      assert.deepEqual(await stands(item.id), ["hypotheses", []]);
+      await asks("keep_from_ai", { ...kept, on: false });
+
       await again();
       await asks("start_assistant_on", { item: item.id });
       await asks("start_assistant_on", { item: item.id });

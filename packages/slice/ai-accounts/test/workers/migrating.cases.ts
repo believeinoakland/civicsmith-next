@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { declareSecretPurpose, keepSecret } from "@civicsmith/kernel-credentials";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { AI_ACCOUNTS_PACKAGE } from "../../contract.ts";
+import { AI_ACCOUNTS_PACKAGE, type AiUse, openingStatement } from "../../contract.ts";
 import { KEYS, PASS, SEAT } from "./lists.ts";
-import { actor, DAY, HOUR, PLANTED, value, world } from "./support.ts";
+import { actor, at, DAY, HOUR, PLANTED, value, world } from "./support.ts";
 
 const CONNECTED = "2026-12-01T09:00:00.000Z";
 const EARLIER = {
@@ -53,6 +53,12 @@ export const Cases = casesObject({
               ),
             );
           }
+          value(
+            run(
+              tx,
+              sql`INSERT INTO ${table("opening")} (account, generation, hold, call, whom, statement, sent_at, reply, objected) VALUES (${"AIACCT-key"}, 1, ${"hold-1"}, ${"call-1"}, ${"one_member"}, ${"What was told before."}, ${CONNECTED}, ${"I object."}, 1)`,
+            ),
+          );
           value(run(tx, sql`INSERT INTO ${table("order_rule")} (owner, carries_on) VALUES (${"member:fay"}, 1)`));
           value(
             run(
@@ -75,6 +81,27 @@ export const Cases = casesObject({
       assert.equal(order.accounts.length, 4);
       // A use there was none of when an account was set is one nobody switched on.
       assert.deepEqual([...new Set(held.map(({ uses }) => uses.reply))], [false]);
+      // Looking through limited documents is on where nothing was said of it, and off on a member's own subscription.
+      const looking = held.flatMap(({ plan, uses }) => (uses.limited_look ? [plan] : []));
+      assert.deepEqual(looking, [KEYS, KEYS]);
+
+      // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+      const account = held.find((one) => one.account === "AIACCT-key")?.account;
+      assert.ok(account !== undefined);
+      const opening = async (use: AiUse) =>
+        value(await w.presents(w.fay, account, "fay", null, use)).opening?.statement ?? null;
+      assert.deepEqual([await opening("ask"), await opening("limited_look")], [null, openingStatement("one_member")]);
+      const told = { toldOfLooks: true, for: "one_member", reply: "I object to that.", objected: true } as const;
+      const call = { account, connecting: 1, hold: "hold-2", call: "call-2", at: at(w.now()) };
+      w.note((tx) => w.held.noteOpening(tx, { ...told, ...call }));
+      assert.equal(await opening("limited_look"), null);
+      const objections = (await w.held.waitingOf(await w.admit(w.fay))).waits.flatMap((one) =>
+        one.about === "objection" ? [[one.toldOfLooks, one.opening.reply]] : [],
+      );
+      assert.deepEqual(objections, [
+        [false, "I object."],
+        [true, "I object to that."],
+      ]);
       assert.ok(!w.everything().includes("signin-1") && !w.everything().includes("SEALED"));
     },
 

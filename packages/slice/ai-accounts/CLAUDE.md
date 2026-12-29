@@ -55,6 +55,9 @@ Consumer: `ai-accounts-upkeep`.
 
 What a contributor must keep:
 
+- `Account.said` is what a row says of its uses, and `usesOf` (`src/account.ts`) what stands: `limited_look` is on where nothing was said, but on a member's own subscription. Nothing writes the default into a row.
+- The statement to an account's AI tells every way it may be used. One that begins to be used otherwise is told again ahead of the first such call, by the clause its kept statement lacks (`openingDue`).
+
 - Whatever judges and then writes does both with nothing awaited between, and what `AccountsHeld` answers without a promise it answers at once, since whoever asks judges by it and then holds room.
 - A place in the key store, and a connection's name, is recorded before anything is asked for by it; what opens a sign-in in a program is sealed as soon as there is one. Beside it stand the names of the sign-in and of its member (`program_sign_in`), which open nothing and by which it is ended once its secret is gone (`closedSignIns`), as a deactivation leaves it. What an act leaves outside the tables is found again from the rows (`upkeep.ts`), never remembered.
 - No argument, answer, row or log holds a key or a provider's token. A new way of connecting hands its secret from the browser to whoever keeps it.
