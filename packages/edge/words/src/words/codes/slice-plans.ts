@@ -5,8 +5,8 @@
 import type * as Plans from "@civicsmith/slice-plans";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
-/** What a refusal tells as a fact of its own: which part of what was given is at fault, and how a scenario or an
- *  option stands, one that nobody has decided being `undecided`. The contract has no type of it. */
+/** What a refusal tells as a fact of its own: which part of what was given is at fault, and how a scenario, an
+ *  option or its date stands, an option that nobody has decided being `undecided`. The contract has no type of it. */
 type Told =
   | "after_days"
   | "answers_hostile"
@@ -43,6 +43,7 @@ type Told =
   | "in_use"
   | "aside"
   | "undecided"
+  | "source_ended"
   | Exclude<Plans.Disposition, "open">;
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -154,6 +155,7 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
     in_use: "In use",
     aside: "Set aside",
     undecided: "Undecided",
+    source_ended: "Nothing is owed any more: the law it rests on ended first",
     chosen: "Chosen",
     declined: "Declined",
     done: "Done",

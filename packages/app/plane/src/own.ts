@@ -583,6 +583,7 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
     BIAS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
+    JUDGMENTS_PACKAGE.name,
     NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,

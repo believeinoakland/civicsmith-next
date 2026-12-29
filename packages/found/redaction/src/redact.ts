@@ -28,7 +28,7 @@ export async function redactFile(
     const asked = checkPlaces(places);
     const bytes = await bytesOf(source);
     const { format, mediaType, charset } = await formatOf(bytes, options.declaredType ?? null);
-    const passages = new Passages();
+    const passages = new Passages(options.mayStand);
     const leftOut = new Set<LeftOut>();
     const allow = options.shownElsewhere === "allow";
     const { yieldNow } = options;

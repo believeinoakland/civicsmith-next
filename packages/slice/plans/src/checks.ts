@@ -25,8 +25,8 @@ const any = (each: readonly Stands[]): Stands =>
 const isRegulated = ({ basis: { basis } }: DateHeld): boolean => basis === "rule" || basis === "commitment";
 /** Whether a date falls before a day. One for which nothing is owed any more falls nowhere. */
 function isBefore(door: Door, option: OptionHeld, date: DateHeld, day: string | null): Stands {
-  const { due } = dateNow(door, option, date);
-  if (due !== null && "nothingOwed" in due) return null;
+  const { due, over } = dateNow(door, option, date);
+  if (over !== null || (due !== null && "nothingOwed" in due)) return null;
   const days = daysOfDue(due);
   if (days === null || day === null) return "undetermined";
   if (days.last !== null && days.last < day) return "holds";

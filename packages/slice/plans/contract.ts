@@ -81,7 +81,7 @@
 // |---|---|---|
 // | a checkpoint | so many days after its phase started, the scenario not set aside | `judgeCheckpoint`; the condition laid out in other words, which asks anew by the same day |
 // | a review | once a day of the rhythm came since the later of the last review, the rhythm's setting and the plan's going on | `recordReview`, all that came at once |
-// | to look again | on its day | going on, or a pause anew |
+// | to look again | on its day | going on, after which it may be paused anew |
 // | preparation | on the day its member set, while it is wanted | done, dropped, or another day |
 //
 // Each goes to whoever took it up last, else to whoever laid it out or set it, while they take part in the plan's
@@ -183,7 +183,7 @@ import type {
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
-import type { ActionDates, BasisMalformed, ClockBasis, ClockId } from "@civicsmith/slice-action-dates";
+import type { ActionDates, BasisMalformed, ClockBasis, ClockId, DateSourceEnded } from "@civicsmith/slice-action-dates";
 import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
@@ -743,16 +743,19 @@ export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
  *  from it, `null` where the basis names an event withheld; the entry of the option's action, not yet settled and
  *  seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
- *  where several do, or `null`; and the day the caller asked to be reminded of it, there or here, theirs alone, or
- *  `null`. */
+ *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
+ *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
+ *  asked to be reminded of it, there or here, theirs alone, or `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type OptionDate = {
   readonly date: string;
   readonly says: Written;
   readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
   readonly onClock: ClockId | null;
+  readonly sourceEnded: DateSourceEnded | null;
   readonly reminder: string | null;
 };
 /** How a member took a proposal up: as it was proposed, edited, or in their own words in its place. */
@@ -838,7 +841,7 @@ export const writeOption: Op<
   "authored"
 > = writeOptionImpl;
 /** A day to be reminded is given for a date that is none of the option's, or while the option is not chosen or the
- *  plan is closed. To ask for none is refused for neither, nor for a date the option has no longer. */
+ *  plan is closed, or of which nothing is owed any more (`sourceEnded`). To ask for none is refused for neither, nor for a date the option has no longer. */
 export type ReminderRefused = "reminder_refused";
 /** The date stands on the clock of the option's action (`OptionDate.onClock`): the items name the action, and a fact
  *  the entry (`clock`). A reminder of it is asked for there (`remindMe` of `slice/action-dates`). To ask for none
@@ -1042,12 +1045,13 @@ export type CheckpointUnknown = "checkpoint_unknown";
 /** The phase has not started, its checkpoint's day has not come, or that can't be told by the call. */
 export type CheckpointNotDue = "checkpoint_not_due";
 /** Takes a phase's checkpoint, how the plan read, whether the member judges its condition met, and a note, `null` for
- *  none, which judging it again needs; and records that. A later judgment stands in place of an earlier, which stays in
+ *  none, which judging it again needs and which no machine drafts; and records that. A later judgment stands in place of an earlier, which stays in
  *  the history: what hangs on it starts by the one that stands, and what a member already did stays done. The
  *  condition is words, and only a member judges it; one not met says nothing of any public body. Rung: reversible. */
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:6yerxn — A member takes every act that commits the team
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export const judgeCheckpoint: Op<
   {
     readonly plan: string;
@@ -1055,7 +1059,7 @@ export const judgeCheckpoint: Op<
     readonly scenario: string;
     readonly phase: string;
     readonly met: boolean;
-    readonly note: Wording | null;
+    readonly note: Reason | null;
   },
   { readonly scenario: ScenarioShown },
   ActRefused | PlanMoved | ScenarioUnknown | CheckpointUnknown | CheckpointNotDue | ReasonMissing,

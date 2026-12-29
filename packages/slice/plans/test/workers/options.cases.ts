@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import { ACTION_PACKAGE, actionOf } from "@civicsmith/slice-action";
+import { ACTION_PACKAGE, actionOf, changeWithReason } from "@civicsmith/slice-action";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, DUES, id, TIPS, type Who } from "@civicsmith/world";
+import { type ArgsOf, DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -23,6 +23,7 @@ import {
   type OptionProposal,
   type OptionShown,
   optionSeen,
+  PLANS_PACKAGE,
   type PlanId,
   plansResting,
   remindMeOfOption,
@@ -319,6 +320,52 @@ export const Cases = casesObject({
       ]);
       await w.done("bo", remindMeOfOption, ask(end, null));
       assert.deepEqual(await reminders("bo"), [null]);
+    },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a date of an option that its action's clock says is owed no more is due no more: nothing points at it, and no reminder of it comes":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const [{ matter } = { matter: "" }] = plan.about;
+      const to = { is: "office", office: one.office } as const;
+      const cites = { document: one.document, extent: paragraph(0) };
+      const promised = { basis: "commitment", date: on("2026-12-24"), cites };
+      const made = await writes(w, plan.plan, option([matter], { dates: [date("They answer", promised)], to }));
+      const [{ date: key } = { date: "" }] = made.dates;
+      const ask = (day: string | null) => ({ plan: plan.plan, option: made.option, date: key, on: day });
+      await decides(w, plan.plan, [made.option], "chosen");
+      await w.done("ann", remindMeOfOption, ask("2026-12-23"));
+      const { action } = await w.done("ann", startOption, await starting(w, plan.plan, made.option, to));
+      await deeds.breathe();
+      w.clock.advance(3 * DAY);
+      const now = async () => {
+        const its = await reads(w, plan.plan);
+        const [shown] = its.options.find((each) => each.option === made.option)?.dates ?? [];
+        const told = (await w.items("ann", PLANS_PACKAGE)).filter(
+          ({ kind }) => String(kind.name) === "option_reminder",
+        );
+        const passed = its.checks.filter(({ check }) => check === "date_passed").length;
+        return [shown?.sourceEnded, shown?.reminder, passed, told.length];
+      };
+      assert.deepEqual(await now(), [null, "2026-12-23", 1, 1]);
+
+      const norm = await deeds.ruled(w, one.office, { until: "2026-06-30" });
+      const { seen } = value(actionOf(actionsOf(w), await w.as("ann"), action));
+      const laws = [{ level: "city", citation: words("Ordinance 9"), norm }];
+      const { action: held } = await w.done("ann", changeWithReason, {
+        ...{ action, seen, change: { set: "laws", laws }, reason: words("It governs this.") },
+      } as never);
+      const law = String(held.laws[0]?.law);
+      const states = { says: words("They answer"), owedBy: "them", law, proposed: null, basis: window_("2026-12-24") };
+      await w.done("ann", stateClock, { action, entry: null, states } as never);
+      assert.deepEqual(await now(), [{ norm, lastDay: "2026-06-30", exact: true }, null, 0, 0]);
+      const refused = await w.ask("ann", remindMeOfOption, ask("2027-01-20"));
+      assert.deepEqual(refused.ok || [refused.code, refused.facts?.at(-1)], [
+        "reminder_refused",
+        { name: "state", code: "source_ended", owner: PLANS_PACKAGE.name },
+      ]);
     },
 
   // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why

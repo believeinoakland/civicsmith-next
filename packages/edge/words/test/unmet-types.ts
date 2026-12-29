@@ -395,6 +395,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConflictCode",
       "ContactPlace",
       "LanguageWordsCode",
+      "PersonHeading",
       "ProfileFaultCode",
       "ProfileId",
       "RuleListFound",
