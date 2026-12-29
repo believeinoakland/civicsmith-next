@@ -449,6 +449,11 @@ export const ITEMS = {
       cited_there:
         "The question already rests on it, and it isn't shared with every project that draws on the question.",
       both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
+      read_there: "An AI read it and thinks that it bears on this question: {why}",
+      read_there_unsaid:
+        "An AI read it and thinks that it bears on this question. The page of each piece shows the passage.",
+      several_ways:
+        "An AI read some of it and thinks that it bears on this question. The question rests on the rest already, or the rest names what it is about.",
     },
   },
   copy_due: {

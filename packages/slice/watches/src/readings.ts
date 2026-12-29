@@ -1,6 +1,7 @@
 // What the exported rows name, and what is done over the tables once a copy is put back.
 import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { looksUnsaid } from "./beside.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { runIn, State } from "./state.ts";
 import { COMING, TABLES } from "./tables.ts";
@@ -30,6 +31,8 @@ export const watchesRebuild: typeof C.watchesRebuild = (watches) => {
     rebuild: () => {
       state.transact(null, (tx) => {
         runIn(tx, sql`DELETE FROM ${COMING}`);
+        // Who said that no AI may look through what they hold is in no copy, so none does until each says that it may.
+        looksUnsaid(tx);
         return accept(true);
       });
       return null;
