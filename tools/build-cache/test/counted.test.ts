@@ -2,18 +2,21 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { filesOf, passedIn, restsOfFiles, type TestFile } from "../src/counted.ts";
+import { filesOf, passedIn, passOf, restsOfFiles, type TestFile } from "../src/counted.ts";
+import { patiently } from "../src/patience.ts";
+import { startRelay } from "../src/relay.ts";
 import { knownOf } from "../src/rests.ts";
-import { checkout, ownCode, TURBO, write } from "./support.ts";
+import { FILE_PASS, isFilePass, isMark, isSuitePass, SOME_PASSED } from "../src/stores.ts";
+import { checkout, ownCode, storeIn, TURBO, write } from "./support.ts";
 
 const TOP = "packages/x/top";
 const noting = (name: string, isFailing = false) =>
   `import { test } from "node:test";\nimport { appendFileSync } from "node:fs";\nappendFileSync("../../../ran", "${name} ");\ntest("${name}", () => {\n  if (${isFailing}) throw new Error("no");\n});\n`;
 
-function repository(t: TestContext): string {
+function repository(t: TestContext, files: Readonly<Record<string, string>> = {}): string {
   const root = checkout(t, {
     "tsconfig.json": '{"files":[],"references":[]}',
     ".gitignore": ".turbo/\nnode_modules/\nran\n",
@@ -24,6 +27,7 @@ function repository(t: TestContext): string {
       devDependencies: { esbuild: "0.28.2" },
     }),
     ...Object.fromEntries(["one", "top", "two"].map((name) => [`${TOP}/test/${name}.test.ts`, noting(name)])),
+    ...files,
   });
   ownCode(root);
   write(root, ".node-version", process.version.slice(1));
@@ -46,6 +50,108 @@ function run(root: string, args: readonly string[], more: Readonly<Record<string
   return { code: status, ran, said: `${stdout}${stderr}` };
 }
 
+/** A record that lacks everything and never answers whoever gives it a pass, seen by a clock a hundred times as fast. It
+ *  writes down each pass offered. */
+const NEVER_TAKES = {
+  GITHUB_ACTIONS: "true",
+  ACTIONS_ID_TOKEN_REQUEST_URL: "https://github.example/token?x=1",
+  ACTIONS_ID_TOKEN_REQUEST_TOKEN: "ask",
+  NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(`
+    import { writeSync } from "node:fs";
+    const [soon, limit] = [setTimeout, AbortSignal.timeout.bind(AbortSignal)];
+    globalThis.setTimeout = (act, ms, ...rest) => soon(act, ms / 100, ...rest);
+    AbortSignal.timeout = (ms) => limit(Math.ceil(ms / 100));
+    const token = "x." + btoa(JSON.stringify({ exp: 9999999999 })) + ".x";
+    globalThis.fetch = async (url, { method = "GET", signal } = {}) => {
+      if (url.startsWith("https://github.example")) return Response.json({ value: token });
+      if (method === "GET") return new Response(null, { status: 404 });
+      writeSync(1, "offered\\n");
+      return new Promise((_, fail) => signal.addEventListener("abort", () => fail(signal.reason)));
+    };`)}`,
+};
+
+test("a record that takes no pass costs a run one bounded wait, however many files have passed", (t) => {
+  const root = repository(t);
+  for (let n = 0; n < 60; n++) write(root, `${TOP}/test/n${n}.test.ts`, "");
+  const { code, said } = run(root, ["run", "test"], NEVER_TAKES);
+  assert.equal(code, 0, said);
+  const offered = said.match(/^offered$/gm)?.length ?? 0;
+  assert.ok(offered > 0 && offered <= 32, `offered ${offered} times`);
+  assert.match(said, /new passes it still lacks: 6\d/);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a change to how tests are run, or to whether a file can be, runs each file again", (t) => {
+  const root = repository(t);
+  assert.equal(run(root, ["check", "x/top"]).code, 0);
+  const every = ["one", "top", "two"];
+  for (const [path, from, to] of [
+    ["tools/build-cache/src/suite.ts", /$/, "// another runner\n"],
+    ["tools/build-cache/src/parts.ts", /$/, "// other parts\n"],
+    ["turbo.json", '"outputs": []', '"outputs": ["made/**"]'],
+    ["package.json", /\}$/, ',"engines":{"node":">=1"}}'],
+  ] as const) {
+    write(
+      root,
+      path,
+      readFileSync(join(root, path), "utf8").replaceAll(from instanceof RegExp ? new RegExp(from, "g") : from, to),
+    );
+    assert.deepEqual(run(root, ["check", "x/top"]).ran, every, path);
+    assert.deepEqual(run(root, ["check", "x/top"]).ran, []);
+  }
+  chmodSync(join(root, TOP, "contract.ts"), 0o755);
+  assert.deepEqual(run(root, ["check", "x/top"]).ran, every, "a file's mode");
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("what a folder that a package declares whole rests on counts for each of its files, as for its suite", (t) => {
+  const root = repository(t, {
+    [`${TOP}/turbo.json`]: JSON.stringify({
+      extends: ["//"],
+      tasks: { test: { inputs: ["$TURBO_EXTENDS$", "$TURBO_ROOT$/tools/world/**"] } },
+    }),
+    "tools/world/package.json": '{"name":"@civicsmith/world","dependencies":{"@civicsmith/low":"workspace:*"}}',
+    "tools/world/src/a.ts": 'export const at = new URL("../../../packages/x/low/contract.ts", import.meta.url);\n',
+  });
+  assert.equal(run(root, ["check", "x/top"]).code, 0);
+  write(root, "packages/x/low/contract.ts", "export const low = 2;\n");
+  assert.deepEqual(run(root, ["check", "x/top"]).ran, ["one", "top", "two"]);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("what is kept of a suite, of a file and of some of its files are never taken for each other", async () => {
+  const encoded = (text: string) => new TextEncoder().encode(text);
+  const planned = { taskId: "p#test", task: "test", directory: "p", hash: "0", logFile: "l" };
+  const bodies = {
+    suite: passOf(planned, "x"),
+    file: encoded(FILE_PASS),
+    some: encoded(SOME_PASSED),
+    none: encoded("<html>"),
+  };
+  for (const [asked, isPass] of Object.entries({ suite: isSuitePass, file: isFilePass, some: isMark }))
+    for (const [held, body] of Object.entries(bodies)) {
+      const relay = await startRelay(storeIn(new Map()), null, { barred: () => false, changed: () => false });
+      const store = { ...storeIn(new Map()), read: async () => body };
+      const { lacking, unanswered } = await relay.lookUp(["a"], store, true, isPass);
+      assert.deepEqual([lacking.size, unanswered.size], [0, held === asked ? 0 : 1], `${asked}, answered ${held}`);
+      await relay.stop();
+    }
+});
+
+test("once the record was given up, or failed to keep two in a row, it is given no more", async () => {
+  let asked = 0;
+  const down = async (): Promise<never> => {
+    asked += 1;
+    throw new Error("down");
+  };
+  const patient = patiently({ name: "down", read: down, keep: down }, { quietMs: 0, mostMs: 0 }, () => {});
+  for (let n = 0; n < 9; n++) await assert.rejects(patient.keep("a", new Uint8Array()));
+  assert.equal(asked, 2);
+  await assert.rejects(patient.read("a"));
+  await assert.rejects(patient.keep("a", new Uint8Array()), /down/);
+  assert.equal(asked, 3);
+});
+
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("a file that passed by itself doesn't run again with its package, whose pass then counts in ci too", (t) => {
   const root = repository(t);
@@ -65,6 +171,14 @@ test("a file that passed by itself doesn't run again with its package, whose pas
   assert.match(again.said, /it failed on exactly this code/);
   write(root, `${TOP}/test/two.test.ts`, noting("two"));
   assert.deepEqual(run(root, ["check", "x/top"]).ran, [], "as it was when it passed");
+
+  write(root, `${TOP}/contract.ts`, "export const top = 3;\n");
+  write(root, `${TOP}/test/one.test.ts`, noting("one", true));
+  assert.equal(run(root, ["once", `${TOP}/test/one.test.ts`]).code, 1);
+  const others = run(root, ["check", "x/top"]);
+  assert.deepEqual([others.code, others.ran], [1, ["top", "two"]], others.said);
+  const left = run(root, ["check", "x/top"]);
+  assert.deepEqual([left.code, left.ran], [1, []], left.said);
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
@@ -109,5 +223,16 @@ test("of a failed suite no file counts as passed where its log leaves a doubt", 
   assert.deepEqual(passed(log(["test/b.test.ts"], 1)), []);
   assert.deepEqual(passed(log(["test/b.test.ts", ""])), []);
   assert.deepEqual(passed(log(["test/b.test.ts", "test/x.cases.ts"])), []);
+  assert.deepEqual(
+    passed(`ℹ cancelled 0
+ℹ fail 1
+✖ failing tests:
+
+test at test/a.test.ts:1:1
+✖ no
+  it said "✖ failing tests:"
+`),
+    ["test/b.test.ts", "test/c.test.ts"],
+  );
   assert.deepEqual(passed("ℹ cancelled 0\nℹ fail 1\n"), []);
 });

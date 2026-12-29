@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 import type ts from "typescript-parser";
-import { beneathOf } from "./beneath.ts";
+import { beneathOf, LIST } from "./beneath.ts";
 import { Lockfile } from "./lockfile.ts";
 import { hostOf, toolchainOf } from "./machine.ts";
 import { CODE, digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
@@ -22,6 +22,8 @@ export type Rests = {
   /** The files that count, with the time each last changed: a pass made while one of them did is not kept. */
   readonly times: string;
   readonly files: readonly string[];
+  /** Of a package's test file: the hash of all that every test file of the package rests on, but for the tests. */
+  readonly common?: string;
 };
 /** What counts of a file that is followed, by its path from the root: its text, or less of it, or null for nothing. */
 export type Counted = (file: string, text: string) => string | null;
@@ -147,8 +149,13 @@ function onlyPart(text: string, part: string): string {
   return kept.join("\n");
 }
 
+/** What the lists of other packages (beneath.ts) were when single files began to be kept, by their folders. A package that
+ *  declares the whole of such a folder counts its list in its suite; its files' hashes don't mention one that is as it
+ *  was, and the passes kept until then stand. */
+const LISTS_COUNTED: Readonly<Record<string, string>> = { "tools/world": "f70eb0732f2550a6" };
+
 /** The files that a package's test file rests on in the package and by what it declares, and the lines that say the rest. */
-function inPackage(root: string, own: Package, file: string, beneath: string) {
+function inPackage(root: string, own: Package, file: string, { packages, beneath, declared }: Known) {
   const { folder, files, tasks } = own;
   const within = (path: string): string => path.slice(folder.length + 1);
   const its = testsRunBy(root, own, [relative(join(root, folder), file)]);
@@ -156,18 +163,24 @@ function inPackage(root: string, own: Package, file: string, beneath: string) {
     (path) =>
       !/^(CLAUDE\.md|README\.md|biome\.json)$/.test(within(path)) && (!TESTS.test(path) || its.has(within(path))),
   );
-  const declared = testTasks(own)
+  const places = testTasks(own)
     .flatMap((task) => tasks[task]?.inputs ?? [])
     .flatMap((input) => (input.startsWith(FROM_ROOT) ? [input.slice(FROM_ROOT.length)] : []));
-  const outside =
-    declared.length === 0
-      ? []
-      : listed(root).filter((path) =>
-          declared.some((place) => path.startsWith(`${place}/`) || matchesGlob(path, place)),
-        );
+  const outside = declared([...new Set(places)]);
+  const lists = packages.flatMap((other) => {
+    // Turborepo's patterns take in names that begin with a dot, and Node's don't.
+    const place = `${other.folder}/${LIST.replace(/^\./, "")}`;
+    const isDeclared = places.some((each) => place.startsWith(`${each}/`) || matchesGlob(place, each));
+    const list = isDeclared && other.folder !== folder ? digest(beneath(other.folder)) : undefined;
+    return list === undefined || list === LISTS_COUNTED[other.folder] ? [] : [`${list} what ${other.folder} rests on`];
+  });
   const shared = ["tsconfig.base.json", ".node-version"].filter((path) => existsSync(join(root, path)));
   const isToldHost = testTasks(own).some((task) => tasks[task]?.env?.includes("CHECK_HOST"));
-  return { files: [...counts, ...outside, ...shared].map((path) => join(root, path)), lines: [beneath], isToldHost };
+  return {
+    files: [...counts, ...outside, ...shared].map((path) => join(root, path)),
+    lines: [beneath(folder), ...lists],
+    isToldHost,
+  };
 }
 
 /** The package whose test file this is, if it is one's. */
@@ -177,21 +190,62 @@ export const packageOf = (
   packages: readonly Package[] = packagesOf(root),
 ): Package | undefined => packages.find(({ folder }) => isIn(join(root, folder, "test"), file) && TESTS.test(file));
 
+/** How a package's tests are run: what counts for each whole suite, by turbo.json, and isn't among what a file of it
+ *  counts otherwise. */
+const COUNTED_BY_ITSELF = [".node-version", "tsconfig.base.json"];
+/** The passes of single files kept before this counted were made while it was exactly what this is the digest of. While it
+ *  is unchanged a hash doesn't mention it, and those passes stand. */
+const RUNNER_COUNTED = "62d2865bf13897cb";
+export function runnerOf(root: string): string {
+  const read = (path: string) =>
+    JSON.parse(existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : "{}");
+  const { cacheMaxSize: _, $schema: __, tasks = {}, globalDependencies = [], ...settings } = read("turbo.json");
+  const patterns: string[] = globalDependencies.filter((each: string) => !COUNTED_BY_ITSELF.includes(each));
+  const files = patterns.flatMap((each) =>
+    isFile(join(root, each)) ? [each] : listed(root).filter((file) => matchesGlob(file, each)),
+  );
+  const texts = files.map((file) => [file, digest(readFileSync(join(root, file)))]);
+  return digest(
+    JSON.stringify([settings, globalDependencies, tasks.beneath, tasks.test, texts, read("package.json").engines]),
+  );
+}
+
 /** What many of a checkout's programs rest on, read once for all of them while its code stands still. */
 export type Known = {
   readonly packages: readonly Package[];
   readonly lockfile: Lockfile;
   readonly beneath: (folder: string) => string;
+  /** The files of the checkout that a package's patterns from the root name. */
+  readonly declared: (places: readonly string[]) => readonly string[];
   readonly toolchain: string;
   readonly host: () => string;
+  /** How a package's tests are run, or nothing while that is as it was. */
+  readonly runner: readonly string[];
 };
 export function knownOf(root: string, beneath?: ReadonlyMap<string, string>): Known {
   let host: string | undefined;
+  let all: readonly string[] | undefined;
+  const lists = new Map(beneath);
+  const named = new Map<string, readonly string[]>();
+  const runner = runnerOf(root);
   return {
     packages: packagesOf(root),
     lockfile: new Lockfile(root),
-    beneath: (folder) => (beneath ?? beneathOf(root, false, folder)).get(folder) ?? "",
+    beneath: (folder) => {
+      if (!lists.has(folder)) lists.set(folder, beneathOf(root, false, folder).get(folder) ?? "");
+      return lists.get(folder) ?? "";
+    },
+    declared: (places) => {
+      const key = places.join("\n");
+      all ??= places.length === 0 ? undefined : listed(root);
+      const found =
+        named.get(key) ??
+        (all ?? []).filter((path) => places.some((place) => path.startsWith(`${place}/`) || matchesGlob(path, place)));
+      named.set(key, found);
+      return found;
+    },
     toolchain: toolchainOf(root),
+    runner: runner === RUNNER_COUNTED ? [] : [`${runner} how a package's tests are run`],
     host: () => (host ??= hostOf(process.env.PATH ?? "")),
   };
 }
@@ -238,9 +292,13 @@ export function restsOf(
   let isToldHost = true;
   const folders = new Set<string>(["."]);
   if (own !== undefined) {
-    const its = inPackage(root, own, program, known.beneath(own.folder));
-    for (const path of new Set([...its.files, ...told])) count(path, readFileSync(path));
-    lines.push(...its.lines);
+    const its = inPackage(root, own, program, known);
+    for (const path of new Set([...its.files, ...told])) {
+      count(path, readFileSync(path));
+      // Turborepo counts whether a file can be run.
+      if ((statSync(path).mode & 0o111) !== 0) lines.push(`can be run: ${label(path)}`);
+    }
+    lines.push(...its.lines, ...known.runner);
     folders.add(own.folder);
     isToldHost = its.isToldHost;
   } else {
@@ -285,7 +343,10 @@ export function restsOf(
   }
   for (const folder of folders) lines.push(`${lockfile.givenTo(folder)} ${folder}'s part of the lockfile`);
   const machine = [known.toolchain, isToldHost ? known.host() : null];
+  const tests = own === undefined ? [] : own.files.filter((path) => TESTS.test(path));
+  const shared = lines.filter((line) => !tests.some((path) => line.endsWith(` ${path}`)));
   return {
+    ...(own === undefined ? {} : { common: digest(JSON.stringify(["some", own.folder, machine, shared.sort()])) }),
     hash: digest(JSON.stringify(["once", label(program), given, machine, lines.sort()])),
     times: [...files]
       .sort()

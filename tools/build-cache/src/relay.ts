@@ -12,13 +12,13 @@
 // the pass beside the run. Turborepo itself would wait: its tasks once some twenty passes are on their way, and its end
 // for every one; and after three answers in a row later than a minute it hands on nothing for half a minute, so those
 // passes would be lost. What the shared cache was not given is offered to it at the end, and what fails then once again,
-// for about half a minute in all; `trouble` tells how many passes it still lacks.
+// for half a minute in all, or some two more where many passes wait; `trouble` tells how many passes it still lacks.
 
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { HASH } from "./artifacts.ts";
-import { type Store, whyOf } from "./stores.ts";
+import { isSuitePass, type Store, whyOf } from "./stores.ts";
 
 /** The shared cache is left alone until the run ends after this many failures in a row, or this many in all, or once
  *  lookups that failed took this long together. */
@@ -32,6 +32,9 @@ const LOOKED_UP_AT_ONCE = 16;
  *  add its own time. */
 const LAST_MS = 30_000;
 const LAST_OFFERS = 2;
+/** What is added to that for each pass that still waits, and at most, unless it was left alone. */
+const LAST_EACH_MS = 200;
+const LAST_MORE_MS = 120_000;
 
 export type Relay = {
   /** Turborepo's own variables, that send it here. */
@@ -42,12 +45,16 @@ export type Relay = {
   /** Looks up all that a run is to do before it begins, while the machine isn't loaded yet: the passes found are kept on
    *  this machine for the run to find. `asked` is the shared cache as it is asked for this (patience.ts). Answers the
    *  hashes that neither holds, and those for which no answer came. With `isAlone` nobody else makes these passes, and
-   *  the shared cache isn't asked again for what it lacks. */
+   *  the shared cache isn't asked again for what it lacks. What isn't a pass by `isPass` is no answer. */
   readonly lookUp: (
     hashes: readonly string[],
     asked: Store | null,
     isAlone?: boolean,
+    isPass?: (body: Uint8Array) => boolean,
   ) => Promise<{ readonly lacking: ReadonlySet<string>; readonly unanswered: ReadonlySet<string> }>;
+  /** Keeps what the run itself has found to have passed, on code that whoever calls knows stood still, as any pass of the
+   *  run: beside it, within the same bounds. Without `isShared` on this machine alone. */
+  readonly give: (hash: string, body: Uint8Array<ArrayBuffer>, isShared?: boolean) => Promise<void>;
   /** Why the shared cache last failed, whether its failures took too long and, once the relay has ended, how many new
    *  passes it still lacks; or null. */
   readonly trouble: () => string | null;
@@ -134,14 +141,18 @@ export async function startRelay(
       counts.withheld += 1;
       return;
     }
+    await give(hash, body);
+  }
+
+  async function give(hash: string, body: Uint8Array<ArrayBuffer>, isShared = true): Promise<void> {
     await machine.keep(hash, body);
-    if (shared === null) return;
+    if (shared === null || !isShared) return;
     waiting.set(hash, body);
     if (givers.size < GIVEN_AT_ONCE) startGiver(shared);
   }
 
   /** Gives the shared cache the passes that wait, one after another, until none does or it is left alone. */
-  async function give(store: Store): Promise<void> {
+  async function handOn(store: Store): Promise<void> {
     // Others take from the map and add to it meanwhile, which its iteration follows.
     for (const [hash, body] of waiting) {
       if (ending ? end.signal.aborted : leftAlone()) return;
@@ -152,14 +163,15 @@ export async function startRelay(
   }
 
   function startGiver(store: Store): void {
-    const giver = give(store).finally(() => givers.delete(giver));
+    const giver = handOn(store).finally(() => givers.delete(giver));
     givers.add(giver);
   }
 
   /** Offers the shared cache every pass it lacks, until it has them, each was offered often enough or the time is up. */
   async function shareTheRest(store: Store): Promise<void> {
+    const more = leftAlone() ? 0 : Math.min(waiting.size * LAST_EACH_MS, LAST_MORE_MS);
     ending = true;
-    const timer = setTimeout(() => end.abort(), LAST_MS);
+    const timer = setTimeout(() => end.abort(), LAST_MS + more);
     for (let offer = 0; offer < LAST_OFFERS && !end.signal.aborted; offer++) {
       for (const [hash, body] of failed) waiting.set(hash, body);
       failed.clear();
@@ -200,20 +212,21 @@ export async function startRelay(
     },
     counts,
     fromMachine,
-    lookUp: async (hashes, asked, isAlone = false) => {
+    give,
+    lookUp: async (hashes, asked, isAlone = false, isPass = isSuitePass) => {
       const [none, unanswered] = [new Set<string>(), new Set<string>()];
       const left = [...new Set(hashes)];
       const look = async (): Promise<void> => {
         for (let hash = left.shift(); hash !== undefined; hash = left.shift()) {
           if (barred(hash)) none.add(hash);
-          else if ((await machine.read(hash)) !== null) fromMachine.add(hash);
+          else if (isPass((await machine.read(hash)) ?? new Uint8Array())) fromMachine.add(hash);
           else {
             const found = asked === null ? null : await asked.read(hash).catch(() => "failed" as const);
-            if (found === "failed") unanswered.add(hash);
-            else if (found === null) {
+            if (found === null) {
               none.add(hash);
               if (isAlone) lacking.add(hash);
-            } else {
+            } else if (found === "failed" || !isPass(found)) unanswered.add(hash);
+            else {
               await machine.keep(hash, found);
               fetched.add(hash);
             }

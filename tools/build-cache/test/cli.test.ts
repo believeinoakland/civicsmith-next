@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -168,16 +168,75 @@ test("what failed doesn't run again on the same code but for a cause outside it,
   ]) {
     const { code, said } = await run(root, ...args);
     assert.equal(code, 1);
-    assert.match(said, /STOPPED before anything ran: it failed on exactly this code[^]*check-\d+\.log/, args.join(" "));
-    assert.doesNotMatch(said, /ran, |FAILED/);
+    assert.match(said, /NOT RUN, since it failed on exactly this code[^]*check-\d+\.log/, args.join(" "));
+    assert.doesNotMatch(said, /[1-9] ran|FAILED: packages/);
   }
-  assert.match((await run(root, "check", "x/mid")).said, /3 had passed before/, "it bars no other");
+  write(root, "packages/x/mid/src/a.ts", "export const a = 1;");
+  const both = await run(root, "check", "x/low", "x/mid");
+  assert.equal(both.code, 1, "it bars no other");
+  assert.match(both.said, /^FAILED: [^]*2 ran, 0 failed[^]*not run, since it had failed .*: @civicsmith\/low#test$/m);
   assert.match((await run(root, "check", "x/low", "--again=")).said, /Say the cause/);
   const told = await run(root, "check", "x/low", "--again=the disk was full");
   assert.equal(told.code, 1);
   assert.match(told.said, /1 ran, 1 failed[^]*because of "the disk was full": @civicsmith\/low#test/);
   write(root, file, "");
   assert.equal((await run(root, "check", "x/low")).code, 0, "mended");
+});
+
+/** What a test does only the first time: it finds no file that says it ran, by a path that no hash can count. */
+const first = (does: string): string =>
+  `import { existsSync, writeFileSync } from "node:fs";
+   import { test } from "node:test";
+   const ran = ["..", "..", "..", ".turbo", "ran"].join("/");
+   test("one", () => {
+     if (existsSync(ran)) return;
+     writeFileSync(ran, "");
+     ${does}
+   });\n`;
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a suite whose runner was killed from outside hasn't failed, and one all of whose files passed since is free again", async (t) => {
+  const suite = (does: string) => {
+    const root = repository(t, { low: first(does) });
+    write(root, "packages/x/low/package.json", manifest("low", [], "node ../../../tools/build-cache/src/suite.ts"));
+    return root;
+  };
+  const killed = suite('process.kill(process.ppid, "SIGKILL");');
+  assert.equal((await run(killed, "check", "x/low")).code, 1);
+  const then = await run(killed, "check", "x/low");
+  assert.equal(then.code, 0, then.said);
+
+  const failed = suite('throw new Error("no");');
+  assert.equal((await run(failed, "check", "x/low")).code, 1);
+  assert.equal((await run(failed, "check", "x/low")).code, 1, "it is remembered");
+  const file = "packages/x/low/test/own.test.ts";
+  assert.equal((await run(failed, "once", file, "--again=the disk was full")).code, 0);
+  const free = await run(failed, "check", "x/low");
+  assert.equal(free.code, 0, free.said);
+});
+
+test("a run that is stopped while a commit is laid out leaves nothing of it behind", async (t) => {
+  const root = repository(t, {});
+  const carry = JSON.stringify(join(root, "tools/build-cache/src/carry.ts"));
+  const laying = `import { inCommit } from ${carry};
+    await inCommit(${JSON.stringify(root)}, "HEAD", (folder) => { console.log(folder); return new Promise(() => setInterval(() => {}, 1000)); });`;
+  const child = spawn(process.execPath, ["--no-warnings", "--input-type=module", "-e", laying], { cwd: root });
+  const folder = await new Promise<string>((done) => child.stdout.once("data", (piece) => done(String(piece).trim())));
+  assert.ok(existsSync(folder));
+  child.kill("SIGINT");
+  assert.equal(await new Promise((done) => child.on("close", done)), 130);
+  assert.ok(!existsSync(folder));
+  const { stdout } = spawnSync("git", ["worktree", "list"], { cwd: root, encoding: "utf8" });
+  assert.equal(stdout.trim().split("\n").length, 1);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("the canon tool's tests are looked at only where something they rest on changed since the commit named", async (t) => {
+  const root = repository(t, {});
+  const canon = () => start(root, ["canon", "HEAD"], { GITHUB_ACTIONS: "true" }).ended;
+  assert.match((await canon()).said, /nothing they rest on has changed/);
+  write(root, ".npmrc", "node-linker=hoisted");
+  assert.match((await canon()).said, /The canon tool's tests FAILED/, "there is no such tool here to test");
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
@@ -203,8 +262,22 @@ test("a test doesn't run while main has changed what it rests on, and one that m
   }
   assert.equal((await run(root, "check", "x/mid")).code, 0, "the code beneath, and no item of a contract");
   assert.match((await run(root, "check", "x/low", "--behind-main")).said, /1 ran, 0 failed|2 ran, 0 failed/);
-  git(root, "-c", "user.name=t", "-c", "user.email=t@example.org", "merge", "-q", "origin/main");
+  const merge = () =>
+    spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "merge", "-q", "origin/main"], {
+      cwd: root,
+    });
+  assert.equal(merge().status, 0);
   assert.equal((await run(root, "check", "x/low")).code, 0);
+
+  write(main, "packages/x/low/src/a.ts", "export const a = 2;");
+  commit(main);
+  write(root, "packages/x/low/src/a.ts", "export const a = 3;");
+  commit(root);
+  assert.equal((await run(root, "check", "x/low")).code, 1);
+  assert.equal(merge().status, 1);
+  write(root, "packages/x/low/src/a.ts", "export const a = 4;");
+  const settled = await run(root, "check", "x/low");
+  assert.equal(settled.code, 0, `a merge settled and not yet committed: ${settled.said}`);
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes

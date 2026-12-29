@@ -18,6 +18,18 @@ const WRITE_MS = 60_000;
  *  connected, though the host answered at once. */
 const CONNECTED_WITHIN_MS = 5_000;
 
+const ZSTD = [0x28, 0xb5, 0x2f, 0xfd];
+/** What is kept of a suite: Turborepo's archive, packed by zstd. */
+export const isSuitePass = (body: Uint8Array): boolean => ZSTD.every((byte, at) => body[at] === byte);
+/** What is kept of whatever Turborepo doesn't run (once.ts). */
+export const FILE_PASS = "passed";
+export const isFilePass = (body: Uint8Array): boolean => new TextDecoder().decode(body) === FILE_PASS;
+
+/** What is kept under the hash that the files of a suite share, once one of them has passed by itself: no test's pass, and
+ *  asked for only to learn whether it is worth asking for each file. */
+export const SOME_PASSED = "some passed";
+export const isMark = (body: Uint8Array): boolean => new TextDecoder().decode(body) === SOME_PASSED;
+
 /** A place where passes are kept. Each act rejects where the place can't be reached or refuses. */
 export interface Store {
   readonly name: string;
@@ -71,6 +83,12 @@ function storeAt(
   send: typeof fetch,
 ): Store {
   const refused = (answer: Response): Error => new Error(`it answered ${answer.status}`);
+  // Something on the way, such as a proxy, may answer 200 with a page of its own.
+  const passIn = async (answer: Response): Promise<Uint8Array<ArrayBuffer>> => {
+    const body = new Uint8Array(await answer.arrayBuffer());
+    if (isSuitePass(body) || isFilePass(body) || isMark(body)) return body;
+    throw new Error("it answered with what is no pass");
+  };
   // A connection that stood idle while a suite ran may be closed at the other end as it is used again. Asking or keeping
   // twice does no harm, so a request that never got an answer is made once more within its time.
   const ask = async (hash: string, signal: AbortSignal, more: RequestInit = {}): Promise<Response> => {
@@ -84,7 +102,7 @@ function storeAt(
     name,
     async read(hash, ms = READ_MS) {
       const answer = await ask(hash, AbortSignal.timeout(ms));
-      if (answer.ok) return new Uint8Array(await answer.arrayBuffer());
+      if (answer.ok) return passIn(answer);
       await answer.body?.cancel();
       if (answer.status === 404) return null;
       throw refused(answer);
@@ -94,8 +112,8 @@ function storeAt(
       const signal = AbortSignal.any([AbortSignal.timeout(WRITE_MS), ...(within === undefined ? [] : [within])]);
       if (overwrites) {
         const there = await ask(hash, signal);
+        if (there.ok) return void (await passIn(there));
         await there.body?.cancel();
-        if (there.ok) return;
         if (there.status !== 404) throw refused(there);
       }
       const answer = await ask(hash, signal, { method: "PUT", body });

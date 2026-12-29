@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Rules } from "./relay.ts";
-import { machineStore, type Store, whyOf } from "./stores.ts";
+import { FILE_PASS, isFilePass, isSuitePass, machineStore, type Store, whyOf } from "./stores.ts";
 
 /** Where this machine keeps its passes: in the main worktree, for all of them. */
 export function passesFolder(root: string): string {
@@ -28,9 +28,12 @@ export function hashOf(root: string, folder: string, beside: readonly string[]):
 }
 
 /** Whether a store holds a pass under `hash`. One that fails is passed over: whoever may not take that for a test that
- *  hasn't passed asks a store that says so (`gaveUp`, patience.ts). */
-export async function isHeld(hash: string, stores: readonly Store[]): Promise<boolean> {
-  for (const store of stores) if ((await store.read(hash).catch(() => null)) !== null) return true;
+ *  hasn't passed asks a store that says so (`gaveUp`, patience.ts). `isSuite`: whether it is Turborepo's. */
+export async function isHeld(hash: string, stores: readonly Store[], isSuite = false): Promise<boolean> {
+  for (const store of stores) {
+    const body = await store.read(hash).catch(() => null);
+    if (body !== null && (isSuite ? isSuitePass(body) : isFilePass(body))) return true;
+  }
   return false;
 }
 
@@ -38,7 +41,7 @@ export async function isHeld(hash: string, stores: readonly Store[]): Promise<bo
 export async function keepIn(
   hash: string,
   stores: readonly Store[],
-  pass: Uint8Array<ArrayBuffer> = new TextEncoder().encode("passed"),
+  pass: Uint8Array<ArrayBuffer> = new TextEncoder().encode(FILE_PASS),
 ): Promise<void> {
   for (const store of stores)
     await store

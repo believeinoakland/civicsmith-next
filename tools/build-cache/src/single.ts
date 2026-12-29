@@ -5,12 +5,12 @@
 import { spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { isFailure } from "./failures.ts";
+import { isFailure, saysFailed } from "./failures.ts";
 import { environment } from "./machine.ts";
 import { isHeld, keepIn } from "./once.ts";
 import { undeclaredReaches } from "./reaches.ts";
 import { packageOf, partsIn, restsOf } from "./rests.ts";
-import type { Store } from "./stores.ts";
+import { SOME_PASSED, type Store } from "./stores.ts";
 
 const TEST = /\.test\.(ts|mjs|js)$/;
 /** How many parts of one program run at once. */
@@ -49,15 +49,21 @@ export type Due = Job & {
   readonly isSure: boolean;
   /** When each file that counts last changed. */
   readonly times: string;
+  /** Of a package's test file, the hash that tells whether any of the package has passed (rests.ts). */
+  readonly common?: string | undefined;
 };
 export type Ways = {
   readonly stores: readonly Store[];
   /** Whether the whole suite of a test file's package has passed as the code stands: then its files have too. */
   readonly withAll: (folder: string, file: string) => Promise<boolean>;
-  /** Why nothing of what is due may run now, in lines; none where it may. */
-  readonly stops?: (due: readonly Due[]) => Promise<readonly string[]>;
+  /** Which of what is due may not run now, and why, in lines. */
+  readonly stops?: (
+    due: readonly Due[],
+  ) => Promise<{ readonly lines: readonly string[]; readonly out: readonly Due[] }>;
   /** Told of each that failed on code that stood still, with the file that holds what it said. */
   readonly failed?: (due: Due, log: string) => void;
+  /** Told of each that passed on code that stood still. */
+  readonly passed?: (due: Due) => void;
 };
 
 /** Runs what the words ask for, each unless it passed on all that it rests on, and answers the exit code. All of it is
@@ -67,7 +73,7 @@ export async function runSingly(
   root: string,
   from: string,
   words: readonly string[],
-  { stores, withAll, stops = async () => [], failed = () => {} }: Ways,
+  { stores, withAll, stops, failed = () => {}, passed = () => {} }: Ways,
 ): Promise<number> {
   const due: Due[] = [];
   for (const job of jobsOf(root, from, words)) {
@@ -76,31 +82,44 @@ export async function runSingly(
     const undeclared = own === undefined ? [] : [...undeclaredReaches(root, own.folder).values()].flat();
     const isSure = undeclared.length === 0;
     if (!isSure) console.log(`never kept, since it reads what it doesn't declare: ${undeclared.join("; ")}`);
-    const { hash, times } = restsOf(root, file, args);
+    const { hash, times, common } = restsOf(root, file, args);
     const folder = folderOf(root, file);
     let isPassed = isSure && (await isHeld(hash, stores));
     if (isSure && !isPassed && folder !== undefined && (await withAll(folder, relative(join(root, folder), file)))) {
-      await keepIn(hash, stores);
+      await keepFile({ hash, common }, stores);
       isPassed = true;
     }
     if (isPassed) console.log(`passed already, nothing it rests on has changed: ${name}`);
-    else due.push({ ...job, hash, times, isSure });
+    else due.push({ ...job, hash, times, common, isSure });
   }
-  const lines = due.length === 0 ? [] : await stops(due);
-  if (lines.length > 0) {
-    console.error(lines.join("\n"));
-    return 1;
-  }
-  const codes = await runDue(root, due, { stores, failed });
-  return Math.max(0, ...codes.map((code) => code ?? 1));
+  const { lines, out } = (due.length === 0 ? undefined : await stops?.(due)) ?? { lines: [], out: [] };
+  for (const line of lines) console.error(line);
+  const codes = await runDue(
+    root,
+    due.filter((each) => !out.includes(each)),
+    {
+      failed,
+      passed: async (its) => {
+        await keepFile(its, stores);
+        passed(its);
+      },
+    },
+  );
+  return Math.max(out.length > 0 ? 1 : 0, ...codes.map((code) => code ?? 1));
 }
 
-/** Runs what is due, two at once, keeps each pass, and answers each exit code: null where a signal ended it. With
- *  `isQuiet` it shows only what one that didn't pass said. */
+/** Keeps the pass of one of these, and with a package's test file that some of the package have passed. */
+async function keepFile({ hash, common }: Pick<Due, "hash" | "common">, stores: readonly Store[]): Promise<void> {
+  if (common !== undefined) await keepIn(common, stores, new TextEncoder().encode(SOME_PASSED));
+  await keepIn(hash, stores);
+}
+
+/** Runs what is due, two at once, and answers each exit code: null where a signal ended it. `passed` is told of each that
+ *  passed on code that stood still, to keep it. With `isQuiet` it shows only what one that didn't pass said. */
 export async function runDue(
   root: string,
   due: readonly Due[],
-  { stores, failed = () => {} }: Pick<Ways, "stores" | "failed">,
+  { passed, failed }: { passed: (due: Due) => void | Promise<void>; failed: (due: Due, log: string) => void },
   isQuiet = false,
 ): Promise<(number | null)[]> {
   const logs = join(root, ".turbo");
@@ -132,8 +151,8 @@ export async function runDue(
     const now = restsOf(root, file, args);
     if (now.hash !== hash || now.times !== times)
       console.log(`not kept, since something it rests on changed while it ran: ${name}`);
-    else if (isSure && code === 0) await keepIn(hash, stores);
-    else if (isSure && isFailure(code)) failed(its, log);
+    else if (isSure && code === 0) await passed(its);
+    else if (isSure && isFailure(code) && (!TEST.test(file) || saysFailed(readFileSync(log, "utf8")))) failed(its, log);
     console.log(`${code === 0 ? "ran and passed" : code === null ? "CUT OFF" : "FAILED"}: ${name}`);
     return code;
   };

@@ -32,7 +32,7 @@ export type Ending = {
   readonly planned: number;
   readonly fromMachine: ReadonlySet<string>;
   readonly signal: string | null;
-  /** Whether something failed that Turborepo didn't run (counted.ts). */
+  /** Whether something that was asked for failed, or was left out since it had failed, without Turborepo running it. */
   readonly hasFailedApart?: boolean;
 };
 

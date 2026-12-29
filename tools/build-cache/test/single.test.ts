@@ -5,6 +5,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { runSingly } from "../src/single.ts";
+import { isFilePass } from "../src/stores.ts";
 import { checkout, storeIn, write } from "./support.ts";
 
 /** A program that writes down that it ran, and what more it is given to do. */
@@ -24,7 +25,7 @@ test("a program runs once for each state of what it rests on, and only a pass on
     const code = await runSingly(root, root, ["tools/ai/check.ts", ".turbo-count"], {
       stores: [storeIn(held)],
       withAll: async () => false,
-      stops: async () => (isStopped ? ["not now"] : []),
+      stops: async (due) => (isStopped ? { lines: ["not now"], out: due } : { lines: [], out: [] }),
       failed: ({ name }, log) => failed.push(`${name}: ${readFileSync(log, "utf8")}`),
     });
     return [code, readFileSync(count, "utf8").length];
@@ -66,7 +67,7 @@ test("each test file and each part is kept by itself, and a file whose package p
   const both = ["test/one.test.ts", "test/two.test.ts"];
   assert.equal(await run(both), 1);
   assert.deepEqual(asked, ["packages/x/top test/one.test.ts", "packages/x/top test/two.test.ts"]);
-  assert.equal(held.size, 1);
+  assert.deepEqual([...held.values()].map(isFilePass).sort(), [false, true], "one, and that some of the package has");
   assert.equal(await run(both), 1);
   assert.equal(asked.length, 3, "the one that passed isn't looked at again");
   assert.equal(await run(both, true), 0);
