@@ -363,7 +363,13 @@ Ten items each, `four-more-16.1-2026-12-28.json`.
 
 - **`office_copy`:** o1 to o5, o9 to o11, o13 and o14, fetched again and made into poor copies anew (how strongly they were blurred and speckled before wasn't kept, so these are other pictures). The key is each page's own text: every row of figures that stands on one line, and every line of prose.
 - **`office_scan`:** r1 to r6 and r8 to r11; r7 is nearly empty and r12 is plain print. There was no key. A Claude session wrote one from the pages: the prose agrees with our own text recognition, and the tables with their printed totals. The day on r9 with a signature across it is in no key, since it can't be read for certain.
-- **`scan_typed`, `scan_handwritten`:** not registered, since the pages couldn't be fetched: Hugging Face now sends them from `us.aws.cdn.hf.co`, which this environment doesn't allow. Once it does, fetch the PDFs, draw them as `scans.ts` says, and run it with `--form=scan_typed --pages=10,15,16,17,23,31,64,69,71,75` and `--form=scan_handwritten --pages=7,18,19,32,49,52,74,76,79,96`: of the pages asked before, the ten of each kind with the most lines to look for. Look up the handwritten lines on their pages first: only the typed ones were, and six of those were wrong in the set.
+- **`scan_typed`, `scan_handwritten`:** the set's PDFs (`bench_data/pdfs/old_scans/<page>.pdf`, ODC-BY 1.0, for research and educational use), drawn as `scans.ts` says and written by it with `--form=scan_typed --pages=10,15,16,17,23,31,64,69,71,75` and `--form=scan_handwritten --pages=7,18,19,32,49,52,74,76,79,96`: of the pages asked before, the ten of each kind with the most lines to look for. A Claude session looked up all 72 lines on their pages. The 37 typed ones stand there as the set has them. Of the 35 handwritten ones four didn't, and `scans.ts` puts them right (`MENDED`), leaving none out:
+  - 52: "manners of the people", not "manner".
+  - 52: "Tytler's History", not "Lytler's". The first letter could be taken for an L or a Z; its bar at the top and the author of that history say T.
+  - 79: "necessities might grow to in a", without the "needs" that the set has before it. Two words are crossed out there, "our wants" as it seems.
+  - 79: "in this city", "her house" and "who had enlisted", not "the city", "her home" and "who also had enlisted".
+  - Page 17 asks more than reading: one line runs across the two halves of a letterhead, and a copy that takes the halves one after the other falls short; two others hold the writer's signature. They are right, and stay.
+  - The figures of the table above are by the set's own lines, before this.
 
 ## The jobs of text on real papers, 28 December 2026
 

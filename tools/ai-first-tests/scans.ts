@@ -44,7 +44,19 @@ const asked = option("pages") ?? "print";
 // Page numbers and headings are left out by that test's own rule, and here every line is to be copied: only what must stand counts.
 /** Lines that the set has otherwise than their page, looked up there on 28 December 2026. */
 const WRONG = ["6_449898", "28_340776", "60_469381", "61_77136", "68_700993", "70_365784"];
-const lines = all.filter(({ id, type }) => type === "present" && !WRONG.includes(id));
+/** Handwritten lines that the set has otherwise than their page, put right from it on 29 December 2026: the set's words, the page's. */
+const MENDED: { readonly [id: string]: readonly (readonly [string, string])[] } = {
+  "52_323921": [["manner of", "manners of"]],
+  "52_987017": [["Lytler", "Tytler"]],
+  "79_833267": [["needs necessities", "necessities"]], // two words are crossed out there, and neither is "needs"
+  "79_981524": [["in the city", "in this city"], ["her home", "her house"], ["who also had", "who had"]],
+};
+const mended = (id: string, text = ""): string =>
+  (MENDED[id] ?? []).reduce((now, [from, into]) => {
+    if (!now.includes(from)) throw new Error(`the line ${id} no longer says ${from}`);
+    return now.replace(from, into);
+  }, text);
+const lines = all.filter(({ id, type }) => type === "present" && !WRONG.includes(id)).map((one) => ({ ...one, text: mended(one.id, one.text) }));
 const ids = /^(print|hand|mixed)$/.test(asked) ? [...new Set(lines.map(({ page }) => page))].filter((id) => kindOf(id) === asked) : asked.split(",");
 const [to, form] = [option("to"), option("form")];
 if (to !== undefined) {
