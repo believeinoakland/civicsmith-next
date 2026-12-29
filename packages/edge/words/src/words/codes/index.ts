@@ -291,6 +291,7 @@ import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
+import { officeActs } from "./substrate-office-acts.ts";
 import { organisations } from "./substrate-organisations.ts";
 import { people, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
@@ -605,6 +606,7 @@ export const VOCABULARIES = {
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,
+  "office-acts": officeActs,
   organisations,
   people,
   "people.person-fact-kind": peoplePersonFactKind,
