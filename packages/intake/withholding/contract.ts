@@ -98,7 +98,12 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { Looks } from "@civicsmith/slice-looks";
-import { heldInConfidence as heldInConfidenceImpl, whoMayOpen as whoMayOpenImpl } from "./src/confiding.ts";
+import {
+  heldInConfidence as heldInConfidenceImpl,
+  heldToShare as heldToShareImpl,
+  limitedHeld as limitedHeldImpl,
+  whoMayOpen as whoMayOpenImpl,
+} from "./src/confiding.ts";
 import { cutPaidAddress as cutPaidAddressImpl } from "./src/cutting.ts";
 import {
   approveRedaction as approveRedactionImpl,
@@ -606,6 +611,32 @@ export const handOver: Op<
  *  confidential material that member holds. An archive is one piece with the files cut from it that they hold. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const heldInConfidence: (withholding: WithholdingActs) => ConfidentialReader = heldInConfidenceImpl;
+
+/** One piece of limited material that the caller holds and could share now: the document they would name to
+ *  `shareWithProjects`; when it first arrived; and all that would go with it, itself first, each with every project it
+ *  is limited to. */
+export type PieceToShare = {
+  readonly document: InformationId;
+  readonly at: Instant;
+  readonly goes: readonly { readonly document: InformationId; readonly limitedTo: readonly Id<string>[] }[];
+};
+
+/** Takes the handle and the context of a member's own call, and returns the limited material that they hold and could
+ *  share now, what goes along with another piece being no piece of its own; nothing for any other call. Internal: the
+ *  projects are named whole, a hidden one the caller is not in among them, so whoever asks tells them to nobody. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const heldToShare: (withholding: WithholdingActs, ctx: CallContext) => readonly PieceToShare[] = heldToShareImpl;
+
+/** Takes the handle, the call's context, a position (or `null`) and a limit, and answers a page of the documents limited
+ *  now that the call may see, whoever holds them, the last to enter first. For a package that looks through what is
+ *  limited, by the scheduler's own context. Internal. */
+export const limitedHeld: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<CapturePage<InformationId>, PositionMalformed> = limitedHeldImpl;
 
 /** Whether the caller could open a limited document to the team now, and whom to ask who can: the member who holds it,
  *  or, for whoever holds an archive a file of which they do not, the member who holds that; or `nobody` once that one

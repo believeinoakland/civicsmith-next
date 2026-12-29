@@ -1,7 +1,8 @@
 // The contract of `slice/watches`: what members rely on. It links something running, such as a follow, a watched
 // address, a duty or a standing question, to the plan that set it running, and asks once, when the plan ends, whether
 // to keep it or stop it. It holds each member's private watch marks, the team's flags for a second look, and whose
-// meetings a document is about.
+// meetings a document is about. And it tells whoever holds material limited to some projects on which questions of other
+// projects that material bears, and offers to share it.
 // It sets nothing running and fetches nothing. What it links is each owner's: it asks that one how a thing stands, and
 // stops or keeps it only by the owner's own act, in the caller's name.
 // It lives in the corpus. Every read below answers a call that may not see a plan, a watch or an item as though it were
@@ -58,9 +59,10 @@ import type { FollowingPage, RegistrationRefused, SlotFilled } from "@civicsmith
 import type { EntityUnknown, Following, NothingToExpunge } from "@civicsmith/slice-following";
 import type { DemandKindUnlisted, KnownDemand } from "@civicsmith/slice-looks";
 import type { DayRefused, Operating } from "@civicsmith/slice-operations";
+import type { QuestionListed } from "@civicsmith/slice-question-reading";
 import type { PositionMalformed, StandingActs } from "@civicsmith/slice-standing-acts";
 import type { Calendar } from "@civicsmith/substrate-calendar";
-import type { Entities } from "@civicsmith/substrate-entities";
+import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
 import { dutyTold as dutyToldImpl } from "./src/answers.ts";
@@ -70,6 +72,8 @@ import {
   expungeSecondLookNotes as expungeSecondLookNotesImpl,
   flagSecondLook as flagSecondLookImpl,
   KEEP_OR_STOP as KEEP_OR_STOPImpl,
+  LIMITED_BEARS as LIMITED_BEARSImpl,
+  limitedBearings as limitedBearingsImpl,
   linkWatch as linkWatchImpl,
   MARKED_CHANGED as MARKED_CHANGEDImpl,
   markWatched as markWatchedImpl,
@@ -91,6 +95,7 @@ import {
   registerMarkable as registerMarkableImpl,
   registerPlanReader as registerPlanReaderImpl,
   registerStandingQuestions as registerStandingQuestionsImpl,
+  registerSubjectsReader as registerSubjectsReaderImpl,
 } from "./src/slots.ts";
 import { startWatches as startWatchesImpl } from "./src/start.ts";
 
@@ -99,7 +104,7 @@ import { startWatches as startWatchesImpl } from "./src/start.ts";
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. Which
  *  body a document's meetings are, the links of watches to plans with their answers, and flags for a second look are
  *  exported, a link of a project's plan marked with that project. Watch marks never are, nor claims, nor what
- *  `notesExpungedUnderHold` tells. None asks who gave the team something, so none is a source's. */
+ *  `notesExpungedUnderHold` tells, nor which entities a limited document names, which the next look makes again. None asks who gave the team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:25nyjs — A watch mark is read back only to the member who set it
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -162,19 +167,22 @@ export type WatchesStart = {
   readonly randomness: Randomness;
 };
 
-/** What this package registers with the scheduler: one consumer, which fetches nothing and goes on while fetching is
- *  paused. Once a day, and at once where a member names a body, it works out the coming meetings of the bodies that
- *  documents are watched for (`MeetingsNamed`), from the events and the calendars held. It makes no request and asks no
- *  AI, and wants no wake while no document is watched for a body's meetings. */
+/** What this package registers with the scheduler: two consumers, which fetch nothing, ask no AI and go on while fetching
+ *  is paused. `watched-meetings`: once a day, and at once where a member names a body, it works out the coming meetings of the bodies that
+ *  documents are watched for (`MeetingsNamed`), from the events and the calendars held; it wants no wake while no
+ *  document is watched for a body's meetings. `limited-named`: once a day it looks which entities the text of each
+ *  document limited to projects names (`SubjectsReader`), for `LIMITED_BEARS`; it wants no wake while the team limits
+ *  none. A text is read again only once it or the registry's names changed. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:aqe6nw — What a consumer costs a team
-export type WatchesConsumer = "watched-meetings";
+export type WatchesConsumer = "watched-meetings" | "limited-named";
 
 /** Takes what is given; fills `registerReliers` of `slice/following`; registers with operations when a body's meetings
  *  come (`registerMeetingClock`) and who relies on a watch (`registerWatchReliers`); with withholding what it does as a
  *  document is expunged, for which the root names this package among `WithholdingStart.forgetters`: whose meetings the
- *  document is about, the marks on it and the flags with their notes go; its consumer and the producers of
+ *  document is about, the marks on it and the flags with their notes go, and which entities it names, that also where
+ *  only a passage goes from it, so that it is none of `WithholdingStart.namesAlone`; its consumers and the producers of
  *  `WATCHES_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
  *  startup, after `startFollowing`, whose handle it takes; the slots below are then filled. */
 // canon:yjtmcf — Watch mark
@@ -677,6 +685,25 @@ export const registerMarkable: (
   reader: MarkableReader,
 ) => Outcome<true, MarkableKindTaken> = registerMarkableImpl;
 
+/** Which entities some documents name, as `subjectsIn` of `slice/find` answers it: takes the call's context and documents,
+ *  each with the `stands` it answered before or `null`; and answers as many of them as it read, in the order given and
+ *  one at least, `named` being `null` where nothing changed. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export type SubjectsReader = (
+  ctx: CallContext,
+  documents: readonly { readonly document: Id<string>; readonly was: string | null }[],
+) => readonly {
+  readonly document: Id<string>;
+  readonly stands: string;
+  readonly named: readonly { readonly entity: EntityId; readonly name: string }[] | null;
+}[];
+
+/** Takes the handle and the reader, and registers it; there is one. Until it is, no document is known to name anything,
+ *  and `LIMITED_BEARS` tells of a question only where one of its legs rests on the material. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const registerSubjectsReader: (watches: Watches, reader: SubjectsReader) => Outcome<true, SlotFilled> =
+  registerSubjectsReaderImpl;
+
 // ---- for the packages below and above ----
 
 /** Takes the handle, a member and a duty, and answers from when that member is no longer told of it, because they
@@ -787,9 +814,61 @@ export const MARKED_CHANGED: ItemKind<MarkedChangedCode> = MARKED_CHANGEDImpl;
 // canon:yhdy2t — One check across many instances is one item with many instances
 export const KEEP_OR_STOP: ItemKind<KeepOrStopCode> = KEEP_OR_STOPImpl;
 
+/** A question that limited material may bear on: its words, and the discoverable projects that draw on it and that the
+ *  material isn't shared with. */
+export type LimitedBearing = {
+  readonly question: QuestionListed["question"];
+  readonly words: string;
+  readonly projects: readonly { readonly project: Id<string>; readonly name: string }[];
+};
+
+/** Takes a document, and answers its holder the questions it may bear on, as `LIMITED_BEARS` judges, so that the act of
+ *  sharing can offer those projects. It answers none, alike, for a document the caller doesn't hold, couldn't share now,
+ *  or that goes along with another piece they hold. Admitted to a member's session, and to no assistant. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const limitedBearings: Op<
+  { readonly document: string },
+  readonly LimitedBearing[],
+  ArgumentsMalformed | NotASession,
+  "look"
+> = limitedBearingsImpl;
+
+/** What an item about limited material says: that it may bear on a question (`bears_on`); and by what: it names an entity
+ *  that the question is about (`named_there`, with the name that stands there), or a leg of the question rests on it
+ *  (`cited_there`). The first gives the question's words and the projects' names. */
+export type LimitedBearsCode = "bears_on" | "named_there" | "cited_there";
+
+/** Material that a member holds, limited to some projects, may bear on a question that another discoverable project draws
+ *  on: a Noticed item told to that member alone, in their own session, once for each question and piece. Its subject is
+ *  the piece, an archive with the files and copies that would go along being one; its case is the question; its words
+ *  name the projects, which `limitedBearings` answers by their ids too; and its door is `shareWithProjects`, for just
+ *  those the holder picks.
+ *  It names every discoverable project that draws on the question and that the material isn't shared with. That a hidden
+ *  project could use it is told in no way, even to a holder who is in it.
+ *
+ *  Material bears on a question, open or concluded, where a leg of the question rests on it, or where it names, by a name
+ *  the registry holds or a reference resolved in it, an entity the question is about; an institution, such as the city
+ *  itself, counts only where the question is about nothing narrower. No AI judges it, and the holder decides whether it
+ *  is of use. A question tied to no entity, and a name written as the registry doesn't hold it, are missed. Names are
+ *  looked for once a day, so one in material just brought in may be told the day after.
+ *
+ *  Nobody else is told: not who else reads the material, nor an administrator, nor anybody in those projects, whether or
+ *  not the holder shares it. It is worked out as it is read and written nowhere. That a project has closed or concluded
+ *  isn't told, nor taken into account, since a discoverable project doesn't show it. It leaves once the material is
+ *  shared with every project named, opened, handed on or removed, or bears on the question no longer; it is quieted by
+ *  the member's mute, and has the same key if it comes back. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
+// canon:yhdy2t — One check across many instances is one item with many instances
+// canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+// canon:sj6f3n — Everything "Noticed" carries the mark "Hint · machine work", and is called a hint, never a signal
+export const LIMITED_BEARS: ItemKind<LimitedBearsCode> = LIMITED_BEARSImpl;
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by whom it is told to, and names nothing that they may not see. An open flag for a second look is shown where
  *  its item is and among those browsed, and raises none. */
 // canon:m3nb22 — A count is a disclosure
 // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
-export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = WATCHES_ITEMSImpl;
+export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP, typeof LIMITED_BEARS] =
+  WATCHES_ITEMSImpl;

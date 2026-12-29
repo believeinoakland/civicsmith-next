@@ -102,6 +102,30 @@ export const COMING = table(
   { derivedFrom: ["meetings"] },
 );
 
+/** Which entities a limited document names, each by one name of its that stands there, and since when that is known. The
+ *  words are the document's own, so they go with it or with the passage. They say nothing of a question, a project or a
+ *  holder. No copy takes them: the next look makes them again. */
+export const NAMED = table(
+  "named",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, entity TEXT NOT NULL, name TEXT NOT NULL, since TEXT NOT NULL, PRIMARY KEY (document, entity))`,
+  ],
+  { key: ["document", "entity"], bundleColumn: "document", exportClass: "never" },
+);
+/** The limited documents looked through for that: how the text and the registry's names stood (`stands`), and the day of
+ *  the last look. */
+export const LOOKED = table(
+  "looked",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, stands TEXT NOT NULL, day TEXT NOT NULL)`],
+  { key: ["document"], bundleColumn: "document", exportClass: "never" },
+);
+/** How far the look of a day has come, one row: the position it goes on after, and whether it is over. */
+export const LOOKING = table(
+  "looking",
+  (t) => [sql`CREATE TABLE ${t} (day TEXT PRIMARY KEY, after TEXT, over INTEGER NOT NULL)`],
+  { exportClass: "never" },
+);
+
 /** The feed of notes taken out under a litigation hold: what the hold was asked of, `null` for the whole store. */
 export const UNDER_HOLD = table(
   "under_hold",
@@ -124,6 +148,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FLAG_NOTE,
   MEETINGS,
   COMING,
+  NAMED,
+  LOOKED,
+  LOOKING,
   UNDER_HOLD,
   KEPT,
 ]);

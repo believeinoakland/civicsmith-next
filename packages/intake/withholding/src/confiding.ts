@@ -77,6 +77,30 @@ export const heldInConfidence: typeof C.heldInConfidence = (withholding) => asyn
   return pieces.size;
 };
 
+export const heldToShare: typeof C.heldToShare = (withholding, ctx) => {
+  const state = State.of(withholding);
+  if (!isSession(ctx)) return [];
+  const pieces = new Map<Document, readonly Document[]>();
+  const within = new Set<Document>();
+  for (const document of limitedHeldBy(state.given.captureHold, ctx.caller)) {
+    if (within.has(document) || !isSeen(state, ctx, document) || !mayOpen(state, ctx, document).caller) continue;
+    const along = alongWith(state, ctx, document);
+    pieces.set(document, along);
+    for (const one of along) {
+      if (one === document) continue;
+      within.add(one);
+      pieces.delete(one);
+    }
+  }
+  return [...pieces].map(([document, along]) => ({
+    document: document as InformationId,
+    at: holdingOf(state.given.captureHold, document).at,
+    goes: along.map((one) => ({ document: one as InformationId, limitedTo: wholeLimits(state, one) })),
+  }));
+};
+export const limitedHeld: typeof C.limitedHeld = (withholding, ctx, after, limit) =>
+  limitedSeen(State.of(withholding).given.captureHold, ctx, after, limitOf(limit, CAPTURE_PAGE_MAX));
+
 // ---- the acts ----
 
 /** Judges each document by itself as all of them stand before the act, and then does the act once, over all that goes

@@ -24,6 +24,7 @@ import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
+import type * as watches from "@civicsmith/slice-watches";
 import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
@@ -124,6 +125,7 @@ type Owned = Pick<
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
+  Pick<typeof watches, "limitedBearings"> &
   Pick<typeof datasets, "tablesRemoved"> &
   Pick<
     typeof entities,
@@ -189,6 +191,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   interpretPart: opRef("interpret_part"),
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),
+  limitedBearings: opRef("limited_bearings"),
   limitedDocuments: opRef("limited_documents"),
   limitToProjects: opRef("limit_to_projects"),
   linksOf: opRef("links_of"),

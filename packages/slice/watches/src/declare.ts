@@ -51,6 +51,7 @@ export const WATCHES_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
       "slice-following",
       "slice-looks",
       "slice-operations",
+      "slice-question-reading",
       "slice-standing-acts",
       "substrate-calendar",
       "substrate-entities",
@@ -123,6 +124,7 @@ export const PARSE = {
     after: orNull(text),
     limit: number,
   }),
+  limitedBearings: parser<ArgsOf<typeof C.limitedBearings>>({ document: text }),
   expungeSecondLookNotes: parser<ArgsOf<typeof C.expungeSecondLookNotes>>({ item, ground }),
 };
 
@@ -175,6 +177,8 @@ export const expungeSecondLookNotes: typeof C.expungeSecondLookNotes = act(
   "terminal",
 );
 
+export const limitedBearings: typeof C.limitedBearings = look("limited_bearings", PARSE.limitedBearings, null);
+
 // ---- the kinds of item ----
 
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
@@ -219,7 +223,20 @@ export const KEEP_OR_STOP: ItemKind<C.KeepOrStopCode> = must(
   }),
   "the kind keep_or_stop",
 );
-export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = Object.freeze([
-  MARKED_CHANGED,
-  KEEP_OR_STOP,
-] as const);
+export const LIMITED_BEARS: ItemKind<C.LimitedBearsCode> = must(
+  declareItemKind<C.LimitedBearsCode>({
+    owner: PACKAGE_NAME,
+    name: "limited_bears",
+    id: "watches-3",
+    aboutBody: false,
+    machineWork: true,
+    class: "noticed",
+    // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+    setAside: false,
+    says: ["bears_on", "named_there", "cited_there"],
+  }),
+  "the kind limited_bears",
+);
+export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP, typeof LIMITED_BEARS] = Object.freeze(
+  [MARKED_CHANGED, KEEP_OR_STOP, LIMITED_BEARS] as const,
+);

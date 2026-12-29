@@ -386,6 +386,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   set_question_aside: onQuestion(),
   settle_case_numbers: onIt("docket"),
   settle_consent: onIt("source"),
+  share_with_projects: onDocument("document"),
   sign_case: onIt("publish"),
   standing_news: onIt("ask"),
   start_case_draft: onProject("case"),

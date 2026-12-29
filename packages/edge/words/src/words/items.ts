@@ -396,6 +396,15 @@ export const ITEMS = {
         "Everything promised in the plan that needed this watch was done. Keep the watch until a day, or stop it.",
     },
   },
+  limited_bears: {
+    name: "What you hold in confidence may be of use to another project",
+    says: {
+      bears_on:
+        "What you hold in confidence may bear on this question: “{question}” It is worked on in: {projects}. Only you are told.",
+      named_there: "It names {name}, which the question is about.",
+      cited_there: "The question already rests on it, and not everybody who works on that question can see it.",
+    },
+  },
   copy_due: {
     name: "A new copy is due",
     says: {
