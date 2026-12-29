@@ -180,9 +180,18 @@ export function administratorBallotsReader(root: MembersRoot): AdministratorBall
   return (ctx) => (auth.administrator(ctx).ok ? openBallots(auth) : []);
 }
 
-/** Ends a member's part in the removal votes once they no longer administer: the votes against them, and theirs. */
-const closeVotes = (tx: Transaction, member: string) =>
-  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE (target = ${member} OR voter = ${member}) AND open = 1`);
+/** Ends a member's part in the removal votes once they no longer administer: the votes against them are over, and theirs
+ *  count no more. The reason of one of theirs is held for as long as another's vote on the same administrator is open. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+function closeVotes(tx: Transaction, member: string): void {
+  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE target = ${member} AND open <> 0`);
+  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 2 WHERE voter = ${member} AND open = 1`);
+  exec(
+    tx,
+    sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE open = 2
+      AND target NOT IN (SELECT o.target FROM ${REMOVAL_VOTES} AS o WHERE o.open = 1)`,
+  );
+}
 
 export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovided | null {
   return (
