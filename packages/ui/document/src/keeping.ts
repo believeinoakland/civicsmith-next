@@ -300,7 +300,7 @@ export function cameFrom(view: DocumentView, { document }: HeldDocument): View {
 // ---- who may see it ----
 
 /** Keeping it to the project it was opened from, or opening it to the team. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function whoSees({ address: { within } }: DocumentView, { document, limitedTo }: HeldDocument): View {
   if (limitedTo !== null)
     return act(OPS.openToTeam, {
@@ -536,7 +536,7 @@ function toldOfCopy({ told, removals }: Redaction): View | null {
  *  Until it is approved it is a file held with the original, looked at on that file's page by whoever sees the original.
  *  It is approved here for the same people alone: the whole team, unless the original is limited. The copy of a limited
  *  one is opened to the team later, on the page it then has, by the member who holds the original and nobody else. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 function copyMade(one: Redaction, limitedTo: HeldDocument["limitedTo"]): View {
   const { redaction, document, copy, approved, heldFrom, removals, by, at } = one;

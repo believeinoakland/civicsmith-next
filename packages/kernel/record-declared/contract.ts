@@ -464,11 +464,13 @@ export type ReleaseEntry = {
   readonly reason: string;
 };
 
-/** A restriction of a bundle already held (`restrictBundles`): the bundle, the projects its sight was restricted to, who
- *  restricted it, the instant and the reason. Kept forever, though the bundle be released since. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** A restriction of a bundle already held (`restrictBundles`), or a widening of one (`widenRestriction`): the bundle;
+ *  the projects its sight was restricted to, or, where `widened`, those alone that the widening added; who did it, the
+ *  instant and the reason. Kept forever, though the bundle be released since. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type RestrictionEntry = {
   readonly bundle: Id<string>;
+  readonly widened: boolean;
   readonly restrictedTo: readonly Id<string>[];
   readonly by: Actor;
   readonly at: Instant;
@@ -775,7 +777,7 @@ export type ChecksFailed = "checks_failed";
 
 /** Answers whether the member whose own call it is may restrict a held bundle, given its id. It judges who and of
  *  which bundles, and the record the rest. Anything but `true` lets nobody restrict it, and so does a throw. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type RestrictionJudge = (ctx: CallContext, bundle: Id<string>) => boolean;
 
 /** The type already has a judge of its restrictions. */
@@ -786,7 +788,7 @@ export type RestrictionJudgeMisplaced = "restriction_judge_misplaced";
 /** Takes a package's hold, one of its team-wide bundle types and the judge of who may restrict its bundles once they
  *  are held, and registers it; there is one for each type. Called at startup, before the record serves a call. A bundle
  *  of a type whose owner registers none is restricted at its creation or never. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registerRestrictionJudge: (
   hold: RecordHold,
   type: ObjectTypeName,
@@ -796,11 +798,11 @@ export const registerRestrictionJudge: (
 
 // ---- releasing a restriction ----
 
-/** Answers whether the member whose own call it is may release a bundle, given its id and every project it is
- *  restricted to, whichever of them the call sees. It judges who, and the record the rest: that the call is a member's
- *  own and sees the bundle, that it is still restricted, and the reason. Anything but `true` lets nobody release it,
- *  and so does a throw. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** Answers whether the member whose own call it is may release a bundle, or share it with more projects
+ *  (`widenRestriction`), given its id and every project it is restricted to, whichever of them the call sees. It judges
+ *  who, and the record the rest: that the call is a member's own and sees the bundle, that it is still restricted, and
+ *  the reason. Anything but `true` lets nobody do either, and so does a throw. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type ReleaseJudge = (ctx: CallContext, bundle: Id<string>, restrictedTo: readonly Id<string>[]) => boolean;
 
 /** The type already has a judge of its releases. */
@@ -808,10 +810,11 @@ export type ReleaseJudgeRegistered = "release_judge_registered";
 /** The type's bundles are held in projects' scopes, where none is restricted. */
 export type ReleaseJudgeMisplaced = "release_judge_misplaced";
 
-/** Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles,
- *  and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
- *  registers none is released by an owner of one of the bundle's projects, as the project reader reads them. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles
+ *  or widen their restriction, and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
+ *  registers none is released, or its restriction widened, by an owner of one of the bundle's projects, as the project
+ *  reader reads them. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registerReleaseJudge: (
   hold: RecordHold,
   type: ObjectTypeName,
@@ -877,7 +880,8 @@ export type ChangeKind =
   | "annotated"
   | "annotation_addressed"
   | "released"
-  | "restricted";
+  | "restricted"
+  | "widened";
 
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its type,
  *  what changed, the version, how it was written, the actor and the actor's class, the instant, and the projects the
@@ -886,11 +890,11 @@ export type ChangeKind =
  *
  *  `version` is the version the change wrote: a creation's, a revision's, an accretive add's, a state change's, a
  *  re-evaluation's, or, for `diverged`, the kept branch's, which did not become live. A change that writes none (a
- *  flag, an annotation and its answer, a release, a restriction, a deletion) names the version live at it.
+ *  flag, an annotation and its answer, a release, a restriction or its widening, a deletion) names the version live at it.
  *
  *  `writer` is how the change was made: a version's own writer, and authored for an annotation, its answer, a release,
- *  a restriction and a deletion, which are acts of their caller; `null` for a flag, which a cascade raises and no write makes. An
- *  actor's class does not tell it: a mechanical write is made in a member's session too. */
+ *  a restriction, its widening and a deletion, which are acts of their caller; `null` for a flag, which a cascade raises
+ *  and no write makes. An actor's class does not tell it: a mechanical write is made in a member's session too. */
 // canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
 export type Change = {
   readonly position: FeedPosition;

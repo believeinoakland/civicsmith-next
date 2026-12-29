@@ -58,7 +58,7 @@ async function covered(w: World, who: Who, document: string, copyTo: "team" | "a
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an archive is limited with its files and their open copies, whoever made them, and opened with its files": async (
     state,
     env,
@@ -222,7 +222,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told(back), before);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what is public, another's, or held openly elsewhere is not limited, and nothing is changed": async (state, env) => {
     const w = await world(state, env);
     const mine = await w.bring("ann", "mine alone");

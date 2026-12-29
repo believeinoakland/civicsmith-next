@@ -115,7 +115,7 @@ function notHeld(state: State, ctx: CallContext, document: Document): NotHeld | 
   return holderOf(state, document) === ctx.caller ? null : "not_the_receiver";
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const openRun = (
   state: State,
   ctx: CallContext,

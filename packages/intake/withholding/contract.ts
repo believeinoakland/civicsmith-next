@@ -456,7 +456,7 @@ export const forgetAsItCame: (
 // ---- what was limited to named projects ----
 
 /** What opening a document to the team shows them besides its bytes: */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type OpeningTells =
   /** who or where it came from, as the member stated it; told too where that isn't here, in a team's copy put back, since
    *  an opened part may bring it (`GiverNotCarried` of `kernel/provenance`), and so of `custody` and `note`; */
@@ -489,7 +489,7 @@ export type OpeningTells =
 /** One document limited to projects: its id; the projects it is limited to that the call sees; who brought it in and
  *  when; who holds it, and so may open it or hand it on (`handOver`), `null` once they have left the team, when nobody
  *  can; whether the caller may open it now; and what opening it tells. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type LimitedDocument = {
   readonly document: InformationId;
@@ -503,7 +503,7 @@ export type LimitedDocument = {
 
 /** Takes a position (or `null`) and a limit, and answers the documents still limited to projects that the caller may
  *  see, newest first. To anyone else none of them exists, here or in any count. Admitted to a member's session. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const limitedDocuments: Op<
   { readonly after: string | null; readonly limit: number },
@@ -517,7 +517,7 @@ export type NotLimited = "not_limited";
 
 /** The caller is not the member who holds it: the one who brought it in, or the one it was handed to since; or it is an
  *  archive, and they do not hold every limited document that a file of it is held as, or no longer see one. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type NotTheReceiver = "not_the_receiver";
 
@@ -528,7 +528,7 @@ export type NotTheReceiver = "not_the_receiver";
  *  (`handOver`), the members of its projects still read it and nobody opens it. An archive is not opened while another
  *  member holds a limited file of it, whose bytes would open with it, until that one opens the file or hands it back.
  *  Its rung is reasoned. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const openToTeam: Op<
   { readonly documents: readonly string[]; readonly reason: string },
@@ -589,13 +589,13 @@ export type LimitedAlready = "limited_already";
 /** Another member brought in as well a document named, or a file or a redacted copy that would be limited with it, or
  *  another document that one of these was cut or made from; the items name it. Where that can't be told, as of an
  *  archive that the caller may not see or that is held no more, or of an expunged original, it is `RestsElsewhere`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type BroughtByAnother = "brought_by_another";
 
 /** Something outside those projects may rest on a document named, on a file cut from it or on a redacted copy made from
  *  any of them. It is said alike whether the member sees what rests on it, doesn't, or it can't be told: the items name
  *  only what they see, and where they name nothing, nothing more is said. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestsElsewhere = "rests_elsewhere";
 
@@ -614,7 +614,7 @@ export type RestsElsewhere = "rests_elsewhere";
  *  already have read what was limited, for the screen to say so. Admitted to the member who brought it in, or the one
  *  it was handed to since, in their session. Whoever a fetch presented as counts here as the one who brought it in, and
  *  is told that it is public. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const limitToProjects: Op<
   { readonly documents: readonly string[]; readonly projects: readonly string[]; readonly reason: string },
   { readonly limited: readonly InformationId[]; readonly othersMayHaveRead: true },
@@ -643,7 +643,7 @@ export const limitToProjects: Op<
  *  carries `look`, which writes it. It is asked as the reader is, with no transaction open, where nothing but what
  *  rests on the documents stood in the way of a limiting, and what rests on them is then judged once more. It answers
  *  nothing and awaits nothing, and after a throw the refusal stands. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type RestingReader = RestsOnDocuments & {
   readonly look?: (...asked: Parameters<RestsOnDocuments>) => void;
 };
@@ -657,7 +657,7 @@ export type RestingReaderUnexpected = "resting_reader_unexpected";
 /** Takes the handle, a package's name and the reader that package offers, and registers it; there is one for each.
  *  While any package named in `WithholdingStart.resting` has registered none, whether something rests on a document
  *  can't be told, and nothing is limited once it was open (`RestsElsewhere`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registerRestingReader: (
   withholding: WithholdingActs,
   owner: PackageName,
@@ -885,7 +885,7 @@ export type RedactionApproved = "redaction_approved";
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const approveRedaction: Op<
   { readonly redaction: string; readonly copyTo: "team" | "as_original"; readonly reason: string },
   Redaction,
@@ -1212,6 +1212,6 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const WITHHOLDING_ITEMS: readonly [ItemKind<BytesHeldCode>] = WITHHOLDING_ITEMSImpl;

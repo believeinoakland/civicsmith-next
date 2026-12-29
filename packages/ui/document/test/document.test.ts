@@ -361,7 +361,7 @@ test("a redacted copy can be looked at before it is approved, and one out of use
   assert.ok(usable.text.includes("/app/file/INFO-1/c0b7") && usable.acts.includes("approve_redaction"));
   assert.ok(held.text.includes("/app/file/INFO-1/c0b7") && !held.acts.includes("approve_redaction"));
   assert.ok(held.keys.includes(codeWord("file-safety", "scan_hold")));
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const limited = made(null, []);
   const [byTeam, asLimited] = ["screen.document.copy-seen-by-team", "screen.document.copy-seen-limited"];
   assert.ok(usable.keys.includes(byTeam) && !usable.keys.includes(asLimited));
