@@ -64,7 +64,6 @@ const mayBeQuoted = (eyes: Eyes, action: ActionHeld, purpose: C.TextPurpose): bo
   toTheOffice(purpose) || kindNow(eyes.state.given.actions, action.kind)?.own === "request_for_comment";
 
 /** Everything printed with a version, in its order, and its exhibits with the standard they stand beside. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:0zcpjb — Press terms are noted on each press action
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 export function printedWith(eyes: Eyes, of: VersionOf) {

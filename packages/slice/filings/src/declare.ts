@@ -44,6 +44,7 @@ import {
   number,
   orNull,
   parser,
+  reason,
   refuse,
   text,
   wording,
@@ -174,7 +175,7 @@ const ofSentence = { sentence: text, as: among("fact", "opinion", "question", "o
 /** What a member says of a sentence of a text (`SentenceMark`). */
 export const sentenceMark = fields({
   ...ofSentence,
-  resolved: orNull(either(fields({ stands: wording }), fields({ claimsBreach: (value) => value === true }))),
+  resolved: orNull(fields({ stands: reason })),
 });
 /** What fills blanks, by their names. */
 const fills = (value: unknown): boolean =>
@@ -210,7 +211,7 @@ export const PARSE = {
   }),
   beforeApproving: parser<ArgsOf<typeof C.beforeApproving>>({ text }),
   approveText: parser<ArgsOf<typeof C.approveText>>({ text, seen: text, credit }),
-  takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason: wording }),
+  takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason }),
   recordTextSent: parser<ArgsOf<typeof C.recordTextSent>>({
     ...{ text, version: number, document: text },
     sent: fields({

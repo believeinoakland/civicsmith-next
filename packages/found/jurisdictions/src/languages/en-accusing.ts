@@ -28,12 +28,17 @@ const R = String.raw;
 
 /** A rule by its number, or a ballot measure by its letter. */
 export const NUMBERED = R`(?:§{1,2}\s?|(?:sections?|sec\.|articles?|chapters?|titles?|rules?|ordinances?|resolutions?|propositions?|prop\.|measures?)\s+(?:(?:no\.|number)\s*)?)\d[\w.:-]*(?:\(\w+\))*|measure\s+(?:[a-z]|aa|bb|cc|dd|ee|ff|gg|hh|jj|kk|ll|mm|nn|pp|qq|rr|ss|tt|uu|vv|ww|yy|zz)(?![\w'’-])`;
+/** The abbreviations by which a citation names a code, each with its stop: "Cal. Gov.", "Oakland Mun.", "5 U.S.C.",
+ *  "O.M.C."; only where the code, its section or its article follows, since "Gov. Newsom" is a person and "Mr. Code" too. */
+const SHORT = R`(?:(?:cal|gov|govt|mun|civ|crim|proc|pub|pen|res|rev|tax|elec|lab|veh|wat|welf|inst|bus|prof|corp|educ|evid|fam|fin|ins|health|saf|harb|nav|util|cont|sts|hy|unemp|admin|const)\.(?=\s+(?:&\s+)?(?:[a-z]+\.\s+(?:&\s+)?){0,3}(?:codes?|const\.|regs?\.|charter|§|art\.|articles?\s+[\divx]|tit\.|sections?\s+\d|sec\.\s+\d)(?:\s|\d))|(?:[a-z]\.){2,4}(?=\s*§))`;
+/** A constitution cited in short: "Cal. Const. art. XI". */
+export const CONST = R`const\.(?=,?\s+(?:art\.|articles?\s|amends?\.|§))`;
 /** What a rule is called by, a section or an article by its number among it. */
-const RULE = R`(?:${NUMBERED}|laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?)`;
+const RULE = R`(?:${NUMBERED}|${CONST}|laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?)`;
 /** Up to four words between a verb and the rule it is done to: none that joins another thought or turns the verb into
- *  another ("broke down", "broke off"), no stop but an initial's ("the Ralph M. Brown Act"), no comma, and no mark that a
+ *  another ("broke down", "broke off"), no stop but an initial's ("the Ralph M. Brown Act") or a citation's ("Cal. Gov. Code"), no comma, and no mark that a
  *  quotation begins or ends with. */
-export const APART = R`(?:(?!(?:that|which|who|when|while|where|because|after|before|as|if|and|or|but|about|for|with|from|under|over|by|to|on|at|in|into|down|up|out|off|away|through|even|ground)\s)(?:[^\s.,;:!?()\[\]"“”„«»]+|[a-z]\.(?!\s+(?:the|an?|it|this|they|we|he|she)\s))\s+){0,4}`;
+export const APART = R`(?:(?!(?:that|which|who|when|while|where|because|after|before|as|if|and|or|but|about|for|with|from|under|over|by|to|on|at|in|into|down|up|out|off|away|through|even|ground)\s)(?:${SHORT}|[^\s.,;:!?()\[\]"“”„«»]+|[a-z]\.(?!\s+(?:the|an?|it|this|they|we|he|she)\s))\s+){0,4}`;
 /** What a rule named before its verb is of: "the rules for purchasing", "a requirement of the charter", "the rule that
  *  applies". */
 export const OF = R`(?:\s+(?:of|for|on|in|about|under|governing|(?:that|which)\s+(?:appl(?:y|ies)|governs?|covers?|binds?)(?:\s+to)?)(?:\s+(?!(?:that|which|who|when|while|where|because|after|before|as|if|and|or|but|is|are|was|were|has|have|had)\s)[^\s.,;:!?()\[\]"“”„«»]+){0,4}?)?`;

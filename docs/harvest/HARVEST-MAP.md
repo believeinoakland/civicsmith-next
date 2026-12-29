@@ -2014,6 +2014,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1147** [Whoever holds limited material can share it with more projects that they pick](rulings/1147.md). 29 December, a session, under Bob's delegation
 - **1148** [Whoever holds limited material is told, once for each question, which projects it may bear on](rulings/1148.md). 29 December, a session, under Bob's delegation
 - **1149** [A member's reason for an act takes no mark of a machine's draft](rulings/1149.md). 29 December, a session, under Bob's delegation
+- **1150** [A passage goes from a sent letter for real, and with it what an AI had made of the letter's old file](rulings/1150.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

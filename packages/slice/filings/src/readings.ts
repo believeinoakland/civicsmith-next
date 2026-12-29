@@ -58,7 +58,7 @@ export const filingsRebuild: typeof C.filingsRebuild = (handle) => {
 
 /** A text is seen by whoever sees its action, whatever becomes of a document it names, so it rests on that from outside
  *  the projects wherever it is seen by somebody who sees none of them. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const textsResting: typeof C.textsResting = (handle): RestingReader => {
   const state = State.of(handle);
   const { record } = state.given;

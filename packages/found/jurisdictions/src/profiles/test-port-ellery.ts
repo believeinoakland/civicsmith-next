@@ -998,7 +998,7 @@ export const portEllery: Profile = {
         id: "TPL-test-bylaw-complaint",
         version: 1,
         use: "file",
-        text: "To the {{addressee_role}}: {{act}} does not conform to {{norms}}.",
+        text: "To the {{addressee_role}}. What was done: {{act}}\n\nThe alleged violation, by the rule it concerns: {{norms}}.",
         notes: "A made-up template for tests.",
         authored_by: "Civicsmith",
         contributors: [],
