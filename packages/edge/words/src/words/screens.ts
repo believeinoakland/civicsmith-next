@@ -13734,6 +13734,10 @@ export const SCREEN_WORDS = {
   "screen.matter.date-uncertain": { en: "because the law leaves the day open:" },
   "screen.matter.law-last-day": { en: "The last day that law was in force:" },
   "screen.matter.law-last-day-latest": { en: "The latest day that law may have been in force:" },
+  "screen.matter.part-last-day": { en: "The last day that provision {path} of that law was in force:" },
+  "screen.matter.part-last-day-latest": {
+    en: "The latest day that provision {path} of that law may have been in force:",
+  },
   "screen.matter.its-replies": { en: "What came back" },
   "screen.matter.replies-wait": { en: "Replies that wait to be judged: {count}" },
   "screen.matter.replies-judged": { en: "replies judged: {count}" },
