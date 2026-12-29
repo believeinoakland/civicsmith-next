@@ -8,6 +8,7 @@ import {
   act,
   type Choice,
   called,
+  day,
   field,
   fold,
   form,
@@ -31,7 +32,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isLive, knowingly, mayDo, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asked, documentFor, documentName, isObservation, line, valueIn, valueOf, wentFrom } from "./parts.ts";
+import {
+  AT,
+  asked,
+  documentFor,
+  documentName,
+  isObservation,
+  line,
+  space,
+  valueIn,
+  valueOf,
+  wentFrom,
+} from "./parts.ts";
 import type { Picked, Question, QuestionView, Shown } from "./seen.ts";
 import { besideWords, placeOf, quoted, quotedWhole, type SaidOfWords, saidOfContent, wordsOf } from "./targets.ts";
 
@@ -356,7 +368,12 @@ const ofRule = (view: QuestionView, question: string, norm: string, name: string
   },
 });
 
-/** One time that a duty falls due. */
+type Ended = NonNullable<Answer<"occurrencesOf">["occurrences"][number]["derivation"]["sourceEnded"]>;
+/** That what a duty rests on has ended, and the last day it was in force, or the latest day that may have been. */
+const endedSaid = ({ exact, lastDay }: Ended): View =>
+  together(said(exact ? "screen.subject.source-ended" : "screen.subject.source-ended-latest"), space, day(lastDay));
+/** One time that a duty falls due. Of one that is owed no more because the law or order behind it ended, that is said. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 const ofDuty = (view: QuestionView, question: string, obligation: string, name: string): Part => ({
   ask: state(asked(view.readings.times), ({ occurrences, undated, removed }) => {
     const all = [...occurrences, ...undated];
@@ -372,9 +389,13 @@ const ofDuty = (view: QuestionView, question: string, obligation: string, name: 
             name,
             "screen.question.which-time",
             "screen.question.which-time-help",
-            all.map(({ key, trigger, state: stands }) => ({
+            all.map(({ key, trigger, state: stands, derivation: { sourceEnded } }) => ({
               value: text(key),
-              words: line(called(trigger.label ?? trigger.ref), said(codeWord("obligations", stands))),
+              words: line(
+                called(trigger.label ?? trigger.ref),
+                said(codeWord("obligations", stands)),
+                sourceEnded === undefined ? null : endedSaid(sourceEnded),
+              ),
             })),
           ),
     ];

@@ -224,7 +224,7 @@ export const Cases = casesObject({
     },
 
   // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
-  // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+  // canon:n8e337 — Two readings that disagree are answered with why
   "that one figure is preliminary and the other final is shown by the very passages, and neither side is wrong": async (
     state,
     env,
