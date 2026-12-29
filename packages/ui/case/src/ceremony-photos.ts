@@ -241,8 +241,8 @@ function marking(view: CeremonyView, document: string, of: string, { marks }: Sh
 
 /** What holds of a photo of which nothing is wanted any more, or that was public. */
 const STANDS: Readonly<Record<PhotoStands, () => View | null>> = {
-  public: () => tag("screen.publish.photo-public", { as: "good" }),
-  private_list: () => tag("screen.publish.photo-named"),
+  public: () => said("screen.publish.photo-public"),
+  private_list: () => said("screen.publish.photo-named"),
   looked_at: () => tag("screen.publish.photo-looked-at", { as: "good" }),
   unchecked: () => null,
 };
