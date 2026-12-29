@@ -2051,9 +2051,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1186** [The store judges a statement's text once, and not at every run](rulings/1186.md). 29 December, a session, under Bob's delegation
 - **1187** [Thanks name the rule that was followed, the part of it, and what wasn't looked at](rulings/1187.md). 29 December, a session, under Bob's delegation
 - **1188** [The page on an act shows what came of a breach, what put it right, and what the team does about it](rulings/1188.md). 29 December, a session, under Bob's delegation
+- **1189** [Work that a member asks for is kept, and stands in the queue of the member who asked](rulings/1189.md). 29 December, a session, under Bob's delegation
 - **1190** [The members of a project see a request for work, and the first who takes it has it](rulings/1190.md). 29 December, Bob
 - **1191** [No test is run unnecessarily, and that must be true whenever he asks](rulings/1191.md). 29 December, Bob
+- **1192** [What is proposed in analysis is decided on Calculation, and an AI is told once what an argument is](rulings/1192.md). 29 December, a session, under Bob's delegation
 - **1193** [The tests of `slice/success-records` ask as a case asks, and read their rules once a call](rulings/1193.md). 29 December, a session, under Bob's delegation
+- **1194** [A published list of questions is judged once for its place, and not at each reading of a norm](rulings/1194.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
