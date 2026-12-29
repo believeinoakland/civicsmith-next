@@ -121,6 +121,10 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
   hard_policy: { part: "extract", answer: ["labels", "links"] },
+  // The recipe that answers a question from a table: the rows it keeps, how they are grouped, taken and sorted, and what each
+  // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
+  // same answer, and no program has to run the recipe.
+  table_recipe: { part: "extract", answer: ["labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
