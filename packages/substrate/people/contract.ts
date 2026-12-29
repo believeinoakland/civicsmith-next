@@ -106,7 +106,7 @@ import {
   registerBindingReader as registerBindingReaderImpl,
   registerSourceReader as registerSourceReaderImpl,
 } from "./src/handle.ts";
-import { personFactsListed as personFactsListedImpl } from "./src/listed.ts";
+import { localitiesFor as localitiesForImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { peopleLocked as peopleLockedImpl } from "./src/locked.ts";
 import { PEOPLE_READINGS as PEOPLE_READINGSImpl } from "./src/readings.ts";
 import { peopleRebuild as peopleRebuildImpl } from "./src/rebuild.ts";
@@ -694,6 +694,16 @@ export const peopleResting: (people: People) => RestingReader = peopleRestingImp
  *  held `apart`. For the packages above, whose own records name them. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
+
+/** Takes the handle, the call's context and people, and returns of each, in their order, its standing localities that the
+ *  call may see: the town, the postal code or the neighborhood that a document states, with the days it holds for; none
+ *  for an id that is no person's. It answers at once. For `substrate/datasets`, which freezes a table of acts. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+export const localitiesFor: (
+  people: People,
+  ctx: CallContext,
+  of: readonly EntityId[],
+) => readonly (readonly PersonFact[])[] = localitiesForImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing person facts the call may see, as `substrate/organisations`' `linesListed` does the

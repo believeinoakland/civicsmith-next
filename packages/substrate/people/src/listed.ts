@@ -3,11 +3,11 @@
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { Page } from "@civicsmith/substrate-entities";
+import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import type { People, PersonFact } from "../contract.ts";
 import { PERSON_FACT_ID } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factView } from "./people.ts";
+import { factsOfPerson, factView } from "./people.ts";
 import { text } from "./shapes.ts";
 import { PeopleState } from "./state.ts";
 import { PERSON_FACT } from "./tables.ts";
@@ -47,4 +47,17 @@ export function personFactsListed(
   }
   const items = seen.slice(0, limit);
   return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
+}
+
+/** The standing localities of each person, as the call sees them. */
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+export function localitiesFor(
+  people: People,
+  ctx: CallContext,
+  of: readonly EntityId[],
+): readonly (readonly PersonFact[])[] {
+  const state = PeopleState.of(people).serve();
+  return of.map((person) =>
+    factsOfPerson(state, ctx, person).filter(({ kind, withdrawn }) => kind === "locality" && withdrawn === null),
+  );
 }
