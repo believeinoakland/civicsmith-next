@@ -155,7 +155,11 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `kernel/work` `Acceptance`, `judgeUptake`, `OpenProposal`, `openProposalsShape`, `SettingAside` -> none: each package of `slice/` that receives proposals has a notice of its own on `b386fv`, and breaks nothing until it takes it, since the parser it uses refuses `aside` and `about`.
 - `intake/interpretation` * -> none: `openReadingProposals` answers those set aside where it is asked with `aside`, and as before where it isn't. The screens that show them are part 3 above.
 - `intake/review` * -> none: `answerSuggestion` takes up one dismissed too, and `dismissedSuggestions` is new. The screens that show them are part 3 above.
-- `substrate/analysis-proposals` *, `substrate/money` *, `substrate/obligations` *, `substrate/office-acts` *, `substrate/organisations` * -> none: the read answers those set aside where it is asked with `aside`, and the accepting act no longer refuses them. The screens that show them are part 3 above.
-- `substrate/time` `acceptTimeProposal`, `eventKinds`, `openTimeProposals`, `ProposalUnknown`, `proposeToTime`, `setAsideTimeProposal` -> none: as those of money; `eventKinds` in its comment alone.
+- `substrate/analysis-proposals` * -> none: the read answers those set aside where it is asked with `aside`, and the accepting act no longer refuses them. The screens that show them are part 3 above.
+- `substrate/money` * -> none: as those of `substrate/analysis-proposals`.
+- `substrate/obligations` * -> none: as those of `substrate/analysis-proposals`.
+- `substrate/office-acts` * -> none: as those of `substrate/analysis-proposals`.
+- `substrate/organisations` * -> none: as those of `substrate/analysis-proposals`.
+- `substrate/time` `acceptTimeProposal`, `eventKinds`, `openTimeProposals`, `ProposalUnknown`, `proposeToTime`, `setAsideTimeProposal` -> none: as those of `substrate/analysis-proposals`; `eventKinds` in its comment alone.
 - `substrate/norm-binding` `acceptNormsProposal`, `HeldProposal`, `ProposalAside`, `proposals`, `setAsideNormsProposal` -> none: `acceptNormsProposal` has a refusal fewer, `HeldProposal` says by whom and when it was adopted, and `proposals` may be asked by projects.
 - `substrate/ties` * -> none: `ui/projects` lists none taken up since among what was taken out, here; `app/plane` fills the new slot, and a world of tests that doesn't has a placement set aside barred in its document, as before.
