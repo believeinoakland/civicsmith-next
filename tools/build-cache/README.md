@@ -56,6 +56,8 @@ The package is the smallest unit. A part of a slow package's tests rests on what
 
 A program with a list `const PARTS = [one, two];` of its own functions, run by `--part=<number>`, is run part by part, two at once, and each part is kept by itself: the functions of the others don't count for it. It is run from the root (a package's test from its folder) in the environment that every test gets, so no variable, key or proxy set on the machine reaches it. **It doesn't see** a path put together from values, or a file that a program outside JavaScript reads: name such a file as an argument.
 
+A hook of Claude Code (`.claude/hooks/tests-once.mjs`, named in `.claude/settings.json`) refuses the ways past the record in every session and its workers, and says which command to use: `node --test`, a test file or check program by `node`, `turbo` by itself, `pnpm test <file>`, the canon tool's `npm test`; and `pnpm test:all` and `pnpm walk`, unless Bob asked for them (`BOB_ASKED_FOR=walk pnpm walk`). It doesn't see a command put together from variables, one that a program or a package's script starts, or a script written in the same command. Where it breaks it warns and lets the command go on.
+
 A pass of one file doesn't count for the package's suite, which `pnpm check` runs whole: the package, or its part, is the smallest unit there. So while mending run the one file, and `pnpm check` once, after the last change.
 
 ## Everything, and the walk
