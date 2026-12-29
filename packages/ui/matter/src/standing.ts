@@ -27,7 +27,7 @@ import {
 import { daysOf } from "./dates.ts";
 import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
 import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
-import { isWithheld, type Rule } from "./rule-seen.ts";
+import { isWithheld, partOf, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
 
 /** A rule by its citation, and the part of it that is meant. */
@@ -51,9 +51,8 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
 
 /** The part of a rule that an outcome speaks of, none for all of it. */
 export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
-export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
 /** What an outcome speaks of, and what wasn't looked at. */
-const speaksOf = (part: Part): View =>
+export const speaksOf = (part: Part): View =>
   part === null
     ? said("screen.matter.speaks-of-all")
     : said({
