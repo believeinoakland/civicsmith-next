@@ -10,11 +10,10 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type ActionId, actionsNaming, type EntryShown, entriesOf, entryOf } from "@civicsmith/slice-action";
-import type * as C from "../contract.ts";
 import { wasCut } from "./as-sent.ts";
 import { sendingsHeld, sentBy, stillHeld, textsHeld, type VersionHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { actionSeen, Eyes, textSeen } from "./sight.ts";
-import { State } from "./state.ts";
+import type { State } from "./state.ts";
 import { OUTGOING, SENDING, SIGNATURE } from "./tables.ts";
 import { bareOf } from "./values.ts";
 
@@ -103,8 +102,6 @@ export const isOwnLetter = (state: State, ctx: CallContext, document: Id<string>
     };
     return isOwn(document);
   });
-export const sentLetters: typeof C.sentLetters = (handle, ctx) => (document) =>
-  isOwnLetter(State.of(handle), ctx, document);
 
 /** The words of a document whole, hidden or not, for the whole record; `null` where none can be read. */
 const wordsOf = (state: State, document: Id<string>): string | null =>

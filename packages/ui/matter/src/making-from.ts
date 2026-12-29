@@ -179,7 +179,9 @@ export function waitingComparisons(view: MatterView, making: Making, project: st
               "sheet",
               row({
                 key: id,
-                words: strong(line(eventNamed(things, proposal.event), entityNamed(things, proposal.office))),
+                words: strong(
+                  line(eventNamed(things, proposal.event, proposal.office), entityNamed(things, proposal.office)),
+                ),
                 beneath: one.machine ? null : byWhom(String(one.by), one.at),
               }),
             ),
@@ -225,10 +227,10 @@ function begunFrom(making: Making, { id, proposal }: Waiting, things: Things): M
     office: { id: proposal.office, shown: entityNamed(things, proposal.office) },
     event: {
       id: proposal.event,
-      shown:
-        event.is === "read"
-          ? line(said(codeWord("time", event.value.kind)), whenIt(event.value))
-          : eventNamed(things, proposal.event),
+      shown: line(
+        eventNamed(things, proposal.event, proposal.office),
+        event.is === "read" ? whenIt(event.value) : null,
+      ),
     },
     next: making.next + 1,
     rules: proposal.norms.map(({ norm, portion, rows, found }, at) => {
