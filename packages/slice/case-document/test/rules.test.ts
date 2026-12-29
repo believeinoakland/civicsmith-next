@@ -150,7 +150,7 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
 
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 test("a rule named beneath a cure or a harm has the part it speaks of and what wasn't looked at, and no form lacks them", () => {
-  const determinations = [byRules([told()]), byRules([told({ is: "followed" }, { part: null }), none("not_stated")])];
+  const determinations = [byRules([told()]), byRules([told({ is: "followed" }, { part: null }), none("held_back")])];
   const page = section(caseOf({ determinations, outcomes: [harmAddressed(), cure()] }), "outcomes");
   const spoken = (key: "outcome.breach" | "outcome.cured_by") =>
     page.split("\n").flatMap((line, at, lines) => (line.includes(opening(key)) ? [lines.slice(at + 1, at + 3)] : []));
@@ -209,7 +209,8 @@ test("the page of a rule of which no outcome is stated holds the rule, the kind 
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 test("what was left out though it points the other way stands beneath its act and among what is left out, and nowhere as nothing", () => {
   const { norm, title, citedAs, portion } = named;
-  const against = { at: 0, norm, title, citedAs, portion };
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "its price"] };
+  const against = { at: 0, norm, title, citedAs, portion, part };
   const on = holding(byRules([told({ is: "followed" }, { portion: "(b)" })]));
   const drawn = (rulesLeftOut: CaseDocument["rulesLeftOut"]) => {
     const document = { ...on, exclusions: [], rulesLeftOut } as CaseDocument;
@@ -223,11 +224,14 @@ test("what was left out though it points the other way stands beneath its act an
   const said = "though it points the other way: what Civicsmith states of this act by Code, section 12.";
   assert.equal(text.split(said).length - 1, 2);
   assert.equal(section(document).split(said).length - 1, 1);
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  const speaks = "It speaks of the vote. Not looked at: who signed; its price.";
+  assert.equal(text.split(speaks).length - 1, 2);
   assert.equal(text.split(words["rule.left_out_others"]).length - 1, 1);
   assert.ok(
     caseEvidence(document)
       .of({ to: "determination", item: 0 })
-      ?.texts.some((one) => one.includes(said)),
+      ?.texts.filter((one) => one.includes(said) || one.includes(speaks)).length === 2,
   );
   const empty = drawn({ named: [], others: false }).read;
   assert.ok(!empty.ok);

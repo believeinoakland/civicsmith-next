@@ -199,7 +199,7 @@ An **outcome** is what a member carried into this edition: \`is\`, \`on\` (the d
 
 \`breach\` and \`curedBy\` are \`{determination, norm}\`, the place of a determination in \`determinations\` and of a rule in its \`rules\`, or of a norm in its \`norms\` where it has none.
 
-\`rulesLeftOut\` is \`{named, others}\`. The owners choose which rules a case sets beside an act, and say so where one they left out points the other way: the case states that a rule was followed, and by the one left out the act was one that a rule was not followed in, or the other way round. \`named\` lists each, \`{at, norm, title, citedAs, portion}\`, \`at\` being the place in \`determinations\` of the first act statement that it points against; \`others\` says that something was left out so of which no more can be told. It is absent where there is neither. Whether something else was left out only the publisher's record can say.
+\`rulesLeftOut\` is \`{named, others}\`. The owners choose which rules a case sets beside an act, and say so where one they left out points the other way: the case states that a rule was followed, and by the one left out the act was one that a rule was not followed in, or the other way round. \`named\` lists each, \`{at, norm, title, citedAs, portion, part}\`, \`at\` being the place in \`determinations\` of the first act statement that it points against and \`part\` that of the outcome left out, as of an outcome below; \`others\` says that something was left out so of which no more can be told. It is absent where there is neither. Whether something else was left out only the publisher's record can say.
 
 ### A rule beside an act
 

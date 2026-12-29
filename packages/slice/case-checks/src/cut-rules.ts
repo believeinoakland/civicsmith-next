@@ -112,9 +112,9 @@ function workedCut(cut: Cutting["cut"], { method, list, version, states, stood, 
 }
 /** The list's own words stand as they are. What Civicsmith says repeats what was read in any document of the rule. */
 function toldCut(cutting: Cutting, told: OutcomeTold, isOfUnlooked: boolean): OutcomeTold {
-  const { list, questions, stands, answers, leftOut, by, worked, reaches, says } = told;
+  const { list, part, questions, stands, answers, leftOut, by, worked, reaches, says } = told;
   return {
-    ...{ list, questions, stands, reaches },
+    ...{ list, part, questions, stands, reaches },
     answers: answers.map((one) => answerCut(cutting, one)),
     leftOut: leftOut.map((one) => leftOutCut(cutting, one)),
     by: byCut(cutting, by),

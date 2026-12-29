@@ -131,12 +131,12 @@ export const Cases = casesObject({
         return [read?.leftOut, read?.against];
       };
       const { citation } = board.rule;
-      const named = { at: 0, norm: board.rule.norm, title: citation, citedAs: citation, portion: null };
-      const whole = [{ named: [named], others: false }, [{ ...left, named: true }]];
+      const named = { at: 0, norm: board.rule.norm, title: citation, citedAs: citation, portion: null, part: null };
+      const whole = [{ named: [named], others: false }, [{ ...left, part: null, named: true }]];
       assert.deepEqual([await told(), await told("bo")], [whole, whole]);
 
       const others = { named: [], others: true };
-      const behind = [others, [{ ...left, named: false }]];
+      const behind = [others, [{ ...left, part: null, named: false }]];
       given.covers.set(minutes, "approved");
       assert.deepEqual(await told(), behind, "to name it would tell what the copy covers");
       given.covers.clear();
@@ -219,12 +219,12 @@ export const Cases = casesObject({
       const anew = await its.determined("compliant", its.act, on, { inPlaceOf: its.id });
       const [now] = rulesOf(w, anew);
       const told = { edition: last.edition, at: { determination: 0, norm: 0 }, reads: "not_followed" };
-      const otherwise = { ...now, last, read: "not_followed", reads: "followed" };
+      const otherwise = { ...now, part: null, last, read: "not_followed", reads: "followed" };
       assert.deepEqual(await before(), [told, [otherwise]]);
 
       // Left out, the page says nothing of it.
       given.chosen.rules = [];
-      assert.deepEqual(await before(), [null, [{ ...rule, last, read: "not_followed", reads: null }]]);
+      assert.deepEqual(await before(), [null, [{ ...rule, part: null, last, read: "not_followed", reads: null }]]);
     },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

@@ -587,7 +587,7 @@ test("the checks of the document judge a determination by its rules as by its no
   holds(ruled([altered({ answers: [{ ...told.answers[0], question: "other" }] })]), "determination_unsupported");
   assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion };
+  const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion, part: null };
   const leftOut = (named: readonly object[], of = ruled([STATED])) =>
     ({ ...of, rulesLeftOut: { named, others: false } }) as CaseDocument;
   assert.deepEqual(faultsOf(leftOut([other]), "determination_unsupported"), []);
@@ -595,6 +595,7 @@ test("the checks of the document judge a determination by its rules as by its no
     leftOut([{ ...other, norm, portion }]),
     leftOut([other, other]),
     leftOut([{ ...other, title: " " }]),
+    leftOut([{ ...other, part: { key: "vote", speaksOf: "the vote", notLookedAt: [" "] } }]),
     leftOut([other], ruled([none as CaseRule])),
   ])
     holds(one, "determination_unsupported");

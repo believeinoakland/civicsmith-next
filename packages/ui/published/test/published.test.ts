@@ -832,10 +832,16 @@ test("a rule of which no outcome is stated says why by its fixed word, and one h
 test("what was left out though it points the other way stands beneath its act and among what the case leaves out", () => {
   const { norm, title, citedAs, portion } = NAMED;
   const drawnBy = (rulesLeftOut: object) =>
-    page(paged(bare({ determinations: [acted([ruled()])], rulesLeftOut }))).keys.filter((key) => /left_out_/.test(key));
+    page(paged(bare({ determinations: [acted([ruled()])], rulesLeftOut }))).keys.filter((key) =>
+      /left_out_|rule-(?:part|whole)/.test(key),
+    );
   const against = "screen.published.rule-left_out_against";
   const others = "screen.published.rule-left_out_others";
-  assert.deepEqual(drawnBy({ named: [{ at: 0, norm, title, citedAs, portion }], others: false }), [against, against]);
+  const whole = "screen.published.rule-whole";
+  assert.deepEqual(drawnBy({ named: [{ at: 0, norm, title, citedAs, portion, part: null }], others: false }), [
+    ...[against, whole],
+    ...[against, whole],
+  ]);
   assert.deepEqual(drawnBy({ named: [], others: true }), [others]);
 });
 

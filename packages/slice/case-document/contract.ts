@@ -19,7 +19,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -260,13 +260,17 @@ export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; rea
 export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
- *  rule was followed where this one was not, or that one was not where this one was; in the order of `at`, and of the
- *  citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
+ *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
+ *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
  *  is Civicsmith's, and stays while the rule is left out. A document with neither is `case_malformed`. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type RulesLeftOut = {
-  readonly named: readonly ({ readonly at: number } & Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion">)[];
+  readonly named: readonly (Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion"> & {
+    readonly at: number;
+    readonly part: ListPart | null;
+  })[];
   readonly others: boolean;
 };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no

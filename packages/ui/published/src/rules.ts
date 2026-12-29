@@ -7,6 +7,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
   Laid,
+  ListPart,
   QuestionRead,
   ReadThrough,
   RecordLooked,
@@ -406,15 +407,13 @@ const correctedNote = ({ by, why }: ListCorrected): View =>
 /** The part of a rule that its outcome speaks of, and what wasn't looked at; for where Civicsmith's own sentences, which
  *  say it too, don't stand. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-export const partSaid = (rule: CaseRule): ViewPart =>
-  "none" in rule
-    ? null
-    : rule.part === null
-      ? said("screen.published.rule-whole")
-      : said({
-          key: "screen.published.rule-part",
-          values: { speaks_of: rule.part.speaksOf, not_looked_at: rule.part.notLookedAt.join("; ") },
-        });
+export const partSaid = (part: ListPart | null): View =>
+  part === null
+    ? said("screen.published.rule-whole")
+    : said({
+        key: "screen.published.rule-part",
+        values: { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") },
+      });
 
 /** What Civicsmith states of a rule; or that it states nothing, by the fixed word of its reason and no more. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
@@ -572,7 +571,7 @@ function causeAndEffect(facts: Cited, { rules = [], cause, effect = null }: Case
 const leftOutOfAct = ({ rulesLeftOut }: Stated["facts"], act: number): readonly View[] =>
   (rulesLeftOut?.named ?? [])
     .filter(({ at }) => at === act)
-    .map(({ title, citedAs, portion }) =>
+    .map(({ title, citedAs, portion, part }) =>
       together(
         paragraph(said({ key: "screen.published.rule-left_out_against", values: { cited_as: citedAs } })),
         layout(
@@ -582,6 +581,7 @@ const leftOutOfAct = ({ rulesLeftOut }: Stated["facts"], act: number): readonly 
             portion === null ? null : said({ key: "screen.published.against-portion", values: { portion } }),
           ),
         ),
+        layout("small", partSaid(part)),
       ),
     );
 /** The same among what the case leaves out, each beneath its act; and that something more was, where no more is told. */

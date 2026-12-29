@@ -451,7 +451,7 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     at: typeof one.breach,
   ) => {
     const its = facts.determinations?.[at.determination]?.rules?.[at.norm];
-    const part = its === undefined ? null : partSaid(its);
+    const part = its === undefined || "none" in its ? null : partSaid(its.part);
     return layout(
       "small",
       said({ key, values: { judged: "" } }),

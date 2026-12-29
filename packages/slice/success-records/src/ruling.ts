@@ -3,7 +3,7 @@
 // out from, and gives that to `stateRule`. `settles` and `read` both go by this alone, so that what was settled is what is
 // stated. It asks `mayGo` of every document, also after one was refused.
 import type { Extent, PortionPath } from "@civicsmith/found-passages";
-import { LIST_MAX, type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
+import { LIST_MAX, type ListPart, type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
@@ -49,6 +49,10 @@ export type Ruled = {
 };
 /** The act and the office, as `stateRule` is given them. */
 export type ActInWords = { readonly what: string; readonly office: string };
+
+/** The part of a norm that its outcome speaks of, as it reads now: `null` for all of it, and where none is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = ({ shows }: Pick<NormShown, "shows">): ListPart | null => ("none" in shows ? null : shows.part);
 
 // ---- how the rule stood ----
 

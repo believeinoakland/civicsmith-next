@@ -67,7 +67,7 @@ export const Cases = casesObject({
       const read = async () => {
         const named = [{ determination: its.id as Id<string> }, { carried: id }];
         const [one] = await waiting(w, its);
-        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named)];
+        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named, given.of.rules)];
       };
       const before = await given.read();
       assert.deepEqual([before?.determinations.length, before?.outcomes.length], [1, 1]);
@@ -76,6 +76,9 @@ export const Cases = casesObject({
       const note = [await passageGone(w, letter)];
       assert.deepEqual(await read(), [true, note, note, note]);
       assert.deepEqual(await given.read(), before);
+      // Of a rule that the case doesn't state its owner is told nothing.
+      const [one] = given.slot.removed(await w.as("ann"), TIPS, [{ determination: its.id as Id<string> }], []);
+      assert.deepEqual(one, []);
     },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome

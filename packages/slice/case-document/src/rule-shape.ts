@@ -9,6 +9,7 @@ import type {
   Day,
   DocumentLaid,
   Laid,
+  ListPart,
   Missing,
   Needed,
   NotReadCode,
@@ -276,6 +277,7 @@ const leftOut: Shape<LeftOutTold> = object<LeftOutTold>({
 const nothing: Shape<readonly RuleRow[]> = (value, at) =>
   !Array.isArray(value) ? at : value.length === 0 ? null : `${at}[0]`;
 
+const part: Shape<ListPart | null> = orNull(object<ListPart>({ key: text, speaksOf: text, notLookedAt }));
 /** The shape of a rule, by those of the parts it shares with the rest of the document. */
 export function ruleShape(
   extent: Shape<Extent>,
@@ -307,7 +309,7 @@ export function ruleShape(
   };
   const outcome: Fields<OutcomeTold> = {
     list: object({ list: text, version: ordinal, sha256: digest }),
-    part: orNull(object({ key: text, speaksOf: text, notLookedAt })),
+    part,
     questions: list(questionAsked),
     stands,
     answers: list(answerIn(read)),
@@ -357,7 +359,7 @@ export function ruleShape(
 }
 
 const leftOutNamed: Shape<RulesLeftOut> = object<RulesLeftOut>({
-  named: list(object({ at: count, norm: id<string>(), title: text, citedAs: text, portion: orNull(text) })),
+  named: list(object({ at: count, norm: id<string>(), title: text, citedAs: text, portion: orNull(text), part })),
   others: flag,
 });
 /** The shape of what was left out though it points the other way: something, or it isn't there. */

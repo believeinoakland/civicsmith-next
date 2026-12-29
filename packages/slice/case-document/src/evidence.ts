@@ -261,11 +261,12 @@ function determinationTexts(
     ...(rules ?? []).flatMap((rule) => ruleTexts(say, rule)),
     cause !== "not_established" ? cause.says : short ? say("determination.cause_not_established") : null,
     effect ? effect.says : effect === null && short ? say("determination.effect_not_stated") : null,
-    ...leftOut.flatMap(({ norm, title, citedAs, portion }) => [
+    ...leftOut.flatMap(({ norm, title, citedAs, portion, part }) => [
       norm,
       title,
       citedAs,
       portion,
+      partLine(say, part),
       say("rule.left_out_against", { cited_as: citedAs }),
     ]),
     creditWords(say, by),
@@ -291,7 +292,7 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
         ? []
         : [
             ...[rule.norm, rule.title, rule.citedAs, rule.portion, "none" in rule ? null : rule.says],
-            partLine(say, rule),
+            "none" in rule ? null : partLine(say, rule.part),
           ]),
       ...(by === undefined ? [] : [by.norm, by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
     ];

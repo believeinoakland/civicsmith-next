@@ -63,6 +63,20 @@ const editionOf = (at: { readonly case: string; readonly edition: number }): Vie
     values: { edition: at.edition },
   } as Parameters<typeof way>[1]);
 
+/** The part of a rule that an outcome speaks of, and what wasn't looked at. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const partSaid = (part: Extract<CaseNotice, { readonly notice: "left_out_against" }>["part"]): View =>
+  small(
+    said(
+      part === null
+        ? "screen.published.rule-whole"
+        : {
+            key: "screen.published.rule-part",
+            values: { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") },
+          },
+    ),
+  );
+
 /** What it is that rests on what is left. */
 function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice: "rests_on_what_is_left" }>["what"]) {
   if ("leg" in what)
@@ -184,6 +198,23 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
             : said({ key: "screen.publish.theirs-issues", values: { count: one.openIssues } }),
           one.publisherRemoved ? said("screen.publish.theirs-removed") : null,
         ),
+      );
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    case "left_out_against":
+      return layout("stack", small(identifier(one.norm)), partSaid(one.part));
+    case "rule_reads_otherwise":
+      return layout(
+        "stack",
+        small(line(identifier(one.norm), editionOf(one.last))),
+        small(
+          sentences(
+            said("screen.publish.read-then"),
+            said(codeWord("rule-questions", one.read)),
+            said("screen.publish.reads-now"),
+            said(one.reads === null ? "screen.publish.reads-nothing" : codeWord("rule-questions", one.reads)),
+          ),
+        ),
+        partSaid(one.part),
       );
     case "determination_left_out":
       return small(identifier(one.determination));

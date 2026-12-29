@@ -81,7 +81,7 @@
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -858,15 +858,15 @@ export type RulesAsked = {
  *    carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen` whether the case
  *    would state any that the call may not see, or name a rule of one as left out, which is wanted of the owner as any
  *    part out of their sight is. What else it answers is for the owner's notices, and names only what the call may see:
- *    `otherwise`, each rule of which the newest earlier edition with an outcome of the same rule and act gave another, or
- *    of which this case states none, left out ones too, by the determination that the edition names;
+ *    `otherwise`, each rule of which the newest earlier edition with an outcome of the same rule, `part` and act gave
+ *    another, or of which this case states none on that part, left out ones too, by the determination that the edition names;
  *    `unstated`, each chosen rule of which the case gives a reason for stating no outcome that could point to a source,
  *    one of `WhyUntold` or that a rule without a list has words which may not be published, alike for every call: which
  *    reason (`none`), and what stands behind it (`why`), `null` where this call may not see all of that; none of one that
  *    only waits for something wanted, or whose words are only too long;
  *    `notGiven`, each chosen rule that isn't in the case, of those whose determination the call may see;
  *    `leftOut`, what the case says was left out though it points the other way, `null` for nothing, and `against`, the
- *    same by the record's ids, each `named` in the case or not, and one that isn't only where the call may see all that
+ *    same by the record's ids, with the `part` of the rule that it speaks of, each `named` in the case or not, and one that isn't only where the call may see all that
  *    its outcome was worked out from;
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
@@ -944,13 +944,14 @@ export type DeterminationsForCases = {
     readonly unseen: boolean;
     readonly otherwise: readonly (RuleOf & {
       readonly last: EditionRef;
+      readonly part: ListPart | null;
       readonly read: OutcomeKind;
       readonly reads: OutcomeKind | null;
     })[];
     readonly unstated: readonly (RuleOf & { readonly none: WhyNoneStated; readonly why: RuleUnstated | null })[];
     readonly notGiven: readonly (RuleOf & { readonly why: "replaced" | "not_of_case" })[];
     readonly leftOut: RulesLeftOut | null;
-    readonly against: readonly (RuleOf & { readonly named: boolean })[];
+    readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
     readonly causeless: readonly Id<string>[];

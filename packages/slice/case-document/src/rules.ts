@@ -5,6 +5,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
   Laid,
+  ListPart,
   QuestionRead,
   ReadThrough,
   RecordLooked,
@@ -241,20 +242,19 @@ function calledBy(
   const named = { norm, title, cited_as: citedAs };
   return portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion });
 }
-/** That the owners left out what Civicsmith states of an act by a rule, though it points the other way; and the rule. */
+/** That the owners left out what Civicsmith states of an act by a rule, though it points the other way; the rule; and the
+ *  part of it that the outcome speaks of. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const leftOutItem = (say: Say, rule: Named): Item =>
-  item(say("rule.left_out_against", { cited_as: rule.citedAs }), [paragraph(calledBy(say, rule))]);
+  item(say("rule.left_out_against", { cited_as: rule.citedAs }), [paragraph(calledBy(say, rule)), paragraph(partLine(say, rule.part))]);
 /** The part of a rule that its outcome speaks of, with what wasn't looked at, or that it speaks of all of it; for where the
  *  outcome is told of and Civicsmith's own sentences, which say it too, don't stand. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-export const partLine = (say: Say, rule: CaseRule): string | null =>
-  "none" in rule
-    ? null
-    : rule.part === null
-      ? say("rule.whole")
-      : say("rule.part", { speaks_of: rule.part.speaksOf, not_looked_at: rule.part.notLookedAt.join("; ") });
+export const partLine = (say: Say, part: ListPart | null): string =>
+  part === null
+    ? say("rule.whole")
+    : say("rule.part", { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") });
 
 /** One rule of a determination. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

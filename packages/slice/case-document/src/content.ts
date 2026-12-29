@@ -1146,7 +1146,7 @@ function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: J
 function judgedLine(teller: Teller, key: "outcome.breach" | "outcome.cured_by", at: JudgedRef): string | Item {
   const said = teller.say(key, { judged: judgedWords(teller, at) });
   const rule = teller.doc.determinations[at.determination]?.rules?.[at.norm];
-  const part = rule === undefined ? null : partLine(teller.inOneLine, rule);
+  const part = rule === undefined || "none" in rule ? null : partLine(teller.inOneLine, rule.part);
   return part === null ? said : item(said, [paragraph(part)]);
 }
 

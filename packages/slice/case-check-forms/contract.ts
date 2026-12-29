@@ -11,7 +11,7 @@
 // alone, and none says who a source or an unnamed member is, why a timestamp may not be shown, or that a member has left.
 // `slice/case-checks`, which alone finds them, keeps to it.
 
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown } from "@civicsmith/intake-sources";
@@ -783,16 +783,20 @@ export type CaseNotice =
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | { readonly notice: "left_out_others" }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
-   *  that something was left out. The second is told only to who may see all that its outcome was worked out from. */
+   *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
+   *  only to who may see all that its outcome was worked out from. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  | ({ readonly notice: "left_out_against"; readonly named: boolean } & RuleOf)
-  /** The newest earlier edition that stated an outcome of this rule and act gave another: which edition, what it said, and
-   *  what this one says, `null` for no outcome, as where the owners left the rule out; the determination is then the one
-   *  that edition names. Where both say one the page tells it (`before` of `CaseRule` of `slice/case-document`); where
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  | ({ readonly notice: "left_out_against"; readonly named: boolean; readonly part: ListPart | null } & RuleOf)
+  /** The newest earlier edition that stated an outcome of this act and of this `part` of this rule, `null` for all of it,
+   *  gave another: which edition, what it said, and what this one says, `null` for no outcome of that part, as where the
+   *  owners left the rule out or its list asks about another now; the determination is then the one that edition names. Where both say one the page tells it (`before` of `CaseRule` of `slice/case-document`); where
    *  this one says none it doesn't, and whoever reads both will see it. */
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
   | ({
       readonly notice: "rule_reads_otherwise";
+      readonly part: ListPart | null;
       readonly last: EditionRef;
       readonly read: OutcomeKind;
       readonly reads: OutcomeKind | null;

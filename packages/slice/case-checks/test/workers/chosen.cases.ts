@@ -62,12 +62,13 @@ const limit = async (w: World, document: string) =>
     ...{ documents: [document], projects: [DUES], reason: "It was given in confidence." },
   });
 const asNew = (w: World) => ({ as: { case: value(drawCaseId(publicationOf(w))), edition: 1 } });
+const part = { key: "notice", speaksOf: "when the notice went out", notLookedAt: ["what the notice says"] };
 /** What a case says that its owners left out of it. */
 const LEFT_OUT = {
-  named: [{ at: 0, norm: LEFT.norm, title: "The notice act", citedAs: "NA 2(b)", portion: LEFT.portion }],
+  named: [{ at: 0, norm: LEFT.norm, title: "The notice act", citedAs: "NA 2(b)", portion: LEFT.portion, part }],
   others: true,
 };
-const WITH_LEFT_OUT = { leftOut: LEFT_OUT, against: [{ ...LEFT, named: true }] };
+const WITH_LEFT_OUT = { leftOut: LEFT_OUT, against: [{ ...LEFT, named: true, part }] };
 
 export const Cases = casesObject({
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
@@ -207,8 +208,8 @@ export const Cases = casesObject({
         ...{
           leftOut: LEFT_OUT,
           against: [
-            { ...LEFT, named: true },
-            { ...other, named: false },
+            { ...LEFT, named: true, part },
+            { ...other, named: false, part: null },
           ],
         },
         unstated: [
@@ -216,7 +217,7 @@ export const Cases = casesObject({
           { ...other, none: "unread", why: null },
         ],
         notGiven: [{ ...LEFT, why: "replaced" }],
-        otherwise: [{ ...CHOSEN, last, read: "followed", reads: null }],
+        otherwise: [{ ...CHOSEN, last, part, read: "followed", reads: null }],
         unmentioned: ["INFO-1", "INFO-2"].map((document) => ({
           ...{ ...CHOSEN, question: "over_limit", document: document as Id<string> },
         })),
@@ -237,10 +238,10 @@ export const Cases = casesObject({
         rule_not_given: [{ ...LEFT, why: "replaced" }],
         left_out_others: [{}],
         left_out_against: [
-          { ...LEFT, named: true },
-          { ...other, named: false },
+          { ...LEFT, named: true, part },
+          { ...other, named: false, part: null },
         ],
-        rule_reads_otherwise: [{ ...CHOSEN, last, read: "followed", reads: null }],
+        rule_reads_otherwise: [{ ...CHOSEN, last, part, read: "followed", reads: null }],
         left_out_unmentioned: [
           {
             ...CHOSEN,

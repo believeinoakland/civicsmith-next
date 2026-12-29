@@ -313,10 +313,10 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   left_out_others: ({ now: { ofRules } }) => (ofRules?.leftOut?.others === true ? [{}] : []),
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   left_out_against: ({ now: { ofRules } }) =>
-    (ofRules?.against ?? []).map(({ named, ...rule }) => ({ ...ruleOf(rule), named })),
+    (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   rule_reads_otherwise: ({ now: { ofRules } }) =>
-    (ofRules?.otherwise ?? []).map(({ last, read, reads, ...rule }) => ({ ...ruleOf(rule), last, read, reads })),
+    (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({ ...ruleOf(rule), last, part, read, reads })),
   left_out_unmentioned: ({ now: { ofRules } }) => {
     const told = new Map<string, RuleOf & { readonly documents: Unmentioned[] }>();
     for (const { determination, norm, portion, question, document } of ofRules?.unmentioned ?? []) {

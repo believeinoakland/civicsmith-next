@@ -577,19 +577,6 @@ export const outcomesPublished: (
   carried: readonly SuccessActId[],
   as: EditionRef,
 ) => Outcome<true, CarriedUnknown | EditionUnknown> = outcomesPublishedImpl;
-/** What whoever prepares a case is told beside it. `removed` takes the call's context, the case's project and what the case
- *  states or is to state, and answers of each, in the order given, the documents from which something was removed that bore
- *  on when an act was, on whether a norm judged was in force and binds the office, or on a calculation of what was done:
- *  what is said of these is what is left. It is empty where nothing went, and for one the call isn't told of whole. It stands apart from what a case is
- *  given (`read`), since that is sealed and published, and this is one call's. */
-// canon:tnxf4b — The removal of cited material is never silent
-export type RemovedForCases = {
-  readonly removed: (
-    ctx: CallContext,
-    project: Id<string>,
-    named: Parameters<DeterminationsForCases["sees"]>[2],
-  ) => readonly (readonly RemovedNote[])[];
-};
 /** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the
  *  evidence shows of each act and what came of it, as `DeterminationsForCases` promises. What it gives of a rule is the
  *  same whoever prepares the case (rule: whose sight a rule has). The words it gives are held to the case's own
@@ -601,7 +588,13 @@ export type RemovedForCases = {
  *  however what they are of stands by then. A question by which a success is shown counts as a change whenever anything under it moved. One that
  *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
- *  stands, and nothing else that may ask it is asked here. */
+ *  stands, and nothing else that may ask it is asked here.
+ *
+ *  `removed` answers with the documents from which something was removed that bore on when an act was, on whether a norm
+ *  of the rules given was in force and binds the office, or on a calculation of what was done: what is said of these is
+ *  what is left. Of an outcome it goes by the rule that the outcome is of. It is empty where nothing went, and for one the
+ *  call isn't told of whole. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
@@ -609,7 +602,7 @@ export type RemovedForCases = {
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export const determinationsForCases: (successes: Successes) => DeterminationsForCases & RemovedForCases =
+export const determinationsForCases: (successes: Successes) => DeterminationsForCases =
   determinationsForCasesImpl;
 
 // ---- removing what may not be held ----

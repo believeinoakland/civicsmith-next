@@ -112,11 +112,12 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
 function wronglyLeftOut({ determinations, rulesLeftOut }: CaseDocument): readonly number[] {
   const named = rulesLeftOut?.named ?? [];
   const again = repeated(named.map(({ at, norm, portion }) => JSON.stringify([at, norm, portion])));
-  return named.flatMap(({ at, norm, title, citedAs, portion }, place) => {
+  return named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
     const rules = determinations[at]?.rules ?? [];
     const points = rules.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is));
     const isStatedHere = rules.some((one) => one.norm === norm && one.portion === portion);
-    const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion])].some(blank);
+    const ofPart = part === null ? [] : [part.speaksOf, ...part.notLookedAt];
+    const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion]), ...ofPart].some(blank);
     return points && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
   });
 }

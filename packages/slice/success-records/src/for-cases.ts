@@ -3,6 +3,7 @@
 // whoever prepares it; and then it is asked whether this call may be given it. What has to be waited for is gathered
 // first, the case is then answered at once from what the record holds, and where that needs something not gathered it is
 // gathered and answered anew.
+import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
@@ -14,7 +15,7 @@ import { type DeterminationHeld, determinationOf, type Evidence, statementOf } f
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { actShownBy } from "./act-told.ts";
-import { actKey, Editions } from "./earlier.ts";
+import { actKey, Editions, statedKey } from "./earlier.ts";
 import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { countsIn, isKeptFrom } from "./held.ts";
 import { leftOutIn } from "./left-out.ts";
@@ -33,7 +34,7 @@ import {
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath, removedUnder } from "./removed.ts";
 import { determinationRests, outcomeRests } from "./rests.ts";
-import { type Brought, broughtBy, type Ruled } from "./ruling.ts";
+import { type Brought, broughtBy, partOf, type Ruled } from "./ruling.ts";
 import { showedBy } from "./showed.ts";
 import { State } from "./state.ts";
 import {
@@ -125,19 +126,27 @@ function chosenIn(state: State, project: Id<string>, of: OfCase, isStated: IsSta
     rules: of.rules.filter((one) => live.has(one.determination) || named.has(ruleKey(one))),
   };
 }
-/** Whether an outcome's breach reads so in the case, and the later act of a cure too; `null` where a determination of it
- *  can't be told. */
+/** Whether an outcome's breach reads so in the case, and the later act of a cure too, on the part that was broken or on
+ *  all of the rule; `null` where a determination of it can't be told. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 function isOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | null): boolean | null {
   const all = [
     { of: breach, reads: "not_followed" },
     ...(curedBy === null ? [] : [{ of: curedBy, reads: "followed" }]),
   ];
+  const parts: (ListPart | null)[] = [];
   const each = all.map(({ of, reads }) => {
     const made = determining.of(of.determination);
-    return made === "unread" ? null : isMade(made) && readsIn(made, of)?.reads === reads;
+    if (made === "unread") return null;
+    const one = isMade(made) ? readsIn(made, of) : null;
+    if (one?.reads !== reads) return false;
+    parts.push(partOf(one.norm));
+    return true;
   });
-  return each.includes(null) ? null : each.every((one) => one === true);
+  const [broken = null, later = null] = parts;
+  if (each.includes(null)) return null;
+  return each.every((one) => one === true) && (curedBy === null || coversPart(later, broken));
 }
 
 // ---- what its rules bring ----
@@ -389,11 +398,11 @@ class Answering {
       const reads = rule.worked.states.is;
       if (read === null || read === "untold" || read.reads === reads) return rule;
       const { last, ...before } = read;
-      this.#otherwise.push({ ...one.of, last, read: before.reads, reads });
+      this.#otherwise.push({ ...one.of, part: rule.part, last, read: before.reads, reads });
       return { ...rule, before };
     });
   }
-  /** Each outcome that an earlier edition stated last and of which this case states none, by the determination that the
+  /** Each outcome that an earlier edition stated last and of which, on that part of the rule, this case states none, by the determination that the
    *  edition names; none of a rule that only waits for something wanted. The page says nothing of it. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
@@ -404,17 +413,18 @@ class Answering {
       this.unread = true;
       return;
     }
-    const keyOf = (act: string, { norm, portion }: Pick<RuleOf, "norm" | "portion">) =>
+    const ruleOf = (act: string, { norm, portion }: Pick<RuleOf, "norm" | "portion">) =>
       JSON.stringify([act, norm, portion]);
-    const here = new Set(
-      this.#stated.flatMap(({ held, rules }) =>
-        rules.flatMap((one) => (one.waits || !("none" in one.rule) ? [keyOf(actKey(held), one.of)] : [])),
-      ),
-    );
-    for (const { of, act, last: edition, read } of last) {
-      if (here.has(keyOf(act, of)) || isKeptFrom(state, ctx, project, [of.norm])) continue;
+    const here = new Set<string>();
+    for (const { held, rules } of this.#stated)
+      for (const { of, rule, waits } of rules) {
+        if (waits) here.add(ruleOf(actKey(held), of));
+        else if (!("none" in rule)) here.add(statedKey(actKey(held), of, rule.part));
+      }
+    for (const { of, part, act, last: edition, read } of last) {
+      if (here.has(ruleOf(act, of)) || here.has(statedKey(act, of, part)) || isKeptFrom(state, ctx, project, [of.norm])) continue;
       if (!determinationOf(state.given.determinations, ctx, of.determination).ok) continue;
-      this.#otherwise.push({ ...of, last: edition, read, reads: null });
+      this.#otherwise.push({ ...of, part, last: edition, read, reads: null });
     }
   }
 
@@ -476,19 +486,20 @@ class Answering {
       return;
     }
     const named = all.flatMap(({ at, held, one, isNamed }) => {
+      const part = partOf(one.norm);
       const seen = determinationOf(state.given.determinations, ctx, held.determination);
       if (!isNamed) {
         if (maySeeBehind(held, seen.ok ? seen.value : null, one, stated))
-          this.#against.push({ ...one.of, named: false });
+          this.#against.push({ ...one.of, part, named: false });
         return [];
       }
       if (isPartKept(state, ctx, held, [])) {
         this.unseen = true;
         return [];
       }
-      this.#against.push({ ...one.of, named: true });
+      this.#against.push({ ...one.of, part, named: true });
       const { norm, title, citedAs, portion } = one.rule;
-      return [{ at, norm, title, citedAs, portion }];
+      return [{ at, norm, title, citedAs, portion, part }];
     });
     const others = all.some(({ isNamed }) => !isNamed);
     if (named.length > 0 || others) this.#leftOut = { named, others };
@@ -659,12 +670,16 @@ const officesIn =
       chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : [])),
     );
     for (const { breach, curedBy } of namingOf(state, project, of.case)) {
-      const isSo = (one: NormOf, reads: string) =>
-        rules.has(normKeyOf(one)) &&
-        readOf(one.determination)?.norms.some(
-          (its) => its.norm === one.norm && its.portion === one.portion && its.reads === reads,
-        );
-      if (!isSo(breach, "not_followed") || (curedBy !== null && !isSo(curedBy, "followed"))) continue;
+      const reading = (one: NormOf, reads: string) =>
+        !rules.has(normKeyOf(one))
+          ? undefined
+          : readOf(one.determination)?.norms.find(
+              (its) => its.norm === one.norm && its.portion === one.portion && its.reads === reads,
+            );
+      const broken = reading(breach, "not_followed");
+      const later = curedBy === null ? null : reading(curedBy, "followed");
+      if (broken === undefined || later === undefined) continue;
+      if (later !== null && !coversPart(partOf(later), partOf(broken))) continue;
       for (const one of [breach, curedBy]) if (one !== null) named.add(one.determination);
     }
     return [...named].flatMap((id) => {
@@ -739,11 +754,16 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
           ? isDeterminationTold(state, ctx, project, one.determination)
           : isOutcomeTold(state, ctx, project, one.carried),
       ),
-    removed: (ctx, project, named) =>
+    removed: (ctx, project, named, rules) =>
       named.map((one) => {
         if ("determination" in one)
           return isDeterminationTold(state, ctx, project, one.determination)
-            ? removedUnder(state, ctx, one.determination)
+            ? removedUnder(
+                state,
+                ctx,
+                one.determination,
+                rules.filter(({ determination }) => determination === one.determination),
+              )
             : [];
         const carried = isOutcomeTold(state, ctx, project, one.carried) ? carriedHeld(state, one.carried) : null;
         return carried === null ? [] : removedBeneath(state, ctx, carried);
