@@ -20,6 +20,7 @@ import { stoodFor } from "@civicsmith/slice-norm-answers";
 import type { BindingBasis } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { wordsAt } from "./act-told.ts";
+import { countsIn } from "./held.ts";
 import { bindsBecause, inForceBecause, isAnotherDays, UNTOLD_HERE } from "./said.ts";
 import type { State } from "./state.ts";
 import { documentsNamed, Walk } from "./walked.ts";
@@ -95,7 +96,10 @@ function standing(
   const pair = { project, event: event ?? "", office, norm, portion };
   const [all, may] = [null, goes].map((which) => stoodFor(state.given.answers, pair, which, null));
   // A copy of the case rests on what says of which bodies the office is part too, whatever list the rule has or lacks.
-  for (const document of [...(all?.rests ?? []), ...(all?.partOf ?? [])]) goes(document);
+  // One that went for good is asked about only where the list turns on it: nobody could be told why it may not go.
+  const lines = all?.partOf ?? [];
+  for (const document of [...(all?.rests ?? []), ...lines.filter((one) => countsIn(state, project, one))])
+    goes(document);
   const same = (one: "inForce" | "binds"): Told =>
     all && may && all[one].reads === may[one].reads ? may[one] : { reads: "not_known", why: "rule_untold" };
   const by = may?.by ?? [];
@@ -108,7 +112,7 @@ function standing(
       inForce: inForceSaid(stated?.from.stands.inForce ?? same("inForce"), by),
       binding: bindingSaid(stated?.from.stands.binds ?? same("binds"), isDeclared, by, body),
       overriddenBy: isOver ? over : [],
-      partOf: all?.partOf ?? [],
+      partOf: lines,
     }),
   };
 }
