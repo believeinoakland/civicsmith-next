@@ -38,7 +38,8 @@ export type Image = {
   readonly stop: () => void;
 };
 
-export async function startImage(ai: ReturnType<typeof provider>, leftMs: number): Promise<Image> {
+/** `headMs`: how long Node's own `fetch` waits there for an answer's head, in place of its five minutes. */
+export async function startImage(ai: ReturnType<typeof provider>, leftMs: number, headMs = 300_000): Promise<Image> {
   const outside = createServer((req, res) => {
     void (async () => {
       let body = "";
@@ -58,7 +59,10 @@ export async function startImage(ai: ReturnType<typeof provider>, leftMs: number
   writeFileSync(
     stub,
     `const real = globalThis.fetch;
-globalThis.fetch = (url, init) => real("http://127.0.0.1:${port}/", { ...init, headers: { ...init.headers, "x-asked": url } });`,
+const shared = Symbol.for("undici.globalDispatcher.1");
+await real("data:,");
+globalThis[shared] = new globalThis[shared].constructor({ headersTimeout: ${headMs} });
+globalThis.fetch = (url, init) => url === "data:," ? real(url) : real("http://127.0.0.1:${port}/", { ...init, headers: { ...init.headers, "x-asked": url } });`,
   );
   const [command = "", ...args] = JSON.parse(lines("CMD")[0] ?? "[]") as string[];
   const program = spawn(command, args, {

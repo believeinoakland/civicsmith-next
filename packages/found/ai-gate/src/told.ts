@@ -2,10 +2,11 @@
 // answer it owes, and what the item's own tools answer. Then what several items ask in the same words.
 
 import type { AnswerField } from "../contract.ts";
-import { tellAnswer } from "./answer.ts";
+import { type MoreTold, tellAnswer } from "./answer.ts";
 
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
-export const tell = (words: string, answer: readonly AnswerField[]): string => `${words}\n\n${tellAnswer(answer)}`;
+export const tell = (words: string, answer: readonly AnswerField[], more?: MoreTold): string =>
+  `${words}\n\n${tellAnswer(answer, more)}`;
 
 /** Sent once when an answer is not of the shape asked for. */
 export const PUT_RIGHT =
@@ -21,7 +22,7 @@ export const REQUESTED = "The request was noted.";
 export const DIFFERENCES =
   "Raise each pair of passages that give different values for the same fact, where no passage explains the change. Two different facts are not a difference: an amount paid is not an amount approved.";
 export const DEPARTURES =
-  "Raise each pair of passages where the total paid is above the amount approved, or where a thing was completed after the day it was due. Raise nothing else.";
+  "Raise each pair of passages where the total paid is above the amount approved, or where a thing was completed after the day it was due. Raise nothing else. Give in a sentence on a passage no number that this passage doesn't have.";
 /** What an investigation asks beside its question. */
 export const SEARCHING = "Search more than once, and read what you find.";
 export const TO_CITE =
