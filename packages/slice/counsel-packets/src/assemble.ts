@@ -37,6 +37,7 @@ import {
 import { type Judged, judged, overOf, PACKET_MAX, templateRefused } from "./judge.ts";
 import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
+import { laidFor } from "./stated.ts";
 import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
 import { takeProposals } from "./theories.ts";
 import { accept, keyOf, must, type Refusal, refuseAt } from "./values.ts";
@@ -119,19 +120,36 @@ async function pinsFor(
     for (const { rests } of findings) exhibits.push(...(await piecesOfFinding(state, rests)));
   norms.push(...given.theories.flatMap((theory) => theory.norms));
 
-  const pieces = piecesRead(state, ctx, each([...exhibits, ...relied.map(({ piece }) => piece)]));
-  const seen = new Set(pieces.flatMap(({ piece, content }) => (content === null ? [] : [keyOf(piece)])));
+  const readable = (pieces: readonly PieceNamed[]) =>
+    new Set(
+      piecesRead(state, ctx, each(pieces)).flatMap(({ piece, content }) => (content === null ? [] : [keyOf(piece)])),
+    );
+  const seen = readable([...exhibits, ...relied.map(({ piece }) => piece)]);
   for (const norm of new Set(norms)) add("norm", { is: "norm", norm });
   for (const { norm, piece } of each(relied)) if (seen.has(keyOf(piece))) add("relied", { is: "piece", piece }, norm);
   for (const piece of each(exhibits)) if (seen.has(keyOf(piece))) add("exhibit", { is: "piece", piece });
 
   const pins: Pin[] = [];
-  for (const one of named) {
+  const pin = async (one: (typeof named)[number]) => {
     const was = wasOf(state, one.named);
     // What the member may not see of a determination is no part of what they make.
-    if (eyes.sees({ named: one.named, was }, false) !== "seen") continue;
+    if (eyes.sees({ named: one.named, was }, false) !== "seen") return;
     pins.push({ ...one, thing: thingOf(one.named), was, stood: await eyes.stood(one.named) });
-  }
+  };
+  for (const one of named) await pin(one);
+  // Read last and anew, after how each determination stood: of a statement that came to rest on another paper meanwhile
+  // the packet then reads as moved, and never as whole without that paper.
+  const now = new Eyes(state, ctx);
+  const shown = new Set(exhibits.map(keyOf));
+  const laid = given.about.flatMap((matter) => {
+    const held = matter.is === "determination" ? now.determination(matter.determination) : null;
+    if (held === null) return [];
+    const more = each(laidFor(state, ctx, held)).filter((piece) => !shown.has(keyOf(piece)));
+    return more.map((piece) => ({ piece, under: held.determination }));
+  });
+  const more = readable(laid.map(({ piece }) => piece));
+  for (const { piece, under } of laid)
+    if (more.has(keyOf(piece))) await pin({ why: "exhibit", under, named: { is: "piece", piece } });
   return pins;
 }
 

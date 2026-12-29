@@ -136,7 +136,14 @@ async function holdsOf(
 
   const { removed: wentThere, ...chronology } = await chronologyOf(eyes, determinations, matters, action);
   went.push(wentThere);
-  const pieces = of("exhibit").flatMap(({ named }) => (named.is === "piece" ? [named.piece] : []));
+  // A paper that is there for Civicsmith's statement alone goes with it.
+  const isStatedFrom = (under: string, document: Id<string>) =>
+    matters.some(
+      (one) => "states" in one && one.determination === under && one.states.some(({ from }) => from.includes(document)),
+    );
+  const pieces = of("exhibit").flatMap(({ named, under }) =>
+    named.is === "piece" && (under === null || isStatedFrom(under, named.piece.document)) ? [named.piece] : [],
+  );
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   const {
     exhibits,

@@ -103,9 +103,10 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
           partOf("itself", { ...standing, because: null }),
           ...("because" in standing ? standing.because.map((why) => partOf(`because ${why}`, true, null)) : []),
           ...norms.map(({ norm, portion, reads }) => partOf(`reads ${keyOf([norm, portion])}`, reads, null)),
-          // Its words can change while the outcome stays, and there may come to be none that can stand outside.
-          ...states.map(({ norm, portion, says, why }) =>
-            partOf(`stated ${keyOf([norm, portion])}`, [says, why], null),
+          // Its words, or the papers it was worked out from, can change while the outcome stays, and there may come to be
+          // none that can stand outside.
+          ...states.map(({ norm, portion, says, from, why }) =>
+            partOf(`stated ${keyOf([norm, portion])}`, [says, from, why], null),
           ),
           ...curedBy.map(({ cure }) => partOf(`cure ${cure}`, true, null)),
         ],

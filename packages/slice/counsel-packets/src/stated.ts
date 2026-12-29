@@ -1,5 +1,6 @@
 // What Civicsmith states of a determination in a packet: asked of `slice/filings` at every look, and kept nowhere.
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { statementOutside } from "@civicsmith/slice-filings";
 import type * as C from "../contract.ts";
@@ -23,3 +24,16 @@ export const statesOf = (
     const isOf = (why: Why) => facts.some((fact) => fact.name === "reason" && "code" in fact && fact.code === why);
     return { norm, portion, says: null, from: [], why: WHYS.find(isOf) ?? "withheld" };
   });
+
+/** The papers laid before a determination's norms that Civicsmith's statements of them were worked out from, as pieces: the
+ *  ones that a letter with the same statements shows. Of a norm of which nothing is stated here there are none. */
+// canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
+export const laidFor = (state: State, ctx: CallContext, held: DeterminationHeld): readonly PieceNamed[] => {
+  const states = statesOf(state, ctx, held);
+  return held.norms.flatMap(({ answers }, n) =>
+    answers
+      .flatMap(({ laid }) => laid.flatMap(({ pieces }) => pieces))
+      .filter(({ document }) => states[n]?.from.includes(document))
+      .map(({ document, address }) => ({ document, address })),
+  );
+};

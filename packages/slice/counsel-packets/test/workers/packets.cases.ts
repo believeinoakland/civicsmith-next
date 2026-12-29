@@ -95,11 +95,11 @@ async function papersOpened(w: World, { determination, norm }: Pick<OneOfEach, "
   }
   return [...papers];
 }
-/** The paper by which it was shown whether a vote came first, on which no packet rests. */
+/** The latest paper by which it was shown whether a vote came first. */
 async function voteShown(w: World, determination: string) {
   const held = determinationOf(determinationsOf(w), await w.as("ann"), determination);
   const laid = held.ok ? held.value.norms.flatMap(({ answers }) => answers) : [];
-  const voted = laid.find((asked) => asked.question === "approved_first")?.laid.find(({ is }) => is === "stands");
+  const voted = laid.find((asked) => asked.question === "approved_first")?.laid.findLast(({ is }) => is === "stands");
   return voted?.documents[0]?.document ?? assert.fail("nothing shows the vote");
 }
 /** Another determination of the same act and rule. */
@@ -677,9 +677,10 @@ export const Cases = casesObject({
         const { packet: shown } = await w.done("bo", readPacket, { packet, version: 1 });
         const [matter] = holdsOf(shown).matters;
         assert.ok(matter !== undefined && "states" in matter);
-        return { moved: shown.moved, states: matter.states };
+        const exhibits = holdsOf(shown).exhibits.map(({ piece }) => piece.document);
+        return { moved: shown.moved, states: matter.states, exhibits };
       };
-      const { moved, states } = await read();
+      const { moved, states, exhibits } = await read();
       const says = states[0]?.says ?? "";
       // It waits for no case, says that it is Civicsmith's, and names the papers it was worked out from.
       assert.match(says, /^Civicsmith states what the evidence shows: .*was not followed\./s);
@@ -691,6 +692,11 @@ export const Cases = casesObject({
       const { why: _why, ...outside } = stated;
       const [matter] = JSON.parse((await w.done("bo", exportPacket, file)).text).holds.matters;
       assert.deepEqual(matter.states, [outside]);
+      // A paper laid for an answer alone is an exhibit with the rest, and the packet rests on it.
+      const vote = await voteShown(w, one.determination);
+      assert.ok(exhibits.includes(vote as never));
+      const every = [...w.here.projects.keys()] as never;
+      assert.deepEqual(packetsResting(packetsOf(w))([vote], [DUES], every), [packet]);
       // A blank of a briefing that it fills holds none of a member's words.
       stateInCase(w, one);
       const { action } = await w.done("ann", createAction, carrying(one, "records_request"));
@@ -705,8 +711,11 @@ export const Cases = casesObject({
       const { brief } = holdsOf(briefed);
       assert.deepEqual(brief !== null && "blanks" in brief && brief.blanks.map(({ value }) => value), [says]);
 
-      // It is worked out from other papers now, and gives the same outcome in other words.
+      // It is worked out from other papers now, and gives the same outcome in other words. Until it is said who gave them
+      // there is none, and what was an exhibit for it alone is none either.
       for (const outcome of ["compliant", "noncompliant"] as const) await judgedAgain(w, one, outcome);
+      const without = await read();
+      assert.deepEqual([without.states[0]?.says, without.exhibits.includes(vote as never)], [null, false]);
       await papersOpened(w, one);
       const later = await read();
       assert.match(later.states[0]?.says ?? "", /was not followed\./);
