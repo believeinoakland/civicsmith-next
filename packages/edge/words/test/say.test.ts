@@ -395,6 +395,11 @@ test("no refusal's sentence and no recommendation needs a value, since what a re
 test("a sentence of an item asks only for the values its package gives with that code", () => {
   // The contracts state the codes and not the values, which are read here from what each package gives.
   const given: Readonly<Record<string, readonly string[]>> = {
+    ai_exploring_asked: ["account", "amount", "currency", "calls"],
+    ai_account_to_reconnect: ["account"],
+    ai_warning_to_accept: ["account"],
+    ai_account_stopped: ["account"],
+    ai_gateway_name_needed: ["ai"],
     case_not_published: ["edition"],
     asked_to_sign: ["by"],
     hold_unsaid: ["by"],

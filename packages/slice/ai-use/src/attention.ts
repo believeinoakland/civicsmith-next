@@ -155,8 +155,9 @@ function* ofTeam(state: Running, catalog: Catalog.CatalogNow): Generator<C.AiAtt
   if (catalog.retestsOffSince !== null) yield { about: "retests_off", since: catalog.retestsOffSince };
 }
 
-/** Everything for the caller, the same thing said once though it concerns several of their accounts. */
-async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiAttention[]> {
+/** Everything for the caller, the same thing said once though it concerns several of their accounts, with the accounts
+ *  they stand for as an owner, the list, and the team's days it was judged by. */
+export async function waitsFor(state: UseState, ctx: CallContext) {
   const days = await daysFor(state, ctx);
   const { owned, waits } = await state.accounts.ofCaller(ctx);
   await state.catalog.ready();
@@ -169,10 +170,11 @@ async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiA
   ];
   if (ctx.sight.administers) all.push(...ofTeam(state, catalog));
   const seen = new Set<string>();
-  return all.filter((one) => {
+  const told = all.filter((one) => {
     const key = "item" in one ? one.item : canonicalJson(one as unknown as JsonValue);
     return !seen.has(key) && seen.add(key);
   });
+  return { waits: told, accounts, catalog, days };
 }
 
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
@@ -181,7 +183,7 @@ export async function aiAttention(
   ctx: CallContext,
 ): Promise<Outcome<readonly C.AiAttention[], NotASession>> {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const all = await allFor(state, ctx);
+  const { waits: all } = await waitsFor(state, ctx);
   const seen = new Set(
     state.rows(sql`SELECT item FROM ${SEEN} WHERE member = ${ctx.caller}`).map((row) => String(row.item)),
   );
@@ -194,7 +196,7 @@ export async function markAttentionSeen(
   { items }: { readonly items: readonly C.AttentionItem[] },
 ): Promise<Outcome<{ readonly items: readonly C.AttentionItem[] }, NotASession>> {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const theirs = new Set((await allFor(state, ctx)).flatMap((one) => ("item" in one ? [one.item] : [])));
+  const theirs = new Set((await waitsFor(state, ctx)).waits.flatMap((one) => ("item" in one ? [one.item] : [])));
   state.write(ctx.caller, (put) => {
     for (const item of new Set(items))
       if (theirs.has(item))

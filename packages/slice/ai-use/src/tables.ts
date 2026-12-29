@@ -9,6 +9,7 @@ const table = (
   name: string,
   statements: Migration["statements"],
   exportClass: ExportClass = "never",
+  later: readonly Migration["statements"][] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -19,7 +20,7 @@ const table = (
       exportClass,
       derivedFrom: [],
       bundleColumn: null,
-      migrations: [{ step: 1, statements }],
+      migrations: [statements, ...later].map((each, at) => ({ step: at + 1, statements: each })),
     }),
     `the table ${name}`,
   );
@@ -74,12 +75,17 @@ export const AI_CALL = table("ai_call", (t) => [
   sql`CREATE INDEX ${t}_by_other ON ${t} (ai, answered_by, ms) WHERE other_model = 1`,
 ]);
 
-/** The one question put before an account's owners each day, what it would cost, the answer, and the act it paid
- *  for. */
+/** The one question put before an account's owners each day, and when, what it would cost, the answer, and the act it
+ *  paid for. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-export const EXPLORE_ASK = table("explore_ask", (t) => [
-  sql`CREATE TABLE ${t} (account TEXT NOT NULL, day TEXT NOT NULL, question TEXT NOT NULL, project TEXT, estimate TEXT NOT NULL, answer INTEGER, act TEXT, PRIMARY KEY (account, day))`,
-]);
+export const EXPLORE_ASK = table(
+  "explore_ask",
+  (t) => [
+    sql`CREATE TABLE ${t} (account TEXT NOT NULL, day TEXT NOT NULL, question TEXT NOT NULL, project TEXT, estimate TEXT NOT NULL, answer INTEGER, act TEXT, PRIMARY KEY (account, day))`,
+  ],
+  "never",
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN asked_at TEXT`]],
+);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TEAM_SETTING,

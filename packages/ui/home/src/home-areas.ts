@@ -56,6 +56,10 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "project_ownerless",
   ],
   administration: [
+    "ai_account_stopped",
+    "ai_account_to_reconnect",
+    "ai_gateway_name_needed",
+    "ai_warning_to_accept",
     "browser_not_seen_before",
     "choose_passphrase",
     "copy_left_behind",
