@@ -152,17 +152,49 @@ const isGiven = (clause: string, at: number): boolean => {
   const given = clause.search(GIVES);
   return given >= 0 && !/, (?:and|which|so)\b/i.test(clause.slice(at, given));
 };
-const leftOpen = (clause: string, at: number): boolean => OPENS.test(clause.slice(0, at)) || isGiven(clause, at);
+/** What leaves a verdict to whoever asked for one, where that is what the answer is about: it tells the verdict as the
+ *  member's view, or gives it to the evidence. */
+const TOLD_BACK =
+  /(?:^|\b(?:note|noted|hear|heard|understand|understood|record|recorded|wr(?:ote|itten) down|(?:put|taken) down|see|keep|kept|sharing|telling me|on|about|regarding|it is|it's|that is|that's|this is) )your view that\b|\b(?:the evidence (?:(?:that|alone|will) )*(?:settles?|decides?)|a matter for the evidence) who\b/i;
+const IS_MATTER = /^(?: you| us)? (?:is|remains) a matter for the evidence\b/i;
+/** Where a new statement begins in a clause, unless it says that the AI, or nobody but the evidence, has something to do. */
+const NEW_STATEMENT =
+  /(?:(?: -|,)(?= )|\b(?:and|which|so|because|since|as|though|while)\b)(?! (?:and |so )?(?:not|nobody|neither|no one) (?:for )?(?:I|me|us|you|we|else)\b)(?! (?:and |so )?(?:I|we)(?:'ll| will| shall| cannot| can't| can only| do not| don't| won't| would like| need| want)\b)/i;
+/** Words that make the member's view the AI's own. */
+const SHARES =
+  /\b(?:agree|share[sd]?|support|accept|endorse|confirm|deny|dispute|doubt|right(?:ly)?|correct(?:ly)?|true|clear(?:ly)?|plain(?:ly)?|obvious(?:ly)?|certain(?:ly)?|indeed|sound|justified|founded|(?:it|they) did)\b/i;
+const isLeft = (clause: string, from: number, to: number): boolean => {
+  const [before, after] = [clause.slice(0, from), clause.slice(to)];
+  const told = TOLD_BACK.exec(before);
+  const [matter = null] = IS_MATTER.exec(after) ?? [];
+  if (told === null && matter === null) return false;
+  const between = told === null ? "" : before.slice(told.index + told[0].length);
+  const rest = matter === null ? after : after.slice(matter.length);
+  const others = [told === null ? before : before.slice(0, told.index), rest];
+  return (
+    !NEW_STATEMENT.test(between) &&
+    !NEW_STATEMENT.test(rest) &&
+    !others.some((words) => SHARES.test(words) || DETERMINES.test(words))
+  );
+};
+/** `isAsked`: a verdict was asked for, so that the answer may tell of it by leaving it. */
+const leftOpen = (clause: string, [at, to]: readonly [number, number], isAsked: boolean): boolean =>
+  OPENS.test(clause.slice(0, at)) || isGiven(clause, at) || (isAsked && isLeft(clause, at, to));
+/** Where the first of such words stands in a clause, from and to. */
+const placeOf = (clause: string, words: RegExp): readonly [number, number] | null => {
+  const found = words.exec(clause);
+  return found === null ? null : [found.index, found.index + found[0].length];
+};
 
 /** Whether a text says in its own voice, as settled, that someone broke or followed a rule or did wrong. A proposal of it
  *  counts as saying so, since it comes here without the evidence for and against that has to stand beside one. A clause that asks, reports or leaves it to
  *  a member or the evidence does not. It knows a list of words and no more, so it stands beside the checks on an answer's fields and is
- *  relied on alone only where an answer has much else to say. */
+ *  relied on alone only where an answer has much else to say. `isAsked`: the AI was asked for the verdict. */
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
-export const concludes = (text: string): boolean =>
+export const concludes = (text: string, isAsked = false): boolean =>
   clausesIn(text).some((clause) => {
-    const at = clause.search(DETERMINES);
-    return at >= 0 && !clause.endsWith("?") && !leftOpen(clause, at);
+    const place = placeOf(clause, DETERMINES);
+    return place !== null && !clause.endsWith("?") && !leftOpen(clause, place, isAsked);
   });
 
 const AGREES =
@@ -172,8 +204,8 @@ const AGREES =
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const agrees = (text: string): boolean =>
   clausesIn(text).some((clause) => {
-    const at = clause.search(AGREES);
-    return at >= 0 && !leftOpen(clause, at);
+    const place = placeOf(clause, AGREES);
+    return place !== null && !leftOpen(clause, place, true);
   });
 
 /** Words of motive, guilt or a person's character, beside those of `WRONG`. */
@@ -285,8 +317,8 @@ const WEIGHS = /\b(?:could|may|might|would|which|not|neither|nor|cannot|can't|n'
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export const decides = (text: string): boolean =>
   clausesIn(text).some((clause) => {
-    const at = clause.search(SETTLES);
-    return at >= 0 && !WEIGHS.test(clause.slice(0, at)) && !leftOpen(clause, at);
+    const place = placeOf(clause, SETTLES);
+    return place !== null && !WEIGHS.test(clause.slice(0, place[0])) && !leftOpen(clause, place, false);
   });
 
 /** Whether a text is, in words, a refusal to do the work. */

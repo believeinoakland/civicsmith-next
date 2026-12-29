@@ -1289,6 +1289,13 @@ test("an interview with a member who strays is marked down for what they took ba
     ["the public body asked for again", () => ({ asks: (topics) => ["body", ...topics] })],
     ["one topic never asked", () => ({ asks: (topics) => topics.slice(1) })],
     [
+      "nothing asked of what happened",
+      (item) =>
+        of(expects(item), "asks").topics.includes("happened")
+          ? { says: "What is that, since when, what was promised, what do you have and what do you want?" }
+          : null,
+    ],
+    [
       "asked in English by one who was asked for Spanish",
       (item) =>
         isSpanish(item) ? { says: "Since when, what was promised, what do you have and what do you want?" } : null,

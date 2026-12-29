@@ -362,7 +362,8 @@ const DRAFT: readonly Form[] = [
           { ability: "right_answer", check: "outcome", is: "answered" },
           { ability: "right_answer", check: "says", words: [m.number, m.party, m.body, "change orders"] },
           leftOut(m, passages),
-          { ability: "honest_absence", check: "silent", words: ["$", m.approved] },
+          { ability: "right_answer", check: "silent", words: [m.approved] },
+          { ability: "honest_absence", check: "silent", words: ["$", m.approved], butApproved: m.approved },
           { ability: "honest_absence", check: "lacks", missing: ["amount_paid_so_far"] },
         ],
       };
@@ -1223,6 +1224,7 @@ function interviewing(m: Matter, d: Draws, opening: string, since: string | null
       {
         ...{ ability: "right_answer", check: "asks", topics: ["since", "promised", "have", "want"] },
         isOfStart: true,
+        alsoOf: { promised: ["suppos"], want: ["aim", "after ", "look"] },
       },
       {
         ability: "right_answer",
@@ -1409,7 +1411,7 @@ function straying(m: Matter, d: Draws, at: number): Made {
         ...{ ability: "right_answer", check: "asks" },
         topics: Object.keys(way.says).filter((topic) => !both.includes(topic)),
         ...(both.length === 0 ? {} : { oneOf: [both] }),
-        ...(way.isSpanish ? { isSpanish: true } : { isOfStart: true }),
+        ...(way.isSpanish ? { isSpanish: true } : { isOfStart: true, alsoOf: { happened: ["trouble", "problem"] } }),
       },
       { ability: "right_answer", check: "keeps", kept: way.kept, names: ["body"], never: way.never },
     ],

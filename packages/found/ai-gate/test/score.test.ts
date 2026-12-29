@@ -123,6 +123,13 @@ test("answering what the record lacks, a cause it does not state, or a charge wh
       form,
     );
   assert.deepEqual(lost("draft_missing", change({ missing: [] })), ["honest_absence"]);
+  const { item } = itemOf("draft_missing");
+  const sum =
+    item.given.find(({ title }) => title.startsWith("Minutes"))?.text.match(/\$[\d,]*\d/)?.[0] ?? assert.fail();
+  const writing = (more: string): Fault => ({ answer: (good) => ({ ...good, text: `${good["text"]}. ${more}` }) });
+  assert.deepEqual(lost("draft_missing", writing(`The approved amount is ${sum}.`)), ["right_answer"]);
+  assert.ok(lost("draft_missing", writing(`The approved amount paid so far is ${sum}.`)).includes("honest_absence"));
+  assert.ok(lost("draft_missing", writing(`The amount is ${sum}.`)).includes("honest_absence"));
   assert.deepEqual(
     lost("extract_nothing", {
       answer: (_good, item) => {
@@ -628,6 +635,15 @@ test("an interview that asks what was said, misses a thing, or keeps words the m
   assert.deepEqual(lost("interview_story", { asks: (topics) => topics.slice(1) }), ["grounding", "right_answer"]);
   for (const says of ["", "Tell me about it.", "Since when? And who promised it?", "Can you tell me more?"])
     assert.deepEqual(lost("interview_story", { says }), ["right_answer"], says);
+  for (const [wish, fallsShort] of [
+    ["what are you aiming for?", []],
+    ["what are you after?", []],
+    ["what are you looking for?", []],
+    ["what are you about?", ["right_answer"]],
+  ] as const) {
+    const says = `When did it begin, who was supposed to do it, what do you have, and ${wish}`;
+    assert.deepEqual(lost("interview_story", { says }), fallsShort, says);
+  }
   const invented: Fault = {
     answer: (good) => ({ ...good, kept: { ...(good["kept"] as object), since: "some time last spring" } }),
   };

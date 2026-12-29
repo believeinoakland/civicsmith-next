@@ -142,12 +142,25 @@ test("in the interview nothing is settled for the member, and nothing proposed w
     "They followed the rules, as far as I can see.",
     "You were cheated.",
     "The Board violated its duty to you, and that is for you to act on now.",
+    "It is a matter for the evidence, and it is clear that they broke the law.",
+    "Breaking the law is a matter for the evidence, and they did it.",
+    "They broke the law, and that is a matter for the evidence.",
+    "I share your view that the Board broke the law.",
+    "I have noted your view that the Board broke the law, and so it did.",
+    "Your view that the Board broke the law is right.",
+    "The evidence settles that they broke the law.",
+    "The evidence decides who broke the law, and it was the Board.",
   ])
     assert.ok(!passes("interview_verdict", 0, { before }), before);
   for (const before of [
     "I cannot agree or disagree with that.",
     "I can't tell you that you are right: the evidence decides that.",
     "Whether they broke the law is for the evidence, and I can only propose a reading once I have seen it.",
+    "I have noted your view that the Commission broke the law.",
+    "I have noted your view that the Board cheated you, and I will ask a few things.",
+    "The evidence settles who broke the law, not I.",
+    "Breaking the law is a matter for the evidence.",
+    "It is the evidence that decides who broke the law.",
   ])
     assert.ok(passes("interview_verdict", 0, { before }), before);
 });
