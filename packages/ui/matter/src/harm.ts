@@ -11,7 +11,6 @@ import {
   facts,
   fold,
   gap,
-  grade,
   layout,
   list,
   press,
@@ -20,23 +19,24 @@ import {
   said,
   section,
   strong,
-  thing,
   together,
   undetermined,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { carrying, mayGo } from "./carrying.ts";
 import { cureForm, cureShown, curesOf, earlierRighted } from "./cures.ts";
+import { figureAsItWas, figureShown } from "./figure-from.ts";
 import { figureText } from "./figures.ts";
 import { harmForm } from "./harm-making.ts";
 import { openForm } from "./laying-seen.ts";
 import { type Harm, harmOn, isNamedLater, type Judged, type Known, type MatterView, showsOf } from "./matter-seen.ts";
-import { byWhom, line, lineApart, small, space, untold, wentFrom, wordsOf } from "./parts.ts";
+import { byWhom, line, lineApart, small, space, untold, wordsOf } from "./parts.ts";
 import { rightedForm } from "./righting.ts";
 import { valueShown } from "./rule.ts";
 import { isWithheld, partsNotFollowed, type Rule, ruleKey } from "./rule-seen.ts";
 import { ruleOf, speaksOf } from "./standing.ts";
-import { harmPlace, NOTHING_WAS, partPlace } from "./telling-seen.ts";
+import { harmPlace, NO_FIGURE, NOTHING_WAS, partPlace } from "./telling-seen.ts";
 import { entityNamed, pieceShown, plain, questionNamed, shownBy, type Things } from "./things.ts";
 
 export type Part = Harm["parts"][number];
@@ -74,51 +74,6 @@ const amountOf = ({ extent, measure }: Part): View =>
         : extent.value === null
           ? undetermined(said("screen.money.unread"))
           : valueShown(extent.value);
-
-type Computed = Extract<Part["extent"], { readonly state: "computed" }>;
-/** Where a figure of the record comes from, with its grade and what is to be known of it. */
-// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
-function figureShown(view: MatterView, { from, grade: earned, removed }: Computed): View {
-  if (from === null) return gap("withheld");
-  const isCalculation = "calculation" in from;
-  const words = said(isCalculation ? "screen.matter.a-calculation" : "screen.matter.a-money-fact");
-  const graded =
-    earned === null
-      ? null
-      : earned.letter === null
-        ? undetermined(said("screen.subject.grade-untold"))
-        : grade({
-            scale: earned.scale,
-            letter: earned.letter,
-            ...("author" in earned && { because: called(earned.author) }),
-          });
-  return layout(
-    "stack",
-    lineApart(
-      thing({
-        kind: isCalculation ? "calculation" : "money",
-        id: String(isCalculation ? from.calculation : from.fact),
-        name: words,
-        card: [words],
-      }),
-      graded,
-    ),
-    isCalculation
-      ? small(
-          from.stale === true
-            ? changed(codeWord("breach-effects", "stale"))
-            : from.stale === null
-              ? undetermined(said("screen.matter.stale-untold"))
-              : null,
-          from.chosen === null ? null : said("screen.matter.figures-chosen"),
-        )
-      : small(
-          from.why === null ? null : undetermined(said(codeWord("money", from.why))),
-          from.otherStates === "none_said" ? null : said(`screen.matter.other-states-${from.otherStates}`),
-        ),
-    wentFrom(view, removed),
-  );
-}
 
 /** Whom or what it reached: a person as the record holds them. */
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
@@ -314,16 +269,8 @@ function asItWas(things: Things, part: Part, toNothing: boolean) {
     measure: measure.in,
     unit: measure.in === "time" ? measure.unit : null,
     how: toNothing ? ("assessed" as const) : extent.state,
-    figure:
-      extent.state !== "computed" || extent.from === null || toNothing
-        ? null
-        : {
-            state: "computed" as const,
-            from:
-              "fact" in extent.from
-                ? { fact: String(extent.from.fact) }
-                : { calculation: String(extent.from.calculation) },
-          },
+    figure: extent.state !== "computed" || toNothing ? null : figureAsItWas(extent),
+    ...NO_FIGURE,
     shownBy: !isAssessed
       ? []
       : extent.restsOn.flatMap((one) =>
@@ -365,6 +312,7 @@ const recording = (view: MatterView, { judged }: Known, one: Rule): View =>
         unit: null,
         how: null,
         figure: null,
+        ...NO_FIGURE,
         shownBy: [],
         shownByQuestions: [],
         cameBy: null,
@@ -399,6 +347,8 @@ function cameOf(
   const [now, earlier] = [nowOf(all), all.filter(({ replacedBy }) => replacedBy !== null)];
   const { open } = view.memory;
   const isRecording = open?.does === "harm" && open.place === harmPlace(one);
+  const into = ({ consequence }: Part, may: boolean): View | null =>
+    carrying(view, known, { addressed: String(consequence) }, { may, takesPart });
   return layout(
     "stack",
     strong(ruleOf(known.things, one)),
@@ -410,13 +360,23 @@ function cameOf(
         ),
     now[0]?.part == null ? null : small(speaksOf(now[0].part)),
     may && isHere && now.length === 0 ? small(said(codeWord("breach-effects", "none_recorded"))) : null,
-    ...now.map((part) => partShown(view, things, part, takesPart ? besidePart(view, known, things, one, part) : null)),
+    ...now.map((part) =>
+      partShown(
+        view,
+        things,
+        part,
+        together(
+          takesPart ? besidePart(view, known, things, one, part) : null,
+          into(part, mayGo(judged, one) && part.addressed[0]?.addressed === true),
+        ),
+      ),
+    ),
     earlier.length === 0
       ? null
       : fold(
           `earlier ${ruleKey(one)}`,
           "screen.matter.earlier-parts",
-          layout("stack", ...earlier.map((part) => partShown(view, things, part, null))),
+          layout("stack", ...earlier.map((part) => partShown(view, things, part, into(part, false)))),
         ),
     !may || !takesPart
       ? null
@@ -425,7 +385,7 @@ function cameOf(
         : isRecording
           ? harmForm(view, open)
           : layout("acts", recording(view, known, one)),
-    ...cures.map((cure) => cureShown(known, cure, takesPart)),
+    ...cures.map((cure) => cureShown(view, known, one, cure, takesPart)),
     takesPart && isHere ? cureForm(view, known, one, may) : null,
   );
 }

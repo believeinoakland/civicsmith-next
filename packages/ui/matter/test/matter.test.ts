@@ -18,8 +18,10 @@ import * as answers from "@civicsmith/slice-norm-answers";
 import * as stances from "@civicsmith/slice-project-stances";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
+import * as successes from "@civicsmith/slice-success-records";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as organisations from "@civicsmith/substrate-organisations";
@@ -33,10 +35,13 @@ import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByHarm, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
 import { namedByEscalation } from "../src/pursued-seen.ts";
-import { namedByLater } from "../src/telling-seen.ts";
+import { namedBySuccess } from "../src/successes-seen.ts";
+import { namedByFacts, namedByLater } from "../src/telling-seen.ts";
 import { drawn, foldedUnder, givenTo, whole } from "./drawn.ts";
 import {
   AT,
+  CASES,
+  carried,
   cure,
   determination,
   escalation,
@@ -46,6 +51,7 @@ import {
   harm,
   laid,
   look,
+  moneyFact,
   NO,
   NO_HARM,
   none,
@@ -58,6 +64,7 @@ import {
   read,
   SAYS,
   shows,
+  success,
   UNDONE,
   yes,
 } from "./given.ts";
@@ -174,6 +181,8 @@ test("each op is named as its owner names it", () => {
     ...stances,
     ...reading,
     ...analysis,
+    ...successes,
+    ...money,
     ...entities,
     ...binding,
     ...norms,
@@ -1134,4 +1143,131 @@ test("one said to have come to nothing keeps its facts, is sent as zero, and beg
     },
     reason: { words: "The rule was followed", drafted: null },
   });
+});
+
+// ---- what changed for the better, and what goes into a case ----
+
+/** What is read of what members recorded as changed for the better, and of what waits for the project's cases. */
+const better = (records: readonly object[], waits: readonly object[] = []) => ({
+  better: yes({
+    given: { determination: determination() },
+    each: [
+      yes({
+        of: "records",
+        is: {
+          given: { items: records, next: null },
+          each: records.map((one) =>
+            yes({
+              given: { success: one },
+              each: [yes({ of: "it", is: readingOf(whole({ success: one }, namedBySuccess)) })],
+            }),
+          ),
+        },
+      }),
+    ],
+  }),
+  waiting: yes({
+    given: { determination: determination() },
+    each: [
+      yes({
+        given: { cases: CASES, next: null },
+        each: CASES.map(({ case: id }) => yes({ carried: id === "CASE-1" ? waits : [] })),
+      }),
+    ],
+  }),
+});
+const PUT_RIGHT = { addressed: true, how: null, why: { act: "r", words: "Paid back", gone: null }, by: "dev", at: AT };
+const righted = (change: object = {}) => part({ addressed: [{ ...PUT_RIGHT, shownBy: [] }], ...change });
+
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+test("harm put right and a later act that followed the rule can be carried only while the rule wasn't followed, and an act undone never", () => {
+  const carries = (change: object, parts: readonly object[], own: object = OWN) =>
+    matterOn(change, own, {}, harmed(parts), better([])).text.split('"screen.matter.carry"').length - 1;
+  assert.equal(carries({}, [righted()]), 1);
+  assert.equal(carries({}, [righted()], []), 0);
+  assert.equal(carries({}, [part()]), 0);
+  assert.equal(carries({ norms: [norm("followed")] }, [righted({ breachReads: "followed" })]), 0);
+  assert.equal(carries({ standing: { is: "undetermined", because: ["finding_reopened"] } }, [righted()]), 0);
+  assert.equal(carries({ curedBy: [cure({ followed: "DETR-2" })] }, []), 1);
+  const undone = matterOn({ curedBy: [cure(UNDONE)] }, OWN, {}, HARM, better([]));
+  assert.ok(undone.says("screen.matter.carry-undone") && !undone.says("screen.matter.carry"));
+  // One that waits is told with the way to take it back, also once no case can state it.
+  const waits = matterOn(
+    { norms: [norm("followed")] },
+    OWN,
+    {},
+    harmed([righted({ breachReads: "followed" })]),
+    better([], [carried({ addressed: "HARM-1" }, { holds: false })]),
+  );
+  assert.ok(waits.says("screen.matter.waits-no-more") && waits.acts.includes("withdraw_carried"));
+});
+
+// canon:m3nb22 — A count is a disclosure
+test("that harm or a cure waits for a case is told nowhere on the page of a rule whose answers are withheld", () => {
+  const change = { norms: [none("withheld")], withheld: true };
+  const page = (waits: readonly object[]) =>
+    matterOn(change, OWN, {}, harmed([righted()]), better([success()], waits)).text;
+  assert.equal(page([carried({ addressed: "HARM-1" }), carried({ cure: "cure-1" })]), page([]));
+});
+
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("a record of what changed set out anew keeps its facts and the mark of its draft, and not what it said brought it about", () => {
+  const kept: Partial<Memory>[] = [];
+  const read = better([success()]);
+  const { view } = matterOn({}, OWN, {}, HARM, read, (some) => kept.push(some));
+  givenTo<{ readonly does: () => void }>(view, "revise success GAIN-1").does();
+  const form = matterOn({}, OWN, { open: kept[0]?.open as Open }, HARM, read);
+  const own = form.fields.filter(({ name }) => name.startsWith("success-") && !name.startsWith("success-texts"));
+  assert.ok(!JSON.stringify(own).includes("The council told the office to"));
+  const { args } = givenTo<{ readonly args: (given: object) => unknown }>(form.view, "record_success");
+  const starts = new Map(form.fields.map((one) => [one.name, (one as { readonly starts?: string }).starts ?? ""]));
+  const given = (typed: Readonly<Record<string, string>>) => ({
+    typed: (name: string) => typed[name.replace(/-\d+$/, "")] ?? starts.get(name) ?? "",
+    ticked: () => [],
+  });
+  assert.deepEqual(args(given({ "success-why": "A slip", "success-cause": "The council" })), {
+    missing: "screen.matter.success-cause-shown-needed",
+  });
+  assert.deepEqual(args(given({ "success-why": "A slip", "success-says": "The rent went down" })), {
+    project: "PROJ-1",
+    matter: { determination: "DETR-1" },
+    says: { words: "The rent went down", drafted: { draft: "DR-1", edited: true } },
+    on: "2026-05-01",
+    shownBy: [{ piece: { document: "INFO-2", address: "c2" } }],
+    figures: [{ label: { words: "What a tenant pays less each month", drafted: null }, from: { fact: "MNY-1" } }],
+    sequence: null,
+    cause: null,
+    replaces: { success: "GAIN-1", why: "A slip" },
+  });
+});
+
+// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+test("an amount is taken from a fact about money that the member chose among those of whom they named", () => {
+  const kept: Partial<Memory>[] = [];
+  const begun: Partial<Memory>[] = [];
+  givenTo<{ readonly does: () => void }>(
+    matterOn({}, OWN, {}, HARM, {}, (some) => begun.push(some)).view,
+    "harm STD-1 7.2",
+  ).does();
+  const open = {
+    ...begun[0]?.open,
+    affected: "body",
+    entity: { id: "ENT-1", shown: null },
+    measure: "money",
+    how: "computed",
+    figureBy: "fact",
+    moneyOf: { id: "ENT-1", shown: null },
+  } as unknown as Open;
+  const facts = whole({ items: [moneyFact()], next: null, removed: [] }, namedByFacts);
+  const listed = matterOn({}, OWN, { open }, HARM, { facts }, (some) => kept.push(some));
+  givenTo<{ readonly does: () => void }>(listed.view, "fact-MNY-7").does();
+  const { view } = matterOn({}, OWN, { open: kept[0]?.open as Open }, HARM);
+  const { args } = givenTo<{ readonly args: (given: object) => { readonly states?: { readonly extent: object } } }>(
+    view,
+    "record_consequence",
+  );
+  const given = { typed: (name: string) => (name.startsWith("harm-currency") ? "usd" : ""), ticked: () => [] };
+  assert.deepEqual(args(given).states?.extent, { state: "computed", from: { fact: "MNY-7" } });
 });
