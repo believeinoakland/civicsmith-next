@@ -32,6 +32,8 @@ import type * as reading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
 import type * as copies from "@civicsmith/slice-review-copies";
 import type * as success from "@civicsmith/slice-success-records";
+import type * as entities from "@civicsmith/substrate-entities";
+import type * as norms from "@civicsmith/substrate-norms";
 import type * as time from "@civicsmith/substrate-time";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
@@ -176,7 +178,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof lenses, "reruns" | "startRerun" | "weighImported"> &
   Pick<typeof finding, "search"> &
   Pick<typeof contradiction, "candidates" | "readCandidate"> &
-  Pick<typeof determining, "determinations"> &
+  Pick<typeof determining, "determinations" | "readDetermination"> &
   Pick<typeof stancesOf, "stances"> &
   Pick<typeof projects, "caseReadiness" | "readProject"> &
   Pick<typeof looks, "readFrontier"> &
@@ -198,7 +200,9 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "revokeReview"
   > &
   Pick<typeof success, "outcomesCarried"> &
-  Pick<typeof time, "timeline">;
+  Pick<typeof entities, "labelsOf"> &
+  Pick<typeof norms, "namesOfNorms"> &
+  Pick<typeof time, "readEvent" | "timeline">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
@@ -277,12 +281,14 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   keepAcceptance: opRef("keep_acceptance"),
   keptVersions: opRef("kept_draft_versions"),
   keyRoster: opRef("key_roster"),
+  labelsOf: opRef("labels_of"),
   leaveOutOfCase: opRef("leave_out_of_case"),
   letMaterialIn: opRef("let_material_in"),
   listCases: opRef("list_cases"),
   markPhoto: opRef("mark_photo"),
   markPressure: opRef("mark_pressure"),
   milestones: opRef("milestones"),
+  namesOfNorms: opRef("names_of_norms"),
   numbersSaid: opRef("numbers_said"),
   openBringing: opRef("open_bringing"),
   openDraftings: opRef("open_draftings"),
@@ -303,9 +309,11 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   candidates: opRef("candidates"),
   readCandidate: opRef("read_candidate"),
   readCase: opRef("read_case"),
+  readDetermination: opRef("read_determination"),
   readDocket: opRef("read_docket"),
   readDocketNow: opRef("read_docket_now"),
   readDraft: opRef("read_case_draft"),
+  readEvent: opRef("read_event"),
   readFiling: opRef("read_filing"),
   readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
