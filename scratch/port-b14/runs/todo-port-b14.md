@@ -63,3 +63,8 @@ Tue Dec 29 21:25:01 UTC 2026
 - duties step 1 BUILT c88c1decb (1242 asked), reader going; joins joint-3
 - handover being drafted: claude/sm-b14-handover (STATE: lines to fill)
 - 1242 confirmed; next free 1243. Arch sees 1275 in if it isn't merged when #14 stops; Arch tells Bob when the prompt is on main
+- handover drafted 370b8b09c, read by me; three STATE lines to fill
+- 2a SOUND + TESTED c511249dc; its reader's mends read by me
+- duties step 1 SOUND 10283ecf4 (78b112b35 read by me next); steps 2-4 ready with the reader's section
+- duties 78b112b35 read by me, sound. aside-slices asked to stop cleanly; handover: only 2b's STATE left
+- 1275 MERGED, 21 closed. Handover f53e87c75 being read, then its PR. #14 STOPS; Bob asked for the prompt at 50%

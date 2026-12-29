@@ -1,60 +1,40 @@
-intake/interpretation acceptReading  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here)
-intake/interpretation declineReading  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here)
-intake/interpretation openReadingProposals  changed  ← edge/words (changed here), ui/document, ui/find (changed here), app/plane (changed here)
-intake/interpretation ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here)
-intake/interpretation ReadingProposed  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here)
-intake/review answerSuggestion  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/intake, ui/matter, ui/projects (changed here), ui/question (changed here), ui/subjects
+intake/interpretation acceptReading  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find
+intake/interpretation declineReading  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find
+intake/interpretation openReadingProposals  changed  ← edge/words (changed here), ui/document, ui/find, app/plane (changed here)
+intake/interpretation ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find
+intake/interpretation ReadingProposed  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find
+intake/review answerSuggestion  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/home, ui/intake, ui/matter, ui/projects (changed here), ui/question (changed here), ui/subjects
 kernel/work Acceptance  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/docket-inbox, slice/following, slice/guides, slice/plan-replies, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/norm-binding (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/ties (changed here), substrate/time (changed here)
 kernel/work judgeUptake  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/docket-inbox, slice/following, slice/guides, slice/plan-replies, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/norm-binding (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/ties (changed here), substrate/time (changed here)
-kernel/work OpenProposal  changed  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/contradiction, slice/counsel-packets, slice/determinations (changed here), slice/docket-inbox, slice/filings, slice/following, slice/guides, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/time (changed here)
-kernel/work openProposalsShape  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/counsel-packets, slice/determinations (changed here), slice/docket-inbox, slice/filings, slice/following, slice/guides, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/obligations (changed here), substrate/organisations (changed here), substrate/time (changed here)
-kernel/work SettingAside  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/counsel-packets, slice/determinations (changed here), slice/docket-inbox, slice/following, slice/guides, slice/plan-replies, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/norm-binding (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/ties (changed here), substrate/time (changed here)
+kernel/work OpenProposal  changed  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/contradiction, slice/counsel-packets, slice/determinations, slice/docket-inbox, slice/filings, slice/following, slice/guides, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/time (changed here)
+kernel/work openProposalsShape  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/counsel-packets, slice/determinations, slice/docket-inbox, slice/filings, slice/following, slice/guides, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/obligations (changed here), substrate/organisations (changed here), substrate/time (changed here)
+kernel/work SettingAside  changed, its comment alone  ← intake/interpretation (changed here), slice/action-dates, slice/bias, slice/case-drafts, slice/citing (changed here), slice/contradiction-acts, slice/counsel-packets, slice/determinations, slice/docket-inbox, slice/following, slice/guides, slice/plan-replies, slice/register-imports, slice/steps, slice/sweeps, slice/understanding, slice/wizard-scripts, substrate/analysis-proposals (changed here), substrate/money (changed here), substrate/norm-binding (changed here), substrate/obligations (changed here), substrate/office-acts (changed here), substrate/organisations (changed here), substrate/ties (changed here), substrate/time (changed here)
+slice/assistant draftMade  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
 slice/assistant Find  changed  ← edge/words (changed here), ui/ai (changed here)
 slice/assistant finds  changed  ← edge/words (changed here), ui/ai (changed here)
+slice/assistant FindSignal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
 slice/assistant setFindAside  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here)
-slice/citing acceptSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here)
-slice/citing CITING_PACKAGE  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here), app/plane (changed here)
-slice/citing CitingStart  changed  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here)
-slice/citing openSuggestedVersions  changed  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here), app/plane (changed here)
-slice/citing setAsideSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here)
-slice/citing SuggestionSetAside  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here)
-slice/citing SuggestionUnknown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/projects (changed here), ui/question (changed here)
+slice/citing acceptSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here)
+slice/citing CITING_PACKAGE  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here), app/plane (changed here)
+slice/citing CitingStart  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here)
+slice/citing openSuggestedVersions  changed  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here), app/plane (changed here)
+slice/citing setAsideSuggestedVersion  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here)
+slice/citing SuggestionSetAside  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here)
+slice/citing SuggestionUnknown  changed, its comment alone  ← edge/words (changed here), ui/case, ui/document, ui/find, ui/home, ui/projects (changed here), ui/question (changed here)
 slice/question-keeping SuggestionActed  changed, its comment alone  ← slice/citing (changed here), slice/inquiry, slice/question-reading (changed here)
-slice/question-reading SuggestedVersionReader  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/home, ui/intake, ui/matter, ui/projects (changed here), ui/question (changed here), ui/settings, slice/citing (changed here)
-substrate/analysis gradeFactsOf  changed, its comment alone  ← edge/words (changed here), ui/matter, ui/question (changed here), ui/subjects, app/plane (changed here), slice/case-checks, slice/case-evidence, slice/question-reading (changed here), slice/success-records, substrate/analysis-proposals (changed here)
-substrate/analysis InputDocuments  changed, its comment alone  ← edge/words (changed here), ui/matter, ui/question (changed here), ui/subjects
+slice/question-reading SuggestedVersionReader  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/home, ui/intake, ui/matter, ui/projects (changed here), ui/question (changed here), ui/settings, slice/citing (changed here)
 substrate/analysis-proposals acceptAnalysisProposal  changed, its comment alone  ← edge/words (changed here), ui/subjects
 substrate/analysis-proposals openAnalysisProposals  changed  ← edge/words (changed here), ui/subjects, app/plane (changed here)
 substrate/analysis-proposals ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/subjects
 substrate/analysis-proposals setAsideAnalysisProposal  changed, its comment alone  ← edge/words (changed here), ui/subjects
-substrate/dataset-forms CellWhy  changed  ← substrate/datasets (changed here)
-substrate/dataset-forms Column  changed  ← substrate/datasets (changed here)
-substrate/datasets bindingResolver  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, app/plane (changed here), slice/case-checks, slice/case-evidence, slice/case-preparation, slice/case-signing, slice/success-records, substrate/analysis (changed here)
-substrate/datasets CountedFacts  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets CountedGradeWhy  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets datasetsResting  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, app/plane (changed here)
-substrate/datasets DatasetsStart  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets freezeUses  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, slice/question-reading (changed here), substrate/analysis (changed here)
-substrate/datasets FrozenUses  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets recordDraw  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, substrate/analysis (changed here)
-substrate/datasets RecordedDraw  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets RefusedPart  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets startDatasets  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, app/plane (changed here), substrate/analysis (changed here)
-substrate/datasets Table  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, substrate/analysis (changed here)
-substrate/datasets tablesHeld  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, app/plane (changed here)
-substrate/datasets TableSourcesReader  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, slice/contradiction
-substrate/datasets tablesRemoved  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets TableTaking  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects
-substrate/datasets TableUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/subjects, substrate/analysis-proposals (changed here), substrate/analysis (changed here)
-substrate/money acceptMoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter
-substrate/money MoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter
-substrate/money openMoneyProposals  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter, app/plane (changed here)
-substrate/money ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter
-substrate/money proposeToMoney  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter, app/plane (changed here)
-substrate/money setAsideMoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/matter
+substrate/money acceptMoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/matter
+substrate/money MoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/matter
+substrate/money openMoneyProposals  changed  ← edge/words (changed here), ui/document, ui/find, ui/matter, app/plane (changed here)
+substrate/money ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/matter
+substrate/money proposeToMoney  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/matter, app/plane (changed here)
+substrate/money setAsideMoneyProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/matter
 substrate/norm-binding acceptNormsProposal  changed  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects, substrate/judgments, substrate/obligations (changed here), substrate/policies
 substrate/norm-binding HeldProposal  changed  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects, substrate/obligations (changed here)
-substrate/norm-binding NormBindingStart  changed  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects
 substrate/norm-binding ProposalAside  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects
 substrate/norm-binding proposals  changed  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects, app/plane (changed here)
 substrate/norm-binding setAsideNormsProposal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/matter, ui/question (changed here), ui/subjects
@@ -63,7 +43,6 @@ substrate/obligations OpenObligationsProposal  changed, its comment alone  ← e
 substrate/obligations openObligationsProposals  changed  ← edge/words (changed here), ui/question (changed here), ui/subjects, app/plane (changed here)
 substrate/obligations ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/question (changed here), ui/subjects
 substrate/obligations setAsideObligationsProposal  changed, its comment alone  ← edge/words (changed here), ui/question (changed here), ui/subjects
-substrate/obligations standsOn  changed  ← edge/words (changed here), ui/question (changed here), ui/subjects
 substrate/office-acts acceptOfficeActsProposal  changed, its comment alone  ← edge/words (changed here)
 substrate/office-acts openOfficeActsProposals  changed  ← edge/words (changed here)
 substrate/office-acts ProposalUnknown  changed, its comment alone  ← edge/words (changed here)
@@ -72,33 +51,22 @@ substrate/organisations acceptOrganisationsProposal  changed, its comment alone 
 substrate/organisations openOrganisationsProposals  changed  ← edge/words (changed here), ui/entry, ui/matter, ui/settings, ui/subjects, app/plane (changed here)
 substrate/organisations proposeToOrganisations  changed, its comment alone  ← edge/words (changed here), ui/entry, ui/matter, ui/settings, ui/subjects, app/plane (changed here)
 substrate/organisations setAsideOrganisationsProposal  changed, its comment alone  ← edge/words (changed here), ui/entry, ui/matter, ui/settings, ui/subjects
-substrate/ties acceptThemeProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects
-substrate/ties ProposalAside  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects
-substrate/ties ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects
-substrate/ties proposeForTheme  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects, app/plane (changed here)
-substrate/ties setAsideThemeProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects
-substrate/ties TakenOut  changed  ← edge/words (changed here), ui/document, ui/find (changed here), ui/projects (changed here), ui/question (changed here), ui/subjects
-substrate/time acceptTimeProposal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects
-substrate/time datedFactOf  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, slice/breach-effects, slice/case-checks, slice/counsel-packets, slice/determinations (changed here), slice/norm-answers (changed here), slice/success-records, substrate/analysis (changed here), substrate/calendar, substrate/datasets (changed here), substrate/obligations (changed here)
-substrate/time DocumentDated  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, substrate/analysis (changed here), substrate/datasets (changed here), substrate/money (changed here)
-substrate/time eventKinds  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here), substrate/money-sums, substrate/money (changed here)
-substrate/time openTimeProposals  changed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here)
-substrate/time ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects
-substrate/time proposeToTime  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here)
-substrate/time setAsideTimeProposal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects
-substrate/time statedOrder  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find (changed here), ui/matter, ui/projects (changed here), ui/subjects, intake/interpretation (changed here), slice/breach-effects, substrate/analysis (changed here), substrate/datasets (changed here), substrate/money (changed here)
+substrate/ties acceptThemeProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects
+substrate/ties ProposalAside  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects
+substrate/ties ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects
+substrate/ties proposeForTheme  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects, app/plane (changed here)
+substrate/ties setAsideThemeProposal  changed, its comment alone  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects
+substrate/ties TakenOut  changed  ← edge/words (changed here), ui/document, ui/find, ui/projects (changed here), ui/question (changed here), ui/subjects
+substrate/time acceptTimeProposal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects
+substrate/time eventKinds  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here), substrate/like-cases, substrate/money-sums, substrate/money (changed here)
+substrate/time openTimeProposals  changed  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here)
+substrate/time ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects
+substrate/time proposeToTime  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects, app/plane (changed here)
+substrate/time setAsideTimeProposal  changed, its comment alone  ← edge/words (changed here), ui/ai (changed here), ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects
 
 The merge would raise:
-contract notice on ecaq8q intake/interpretation: intake/interpretation: who must act is not stated
-contract notice on hcfqvy intake/review: intake/review: who must act is not stated
-contract notice on y3drm9 kernel/work: kernel/work: who must act is not stated
-contract notice on fzfabr slice/assistant: slice/assistant: who must act is not stated
-contract notice on d4ccd6 slice/citing: slice/citing: who must act is not stated
-contract notice on hsvq7f slice/question-keeping: slice/question-keeping: who must act is not stated
-contract notice on qkztj2 slice/question-reading: slice/question-reading: who must act is not stated
-contract notice on 6gwj7y substrate/analysis-proposals: substrate/analysis-proposals: who must act is not stated
-contract notice on bb0wwv substrate/money: substrate/money: who must act is not stated
-contract notice on k7jj2s substrate/obligations: substrate/obligations: who must act is not stated
-contract notice on mkze59 substrate/office-acts: substrate/office-acts: who must act is not stated
-contract notice on 4c80v3 substrate/organisations: substrate/organisations: who must act is not stated
-contract notice on gsxg34 substrate/ties: substrate/ties: who must act is not stated
+contract notice on 1jgapv slice/case-checks: slice/citing.CitingStart, openSuggestedVersions
+contract notice on 4jh774 slice/case-preparation: slice/citing.CitingStart, openSuggestedVersions
+contract notice on h0j44b ui/case: slice/citing.CitingStart, openSuggestedVersions
+contract notice on a76290 ui/question: slice/citing.openSuggestedVersions, acceptSuggestedVersion, setAsideSuggestedVersion
+contract notice on fwe55q ui/ai: slice/assistant.finds, Find
