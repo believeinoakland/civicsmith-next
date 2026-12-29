@@ -267,9 +267,10 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]] as const)
       process.on(signal, () => {
         // A second one won't wait. The line below says what is open, and the next run settles it.
-        if (isStopping && Date.now() - since > IMPATIENT_MS) process.exit(code);
+        if (since > 0 && Date.now() - since > IMPATIENT_MS) process.exit(code);
+        since ||= Date.now();
+        // By another signal, or by a failure, which this one only follows.
         if (isStopping) return;
-        since = Date.now();
         console.error(`stopped by ${signal}`);
         void end(code);
       });

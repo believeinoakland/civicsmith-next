@@ -77,12 +77,16 @@ const sleep = (ms: number): Promise<void> =>
     const over = setTimeout(done, ms);
     wake = () => (clearTimeout(over), done());
   });
+/** Tells the program that asks to end, once: a second signal is taken for impatience, and cuts off what is under way. */
+function tellToStop(): boolean {
+  return child !== null && !child.killed && child.kill("SIGTERM");
+}
 /** Lets nothing more begin. What is being asked settles its own hold, once it is told (`store.ts`). */
 function stop(why: string): void {
   if (stopped !== null) return;
   stopped = why;
   process.exitCode ||= 1;
-  child?.kill("SIGTERM");
+  tellToStop();
   wake();
 }
 for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]] as const)
@@ -144,6 +148,8 @@ type Wanted = {
   attempts: number;
   /** Whether the provider answered anything to it, be it that it refuses its form. */
   isAnswered: boolean;
+  /** Whether a call went out for it, or `null` where it didn't come to an asking. */
+  isAsked: boolean | null;
   /** The word of `trial.ts` for how its last asking ended, or "". */
   code: string;
   cost: number;
@@ -166,7 +172,7 @@ async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   // Also where all its answers are there: they may be to a test that is asked or scored otherwise by now.
   const { form, folder } = await formOf(present);
   if (before >= allOf({ folder, form })) return null;
-  return { ...{ test, version, form, folder, protocol, way, before, asked: 0, passed: 0 }, ...{ task: null, attempts: 0, isAnswered: false, code: "", cost: 0, isOver: false, why: "" } };
+  return { ...{ test, version, form, folder, protocol, way, before, asked: 0, passed: 0 }, ...{ task: null, attempts: 0, isAnswered: false, isAsked: null, code: "", cost: 0, isOver: false, why: "" } };
 }
 
 /** What so many items of a form need held, by how the guard reckons: `least` is all that the calls under way at one time
@@ -289,10 +295,7 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
   const renewing = setInterval(async () => {
     const { code, why } = await command("renew", task ?? "");
     if (code === 0) renewed = Date.now();
-    else if ((code !== UNREACHED || Date.now() - renewed > LAPSES) && child !== null) {
-      console.log(`  the claim on ${test} is lost: ${why}`);
-      child.kill("SIGTERM");
-    }
+    else if ((code !== UNREACHED || Date.now() - renewed > LAPSES) && tellToStop()) console.log(`  the claim on ${test} is lost: ${why}`);
   }, RENEWS);
   try {
     return await work();
@@ -307,8 +310,8 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
 const SAID = join(dirname(KEPT), isReal ? "said" : `ai-trial-said-${process.pid}`);
 const saidOfTests: string[] = [];
 /** What `trial.ts` came to. `code` and `why` are its own words for what kept items from coming through, or empty; `answers`
- *  is how many answers could be read, and `givenUp` which items brought no answer however often they were asked. */
-type Came = { readonly cost: number; readonly code: string; readonly why: string; readonly answers: number; readonly givenUp: readonly number[] };
+ *  is how many answers could be read, `isAsked` whether any call went out, and `givenUp` which items brought no answer however often they were asked. */
+type Came = { readonly cost: number; readonly isAsked: boolean; readonly code: string; readonly why: string; readonly answers: number; readonly givenUp: readonly number[] };
 /** Runs `trial.ts` for these items under one ceiling. */
 async function trial({ test, version, form, folder, way, task }: Wanted, items: readonly number[], under: number): Promise<Came> {
   // A page's picture is a material by itself, since many are too large for one.
@@ -354,7 +357,8 @@ async function trial({ test, version, form, folder, way, task }: Wanted, items: 
     appendFileSync(join(SAID, `${test}.txt`), said, { mode: 0o600 });
   }
   const answers = Number(/^answers that could be read: (\d+)/m.exec(said)?.[1] ?? 0);
-  return { cost, code: kind ?? "", why, answers, givenUp: [...said.matchAll(/^given up: \S+-(\d+)$/gm)].map(([, n]) => Number(n)) };
+  const isAsked = /^calls: (.*; )?\d+ (sent|failed): /m.test(said);
+  return { cost, isAsked, code: kind ?? "", why, answers, givenUp: [...said.matchAll(/^given up: \S+-(\d+)$/gm)].map(([, n]) => Number(n)) };
 }
 /** Which items of a test have an answer, whoever asked them. */
 async function answered({ test, version, way }: Wanted): Promise<ReadonlySet<string>> {
@@ -374,6 +378,8 @@ async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly numb
 }
 /** So many items in a row, of whatever tests, to which the provider answered nothing are enough. */
 const ENOUGH_IN_VAIN = 4;
+/** So many tests in a row of which nothing was asked, though they were begun: the store holds nothing, or the guard's stop is pressed. */
+const ENOUGH_UNASKED = 4;
 /** What holds for every other test as well, so that nothing more is asked. */
 const FOR_ALL = new Set(["key_refused", "key_absent", "credit_spent", "model_unknown", "other_model"]);
 /** What may hold for every other test: so many in a row that end so are enough. */
@@ -408,10 +414,11 @@ async function work(one: Wanted): Promise<number> {
     // It may have waited, or this machine slept, for longer than a claim holds: then what is lacking is looked at anew.
     if (!(await isRenewed(one))) continue;
     const before = countOf(await status(), one);
-    const { cost, code, why, answers, givenUp } = await trial(one, items, under);
+    const { cost, isAsked, code, why, answers, givenUp } = await trial(one, items, under);
     one.cost += cost;
     spent += cost;
     one.code = code;
+    one.isAsked ||= isAsked;
     // Another session was quicker to hold what was left.
     if (/\(over_limit\)/.test(why) && ++tries < 4 && stopped === null) continue;
     const now = countOf(await status(), one);
@@ -425,15 +432,16 @@ async function work(one: Wanted): Promise<number> {
     one.why = came < items.length ? why || "an item didn't come through" : "";
     if (FOR_ALL.has(code)) throw new Stop(why);
     for (const n of givenUp) over.set(n, why.replace(/; given up after .*/, ""));
-    // The calls of an item are over in seconds, and a provider is overloaded for longer.
-    if (givenUp.length > 0 && came === 0 && /status 5\d\d/.test(why) && isPatient && stopped === null) {
+    // The calls of an item are over in seconds, and a provider is overloaded for longer. The same test is then tried again.
+    if ((code === "too_fast" || code === "silent" || (givenUp.length > 0 && /status 5\d\d/.test(why))) && isPatient && stopped === null) {
       isPatient = false;
       for (let turn = 0; turn < 2; turn++) await waits(`${one.test}: ${why.replace(/; given up after .*/, "")}`);
+      continue;
     }
     // One item says nothing of the others. Where two brought no answer the test is left.
     if (isFirst && givenUp.length > 0 && over.size < 2 && stopped === null) continue;
     if (came === 0 && over.size > 0) one.why = passedOver();
-    if (came === 0) return one.isAnswered || stopped !== null ? 0 : ENOUGH_IN_VAIN / 2;
+    if (came === 0) return one.isAnswered || !one.isAsked || stopped !== null ? 0 : ENOUGH_IN_VAIN / 2;
     // The rest is asked once. What it still lacks then waits for another run.
     if (!isFirst && one.why !== "" && givenUp.length < items.length - came) return 0;
     isFirst = false;
@@ -578,7 +586,7 @@ try {
     console.log(`${sum(({ lacks }) => lacks)} items of ${rows.length} tests: ${inDollars(sum(({ most }) => most))} at the most, ${inDollars(sum(({ likely }) => likely ?? 0))} likely for the ${known.length} tests whose cost the store knows, as the provider states it: the guard counts up to twice that`);
     console.log(`left of ${NAMED[provider]}'s limit: ${inDollars(began.money.providers.find((one) => one.provider === NAMED[provider])?.remains ?? 0)}. Nothing was asked, queued, held or stored.`);
   } else {
-    let [inVain, alike, last] = [0, 0, ""];
+    let [inVain, unasked, alike, last] = [0, 0, 0, ""];
     while (stopped === null) {
       await sendKept();
       const one = await claimed(wanted);
@@ -598,6 +606,8 @@ try {
       console.log(`  ${one.test}@${one.version}: ${inDollars(one.cost)}${one.why === "" ? "" : `; ${one.why}`}`);
       // One of which nothing was asked says nothing of the provider.
       inVain = one.isAnswered ? 0 : inVain + tried;
+      if (one.isAsked !== null) unasked = one.isAsked ? 0 : unasked + 1;
+      if (unasked >= ENOUGH_UNASKED) throw new Stop(`nothing was asked of ${unasked} tests in a row: ${one.why}`);
       if (one.cost > 0) [alike, last] = [one.code === last ? alike + 1 : 1, one.code];
       if (inVain >= ENOUGH_IN_VAIN) throw new Stop(`the provider answered nothing to several items in a row: ${one.why}`);
       if (alike >= (ENOUGH_ALIKE[last] ?? Number.POSITIVE_INFINITY)) throw new Stop(`${alike} tests in a row ended alike: ${one.why}`);
