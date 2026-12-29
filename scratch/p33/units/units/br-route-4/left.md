@@ -1,5 +1,11 @@
 # br-route-4: what is left
-Pull request open (its number is in findings.md), read blind and mended, not merged. #1239; it holds origin/main as of 753692057.
+Pull request 1239, open, head e2facaa77, pushed; it holds origin/main as of 602d67caa (1238, 1242, 1244 in). Left: `ci` on that head, then the merge, which is the coordinator's; then fold the canon texts of body.md.
+
+The red case (assistant.cases.ts:240): 1238 wrote it before part 4 was there, and it says that the assistant isn't offered on what is kept from AI. Item 1190 and asked-work.md (§4, 6 to 8; §7) leave taking and passing on to members there. The test was out of date, the code right. One `pnpm check packages/app/plane` passed with it, before 1242 was merged in; nothing was run after.
+
+Read by nobody else: the commit "A request kept from AI is still its members' ..." (2 files, +4 -3) and two merges of main, both without conflict.
+
+For Port B's owed page b12-asked-again.md, not changed: it says the item of an ended run offers "Mark it done" alone; with this part it also offers "Pass on" and, if taken, "Let go".
 
 For part 3 (beside the button):
 - `asked_of_thing({ of: { kind, id } })` of ui/feed answers the open requests about a thing, newest first (`AskedShown`): `item` (the to-do's id, which every act takes), `request`, `by`, `at`, `says`, `over`, `words`, `taken`, `with`, `mayTake`, `run` (its own member's alone), `handed`.
