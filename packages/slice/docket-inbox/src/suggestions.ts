@@ -1,8 +1,9 @@
 // What is suggested to be a response, and what a member makes of it. An open suggestion is held until a member decides;
 // how one stands is told by the table its row is in (`state.ts`).
 import { documentFacts } from "@civicsmith/intake-capture";
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { readBefore } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -47,13 +48,13 @@ export function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContex
 
 // ---- one that is open ----
 
-type Open = Seeable & { readonly at: string; readonly id: string; readonly proposal: C.ResponseSuggestion } & Pick<
+type Open = Seeable & { readonly at: Instant; readonly id: string; readonly proposal: C.ResponseSuggestion } & Pick<
     Row,
     "request" | "machine" | "by_actor"
   >;
 const readOpen = (row: Row): Open => ({
   id: String(row.suggestion),
-  at: String(row.at),
+  at: String(row.at) as Instant,
   document: String(row.document) as Id<string>,
   over: row.over === null ? null : String(row.over),
   request: row.request ?? null,
@@ -69,10 +70,18 @@ const readOpen = (row: Row): Open => ({
     summary: row.summary === null ? null : String(row.summary),
   },
 });
+/** Those of at most 200 open ones that the call may see. One that an AI made of a file of its document that gave way since,
+ *  as a letter's does once a passage is taken out of it, may quote what went: from that moment nobody sees it, and the
+ *  consumer removes it. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const openOnes = (state: State, ctx: CallContext, all: readonly Open[]): readonly Open[] =>
+  suggestionsSeen(state, ctx, all).filter(
+    ({ machine, document, at }) => machine !== 1 || !readBefore(state.given.record, document, at),
+  );
 /** An open suggestion the call may see; `null` for any other, all alike. */
 const openSeen = (state: State, ctx: CallContext, suggestion: string): Open | null => {
   const rows = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
-  return suggestionsSeen(state, ctx, rows)[0] ?? null;
+  return openOnes(state, ctx, rows)[0] ?? null;
 };
 
 const unknown = (suggestion: string) => refuse("suggestion_unknown", naming(suggestion));
@@ -157,7 +166,7 @@ export async function openRun(
         sql`SELECT * FROM ${SUGGESTION} WHERE (${request} IS NULL OR request = ${request}) AND (${from?.id ?? null} IS NULL OR (at, suggestion) > (${from?.at ?? null}, ${from?.id ?? null})) ORDER BY at, suggestion LIMIT ${FACTS}`,
       )
       .map(readOpen);
-    for (const one of suggestionsSeen(state, ctx, rows)) {
+    for (const one of openOnes(state, ctx, rows)) {
       const { id, request: answers, proposal, by_actor: by, machine, at } = one;
       const shown = { id, request: answers, proposal, by, machine: machine === 1, at };
       found.push(shown as unknown as OpenProposal<C.ResponseSuggestion>);

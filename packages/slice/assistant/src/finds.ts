@@ -76,8 +76,8 @@ export function findsIn(
   if (run.openedBy !== "exploring") return { pass: [], failed: [] };
   if (!Array.isArray(given)) return null;
   const read = new Set<string>();
-  for (const { documents, things } of restsOf(state, run, run.work.answer, "read").values())
-    for (const id of [...documents, ...things]) read.add(id);
+  for (const { documents, things, old } of restsOf(state, run, run.work.answer, "read").values())
+    for (const id of old ? [] : [...documents, ...things]) read.add(id);
   if (run.over.kind !== "record") read.delete(run.over.item);
   const pass: Said[] = [];
   const failed: Json[] = [];
@@ -93,12 +93,13 @@ export function findsIn(
   return { pass, failed };
 }
 
-/** Keeps what a run found, once for a question and a thing, with all that the run had read, which the words may quote. */
+/** Keeps what a run found, once for a question and a thing, with all that the run had read, which the words may quote. What
+ *  it read in a file that gave way it was given no more as it wrote them (`enters`). */
 export function keepFinds(state: State, tx: Transaction, run: AtWork, said: readonly Said[]): void {
   if (said.length === 0 || run.over.kind !== "question") return;
   const question = run.over.item;
   const year = Number(state.instant().slice(0, 4));
-  const read = [...restsOf(state, run, run.work.answer, "read").values()];
+  const read = [...restsOf(state, run, run.work.answer, "read").values()].filter(({ old }) => !old);
   for (const { found, bears, how } of said) {
     const find = must(composeId(FIND_ID, year, state.drawn().slice(0, 16), null), "a find's id");
     const [kept] = runIn(
@@ -107,7 +108,7 @@ export function keepFinds(state: State, tx: Transaction, run: AtWork, said: read
     );
     if (kept === undefined) continue;
     runIn(tx, sql`INSERT INTO ${FIND_WORDS} (find, question, how) VALUES (${find}, ${question}, ${how})`);
-    for (const of of read) rest(tx, run, run.work.answer, { role: "found", id: find }, of);
+    for (const of of read) rest(tx, run, run.work.answer, { role: "found", id: find }, of, of.read);
   }
 }
 
@@ -120,7 +121,7 @@ function howTold(state: State, ctx: CallContext, find: string): string | null {
   const run = from === undefined ? null : runAt(state, Number(from.n));
   if (from === undefined || run === null) return null;
   const of = restsOf(state, run, Number(from.answer), "found").get(find);
-  return seeing(state, ctx, run)(of) ? orNothing(words?.how, asText) : null;
+  return of?.old !== true && seeing(state, ctx, run)(of) ? orNothing(words?.how, asText) : null;
 }
 /** A document that holds what was found in a later or more final state, where the call may see one. */
 async function laterThan(state: State, ctx: CallContext, found: Id<string>): Promise<Id<string> | null> {

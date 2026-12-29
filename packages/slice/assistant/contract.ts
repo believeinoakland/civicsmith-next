@@ -137,6 +137,7 @@
 // | a standing question's own words | as its run closes |
 // | the web's | by `slice/run-web`, asked in the same transaction |
 // | those of a document expunged, and what quotes it | answered to nobody from that moment, and then removed |
+// | those read in a letter that the team sent before a passage was taken out of it (`removePassage` of `intake/withholding`), and what quotes them | likewise, though the letter stays: answered to nobody and given to no AI from that moment, and then removed. How many looks and pages there were is still told, and what was read in the letter since stays |
 //
 // Rule: acts that meet. Whatever writes after it waited reads the run, its stretch and its step again in its
 // transaction. What a stretch that is over still sends is counted and dropped, but for a proposal that went out. A step
@@ -202,6 +203,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -373,7 +375,7 @@ export type ExploringAccount = {
   readonly asker: Actor | null;
 };
 
-/** What this package is given at startup. Beside its holds, the handles it reads by, the clock and the randomness: the
+/** What this package is given at startup. Beside its holds, that on the record (`record`) among them, the handles it reads by, the clock and the randomness: the
  *  door; the worker; `accountsForWork` of `slice/ai-use`; what issues a run's bearers, opens the runs that explore and
  *  tells whether a session is live; what work serves (`serves`); the ops an AI may use, the kinds of work it takes and
  *  the fields it may draft for; the kind of work that a recorded reply starts, `null` where none is given (`replies`);
@@ -390,6 +392,7 @@ export type ExploringAccount = {
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
   readonly store: PackageStore;
+  readonly record: RecordHold;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
@@ -476,10 +479,14 @@ export type AssistantConsumer =
    *  a run belongs to what it is over. And it removes what is held of each document expunged (`documentsGone` of
    *  `intake/withholding`), in a run under way, an answer no device has taken and a find alike, with the words of every
    *  search of a run that had read it, leaving tombstones in the name of the member whose act it was. From the moment
-   *  the document is expunged nobody is answered its words here, since each reading asks whether it is still held. */
+   *  the document is expunged nobody is answered its words here, since each reading asks whether it is still held. So it
+   *  does with what was read in the file of a letter that gave way while the letter stays (`cascadesSetOff` and
+   *  `originalsOf` of `kernel/record`), on the ground and in the name of the act that this followed: each reading asks
+   *  when it was read. Why a member set a find aside then stays. */
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:7z23py — Transcripts are internal notes, never in the record
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   | "assistant-forgetting";
 
 /** A registration with another package was refused, or an op, a kind of work or a field given cannot be what it is
@@ -785,7 +792,8 @@ export type RunShown = {
  *  explores; where it stands, in full; each bound, allowed and consumed, its looks, pages and proposals as
  *  `RunShown.did` counts them, which for a run that reads for a standing question are its last reading's; what it cost
  *  so far, by who paid, which no team's copy put back knows of the runs before it; each move to another account, and
- *  why; each address it tried that it had made from one it was shown (`addressesTried` of `slice/run-web`); and when
+ *  why; each address it tried that it had made from one it was shown (`addressesTried` of `slice/run-web`), none while what a letter's old file showed waits to be
+ *  removed; and when
  *  what it was asked and answered is deleted if no device takes it first: `null` while it goes on, once it is deleted,
  *  and while a litigation hold covers the project it is over. */
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
