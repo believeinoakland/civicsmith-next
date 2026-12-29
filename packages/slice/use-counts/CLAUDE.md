@@ -24,8 +24,8 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 ## How it is built
 
-- `src/groups.ts`: which values are joined. The steps are public, so a reader reasons back from what was joined; the comment at `hidden` proves that no number from one to nine comes out. It holds only while the function judges by what is told alone. A new ground for joining, or for not giving a column, that rests on a number not told breaks it.
-- `src/beside.ts`: two tellings that share acts. It asks which acts moved and not only how the numbers did, since what left would hide what came.
+- `src/groups.ts`: which values are joined, and `nobodySingledOut`, the one judgement of one telling or of several side by side. The steps are public, so a reader reasons back from what was joined and from what was told at all; the comments at `hidden` and `nobodySingledOut` prove that nobody's value comes out, and no number of fewer than ten people. They hold only while what is asked beyond the tens is judged by what is told and by who has which acts. A new ground for joining, or for not giving a column, that rests on where somebody stands breaks them.
+- `src/beside.ts`: what is public already. Whether numbers may stand beside it is asked of `nobodySingledOut`, by which acts moved and not by how the numbers did, since what left would hide what came.
 - `src/says.ts`: every word of a count. They stand in signed bytes and are versioned with the case's format. Its quotation marks are as in `src/says.ts` of `slice/case-facts`, and change with them.
 - `src/values.ts`: the order of values and when two are one.
 

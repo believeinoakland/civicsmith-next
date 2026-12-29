@@ -76,6 +76,7 @@ test("the count is the same in whatever order the acts come, with its values in 
           { is: { none: "not_stated" }, of: { followed: 0, notFollowed: 0, askedNothing: 1, notTold: 0 } },
         ],
         joined: null,
+        personUnknown: null,
       },
     ],
   });
@@ -103,8 +104,17 @@ test("outside the team one column of people is told, the first that can be, also
       case: "CASE-2026-0001" as UseStated["counted"]["shared"][number]["before"][number]["in"]["case"],
       edition: 2,
     },
-    acts: PEOPLE.map(({ act, counts }) => ({ act, counts: counts === "followed" ? 0 : 1 })),
-    told: { groups: ["F", "M"].map((value) => ({ is: { value }, of: [12, 12, 0, 0] })), joined: null },
+    acts: PEOPLE.map(({ act, counts, values }) => ({
+      act,
+      counts: counts === "followed" ? 0 : 1,
+      is: values[1]?.is ?? { none: "not_told" as const },
+      person: act,
+    })),
+    told: {
+      groups: ["F", "M"].map((value) => ({ is: { value }, of: [12, 12, 0, 0] })),
+      joined: null,
+      personUnknown: null,
+    },
     wrong: false,
   };
   const sexThere = { ...sex, earlier: [{ ...bySex, sameColumn: true }] };
@@ -112,12 +122,16 @@ test("outside the team one column of people is told, the first that can be, also
     "beside_public",
     "told",
   ]);
-  const [first, second, ...rest] = PEOPLE;
-  assert.ok(first && second);
-  assert.deepEqual(given([first, { ...second, values: first.values }, ...rest], race, sex), [
-    "tells_of_one",
-    "tells_of_one",
-  ]);
+  // Of one more act it isn't known whose it is: it is told apart, and in no value.
+  const [first] = PEOPLE;
+  assert.ok(first);
+  const nobody = { ...first, act: "more", values: first.values.map(({ is }) => ({ is, person: null })) };
+  const [more] = count([...PEOPLE, nobody], [race, sex], true).shared;
+  const [without] = count(PEOPLE, [race, sex], true).shared;
+  assert.deepEqual(more, {
+    ...without,
+    personUnknown: { followed: 1, notFollowed: 0, askedNothing: 0, notTold: 0 },
+  });
 });
 
 const ID = "NORM-2026-0001" as UseStated["policy"]["norm"];
@@ -189,8 +203,9 @@ test("the whole of what is said of a count, of all of a policy and of a part of 
                 { is: { value: "B" }, fewerThanTen: true },
                 { is: { value: "C" }, fewerThanTen: false },
               ],
-              of: { ...all, followed: 40, notFollowed: 30 },
+              of: { ...all, followed: 40, notFollowed: 28 },
             },
+            personUnknown: { ...all, followed: 0, notFollowed: 2 },
           },
           { ...people, column: 1, called: "sex", before: [{ in: before, wrong: true }], notGiven: "beside_public" },
         ],
@@ -203,7 +218,8 @@ test("the whole of what is said of a count, of all of a policy and of a part of 
       "This version of the policy stood from 1 January to 31 December 2025. " +
       "There may be others that this count doesn't have. " +
       "On that, by “race”: “A”: followed in 60, not followed in 60; " +
-      "told together, “B” (fewer than ten people), “C”: followed in 40, not followed in 30. " +
+      "told together, “B” (fewer than ten people), “C”: followed in 40, not followed in 28. " +
+      "On that, of 2 it isn't known who the person is, so they are in none of these: followed in 0, not followed in 2. " +
       "The same numbers stand in edition 2 of CASE-2026-0001. " +
       "The numbers of people in edition 2 of CASE-2026-0001 are wrong. " +
       "On that, by “sex” no numbers are given: " +

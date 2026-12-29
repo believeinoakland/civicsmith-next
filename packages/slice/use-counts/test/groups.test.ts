@@ -1,27 +1,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  type ActsOfNumbers,
-  besideEarlier,
-  type EarlierNumbers,
-  type GroupNumbers,
-  groupsOutside,
-  type ToldIn,
-} from "../contract.ts";
+import { type ActsOfNumbers, besideEarlier, type EarlierNumbers, groupsOutside, type ToldIn } from "../contract.ts";
 
-/** Values "B 30 30": a name and its numbers; "?" is not stated. */
-const values = (text: string): readonly GroupNumbers[] =>
-  text.split(", ").map((one) => {
+const isOf = (name: string): ActsOfNumbers[number]["is"] =>
+  name === "?" ? { none: "not_stated" } : { value: name.replace(/\d+$/, "") };
+/** Acts "B 30 30": a value and its numbers; "?" is not stated. Each is of another person, whose key is the text before
+ *  the number, the place of the number, and which of these it is. */
+const actsOf = (text: string): ActsOfNumbers =>
+  text.split(", ").flatMap((one) => {
     const [name = "", ...of] = one.split(" ");
-    return { is: name === "?" ? { none: "not_stated" } : { value: name }, of: of.map(Number) };
+    return of.flatMap((many, counts) =>
+      Array.from({ length: Number(many) }, (_, at) => {
+        const act = `${name}.${counts}.${at}`;
+        return { act, counts, is: isOf(name), person: act };
+      }),
+    );
   });
-const people = (all: readonly GroupNumbers[]) => all.reduce((sum, { of }) => sum + of.reduce((a, b) => a + b, 0), 0);
+/** The first so many acts of a value in a number are one person's. */
+const byOne = (acts: ActsOfNumbers, name: string, counts: number, many: number): ActsOfNumbers =>
+  acts.map((one) =>
+    one.act.startsWith(`${name}.${counts}.`) && Number(one.act.split(".")[2]) < many ? { ...one, person: "P" } : one,
+  );
 /** What is told, as text: those by themselves, then those joined, with "<" for fewer than ten. */
-function told(text: string, of = people(values(text))): string {
-  const answer = groupsOutside(values(text), of);
+function told(acts: ActsOfNumbers, numbers = 2): string {
+  const answer = groupsOutside(acts, numbers);
   if (!answer.ok) return answer.code;
   if ("notGiven" in answer.told) return answer.told.notGiven;
-  const name = ({ is }: { readonly is: GroupNumbers["is"] }) => ("value" in is ? is.value : "?");
+  const name = ({ is }: Pick<ActsOfNumbers[number], "is">) => ("value" in is ? is.value : "?");
   const alone = answer.told.groups.map((one) => [name(one), ...one.of].join(" ")).join(", ");
   const { joined } = answer.told;
   if (joined === null) return alone;
@@ -48,25 +53,36 @@ test("a value with a number from one to nine is told together with others, and b
     ["B 0 12, W 30 0, C 30 0", "tells_of_one"],
     ["B 0 10, ? 0 10, W 30 0, C 30 0", "tells_of_one"],
     ["B 4 5, W 30 30", "tells_of_one"],
-    ["B 30, B 30", "count_malformed"],
-    ["B 30, W 30 1", "count_malformed"],
   ];
   assert.deepEqual(
-    cases.map(([text]) => told(text)),
+    cases.map(([text]) => told(actsOf(text))),
     cases.map(([, says]) => says),
   );
-  // Twelve of B's acts are one person's.
-  assert.equal(told("B 12 20, W 40 50", 111), "tells_of_one");
+  const [first] = actsOf("B 1 0");
+  assert.ok(first);
+  assert.equal(told([first, first]), "count_malformed");
+  assert.equal(told([first], 0), "count_malformed");
+});
+
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+test("one person's several acts hinder nothing where they could be of two values, and else the column isn't given", () => {
+  const some = actsOf("B 30 20, W 30 30");
+  assert.equal(told(byOne(some, "B", 0, 3)), "B 30 20, W 30 30");
+  // With 25 of W's 30 acts P would leave it six people.
+  assert.equal(told(byOne(actsOf("B 50 20, W 30 30"), "B", 0, 25)), "tells_of_one");
+  // With three acts of W's ten P would leave it eight people, and it would be joined.
+  assert.equal(told(byOne(actsOf("B 30, W 10"), "B", 0, 3), 1), "tells_of_one");
+  // Twelve acts of three people.
+  const twelve = actsOf("B 12 20, C 40 50, W 60 50, X 60 50");
+  assert.equal(told(byOne(twelve, "B", 0, 10)), "W 60 50, X 60 50 | B+C 52 70");
 });
 
 const EDITION = (edition: number): ToldIn => ({ case: "CASE-2026-0001" as ToldIn["case"], edition });
-/** The acts from one number to another, all counting in one place. */
-const run = (from: number, to: number, counts: number): ActsOfNumbers =>
-  Array.from({ length: to - from + 1 }, (_, at) => ({ act: String(from + at), counts }));
-const telling = (text: string, ...acts: readonly ActsOfNumbers[]) => ({
-  acts: acts.flat(),
-  told: { groups: values(text), joined: null },
-});
+const telling = (acts: ActsOfNumbers, numbers = 2) => {
+  const answer = groupsOutside(acts, numbers);
+  assert.ok(answer.ok && !("notGiven" in answer.told));
+  return { acts, told: answer.told };
+};
 const earlier = (edition: number, one: Pick<EarlierNumbers, "acts" | "told">, sameColumn = true): EarlierNumbers => ({
   ...one,
   in: EDITION(edition),
@@ -76,21 +92,33 @@ const earlier = (edition: number, one: Pick<EarlierNumbers, "acts" | "told">, sa
 
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
 test("other numbers over acts that are public already are told only where nobody is singled out", () => {
-  const first = telling("B 20 20, W 30 30", run(1, 50, 0), run(51, 100, 1));
-  const beside = (text: string, ...acts: readonly ActsOfNumbers[]) =>
-    besideEarlier(telling(text, ...acts), [earlier(1, first)]).told;
-  // Outcomes corrected from the one to the other: 10 of B and 10 of W.
-  assert.equal(beside("B 10 30, W 20 40", run(1, 30, 0), run(31, 100, 1)), true);
-  assert.equal(beside("B 11 29, W 19 41", run(1, 30, 0), run(31, 100, 1)), false);
-  // The same, and one new act.
-  assert.equal(beside("B 10 31, W 20 40", run(1, 30, 0), run(31, 101, 1)), false);
+  const first = telling(actsOf("B 20 20, W 30 30"));
+  const beside = (acts: ActsOfNumbers, ...before: readonly ReturnType<typeof telling>[]) =>
+    besideEarlier(
+      telling(acts),
+      (before.length === 0 ? [first] : before).map((one, at) => earlier(at + 1, one)),
+    ).told;
+  /** So many of a value corrected from the first number to the second. */
+  const corrected = (b: number, w: number): ActsOfNumbers =>
+    first.acts.map((one) => {
+      const [name, counts, at] = one.act.split(".");
+      return counts === "0" && Number(at) < (name === "B" ? b : w) ? { ...one, counts: 1 } : one;
+    });
+  const added = (text: string): ActsOfNumbers => [...first.acts, ...actsOf(text)];
+  assert.equal(beside(corrected(10, 10)), true);
+  assert.equal(beside(corrected(9, 11)), false);
+  assert.equal(beside([...corrected(10, 10), ...actsOf("B2 0 1")]), false);
   // Acts added: ten to two values, nine to one, all to one, all to one and to those of whom none is stated.
-  assert.equal(beside("B 30 20, W 40 30", run(1, 50, 0), run(51, 100, 1), run(101, 120, 0)), true);
-  assert.equal(beside("B 29 20, W 41 30", run(1, 50, 0), run(51, 100, 1), run(101, 120, 0)), false);
-  assert.equal(beside("B 40 20, W 30 30", run(1, 50, 0), run(51, 100, 1), run(101, 120, 0)), false);
-  assert.equal(beside("B 30 20, W 30 30, ? 10 0", run(1, 50, 0), run(51, 100, 1), run(101, 120, 0)), false);
-  // As many came as dropped out.
-  assert.equal(beside("B 30 20, W 20 30", run(11, 60, 0), run(1051, 1100, 1)), false);
+  assert.equal(beside(added("B2 10 0, W2 10 0")), true);
+  assert.equal(beside(added("B2 9 0, W2 11 0")), false);
+  assert.equal(beside(added("B2 20 0")), false);
+  assert.equal(beside(added("B2 10 0, ? 10 0")), false);
+  // As many came as dropped out: all of one value each, and ten of both.
+  assert.equal(beside([...first.acts.filter(({ act }) => !/^W\.0\.\d$/.test(act)), ...actsOf("B2 10 0")]), false);
+  const fewer = first.acts.filter(({ act }) => !/^.\.0\.\d$/.test(act));
+  assert.equal(beside([...fewer, ...actsOf("B2 10 0, W2 10 0")]), true);
+  // Ten dropped out and fifteen came: the number told differs by five.
+  assert.equal(beside([...fewer, ...actsOf("B2 15 0, W2 15 0")]), false);
 
   assert.deepEqual(besideEarlier(first, [earlier(1, first), earlier(2, first, false)]), {
     told: true,
@@ -99,28 +127,23 @@ test("other numbers over acts that are public already are told only where nobody
       { in: EDITION(2), wrong: false },
     ],
   });
-  assert.equal(
-    besideEarlier(telling("B 30 20, W 40 30", first.acts, run(101, 120, 0)), [earlier(1, first, false)]).told,
-    false,
-  );
+  assert.equal(besideEarlier(telling(added("B2 10 0, W2 10 0")), [earlier(1, first, false)]).told, false);
 
   // Two quarters are public; the half year has one act more, which their sum would tell.
-  const quarters = [
-    earlier(1, telling("B 20, W 30", run(1, 50, 0))),
-    earlier(2, telling("B 20, W 29", run(51, 99, 0))),
-  ];
-  assert.equal(besideEarlier(telling("B 41, W 59", run(1, 100, 0)), quarters).told, false);
+  const second = telling(actsOf("B3 20 20, W3 30 30"));
+  assert.equal(beside([...added("B3 20 20, W3 30 30"), ...actsOf("B2 1 0")], first, second), false);
+  assert.equal(beside(added("B3 20 20, W3 30 30"), first, second), true);
 
-  const joined = (more: number) => {
-    const { acts, told } = telling(`W ${50 + more}, X ${50 + more}`, run(1, 140 + 2 * more, 0));
-    const values = [
-      { is: { value: "B" }, fewerThanTen: true },
-      { is: { value: "C" }, fewerThanTen: false },
-    ];
-    return { acts, told: { ...told, joined: { values, of: [40] } } };
-  };
-  assert.equal(besideEarlier(joined(10), [earlier(1, joined(0))]).told, true);
-  const other = joined(0);
-  const changed = { ...other, told: { ...other.told, joined: { ...other.told.joined, of: [30] } } };
-  assert.equal(besideEarlier(joined(10), [earlier(1, changed)]).told, false);
+  // Two years without an act in common. P's act was followed in the one and not in the other; all others' came out alike.
+  const people = (acts: ActsOfNumbers): ActsOfNumbers =>
+    acts.map((one) => ({ ...one, person: one.act.replace("3", "") }));
+  const alike = second.acts;
+  const but = alike.map((one) => (one.act === "B3.0.0" ? { ...one, counts: 1 } : one));
+  assert.equal(beside(people(alike), first), true);
+  assert.equal(beside(people(but), first), false);
+
+  // Of those joined not one act may differ.
+  const some = telling(actsOf("B 4 5, C 30 30, W 40 50, X 40 50"));
+  assert.equal(beside([...some.acts, ...actsOf("W2 10 0, X2 10 0")], some), true);
+  assert.equal(beside([...some.acts, ...actsOf("C2 10 0, W2 10 0, X2 10 0")], some), false);
 });

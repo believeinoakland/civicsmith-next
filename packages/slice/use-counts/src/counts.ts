@@ -53,10 +53,12 @@ const tallied = (groups: readonly C.GroupNumbers[]) => groups.map(({ is, of }) =
 /** What a column of people tells outside the team, before it is asked whether another is told. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 function toldOutside(acts: readonly C.ActCounted[], at: number, earlier: readonly C.EarlierNumbers[]) {
-  const people = new Set(acts.map((act) => act.values[at]?.person ?? null).filter((one) => one !== null));
-  const answer = groupsOutside(groupsBy(acts, at), people.size);
+  const mine = acts.map(({ act, counts, values }) => {
+    const { is, person } = values[at] ?? { is: { none: "not_told" } as const, person: null };
+    return { act, counts: PLACES[counts], is, person };
+  });
+  const answer = groupsOutside(mine, 4);
   const told: C.GroupsTold = answer.ok ? answer.told : { notGiven: "tells_of_one" };
-  const mine = acts.map(({ act, counts }) => ({ act, counts: PLACES[counts] }));
   return { told, beside: besideEarlier({ acts: mine, told }, earlier) };
 }
 
@@ -71,15 +73,17 @@ export const countUse: typeof C.countUse = (acts, columns, outside) => {
   let another = false;
   const shared = columns.map(({ column, called, ofPeople, earlier }, at): C.SharedCounted => {
     const is = { column, called, ofPeople };
-    if (!outside || !ofPeople) return { ...is, before: [], groups: tallied(groupsBy(acts, at)), joined: null };
+    if (!outside || !ofPeople)
+      return { ...is, before: [], groups: tallied(groupsBy(acts, at)), joined: null, personUnknown: null };
     const { told, beside } = toldOutside(acts, at, earlier);
     const { before } = beside;
     if ("notGiven" in told) return { ...is, before, notGiven: told.notGiven };
     if (!beside.told) return { ...is, before, notGiven: "beside_public" };
     if (another) return { ...is, before, notGiven: "another_told" };
-    another = true;
+    another = told.groups.length > 0;
     const joined = told.joined === null ? null : { values: told.joined.values, of: tally(told.joined.of) };
-    return { ...is, before, groups: tallied(told.groups), joined };
+    const personUnknown = told.personUnknown && tally(told.personUnknown);
+    return { ...is, before, groups: tallied(told.groups), joined, personUnknown };
   });
   const all = tally(numbersOf(acts));
   return { ok: true, counted: { all, uneven: all.followed > 0 && all.notFollowed > 0, shared } };

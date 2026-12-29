@@ -171,7 +171,7 @@ function columnSaid(shared: C.SharedCounted, part: Stated["part"]): readonly str
     "wrong" in one && one.wrong ? [`The numbers of people in ${editionWords(one)} are wrong.`] : [],
   );
   if ("notGiven" in shared) return [...wrong, `${by} no numbers are given: ${whyNot(shared.notGiven, before)}.`];
-  const { groups, joined } = shared;
+  const { groups, joined, personUnknown } = shared;
   const values = groups.map(({ is, of }) => `${valueWords(is)}: ${tallyWords(of)}`);
   if (joined !== null) {
     const names = joined.values.map(
@@ -179,8 +179,15 @@ function columnSaid(shared: C.SharedCounted, part: Stated["part"]): readonly str
     );
     values.push(`told together, ${names.join(", ")}: ${tallyWords(joined.of)}`);
   }
+  const many = personUnknown === null ? 0 : sum(personUnknown);
+  const unknown =
+    personUnknown === null
+      ? []
+      : [
+          `${part === null ? "Of" : "On that, of"} ${many} it isn't known who the person is, so ${many === 1 ? "it is" : "they are"} in none of these: ${tallyWords(personUnknown)}.`,
+        ];
   const same = before.flatMap((one) => ("same" in one ? [`The same numbers stand in ${editionWords(one)}.`] : []));
-  return [...wrong, `${by}: ${values.length === 0 ? "none" : values.join("; ")}.`, ...same];
+  return [...wrong, `${by}: ${values.length === 0 ? "none" : values.join("; ")}.`, ...unknown, ...same];
 }
 
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
