@@ -6,7 +6,7 @@
 // https://developers.cloudflare.com/workers-ai/platform/errors/.
 
 import type { Answered, Unread } from "../../contract.ts";
-import { type Fields, fieldsIn, isFields, isText, parsed, under } from "../values.ts";
+import { count, type Fields, fieldsIn, isFields, isText, parsed, under } from "../values.ts";
 import { type FromProvider, silent } from "./shared.ts";
 
 type Meaning = Unread["what"] | "filtered";
@@ -185,6 +185,26 @@ function meaningOf(status: number, given: unknown): Meaning {
   if (MODEL.test(words)) return "model_gone";
   // An error that came as an answer has no status of its own to go by.
   return status < 300 ? "down" : "form_refused";
+}
+
+/** Statuses of 400 to 499 that don't say whether the work was begun: a time that ran out, a conflict, a part that
+ *  failed, one sent too early, and a caller that left. */
+const UNSURE: ReadonlySet<number> = new Set([408, 409, 424, 425, 499]);
+/** What a call took that brought no answer, by what came of it. A provider that refuses one by its status did no work, so
+ *  it took what the provider states, and else nothing. Of any other nothing is known: nor of one that a gateway says
+ *  nobody answered, nor of one whose answer was written before it was refused for its form (`failed_generation`). */
+export function usedByRefusal({ what }: Unread, status: number, given: unknown): Partial<Answered["metered"]> {
+  if (what === "down" || status < 400 || status >= 500 || UNSURE.has(status)) return {};
+  const whole = isFields(given) ? given : {};
+  const error = under(whole, "error");
+  if (error.failed_generation !== undefined) return {};
+  const stated = [whole.usage, error.usage].find(isFields);
+  if (stated === undefined)
+    return { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_long: 0, search: 0 };
+  return {
+    input: count(stated.input_tokens ?? stated.prompt_tokens),
+    output: count(stated.output_tokens ?? stated.completion_tokens),
+  };
 }
 
 /** Until when a provider asks to be left alone, or `null` where it does not say. The time it is reckoned from is the

@@ -33,6 +33,7 @@ import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
+import type * as Assistant from "@civicsmith/slice-assistant";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
@@ -164,6 +165,7 @@ type OfOps =
   | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
+  | RefusedBy<typeof Assistant>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionDates>
@@ -2342,6 +2344,109 @@ export const REFUSALS = {
     "Copy it from the register's page.",
   ],
   link_answered: ["You already answered whether to keep this.", "There is nothing more to do."],
+  // The assistant.
+  account_off: [
+    "The account that would pay for this is switched off.",
+    "Ask its owner to switch it on, or work without the assistant.",
+  ],
+  account_stopped: [
+    "The account that would pay for this was stopped, because it would have cost your hosting account money.",
+    "Ask an administrator to look at the account, or work without the assistant.",
+  ],
+  answer_absent: ["This work brought no answer to judge.", "Judge one that answered."],
+  asked_elsewhere: [
+    "That can't be asked over this, or it is started in another way.",
+    "Open the question or the project it is about, and ask there.",
+  ],
+  assistant_unavailable: [
+    "Your team's Civicsmith has no assistant, or it is switched off.",
+    "Do this yourself. Everything can be done without the assistant.",
+  ],
+  bounds_malformed: [
+    "How much it may do has to be a whole number, and no more than this kind of work may take.",
+    "Choose a smaller number, or leave it as it was.",
+  ],
+  field_not_drafted: [
+    "The assistant writes nothing for this field: it is for your own words, or for an act that can't be taken back.",
+    "Write it yourself.",
+  ],
+  find_absent: ["There is no such find that you can see.", "Go back to the question to see what was found for it."],
+  free_amount_used: [
+    "What the built-in AI does for nothing is used up for today, and no other account serves this.",
+    "Try again tomorrow, connect an account, or ask an administrator whether the team will pay for more.",
+  ],
+  limit_reached: [
+    "The account has reached its limit, and no other serves this.",
+    "Wait until the limit begins again, or, where it is one that the account's owner set, ask them to raise it.",
+  ],
+  login_not_callers: [
+    "You are not signed in at that place, or may not use that sign-in.",
+    "Sign in there first, then let the assistant use it.",
+  ],
+  member_not_served: [
+    "The assistant can't work for this member now.",
+    "Ask an administrator whether their account here is active.",
+  ],
+  no_account: [
+    "Nobody has connected an account the assistant could work with.",
+    "Connect one of your own, ask an administrator to connect one, or work without the assistant.",
+  ],
+  no_ai_offered: [
+    "None of the AIs this account reaches may be used for this work.",
+    "Choose another AI for the account, or another account.",
+  ],
+  no_credit: [
+    "The account has no credit left at its provider, and no other serves this.",
+    "Ask the account's owner to add credit there, then to test the connection.",
+  ],
+  not_waited: ["This work isn't waiting for that.", "Open it to see what it waits for now."],
+  payer_not_agreed: [
+    "Another account would pay for this, and you have not agreed to that yet.",
+    "Look at who would pay and what it may cost, then agree or leave it.",
+  ],
+  pick_not_open: [
+    "You can't use that account here now.",
+    "Choose one of the accounts offered, or wait for the provider.",
+  ],
+  project_kept_away: [
+    "This project keeps its material away from AI.",
+    "Do this yourself, or ask an owner of the project why.",
+  ],
+  provider_down: [
+    "The provider is not answering, or very slowly.",
+    "Wait, choose another account, or work without the assistant.",
+  ],
+  recipient_not_told: [
+    "You have not been told yet who would receive what is sent.",
+    "Read who receives it, then go on.",
+  ],
+  remade_elsewhere: [
+    "The work to be done again was over something else.",
+    "Open what it was about, and do it again there.",
+  ],
+  remade_unknown: ["There is no such earlier work that you can see.", "Start it as new work."],
+  remakes_itself: ["Work can't be done again by itself.", "Choose the earlier work it is to take the place of."],
+  room_taken: [
+    "What is left within the account's limit is taken by work already under way.",
+    "Try again once that work has ended.",
+  ],
+  runs_over: [
+    "You have as much of the assistant's work open as you may have at once.",
+    "Stop something you no longer need, or wait until some of it ends.",
+  ],
+  shown_changed: [
+    "This is not what you were shown before you agreed, or you were shown it too long ago.",
+    "Look again at what it would take, then start it.",
+  ],
+  subject_absent: ["There is nothing here to ask about that you can see.", "Go back, and choose it again."],
+  unattended_ruled_out: [
+    "The provider of this account doesn't allow work while nobody is there, and no other account serves this.",
+    "Stay on the page while it works, or choose another account.",
+  ],
+  use_switched_off: [
+    "The account that would pay doesn't pay for this kind of work.",
+    "Ask its owner to allow it, or use an account of your own.",
+  ],
   matter_unknown: ["That is not one of this plan's matters.", "Choose one the plan has."],
   not_a_reading: ["You did not bring this document in yourself.", "The member who captured it can add it."],
   not_flagged: ["Nobody has marked this for a second look.", "There is nothing more to do."],
@@ -4102,6 +4207,17 @@ export const OWNERS_REFUSALS = {
       "Open the determination to see what it finds.",
     ],
   },
+  assistant: {
+    mark_unknown: ["That is not an answer this work gave.", "Open the work again to see its answers."],
+    nothing_there: [
+      "There is no such work of yours, and no such find that you can see.",
+      "Go back to the list to see what there is.",
+    ],
+    request_absent: [
+      "No such request waits for you, or it isn't work the assistant does.",
+      "Go back to what is waiting, or do it yourself.",
+    ],
+  },
   "success-records": {
     case_unknown: [
       "There is no published case of this project by that name.",
@@ -4314,6 +4430,7 @@ export const OWNERS_REFUSALS = {
   determinations: OwnRefusals<typeof Determinations>;
   "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
+  assistant: OwnRefusals<typeof Assistant>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;

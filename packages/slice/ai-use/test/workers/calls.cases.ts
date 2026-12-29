@@ -549,7 +549,7 @@ export const Cases = casesObject({
       const { account } = await w.account(ann, OWN);
       await w.done(ann, setExploring, { account, exploring: "yes" });
       const question = { question: QUESTION, asker: actor("ann"), project: null } as const;
-      const asked = { account, act: "explore-1", ...question, room: { tokens: 100, calls: 1 } };
+      const asked = { account, act: "explore-1", ...question, room: { tokens: 100, calls: 1 }, reads: 0 };
       const exploring = await w.seam.chooseToExplore(await w.admit(w.scheduler), asked);
       // Her account's exploring of her own question is hers too, though it is counted as nobody's.
       for (const { hold } of [value(await w.choose(ann, w.asked("ann"))), value(exploring)]) {

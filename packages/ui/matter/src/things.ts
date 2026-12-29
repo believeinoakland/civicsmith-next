@@ -1,0 +1,362 @@
+// What a record names by its id: asked for together with the record, and told by its name once it is read. A name that
+// can't be read is said to be so, and never left out.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  type Ask,
+  called,
+  each,
+  layout,
+  look,
+  origin,
+  type Phrase,
+  type Reading,
+  said,
+  taken,
+  thing,
+  together,
+  undetermined,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
+import { type Answer, OPS, type Taken } from "./ops.ts";
+import { asText, line, sentences, small, space, untold, whenOf } from "./parts.ts";
+
+/** A piece of a document, by which a statement is shown. */
+export type Piece = { readonly document: string; readonly address: string };
+/** The same by its ids as plain text. */
+export const plain = ({ document, address }: { readonly document: unknown; readonly address: unknown }): Piece => ({
+  document: String(document),
+  address: String(address),
+});
+/** What a record names, by kind; each asked for once, however often it is named. */
+export type Named = {
+  readonly labels?: readonly string[];
+  readonly events?: readonly string[];
+  readonly norms?: readonly string[];
+  readonly pieces?: readonly Piece[];
+  readonly questions?: readonly string[];
+  /** Documents named without a piece of them. */
+  readonly documents?: readonly string[];
+  /** Rules whose own words are read, each by the part that is meant, `null` for all of it. */
+  readonly words?: readonly RulePart[];
+  /** Lines between two bodies, or an office and its body. */
+  readonly lines?: readonly string[];
+  /** Acts with a rule, of which what the evidence shows is read. */
+  readonly answers?: readonly Taken<"readNormAnswers">[];
+};
+export type RulePart = { readonly norm: string; readonly portion: string | null };
+/** A rule, and of each passage that is read out, one after another, its words and its document. */
+type OfWords =
+  | { readonly of: "text"; readonly is: Answer<"readText"> }
+  | { readonly of: "document"; readonly is: Answer<"heldDocument"> };
+type Words = { readonly given: Answer<"readNorm">; readonly each: readonly Reading<OfWords>[] };
+type Told =
+  | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
+  | { readonly of: "names"; readonly is: Answer<"namesOfNorms"> }
+  | { readonly of: "event"; readonly is: Answer<"readEvent"> }
+  | { readonly of: "norm"; readonly is: Answer<"readNorm"> }
+  | { readonly of: "piece"; readonly is: Answer<"readContent"> }
+  | { readonly of: "document"; readonly is: Answer<"heldDocument"> }
+  | { readonly of: "question"; readonly is: Answer<"readQuestion"> }
+  | { readonly of: "words"; readonly is: Words }
+  | {
+      readonly of: "line";
+      readonly is: { readonly given: Answer<"readLine">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
+    }
+  | { readonly of: "answers"; readonly is: Answer<"readNormAnswers">["norm"] };
+type Of<Name extends Told["of"]> = Extract<Told, { readonly of: Name }>["is"];
+/** An answer with what it names. */
+export type With<T> = { readonly given: T; readonly each: readonly Reading<Told>[] };
+
+const once = (all: readonly string[] | undefined): readonly string[] => [...new Set(all ?? [])];
+const keyOf = ({ document, address }: Piece): string => `${document} ${address}`;
+/** The most passages of a rule's own words that are read out here; its own page has the rest. */
+const PASSAGES = 3;
+type Cited = Extract<Answer<"readNorm">["norm"]["held"], { readonly state: "text" }>["text"][number];
+/** The passages that hold a rule's words, or those of the part that is meant. */
+function passagesOf(
+  { norm: { held }, portions }: Answer<"readNorm">,
+  portion: string | null,
+): { readonly read: readonly Cited[]; readonly isMore: boolean } {
+  const part = portion === null ? [] : portions.filter(({ path }) => String(path) === portion);
+  const all: readonly Cited[] =
+    portion !== null ? part.map(({ passage }) => passage) : held.state === "text" ? held.text : [];
+  return { read: all.slice(0, PASSAGES), isMore: all.length > PASSAGES };
+}
+export const partKey = ({ norm, portion }: RulePart): string => `${norm} ${portion ?? ""}`;
+
+/** What is asked for these, each by its key: the order is the same at every call, by which an answer is found again. */
+function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])[] {
+  const pieces = [...new Map((named.pieces ?? []).map((piece) => [keyOf(piece), piece])).values()];
+  const [labels, norms] = [once(named.labels), once(named.norms)];
+  return [
+    ...(labels.length === 0
+      ? []
+      : [["labels", taken(look(OPS.labelsOf, { ids: labels }), (is) => ({ of: "labels", is }) as const)] as const]),
+    ...(norms.length === 0
+      ? []
+      : [["names", taken(look(OPS.namesOfNorms, { ids: norms }), (is) => ({ of: "names", is }) as const)] as const]),
+    ...once(named.events).map(
+      (event) =>
+        [`event ${event}`, taken(look(OPS.readEvent, { event }), (is) => ({ of: "event", is }) as const)] as const,
+    ),
+    ...norms.map(
+      (norm) => [`norm ${norm}`, taken(look(OPS.readNorm, { norm }), (is) => ({ of: "norm", is }) as const)] as const,
+    ),
+    ...pieces.map(
+      ({ document, address }) =>
+        [
+          `piece ${document} ${address}`,
+          taken(look(OPS.readContent, { document, address }), (is) => ({ of: "piece", is }) as const),
+        ] as const,
+    ),
+    ...once([...pieces.map(({ document }) => document), ...(named.documents ?? [])]).map(
+      (document) =>
+        [
+          `document ${document}`,
+          taken(look(OPS.heldDocument, { document }), (is) => ({ of: "document", is }) as const),
+        ] as const,
+    ),
+    ...once(named.questions).map(
+      (question) =>
+        [
+          `question ${question}`,
+          taken(look(OPS.readQuestion, { question }), (is) => ({ of: "question", is }) as const),
+        ] as const,
+    ),
+    ...[...new Map((named.words ?? []).map((one) => [partKey(one), one])).values()].map(
+      (one) =>
+        [
+          `words ${partKey(one)}`,
+          taken(
+            each(look(OPS.readNorm, { norm: one.norm }), (read) =>
+              passagesOf(read, one.portion).read.flatMap(({ document, extent }): readonly Ask<OfWords>[] => [
+                taken(
+                  look(OPS.readText, { document: String(document), from: { place: extent as never }, limit: 1 }),
+                  (is) => ({ of: "text", is }) as const,
+                ),
+                taken(
+                  look(OPS.heldDocument, { document: String(document) }),
+                  (is) => ({ of: "document", is }) as const,
+                ),
+              ]),
+            ),
+            (is) => ({ of: "words", is }) as const,
+          ),
+        ] as const,
+    ),
+    ...once(named.lines).map(
+      (id) =>
+        [
+          `line ${id}`,
+          taken(
+            each(look(OPS.readLine, { line: id }), ({ from, to }) => [
+              look(OPS.labelsOf, {
+                ids: [...("entity" in from ? [String(from.entity)] : []), String(to.entity)],
+              }),
+            ]),
+            (is) => ({ of: "line", is }) as const,
+          ),
+        ] as const,
+    ),
+    ...(named.answers ?? []).map(
+      (one) =>
+        [
+          `answers ${partKey(one)}`,
+          taken(look(OPS.readNormAnswers, one), ({ norm: is }) => ({ of: "answers", is }) as const),
+        ] as const,
+    ),
+  ];
+}
+/** Asks something, and for all that its answer names. */
+export const withThings = <T>(ask: Ask<T>, named: (answer: T) => Named): Ask<With<T>> =>
+  each(ask, (answer) => asksOf(named(answer)).map(([, one]) => one));
+
+/** The key of each thing asked for, in the order it is asked. */
+export const keysNamed = (named: Named): readonly string[] => asksOf(named).map(([key]) => key);
+
+/** Finds what was read of a thing by its kind and its id. */
+export type Things = {
+  readonly read: <Name extends Told["of"]>(of: Name, id?: string) => Reading<Of<Name>>;
+};
+export const thingsOf = <T>({ given, each: all }: With<T>, named: (answer: T) => Named): Things => {
+  const keys = keysNamed(named(given));
+  return {
+    read: (of, id) => {
+      const told = all[keys.indexOf(id === undefined ? of : `${of} ${id}`)] ?? { is: "waiting" };
+      return told.is === "read" ? { is: "read", value: told.value.is as never } : told;
+    },
+  };
+};
+
+/** Something named, by what its owner's own page is about, or as something of its kind while its name can't be told. */
+const nameless = (kind: string, id: string, words: Phrase, reading: Reading<unknown>): View =>
+  together(thing({ kind, id, name: said(words), card: [said(words)] }), space, untold(reading));
+
+/** An office, a body or a person, by the name the registry holds. */
+export function entityNamed(things: Things, id: string): View {
+  const labels = things.read("labels");
+  if (labels.is !== "read") return nameless("entity", id, "screen.matter.somebody", labels);
+  const label = labels.value.find((one) => String(one.id) === id)?.label ?? null;
+  const name = label === null ? said("screen.matter.somebody") : called(label);
+  return thing({ kind: "entity", id, name, card: [name, said("screen.matter.entity-card")] });
+}
+/** When an event was; that it was put off and its new day isn't known; or that no source says. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const whenIt = ({ when, putOff }: Pick<Answer<"readEvent">, "when" | "putOff">): View =>
+  putOff
+    ? undetermined(said("screen.person.event-put-off"))
+    : when === null
+      ? undetermined(said("screen.person.event-undated"))
+      : whenOf(when);
+/** An event by its kind. */
+export function eventNamed(things: Things, id: string): View {
+  const event = things.read("event", id);
+  if (event.is !== "read") return nameless("event", id, "screen.explore.an-event", event);
+  const name = said(codeWord("time", event.value.kind));
+  return thing({ kind: "event", id, name, card: [name, whenIt(event.value)] });
+}
+/** A rule by its citation, as its issuer writes it, and that a later version has taken its place where one has. */
+// canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
+export function normNamed(things: Things, id: string): View {
+  const names = things.read("names");
+  if (names.is !== "read") return nameless("norm", id, "screen.question.a-rule", names);
+  const name = names.value.find((one) => String(one.id) === id)?.name ?? null;
+  const shown = name === null ? said("screen.question.a-rule") : called(asText(name.citation));
+  return thing({ kind: "norm", id, name: shown, card: [shown, said("screen.matter.rule-card")] });
+}
+/** A question in its own words. */
+export function questionNamed(things: Things, id: string): View {
+  const question = things.read("question", id);
+  if (question.is !== "read") return nameless("question", id, "screen.matter.a-question", question);
+  const words = written(question.value.words);
+  return thing({ kind: "question", id, name: words, card: [words, said("screen.document.question-card")] });
+}
+/** What a document is called: the name it came with, else its address, else how a source not captured is described. */
+export function documentNamed(things: Things, id: string): View {
+  const held = things.read("document", id);
+  if (held.is !== "read") return nameless("document", id, "screen.document.a-document", held);
+  return documentCalled(id, held.value);
+}
+function documentCalled(id: string, { name, address, uncaptured }: Answer<"heldDocument">): View {
+  const plain = name?.trim() || address || uncaptured || "";
+  const shown = plain === "" ? said("screen.intake.no-name") : called(plain);
+  return thing({ kind: "document", id, name: shown, card: [shown, said("screen.intake.document-card")] });
+}
+
+// ---- the words of a passage ----
+
+type Content = Answer<"readContent">;
+/** A place as it is said: a page by its number, counted from one, any other as its reader names it. */
+const placeOf = ({ place }: Pick<Content, "place">): View => {
+  const { kind, ref } = place;
+  if (kind === "document") return said("screen.document.whole");
+  return "page" in place && typeof place.page === "number"
+    ? said({ key: "screen.document.page", values: { page: place.page + 1 } })
+    : called(asText(ref));
+};
+const wordsIn = ({ text }: Pick<Content, "text">): View =>
+  text.words !== null
+    ? layout("passage", written(text.words))
+    : "membersOnly" in text && text.membersOnly === true
+      ? small(said("screen.question.words-members-only"))
+      : undetermined(said(codeWord("content", text.why)));
+
+/** What has to be known of a passage's words before anybody takes them for the document's own: that a machine read them,
+ *  that the file hides them, that they stand beside its text, that somebody typed them, that more stands there than was
+ *  read, or that they are of more than the place; that the file was held back once; that the text was read otherwise
+ *  since; and the limit on their use. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+function besideWords(of: Content): readonly View[] {
+  const stretches = "stretches" in of.text ? of.text.stretches : [];
+  return [
+    ...(stretches.some(({ says }) => says === "envelope") ? [said("screen.document.beside-the-text")] : []),
+    ...(of.hidden || stretches.some(({ hidden }) => hidden) ? [said("screen.document.hidden")] : []),
+    ...(of.machineRead ? [origin({ by: "machine", facts: said("screen.document.machine-read") })] : []),
+    ...(of.typed ? [said("screen.question.typed")] : []),
+    ...(of.wordsWider ? [said("screen.document.words-wider")] : []),
+    ...(of.readInPart ? [said(codeWord("content", "read_in_part"))] : []),
+    ...(of.text.words !== null && !of.text.whole ? [said("screen.document.piece-in-part")] : []),
+    ...(of.releases.length > 0 ? [said("screen.find.was-released")] : []),
+    ...(of.stale && !of.current ? [said("screen.matter.piece-stale")] : []),
+    ...(of.useLimit === null
+      ? []
+      : [
+          together(
+            said("screen.document.use-limit"),
+            space,
+            called(of.useLimit.law),
+            called(": "),
+            written(of.useLimit.words),
+          ),
+        ]),
+  ];
+}
+/** A passage as the record holds it: its own words, with the document and the place they are from. */
+export function pieceShown(things: Things, piece: Piece): View {
+  const read = things.read("piece", keyOf(piece));
+  const from = documentNamed(things, piece.document);
+  return read.is !== "read"
+    ? together(from, called(" · "), untold(read))
+    : layout("stack", wordsIn(read.value), small(line(from, placeOf(read.value), ...besideWords(read.value))));
+}
+/** The name of a document, or the words of a passage, as they are read now, or while they aren't as they were `shown`. */
+export const documentNow = (things: Things, document: string, shown: View): View =>
+  things.read("document", document).is === "read" ? documentNamed(things, document) : shown;
+export const pieceNow = <T extends Piece & { readonly shown: View }>(things: Things, piece: T): T =>
+  things.read("piece", keyOf(piece)).is === "read" ? { ...piece, shown: pieceShown(things, piece) } : piece;
+/** The same in one line, for a list to choose from. */
+export function pieceInLine(read: Reading<Content>): View {
+  if (read.is !== "read") return untold(read);
+  const { text } = read.value;
+  return line(
+    text.words === null ? undetermined(said(codeWord("content", text.why))) : written(shortened(text.words)),
+    placeOf(read.value),
+    ...besideWords(read.value),
+  );
+}
+const SHORT = 160;
+const shortened = (words: string): string => {
+  const plain = words.replace(/\s+/g, " ").trim();
+  return plain.length > SHORT ? `${plain.slice(0, SHORT)}…` : plain;
+};
+
+/** What shows a statement: a passage, or a question the team answered. */
+export type Shows = { readonly piece: Piece } | { readonly question: string };
+export const shownBy = (things: Things, all: readonly Shows[]): readonly View[] =>
+  all.map((one) => ("piece" in one ? pieceShown(things, one.piece) : sentences(questionNamed(things, one.question))));
+
+const WAITING = { is: "waiting" } as const;
+/** A rule's own words, or those of the part that is meant, as its text was read; with whether more stands there. */
+export function itsWords(things: Things, rule: RulePart): View {
+  const read = things.read("words", partKey(rule));
+  if (read.is !== "read") return untold(read);
+  const { given, each: texts } = read.value;
+  const { read: all, isMore } = passagesOf(given, rule.portion);
+  if (all.length === 0) return undetermined(said("screen.matter.words-not-held"));
+  return layout(
+    "stack",
+    ...all.map(({ document, extent }, at) => {
+      const [text, held] = [texts[2 * at] ?? WAITING, texts[2 * at + 1] ?? WAITING];
+      const from =
+        held.is === "read" && held.value.of === "document"
+          ? documentCalled(String(document), held.value.is)
+          : nameless("document", String(document), "screen.document.a-document", held);
+      if (text.is !== "read" || text.value.of !== "text") return together(from, called(" · "), untold(text));
+      const [unit] = text.value.is.items;
+      if (unit === undefined) return small(said("screen.subject.words-none"));
+      const isWhole = unit.place.kind === extent.kind && unit.place.ref === extent.ref;
+      return together(
+        layout("passage", written(unit.text)),
+        small(
+          line(from, unit.machineRead ? origin({ by: "machine", facts: said("screen.document.machine-read") }) : null),
+          isWhole ? null : said("screen.subject.words-begin"),
+        ),
+      );
+    }),
+    isMore ? small(said("screen.matter.words-more")) : null,
+  );
+}

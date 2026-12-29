@@ -11,6 +11,46 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  run_waits: {
+    name: "The assistant waits for you",
+    says: {
+      estimate: "Before it begins, look at what this work would take, and accept it or leave it.",
+      payer: "Somebody else's account would pay from here on. Agree, choose another account, or stop the work.",
+      recipient: "What is sent would go to somebody you have not been told of. Read who that is, then let it go on.",
+      provider_down: "The provider isn't answering, or very slowly. Wait, choose another account, or stop the work.",
+      member: "The provider doesn't allow this work while nobody is there. Open it to let it go on.",
+      login: "A site asks for a sign-in. Let the work use one of yours, or let it go on without that page.",
+    },
+  },
+  run_ended: {
+    name: "The assistant's work ended",
+    says: {
+      finished: "It did what you asked. Open it to read what it came to.",
+      nothing_new: "It ended, since looking further would have added nothing. Open it to read what it came to.",
+      stopped: "It was stopped. What it had come to by then is there to read.",
+      unreadable: "It ended, because its AI's answers couldn't be read. Try again, or choose another AI.",
+      too_long:
+        "It ended, because there was more to send than its AI takes. Ask about less at once, or choose another AI.",
+      form_refused: "It ended, because its provider didn't take what was sent. Try again with another account.",
+      no_sign_of_life:
+        "It ended, because it gave no sign of life any more. What it had come to by then is there to read.",
+      credential_ended: "It ended, because its time was over. Start it again if you still need it.",
+      bound: "It ended at a limit it was given. Open it to see which, and what it had come to by then.",
+      refused:
+        "It ended, because no account could serve it or something it rests on was withdrawn. Open it to see why.",
+    },
+  },
+  find_offered: {
+    name: "The assistant found something for a question",
+    says: {
+      supports:
+        "The assistant judges that this supports the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      cuts_against:
+        "The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      unclear:
+        "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+    },
+  },
   case_not_published: {
     name: "A signed case was not published",
     says: {
@@ -515,7 +555,7 @@ export const ITEMS = {
       basis_undetermined:
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
-      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+      breach_not_found: "An action says that a rule wasn't followed, and the evidence no longer shows that.",
       statement_moved:
         "An action carries a statement of Civicsmith's, and what the evidence shows has changed since. Take the statement as it is now, or take it off.",
     },

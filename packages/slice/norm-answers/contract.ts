@@ -75,7 +75,8 @@
 // - with what was laid since, the question reads as noted. By a document that the next point names, as a cleared copy of
 //   the same one, that ends it; by any other, as one held all along, only for as long as it reads so;
 // - a document is laid that entered the record after that, is of a kind that counts no less than what went, and has
-//   another text than every document held, spacing and the marks that a scan mistakes aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
+//   another text than every other document held, spacing and the marks that a scan mistakes aside; one that is limited to
+//   projects of which this is none, and was never here, is not told of by this and is passed over. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
 //   hold. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read; nor a paper of a look, unless a look held what went for the same day,
 //   or listed days by it, and no passage of what went was laid by itself: that a record is silent doesn't stand in the place of a passage of it that went.
@@ -186,6 +187,7 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { TextKeeping } from "@civicsmith/intake-text";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -240,6 +242,7 @@ import * as above from "./src/for-above.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
 import * as ops from "./src/ops.ts";
 import * as rebuilt from "./src/rebuild.ts";
+import { normAnswersResting as restingImpl } from "./src/resting.ts";
 import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
 
@@ -330,6 +333,11 @@ export const startNormAnswers: (
  *  goes on past the last position given, and how each question reads is noted anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuilt.normAnswersRebuild;
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): each act that laid one of them in another project, left it out there, or named it
+ *  to show why something was. So a paper that an outcome rests on isn't limited away from it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const normAnswersResting: (answers: NormAnswers) => RestingReader = restingImpl;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
  *  that are open, as many as an outcome can miss; the characters of a reason, or of what a sum is; and the sums of one
@@ -678,8 +686,19 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
  *  must hold, or, laid by nobody, one of a kind the question names. As `says_nothing`: what the question asks stands in
  *  it (`readLaid`, `standsIn`), or in an item that a look found. As `another_act`: it attests the event, and nobody
  *  laid it, or it was laid as of one act alone. It is laid, or laid anew as what it is; an attestation that is of
- *  another event is split off first. */
+ *  another event is split off first. Its `reason` is a `FoundThere`. */
 export type ReadsThere = "reads_there";
+/** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`,
+ *  and `read_by` `machine` where a machine alone read any of them there.
+ *  `every_paper_is_of_its_kind`: of a look, each holds those of its kind. `says_what_is_asked`: the document, with the
+ *  first `words` and the `page` or `para` they stand at, where that can be told, and `read_by` `machine` where a machine alone
+ *  read them there. `search_found_it`: the same of the paper that names the act by the
+ *  look's own terms; where only another look's terms find it, no paper is named to anybody, since these may be of a document
+ *  that the call may not see. `shows_the_act`: the document, which attests the event. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type FoundThere =
+  "holds_words_of_kind" | "every_paper_is_of_its_kind" | "says_what_is_asked" | "search_found_it" | "shows_the_act";
 /** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they
  *  followed one (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may say so only
  *  where its words stand in a piece that the same act names, but for a member's own account. The member's words state what happened, or place Civicsmith's
@@ -853,7 +872,8 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.
  *
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
- *  stand in the way. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
+ *  stand in the way; and of no other, so that one that is gone, or that is limited to projects of which this is none, is
+ *  told to nobody by it. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (

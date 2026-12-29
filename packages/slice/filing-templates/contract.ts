@@ -370,10 +370,12 @@ export const useTemplate: Op<
   "authored"
 > = useTemplateImpl;
 /** Takes a team's template and why, and retires it whole: it offers nothing from then on, and everything of it stays
- *  readable. It asks for no password, since nothing is lost. Rung: terminal. */
+ *  readable. No machine drafts the reason, so a mark of a draft on it is refused (`arguments_malformed`); one kept from
+ *  before is read with it. It asks for no password, since nothing is lost. Rung: terminal. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
 export const retireTemplate: Op<
-  { readonly template: string; readonly reason: Wording },
+  { readonly template: string; readonly reason: Wording & { readonly drafted: null } },
   { readonly template: TemplateListed },
   ActRefused | TemplateUnknown | TemplateStarter | TemplateRetired,
   "authored"

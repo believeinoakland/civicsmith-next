@@ -85,7 +85,13 @@ export const Cases = casesObject({
     assert.deepEqual(value(await choose(w)).room, { tokens: 800, calls: 1, money: null });
     // A step cut short gives its room back at its instant.
     w.pass(30 * MINUTE);
-    assert.deepEqual(value(await choose(w)).room, { tokens: 1000, calls: 2, money: null });
+    const long = value(await choose(w));
+    assert.deepEqual(long.room, { tokens: 1000, calls: 2, money: null });
+    // One that goes on holds it while a call it was allowed late may be under way.
+    w.pass(20 * MINUTE);
+    value(await w.seam.credential(await w.admit(w.fay), long.hold, true));
+    w.pass(29 * MINUTE);
+    refusedWith(await choose(w), "room_taken");
   },
 
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
@@ -158,6 +164,98 @@ export const Cases = casesObject({
     const held = await standing(w);
     assert.deepEqual([held?.used, held?.unstated], [{ in: "money", most: dollars("0.0016") }, null]);
     assert.deepEqual(w.seam.costOf("none"), []);
+  },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a call may write and search no more than the money left buys once it has read, all of its step's calls together":
+    async (state) => {
+      const search = { metered: "search", units: 1_000, price: dollars("10"), aboveInput: null } as const;
+      const w = await world(state, { list: withAi(LARGE, { plans: [reached(KEYS, stated([...PRICES, search]))] }) });
+      const { account } = await w.account(w.fay, OWN);
+      await w.done(w.fay, setAccountAis, { account, ais: [LARGE] });
+      await set(w, account, limit("0.05"));
+      const { hold, room } = value(await choose(w, { tokens: 100_000, calls: 9 }));
+      assert.deepEqual(room, { tokens: 100_000, calls: 9, money: dollars("0.05") });
+      const wants = { reads: 5_000, writes: 16_000, searches: 0, opens: false };
+      const fits = (made: Parameters<typeof w.seam.fits>[2], more: object = {}) =>
+        w.seam.fits(hold, room, made, { ...wants, ...more });
+      // A cent for the reading leaves four, at a cent a thousand written; a statement goes out with as long an answer.
+      assert.deepEqual(value(fits([])), { writes: 4_000, searches: 0 });
+      assert.deepEqual(value(fits([], { opens: true })), { writes: 2_000, searches: 0 });
+      assert.deepEqual(value(fits([], { searches: 8 })), { writes: 2_000, searches: 2 });
+      refusedWith(fits([], { reads: 25_000 }), "room_taken");
+      // One under way counts for all it had leave for, and once counted for what it cost.
+      const before = w.made(hold, metered(500, 100));
+      const made = [{ call: before.call, reads: 5_000, writes: 3_000, searches: 0 }];
+      refusedWith(fits(made), "room_taken");
+      assert.deepEqual(value(fits(made, { reads: 1_000 })), { writes: 800, searches: 0 });
+      value(w.seam.count(before));
+      assert.deepEqual(value(fits(made)), { writes: 3_800, searches: 0 });
+    },
+
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+  "a limit that leaves too little for what a step must send is reached for it, and the next account serves; room that others hold is waited for":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, OWN);
+      const needs = (reads: number) => w.choose(w.fay, w.asked("fay", { reads }));
+      const each = { covers: "all", counts: "everyone", per: "day" } as const;
+      const ends = "2026-12-23T00:00:00.000Z";
+      for (const [one, most] of [
+        [limit(500), { in: "tokens", most: 500 }],
+        // Five hundred tokens cost more than this.
+        [limit("0.0005"), { in: "money", most: dollars("0.0005") }],
+      ] as const) {
+        await set(w, account, one);
+        const refusal = refusedWith(await needs(500), "limit_reached");
+        assert.deepEqual([refusal.limit, refusal.leaves], [each, { most, ends }]);
+        const { hold } = value(await needs(0));
+        w.seam.end(hold);
+      }
+      await set(w, account, limit(1500));
+      const { hold } = value(await needs(800));
+      refusedWith(await needs(600), "room_taken");
+      w.seam.end(hold);
+      await set(w, account, limit(500));
+      const { account: other } = await w.account(w.fay, OWN);
+      const chosen = value(await needs(600));
+      assert.deepEqual([chosen.account, chosen.movedFrom], [other, { account, why: "limit" }]);
+    },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a call that took nothing counts as a call and nothing else, where nothing prices it too": async (state) => {
+    const w = await world(state, { list: withPlan(KEYS, { money: "reported" }) });
+    const { account } = await w.account(w.fay, OWN);
+    await set(w, account, limit("0.015"));
+    const { hold } = value(await choose(w));
+    const none = { cache_read: 0, cache_write: 0, cache_write_long: 0, search: 0 };
+    value(w.seam.count({ ...w.made(hold, metered(0, 0, none)), ended: "failed" }));
+    w.seam.end(hold);
+    const held = await standing(w);
+    assert.deepEqual([held?.used, held?.unstated], [{ in: "money", most: dollars("0") }, null]);
+  },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "where nothing prices a call, the next waits for what the one before cost": async (state) => {
+    const w = await world(state, { list: withPlan(FREE, { trainsOnContent: null }) });
+    const { account } = await w.account(w.fay, OWN, { plan: FREE, told: [SOUTHERN] });
+    await set(w, account, limit("1"));
+    const { hold, room } = value(await choose(w, { tokens: 100_000, calls: 9 }));
+    const fits = (...calls: readonly string[]) =>
+      w.seam.fits(
+        hold,
+        room,
+        calls.map((call) => ({ call, reads: 10, writes: 10, searches: 0 })),
+        { reads: 5_000, writes: 16_000, searches: 1, opens: false },
+      );
+    assert.deepEqual(value(fits()), { writes: 16_000, searches: 1 });
+    const [first, last] = [w.made(hold), w.made(hold)];
+    refusedWith(fits(first.call), "room_taken");
+    value(w.seam.count({ ...first, cost: dollars("0.4") }));
+    value(fits(first.call));
+    value(w.seam.count({ ...last, cost: dollars("0.7") }));
+    refusedWith(fits(first.call, last.call), "room_taken");
   },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after

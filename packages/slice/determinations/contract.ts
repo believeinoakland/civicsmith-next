@@ -815,12 +815,17 @@ export type DeterminationListed = {
   readonly at: Instant;
 };
 /** A passage that the comparison it drew on proposed for a question of a norm, that nobody has laid there yet and whose
- *  documents the call sees. */
+ *  documents the call sees. `drafted` is the mark `lay` takes with it, `null` where a member made the comparison. Whoever lays it with
+ *  another kind, day, count or mark sends it as `edited`; another passage is not what was found, and is laid with `null`.
+ *  One that was laid with its mark, however changed, is told no more. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundToLay = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly question: string;
   readonly lays: LaidAsked;
+  readonly drafted: DraftMark | null;
 };
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,

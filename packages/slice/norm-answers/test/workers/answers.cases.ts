@@ -29,6 +29,7 @@ import {
   contract,
   eventAlso,
   expunge,
+  foundThere,
   laid,
   laying,
   leaving,
@@ -108,9 +109,17 @@ export const Cases = casesObject({
     const what = { laid: first?.laid };
     const refused = (question: string, of_: object, why: string, words?: string) =>
       w.refused("ann", leaveOut, leaving(of, question, of_, why, words));
-    assert.equal(await refused("over_limit", what, "says_nothing"), "reads_there");
-    assert.equal(await refused("over_limit", what, "other_kind"), "reads_there");
-    assert.equal(await refused("over_limit", what, "another_act"), "reads_there", "it dates the act");
+    // The refusal tells what was found, in which document, and where.
+    const found = (why: string) => foundThere(w, leaving(of, "over_limit", what, why));
+    assert.deepEqual(await found("says_nothing"), [
+      "reads_there",
+      [paper],
+      { reason: "says_what_is_asked", words: "The total price is £48,000.", para: 1 },
+    ]);
+    const [, , holds] = await found("other_kind");
+    assert.equal(holds.reason, "holds_words_of_kind");
+    assert.ok(holds.words);
+    assert.deepEqual(await found("another_act"), ["reads_there", [paper], { reason: "shows_the_act" }]);
     assert.equal(await refused("over_limit", { document: paper }, "other_kind"), "nothing_to_leave_out");
     // A second paper that attests the act and says nothing of a price.
     const { document: note } = await bring(w, "The signed page was filed on 3 March 2026.");

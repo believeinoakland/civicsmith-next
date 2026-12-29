@@ -226,6 +226,21 @@ export function holdsAll(state: State, document: string, phrases: readonly strin
     .join("\n");
   return phrases.every((phrase) => stands(joined, phrase));
 }
-/** The same, or, where it wasn't read whole, or by a machine that may have misread them, whether they may. */
+/** Who read the phrases that stand in a document: a machine alone, where they don't all stand in words that are the file's
+ *  own or that a member checked. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function phrasesRead(
+  state: State,
+  document: string,
+  phrases: readonly string[],
+  stands: Stands,
+): "own" | "machine" {
+  const sure = searchedIn(state, document)
+    .units.filter(({ read }) => read !== "machine")
+    .map(({ text }) => text)
+    .join("\n");
+  return phrases.every((phrase) => stands(sure, phrase)) ? "own" : "machine";
+}
+/** Whether every phrase stands in it, or, where it wasn't read whole, or by a machine that may have misread them, whether they may. */
 export const mayHold = (state: State, document: string, phrases: readonly string[], stands: Stands): boolean =>
   phrases.length === 0 || searchedIn(state, document).through !== "whole" || holdsAll(state, document, phrases, stands);

@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { project, TIPS } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { MINE, project, TIPS } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
   keepNorms,
   leaveOut,
@@ -76,6 +76,21 @@ export const Cases = casesObject({
     await w.settle();
     const ended = await read(w, of);
     assert.deepEqual([ended.reads, ended.removedSince], ["asked_nothing", 3]);
+  },
+
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a copy of what was left ends no hold, though what it was copied from counts here no more": async (state, env) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    await laid(w, of, "over_limit", await price(w, paper));
+    const { document: later } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
+    await laid(w, of, "over_limit", await price(w, later));
+    await expunge(w, later);
+    await limit(w, paper, [MINE]);
+    await w.pass(DAY);
+    const { document: copy } = await bring(w, `${contract("£48,000")} `.replace("Signed on 3", "Signed on  3"));
+    const { norm } = await laid(w, of, "over_limit", await price(w, copy));
+    assert.deepEqual(whyOf(norm, "over_limit"), ["evidence_removed"]);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

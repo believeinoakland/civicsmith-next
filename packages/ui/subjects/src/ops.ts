@@ -6,6 +6,7 @@ import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 
 import type * as content from "@civicsmith/slice-content";
+import type * as acts from "@civicsmith/slice-determinations";
 import type * as find from "@civicsmith/slice-find";
 import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
@@ -181,6 +182,7 @@ type Owned = Pick<
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
+  Pick<typeof acts, "determinations"> &
   Pick<typeof authority, "ownProjects"> &
   Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses" | "teamFiscalYear"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
@@ -235,6 +237,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareTable: opRef("declare_table"),
   stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
+  determinations: opRef("determinations"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),
   drawsHeld: opRef("draws_held"),

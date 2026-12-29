@@ -13,7 +13,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerUseOfAccounts, type UseOfAccounts } from "@civicsmith/slice-ai-accounts";
 import type { AccountsForWork, AiUseRoot, AiUseStart } from "../contract.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
-import { costOf, count, credential, end, trouble } from "./calls.ts";
+import { costOf, count, credential, end, fits, trouble } from "./calls.ts";
 import { choose, estimate, others } from "./choose.ts";
 import { shareCounts, sharesCounts } from "./counts.ts";
 import { daysFor } from "./days.ts";
@@ -91,6 +91,7 @@ export function accountsForWork(root: AiUseRoot): AccountsForWork {
     credential: (ctx, hold, present) => credential(state, ctx, hold, present),
     count: (made) => count(state, made),
     trouble: (hold, connecting, what) => trouble(state, hold, connecting, what),
+    fits: (hold, room, made, wanted) => fits(state, hold, room, made, wanted),
     end: (hold) => end(state, hold),
     costOf: (act) => costOf(state, act),
   } satisfies AccountsForWork);

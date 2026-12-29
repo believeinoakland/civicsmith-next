@@ -9,7 +9,7 @@ import { TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { lay, readNormAnswers } from "../../contract.ts";
+import { lay, leaveOut, readNormAnswers } from "../../contract.ts";
 
 const ZONE = "America/Halifax";
 export const day = (written: string) => ({
@@ -34,8 +34,8 @@ export async function eventOn(w: World, document: string, date: string): Promise
   } as never);
   return String(id);
 }
-/** Another paper whose first paragraph attests an event held, on the day it gives. */
-export async function eventAlso(w: World, event: string, document: string, date: string) {
+/** Another paper whose first paragraph attests an event held, on the day it gives; or that of a further paper does. */
+export async function eventAlso(w: World, event: string, document: string, date: string, by = document) {
   const its = { document, extent: paragraph(0) };
   const fact = await w.done("ann", askForDate, {
     passage: its,
@@ -43,7 +43,8 @@ export async function eventAlso(w: World, event: string, document: string, date:
     value: day(date),
     method: "read",
   } as never);
-  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
+  const passage_ = { document: by, extent: paragraph(0) };
+  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: passage_ } });
 }
 /** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is
  *  named; and as of a day through which another says that the copy is current. `other` is what is declared otherwise. */
@@ -154,6 +155,13 @@ export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: str
 export const says = (words: string) => ({ words, drafted: null });
 export const leaving = (of: Of, question: string, what: object, why: string, words = "It says so itself.") =>
   ({ ...of, question, what, why, says: says(words), shownBy: [] }) as never;
+/** What a refusal to leave something out tells: its code, the documents it names, and its facts by their names. */
+export async function foundThere(w: World, args: never) {
+  const answer = await w.ask("ann", leaveOut, args);
+  assert.ok(!answer.ok);
+  const facts = Object.fromEntries((answer.facts ?? []).map(({ name, value, code }) => [name, value ?? code ?? null]));
+  return [answer.code, (answer.items ?? []).map(String), facts] as const;
+}
 /** Why a question isn't known, `null` where it is or that is withheld. */
 export const whyOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   questionOf(norm, question)?.reads?.why ?? null;

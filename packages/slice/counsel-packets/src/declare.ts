@@ -40,6 +40,7 @@ import {
   number,
   orNull,
   parser,
+  reasonGiven,
   record,
   refuse,
   text,
@@ -148,7 +149,7 @@ const asked = parser<C.PacketAsked>(
     counsel: orNull(record({ name: text, of: text, contact: orNull(text) })),
     theories: listOf(record({ says: wording, remedy: orNull(wording), norms: listOf(text), proposal: orNull(text) })),
     brief: orNull(either(wording, record({ template: text, version: number }))),
-    reason: wording,
+    reason: reasonGiven,
   }),
 );
 const theory = parser<C.TheoryProposal>(

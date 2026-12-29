@@ -38,6 +38,9 @@
       "path": "../../slice/content"
     },
     {
+      "path": "../../slice/determinations"
+    },
+    {
       "path": "../../slice/find"
     },
     {

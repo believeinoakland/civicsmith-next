@@ -20,7 +20,20 @@ import {
   setActionProposalAside,
   stateClock,
 } from "../../contract.ts";
-import { changed, clock, day, opened, replyTo, sent, shown, states, takenBack, words, world } from "./world.ts";
+import {
+  changed,
+  clock,
+  day,
+  opened,
+  replyTo,
+  sent,
+  shown,
+  statementOn,
+  states,
+  takenBack,
+  words,
+  world,
+} from "./world.ts";
 
 const AI = aiIn(TIPS);
 const OPEN = { request: null, after: null, limit: 50 };
@@ -209,11 +222,11 @@ export const Cases = casesObject({
     await w.done("ann", acceptForAction, { ...take, seen: (await shown(w, action)).seen });
   },
 
-  // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
   // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
   "before an action is started it is told what that would do": async (state, env) => {
     const w = world(state, env);
-    const { office, determination } = await oneOfEach(w);
+    const one = await oneOfEach(w);
+    const { office, determination } = one;
     const first = await opened(w, office);
     const asked = states(office, { claimsBreach: true });
     const countedFrom = { starts: "received", at: day("2026-12-21") };
@@ -236,6 +249,12 @@ export const Cases = casesObject({
       carried.discloses.map((one) => one.discloses),
       ["checked_not_published"],
     );
+    // What Civicsmith states is told with what it gives, and rests on its determination though nobody named that.
+    const of = await statementOn(w, one);
+    const stating = await w.done("ann", beforeStarting, { states: states(office, { states: [of] }), countedFrom });
+    assert.deepEqual([told.states, stating.refusedFor], [[], []]);
+    assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    assert.deepEqual([stating.rests, stating.discloses], [carried.rests, carried.discloses]);
     const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
     // A day is the start of what the member says it is, and of no other rule's time.
