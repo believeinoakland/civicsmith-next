@@ -226,7 +226,9 @@ function takenBack(state: LikeCasesState, ctx: CallContext, rows: readonly Row[]
     return read.value.items.some(({ from, to }) => {
       if (to !== event) return false;
       const by = eventOf(time, ctx, from);
-      return !by.ok || by.value.status !== "canceled";
+      // An act that the call can't see is told by no number either.
+      // canon:m3nb22 — A count is a disclosure
+      return by.ok && by.value.status !== "canceled";
     });
   };
   return rows.filter((row) => {

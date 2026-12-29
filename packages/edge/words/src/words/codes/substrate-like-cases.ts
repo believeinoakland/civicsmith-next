@@ -8,11 +8,11 @@ import { type Codes, vocabulary } from "../../bind.ts";
 type Met = Codes<LikeCases.ApartWhy | LikeCases.MeasureRefusedWhy>;
 
 export const likeCases = vocabulary<Met>()({
-  value_not_told: "Whether they have the values asked about can't be told",
+  value_not_told: "A value that was asked for can't be told",
   not_covered: "The rule was not in force that day",
   source_ended: "The rule ended before the act was due, so nothing was owed any more",
   covered_not_told: "Whether the rule covered them can't be told",
-  ending_not_told: "What was decided can't be told",
+  ending_not_told: "What was decided can't be told or compared",
   decision_reported: "Only somebody else's document tells what was decided",
   pending: "Not due yet",
   discharged: "An exception, or something else, ended the duty",
@@ -42,14 +42,15 @@ export const likeCases = vocabulary<Met>()({
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 // canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
 export const likeCasesDefinition = vocabulary<Codes<LikeCases.MeasureKind>>()({
-  outcome_share: "How many acts ended in the ways named, out of those whose ending can be told.",
+  outcome_share:
+    "How many acts ended in the ways named, out of those whose ending can be told. A decision counts only where the office's own document tells it.",
   consistency:
-    "How many acts ended in the commonest way of the cases like them, out of those that have at least one like them.",
+    "How many acts ended in the commonest way of the cases like them, out of those that have at least one like them. A decision counts only where the office's own document tells it.",
   before_after:
-    "How many acts ended in the ways named, out of those since the day, and beside it those before the day.",
+    "How many acts ended in the ways named, out of those since the day whose ending can be told, and beside it the same of those before the day. A decision counts only where the office's own document tells it.",
   reasons_missing:
-    "Of how many acts the document states no reason, out of those in whose documents somebody looked for one.",
+    "Of how many acts somebody read a document that states no reason, out of these and those of which the office's own document states one.",
   reasons_repeated:
-    "How many acts have a reason that another act has word for word, out of those whose reason is known.",
+    "How many acts have a reason that another act has word for word, out of those whose reason can be told by the office's own document.",
   waiver_share: "How many acts were waivers, out of all acts that the rule covered.",
 });

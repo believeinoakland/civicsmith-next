@@ -5,8 +5,8 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
 import { declareTable, freezeOccurrences, freezeUses, type TableKey } from "@civicsmith/substrate-datasets";
 import { addIdentifier } from "@civicsmith/substrate-entities";
-import { stateOfAct } from "@civicsmith/substrate-office-acts";
-import { mergeEvents, relateEvents, setStatus } from "@civicsmith/substrate-time";
+import { stateNoneOfAct, stateOfAct } from "@civicsmith/substrate-office-acts";
+import { askForDate, attest, holdEvent, mergeEvents, relateEvents, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, TIPS, value, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -34,6 +34,14 @@ async function measured(w: World, table: string, measures: MeasureOf, within: re
 }
 const shareOf = ({ results }: Awaited<ReturnType<typeof calculated>>) =>
   "figure" in results.value ? Number((results.value.figure as { readonly value?: string }).value) : results.value;
+
+/** A day that a document gives, as a fact that an event can rest on. */
+async function datedBy(w: World, document: string, on: string) {
+  const value = { value: on, precision: "day", zone: "America/Los_Angeles" };
+  const asked = { passage: page(document), kind: "meeting", value, method: "read" };
+  const { id } = await w.done("ann", askForDate, asked as never);
+  return { datedFact: id, passage: null };
+}
 
 /** An office with a power. */
 async function using(w: World) {
@@ -181,6 +189,9 @@ export const Cases = casesObject({
     const second = await useOf(w, of, "2026-02-02", [ben], "granted", "Hardship.");
     const both = await useOf(w, of, "2026-02-03", [ann, ben], "granted", "No plan.");
     const last = await useOf(w, of, "2026-03-01", [eve], "denied");
+    const { document } = await bring(w, "Denied on 1 March 2026.\n");
+    await w.done("ann", attest, { event: last, attestation: await datedBy(w, document, "2026-03-01") });
+    await w.done("ann", stateNoneOfAct, { act: { power: of.power, event: last }, part: "reason", document });
     const key = await byGroup(w, { P100: "Black", P200: "White" });
     const like = likeCasesOf(w);
     const ctx = await w.as("ann");
@@ -200,6 +211,8 @@ export const Cases = casesObject({
       [...acts].sort((one, other) => (one.act < other.act ? -1 : 1));
     const told = value(behind(share));
     assert.deepEqual([inOrder(told.acts), told.numbers], [inOrder(all), 2]);
+    const silent = value(behind(share, "reason")).acts.find(({ act }) => act === last);
+    assert.deepEqual(silent?.is, none, "that none is stated isn't told as a reason that can't be told");
     // Whether one group may be told is judged beside the others.
     const black = [{ column: "subject_class", value: "Black" }];
     const within = await measured(w, key, DENIED, black);
@@ -316,6 +329,17 @@ export const Cases = casesObject({
     const of = await using(w);
     const event = await useOf(w, of, "2026-02-01", [], "denied");
     const { document } = await bring(w, "Hardship was shown.\n", { limitedTo: [TIPS] });
+    // Nor is it told by a number that an act it can't see took one back.
+    const open = (await w.done("ann", freezeUses, USES)).table.key;
+    const hidden = await w.done("ann", holdEvent, {
+      ...{ kind: "order", status: "scheduled", attestation: await datedBy(w, document, "2026-02-02") },
+      ...{ where: null, concerns: [of.office], within: null },
+    });
+    await w.done("ann", relateEvents, { from: hidden.id, to: event, kind: "reverses", attestation: testimony });
+    const takenBack = async (who: "bo" | "dee") =>
+      (await w.done(who, readMeasure, { of: { asked: { table: open, measures: DENIED, within: [] } }, by: null })).acts
+        .beside.takenBack;
+    assert.deepEqual([await takenBack("bo"), await takenBack("dee")], [1, 0]);
     const act = { power: of.power, event };
     const cites = page(document);
     await w.done("ann", stateOfAct, { act, says: { part: "reason" }, said: "by_office", words: "Hardship", cites });
@@ -330,11 +354,11 @@ export const Cases = casesObject({
       await w.refused(who, readMeasure, { of: { calculation: id }, by: null }),
     ];
     const ai = aiIn(TIPS);
-    const open = ["accepted", "measure_refused", "accepted", "accepted", "accepted"];
-    assert.deepEqual([await answers(ai), await answers("bo")], [open, open]);
+    const told = ["accepted", "measure_refused", "accepted", "accepted", "accepted"];
+    assert.deepEqual([await answers(ai), await answers("bo")], [told, told]);
     assert.deepEqual(await answers("dee"), [...new Array(4).fill("table_unknown"), "calculation_unknown"]);
     keptFromOf(w).from = (ctx) => (one) => (ctx.class === "assistant" && one === document ? () => true : null);
     assert.deepEqual(await answers(ai), new Array(5).fill("not_a_session"));
-    assert.deepEqual(await answers("bo"), open);
+    assert.deepEqual(await answers("bo"), told);
   },
 });

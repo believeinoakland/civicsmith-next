@@ -75,9 +75,10 @@ export function actsBehind(
   const measure: Measure = { ...over.measure, within: over.measure.within.filter(({ column }) => column !== by) };
   const { counted } = countedIn(measure, acts);
   const places = placesOf(measure, acts, counted);
-  const isOf = (cell: unknown): ActBehind["is"] =>
+  const isOf = ({ [by]: cell, reason_said }: Row): ActBehind["is"] =>
     cell === ""
-      ? { none: "not_told" }
+      ? // canon:0qkhff — That an office stated no reason is a member's word on a document they read
+        { none: by === "reason" && reason_said === "none_stated" ? "not_stated" : "not_told" }
       : by === "subject_class" && cell === NOT_STATED
         ? { none: "not_stated" }
         : { value: String(cell) };
@@ -95,7 +96,7 @@ export function actsBehind(
       const event = String(row.event);
       const [act, counts] = [today.get(event), places.get(event)];
       if (act === undefined || counts === undefined) throw new TypeError("like-cases: a counted act counts nowhere");
-      return { act, counts, is: isOf(row[by]), person: personOf(row.subject) };
+      return { act, counts, is: isOf(row), person: personOf(row.subject) };
     }),
     numbers: over.measure.measures.kind === "before_after" ? 4 : 2,
   });

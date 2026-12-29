@@ -114,9 +114,9 @@
 // | A measure that goes by a column of people | Outside |
 // |---|---|
 // | a share told by that column | as `slice/use-counts` has it |
-// | a share `within` one value of it | only where that value is told by itself; and what is counted apart (`ActsCounted`) only as of the same measure without that condition, and the calculation's own steps, which name rows, not at all, since those tell of that value what nobody judged |
+// | a share `within` one value of it | only where that value is told by itself, and every act that has it is of a person who is known: the calculation counts the others too, as of two applicants alike, and `slice/use-counts` tells them apart, so that the one number less the other would tell their value; and what is counted apart (`ActsCounted`) only as of the same measure without that condition, and the calculation's own steps, which name rows, not at all, since those tell of that value what nobody judged |
 // | `consistency` with that column among those that make cases alike, or `within` a value of it | not at all, its share neither: the case names the acts and what came of each, so by the share alone somebody's value could be worked out |
-// | `reasons_repeated` | its share only where the acts it is out of (`actsBehind` by `reason`) are of ten different people or more, since of a few it tells whose reason is another's too; a wording only where `slice/use-counts` tells it by itself, and of those joined their numbers and never their words, which may say whose they are |
+// | `reasons_repeated` | its share only where the acts whose reason is another's too, and the rest, each are none or of ten different people or more (`actsBehind` by `reason`), since of a few it tells whose reason is another's; and where another such share of any of these acts or people is told already, in this edition or a public one, only the very same share of the very same acts, since by two the reason of an act that was added could be told; a wording only where `slice/use-counts` tells it by itself, and of those joined their numbers and never their words, which may say whose they are |
 // | by two such columns, or `within` a value of the one and told by any other column | not at all: a group of the one within a group of the other could be worked out |
 // | a member's own recipe | not at all, since its acts can't be told |
 //
@@ -298,7 +298,7 @@ export type ApartWhy =
  *  what the table itself leaves out, as `FrozenOf` of `substrate/datasets` has it: how many have no known day, or were
  *  canceled; and how many lie outside the duty's condition, `null` for uses, or were linked to no power, `null` for a
  *  duty; and, of the acts counted, how many another act took back (`takenBack`: an event that wasn't canceled `reverses`
- *  them), as the call sees it today, `null` for a duty. This is shown before any result.
+ *  them), as the call sees it today, so that one it can't see is in no number, `null` for a duty. This is shown before any result.
  *  The number that a calculation tells as undetermined is of its steps, and has an act twice whose day isn't told. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
@@ -339,7 +339,8 @@ export type ValueCounted = { readonly value: string; readonly part: number; read
  *  - `by`: each value of the column asked for that a counted act has, `NOT_STATED` and `NONE_HELD` of
  *    `substrate/datasets` among them, of any other; how many counted acts have no value there that can be told
  *    (`untold`); and `ofPeople`, as `actsOfTable` has it. Of `before_after` it is of the acts since the day, and
- *    `before` has the same values of those before it, `null` for the others; `untold` is of both together;
+ *    `before` the same of those before it, so that a value that only the ones or the others have stands in one list
+ *    alone, `null` for the others; `untold` is of both together;
  *  - `null` where no column was asked for.
  *  Every list stands in the order of the values' text, so that no order says which matters, and has the first 500, with
  *  how many `more`. */
@@ -394,8 +395,8 @@ export const measureFor: (
 
 /** One act that a measure counts, for whoever tells its numbers by a column of people outside the team, as `ActsOfNumbers`
  *  of `slice/use-counts` has it: the event, as its owner reads it today, by which the same act is known in any count and any
- *  edition; the place of the number it counts in; what the column says of it, or that none states it (`not_stated`) or it
- *  can't be told (`not_told`); and the person that this is of, by the id read in their place today: `null` where the act
+ *  edition; the place of the number it counts in; what the column says of it, or that none states it (`not_stated`), of a
+ *  reason that a member read a document which has none, or that it can't be told (`not_told`); and the person that this is of, by the id read in their place today: `null` where the act
  *  names no subject or more than one, since of several nobody can say here whose value is whose. It is told to nobody. */
 // canon:7xt021 — People of whom no group is stated are counted, as "not stated"
 export type ActBehind = {
