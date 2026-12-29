@@ -406,7 +406,7 @@ test("a sentence of an item asks only for the values its package gives with that
     hold_told: ["by"],
     action_date_passed: ["day", "from", "citation"],
     action_dates_left: ["member", "dates"],
-    action_source_ended: ["source", "day", "dates"],
+    action_source_ended: ["source", "portion", "day", "dates"],
     escalation_stage_proposed: ["office"],
     wizard_broken: ["name", "step"],
     plan_day_due: ["day"],
