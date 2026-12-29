@@ -621,7 +621,7 @@ export type VerdictNote = {
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
 // canon:vnqq4n — Verdict note
 // canon:m3nb22 — A count is a disclosure
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export const verdictNotes: Op<
   FileAsked & { readonly after: string | null; readonly limit: number },
@@ -1027,7 +1027,7 @@ export type ToolAsked = {
 /** Whom to ask for what is not the caller's to ask for, as `intake/withholding`'s `whoMayOpen` answers it: the member
  *  who holds the material now, since they brought it in or it was handed to them; or `nobody`, once that member has
  *  left the team without handing it on, or where it is a file that the caller may not see. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type AskOf = MayOpen["ask"];
@@ -1047,7 +1047,7 @@ export type AskOf = MayOpen["ask"];
  *  judge, whatever they say. To anyone else who sees the document such a tool is left out here, and `askInstead` says
  *  whom to ask; it is `null` where nothing was left out for that. The team's own scanner, and a tool that is no
  *  outside company's, check the file as any other, whoever asks. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 export type ToolsAsked = (

@@ -386,8 +386,8 @@ export const Cases = casesObject({
       assert.deepEqual(await wrote(w, freezeSet, { query: "the project's own question", ids, focus: PROJECT_A }), ann);
     },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
-  // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+  // canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
   // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
   "a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation":
     async (s) => {
@@ -439,8 +439,8 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
-  // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+  // canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
   "an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now":
     async (s) => {
       const w = await world(s);

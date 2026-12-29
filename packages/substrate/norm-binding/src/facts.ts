@@ -132,7 +132,7 @@ type AdoptionJudgedCodes =
 
 /** Records a body's adoption of a norm: the adopting act a held norm (the body its issuer) or an event the record
  *  holds with a date (the body named), its passage within the act, and the adoption's start. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
 // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
@@ -264,7 +264,7 @@ type ImpositionJudgedCodes =
   | C.NotAnImposer;
 
 /** Records that a held law imposes a norm on a named body, citing the passage that says so. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 export async function recordImpositionRun(
   state: BindingState,

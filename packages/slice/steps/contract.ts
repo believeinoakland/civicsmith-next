@@ -1488,7 +1488,7 @@ export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
  *  the documents, or a piece of one, by hand, as what helped them, for as long as one such tie stands. A tie that an act
  *  made says where the document came from, and rests on nothing. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 
 /** Takes the handle, and returns the steps lane of the timeline (`registerTimelineSource`, under the name `steps`): for

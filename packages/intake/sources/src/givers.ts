@@ -76,7 +76,7 @@ export function recordGiver(
   return accept({ document: idOf<"INFO">(document), arrived: arrival.at, source });
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function sourcesOf(
   state: SourcesState,
   ctx: CallContext,

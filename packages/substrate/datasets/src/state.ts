@@ -220,7 +220,7 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 }
 
 /** Whether the call is a member acting in their own session. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
 /** Whether the call's sight takes in a project; whether its caller has joined it is `joined`'s to say. */
