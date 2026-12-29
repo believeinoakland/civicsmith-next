@@ -225,8 +225,7 @@ const travelsAs = (material: Material, opens: boolean): View => {
       file,
     );
   // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-  if ("pixels" in held)
-    return together(layout("small", said(photoLabel(held.covered))), file);
+  if ("pixels" in held) return together(layout("small", said(photoLabel(held.covered))), file);
   if ("rows" in held) return together(is, ...held.rows.map(rowOf));
   if ("howToRead" in held) return together(is, layout("small", line(called(held.citedAs), written(held.howToRead))));
   return together(is, file);

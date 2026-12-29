@@ -7,8 +7,8 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
-import type { Stated } from "./making.ts";
 import { concernedBy } from "./concerned.ts";
+import type { Stated } from "./making.ts";
 import { acknowledgedAct } from "./standing.ts";
 
 /** What holds of a photo, by how it travels and by what it counts as public. */

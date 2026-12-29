@@ -79,7 +79,7 @@ function whereTyped({ typed }: Given, of: string): WhereToGet | null {
 /** What a mark says of the photo beside its areas. */
 const saysOf = ({ lists, publicAt }: Shown["marks"][number]): View | null =>
   publicAt !== null
-    ? line(
+    ? sentences(
         said("screen.document.photo-gets"),
         called("address" in publicAt ? String(publicAt.address) : String(publicAt.office)),
       )
@@ -152,7 +152,9 @@ function opened(view: CeremonyView, document: string): View {
         : shown.publicBy === null
           ? note("screen.document.photo-unmarked")
           : null,
-      shown.publicBy === null && shown.checked !== "private_list" && contributes(view) ? marking(view, document, of, shown) : null,
+      shown.publicBy === null && shown.checked !== "private_list" && contributes(view)
+        ? marking(view, document, of, shown)
+        : null,
     ]),
   );
 }
@@ -160,73 +162,80 @@ function opened(view: CeremonyView, document: string): View {
 /** Marking a photo that wasn't public, and what is asked of it besides. */
 function marking(view: CeremonyView, document: string, of: string, { marks }: Shown): View {
   const hasMark = marks.some(({ withdrawn }) => withdrawn === null);
+  const areaFields = [
+    field({
+      name: `${of}-shows`,
+      label: "screen.document.area-shows",
+      takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
+      choices: "plain",
+    }),
+    small(said("screen.document.area-says")),
+    layout(
+      "columns",
+      ...SIDES.map((side) => field({ name: `${of}-${side}`, label: SIDE_WORDS[side], takes: "number" })),
+    ),
+    field({
+      name: `${of}-why`,
+      label: "screen.document.area-why",
+      help: "screen.document.area-why-help",
+      takes: "line",
+      ownWords: true,
+    }),
+  ];
   return form(
-          courtOver(view, OPS.markPhoto),
-          field({
-            name: `${of}-shows`,
-            label: "screen.document.area-shows",
-            takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
-            choices: "plain",
-          }),
-          small(said("screen.document.area-says")),
-          layout(
-            "columns",
-            ...SIDES.map((side) => field({ name: `${of}-${side}`, label: SIDE_WORDS[side], takes: "number" })),
-          ),
-          field({
-            name: `${of}-why`,
-            label: "screen.document.area-why",
-            help: "screen.document.area-why-help",
-            takes: "line",
-            ownWords: true,
-          }),
+    courtOver(view, OPS.markPhoto),
+    ...(hasMark
+      ? [fold(`photo-more-${document}`, "screen.document.photo-more", layout("stack", ...areaFields))]
+      : [
+          ...areaFields,
           field({
             name: `${of}-nothing`,
             label: "screen.document.photo-or",
             takes: { any: [{ value: "nothing", words: said("screen.document.photo-nothing-here") }] },
             choices: "plain",
           }),
-          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-          field({
-            name: `${of}-lists`,
-            label: "screen.document.photo-lists",
-            takes: {
-              one: [
-                { value: "yes", words: said("screen.document.photo-lists-yes") },
-                { value: "no", words: said("screen.case.home-lists-no") },
-              ],
-            },
-            choices: "plain",
-          }),
-          fold(
-            `photo-anybody-${document}`,
-            "screen.document.photo-anybody",
-            layout(
-              "stack",
-              small(said("screen.document.photo-anybody-say")),
-              field({
-                name: `${of}-public-at`,
-                label: "screen.case.home-public-at",
-                help: "screen.case.home-public-at-help",
-                takes: "line",
-              }),
-              field({ name: `${of}-public-office`, label: "screen.case.home-public-office", takes: "line" }),
-            ),
-          ),
-          layout(
-            "acts",
-            act(OPS.markPhoto, {
-              on: document,
-              args: (given) => {
-                const publicAt = whereTyped(given, of);
-                const lists = { yes: true, no: false }[given.chosen(`${of}-lists`) ?? ""] ?? null;
-                const areas = areasTyped(given, of, hasMark || publicAt !== null || lists === true, publicAt !== null);
-                return "missing" in areas ? areas : ({ document, areas, lists, publicAt } as Taken<"markPhoto">);
-              },
-              ...told(view, OPS.markPhoto),
-              then: () => view.remember(formDone(view, `area-${document}`)),
-            }),
-          ),
+        ]),
+    // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+    field({
+      name: `${of}-lists`,
+      label: "screen.document.photo-lists",
+      takes: {
+        one: [
+          { value: "yes", words: said("screen.document.photo-lists-yes") },
+          { value: "no", words: said("screen.case.home-lists-no") },
+        ],
+      },
+      choices: "plain",
+    }),
+    fold(
+      `photo-anybody-${document}`,
+      "screen.document.photo-anybody",
+      layout(
+        "stack",
+        small(said("screen.document.photo-anybody-say")),
+        field({
+          name: `${of}-public-at`,
+          label: "screen.case.home-public-at",
+          help: "screen.case.home-public-at-help",
+          takes: "line",
+        }),
+        field({ name: `${of}-public-office`, label: "screen.case.home-public-office", takes: "line" }),
+      ),
+    ),
+    layout(
+      "acts",
+      act(OPS.markPhoto, {
+        on: document,
+        args: (given) => {
+          const publicAt = whereTyped(given, of);
+          const lists = { yes: true, no: false }[given.chosen(`${of}-lists`) ?? ""] ?? null;
+          const areas = areasTyped(given, of, hasMark || publicAt !== null || lists === true, publicAt !== null);
+          return "missing" in areas ? areas : ({ document, areas, lists, publicAt } as Taken<"markPhoto">);
+        },
+        ...told(view, OPS.markPhoto),
+        then: () => view.remember(formDone(view, `area-${document}`)),
+      }),
+    ),
   );
 }
 

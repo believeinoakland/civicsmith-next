@@ -125,8 +125,8 @@ import type {
   CoveredCopy,
   CoverRefused,
   CoverUnmade,
-  PrintedDetails,
   WhereToGet as PlaceToGet,
+  PrintedDetails,
   Renditions,
   ToCover,
 } from "@civicsmith/slice-renditions";

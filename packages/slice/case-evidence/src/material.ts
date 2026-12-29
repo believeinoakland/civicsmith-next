@@ -295,9 +295,9 @@ function tell(
           ? { by: "record" }
           : photo?.by === "member"
             ? { by: null, where: photo.where }
-          : look === null || look.publicAt === null
-            ? null
-            : { by: look.by, where: look.publicAt },
+            : look === null || look.publicAt === null
+              ? null
+              : { by: look.by, where: look.publicAt },
       publicElsewhere: (fromAddress && isOpen(material)) || around.some(isOpen) || archive !== null,
       fingerprintPublic: isPublic(state, material, own),
     },

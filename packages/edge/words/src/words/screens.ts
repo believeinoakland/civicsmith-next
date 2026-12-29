@@ -4669,6 +4669,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Does this photo show a list of private persons with their race, ethnicity, sex, age or the like?",
   },
   "screen.document.photo-lists-yes": { en: "Yes. A case then only names the photo, and shows nothing of it." },
+  "screen.document.photo-more": { en: "Cover something more" },
   "screen.document.photo-listed": { en: "It shows a list of private persons." },
   "screen.document.photo-gets": { en: "Anybody can get it here:" },
   "screen.document.photo-public": {

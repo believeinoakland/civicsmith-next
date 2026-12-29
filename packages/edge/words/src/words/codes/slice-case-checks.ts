@@ -110,7 +110,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
 export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
-  photo_check: "A member has to look at this photo, mark what is to be covered, and say whether it lists private persons.",
+  photo_check:
+    "A member has to look at this photo, mark what is to be covered, and say whether it lists private persons.",
   home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
   sold_text_check:
     "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
