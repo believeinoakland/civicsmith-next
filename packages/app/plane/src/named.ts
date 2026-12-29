@@ -1,21 +1,28 @@
 // What some words of an op's answer are of: every document, thing of the record and piece of a project's work that they
-// name by its id. It is read from the ids that stand in what was asked and answered, so that no op's answer can come to
-// name something more that nobody says.
+// name by its id, or by the digest that is the key of a table, a set or a draw. It is read from the ids and the digests
+// that stand in what was asked and answered, so that no op's answer can come to name something more that nobody says.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
-import { type Id, type JsonValue, parseAnnotationId, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, parseAnnotationId, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
 
-/** What the root knows of an id: whether the shared record holds it; whose work it is, where a project's; and the
- *  documents removed within the last hour, whose words an op that was answering meanwhile may still have given. */
+/** What the root knows of an id: whether the shared record holds it; whose work it is, where a project's; the
+ *  documents removed within the last hour, whose words an op that was answering meanwhile may still have given; what
+ *  each table, set or draw of a key is seen by, as ids with the project it was made in, nothing where the digest is no
+ *  such key; and the documents that hold a file. */
 export type Known = {
   readonly isHeld: (id: Id<string>) => boolean;
   readonly workOf: (id: Id<string>) => Id<string> | null;
   readonly goneLately: () => ReadonlySet<string>;
+  readonly behindKey: (
+    digest: Sha256Hex,
+  ) => readonly { readonly project: Id<string> | null; readonly ids: readonly Id<string>[] }[];
+  readonly holding: (file: Sha256Hex) => readonly Id<string>[];
 };
 
 /** Any id of the record's grammar, whatever its kind. */
 const ANY_ID = /^[A-Z]{2,}-\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const PROJECT = /^PROJ-/u;
+const DIGEST = /^[0-9a-f]{64}$/u;
 /** The id a text is, or that of what an annotation's stands on; `null` for any other text. */
 function idIn(text: string): Id<string> | null {
   const annotation = parseAnnotationId(text);
@@ -35,7 +42,7 @@ const isObject = (value: unknown): value is { readonly [key: string]: JsonValue 
  *  of it, whatever the answer says. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 export const named =
-  ({ isHeld, workOf, goneLately }: Known) =>
+  ({ isHeld, workOf, goneLately, behindKey }: Known) =>
   (asked: JsonValue, answered: JsonValue = null): WordsOf => {
     const documents = new Set<Id<string>>();
     const things = new Set<Id<string>>();
@@ -58,6 +65,13 @@ export const named =
       if (typeof value === "string") {
         const id = idIn(value);
         if (id !== null) names(id, outer);
+        // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+        else if (DIGEST.test(value))
+          for (const { project, ids } of behindKey(value as Sha256Hex)) {
+            const within = project ?? outer;
+            if (within !== null) work.set(`${within} ${value}`, { project: within, what: value });
+            for (const one of ids) names(one, project);
+          }
       } else if (Array.isArray(value)) for (const one of value) walks(one, outer);
       else if (isObject(value)) {
         const within = projectIn(value) ?? outer;
