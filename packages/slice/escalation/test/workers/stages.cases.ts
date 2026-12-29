@@ -214,7 +214,7 @@ export const Cases = casesObject({
       await settled(w, wide, { waived: true });
       await w.pass(2 * DAY);
       await settled(w, clock, { met: "2026-12-24" });
-      await lacks("date_passed");
+      await lacks("date_of_theirs");
       await settled(w, clock, { open: true });
       const silent = await recorded(w, notice, "no_response", "2026-12-12");
       at = await now(w, at);

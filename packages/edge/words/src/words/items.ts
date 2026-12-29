@@ -562,6 +562,19 @@ export const ITEMS = {
         "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
     },
   },
+  action_source_ended: {
+    name: "A law that an action goes under has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_no_date:
+        "{source} has ended: its last day in force was {day}. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by_no_date:
+        "{source} has ended: its last day in force was {day} at the latest. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+    },
+  },
   action_basis_moved: {
     name: "What an action rests on has changed",
     says: {
