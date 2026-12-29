@@ -39,6 +39,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
+import { looksFor } from "./looked.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   alsoLeftOut,
@@ -502,6 +503,7 @@ function confided(view: DocumentView, one: Confided, standings: Parameters<typeo
               })
             : null,
         ),
+    confiding === null && mayOpen ? looksFor(view) : null,
   );
 }
 

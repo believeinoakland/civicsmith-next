@@ -1,7 +1,12 @@
 // Whether what a date is owed by has ended before its day, worked out at each read. `substrate/obligations` is the one
 // judge of whether a norm has ended (`normEnded`), and here is the one answer to which norm a date rests on.
-import type { NormId } from "@civicsmith/substrate-norms";
-import { type ObligationId, type Occurrence, obligationOf, startedBy } from "@civicsmith/substrate-obligations";
+import {
+  type ObligationFields,
+  type ObligationId,
+  type Occurrence,
+  obligationOf,
+  startedBy,
+} from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type Days, theDay, toSecond } from "./days.ts";
 import type { Eyes } from "./eyes.ts";
@@ -12,6 +17,8 @@ import { must } from "./values.ts";
 /** What is asked of a date, stated or only proposed. */
 export type Resting = Pick<HeldClock, "action" | "entry" | "basis" | "law">;
 type Ended = C.DateSourceEnded;
+/** The norm or order that a duty rests on, and the portion where it names one. */
+type Rests = Extract<ObligationFields["source"], { readonly norm: unknown }>;
 
 /** The name under which the root registers `requestsSent` of `slice/action-keeping`: what the team sent, by which a duty
  *  to answer it starts. */
@@ -24,7 +31,7 @@ export function dutiesOn(
   eyes: Eyes,
   date: Resting,
   due: Days,
-): readonly { readonly obligation: ObligationId; readonly norm: NormId | null; readonly occurrence: Occurrence }[] {
+): readonly { readonly obligation: ObligationId; readonly rests: Rests | null; readonly occurrence: Occurrence }[] {
   const { state, ctx } = eyes;
   const sending = sendingOf(eyes, date);
   if (sending === null) return [];
@@ -40,7 +47,7 @@ export function dutiesOn(
     const duty = obligationOf(obligations, ctx, obligation, state.today());
     if (!duty.ok || duty.value.withdrawn !== null) return [];
     const { source } = duty.value.fields;
-    return [{ obligation, norm: "norm" in source ? source.norm : null, occurrence }];
+    return [{ obligation, rests: "norm" in source ? source : null, occurrence }];
   });
 }
 /** The sending a rule's date is counted from: the one that carries it, else the one received or sent on its first day. */
@@ -73,8 +80,14 @@ export function endedOf(eyes: Eyes, date: Resting, days: Days | null): Ended | n
   // The norm isn't held on the action's list: an adopted duty that is the same date may name it.
   if (!isSet || eyes.dutiesEnded().length === 0) return null;
   const duties = dutiesOn(eyes, date, days);
-  const over = duties.flatMap(({ norm, occurrence: { derivation } }) =>
-    norm === null || derivation.sourceEnded === undefined ? [] : [{ norm, ...derivation.sourceEnded }],
+  const over = duties.flatMap(({ rests, occurrence: { derivation } }) =>
+    rests === null || derivation.sourceEnded === undefined ? [] : [{ rests, by: derivation.sourceEnded }],
   );
-  return over.length > 0 && over.length === duties.length ? (over[0] ?? null) : null;
+  const [one] = over;
+  if (one === undefined || over.length < duties.length) return null;
+  const { norm, path: portion } = one.rests;
+  if (portion === null) return { norm, ...one.by };
+  // A portion that ended only as the whole law did is told as the law.
+  const whole = eyes.ended(norm, days.first);
+  return whole !== null && whole.lastDay <= one.by.lastDay ? whole : { norm, portion, ...one.by };
 }

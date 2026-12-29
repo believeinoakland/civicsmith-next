@@ -449,6 +449,11 @@ export const ITEMS = {
       cited_there:
         "The question already rests on it, and it isn't shared with every project that draws on the question.",
       both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
+      read_there: "An AI read it and thinks that it bears on this question: {why}",
+      read_there_unsaid:
+        "An AI read it and thinks that it bears on this question. The page of each piece shows the passage.",
+      several_ways:
+        "An AI read some of it and thinks that it bears on this question. The question rests on the rest already, or the rest names what it is about.",
     },
   },
   copy_due: {
@@ -605,7 +610,7 @@ export const ITEMS = {
     },
   },
   action_source_ended: {
-    name: "A law that an action goes under has ended",
+    name: "A law that an action goes under, or a part of one, has ended",
     says: {
       source_ended:
         "{source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
@@ -615,6 +620,10 @@ export const ITEMS = {
         "{source} has ended: its last day in force was {day}. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
       source_ended_by_no_date:
         "{source} has ended: its last day in force was {day} at the latest. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      portion_ended:
+        "Provision {portion} of {source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      portion_ended_by:
+        "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
     },
   },
   action_basis_moved: {

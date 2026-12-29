@@ -51,23 +51,26 @@ class Prices {
     this.#lines = lines;
   }
 
-  /** The price that holds with that many tokens sent. What has none of its own is priced as what is sent. */
+  /** The price that holds with that many tokens sent. What has none of its own is priced as what is sent; and what is
+   *  written to a cache for long, first as what is written to one. */
   #line(metered: string, sent: number): PriceLine {
     const [line] = this.#lines
       .filter((one) => one.metered === metered && (one.aboveInput === null || sent > one.aboveInput))
       .sort((a, b) => (b.aboveInput ?? -1) - (a.aboveInput ?? -1));
     if (line !== undefined) return line;
     if (metered === "input" || metered === "output") throw new TypeError("ai-tester: a price is missing");
-    return this.#line("input", sent);
+    return this.#line(metered === "cache_write_long" ? "cache_write" : "input", sent);
   }
 
-  costOf({ input, cacheRead, cacheWrite, output }: Usage): Decimal | null {
+  costOf(usage: Usage): Decimal | null {
+    const { input, cacheRead, cacheWrite, cacheWriteLong, output } = usage;
     if (input === null || output === null) return null;
-    const sent = input + cacheRead + cacheWrite;
+    const sent = sentOf(usage);
     return plus([
       priced(this.#line("input", sent), input),
       priced(this.#line("cache_read", sent), cacheRead),
       priced(this.#line("cache_write", sent), cacheWrite),
+      priced(this.#line("cache_write_long", sent), cacheWriteLong),
       priced(this.#line("output", sent), output),
     ]);
   }
@@ -89,13 +92,19 @@ class Prices {
 /** Room held for a call under way. */
 export type Held = { readonly most: Decimal };
 
-/** The tokens of one call. `input` is what was sent and not read from a cache; `null` is what was not stated. */
+/** The tokens of one call. `input` is what was sent and neither read from a cache nor written to one; `cacheWriteLong`
+ *  is what was written to be kept there for long, and none of `cacheWrite`; `null` is what was not stated. */
 export type Usage = {
   readonly input: number | null;
   readonly cacheRead: number;
   readonly cacheWrite: number;
+  readonly cacheWriteLong: number;
   readonly output: number | null;
 };
+
+/** All the tokens that a call is known to have sent. */
+export const sentOf = ({ input, cacheRead, cacheWrite, cacheWriteLong }: Usage): number =>
+  (input ?? 0) + cacheRead + cacheWrite + cacheWriteLong;
 
 export class Purse {
   readonly #ceiling: Decimal;
@@ -143,10 +152,10 @@ export class Purse {
     if (cost === null) this.#unknown = addDecimals(this.#unknown, most);
     else this.#spent = addDecimals(this.#spent, cost);
     const { calls, tokens, callsWithoutTokens, callsWithoutMoney } = this.#totals;
+    const used = usage === null ? 0 : sentOf(usage) + (usage.output ?? 0);
     this.#totals = {
       calls: calls + 1,
-      tokens:
-        tokens + (usage === null ? 0 : (usage.input ?? 0) + usage.cacheRead + usage.cacheWrite + (usage.output ?? 0)),
+      tokens: tokens + used,
       callsWithoutTokens: callsWithoutTokens + (isStated ? 0 : 1),
       callsWithoutMoney: callsWithoutMoney + (cost === null ? 1 : 0),
     };
