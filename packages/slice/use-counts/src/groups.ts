@@ -1,12 +1,12 @@
 // How the values of a column of people are told outside the team, by one telling or by several side by side, so that
-// nobody's value can be worked out, and no number of a value of fewer than ten people. The steps are public, so a reader
-// may reason back from what was joined, or from what was told at all, too.
+// nobody's value can be worked out, and no number of one to nine people. The steps are public, so a reader may reason
+// back from what was joined, and from an edition that says it gives no numbers, too.
 import type * as C from "../contract.ts";
 import { byText, isStated, keyOf } from "./values.ts";
 
 type Act = C.ActsOfNumbers[number];
 /** A telling: its acts whose person is known, by their keys; and the values joined, each with whether it has fewer than
- *  ten people. */
+ *  ten people. An edition that says it gives no numbers is one too, with none joined. */
 export type Telling = { readonly acts: ReadonlyMap<string, Act>; readonly joined: ReadonlyMap<string, boolean> };
 export const tellingOf = (acts: C.ActsOfNumbers, joined: Iterable<readonly [string, boolean]>): Telling => ({
   acts: new Map(acts.filter(({ person }) => person !== null).map((one) => [one.act, one])),
@@ -14,6 +14,8 @@ export const tellingOf = (acts: C.ActsOfNumbers, joined: Iterable<readonly [stri
 });
 
 const TEN = 10;
+/** How many alike there must be for ten in each of two values. */
+const TWENTY = 2 * TEN;
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
 const peopleOf = (acts: readonly Act[]): number => new Set(acts.map(({ person }) => person)).size;
 function groupedBy<K, T>(all: Iterable<T>, by: (one: T) => K): Map<K, T[]> {
@@ -31,10 +33,10 @@ function groupedBy<K, T>(all: Iterable<T>, by: (one: T) => K): Map<K, T[]> {
  * number of acts of the smallest value told by itself.
  *
  * The proof. A number can't be worked out if, among all the sets of values of which these steps tell the very same, it
- * is one thing in one set and another in another. Such sets are found here for each number of each joined value, and for
- * the whole of each with fewer than ten, in one of three ways. In all of them every act joined is of a person who has no
- * other (`nobodySingledOut` finds the others a place among the values told by themselves), so of those joined an act is
- * a person. J is all the acts joined, F how many of these values have fewer than ten, M the others. As what is told by
+ * is one thing in one set and another in another, or ten or more in one. Such sets are found here for each number of each joined value, and for
+ * the whole of each, in one of three ways; and what is said of a number holds of several of one value together, too. In
+ * all of them every act joined is of a person who has no other (`nobodySingledOut` finds the others a place among the
+ * values told by themselves), so of those joined an act is a person. J is all the acts joined, F how many of these values have fewer than ten, M the others. As what is told by
  * itself is the same in each, it is enough to say what is joined.
  *
  * In the first and the third way every joined value has a number from one to nine. Then each is joined for itself, these
@@ -76,7 +78,9 @@ function joinedHides(one: Telling): boolean {
   );
   if (alone.size === 0) return false;
   const few = [...one.joined.values()].filter((fewerThanTen) => fewerThanTen).length;
-  const sums = [...groupedBy(joinedActs(one), ({ counts }) => counts).values()].map((acts) => acts.length);
+  const numbers = [...groupedBy(joinedActs(one), ({ counts }) => counts).values()];
+  if (numbers.some((acts) => peopleOf(acts) < TEN)) return false;
+  const sums = numbers.map((acts) => acts.length);
   return hidden(few, one.joined.size - few, sums, Math.min(...[...alone.values()].map((acts) => acts.length)));
 }
 
@@ -90,77 +94,88 @@ function joinedAgree(one: Telling, other: Telling): boolean {
   return text(one, mine) === text(other, theirs);
 }
 
-/** A value told by itself: what it is in each telling, which differs only where a document's word was corrected; and of
- *  each class of acts how many it has. */
-type Row = { readonly values: readonly string[]; readonly acts: ReadonlyMap<string, number> };
-/** How many acts of each class one person has. */
-type Has = readonly (readonly [of: string, many: number])[];
-const actsIn = (has: Has): number => sum(has.map(([, many]) => many));
-
-/** The values told by themselves while people are given places in them: `room`, the acts not yet given to one of these;
- *  `people`, how many people a number then has, if whoever has the room has one act each. */
-class Places {
-  readonly #left: ReadonlyMap<Row, Map<string, { readonly room: number; readonly people: number }>>;
-  constructor(rows: readonly Row[]) {
-    this.#left = new Map(
-      rows.map((row) => [row, new Map([...row.acts].map(([of, many]) => [of, { room: many, people: many }]))]),
-    );
-  }
-  /** What is left over at the least if this person is put there: below none, they can't be. */
-  spare(has: Has, row: Row): number {
-    const over = has.map(([of, many]) => {
-      const { room, people } = this.#left.get(row)?.get(of) ?? { room: 0, people: 0 };
-      return Math.min(room - many, people - many + 1 - TEN);
-    });
-    return Math.min(...over);
-  }
-  put(has: Has, row: Row): boolean {
-    if (this.spare(has, row) < 0) return false;
-    const left = this.#left.get(row);
-    for (const [of, many] of has) {
-      const { room, people } = left?.get(of) ?? { room: 0, people: 0 };
-      left?.set(of, { room: room - many, people: people - many + 1 });
-    }
-    return true;
-  }
-}
-/** Whether everybody with several acts finds a place, each where the most is left over; one of them, or somebody with a
- *  single act, where it is said. */
-function allPlaced(rows: readonly Row[], several: readonly Has[], one?: { readonly has: Has; readonly row: Row }) {
-  const places = new Places(rows);
-  if (one !== undefined && !places.put(one.has, one.row)) return false;
-  const itself = one === undefined ? -1 : several.indexOf(one.has);
-  return several.every((has, at) => {
-    if (at === itself) return true;
-    const spare = rows.map((row) => places.spare(has, row));
-    const best = rows[spare.indexOf(Math.max(...spare))];
-    return best !== undefined && places.put(has, best);
+/** An act beside its fellows: its class, the number it counts in, or none, in each telling; its value in each, which
+ *  differs only where a document's word was corrected, and as one text; and whether that is joined. */
+type Placed = {
+  readonly person: string | null;
+  readonly of: string;
+  readonly values: readonly string[];
+  readonly value: string;
+  readonly joined: boolean;
+};
+function placedOf(tellings: readonly Telling[]): readonly Placed[] {
+  return [...new Set(tellings.flatMap(({ acts }) => [...acts.keys()]))].map((act) => {
+    const there = tellings.map((one) => one.acts.get(act));
+    const told = there.map((one) => (one === undefined ? "" : keyOf(one.is)));
+    const known = [...new Set(told.filter((one) => one !== ""))];
+    // One whose value never changed stands with all of that value, also in a telling that doesn't count the act.
+    const values = known.length === 1 ? told.map(() => known[0] as string) : told;
+    return {
+      // The person as the first telling has them, which is the one asked about.
+      person: there.find((one) => one !== undefined)?.person ?? null,
+      of: JSON.stringify(there.map((one) => one?.counts ?? null)),
+      values,
+      value: JSON.stringify(values),
+      joined: there.some((one, at) => one !== undefined && tellings[at]?.joined.has(keyOf(one.is))),
+    };
   });
 }
 
+/** Whether in each telling that counts these acts they have two values that a document states, those joined being one;
+ *  or none at all, which shows of nobody more than that. */
+const ofTwo = (tellings: readonly Telling[], acts: readonly Placed[]): boolean =>
+  tellings.every(({ joined }, at) => {
+    const counted = acts.filter(({ of }) => JSON.parse(of)[at] !== null);
+    const stated = new Set(
+      counted.map((one) => (one.joined ? "" : (one.values[at] ?? ""))).filter((value) => isStated(value)),
+    ).size;
+    const more = counted.some((one) => one.joined) && [...joined.keys()].some(isStated) ? 1 : 0;
+    return stated + more !== 1;
+  });
+/** Whether all of one kind who have several acts stand by the rule: each of one value alone, told by itself, and of each
+ *  value none or ten or more. */
+function keepsTens(tellings: readonly Telling[], people: readonly (readonly Placed[])[]): boolean {
+  const acts = people.flat();
+  return (
+    !acts.some(({ joined }) => joined) &&
+    people.every((all) => all.every(({ value }) => value === all[0]?.value)) &&
+    [...groupedBy(people, (all) => all[0]?.value).values()].every((some) => some.length >= TEN) &&
+    ofTwo(tellings, acts)
+  );
+}
+
 /**
- * Whether tellings side by side keep the rule: one that is to be told, or it and all that is public beside it. Every act
- * is of one class: the number it counts in, or none, in each telling. So acts that came, acts that left and acts whose
- * outcome was corrected are each a class, and every number told is a sum of classes.
+ * Whether tellings side by side keep the rule of the contract: one that is to be told, or it and all that is public
+ * beside it. Two people are of one kind who have as many acts of each class. Every number told is a sum of classes.
  *
- * It asks, of each value told by itself, that each class has none of its acts, or acts of ten people or more; the same of
- * those joined; that no number joined can be worked out (`hidden`); and that everybody can be of two values at least that
- * a document states, in each telling that counts an act of theirs, unless it shows that no document states theirs.
+ * The proof. The reader knows everybody's kind and every step here, but no value. Something can't be worked out if it is
+ * one thing in one placing of the people and another in another, and all that is public is the same in both; a number is
+ * no small one either where it is none, or ten or more, in one of them.
  *
- * The proof that nobody's value can be worked out. The reader knows of every act whose it is and its class, and every
- * step here, but no value. To them a value can be all that some placing of the people gives, in which every class of
- * every value told by itself keeps its number of acts and has ten people or more, and in which those joined have only
- * people of a single act, set out as `hidden` has it. In such a placing the numbers told are the same, and so is each
- * answer of these steps: whether a value has a number of fewer than ten people is the same by what was just said, and all
- * else is judged by the numbers of the classes, by who has which acts, and by what is told, which are the same.
- * `allPlaced` finds such placings from these alone, and never from where anybody stands. It gives a place to everybody
- * who has several acts. What is left over in each class, and what is joined, is then just as many acts as there are
- * people with one act of it, so they fill it, any of them anywhere. Two placings with a person in two values are two
- * things that theirs can be. So it holds for each person, however many have several acts, and for those joined.
+ * 1. Several tellings. Each kind has none or ten or more of each value, and two values at least. Let people of one kind
+ *    change places. How many of each kind each value has stays, and nothing else goes into any step, so every edition says
+ *    the same, one that gives no numbers too. So everybody can be of two values. Take any set of people, and how many of
+ *    them are of a value. Where the set has a part of a kind that the value has some of, that number can differ. Else it
+ *    has all or none of each such kind, and the number is none, or ten or more. Of those joined `hidden` shows the same.
  *
- * It isn't enough that somebody in fact could change places with people of one act each in another value. Of W, with ten
- * people of one act, and B, with thirty acts, three of them P's, P can change with three of W; but W would then have
- * eight people and be joined. As W is told by itself, P is of B.
+ * 2. One telling, nothing public beside it. Those of kinds of twenty or more who have several acts are as in 1. All the
+ *    others with several, the rest, can be put into the one of the two values with room for them, or into the other;
+ *    people of one act fill what is left, in any way, and those joined, as `hidden` has it. As ten acts or none are left
+ *    everywhere, each value keeps its numbers, of ten people or more; and what is asked of the rest goes by the numbers
+ *    told and by who has which acts, but for the kinds of twenty, which stay. So the same is told. A set of people is as
+ *    in 1, but for the rest and those of one act: a part of one class can differ in number; all of some classes are ten or
+ *    more of a value while the rest are in another, or there are none, and then only the rest can bring some.
+ *
+ * 3. An edition that says it gives no numbers, all else being public already. Before it everybody could be of two values,
+ *    and any number two things or no small one. Take any placing that fits what was public. If it isn't given there
+ *    either, it still fits. If it would be given there, 1 holds in that placing. Now look at the kinds as they were at the
+ *    last edition with numbers of its own, not the same again. If one of them has fallen into several since, let two people of different parts and
+ *    different values change places, again and again, until a part has only nine of a value, or eight: up to that edition
+ *    nothing changes, and from where they fell apart no numbers can be given, as was said. If people came, put them all into
+ *    one value: the same. Nobody asked about need move, as nine or eight stay; and every number is in the first placing
+ *    none, or ten or more, and stays so, or is another with nine than with eight. If no kind fell apart and nobody came,
+ *    each kind has its tens in every placing that fits, and 1 holds as it stands.
+ *    The first edition of all that gives no numbers doesn't say so, which is why there are numbers before it.
  */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
@@ -168,58 +183,41 @@ export function nobodySingledOut(tellings: readonly Telling[]): boolean {
   if (!tellings.every((one, at) => tellings.slice(at + 1).every((other) => joinedAgree(one, other)))) return false;
   if (!tellings.every(joinedHides)) return false;
 
-  const acts = [...new Map(tellings.flatMap(({ acts: all }) => [...all])).keys()].map((act) => {
-    const there = tellings.map((one) => one.acts.get(act));
-    const values = there.map((one) => (one === undefined ? "" : keyOf(one.is)));
-    const known = [...new Set(values.filter((one) => one !== ""))];
-    return {
-      // The person as the first telling has them, which is the one asked about.
-      act: there.find((one) => one !== undefined) as Act,
-      joined: there.some((one, at) => one !== undefined && tellings[at]?.joined.has(keyOf(one.is))),
-      of: there.map((one) => one?.counts ?? "").join(" "),
-      // One whose value never changed stands with all of that value, also in a telling that doesn't count the act.
-      values: known.length === 1 ? values.map(() => known[0] as string) : values,
-    };
-  });
-  const inTelling = (of: string, at: number): boolean => of.split(" ")[at] !== "";
-  const together = groupedBy(
-    acts.filter(({ joined }) => joined),
-    ({ of }) => of,
+  const everybody = [...groupedBy(placedOf(tellings), ({ person }) => person).values()];
+  const single = everybody.filter((acts) => acts.length === 1).flat();
+  const several = groupedBy(
+    everybody.filter((acts) => acts.length > 1),
+    (acts) =>
+      acts
+        .map(({ of }) => of)
+        .sort()
+        .join(),
   );
-  const tables = [
-    ...groupedBy(
-      acts.filter(({ joined }) => !joined),
-      ({ values }) => JSON.stringify(values),
-    ),
-  ]
-    .sort(([one], [other]) => (one < other ? -1 : 1))
-    .map(([, all]) => ({ values: all[0]?.values ?? [], classes: groupedBy(all, ({ of }) => of) }));
-  const cells = [together, ...tables.map(({ classes }) => classes)].flatMap((classes) => [...classes.values()]);
-  if (cells.some((cell) => peopleOf(cell.map(({ act }) => act)) < TEN)) return false;
+  const rest: Placed[] = [];
+  for (const people of several.values()) {
+    if (tellings.length === 1 && people.length < TWENTY) rest.push(...people.flat());
+    else if (!keepsTens(tellings, people)) return false;
+  }
 
-  const rows = tables.map(
-    ({ values, classes }): Row => ({ values, acts: new Map([...classes].map(([of, all]) => [of, all.length])) }),
+  const left = groupedBy([...single, ...rest], ({ of }) => of);
+  const byValue = [...left].map(
+    ([of, acts]) => [of, groupedBy(acts, ({ joined, value }) => (joined ? "" : value))] as const,
   );
-  const everybody = [...groupedBy(acts, ({ act }) => act.person).values()]
-    .map((all): Has => [...groupedBy(all, ({ of }) => of)].map(([of, some]) => [of, some.length] as const).sort())
-    .map((has) => ({ has, text: JSON.stringify(has) }))
-    .sort((one, other) => actsIn(other.has) - actsIn(one.has) || (one.text < other.text ? -1 : 1));
-  const several = everybody.map(({ has }) => has).filter((has) => actsIn(has) > 1);
-  if (!allPlaced(rows, several)) return false;
-
-  const joinedStated = ({ joined }: Telling): boolean => [...joined.keys()].some(isStated);
-  return [...new Map(everybody.map(({ has, text }) => [text, has])).values()].every((has) => {
-    const may = rows.filter((row) => allPlaced(rows, several, { has, row }));
-    return tellings.every((one, at) => {
-      const counted = has.filter(([of]) => inTelling(of, at));
-      const canBeJoined = (of: string): boolean => together.has(of) && joinedStated(one);
-      const noneStated = ([of]: Has[number]): boolean =>
-        !canBeJoined(of) && !rows.some(({ values, acts: many }) => many.has(of) && isStated(values[at] ?? ""));
-      if (counted.length === 0 || counted.some(noneStated)) return true;
-      const values = new Set(may.map((row) => row.values[at] ?? "").filter(isStated));
-      return values.size + (actsIn(has) === 1 && counted.some(([of]) => canBeJoined(of)) ? 1 : 0) > 1;
-    });
-  });
+  if (byValue.some(([, values]) => [...values.values()].some((acts) => acts.length < TEN))) return false;
+  if (![...groupedBy(single, ({ of }) => of).keys()].every((of) => ofTwo(tellings, left.get(of) ?? []))) return false;
+  if (rest.length === 0) return true;
+  const theirs = groupedBy(rest, ({ of }) => of);
+  const stated = new Map([...single, ...rest].map((one) => [one.value, one]));
+  const roomy = [...stated.values()].filter(
+    ({ value, values, joined }) =>
+      !joined &&
+      isStated(values[0] ?? "") &&
+      byValue.every(([of, acts]) => {
+        const many = theirs.get(of)?.length ?? 0;
+        return many === 0 || (acts.get(value)?.length ?? 0) >= many + TEN;
+      }),
+  );
+  return roomy.length > 1;
 }
 
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason

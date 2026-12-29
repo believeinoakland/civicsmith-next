@@ -42,73 +42,49 @@
 // nobody counted are named beside it. Nothing says that a value is a cause.
 // canon:xw0xb7 — Groups in a measure of what offices did stand in no order of merit
 //
-// Rule: groups of people. A column of race, ethnicity, sex, age or the like is told outside the team by numbers alone:
+// Rule: numbers of people. A column of race, ethnicity, sex, age or the like is told outside the team by numbers alone:
 // neither the case's own words nor the table it carries say which value an act has, though a document that was public
-// may. But the case names the acts and what came of each, so a number can tell of a person too. This is the one place
-// that says how such numbers are told (`groupsOutside`): of a count here, of a measure of what an office decided
-// (`substrate/like-cases`), and of any other of one table's acts. The numbers of a value add up to all its acts: of a
-// count they are its four. The numbers told are of acts, and the ten of these rules is of different people.
+// may. But the case names the acts and what came of each, so a number can tell of a person too. No reader may be able to
+// work out anybody's value, nor a number of one to nine people. The steps are public, so that goes too for what can be
+// reasoned back from which values were joined, and from an edition that says it gives no numbers. This is the one place
+// that says how such numbers are told (`groupsOutside`, `besideEarlier`): of a count here, of a measure of what an
+// office decided (`substrate/like-cases`), and of any other of one table's acts.
+//
+// The numbers are of acts, and those of a value add up to all its acts; the tens are of different people. Two people are
+// *alike* who have the same number of acts, and as many in each number: beside what is public, as many also in each
+// number there, or in none. The numbers may be told where all of this holds:
+//
+// | Of | What holds |
+// |---|---|
+// | a value told by itself | each of its numbers is none, or of ten people or more |
+// | the values joined: every other, then those with the fewest acts, the first by its text of two alike, until all of this holds | named together, with the numbers of all of them, each none or of ten people or more, and of each only whether it has fewer than ten people; no number of one of them can be worked out |
+// | all who are alike | of each value told by itself they are none, or ten or more, and so of those joined together; they are of two values at least that a document states, those joined being one, or of none; those with several acts are none of those joined |
+// | those with several acts of whom fewer than twenty are alike, where nothing is public beside | instead: all their acts together would fit into either of two values that are stated and told by themselves, with ten acts to spare in each number. Those with several acts of whom twenty or more are alike are left out of that room |
+// | what is public beside | it is by the same column; the same values are joined, with the same acts, or no act joined in the one is counted in the other; and where both have an act in common, each number of a value told by itself, and its whole, is the same in both or differs by ten or more |
+//
+// Public beside are the numbers by such a column in every published edition of the team, of this case or any other,
+// whichever project's, that has an act or a person in common with these, or with another of these editions, and so on;
+// what the same edition tells before them; and every edition among these that says it gives no numbers, which counts as
+// one with every value by itself. But the very same numbers of the very same acts by the same column may always be told
+// again, and the page says where they stand. A value that a document states otherwise today is one of its own.
+//
+// Where all would be joined, or this doesn't hold, the column isn't given. If nothing is public beside it, the edition
+// doesn't mention it, since that would tell of people later: only the team sees that it was kept back. Else the edition
+// says that it isn't given, and one reason, whichever part of the rule failed. One column of people is told outside the
+// team by a count, the first that can be, since by two a group of the one within a group of the other could be worked
+// out; of each after it that is said, whether it could have been told or not.
 //
 // An act of which the record doesn't tell who the person is has no value here, whatever a document states, since nobody
 // can say whether it is one more person's. How many such acts there are, and what came of them, is told apart
-// (`personUnknown`): that says nothing of a value. They are in no other number, and no value is given for them.
+// (`personUnknown`). Whom a case itself names beside such a fact, with a reason (`wg6dga`), is counted as everybody is.
 //
-// A value is told by itself only where each of its numbers is none, or of ten people or more. Every other is joined:
-// these are named together, with the numbers of all of them, and of each only whether it has fewer than ten people. The
-// one of the others with the fewest acts is joined too, the first by its text of two alike, and so on, until three
-// things hold of what is told:
+// Where an act that a published edition counts counts as something else today, that its numbers were counted wrongly is
+// said, whether new ones are given or not and whatever they come to; and they are taken out of what the case rests on.
+// Nothing but what is public is looked at, and nobody is told of numbers in a draft or a review copy.
 //
-// - Each number of those joined is none, or of ten people or more.
-// - Nobody's value shows by which acts are theirs and what came of them: everybody could be of two of the values told
-//   that a document states, those joined being one, with the very same numbers told and everybody else in a place too.
-//   So somebody with so many acts that they fit into one value alone is told of by its number, and the column isn't
-//   given; somebody with several who fits into two hinders nothing. Where no document states a value for any act of a
-//   number, that is no ground.
-// - No number of one of those joined can be worked out, neither from the numbers nor from which values were joined.
-//
-// The steps are public, so a reader may reason back from them. That someone's acts could be exchanged for others' in
-// fact is therefore not enough: it is judged by what is told and by who has which acts, and never by where anybody
-// stands. `src/groups.ts` has the proof. It looks for places by a fixed way, so now and then a column isn't given that
-// could be.
-//
-// Where all would be joined, the column isn't given, and that is said. Nothing is ever told as fewer than ten that
-// isn't. One column of people is told outside the team by a count, the first given that can be: by two, a group of the
-// one within a group of the other could be worked out. Whom a case itself names beside such a fact, with a reason
-// (`wg6dga`), is counted as everybody is.
-//
-// Rule: beside what is public. Two tellings by such a column that have an act or a person in common could together tell
-// of a person: by what the one has more than the other, or since the same people stand in both. So before numbers are
-// told outside the team, they are set beside those of every published edition of the team, of this case or of any other,
-// whichever project's, that tells by such a column of one of their acts or of an act of one of their people, or that
-// hangs together so with another of these editions, and so on; and beside what the same edition tells before them
-// (`besideEarlier`). They are given in two cases alone:
-//
-// 1. One of those has the very same numbers of the very same acts by the same column. The page says where.
-// 2. All of those are by the same column, and all of them together keep the rule of groups of people. For that the acts
-//    are taken apart by the number each counts in, or that it isn't counted, in each of them: those in all alike, those
-//    that came, those that dropped out, those whose outcome was corrected from "followed" to "not followed", and so on.
-//    Then:
-//    - Of every value told by itself each such part is none, or of ten people or more; and so it is of those joined.
-//    - Everybody could be of two values, as above, in each of those that counts an act of theirs, by all their acts in
-//      all of them together.
-//    - Of any two of those, the same values are joined, with the same acts and marks; or no act joined in the one is
-//      counted in the other.
-//
-//    - Where one of those has an act in common with the numbers now, every number told of a value by itself in both, and
-//      its whole, is the same in both or differs by ten or more.
-//
-//    A value that a document states otherwise today is a part of its own.
-//
-// Where they aren't given and there is any such edition, one reason is told, whether they fail by themselves or beside
-// it: which of the two could tell of a person, as a value that fell under ten fails by itself, and one that nobody left
-// only beside the other.
-//
-// Bob's own is the ten, of each value that changed and of each number told of it, and that nobody may be singled out.
-// The other grounds are a session's, for that to hold.
-//
-// Where the acts that a published edition counts come to other numbers today, by an answer corrected since, that it was
-// wrong is said, whether new numbers are given or not; and its numbers are taken out of what the case rests on. Nothing
-// but what is public is looked at, and nobody is told of numbers in a draft or a review copy.
+// Bob's own are the ten, of each value that changed and of each number told of it, and that nobody may be singled out.
+// The rest is a session's, for that to hold; `src/groups.ts` has the proof.
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
 //
 // Rule: which part of the policy. Where the policy's list asks about a part of it only, the count is of that part. It
@@ -153,7 +129,7 @@ export type Tally = {
 export type SharedValue = { readonly value: string } | { readonly none: "not_stated" | "not_told" };
 /** A column that a member counts by: its place in the table, from zero; what it is called there, in the document's
  *  words or Civicsmith's and never a member's; and whether it says of people their race, ethnicity, sex, age or the
- *  like (rule: groups of people). */
+ *  like (rule: numbers of people). */
 export type SharedColumn = { readonly column: number; readonly called: string; readonly ofPeople: boolean };
 /** Values of a column of people that are told together, with the numbers of all of them, and of each whether it has fewer
  *  than ten people. */
@@ -163,16 +139,15 @@ export type JoinedValues<N> = {
 };
 /** A published edition, by its case and number. */
 export type ToldIn = { readonly case: Id<"CASE">; readonly edition: number };
-/** What a published edition told by a column of people of acts that a count has too (rule: beside what is public): the
- *  same numbers of the same acts; or others, and whether its own acts come to other numbers today (`wrong`). */
+/** What a published edition told by a column of people of acts that a count has too (rule: numbers of people): the
+ *  same numbers of the same acts; or others, and whether one of its acts counts as something else today (`wrong`). */
 export type ToldBefore = { readonly in: ToldIn } & ({ readonly same: true } | { readonly wrong: boolean });
 /** The acts counted by one column, one entry for each value (rule: what they have in common). Outside the team, and of a
  *  column of people alone: `joined` has the values told together; `personUnknown`, how many acts count as what of which
  *  the record doesn't tell who the person is, so that they are in none of the values; each `null` for none; and
- *  `before`, what is public already, oldest first. Outside the team a column of people may be `notGiven`: since it would
- *  tell of one person (`tells_of_one`); since another such column is told by this count (`another_told`); or, where
- *  anything is public already, since one could be told by it alone or by both side by side (`beside_public`), and which of
- *  these it is isn't told. */
+ *  `before`, what is public already, oldest first. Outside the team a column of people may be `notGiven`: since another
+ *  such column is told by this count (`another_told`); or, where anything is public already, since one could be told by
+ *  it alone or by both side by side (`beside_public`), and which of these it is isn't told. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
@@ -182,7 +157,7 @@ export type SharedCounted = SharedColumn & { readonly before: readonly ToldBefor
         readonly joined: JoinedValues<Tally> | null;
         readonly personUnknown: Tally | null;
       }
-    | { readonly notGiven: "tells_of_one" | "another_told" | "beside_public" }
+    | { readonly notGiven: "another_told" | "beside_public" }
   );
 
 /** A count: over all its acts, whether the use was uneven, and by each column. */
@@ -203,20 +178,22 @@ export type ActCounted = {
   readonly counts: ActCounts;
   readonly values: readonly { readonly is: SharedValue; readonly person: string | null }[];
 };
-/** A column to count by, with what is public of its acts and people by columns of people (rule: beside what is public), oldest
+/** A column to count by, with what is public of its acts and people by columns of people (rule: numbers of people), oldest
  *  first: none for another column or inside the team. */
 export type CountBy = SharedColumn & { readonly earlier: readonly EarlierNumbers[] };
 /** Takes every act of a count, the columns, and whether the count is for outside the team, and returns the count; or
  *  refuses. Outside the team the first column of people that both `groupsOutside` and `besideEarlier` let be told is told,
- *  and no other. The same acts in any order give the same. Never throws. */
+ *  and no other; `keptBack` has the columns that can't be and that no edition may mention, since nothing is public
+ *  beside them: for the team alone. The same acts in any order give the same. Never throws. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export const countUse: (
   acts: readonly ActCounted[],
   columns: readonly CountBy[],
   outside: boolean,
-) => { readonly ok: true; readonly counted: UseCounted } | { readonly ok: false; readonly code: CountMalformed } =
-  countUseImpl;
+) =>
+  | { readonly ok: true; readonly counted: UseCounted; readonly keptBack: readonly SharedColumn[] }
+  | { readonly ok: false; readonly code: CountMalformed } = countUseImpl;
 
 /** One value of a column of people with its numbers, which add up to all its acts: of a count, how many were followed,
  *  not followed, asked nothing and can't be told; of a measure of what an office decided, how many ended in each way
@@ -232,7 +209,7 @@ export type ActsOfNumbers = readonly {
   readonly person: string | null;
 }[];
 /** Values of a column of people as they are told outside the team: those told by themselves; those told together; and the
- *  numbers of the acts of which it isn't known who the person is, each `null` for none; or that the column isn't given (rule: groups of people). */
+ *  numbers of the acts of which it isn't known who the person is, each `null` for none; or that the column isn't given (rule: numbers of people). */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export type GroupsTold =
   | {
@@ -255,21 +232,22 @@ export const groupsOutside: (
   groupsOutsideImpl;
 
 /** What a published edition tells by a column of people, of acts or people that hang together with those now counted
- *  (rule: beside what is public): where; whether the column is the same, by what it is called and what its numbers are
- *  of; its acts, as they counted there and with the values they had there, each person by the key they have today, `null`
- *  where it wasn't known there; what it tells; and whether they come to other numbers today, which its caller has
- *  counted (`wrong`). */
+ *  (rule: numbers of people): where; whether the column is the same, by what it is called and what its numbers are of;
+ *  its acts, as they counted there and with the values they had there, each person by the key they have today, `null`
+ *  where it wasn't known there; what it tells, `null` where it says that it gives no numbers beside what was public
+ *  (`beside_public`); and whether an act of these counts as something else today, which its caller has looked up
+ *  (`wrong`). */
 export type EarlierNumbers = {
   readonly in: ToldIn;
   readonly sameColumn: boolean;
   readonly acts: ActsOfNumbers;
-  readonly told: Extract<GroupsTold, { readonly groups: unknown }>;
+  readonly told: Extract<GroupsTold, { readonly groups: unknown }> | null;
   readonly wrong: boolean;
 };
 /** Takes numbers by a column of people as `groupsOutside` tells them, with their acts, and what every published edition
  *  tells that the rule names, none of them left out; and returns whether these may be told beside those (rule: beside
- *  what is public), with what is said of them, in the order given. What isn't told by itself isn't told here either,
- *  and whoever says why says it as `beside_public` has it wherever `before` has any. The
+ *  what is public), with what is said of those with numbers, in the order given. What isn't told by itself isn't told here either,
+ *  and whoever says that these aren't given says it as `beside_public` has it, and only where `before` has any. The
  *  one place where this is judged: of a count, by `countUse`, and of a measure of what an office decided. Never
  *  throws. */
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more

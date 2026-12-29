@@ -71,21 +71,25 @@ export const countUse: typeof C.countUse = (acts, columns, outside) => {
   )
     return { ok: false, code: "count_malformed" };
   let another = false;
-  const shared = columns.map(({ column, called, ofPeople, earlier }, at): C.SharedCounted => {
+  const keptBack: C.SharedColumn[] = [];
+  const shared = columns.flatMap(({ column, called, ofPeople, earlier }, at): readonly C.SharedCounted[] => {
     const is = { column, called, ofPeople };
     if (!outside || !ofPeople)
-      return { ...is, before: [], groups: tallied(groupsBy(acts, at)), joined: null, personUnknown: null };
+      return [{ ...is, before: [], groups: tallied(groupsBy(acts, at)), joined: null, personUnknown: null }];
     const { told, beside } = toldOutside(acts, at, earlier);
     const { before } = beside;
-    // Beside what is public one reason is told for both: which of the two it was could tell of a person.
-    if (before.length > 0 && !beside.told) return { ...is, before, notGiven: "beside_public" };
-    if ("notGiven" in told) return { ...is, before, notGiven: told.notGiven };
-    if (another) return { ...is, before, notGiven: "another_told" };
+    // It is said of every further one, whether it could have been told or not, since that could tell of a person.
+    if (another) return [{ ...is, before, notGiven: "another_told" }];
+    if ("notGiven" in told || !beside.told) {
+      if (before.length > 0) return [{ ...is, before, notGiven: "beside_public" }];
+      keptBack.push(is);
+      return [];
+    }
     another = told.groups.length > 0;
     const joined = told.joined === null ? null : { values: told.joined.values, of: tally(told.joined.of) };
     const personUnknown = told.personUnknown && tally(told.personUnknown);
-    return { ...is, before, groups: tallied(told.groups), joined, personUnknown };
+    return [{ ...is, before, groups: tallied(told.groups), joined, personUnknown }];
   });
   const all = tally(numbersOf(acts));
-  return { ok: true, counted: { all, uneven: all.followed > 0 && all.notFollowed > 0, shared } };
+  return { ok: true, counted: { all, uneven: all.followed > 0 && all.notFollowed > 0, shared }, keptBack };
 };

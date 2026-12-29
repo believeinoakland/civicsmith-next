@@ -72,6 +72,12 @@ test("one person's several acts hinder nothing where they could be of two values
   assert.equal(told(byOne(actsOf("B 50 20, W 30 30"), "B", 0, 25)), "tells_of_one");
   // With three acts of W's ten P would leave it eight people, and it would be joined.
   assert.equal(told(byOne(actsOf("B 30, W 10"), "B", 0, 3), 1), "tells_of_one");
+  // Of 25 people with two acts each five were followed twice. Numbers by value would tell how many of those are B.
+  const twice = actsOf("B 14 10, W 16 10").map((one) => {
+    const [name, , at] = one.act.split(".");
+    return { ...one, person: `${name}.${Number(at) < 10 ? at : 10 + Math.floor((Number(at) - 10) / 2)}` };
+  });
+  assert.equal(told(twice), "tells_of_one");
   // Twelve acts of three people.
   const twelve = actsOf("B 12 20, C 40 50, W 60 50, X 60 50");
   assert.equal(told(byOne(twelve, "B", 0, 10)), "W 60 50, X 60 50 | B+C 52 70");
@@ -141,6 +147,14 @@ test("other numbers over acts that are public already are told only where nobody
   const but = alike.map((one) => (one.act === "B3.0.0" ? { ...one, counts: 1 } : one));
   assert.equal(beside(people(alike), first), true);
   assert.equal(beside(people(but), first), false);
+
+  // Twenty people came, nine to B and eleven to W, and the edition said it gives no numbers. One more came: numbers now
+  // would tell that this one is B, as ten and ten would have been told.
+  const came = telling(added("B2 9 0, W2 11 0"));
+  const third = telling([...came.acts, ...actsOf("B3 1 0")]);
+  assert.equal(besideEarlier(third, [earlier(1, first)]).told, true);
+  const said = [earlier(1, first), { ...earlier(2, came), told: null }];
+  assert.deepEqual(besideEarlier(third, said), { told: false, before: [{ in: EDITION(1), wrong: false }] });
 
   // Of those joined not one act may differ.
   const some = telling(actsOf("B 4 5, C 30 30, W 40 50, X 40 50"));

@@ -158,7 +158,6 @@ function whyNot(
   why: Extract<C.SharedCounted, { readonly notGiven: unknown }>["notGiven"],
   before: readonly C.ToldBefore[],
 ) {
-  if (why === "tells_of_one") return "they could tell of a person";
   if (why === "another_told") return "beside those by another such column they could tell of a person";
   return `by themselves or side by side with those in ${before.map(editionWords).join(" and ")}, they could tell of a person`;
 }
@@ -168,7 +167,9 @@ function columnSaid(shared: C.SharedCounted, part: Stated["part"]): readonly str
   const { called, before } = shared;
   const by = `${part === null ? "By" : "On that, by"} ${quoted(called)}`;
   const wrong = before.flatMap((one) =>
-    "wrong" in one && one.wrong ? [`The numbers of people in ${editionWords(one)} are wrong.`] : [],
+    "wrong" in one && one.wrong
+      ? [`The numbers of people in ${editionWords(one)} were counted wrongly, by what was corrected since.`]
+      : [],
   );
   if ("notGiven" in shared) return [...wrong, `${by} no numbers are given: ${whyNot(shared.notGiven, before)}.`];
   const { groups, joined, personUnknown } = shared;

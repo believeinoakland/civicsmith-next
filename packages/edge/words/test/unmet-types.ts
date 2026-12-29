@@ -1413,9 +1413,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["SweepsConsumer"],
   },
   "slice/use-counts": {
-    between_packages: ["ActCounts", "CountMalformed"],
+    between_packages: ["ActCounts", "CountMalformed", "GroupsTold"],
     // Its own `useSays` words them, in the text that a case carries.
-    quote: ["GroupsTold", "SharedCounted", "SharedValue", "UseLimit"],
+    quote: ["SharedCounted", "SharedValue", "UseLimit"],
   },
   "slice/watches": {
     starting: ["MarkableKindTaken"],

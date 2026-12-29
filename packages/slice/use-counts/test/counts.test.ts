@@ -122,9 +122,10 @@ test("outside the team one column of people is told, the first that can be, also
     "beside_public",
     "told",
   ]);
-  // Which of the two it was could tell of a person, so beside what is public only one reason is told.
-  const nine = PEOPLE.slice(0, 9);
-  assert.deepEqual(given(nine, race, sexThere), ["tells_of_one", "beside_public"]);
+  // Nine people: with nothing public beside it an edition doesn't mention the column, and else has the one reason.
+  assert.deepEqual(given(PEOPLE.slice(0, 9), race, sexThere), ["beside_public"]);
+  const nine = countUse(PEOPLE.slice(0, 9), [race, sex], true);
+  assert.deepEqual(nine.ok && nine.keptBack.map(({ called }) => called), ["race", "sex"]);
   // Of one more act it isn't known whose it is: it is told apart, and in no value.
   const [first] = PEOPLE;
   assert.ok(first);
@@ -224,7 +225,7 @@ test("the whole of what is said of a count, of all of a policy and of a part of 
       "told together, “B” (fewer than ten people), “C”: followed in 40, not followed in 28. " +
       "On that, of 2 it isn't known who the person is, so they are in none of these: followed in 0, not followed in 2. " +
       "The same numbers stand in edition 2 of CASE-2026-0001. " +
-      "The numbers of people in edition 2 of CASE-2026-0001 are wrong. " +
+      "The numbers of people in edition 2 of CASE-2026-0001 were counted wrongly, by what was corrected since. " +
       "On that, by “sex” no numbers are given: " +
       "by themselves or side by side with those in edition 2 of CASE-2026-0001, they could tell of a person.",
   );
