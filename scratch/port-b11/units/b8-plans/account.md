@@ -22,7 +22,8 @@ Branch claude/sm-b11-plans, from claude/sm-b8-plans at 986167730; origin/main wi
 - `isKept`: an earlier `not_followed` hidden from the call isn't counted, so that nothing hints at it.
 - matters.ts notes `withheld` for any part of a norm's answers, one that changed nothing too.
 
-## Built since the readers' copies (a1989cea8): the item of `1b41t1`
+## Built since the readers' copies (a1989cea8): `1b41t1`
+- Finding 4(b) of h2.md: verified in the code, then built. `dateNow` (option-dates.ts) answers `over` too, an entry of the action's clock whose law ended; `dateShown`, `remindOf`, checks.ts `isBefore` and items.ts `reminded` go by it. One case in options.cases.ts. `datesCompared` doesn't: an end is no reply's doing, so no mark is put.
 - src/items.ts `endedUnder`, `endedItem`, `sourcesEnded`; one kind in the contract, its words, one case in days.cases.ts (deeds.ts: a rule may end by an event). Alike `lawsEnded` of `slice/action-dates` (1201). `daysDue` now shares its loop over plans (`plansFrom`), and `daySubject` its subject of a scenario.
 
 ---

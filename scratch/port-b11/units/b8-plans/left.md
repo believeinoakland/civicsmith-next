@@ -2,7 +2,7 @@
 **Branch** claude/sm-b11-plans, pushed, no pull request; origin/main with 1194 and 1196 is in it. claude/sm-b8-plans is history.
 **Left, in this order**
 1. Jobs A and B are read blind together, in halves (account.md says what to look at hardest), and mended.
-2. `1b41t1`: **done** (29 December, account.md).
+2. `1b41t1`: **done**, the item and an option's own dates (29 December, account.md). claude/sm-b11-plans-h2 is to be merged in after; both change contract.ts (99,123 bytes here).
 3. When Port #31's claude/br-law-ended is on main: take it in. This branch differs from main in contract.ts and src/handle.ts of substrate/obligations by `changeSeen` and `changeLimits` alone.
 4. pr.md: fill its one bracket (what the blind reading found); the notices are listed. Take main in first: `package-keys --check` fails here on `substrate/analysis` alone, mended on main by 1202.
 Then slice/plan-replies: `OptionProposal` has no `why` for an addressee not known yet.
