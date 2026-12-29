@@ -5,7 +5,13 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import { FOLLOWING_PACKAGE, followSubject } from "@civicsmith/slice-following";
 import { registerRead } from "@civicsmith/slice-register-list";
-import { filesOfRegister, type RegisterRow, type RowVersion, searchRegisters } from "@civicsmith/slice-registers";
+import {
+  filesOfRegister,
+  type RegisterRow,
+  type RowVersion,
+  removeRow,
+  searchRegisters,
+} from "@civicsmith/slice-registers";
 import { addIdentifier, createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, DAY, DUES, MINE, SCHEDULER, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -467,6 +473,17 @@ export const Cases = casesObject({
     const mine = await sends("bo", {}, null);
     assert.deepEqual((await w.done("bo", declineForRegisters, { proposal: mine, reason: null })).by, "bo");
     assert.deepEqual((await open("bo")).items, []);
+    // Set aside, it stands apart for whoever sees it, and may still be taken up, both acts kept.
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const apart = async (who: Who, about: readonly string[] | null = null) =>
+      (
+        await w.done(who, openRegisterProposals, { request: null, after: null, limit: 9, aside: true, about })
+      ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+    assert.deepEqual([await apart("bo"), await apart("ann")], [[[mine, "bo", null, undefined]], []]);
+    assert.equal(await w.refused("bo", declineForRegisters, { proposal: mine, reason: null }), "proposal_unknown");
+    await w.done("bo", acceptForRegisters, { proposal: mine, taken: asIs });
+    assert.equal(await w.refused("bo", acceptForRegisters, { proposal: mine, taken: asIs }), "proposal_unknown");
+    assert.deepEqual([(await open("bo")).items, await apart("bo")], [[], [[mine, "bo", null, "bo"]]]);
     const long = { why: "a".repeat(5000) };
     const { facts } = (await w.ask("bo", proposeForRegisters, { request: null, proposal: proposal(long) })) as {
       facts?: readonly { readonly name: string }[];
@@ -507,5 +524,16 @@ export const Cases = casesObject({
       limit: 1,
     } as const;
     assert.equal(await w.refused(aiIn(TIPS), readingRows, rows), "accepted");
+    // One set aside whose row was removed is shown to nobody nor taken up, and its reason is kept no more.
+    const again = (await w.done("bo", proposeForRegisters, { request: null, proposal: match })).proposal;
+    const other = { proposal: again ?? assert.fail(), taken: asIs };
+    await w.done("ann", declineForRegisters, { proposal: other.proposal, reason: "It is another Whistlejack." });
+    assert.deepEqual(await apart("cy"), [[again, "ann", "It is another Whistlejack.", undefined]]);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", removeRow, { row: items[0]?.row as string, ground, reason: "It may not be held." });
+    assert.deepEqual(await apart("cy"), []);
+    assert.equal(await w.refused("cy", acceptForRegisters, other), "proposal_unknown");
+    await w.pass(DAY);
+    assert.deepEqual(w.keeps(REGISTER_IMPORTS_PACKAGE, "Whistlejack"), []);
   },
 });

@@ -230,8 +230,9 @@ export const WORK_ASKED = table(
   ],
   { key: ["request"], ...NEVER },
 );
-/** A proposal: `for_member` is who alone sees one of a search, `state` whether it is `open`, `taken` or `set_aside`, and
- *  `decided` how, by whom and when; `claim` that an acceptance has it in hand, until `claimed_until` at most. */
+/** A proposal: `for_member` is who alone sees one of a search, `state` whether it is `open`, `taken` or `set_aside`,
+ *  and `decided` how, by whom and when, with how one taken up had been set aside before; `claim` that an acceptance has
+ *  it in hand, until `claimed_until` at most. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
