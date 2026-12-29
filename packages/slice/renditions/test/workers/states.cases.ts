@@ -95,7 +95,7 @@ export const Cases = casesObject({
       assert.equal(w.files.derived().length, 1);
     },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a covered copy stands while its document is a member's, or fetched, as when it was made, and is else made anew":
     async (state, env) => {

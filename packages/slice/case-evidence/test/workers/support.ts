@@ -134,6 +134,8 @@ export async function lookThrough(w: World, draft: string, document: string, not
     shown,
     notPersonal: notPersonal === "all" ? found.map(({ key }) => key) : [],
     marked: [],
+    lists: false,
+    publicAt: null,
   });
 }
 
@@ -187,4 +189,15 @@ export async function publish(w: World, draft: string, paper: Brought, closes = 
     });
   await w.pass(SECOND);
   return as;
+}
+
+/** Has documents that were fetched stand as fetched while signed in, so that nothing shows that they were public. */
+export function asSignedIn(state: DurableObjectState, ...documents: readonly string[]): void {
+  const tables = state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%arrival'");
+  for (const { name } of tables.toArray())
+    if (
+      state.storage.sql.exec(`SELECT 1 FROM pragma_table_info('${name}') WHERE name = 'signed_in'`).toArray().length > 0
+    )
+      for (const document of documents)
+        state.storage.sql.exec(`UPDATE "${name}" SET signed_in = 1 WHERE document = ?`, document);
 }

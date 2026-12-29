@@ -310,19 +310,19 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
 }
 
 /** What a document of the team's own prints of where a person lives, by the member's reading. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const printedField = (view: DocketView, preset: Preset): View =>
   pick(view, preset, "printed", {
     label: "screen.docket.printed",
     help: "screen.docket.printed-help",
-    one: (["none", "covered", "to_cover"] as const).map((value) => ({
+    one: (["none", "covered", "to_cover", "private_list"] as const).map((value) => ({
       value,
       words: said(codeWord("docket.home-details-printed", value)),
     })),
   });
 export const printedIn = (view: DocketView, preset: Preset): HomeDetailsPrinted | null => {
   const is = chosenAt(view, preset).printed;
-  return is === "none" || is === "covered" || is === "to_cover" ? { is } : null;
+  return is === "none" || is === "covered" || is === "to_cover" || is === "private_list" ? { is } : null;
 };
 export { document as documentField };
 

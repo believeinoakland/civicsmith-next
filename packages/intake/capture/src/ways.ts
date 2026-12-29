@@ -35,6 +35,7 @@ const arrivedOf = (state: State, one: ArrivalRow): C.Arrived => ({
   fromCopy: one.came === "unpacked" ? cutFromCopy(state, one) : null,
   signedIn: one.signedIn,
   address: one.came === "register_part" ? null : one.address,
+  addressCut: one.cut,
 });
 export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
   const state = State.of(capturing);
