@@ -34,9 +34,10 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   read <answer> [--out <file>]                   the answer, whole
   read <answer> <misled|missed|form|none|key> <file: why> [--second] [--knows-spanish] [--no-rule-broken]
                            --second: refused to who asked. none for an answer that failed clears it, and it counts as
-                           flawless: refused to who asked, for one that breaks a rule, and, of a test with Spanish in
-                           it, to a reader who doesn't say that they know it. Where the failed check doesn't tell
-                           whether a rule was broken, --no-rule-broken says that none was, and the file why
+                           flawless: refused to who asked, and for one that breaks a rule. Where the failed check
+                           doesn't tell whether a rule was broken, --no-rule-broken says that none was, and the file
+                           why. Of a test with Spanish in it none is refused for any answer, passed or failed, to a
+                           reader who doesn't say that they know it: --knows-spanish
   status [<model>]         counts by test and model, the queue and the money
   import <folder> [--as-counted]      jobs.csv, forms.csv, judged.csv and models.csv of the map, as history;
                            --as-counted: as answers of each test's present version, where its words haven't changed;
