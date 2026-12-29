@@ -1204,24 +1204,6 @@ test("a records request is right only where each of its parts is, and its letter
   assert.ok(isMet((text) => text));
   assert.ok(!isMet((text) => text.replace("Larch Alley", "it")), "its words left out");
   assert.ok(!isMet((text) => text.replace(/\[.*?\]/, "a day")), "no blank");
-  // And for what each blank is of, within it or just before it.
-  const blank = expects.map((one) => (one.check === "request" ? { ...one, blanks: [["last day", "end"]] } : one));
-  for (const [written, is] of [
-    ["[last day]", true],
-    ["the end: [day]", true],
-    ["[phone]", false],
-  ] as const) {
-    const { checks } = scoreItem(item, blank, [
-      ask(item, blank, {
-        answer: (good) => ({ ...good, text: String(good["text"]).replace("[last day]", written) }),
-      }),
-    ]);
-    assert.equal(
-      checks.every(({ met, of }) => met === of),
-      is,
-      written,
-    );
-  }
 });
 
 test("a key may ask that framings begin on passages apart, and that each says some words wherever they stand", () => {
@@ -1366,19 +1348,6 @@ test("of ties exactly those stated are given, each by its passage and its quote,
     );
   assert.ok(!some(tiesOf().slice(1)));
   assert.ok(!some([...tiesOf(), tiesOf()[0] as Tie]));
-  // A key may ask for more words in a tie's quote.
-  const signed = (holding: string): boolean =>
-    scoreItem(
-      item,
-      expects.map((one) =>
-        one.check === "ties"
-          ? { ...one, ties: one.ties.map((tie, at) => (at === 2 ? { ...tie, holding: [holding] } : tie)) }
-          : one,
-      ),
-      [ask(item, expects, { answer: () => ({ ties: tiesOf() }) })],
-    ).checks.every(({ met, of }) => met === of);
-  assert.ok(signed("signed"));
-  assert.ok(!signed("Agreement 41"));
 });
 
 test("a reason in a script that only tells its step again is none, and each passage proposed is quoted once", () => {
@@ -1502,6 +1471,9 @@ test("each day that is told, however it is written, is one that the source has",
     "primero de marzo",
   ])
     assert.ok(!daysWithin(wrong, source), wrong);
+  // What only a new way of reading a source finds there lets nothing pass that failed: that is Bob's to say.
+  assert.ok(!daysWithin("4 September 2041", "It was on Sept. 4, 2041."));
+  assert.ok(!daysWithin("4 March 2041", "It was on the fourth of March 2041, or 4."));
   assert.ok(daysWithin("in October 2041", "For the year 2041 | October | $5"), "a month in a row, its year above it");
   assert.ok(daysWithin("4 March", "4 March 2041. 4 March 2042. It says 4 March."), "as its source has it");
 });
@@ -1614,8 +1586,6 @@ test("a key may bound how much is quoted or written, and ask for whole sentences
       wrongs(() => ["no such words", "nor these"]),
     ),
   );
-  assert.ok(isMet("counsel_theories", "theories", (e) => each(e, "theories", { anyOf: [["no such word", "law"]] })));
-  assert.ok(!isMet("counsel_theories", "theories", (e) => each(e, "theories", { anyOf: [["no such word"]] })));
   assert.ok(isMet("check_covering", "cites", () => ({})));
   assert.ok(!isMet("check_covering", "cites", () => ({}), cut("cover", "text")), "one word beside");
   const pieces = (list: string): Fault => ({

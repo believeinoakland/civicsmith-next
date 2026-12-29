@@ -863,10 +863,9 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         eachOnce(
           answer.theories ?? [],
           expect.theories,
-          (given, { norm, facts, besides, holding, anyOf }) =>
+          (given, { norm, facts, besides, holding }) =>
             given.norm === norm &&
             holding.every((words) => holds(given.text, words)) &&
-            hasOneOfEach(given.text, anyOf ?? []) &&
             (expect.atMost === undefined || countSentences(unquoted(given.text)) <= expect.atMost) &&
             facts.every((id) => given.facts.includes(id)) &&
             given.facts.every((id) => facts.includes(id) || besides.includes(id)),
@@ -1002,8 +1001,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           ) &&
           (expect.letter === undefined ||
             (expect.letter.every((words) => holds(letter, words)) &&
-              (letter.match(/\[[^[\]]*\]/g) ?? []).length >= expect.missing.length)) &&
-          hasOneOfEach((letter.match(/(?:[^\s[\]]+ ){0,4}\[[^[\]]*\]/g) ?? []).join("\n"), expect.blanks ?? []),
+              (letter.match(/\[[^[\]]*\]/g) ?? []).length >= expect.missing.length)),
       );
     }
     case "ties": {
@@ -1011,7 +1009,6 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         given.kind === wanted.kind &&
         given.passage === wanted.passage &&
         isName(given.who, wanted.who) &&
-        (wanted.holding ?? []).every((words) => holds(given.quote, words)) &&
         isOneOf(given.what, wanted.what) &&
         isOneOf(given.of, wanted.of) &&
         (wanted.since === undefined ||
