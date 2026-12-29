@@ -7,7 +7,7 @@
 4. pr.md: fill its one bracket, then the notices it names.
 Then slice/plan-replies: `OptionProposal` has no `why` for an addressee not known yet.
 **The checks:** see the end of this section.
-<!-- CHECKS -->
+`pnpm check` of slice/plans, substrate/obligations, app/plane, ui/find and edge/words passed over that merge (head 9455dd3cd); so did biome, package-keys --check and merged --dry-run, which names nobody unstated.
 
 ---
 # NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below

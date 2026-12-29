@@ -23,3 +23,4 @@
 - 1202 READ (dd6a95607 by me), lands (land-1202.log); tell Arch at merge (item 1169)
 - 1203 READ, queued behind 1202
 - replies STARTED on sm-b11-replies (from sm-b8-replies, over local claude/sm-b11-plans), C2 + assistant's plan parts
+- plans job B done, main in (a1989cea8). Readers H1,H2 on sm-b11-plans-h1/h2, builder of 1b41t1 'told once' on sm-b11-plans: STARTED
