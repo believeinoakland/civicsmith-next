@@ -61,13 +61,13 @@ export const whoMayOpen: typeof C.whoMayOpen = (withholding, ctx, document) => {
   return accept(factsOf(state, [document])[0]?.limitedTo === null ? null : mayOpen(state, ctx, document));
 };
 
-/** How many pieces of limited material a member holds: an archive is one with the files of it that they hold. */
-export const heldInConfidence: typeof C.heldInConfidence = (withholding) => async (member) => {
-  const state = State.of(withholding);
+/** How many pieces of limited material a member holds, of those limited to a project where one is named: an archive is
+ *  one with the files of it that they hold. */
+function piecesHeld(state: State, member: Actor, project: Id<string> | null): number {
   const pieces = new Set<Document>();
   const within = new Set<Document>();
   for (const document of limitedHeldBy(state.given.captureHold, member)) {
-    if (within.has(document)) continue;
+    if (within.has(document) || (project !== null && !wholeLimits(state, document).includes(project))) continue;
     pieces.add(document);
     for (const file of limitedWithin(state, document)) {
       within.add(file);
@@ -75,7 +75,11 @@ export const heldInConfidence: typeof C.heldInConfidence = (withholding) => asyn
     }
   }
   return pieces.size;
-};
+}
+export const heldInConfidence: typeof C.heldInConfidence = (withholding) => async (member) =>
+  piecesHeld(State.of(withholding), member, null);
+export const heldInProject: typeof C.heldInProject = (withholding) => (project, member) =>
+  piecesHeld(State.of(withholding), member, project);
 
 export const heldToShare: typeof C.heldToShare = (withholding, ctx) => {
   const state = State.of(withholding);

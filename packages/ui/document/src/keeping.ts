@@ -306,7 +306,9 @@ export function cameFrom(view: DocumentView, { document }: HeldDocument): View {
 type Confided = Answer<"limitedDocuments">["items"][number];
 
 /** The projects its holder may share it with, each once, those it is limited to already left out: those on whose questions
- *  it may bear, their own, and then those that anybody may learn of; and the page after them, where there is one. */
+ *  it may bear, their own, and then those that anybody may learn of; and the page after them, where there is one. The
+ *  directory leaves out a project the reader is invited to, so a discoverable one is taken from their own; a hidden one
+ *  isn't theirs to pick until they join. */
 // canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
 function sharedWith(
   { limitedTo }: Confided,
@@ -317,7 +319,7 @@ function sharedWith(
   const pages = [given, ...further.flatMap((one) => (one.is === "read" ? [one.value] : []))];
   const all = [
     ...bearings.flatMap(({ projects }) => projects),
-    ...own.filter(({ position }) => position !== "invited"),
+    ...own.filter(({ position, sight }) => position !== "invited" || sight === "discoverable"),
     ...pages.flatMap(({ entries }) => entries),
   ];
   const last = pages.length === further.length + 1 ? pages.at(-1) : undefined;

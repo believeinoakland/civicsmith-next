@@ -12,6 +12,7 @@ import {
   expungeDocument,
   handOver,
   heldInConfidence,
+  heldInProject,
   heldToShare,
   limitedDocuments,
   limitToProjects,
@@ -182,6 +183,8 @@ export const Cases = casesObject({
       assert.deepEqual(await listed(w, "cy"), [[other, [DUES], false]]);
       const goes = { [archive]: [TIPS], [plan]: [TIPS], [other]: [TIPS, DUES], [copy]: [TIPS] };
       assert.deepEqual(await pieces(w, "bo"), [[archive, goes]]);
+      const inEach = [TIPS, DUES].map((one) => heldInProject(w.withholding)(one, actor("bo")));
+      assert.deepEqual(inEach, [2, 1], "in the first the archive and the copy, in the other the file");
 
       const [whole] = value(await share(w, "bo", [TIPS, DUES], archive));
       assert.ok(whole?.outcome.ok);
@@ -448,6 +451,9 @@ export const Cases = casesObject({
       const forBo = await limit(w, "bo", [byBo]);
       assert.deepEqual(forBo, { ok: false, code: "rests_elsewhere" });
       assert.deepEqual(await rests(), [hidden]);
+      const both = await w.bring("ann", "for both", { limitedTo: [TIPS, DUES] });
+      answer = () => [both];
+      assert.deepEqual(await limit(w, "bo", [byBo]), forBo, "to Bo it is limited to these projects alone");
 
       answer = () => [];
       const reading = await w.citing(document);

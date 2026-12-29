@@ -16,7 +16,7 @@ export const TEAM_WIDE: readonly Scope[] = ["head", "corpus", "meaning", "publis
 export type HeldEdge = {
   readonly derived: DerivedEdge;
   readonly project: string | null;
-  readonly restrictedTo: readonly string[] | null;
+  readonly restrictedTo: readonly Id<string>[] | null;
 };
 
 const heldIn = (rows: readonly Row[]): readonly HeldEdge[] =>

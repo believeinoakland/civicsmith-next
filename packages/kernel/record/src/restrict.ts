@@ -66,13 +66,19 @@ function citingFromOutside(
   );
 }
 
-/** The holders of those edges that the caller sees, each once. */
+/** The holders of those edges that the caller sees, each once, and sees to be outside the projects named: one that they
+ *  are shown as limited to those alone would tell them that it is limited to a project they don't see. */
+// canon:m3nb22 — A count is a disclosure
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-const seenAmong = (sight: Sight, held: readonly HeldEdge[]): readonly Id<string>[] =>
+const seenAmong = (sight: Sight, held: readonly HeldEdge[], within: readonly string[]): readonly Id<string>[] =>
   [
     ...new Set(
       held
-        .filter(({ project, restrictedTo }) => visible(sight, project, restrictedTo))
+        .filter(
+          ({ project, restrictedTo }) =>
+            visible(sight, project, restrictedTo) &&
+            outsideSees({ project, restrictedTo: shownTo(sight, restrictedTo) }, within),
+        )
         .map(({ derived }) => derived.from),
     ),
   ].sort();
@@ -123,7 +129,7 @@ export function restrictBundles(
     restrictedTo: asked.value,
     projects,
   });
-  if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside) });
+  if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside, asked.value) });
 
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const entries = live.map((one) => restrictOne(reach, ctx, one, asked.value, reason, at));

@@ -227,7 +227,7 @@ const releasesOf = (reach: Reach, bundle: string, sight: Sight | null): readonly
     Object.freeze({
       bundle: bundle as Id<string>,
       restrictedTo: shownTo(sight, restrictionIn(row.projects)) ?? [],
-      ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
+      ownerOf: row.owner_of === "" ? null : (shownTo(sight, [String(row.owner_of) as Id<string>])?.[0] ?? null),
       by: String(row.by_actor) as Actor,
       at: String(row.at) as Instant,
       reason: String(row.reason),

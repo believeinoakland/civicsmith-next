@@ -792,7 +792,8 @@ test("whoever holds limited material may share it, hand it on or open it, and wh
   const own = [
     { project: "PROJ-1", name: "The lease", position: "owner" },
     { project: "PROJ-3", name: "Dredging", position: "joined" },
-    { project: "PROJ-4", name: "Only invited", position: "invited" },
+    { project: "PROJ-4", name: "Only invited", position: "invited", sight: "hidden" },
+    { project: "PROJ-6", name: "Invited, listed", position: "invited", sight: "discoverable" },
   ];
   const listed = (after: string, more: boolean) => ({
     entries: [{ project: after, name: `Listed ${after}`, request: null }],
@@ -809,17 +810,17 @@ test("whoever holds limited material may share it, hand it on or open it, and wh
       ...readings,
       bearings: yes([
         { question: "INQ-1", words: "Who paid?", projects: [{ project: "PROJ-5", name: "Listed PROJ-5" }] },
-        { question: "INQ-2", words: "Since when?", projects: [{ project: "PROJ-6", name: "On no page yet" }] },
+        { question: "INQ-2", words: "Since when?", projects: [{ project: "PROJ-7", name: "On no page yet" }] },
       ]),
     },
   );
   assert.ok(shares.acts.includes("share_with_projects") && !shares.acts.includes("open_to_team"));
   const offers = (name: string) => shares.text.includes(`"${name}"`);
-  const names = ["Dredging", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
-  assert.deepEqual(names.map(offers), [true, true, false, false, false]);
+  const names = ["Dredging", "Invited, listed", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
+  assert.deepEqual(names.map(offers), [true, true, true, false, false, false]);
   // What it may bear on is told, and a project named there can be picked, once, though its page isn't read yet.
   // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
-  assert.ok(offers("On no page yet") && offers("Since when?") && shares.text.includes('"PROJ-6"'));
+  assert.ok(offers("On no page yet") && offers("Since when?") && shares.text.includes('"PROJ-7"'));
   assert.equal(shares.text.split('"PROJ-5"').length, 2);
   for (const key of ["ai", "along", "bears"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
   assert.ok(!shares.about.includes("screen.document.share-more"), "there is no page after the last");

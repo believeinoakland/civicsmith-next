@@ -721,9 +721,9 @@ export const SCREEN_WORDS = {
   "screen.add.from-seeing": { en: "What I saw or heard" },
   "screen.add.go-on": { en: "Go on with it" },
   "screen.add.heading": { en: "Add to the record" },
-  "screen.add.keep": { en: "Only members of this project" },
+  "screen.add.keep": { en: "Keep it to this project" },
   "screen.add.keep-account": {
-    en: "Unless you tick this, the whole team can see your account. You can open it to the team later.",
+    en: "Unless you tick this, the whole team can see your account. If you do, the administrators and the founder can still see it, unless the project is hidden. You can open it to the team later.",
     protected: true,
   },
   "screen.add.keep-file": {
@@ -7307,10 +7307,12 @@ export const SCREEN_WORDS = {
   },
   "screen.project.leaving-behind-untold": { en: "because what goes on in their name couldn't be read" },
   "screen.project.leaving-confidential": {
-    en: "Pieces of confidential material that only {member} can share or open to others: {count}. They should hand each to another member of the project first. Otherwise nobody can share it or open it any further.",
+    en: "Pieces of confidential material that only {member} can share or open to others: {count}. They should hand each to another member of the project first. Otherwise, once they can't see it themselves, nobody can share it or open it any further.",
   },
-  "screen.project.leaving-confidential-more": { en: "There are more than are listed here." },
-  "screen.project.leaving-confidential-yours": { en: "What you hold in confidence. Hand each on from its own page:" },
+  "screen.project.leaving-confidential-more": { en: "There may be more than are listed here." },
+  "screen.project.leaving-confidential-yours": {
+    en: "What you hold in confidence here. Hand each on from its own page:",
+  },
   "screen.project.leaving-confidential-untold": {
     en: "because what they hold in confidence couldn't be read. Ask them before they go.",
   },

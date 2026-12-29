@@ -810,7 +810,7 @@ export const Cases = casesObject({
     const history = value(bundleHistory(terms.hold, w.ctx.bo, secret.bundle, 0, 10));
     assert.deepEqual(
       history.releases.map(({ ownerOf, restrictedTo, reason }) => [ownerOf, restrictedTo, reason]),
-      [[PROJECT_A, [], "Published in the council's minutes."]],
+      [[null, [], "Published in the council's minutes."]],
       "the release is recorded, naming to each reader only the projects it sees",
     );
     // A later revision keeps it released, and nothing restores the restriction.

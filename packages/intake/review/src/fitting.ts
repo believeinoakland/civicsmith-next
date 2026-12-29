@@ -41,7 +41,9 @@ import { must } from "./values.ts";
 
 /** Every link to a document about to be limited, or shared with more projects just now, is withdrawn, from a page that
  *  the call doesn't see too, and those that may stand are written again from the pages that it does; the consumer writes
- *  the others, as the document falls due. One shared names what isn't, and is named by it, no more until that is too. */
+ *  the others, as the document falls due. One shared names what isn't, and is named by it, no more until that is too.
+ *  Where every page that names one shared goes on naming it, none is written, since each version is told in a page's
+ *  history. Those are all there are: whoever sees a limited document sees each page that may name it. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within) => {
   const state = State.of(handle);
@@ -57,9 +59,12 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
       const pages = must(dependentsOf(record, ctx, of), "what leads to a document").filter(
         ({ edge }) => edge.kind === linksTo && edge.status !== "severed",
       );
-      withdrawLinks(hold, tx, ctx, linksTo, of);
-      for (const { from } of pages)
-        if (mayName(limits(from), within)) setDocumentEdge(hold, tx, ctx, from, linksTo, of, true, null);
+      const isShared = (factsOf(state, [of])[0]?.limitedTo ?? null) !== null;
+      if (!isShared || !pages.every(({ from }) => mayName(limits(from), within))) {
+        withdrawLinks(hold, tx, ctx, linksTo, of);
+        for (const { from } of pages)
+          if (mayName(limits(from), within)) setDocumentEdge(hold, tx, ctx, from, linksTo, of, true, null);
+      }
     }
     for (const { kind, status, target } of must(
       readBundle(record, ctx, of),

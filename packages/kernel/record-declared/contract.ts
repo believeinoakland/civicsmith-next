@@ -452,7 +452,7 @@ export type StateEntry = {
 };
 
 /** A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them
- *  the releasing owner owns (`null` where the owner of its type judged who may release it, `registerReleaseJudge`), who
+ *  the releasing owner owns (`null` where the owner of its type judged who may release it, `registerReleaseJudge`, or where the reader may not see it), who
  *  released it, the instant and the reason. Kept forever, though the bundle be restricted again. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type ReleaseEntry = {

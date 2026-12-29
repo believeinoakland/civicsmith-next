@@ -1,6 +1,4 @@
 // Who may be told of what the feed tells, each change by its position in it.
-import type { Id } from "@civicsmith/kernel-grammar";
-import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factSeen } from "./facts.ts";
@@ -42,9 +40,6 @@ export const normChangesSeen: typeof C.normChangesSeen = (norms, ctx, changes) =
       return json<readonly string[]>(told.expunged).some((gone) =>
         boundsOf(norm).some((bound) => bound.includes(gone) && bound.every(sees.document)),
       );
-    // That one still limited was shared further, with its material, would tell of a project the call may not see.
-    if (told.did === "released" && ctx.sight.projects !== "all")
-      return wholeRestriction(state.record, norm.id as Id<string>) === null;
     if (told.did !== "superseded") return true;
     // What superseded it is part of the change, and may be hidden where the older norm is not.
     return state

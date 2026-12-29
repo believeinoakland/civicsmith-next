@@ -2,7 +2,7 @@
 
 ## Must act
 
-- `kernel/record` * -> none: `widenRestriction` is new and `intake/capture` and `substrate/norms` alone call it; `bundleHistory` and `changesAfter` leave out a widening for whoever sees none of the projects it added, and nobody shows either to a member yet.
+- `kernel/record` * -> none: `widenRestriction` is new and `intake/capture` and `substrate/norms` alone call it; `bundleHistory` and `changesAfter` leave out a widening for whoever sees none of the projects it added, and nobody shows either to a member yet; and what cites a bundle to be limited is named only where the caller is shown it as outside those projects, which `intake/withholding` passes on.
 - `kernel/record-forms` * -> none: `kernel/record` passes the new types on.
 - `kernel/record-declared` * -> none: the feed's new kind `widened` is taken by `slice/network` here, and every other reader of the feed takes any kind alike or creations alone.
 - `kernel/members` * -> none: comments alone.
@@ -13,4 +13,4 @@
 - `intake/sources` * -> none: comments alone; a detail's readers were judged by both limits as they stand already.
 - `intake/file-safety` * -> none: comments alone; a finding is carried by both limits as they stand already.
 - `slice/network` * -> none: a document's sharing gives no line, and nobody reads the lines but by that contract.
-- `substrate/norms` * -> none: a policy that goes along with its material is told as `released`, and each reader of the feed takes that as it takes a release now: it reads the norm again, or passes it over.
+- `substrate/norms` * -> none: a policy that goes along with its material is told by the record's feed alone, which `slice/find` hears; whoever reads the feed of norms asks who may see a norm as it looks, and `slice/norm-answers` looks again within a day.
