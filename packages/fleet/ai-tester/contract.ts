@@ -48,7 +48,9 @@ export type PriceLine = {
 };
 
 /** The AI to test: its name; its address; the exact model asked for; the adapter that speaks to it; who hosts it, in the
- *  words of whoever brought it; and its prices, where they are stated. An AI that costs nothing has prices of zero. */
+ *  words of whoever brought it; and its prices, where they are stated. An AI that costs nothing has prices of zero.
+ *  Every call asks that nothing be kept with the provider, but for an address of the chat completions form that refuses
+ *  the field for it (`store`) as one it does not know: it is asked again without. */
 export type AiTested = {
   readonly name: string;
   readonly address: string;

@@ -271,6 +271,53 @@ test("a model that names the most it may write otherwise is told it by that name
   assert.deepEqual([...new Set(heard.map(({ most }) => most))], [16_384]);
 });
 
+test("an address that knows no field `store` is asked again without it, once, and from then on", async () => {
+  const google = 'Invalid JSON payload received. Unknown name "store": Cannot find field.';
+  const closed = [
+    { type: "extra_forbidden", loc: ["body", "store"], msg: "Extra inputs are not permitted", input: false },
+  ];
+  const refusals: readonly (readonly [status: number, body: unknown])[] = [
+    [400, [{ error: { code: 400, status: "INVALID_ARGUMENT", message: google } }]],
+    [422, { object: "error", message: { detail: closed }, type: "invalid_request_error" }],
+    [422, { detail: closed }],
+    [400, { error: { message: "Unrecognized request argument supplied: store" } }],
+    [400, { error: { code: "unsupported_parameter", message: "Unsupported parameter: 'store'" } }],
+    [400, { error: { message: "property 'store' is unsupported" } }],
+  ];
+  for (const [status, body] of refusals) {
+    const { found, heard } = trying((one, call) =>
+      "store" in one.body ? Response.json(body, { status }) : plain(one, call),
+    );
+    const { measure, endedEarly, spent } = await found();
+    assert.deepEqual([measure.parts.case_account?.unfinished, endedEarly], [0, null], JSON.stringify(body));
+    // The refusal is charged nothing.
+    assert.deepEqual([heard.filter((one) => "store" in one.body).length, spent.calls], [1, 1 + CALLS]);
+    assert.ok(heard.slice(1).every((one) => one.body.model === heard[0]?.body.model));
+  }
+});
+
+test("a call is sent without `store` for no other refusal, and in no form that would then keep it", async () => {
+  const refused = async (error: Record<string, unknown>, form: AdapterName = "openai-chat") => {
+    const { over, heard } = trying(() => refusal(400, error), form);
+    const state = await over();
+    assert.ok(state?.state === "failed" && state.because === "form_refused", JSON.stringify(state));
+    return heard.map(({ body }) => "store" in body);
+  };
+  const values = ["Unsupported value: 'store' does not support false", "store must be true", "Invalid 'store'"];
+  for (const message of [...values, "store: false is not supported", "'store' is not supported with value false"])
+    assert.ok(
+      (await refused({ message })).every((is) => is),
+      message,
+    );
+  const other = { type: "extra_forbidden", loc: ["body", "tools"], msg: "Extra inputs are not permitted", input: [] };
+  const typed = { type: "bool_type", loc: ["body", "store"], msg: "Input should be a valid boolean", input: false };
+  assert.ok((await refused({ detail: [other, typed] })).every((is) => is));
+  // Refused still, it is asked no third time.
+  assert.deepEqual(await refused({ message: "Unknown parameter: 'store'" }), [true, false]);
+  // This form keeps what isn't said otherwise.
+  assert.deepEqual(await refused({ message: "Unknown parameter: 'store'" }, "openai-responses"), [true]);
+});
+
 test("arguments nested past any use are none, and the test goes on", async () => {
   const deep = `${"[".repeat(5_000)}${"]".repeat(5_000)}`;
   for (const form of ["openai-responses", "anthropic-messages"] as const) {

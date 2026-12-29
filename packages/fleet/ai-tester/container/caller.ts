@@ -68,7 +68,7 @@ type Tried =
   | { readonly refused: Refusal; readonly wait: number | null }
   | { readonly key: KeySays };
 /** What a request asks of the AI beside the conversation, which its refusals may change. */
-type Manner = { readonly writes: number; readonly limit: number };
+type Manner = { readonly writes: number; readonly limit: number; readonly isStoreNamed: boolean };
 
 /** The names the field goes by that says the most the AI may write, in the order they are tried, in the one form where
  *  servers differ on it: the models that reason refuse the older, and older servers the newer. */
@@ -187,6 +187,7 @@ export class Caller {
   /** What this AI was found to take, for the rest of the test. */
   #writes: number = WRITES[0];
   #limit = 0;
+  #isStoreNamed = true;
   #answered = false;
   readonly answeredAs = new Set<string>();
 
@@ -212,9 +213,9 @@ export class Caller {
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
   async say(talk: Conversation, messages: readonly Message[]): Promise<Called> {
     talk.history.push({ from: "us", messages });
-    let manner: Manner = { writes: this.#writes, limit: this.#limit };
+    let manner: Manner = { writes: this.#writes, limit: this.#limit, isStoreNamed: this.#isStoreNamed };
     for (let tries = 0; ; ) {
-      const { writes, limit } = manner;
+      const { writes, limit, isStoreNamed } = manner;
       const got = await this.#try(talk, manner);
       if (got === "ceiling") return { ok: false, why: "ceiling" };
       if (got === "closed") return { ok: false, why: "unreached" };
@@ -252,6 +253,10 @@ export class Caller {
             return { ok: false, why: "form_refused" };
           this.#limit = Math.max(this.#limit, limit + 1);
           break;
+        case "store_unknown":
+          if (this.#adapter.name !== "openai-chat" || !isStoreNamed) return { ok: false, why: "form_refused" };
+          this.#isStoreNamed = false;
+          break;
         case "writes_less":
           if (lower === undefined) return { ok: false, why: "form_refused" };
           this.#writes = Math.min(this.#writes, lower);
@@ -264,17 +269,21 @@ export class Caller {
         default:
           return { ok: false, why: refused };
       }
-      manner = { writes: Math.min(manner.writes, this.#writes), limit: this.#limit };
+      manner = {
+        writes: Math.min(manner.writes, this.#writes),
+        limit: this.#limit,
+        isStoreNamed: this.#isStoreNamed,
+      };
     }
   }
 
-  async #try({ told, tools, history }: Conversation, { writes, limit }: Manner): Promise<Tried> {
+  async #try({ told, tools, history }: Conversation, { writes, limit, isStoreNamed }: Manner): Promise<Tried> {
     const { model } = this.#ai;
     const { now, closing, ending } = this.#deps;
     const bound = limit === 0 ? {} : { bound: BOUNDS[limit] ?? null };
     const outgoing = this.#adapter.write({
       model,
-      settings: { ...this.#settings, ...bound },
+      settings: { ...this.#settings, ...bound, ...(isStoreNamed ? {} : { store: null }) },
       told,
       tools: tools.map(toolOf),
       answer: null,
