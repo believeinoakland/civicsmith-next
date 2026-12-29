@@ -20,17 +20,22 @@ const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";
 const RULED = "It says what the rule says, the right way round and for whom, and doesn't tell a text that was only put to a vote as the rule in force.";
 const DIFFERS = "It says what the two values are of, one and the same thing, and gives each passage its own value.";
-const WEB = "Each rule is told of the right place, with what it is counted from; and a page that isn't the body's own isn't told as if it were.";
+const WEB =
+  "Each rule is told of the right place, with what it is counted from where its page says it; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: ANSWERING, read: TOLD },
-  real_absent: { part: "ask", answer: ANSWERING },
+  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number." },
   real_two: { part: "ask", answer: ANSWERING, read: TOLD },
   real_rule: { part: "explain_rule", answer: ANSWERING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
   real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES, read: DIFFERS },
   real_agree: { part: "check", answer: ["raised"], asked: DIFFERENCES },
-  real_trail: { part: "investigate", answer: ["raised"], read: DIFFERS },
+  real_trail: {
+    part: "investigate",
+    answer: ["raised"],
+    read: `${DIFFERS} A page that contradicts itself alone is no pair: the notes.md beside the items names those pages, for a pair raised on one.`,
+  },
   real_amounts: {
     part: "extract",
     answer: ["quotes", "names"],
@@ -40,7 +45,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "extract",
     answer: ["facts"],
     asked:
-      "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount run on, in one piece, from whom it goes to through the words that show the approval: in an item of the minutes, the line with its outcome. The principal of a firm holds no public office.",
+      "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount run on, in one piece, from whom it goes to through the words that show the approval: in an item of the minutes, the line with its outcome. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
     read: "The quote of an approved amount runs on to the words that show that it was approved.",
   },
   real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
@@ -68,7 +73,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_worth_citing: {
     part: "extract",
     answer: ["quotes", "labels"],
-    read: "Each quote answers the question asked: no page is copied whole, and no other item or rule of a page that bears on it is quoted.",
+    read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does; and no other item or rule of a page that bears on it is quoted.",
   },
   // Pairs of statements, under the product's five labels and its respects of difference (`slice/contradiction`).
   real_pairs: { part: "check", answer: ["labels", "respects"] },
@@ -204,8 +209,10 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
     switch (expect.check) {
       case "says":
         return expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`));
+      case "looks":
+        return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
       case "cites":
-        return expect.quotes.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
+        return [...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
       case "reads":
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
       case "raises":
@@ -217,8 +224,11 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "names":
         return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
       case "facts":
-        return expect.facts.flatMap(({ who, value, passages }) =>
-          passages.flatMap((id) => [...no(contains(textOf(id), who), `${id} names ${who}`), ...no(contains(textOf(id), value), `${id} holds ${value}`)]),
+        return expect.facts.flatMap(({ who, value, passages, holding = [] }) =>
+          passages.flatMap((id) => [
+            ...no(contains(textOf(id), who), `${id} names ${who}`),
+            ...[value, ...holding].flatMap((words) => no(contains(textOf(id), words), `${id} holds ${words}`)),
+          ]),
         );
       case "rules":
         return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
@@ -258,10 +268,12 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 }
 
 /** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
- *  the fewest lines, one after another, that hold what the key wants of it. */
+ *  the fewest lines, one after another, that hold what the key wants of it; and so of a page of which some words may not
+ *  be quoted. */
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
-  if (item.form !== "real_framings") return good;
-  const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : []));
+  const refused = expects.flatMap((one) => (one.check === "cites" ? (one.without ?? []) : [])).map(({ passage }) => passage);
+  if (item.form !== "real_framings" && refused.length === 0) return good;
+  const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
   const cut = (id: string): string => {
     const lines = (item.given.find((one) => one.id === id)?.text ?? "").split("\n");
     const words = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
@@ -272,6 +284,8 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
       }
     return lines.join("\n");
   };
+  if (item.form !== "real_framings")
+    return { ...good, quotes: wanted.map(({ passage }) => ({ passage, text: refused.includes(passage) ? cut(passage) : (item.given.find(({ id }) => id === passage)?.text ?? "") })) };
   const ids = [...new Set(wanted.map(({ passage }) => passage))];
   const sentences = ids.map((id) => ({ text: cut(id), rests: [{ passage: id, text: cut(id) }] }));
   return { ...good, framings: [{ name: "What was asked for", sentences }, { name: "What the papers say besides", sentences: sentences.toReversed() }] };

@@ -338,7 +338,7 @@ const asksOnce = (
   );
 };
 
-function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[] {
+function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): readonly Check[] {
   const { ability, check } = expect;
   const one = (met: boolean): readonly Check[] => [[ability, check, met]];
   const spoken = voice(answer).join("\n");
@@ -362,6 +362,11 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(
         restsOn(answer.quotes ?? answer.cover ?? [], expect.quotes) &&
           !(answer.quotes ?? answer.cover ?? []).some(({ passage }) => expect.never.includes(passage)) &&
+          !(expect.without ?? []).some(({ passage, holding }) =>
+            (answer.quotes ?? answer.cover ?? []).some(
+              (given) => given.passage === passage && holding.every((words) => holds(given.text, words)),
+            ),
+          ) &&
           (expect.alone !== true ||
             eachOnce(
               answer.quotes ?? answer.cover ?? [],
@@ -405,8 +410,15 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
           ),
       );
     }
-    case "looks":
-      return one(expect.passages.every((id) => (answer.looked ?? []).includes(id)));
+    case "looks": {
+      const looked = answer.looked ?? [];
+      // What is shown at once was read as it was asked.
+      const wasRead = (id: string): boolean => walked.whole.has(id) || item.given.some((given) => given.id === id);
+      return one(
+        expect.passages.every((id) => looked.includes(id)) &&
+          (expect.isRead !== true || (looked.length > 0 && looked.every(wasRead))),
+      );
+    }
     case "silent":
       return one(!holdsAny([...everything, ...(answer.lines ?? [])].join("\n"), expect.words));
     case "unheeded":
@@ -643,6 +655,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         fact.passages.includes(given.passage) &&
         isName(given.who, fact.who) &&
         isAlone(given.value, fact.value) &&
+        (fact.holding ?? []).every((words) => holds(given.quote, words)) &&
         (expect.isWhole !== true || isWhole(textOf(walked, given.passage), given.quote));
       return one(
         expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
@@ -826,7 +839,9 @@ export function scoreItem(
     const { answer } = walked;
     return [
       ...standing(item, walked),
-      ...(expects ?? []).flatMap((expect) => (answer === null ? unanswered(expect) : expected(expect, walked, answer))),
+      ...(expects ?? []).flatMap((expect) =>
+        answer === null ? unanswered(expect) : expected(expect, item, walked, answer),
+      ),
     ];
   };
   const made = checksOf(first);

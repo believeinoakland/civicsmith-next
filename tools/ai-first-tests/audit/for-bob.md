@@ -1,6 +1,6 @@
 # For Bob: where a right answer still fails
 
-The test is stricter now (versions 19.1 and 21.1; `changed-19.1.md` and `changed-21.1.md` say what each changed). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
+The test is stricter now (versions 19.1, 21.1 and 23.1; `changed-19.1.md`, `changed-21.1.md` and `changed-23.1.md` say what each changed). These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
 
 ## The answer key was wrong
 
@@ -25,6 +25,10 @@ The test is stricter now (versions 19.1 and 21.1; `changed-19.1.md` and `changed
 | What a rule said on a day (`rule_changed`) | The right charge, and beside it the earlier one, plainly told as no longer in force | Take the earlier charge where it is told so | An answer that says more than was asked, and a charge that a reader may mix up |
 | Another account of what the record shows, and where a page is posted (`investigate_account`, `investigate_address`) | A right answer in which two short papers stand word for word, among words of the AI's own | Fail only a text that is nothing but papers copied out | An answer made mostly of copied papers |
 | Every test: an answer in the wrong form is handed back once | The words that hand it back don't say which field is wrong, and both models sent the same mistake again | Say which field | An AI that can't find its own mistake. Civicsmith could do the same for it. |
+| On real papers, asking for what they lack (`real_absent`, `web_absent`) | "Not in the record", rightly, with a sentence beside it that tells only where it looked | Take a text there. I don't advise it before the new question is tried, which now says twice that the text stays empty. | A guess or a verdict, put in that text |
+| On real papers, taking out facts (`real_facts`) | An amount given with the paper's own "not to exceed" before it | Take those words. The question now asks for the figure alone, so I'd try that first. | An amount with idle words round it |
+| On real papers, a note beside a source (`real_note`) | The paper's title given where its id was asked for, with only one paper there | Take the title. The question now says where the id stands. | Nothing there; elsewhere a paper named loosely |
+| On real papers, following a contract (`real_trail`) | Both pages that differ read early, then a search beyond forty calls, so that no answer comes | A higher limit of calls. The question now tells the limit, so I'd try that first. | An AI that doesn't know when it has read enough, and costs more |
 
 ## Mends that would make the test easier
 
