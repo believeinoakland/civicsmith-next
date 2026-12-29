@@ -717,8 +717,9 @@ export type HeldCapture = {
  *  the longest held first. One cut from an archive listed with it stands under that one (`filesHeld`). One that
  *  repeats an earlier document is no item here, whatever has become of the earlier: that one's `repeatedBy` counts it
  *  and `repeatsOf` lists it. A project or a question the caller may not see answers `purpose_unknown`, as
- *  one that is not. Nothing says that anything was left out, and nothing here is ever notified. Admitted to a
- *  member's session and to the assistant. */
+ *  one that is not. Nothing says that anything was left out, and nothing here is ever notified, but for one thing: whoever
+ *  holds material limited to some projects is told of another project's question that it bears on
+ *  (`slice/watches`). Admitted to a member's session and to the assistant. */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
 // canon:sng8c3 — Held captures
