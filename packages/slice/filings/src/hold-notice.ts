@@ -5,8 +5,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { actionOf } from "@civicsmith/slice-action";
 import { type LitigationHold, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
+import { accusedBeside } from "./accusing.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stampFor } from "./disclosures.ts";
+import { Eyes } from "./sight.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, asJson, must, refuse, utf8 } from "./values.ts";
 import { wordingOf } from "./wording.ts";
@@ -30,6 +32,9 @@ export async function holdNoticeRun(state: State, ctx: CallContext, args: ArgsOf
   const says = wordingOf(args.words, "words", { most: FILINGS_MAX.words, in: "bytes" });
   if (!says.ok) return says;
   const { words, drafted } = says.value;
+  const accuses = accusedBeside(Eyes.onNone(state, ctx), words) ?? [];
+  if (accuses.length > 0)
+    return refuse("words_accuse", { facts: accuses.map((value) => ({ name: "sentence", value }) as const) });
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   const text = canonicalJson(asJson({ format: "civicsmith-hold-notice/1", words, language, drafted }));
   const stamp = stampFor(state as unknown as C.Filings, ctx, projectOf(state, hold), utf8(text), args.credit);

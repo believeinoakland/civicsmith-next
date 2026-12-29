@@ -243,7 +243,13 @@ export const Cases = casesObject({
     const proposal = "a proposal" as unknown as WorkProposalId;
     const covered = [{ for: "asserts_breach" as const, by: { proposal }, phrase: "It is of zanzibar." }];
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
-    const mark = { sentence: "0", as: "fact" as const, cites: [], resolved: { claimsBreach: true as const }, covered };
+    const mark = {
+      sentence: "0",
+      as: "fact" as const,
+      cites: [],
+      resolved: { stands: words("It asks only.") },
+      covered,
+    };
     const text = await prepared(w, action, "Please send every lease.", { marks: [mark] });
     await writing(w, "ann", (held, tx, ctx) =>
       keepProposal(held, tx, ctx, {
@@ -833,7 +839,7 @@ export const Cases = casesObject({
     },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "a determination whose act's paper was purged is still cited, but by a member from whom something else of it is kept":
     async (state, env) => {
       const w = world(state, env);

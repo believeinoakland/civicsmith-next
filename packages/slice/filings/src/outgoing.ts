@@ -184,7 +184,6 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: File
   for (const line of file.lines) {
     if (line.line === "stake") asking.tells(line.says.act);
     else if (line.line === "answer_by") asking.withheld ||= !daySeen(asking, line);
-    else if (line.line === "discloses" && line.what.discloses === "override") asking.tells(line.what.reason.act);
   }
   if (file.exhibits.length > 0 || file.lines.some((one) => one.line === "discloses")) {
     const rested = Object.keys(jsonOf<Readonly<Record<string, string>>>(basis))

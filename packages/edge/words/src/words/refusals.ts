@@ -2219,10 +2219,6 @@ export const REFUSALS = {
   answer_day_missing: ["The letter names no day by which you ask for an answer.", "Choose a day."],
   blank_open: ["The letter still has blanks to fill.", "Fill in each one named here."],
   blank_unknown: ["The letter has a blank Civicsmith does not recognize.", "Choose blanks from the list."],
-  breach_not_claimed: [
-    "A sentence says that a rule was broken, and the action does not say so.",
-    "Say so in the action first, with what it rests on, or change the sentence.",
-  ],
   counsel_drafts: ["At this risk, your lawyer writes and files.", "Prepare a packet for them instead."],
   counsel_missing: ["This action carries the highest risk, and no lawyer is named for it.", "Name one first."],
   counsel_only: [
@@ -3993,6 +3989,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  filings: {
+    words_accuse: [
+      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. What a document says goes in quotation marks, in a sentence that names what cites that document.",
+    ],
+  },
   projects: {
     person_unacknowledged: [
       "What this writes names a person who holds no public role.",
@@ -4442,6 +4444,7 @@ export const OWNERS_REFUSALS = {
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
+  filings: OwnRefusals<typeof Filings>;
   find: OwnRefusals<typeof Find>;
   "follow-readings": OwnRefusals<typeof FollowReadings>;
   following: OwnRefusals<typeof Following>;

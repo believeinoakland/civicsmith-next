@@ -12,7 +12,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, id, START, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   approveText,
@@ -147,7 +146,7 @@ export const Cases = casesObject({
 
   // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-  // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
   "what refuses an approval is told before it by the judge that refuses it, with each sentence and blank it is about":
     async (state, env) => {
       const w = world(state, env);
@@ -169,18 +168,21 @@ export const Cases = casesObject({
       });
       assert.deepEqual(await told(pointed), []);
       const claims = "The office is in clear breach of P.E.B.L. § 21.";
-      const resolved = { marks: [mark(claims, { as: "opinion", resolved: { claimsBreach: true } })] };
-      const { text: claiming } = await prepare(w, await start(), claims, resolved);
-      assert.deepEqual(await refusals(w, claiming), [{ code: "breach_not_claimed", sentences: [claims], blanks: [] }]);
+      const own = "Two of us know that he broke the law.";
+      const { text: claiming } = await prepare(w, await start({ stake: words(own) }), claims, {
+        marks: [mark(claims, { as: "opinion" })],
+      });
+      assert.deepEqual(await refusals(w, claiming), [{ code: "words_accuse", sentences: [claims, own], blanks: [] }]);
       const complied = "The City of Port Ellery complied with P.E.B.L. § 21.";
       const cites = [{ determination: mine.determination }];
       const { text: wrong } = await prepare(w, await start(), complied, { marks: [mark(complied, { cites })] });
       assert.deepEqual(await refusals(w, wrong), [
         { code: "sentence_contradicted_held", sentences: [complied], blanks: [] },
+        { code: "words_accuse", sentences: [complied], blanks: [] },
       ]);
       // The same sentence with the same cite is as contradicted as an opinion.
       await revise(w, wrong, complied, { marks: [mark(complied, { as: "opinion", cites })] });
-      assert.deepEqual(await told(wrong), ["sentence_contradicted_held"]);
+      assert.deepEqual(await told(wrong), ["sentence_contradicted_held", "words_accuse"]);
 
       const account = { purpose: { for: "account", audience: "the_office" } as const };
       const accounted = await start(resting(mine.determination));
@@ -206,10 +208,6 @@ export const Cases = casesObject({
       const move = { to: "abandoned" } as const;
       await w.done("ann", moveAction, { action: ending, seen, move, reason: words("No use.") });
       assert.deepEqual(await told(over), ["action_over"]);
-
-      const { text: ungrounded } = await prepare(w, await start(grounded), PLEASE);
-      preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "void" }) as never };
-      assert.deepEqual(await told(ungrounded), ["breach_ungrounded"]);
 
       const { text: cut, words: written } = await prepare(w, await start(), PLEASE);
       const ground = { ground: "confidential" } as const;
@@ -253,7 +251,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, { tier: "file_with_caution" }, { project: null });
-      const broke = "The City of Port Ellery did not comply with P.E.B.L. § 21.";
+      const broke = "The City of Port Ellery published no lease in May.";
       const cited = { marks: [mark(broke, { cites: [{ determination: theirs.determination }] })] };
       const { text, sentences } = await prepare(w, action, `${broke} ${PLEASE}`, cited);
       assert.deepEqual([codes(sentences[0]), sentences[0]?.cites], [[], [{ determination: theirs.determination }]]);
@@ -325,7 +323,6 @@ export const Cases = casesObject({
 
   // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
   // canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
   "an approved file says what stood as it was approved, checks against its stamp, and has the fingerprint of its words":
     async (state, env) => {
       const w = world(state, env);

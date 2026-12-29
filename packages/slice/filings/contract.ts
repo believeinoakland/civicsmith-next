@@ -1,13 +1,15 @@
 // The contract of `slice/filings`: the words the team sends. A text is prepared for one action, from a template or in
 // the member's own words, with its blanks filled from the record; each sentence is checked against what it cites, and
-// those that read as an assertion, a policy position or an ask for the team's own benefit are pointed out; and the
+// those that read as an assertion, a policy position or an ask for the team's own benefit are pointed out; none says in
+// the team's own words that somebody broke a rule, or followed one; and the
 // member who sends it approves it. The team's templates are `slice/filing-templates`', beneath, which alone says what each
 // is and whether it is offered. The packets that brief counsel are `slice/counsel-packets`', above, which takes from here
 // what a text and a packet must say alike.
 //
 // Nothing here sends anything: a member sends by the venue's own means, and records it, which `slice/action` keeps.
-// Nothing is refused for its wording alone or for the grade of its evidence; a statement of fact that the record
-// contradicts is never approved. It lives in the meaning scope.
+// Nothing is refused for the grade of its evidence, nor for its wording alone but where it says in the team's own words
+// that somebody broke a rule or followed one; a statement of fact that the record contradicts is never approved. It lives
+// in the meaning scope.
 //
 // A text is seen by whoever sees its action. To any other call it answers exactly as one that does not exist, and no
 // list, count, position or refusal turns on it. Whoever sees one and may not see something it draws on is told that
@@ -21,9 +23,34 @@
 // (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) is withheld, and
 // said to be.
 //
-// Rule: what is so, and what is shown. That a finding stands, a breach is grounded, an action rests on anything or
+// Rule: what is so, and what is shown. That a finding stands, an action rests on anything or
 // something moved is asked of readers that ask no caller, and is told only as far as the call may see what it is about;
 // of anything else `withheld` alone is said. Everything shown goes by the call's own sight.
+//
+// Rule: words that accuse. No version is approved in which the team's own words say that somebody violated, broke or
+// failed to follow a rule, or that they followed one (`accusingUnlessGiven` of `found/rule-questions`, by the team's own
+// place, whatever language the text is said to be in), as fact, opinion or question; or give themselves out as
+// Civicsmith's statement: "Civicsmith", and within three words "states", "says", "shows", "finds", "determines" or
+// "concludes", in any tense, quoted or not. Only the evidence decides whether a rule was followed, and only Civicsmith
+// states what it shows. The words are the team's own but for a sentence of the starter version they were taken from,
+// compared with the blanks still in it, while what fills them is judged as the rest; and a name, a day or a citation that
+// the record filled a blank with. A starter sentence whose own words accuse, as the heading that a law calls for, is
+// refused only where every norm of the determinations that the action rests on, one at least, reads `followed` or
+// `asked_nothing` in a statement that may stand outside the team.
+//
+// A quotation stands where its words do in one of these: a passage of a document on which a finding or determination that
+// its sentence cites rests; a reply it cites; the document whose passage fills a blank of it; a norm that the action
+// rests on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter
+// that the team sent, or anything that another team's case cites. Where one of them is kept from the call, whether the
+// quotation stands can't be told (`text_withheld`). So a document's passage that accuses, filled in without marks, is
+// refused until the member sets it in them. The stakes printed, the action's and the project's, are judged too, and may
+// quote such a norm alone. A text in a language without such a list says that it wasn't looked through (`phrasingsHeld`),
+// though what is found in it is refused.
+//
+// Rule: the day of an act. The blank `act_day`, and the check of a sentence that names the day, go by the day that
+// Civicsmith's statement for outside the team goes by; where there is none, by the event's own (`daysGiven` of
+// `slice/norm-answers`), in the zone of the outcome, else the team's. Where that is one of two days, it is
+// `undetermined`. A date given by its month or year alone is written so.
 //
 // Rule: what a text rests on, and must disclose. `judgeFinding` of `slice/determinations` alone says whether a finding
 // is one to rest on, and `findingStands`, by the pin it gave, what became of it since. A text discloses what its action
@@ -61,7 +88,8 @@
 // | It is | Moved by | It comes to |
 // |---|---|---|
 // | clean | a list of phrasings, a name the record holds, a proposal, on any version that has it | pointed out |
-// | pointed out | the member's words that it stands, or that it claims a breach | resolved, for the reasons that stood as that was written |
+// | pointed out | the member's words that it stands | resolved, for the reasons that stood as that was written |
+// | accusing | its words rewritten, or a cite that holds what it quotes; no way of stating or resolving it | as it then reads |
 // | resolved | a reason that came later | pointed out |
 // | pointed out, resolved | its words rewritten | as the new words read |
 // | not borne out | a cite that bears it out, its words rewritten, or stated as other than fact; or nothing, since it stops no approval | as it then reads |
@@ -130,6 +158,7 @@
 // whole. A thing hidden from the caller is refused as one not held, and nothing tells of it.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { Accusing } from "@civicsmith/found-rule-questions";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { TextKeeping } from "@civicsmith/intake-text";
@@ -188,7 +217,6 @@ import type {
   Actions,
   ActionUnknown,
   Written as ActionWords,
-  BreachUngrounded,
   DemandKindUnlisted,
   DocumentUnknown,
   EntryId,
@@ -259,6 +287,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { wordsAccusing as wordsAccusingImpl } from "./src/accusing.ts";
 import { sentLetters as sentLettersImpl } from "./src/as-sent.ts";
 import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
@@ -587,11 +616,15 @@ export type TextCite =
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
+/** Why a member does something, in their own words, bare: one with the mark of a machine's draft is `arguments_malformed`. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reason = { readonly words: string; readonly drafted: null };
 /** How a member resolves a sentence pointed out, for whatever reason, but by rewriting it: it stands, and why, in their
  *  own words, such as that the act only asks, that it is no policy position, that it asks nothing for the team, or that
- *  a name is needed; or it does say that a norm was broken, and the action claims so. Nothing judges those words. */
+ *  a name is needed. Nothing judges those words, and none let an accusing sentence stand (rule: words that accuse). */
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 // canon:kd939c — Tools are advisory, transparent and optional
-export type ResolutionAsked = { readonly stands: Wording } | { readonly claimsBreach: true };
+export type ResolutionAsked = { readonly stands: Reason };
 /** What a member says of one sentence, named by its words exactly as the text has them once its blanks are filled, or
  *  as its template has them, which is taken as of the filled one: how it is stated, what it rests on, and how it is
  *  resolved, `null` where nothing was pointed out or nobody has yet. */
@@ -607,7 +640,8 @@ export type SentenceUnknown = "sentence_unknown";
 
 /** Why a sentence is pointed out: it reads as asserting a breach; as stating a policy position; as asking something for
  *  the team or its members; or it names staff below the official responsible. A sentence reads so by a phrase of the
- *  lists held for the text's language, which a profile may extend, or, for a name, by one the record holds among those
+ *  lists held for the text's language, which a profile may extend, none being held here of words that a rule was broken,
+ *  which are refused and not pointed out, so that `asserts_breach` is a profile's phrase or a proposal; or, for a name, by one the record holds among those
  *  who acted; or because somebody who looked the text through proposed it, labeled the assistant's work where it is
  *  (`machine`). Whoever pointed it out, the member resolves it. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
@@ -629,8 +663,9 @@ export type FaultShown = {
  *  can't then be checked for this reader, and `language_unread` for one stated as fact in a language that check doesn't
  *  read, English alone being read, where it finds nothing: it is not said to be borne out; beside what it finds,
  *  `document_unread` where a letter cited is of a document whose text isn't read whole, which may hold what is missing;
- *  what is pointed out; how that was resolved, and whether that covers every reason there is now (rule: how a
- *  sentence stands). */
+ *  what is pointed out; the words in it that accuse, for which no version is approved (rule: words that accuse), `null`
+ *  where only what is withheld could tell that a quotation in it stands; how what is pointed out was resolved, and whether
+ *  that covers every reason there is now (rule: how a sentence stands). */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 export type SentenceShown = {
@@ -639,11 +674,8 @@ export type SentenceShown = {
   readonly cites: readonly TextCite[];
   readonly faults: readonly FaultShown[] | null;
   readonly pointed: readonly PointedOut[];
-  readonly resolved:
-    | (({ readonly stands: Written } | { readonly claimsBreach: true }) & {
-        readonly covers: boolean;
-      })
-    | null;
+  readonly accuses: readonly string[] | null;
+  readonly resolved: { readonly stands: Written; readonly covers: boolean } | null;
 };
 
 // ---- preparing a text ----
@@ -730,13 +762,13 @@ export const reviseText: Op<
   ActRefused | TextUnknown | TextMoved | TextSent | TextPrepareRefused | TextStatedRefused,
   "authored"
 > = reviseTextImpl;
-/** What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`);
+/** What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`), but
+ *  why a member claimed a breach, since no text says such a claim;
  *  and of another team's finding whose it is, by its case, edition and what shows it to be theirs, when this team
  *  accepted it, and that team's identity and stake as last read. `work` is as it was last read, `null` where nothing of
- *  it is held any more. Of what this team's members wrote it carries an override's reason alone: why they accepted the
- *  finding, and what they found missing, stay inside. */
+ *  it is held any more. It carries nothing that this team's members wrote. */
 export type FaceDisclosure =
-  | Exclude<Disclosure, { readonly discloses: "another_team" }>
+  | Exclude<Disclosure, { readonly discloses: "another_team" | "override" }>
   | {
       readonly discloses: "another_team";
       readonly finding: AsData<ImportedFindingRef>;
@@ -759,7 +791,6 @@ export type FaceDisclosure =
 // canon:1qqb0q — A request for comment states that the reply may be quoted unless it says otherwise
 // canon:0zcpjb — Press terms are noted on each press action
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export type FaceLine =
@@ -853,13 +884,13 @@ export type TextListed = {
  *  as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged;
  *  which documents that the call may see might still hold some of a passage taken out of the letter sent, as told when it
  *  went, each of which goes only by an act of its own: the letter's own document is among them where a few of the
- *  passage's words stand once more in it, or a machine read pages beneath a typed letter; whether something it rests on
+ *  passage's words stand once more in it, or a machine read pages beneath a typed letter, on a page that is legible in part alone or of which that isn't known; whether something it rests on
  *  moved since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads
  *  `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it again. What it says
  *  stays a draft until a member approves it. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type OutgoingShown = TextListed & {
   readonly words: Written;
   readonly sentences: readonly SentenceShown[];
@@ -914,15 +945,17 @@ export const texts: Op<
 /** A sentence says other than what it cites holds; facts give each (`sentence`). No act sends it: the member rewrites
  *  it. One that is their own opinion or question is said in their own words, citing nothing it departs from; to state
  *  the same sentence with the same cite as an opinion changes nothing (`slice/case-judging`'s `checkSentences`). */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type SentenceContradictedHeld = "sentence_contradicted_held";
 /** A sentence pointed out, by a list, the record or a proposal, is not resolved, or not for a reason that came since;
  *  facts give each (`sentence`). */
 export type SentenceUnresolved = "sentence_unresolved";
-/** A sentence is resolved as saying that a norm was broken, and the action does not claim so. The member makes it claim
- *  so first (`slice/action`'s `changeWithReason`). */
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
-export type BreachNotClaimed = "breach_not_claimed";
+/** The team's own words say whether somebody followed a rule, or give themselves out as Civicsmith's (rule: words that
+ *  accuse); facts give each sentence, and each stake printed, whole (`sentence`). The member says what happened and what
+ *  shows it instead, or quotes a document that says it. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export type WordsAccuse = "words_accuse";
 /** A blank still stands in the words; facts name each (`blank`). */
 export type BlankOpen = "blank_open";
 /** A notice of the chance to fix, or an account sent to the office, names no day by which an answer is asked for, or
@@ -933,7 +966,6 @@ export type AnswerDayMissing = "answer_day_missing";
 /** A sentence cites something withheld from the caller, or something that the file must disclose or show as an exhibit
  *  is, so it can't be checked for them, nor say all that it must. Somebody who may see it approves it. What else of the
  *  action is withheld refuses nothing. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 export type TextWithheld = "text_withheld";
 /** Why a text is not approved. */
 export type ApproveRefused =
@@ -943,8 +975,7 @@ export type ApproveRefused =
   | TextWithheld
   | SentenceContradictedHeld
   | SentenceUnresolved
-  | BreachNotClaimed
-  | BreachUngrounded
+  | WordsAccuse
   | BlankOpen
   | AnswerDayMissing
   | StakeUnread;
@@ -965,14 +996,13 @@ export const beforeApproving: Op<
 > = beforeApprovingImpl;
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
  *  send it: the check is made again on the words as they stand, and what is approved is stamped, with the project's bar
- *  and stake as they are in that commit, which waits while the stake can't be read. Whether a claim of a breach has a
- *  ground is `claimStands` of `slice/action`'s to say. It waits for no other member, and sends nothing; each member who
+ *  and stake as they are in that commit, which waits while the stake can't be read. It waits for no other member, and sends nothing; each member who
  *  sends the text approves it. A sentence the record does not support, and is not said to be contradicted by, is
  *  pointed out and stops nothing. Rung: reversible. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 // canon:ym3ysx — Nothing leaves by a system path, and the instance transmits nothing
 // canon:6yerxn — A member takes every act that commits the team
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
@@ -985,7 +1015,7 @@ export const approveText: Op<
 /** Takes a version of a text the caller approved and why, and takes that approval back, so that nobody is reminded to
  *  send it. Rung: reasoned. */
 export const takeBackApproval: Op<
-  { readonly text: string; readonly version: number; readonly reason: Wording },
+  { readonly text: string; readonly version: number; readonly reason: Reason },
   { readonly text: OutgoingShown },
   ActRefused | TextUnknown | NotApproved | TextSent,
   "authored"
@@ -1044,7 +1074,8 @@ export type HoldOver = "hold_over";
 /** Takes a litigation hold that stands, the words of a notice telling members what to keep outside Civicsmith, or
  *  `null` for none yet, their language and how the caller is credited; and answers the hold, from which the words are
  *  put together, and, for words, the file to send, stamped for the project of what the hold is on, with the mark of the
- *  machine's draft they began as, `null` for none, which its text states too. It keeps nothing: the member sends it by
+ *  machine's draft they began as, `null` for none, which its text states too. Words that accuse are refused, with none that
+ *  they may quote. It keeps nothing: the member sends it by
  *  their own hand and says so (`recordHoldNotice` of `slice/litigation-holds`). */
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 // canon:c0p1qh — Hold notice
@@ -1071,6 +1102,7 @@ export const holdNotice: Op<
   | HoldOver
   | LanguageMalformed
   | TextMalformed
+  | WordsAccuse
   | StakeUnread
   | CreditNotYours,
   "look"
@@ -1092,7 +1124,7 @@ export const checkOwnWords: Op<
     readonly language: string;
   },
   {
-    readonly sentences: readonly (Omit<SentenceShown, "faults" | "pointed" | "resolved"> & {
+    readonly sentences: readonly (Omit<SentenceShown, "faults" | "pointed" | "accuses" | "resolved"> & {
       readonly faults: readonly FaultShown[];
       readonly stands: "supported" | "not_supported" | "contradicted";
     })[];
@@ -1153,7 +1185,7 @@ export const askForFilings: Op<
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 export const proposeForFilings: Op<
   Proposed<FilingsProposal>,
   ProposalHeld,
@@ -1266,7 +1298,7 @@ export const stakeCopies: (
  *  some projects (`registerRestingReader`): the texts seen by somebody outside those projects of which an approved file
  *  names one of the documents among its exhibits, a blank of which was filled from one, changed or not, or a partner's
  *  signature to which is held by one. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const textsResting: (filings: Filings) => RestingReader = textsRestingImpl;
 
 /** Takes the handle, and returns the reader by which `intake/withholding` knows a document as a letter that was sent
@@ -1298,7 +1330,6 @@ export const exhibitsFor: (
  *  them must disclose, each finding once (rule: what a text rests on); and whether any of it is withheld from the call,
  *  when no file is made from it. It answers at once, so that whoever writes asks it in the transaction. A text and a
  *  packet disclose by this alone. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export const disclosuresFor: (
@@ -1344,3 +1375,14 @@ export const briefingOf: (
     TemplateUnknown
   >
 > = briefingOfImpl;
+/** Takes the handle, words that the team wrote, and what gives the texts that a member may be quoting in them, asked once at
+ *  most; and returns the words that accuse, by where they stand (rule: words that accuse), those by which it gives itself
+ *  out as Civicsmith's among them; `null` where none of these is found and no list of accusing words is held for the
+ *  language of the team's place. Which texts may be quoted is the caller's to say, as a packet for the team's defense
+ *  quotes what the team itself said. For `slice/counsel-packets`. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const wordsAccusing: (
+  filings: Filings,
+  text: string,
+  quotable: () => readonly string[],
+) => readonly Accusing[] | null = wordsAccusingImpl;

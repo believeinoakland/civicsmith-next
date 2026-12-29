@@ -70,7 +70,7 @@ export type MarkKept = {
   readonly sentence: string;
   readonly as: C.StatedAs;
   readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
-  readonly resolved: { readonly stands: Wording } | { readonly claimsBreach: true } | null;
+  readonly resolved: { readonly stands: C.Reason } | null;
   readonly covered: readonly ReasonHeld[];
 };
 /** A version as it is kept. Its words are spelled already (`wordsOf`), the blanks standing in them. */
@@ -149,10 +149,9 @@ export function keepPassages(
 type MarkAt = { readonly text: C.TextId; readonly version: number; readonly mark: number };
 function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt, one: MarkKept): void {
   const { resolved } = one;
-  const how: MarkHeld["resolved"] = resolved === null ? null : "stands" in resolved ? "stands" : "claims_breach";
+  const how: MarkHeld["resolved"] = resolved === null ? null : "stands";
   add(tx, MARK, { outgoing: text, version, mark, sentence: one.sentence, stated: one.as, resolved: how });
-  if (resolved !== null && "stands" in resolved)
-    act.gives(whySlot(mark), resolved.stands.words, resolved.stands.drafted);
+  if (resolved !== null) act.gives(whySlot(mark), resolved.stands.words);
   for (const [cite, { on, thing }] of one.cites.entries())
     for (const [form, named] of Object.entries(on))
       add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing });

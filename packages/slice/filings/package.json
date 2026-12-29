@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-text": "workspace:*",
@@ -41,6 +42,7 @@
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
+    "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",

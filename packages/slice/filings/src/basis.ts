@@ -115,7 +115,7 @@ const goneFrom = (name: string): Rested => ({
   ...{ name, stands: null },
   seen: (eyes) => !name.startsWith("rests:") || eyes.sees(name.slice("rests:".length) as Id<string>),
 });
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export const basisMoved: BasisMoved = (eyes, of, basis) => {
   const was = JSON.parse(basis) as Readonly<Record<string, string>>;
   const now = restedOn(eyes.state, of);
