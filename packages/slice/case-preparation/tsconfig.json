@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {

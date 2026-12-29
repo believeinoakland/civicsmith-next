@@ -24,7 +24,7 @@ It needs nothing else, and goes before any list is published.
 
 ## Part 3: the proposed reading of the spirit
 
-It is a third kind of the proposed determination (items 1125 and 1127), which isn't built and isn't begun without Bob's word. It comes with that or after it. Its kinds are then `broken`, `followed` and `against_its_spirit`; all else is that form's: the evidence both ways, one member's act on one proposal, the mark, a field of its own in the case. Of this kind alone:
+It is a third kind of the proposed determination (items 1125 and 1127), which isn't built. It comes with that or after it. Its kinds are then `broken`, `followed` and `against_its_spirit`; all else is that form's: the evidence both ways, one member's act on one proposal, the mark, a field of its own in the case. Of this kind alone:
 
 - **`measure`:** the passage that shows what the rule is for, of the rule itself or of those who made it. Without one it can't be proposed.
 - **Where:** only while Civicsmith's outcome on the same act and rule is `followed` or `no_measure`. If that moves, the reading falls, and the member is told.
