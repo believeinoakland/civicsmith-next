@@ -23,7 +23,7 @@ type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; re
 const COPYING: Form = {
   part: "transcribe",
   answer: ["lines"],
-  asked: "Copy out this page, and also what is written or stamped on it by hand, without a word of your own beside it, as plain text with no marks for underlined or raised letters. Copy a table row by row, a label with the value beside it, and other text that stands in columns one column after the other.",
+  asked: "Copy out this page, and also what is written or stamped on it by hand, without a word of your own beside it, as plain text with no marks for underlined or raised letters. Copy a table row by row, a label with the value beside it, a name with the office below it, and other text that stands in columns one column after the other.",
 };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
