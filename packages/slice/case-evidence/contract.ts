@@ -347,7 +347,8 @@ export type RuleEvidence = {
  *  something can't be told.
  *
  *  `reachOf` asks it twice, as it reads every leg twice: with the call's own context, and with the record's
- *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. */
+ *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. `within` is then the context of
+ *  the call that asks, by which alone what that call worked out is found again: it narrows and tells nothing. */
 export type RuleEvidenceReader = (
   ctx: CallContext,
   project: Id<string>,
@@ -356,6 +357,7 @@ export type RuleEvidenceReader = (
     readonly findings: readonly QuestionId[];
     readonly rules: readonly RuleChosen[];
   },
+  within?: CallContext,
 ) => readonly RuleEvidence[] | null;
 /** A reader is already registered. */
 export type RuleEvidenceRegistered = "rule_evidence_registered";

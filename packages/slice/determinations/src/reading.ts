@@ -1,7 +1,7 @@
 // A determination as a call reads it. Whatever the call may not see is left out through `Showing`, which says so.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, LookNature, Op } from "@civicsmith/kernel-ops";
+import { type CallContext, type LookNature, type Op, onceInCall } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { acceptedWork, workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -218,7 +218,8 @@ const causesSaid = (showing: Showing, kept: DeterminationKept): readonly C.Deter
         )
         .map(({ act }) => String(act) as C.DeterminationActId);
 /** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
-const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationHeld, "curedBy" | "cures"> => {
+type Apart = Omit<C.DeterminationHeld, "curedBy" | "cures">;
+const apart = (showing: Showing, kept: DeterminationKept): Apart => {
   const { eyes } = showing;
   const { state } = eyes;
   const made = actKept(state, kept.act);
@@ -258,8 +259,15 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
     at: made.at,
   };
 };
+/** The same by the whole record, once for the call it is read for: its mark and its page ask it alike. */
+const apartWhole = (state: State, kept: DeterminationKept): Apart =>
+  onceInCall(state.given.ops, state.within, `held whole of ${kept.determination}`, () =>
+    apart(wholeEyes(state, kept.project).showing(), kept),
+  );
 const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
-  ...apart(showing, kept),
+  ...(showing.eyes.ctx === showing.eyes.state.given.whole()
+    ? apartWhole(showing.eyes.state, kept)
+    : apart(showing, kept)),
   ...(showing.eyes.state.effects?.cures(showing.eyes.ctx, kept.determination) ?? { curedBy: [], cures: [] }),
 });
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
@@ -368,19 +376,12 @@ const worksOf = (state: State, kept: DeterminationKept) =>
 export function markOf(
   state: State,
   all: readonly DeterminationKept[],
-  within: CallContext | null = null,
+  within: CallContext | null = state.within,
 ): C.DeterminationMark {
   const { time, inquiries, importing, whole } = state.given;
   const reads = all.map((kept) => {
     const event = eventOf(time, whole(), kept.event);
-    const {
-      act,
-      norms,
-      fell: _fell,
-      causesSaid: _said,
-      comparison,
-      ...rest
-    } = apart(wholeEyes(state, kept.project).showing(), kept);
+    const { act, norms, fell: _fell, causesSaid: _said, comparison, ...rest } = apartWhole(state, kept);
     const words = norms.flatMap(({ questions }) =>
       questions.map((one) => {
         const question = questionOf(inquiries, whole(), one);
@@ -426,8 +427,8 @@ export function markOf(
 
 // ---- for a call ----
 
-export const determinationOf: typeof C.determinationOf = (handle, ctx, id) => {
-  const seen = determinationSeen(State.of(handle), ctx, id);
+export const determinationOf: typeof C.determinationOf = (handle, ctx, id, within) => {
+  const seen = determinationSeen(State.of(handle).during(within), ctx, id);
   return seen === null ? refuse("determination_unknown") : accept(heldShown(seen.eyes, seen.kept));
 };
 export const determinationWhole: typeof C.determinationWhole = async (handle, ctx, id) => {

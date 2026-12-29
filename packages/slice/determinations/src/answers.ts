@@ -30,19 +30,23 @@ const eachOnce = <T>(
     onceInCall(given.ops, within, `${as} ${canonicalJson(pair as unknown as JsonValue)}`, () => work(pair)),
   );
 const readOne =
-  ({ given }: State, ctx: CallContext) =>
+  ({ given }: State, ctx: CallContext, within: CallContext | null) =>
   (pair: ActAndNorm): NormRead | null => {
-    const [read] = normsRead(given.answers, ctx, [pair]);
+    const [read] = normsRead(given.answers, ctx, [pair], within ?? undefined);
     return read?.ok === true ? read.value : null;
   };
 const pairsOf = (act: ActOf, norms: readonly Named[]) => norms.map((one) => pairOf(act, one));
-/** Each norm as a call reads it, or `null` where the call may not see the act or the norm. */
+/** Each norm as a call reads it, or `null` where the call may not see the act or the norm. Where the whole record is read,
+ *  it is found again by the call for which that is. */
 export const readFor = (
   state: State,
   ctx: CallContext,
   act: ActOf,
   norms: readonly Named[],
-): readonly (NormRead | null)[] => eachOnce(state, ctx, "seen", pairsOf(act, norms), readOne(state, ctx));
+): readonly (NormRead | null)[] =>
+  ctx === state.given.whole()
+    ? readWhole(state, state.within, act, norms)
+    : eachOnce(state, ctx, "seen", pairsOf(act, norms), readOne(state, ctx, null));
 /** Each as the whole record reads it, for what is shown to nobody; `within` is the call in which that is asked. */
 export const readWhole = (
   state: State,
@@ -50,7 +54,7 @@ export const readWhole = (
   act: ActOf,
   norms: readonly Named[],
 ): readonly (NormRead | null)[] =>
-  eachOnce(state, within, "held whole", pairsOf(act, norms), readOne(state, state.given.whole()));
+  eachOnce(state, within, "held whole", pairsOf(act, norms), readOne(state, state.given.whole(), within));
 /** Each as it stands for the project, whoever asks; `null` for one that is held no more. */
 export const heldFor = (
   state: State,

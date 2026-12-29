@@ -5,13 +5,8 @@ import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-gramm
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
-import {
-  type DeterminationHeld,
-  determinationOf,
-  type Evidence,
-  type NormShown,
-} from "@civicsmith/slice-determinations";
-import { daysGiven, type LaidShown, stoodFor } from "@civicsmith/slice-norm-answers";
+import { type DeterminationHeld, type Evidence, type NormShown } from "@civicsmith/slice-determinations";
+import { daysGiven, type LaidShown } from "@civicsmith/slice-norm-answers";
 import { adoptionsOf, type BindingBasis, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import {
   type Norm,
@@ -26,7 +21,9 @@ import {
 import { dateGiven, eventDocuments } from "@civicsmith/substrate-time";
 import { attestedBy, eventIn } from "./act-told.ts";
 import { countsIn, isHeld } from "./held.ts";
+import { heldWhole } from "./once.ts";
 import { type Carried, evidenceOf } from "./outcomes.ts";
+import { stoodAll } from "./ruling.ts";
 import { isPiece } from "./said.ts";
 import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
@@ -235,7 +232,7 @@ function answersRests(state: State, { project, act }: DeterminationHeld, norm: N
     ]),
   ]);
   const of = { project, event: act.event ?? "", office: act.office, norm: norm.norm, portion: norm.portion };
-  const stood = stoodFor(state.given.answers, of, null, null);
+  const stood = stoodAll(state, of);
   const all = new Set<string>([...answers, ...(stood?.rests ?? []), ...(stood?.partOf ?? [])]);
   return [...all].filter((one) => countsIn(state, project, one)).map((one) => ({ document: one as Id<string> }));
 }
@@ -261,9 +258,9 @@ export function determinationRests(
   id: string,
   isAmong: Among,
 ): readonly RestedOn[] | null {
-  const read = determinationOf(state.given.determinations, state.given.whole(), id);
-  if (!read.ok || (project !== null && read.value.project !== project)) return null;
-  const { curedBy: _, cures: __, ...whole } = read.value;
+  const read = heldWhole(state, id);
+  if (read === null || (project !== null && read.project !== project)) return null;
+  const { curedBy: _, cures: __, ...whole } = read;
   const its = whole.norms.filter(
     ({ norm, portion }) => isAmong?.({ determination: id as Id<string>, norm, portion }) ?? true,
   );
@@ -276,9 +273,9 @@ export function determinationRests(
     attestedBy(state, own.project, act.event).map((document) => ({ document })),
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
-      answersRests(state, read.value, norm),
-      inProject(forceRests(state, norm, daysOf(state, read.value, norm))),
-      inProject(bindingRests(state, act.office, norm, daysOf(state, read.value, norm))),
+      answersRests(state, read, norm),
+      inProject(forceRests(state, norm, daysOf(state, read, norm))),
+      inProject(bindingRests(state, act.office, norm, daysOf(state, read, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },

@@ -184,7 +184,7 @@ async function composedOnce(
     findings: chosen.map(({ question }) => question),
     rules,
   };
-  const heads = read ?? headsOf(state, draft.project, of);
+  const heads = read ?? headsOf(state, draft.project, of, ctx);
   const officeAct = prepared?.officeAct ?? lastOfficeAct(given.organisations);
   const taken = stancesTaken(given.stances, ctx, draft.project);
   const stands: ReadonlyMap<Id<string>, string> = taken.ok ? taken.value : new Map();

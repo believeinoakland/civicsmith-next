@@ -59,8 +59,8 @@ export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids
 export const isPending = (state: State, determination: string): boolean =>
   restsAt(state, latestLook(state, determination).act).some(({ arm }) => arm === "held");
 
-export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings) => {
-  const state = State.of(handle);
+export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings, within) => {
+  const state = State.of(handle).during(within);
   const found = new Set<string>();
   for (const finding of new Set(findings))
     for (const row of state.rows(

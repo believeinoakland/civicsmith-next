@@ -38,7 +38,7 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   const looked = "asked" in of ? composedLooked(of) : lookedOf(of);
   if (looked === null) return { faults: [], moved: UNREADABLE(after) };
   const { draft, document, evidencePins, pins } = looked;
-  const look = lookAt(state, looked, after);
+  const look = lookAt(state, looked, after, ctx);
   const { project } = draft;
   const asked = { state, ctx, project, document };
   const own: CaseFault[] = [];

@@ -169,8 +169,8 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
   return parts.some(({ held, unread }) => held || unread.length > 0) || isSilent || barred.length > 0;
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo, undated) => {
-  const state = State.of(handle).during(ctx);
+export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo, undated, within) => {
+  const state = State.of(handle).during(within ?? ctx);
   const read = named(state, ctx, of);
   if (!read.ok) return read;
   const { eyes, pair } = read.value;

@@ -425,8 +425,8 @@ async function reached({ state, ctx, asked, prepared, reach: over }: Asking, the
   return new Making(state, ctx, asked, reach, told, prepared);
 }
 /** What the rules of a case could bring, for all of them to be judged; `null` where it can't be told. */
-export const couldBring = ({ state, asked, of }: Asking): readonly RuleEvidence[] | null =>
-  orElse(() => state.determinations?.couldBring(state.given.whole(), asked.draft.project, of) ?? null, null);
+export const couldBring = ({ state, ctx, asked, of }: Asking): readonly RuleEvidence[] | null =>
+  orElse(() => state.determinations?.couldBring(state.given.whole(), asked.draft.project, of, ctx) ?? null, null);
 /** What a case is composed on from where nothing can be told of its rules: nothing is brought, and the part is unread. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function unsettled(asking: Asking): Promise<Beginning> {
@@ -443,9 +443,9 @@ const alike = (one: readonly RuleEvidence[], other: readonly RuleEvidence[]): bo
 };
 /** Asks what each rule needs of what a composition reached: the documents it brings; `more` where something is held back
  *  or was asked about that no round reached; `null` where it can't be told. */
-function needs({ state, asked, of }: Asking, { making, chain }: Beginning, judged: Judgement) {
+function needs({ state, ctx, asked, of }: Asking, { making, chain }: Beginning, judged: Judgement) {
   const answer = orElse(
-    () => state.determinations?.settles(asked.draft.project, of, chain.states, carriedIn(making, judged)) ?? null,
+    () => state.determinations?.settles(asked.draft.project, of, chain.states, carriedIn(making, judged), ctx) ?? null,
     null,
   );
   if (answer === null) return null;

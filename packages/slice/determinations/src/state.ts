@@ -26,8 +26,20 @@ export class State {
   /** What answers of the harm and the cures of breaches, once it is there. */
   effects: C.EffectsOfBreach | null = null;
   #renewing: MechanicalOperation | null = null;
-  constructor(given: C.DeterminationsStart) {
+  /** The call for which the whole record is read now, `null` for none, by which what that call worked out is found again
+   *  (`answers.ts`). */
+  readonly within: CallContext | null;
+  constructor(given: C.DeterminationsStart, within: CallContext | null = null) {
     this.given = given;
+    this.within = within;
+  }
+  /** The same, while it reads for a call. */
+  during(within: CallContext | undefined): State {
+    if (within === undefined) return this;
+    const its = new State(this.given, within);
+    its.effects = this.effects;
+    its.#renewing = this.#renewing;
+    return its;
   }
   /** The operation by which a record's document is written anew with no member's act. */
   get renewing(): MechanicalOperation {

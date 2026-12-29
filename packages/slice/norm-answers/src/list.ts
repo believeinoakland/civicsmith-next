@@ -6,38 +6,41 @@ import type { Passage, PortionPath } from "@civicsmith/found-passages";
 import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith/found-rule-questions";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import {
-  adoptionsOf,
-  type BindingRead,
-  type BindingTurnsOn,
-  bindingTurnsOn,
-  bindsWithout,
-} from "@civicsmith/substrate-norm-binding";
+import { type EntityId } from "@civicsmith/substrate-entities";
+import { type BindingRead, type BindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
-  inForce,
-  knownThroughOf,
   type Norm,
   type NormId,
-  normDocuments,
-  normOf,
   normsOfKinds,
-  overridesAt,
-  portionOf,
-  portionsOf,
-  relationsAt,
   type VersionInForce,
-  versionInForce,
 } from "@civicsmith/substrate-norms";
-import { type Line, type LineId, lineSeenBy, linesConcerning, seededOffice } from "@civicsmith/substrate-organisations";
-import { eventDocuments as citedBy, eventOf } from "@civicsmith/substrate-time";
+import { type Line, type LineId, seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { actHeld, type Days } from "./act.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { onceIn } from "./once.ts";
-import { officeNow, type Pair } from "./spelling.ts";
+import {
+  adoptionsHeld,
+  boundHeld,
+  boundsHeld,
+  citedHeld,
+  documentsHeld,
+  entityHeld,
+  eventHeld,
+  forceHeld,
+  knownHeld,
+  lineSeenHeld,
+  normHeld,
+  overridesHeld,
+  partOfHeld,
+  portionHeld,
+  portionsHeld,
+  turnsOnHeld,
+  versionHeld,
+} from "./recorded.ts";
+import { type Pair } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { documentsIn, idsIn, zoneOf } from "./then.ts";
 
@@ -57,9 +60,9 @@ export type ListHeld = {
 /** The words of a norm, or of its portion, and its citation, by documents that count in the project. */
 function ruleWords(state: State, within: CallContext | null, { project, norm, portion }: Rule) {
   const { norms, whole } = state.given;
-  const held = normOf(norms, whole(), norm);
+  const held = normHeld(state, norm);
   if (!held.ok) return null;
-  const at = portion === null ? null : portionOf(norms, whole(), norm, portion as PortionPath);
+  const at = portion === null ? null : portionHeld(state, norm, portion as PortionPath);
   if (at !== null && !at.ok) return null;
   const passages = (
     at === null ? held.value.passages.map(({ passage }) => passage) : [at.value.passage]
@@ -84,10 +87,9 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
 }
 
 type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
-const LINES = 1000;
 /** The documents that a line rests on, those of its events among them; `null` for one not held. */
 function lineDocuments(state: State, line: Line): readonly string[] | null {
-  const seenBy = lineSeenBy(state.given.organisations, line.id);
+  const seenBy = lineSeenHeld(state, line.id);
   return seenBy === null
     ? null
     : [...seenBy.documents, ...seenBy.events.flatMap((event) => eventDocuments(state, event))];
@@ -138,7 +140,7 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
   const all = new Set<EntityId>([office]);
   const documents = new Set<string>();
   for (const body of all) {
-    const read = linesConcerning(organisations, whole(), body, ["part_of"], "from", null, LINES);
+    const read = partOfHeld(state, body);
     for (const line of read.ok ? read.value.lines : []) {
       if (!lineCounts(state, within, project, line)) continue;
       all.add(line.to.entity);
@@ -159,7 +161,7 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const all = new Set<EntityId>([office]);
   if (zone !== null && days !== null)
     for (const body of all) {
-      const read = linesConcerning(organisations, whole(), body, ["part_of"], "from", null, LINES);
+      const read = partOfHeld(state, body);
       const lines = read.ok ? read.value.lines.filter((line) => lineCounts(state, within, project, line)) : [];
       for (const { line, still: isStill } of linesThen(state, lines, days, zone)) {
         if (isStill) still.push(line.id);
@@ -168,7 +170,7 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
       }
     }
   const bodies = [...all].flatMap((body): readonly Body[] => {
-    const held = entityOf(entities, whole(), body);
+    const held = entityHeld(state, body);
     const seeded = seededOffice(organisations, whole(), body);
     return held.ok ? [{ name: held.value.label, seeded: seeded === null ? null : seeded.rule }] : [];
   });
@@ -212,24 +214,21 @@ export function listOf(
 const UNDATED: Told = Object.freeze({ reads: "not_known", why: "act_undated" });
 const NOT_RECORDED: Told = Object.freeze({ reads: "not_known", why: "not_recorded" });
 export const documentsOf = (state: State, norm: string): readonly string[] => {
-  const read = normDocuments(state.given.norms, state.given.whole(), norm as NormId);
+  const read = documentsHeld(state, norm as NormId);
   return read.ok ? read.value : [];
 };
 /** The documents by which an event is held: those that its attestations name, and those of the dated facts that attest it,
  *  which it names by the fact alone. */
 export const eventDocuments = (state: State, event: string): readonly string[] => {
   const { time, whole } = state.given;
-  const [read, cited] = [eventOf(time, whole(), event), citedBy(time, whole(), event)];
+  const [read, cited] = [eventHeld(state, event), citedHeld(state, event)];
   return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
 };
 type Rule = Pick<Pair, "project" | "norm" | "portion">;
 /** The passages by which the facts are held that bound a norm in time, by the fact's id. */
 function factsOf(state: State, norm: string): ReadonlyMap<string, readonly string[]> {
   const { norms, whole } = state.given;
-  const [relations, known] = [
-    relationsAt(norms, whole(), norm as NormId, "temporal"),
-    knownThroughOf(norms, whole(), norm as NormId),
-  ];
+  const [relations, known] = [boundsHeld(state, norm as NormId), knownHeld(state, norm as NormId)];
   return new Map([
     ...(relations.ok ? relations.value : []).map((one) => [one.id as string, documentsIn(one.cites)] as const),
     ...(known.ok ? known.value : []).map((one) => [one.id as string, documentsIn(one.source)] as const),
@@ -268,7 +267,7 @@ function aloneCounts(state: State, within: CallContext | null, rule: Rule, read:
 function displacing(state: State, within: CallContext | null, rule: Rule, date: string) {
   const { norm, portion } = rule;
   if (portion === null) return [];
-  const read = overridesAt(state.given.norms, state.given.whole(), { norm, path: portion as PortionPath, date });
+  const read = overridesHeld(state, { norm, path: portion as PortionPath, date });
   return (read.ok ? read.value : [])
     .filter(({ override }) => answerCounts(state, within, rule, [override.by, override.cites]))
     .flatMap(({ override: { by }, own, ends }) => {
@@ -293,7 +292,7 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
 export function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const { norm, portion } = rule;
   const { norms, whole } = state.given;
-  const read = inForce(norms, whole(), { norm, path: portion as PortionPath | null, date });
+  const read = forceHeld(state, { norm, path: portion as PortionPath | null, date });
   if (!read.ok) return null;
   const { answer: told, reason, version } = read.value;
   if (answerCounts(state, within, rule, [reason, version])) {
@@ -301,7 +300,7 @@ export function forceOn(state: State, within: CallContext | null, rule: Rule, da
     const isEnded = told === "in_force" && version === norm && displacing(state, within, rule, date).length > 0;
     if (!isEnded) return read.value;
   }
-  const alone = versionInForce(norms, whole(), { norm, date });
+  const alone = versionHeld(state, { norm, date });
   if (!alone.ok || !aloneCounts(state, within, rule, alone.value)) return null;
   const { answer } = alone.value;
   return answer.answer === "in_force" ? (displacedOn(state, within, rule, date) ?? answer) : answer;
@@ -327,7 +326,7 @@ function uncounted(state: State, within: CallContext | null, project: string, le
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
   return new Set<string>(
     leads.flatMap(({ norm, facts, laws, events }) => {
-      const adoptions = adoptionsOf(bindings, whole(), norm);
+      const adoptions = adoptionsHeld(state, norm);
       const held = new Map(
         adoptions.ok ? adoptions.value.map(({ adoption }) => [adoption.id as string, adoption]) : [],
       );
@@ -353,10 +352,10 @@ export function boundOn(
   date: string,
 ): BindingRead | null {
   const { bindings, whole } = state.given;
-  const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
+  const leads = turnsOnHeld(state, norm, office);
   if (!leads.ok) return null;
   const without = uncounted(state, within, project, leads.value);
-  const read = bindsWithout(bindings, whole(), { norm, body: office, date }, without);
+  const read = boundHeld(state, { norm, body: office, date }, without);
   return read.ok ? read.value : null;
 }
 function bindsOn(...of: Parameters<typeof boundOn>): Told {
@@ -388,7 +387,7 @@ function overridingOn(
   const on = all.filter(({ is }) => is === "on").map(({ by }) => by);
   const { norms, whole } = state.given;
   const each = [answer.reason.overriddenBy, ...on].map((by) => {
-    const [held, at] = [normOf(norms, whole(), by.norm), portionOf(norms, whole(), by.norm, by.path)];
+    const [held, at] = [normHeld(state, by.norm), portionHeld(state, by.norm, by.path)];
     const said = at.ok ? textAt(state, at.value.passage as Passage<Id<string>>) : null;
     // Of a law whose words can't be read it isn't known whether the list names it.
     if (!held.ok || said === null) return null;
@@ -435,7 +434,7 @@ function holdingLaw(
 ): readonly Rule[] {
   const { norms, whole } = state.given;
   return lawsCited(state, law.citation).flatMap(({ id }) => {
-    const portions = portionsOf(norms, whole(), id);
+    const portions = portionsHeld(state, id);
     return [null, ...(portions.ok ? portions.value.map(({ path }) => path) : [])]
       .map((portion) => ({ project, norm: id, portion }) as Rule)
       .filter((rule) => {
@@ -499,8 +498,8 @@ export function standsThen(
  *  of each fact that bounds it, and of the events that any of these names. */
 function timeDocuments(state: State, norm: string): readonly string[] {
   const { norms, whole } = state.given;
-  const held = normOf(norms, whole(), norm as NormId);
-  const relations = relationsAt(norms, whole(), norm as NormId, "temporal");
+  const held = normHeld(state, norm as NormId);
+  const relations = boundsHeld(state, norm as NormId);
   const { period = null, copy = null, basis = null } = held.ok ? held.value : {};
   const facts = [period, copy, basis, relations.ok ? relations.value : []];
   return [
@@ -514,11 +513,11 @@ function timeDocuments(state: State, norm: string): readonly string[] {
  *  names. */
 function besideIt(state: State, norm: string, on: readonly string[]): readonly string[] {
   const { norms, whole } = state.given;
-  const held = normOf(norms, whole(), norm as NormId);
+  const held = normHeld(state, norm as NormId);
   const { supersedes = null, supersededBy = null } = held.ok ? held.value : {};
   const answers = on.flatMap((date) => [
-    versionInForce(norms, whole(), { norm: norm as NormId, date }),
-    inForce(norms, whole(), { norm: norm as NormId, path: null, date }),
+    versionHeld(state, { norm: norm as NormId, date }),
+    forceHeld(state, { norm: norm as NormId, path: null, date }),
   ]);
   return [...idsIn([supersedes, supersededBy, answers], "STD")];
 }
@@ -528,7 +527,7 @@ function besideIt(state: State, norm: string, on: readonly string[]): readonly s
 function overrideDocuments(state: State, { norm, portion }: Omit<Rule, "project">, on: readonly string[]) {
   const { norms, whole } = state.given;
   return (portion === null ? [] : on).flatMap((date) => {
-    const read = overridesAt(norms, whole(), { norm, path: portion as PortionPath, date });
+    const read = overridesHeld(state, { norm, path: portion as PortionPath, date });
     return (read.ok ? read.value : []).flatMap(({ override: { by, cites, until }, ends }) => [
       ...documentsIn(cites),
       ...timeDocuments(state, by.norm),
@@ -549,8 +548,8 @@ export function ruleDocuments(
 ): readonly string[] {
   const { bindings, whole } = state.given;
   const on = days === null ? [] : [...new Set([days.first, days.last])];
-  const adoptions = adoptionsOf(bindings, whole(), norm);
-  const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
+  const adoptions = adoptionsHeld(state, norm);
+  const leads = turnsOnHeld(state, norm, office);
   const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law));
   const withVersions = (of: readonly string[]) =>
     [...new Set(of.flatMap((one) => [one, ...besideIt(state, one, on)]))].flatMap((one) => timeDocuments(state, one));

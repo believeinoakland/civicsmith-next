@@ -13,14 +13,7 @@ import {
   type SaidAndShown,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import { contentNamed } from "@civicsmith/slice-content";
-import {
-  type DeterminationHeld,
-  determinationOf,
-  determinationsOnFindings,
-  type NormShown,
-  type RestsOnHeld,
-} from "@civicsmith/slice-determinations";
+import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
@@ -29,6 +22,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { actShownBy, actTold } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { isHeld, isKeptFrom, stillHeld } from "./held.ts";
+import { heldWhole, onFindingsHeld, pieceHeld } from "./once.ts";
 import { asking, isUntold, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
@@ -84,15 +78,14 @@ export function restsHere(state: State, isStated: IsStated, of: OfCase, rests: r
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 export function* onFindings(state: State, project: Id<string>, of: RulesAsked, isStated: IsStated) {
-  const { determinations, whole } = state.given;
-  for (const { determination, standing } of determinationsOnFindings(determinations, project, of.findings)) {
+  for (const { determination, standing } of onFindingsHeld(state, project, of.findings)) {
     if (standing === null) {
       yield { determination, is: "waits" } as const;
       continue;
     }
-    const held = determinationOf(determinations, whole(), determination);
-    if (!held.ok) yield { determination, is: "unread" } as const;
-    else if (restsHere(state, isStated, of, held.value.rests).length === 0) continue;
+    const held = heldWhole(state, determination);
+    if (held === null) yield { determination, is: "unread" } as const;
+    else if (restsHere(state, isStated, of, held.rests).length === 0) continue;
     else if (standing.is === "live" || standing.is === "undetermined")
       yield { determination, is: standing.is } as const;
   }
@@ -164,15 +157,15 @@ export class Determining {
   }
   #made(id: Id<string>): Made {
     const [state, can] = [this.#state, this.#can];
-    const { determinations, entities, whole } = state.given;
-    const read = determinationOf(determinations, whole(), id);
-    if (!read.ok) return "unread";
-    const norms = read.value.norms.filter(({ norm, portion }) =>
+    const { entities, whole } = state.given;
+    const read = heldWhole(state, id);
+    if (read === null) return "unread";
+    const norms = read.norms.filter(({ norm, portion }) =>
       this.#chosen.has(ruleKey({ determination: id, norm, portion })),
     );
     if (norms.length === 0) return "without_rule";
-    if (actShownBy(state, read.value).length === 0) return "act_unshown";
-    const held = { ...read.value, norms };
+    if (actShownBy(state, read).length === 0) return "act_unshown";
+    const held = { ...read, norms };
     const office = entityOf(entities, whole(), held.act.office);
     if (!office.ok) return "unread";
     const each = held.norms.map((norm) => asking(state, held, norm, can));
@@ -255,13 +248,11 @@ function rowsStated(
   act: Act,
 ): readonly RuleRow[] {
   if (!("none" in rule) || isUntold(rule.none) || rule.words === null) return [];
-  const { contents, whole } = state.given;
   const spaced = (words: string) => words.replace(/\s+/g, " ").trim();
   const words = spaced(rule.words);
   const rows = norm.rows.flatMap(({ requires, did }): readonly RuleRow[] => {
     if (!isHeld(state, requires.document)) return [];
-    const [piece] = contentNamed(contents, whole(), [requires]);
-    const asks = piece?.text.words ?? null;
+    const asks = pieceHeld(state, requires)?.text.words ?? null;
     if (asks === null || spaced(asks) === "" || !words.includes(spaced(asks))) return [];
     return [{ requires: asks, did: did === null ? null : doneStated(state, stated, did) }];
   });

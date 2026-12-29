@@ -49,8 +49,8 @@ function namedOrHeld(state: State, ctx: CallContext, of: C.ActAndNorm): ReturnTy
   const isHeld = spellingsOf(state, pair).some((one) => pairNamed(state, one) !== null);
   return whole.ok && isGone && isHeld ? accept({ eyes: whole.value.eyes, pair }) : read;
 }
-export const normsRead: typeof C.normsRead = (handle, ctx, of) => {
-  const state = State.of(handle).during(ctx);
+export const normsRead: typeof C.normsRead = (handle, ctx, of, within) => {
+  const state = State.of(handle).during(within ?? ctx);
   const shown = (one: C.ActAndNorm): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
     const read = namedOrHeld(state, ctx, one);
     return read.ok ? accept(normShown(state, read.value.eyes, read.value.pair)) : read;

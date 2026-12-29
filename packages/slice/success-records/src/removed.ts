@@ -4,7 +4,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
-import { determinationOf } from "@civicsmith/slice-determinations";
+import { heldSeen } from "./once.ts";
 import type { Carried } from "./outcomes.ts";
 import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
@@ -23,14 +23,14 @@ type Judged = { readonly norm: string | null; readonly portion: string | null };
  *  named. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function removedUnder(
-  { given: { determinations } }: State,
+  state: State,
   ctx: CallContext,
   id: string,
   of: readonly Judged[],
 ): readonly RemovedNote[] {
-  const held = determinationOf(determinations, ctx, id);
-  if (!held.ok) return [];
-  const { act, norms } = held.value;
+  const held = heldSeen(state, ctx, id);
+  if (held === null) return [];
+  const { act, norms } = held;
   const asked = norms.filter(({ norm, portion }) => of.some((one) => norm === one.norm && portion === one.portion));
   return oneEach([
     ...act.removed,

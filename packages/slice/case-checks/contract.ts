@@ -849,7 +849,8 @@ export type RulesHad = {
  *    nothing of it is stated or brought. `states` is as `offices` takes it. `null` where something can't be told, when
  *    the part is unread. Beside these, where the case states of an act that a rule was followed or not followed, it asks
  *    `mayGo` and `asCarried` of the papers of each rule of that act that isn't chosen and points the other way; they hold
- *    nothing back, and are brought by nothing.
+ *    nothing back, and are brought by nothing. `within` is the context of the call for which it is asked, by which alone
+ *    what that call worked out is found again, since each round asks of the same rules: it narrows and tells nothing.
  *  - `read` takes the call's context, a project, the case being made with its findings and chosen rules, and how the case
  *    states things, and answers in the case document's own form: of each chosen rule whose determination the call may
  *    see, stands, and rests on one of the findings, or that an outcome carried to the case names, what is stated, in its
@@ -915,7 +916,7 @@ export type RulesHad = {
  *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. What an outcome was
  *    worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the
  *    same; that a member asked a question for what is missing is not told. It never asks how
- *    a prepared case stands: two held cases would else ask each other without end. */
+ *    a prepared case stands: two held cases would else ask each other without end. `within` is as `settles` takes it. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
@@ -936,6 +937,7 @@ export type DeterminationsForCases = {
     of: RulesAsked,
     states: FindingStatedAs,
     can: CarriedInCase,
+    within?: CallContext,
   ) => {
     readonly brings: readonly RuleEvidence[];
     readonly holdBack: readonly (RuleOf & { readonly document: Id<string> })[];
@@ -1011,6 +1013,7 @@ export type DeterminationsForCases = {
     project: Id<string>,
     of: RulesAsked & { readonly words: readonly Waiting[] },
     after: string | null,
+    within?: CallContext,
   ) => SlotMoved;
 };
 /** What determinations give is already registered. */

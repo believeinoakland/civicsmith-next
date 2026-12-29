@@ -20,7 +20,6 @@ import {
   type WordsRead,
   wholeSentences,
 } from "@civicsmith/found-rule-questions";
-import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
@@ -40,6 +39,7 @@ import {
 } from "./found.ts";
 import type { ListHeld } from "./list.ts";
 import { onceIn } from "./once.ts";
+import { enteredHeld, gradeHeld, transportHeld } from "./recorded.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
 import { dayOfInstant, orNullText } from "./values.ts";
@@ -196,8 +196,8 @@ function oneDay({ place }: ListHeld, words: string | undefined): string | null {
 }
 /** The day on which a copy was had, in the zone of the list's place. */
 function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
-  const [facts = null] = documentFacts(state.given.capturing, [idOf(document)]);
-  return facts === null ? null : dayOfInstant(facts.entered, zone);
+  const entered = enteredHeld(state, idOf(document));
+  return entered === null ? null : dayOfInstant(entered, zone);
 }
 type System = {
   readonly hosts?: readonly string[];
@@ -209,7 +209,7 @@ const ADDRESS = /^https?:\/\/([^/:?#@]+)(?::\d+)?([/?][^#]*)?(?:#|$)/i;
 /** Whether a copy was fetched from a system that the profile of the list's place says is one of the list's bodies' own,
  *  by the address that served it. One that somebody brought wasn't, and of a system that names no body it isn't told. */
 function hadFrom(state: State, { list, place }: ListHeld, document: string): DocumentLaid["had"] {
-  const fetched = transportOf(state.given.capturing, state.given.whole(), idOf(document));
+  const fetched = transportHeld(state, idOf(document));
   const systems = (place.view.systems ?? []) as unknown as readonly System[];
   const lists = (place.view.rule_lists ?? []) as unknown as readonly { list: string; whose: readonly string[] }[];
   const theirs = new Set(lists.filter((one) => one.list === list.list).flatMap(({ whose }) => whose));
@@ -230,7 +230,7 @@ function hadFrom(state: State, { list, place }: ListHeld, document: string): Doc
 }
 /** What a copy of a document is worth as evidence, by its letter; `null` for one without, as a member's own account. */
 export const letterOf = (state: State, document: string): DocumentLaid["copy"] => {
-  const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(document));
+  const grade = gradeHeld(state, idOf(document));
   return grade.ok ? grade.value.letter : null;
 };
 /** The words by which a document gives its own day, `null` where none were given or they don't give one day, where a

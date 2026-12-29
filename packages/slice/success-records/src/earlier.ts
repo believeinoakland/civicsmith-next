@@ -5,9 +5,10 @@ import { type ListPart, type OutcomeKind, samePart } from "@civicsmith/found-rul
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, ReadBefore } from "@civicsmith/slice-case-document";
-import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf } from "@civicsmith/slice-publication";
+import { heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
 
 /** An outcome as an edition stated it last: of which rule and part of it, by the determination that it names, and of which
@@ -106,9 +107,8 @@ export class Editions {
   actOf(id: Id<string>): string {
     const known = this.#acts.get(id);
     if (known !== undefined) return known;
-    const { determinations, whole } = this.#state.given;
-    const read = determinationOf(determinations, whole(), id);
-    const act = read.ok ? actKey(read.value) : JSON.stringify([id]);
+    const read = heldWhole(this.#state, id);
+    const act = read === null ? JSON.stringify([id]) : actKey(read);
     this.#acts.set(id, act);
     return act;
   }

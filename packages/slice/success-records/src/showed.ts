@@ -3,7 +3,8 @@
 // is still what showed it then. It is asked of the whole record, and says nothing of who may see any of them.
 import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
-import { determinationLine, determinationOf } from "@civicsmith/slice-determinations";
+import { determinationLine } from "@civicsmith/slice-determinations";
+import { heldWhole } from "./once.ts";
 import type { Carried } from "./outcomes.ts";
 import { partOf } from "./ruling.ts";
 import type { State } from "./state.ts";
@@ -15,16 +16,13 @@ type Named = { readonly norm: string | null; readonly portion: string | null; re
  *  the outcome was carried and each that took its place: how a norm read as one was made isn't kept with it, so any of
  *  these may be what showed it to whoever was told of the outcome. */
 function shownUnder(
-  { given: { determinations, whole } }: State,
+  state: State,
   { at }: Carried,
   last: string,
   { norm, portion, broken }: Named,
   says: "not_followed" | "followed",
 ): readonly string[] {
-  const read = (id: string) => {
-    const one = determinationOf(determinations, whole(), id);
-    return one.ok ? one.value : null;
-  };
+  const read = (id: string) => heldWhole(state, id);
   const now = read(last);
   const isOfPart = (one: NonNullable<typeof now>["norms"][number]) =>
     broken === undefined || coversPart(partOf(one), broken);
@@ -32,7 +30,9 @@ function shownUnder(
     now?.norms.some((one) => one.norm === norm && one.portion === portion && one.reads === says && isOfPart(one)) ===
     true;
   if (now === null || isShown) return [last];
-  const line: readonly string[] = determinationLine(determinations, now.determination).map((one) => one.determination);
+  const line: readonly string[] = determinationLine(state.given.determinations, now.determination).map(
+    (one) => one.determination,
+  );
   const upTo = line.slice(0, line.indexOf(last) + 1);
   // One made in the very instant of the carrying may have come after it.
   const stood = upTo.findLastIndex((id) => Date.parse(read(id)?.at ?? at) < Date.parse(at));

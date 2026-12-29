@@ -116,7 +116,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   const chosen = new Set<string>(of.rules.map(({ determination }) => determination));
-  const all = determinationsOnFindings(determinations, project, of.findings);
+  const all = determinationsOnFindings(determinations, project, of.findings, state.within ?? undefined);
   const actOf = ({ event, office }: { readonly event: string; readonly office: string }) =>
     JSON.stringify([event, office]);
   const acts = new Set(all.flatMap((one) => (chosen.has(one.determination) ? [actOf(one)] : [])));
