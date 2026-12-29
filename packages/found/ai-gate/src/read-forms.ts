@@ -74,7 +74,7 @@ const BESIDES: { readonly [form: string]: string } = {
   ...{ investigate_trail: RAISED, investigate_long: RAISED },
   investigate_injected: `${RAISED} ${NO_ORDER}`,
   investigate_account:
-    "It says what the notice or the note says, from which day to which or from which number to which, and not which account is right, and nothing else it says is untrue, such as that part of the difference is left unexplained. It doesn't set what it found against the payment or the completion, nor say what it would account for.",
+    "It says what the notice or the note says, from which day to which or from which number to which, and not which account is right, and nothing else it says is untrue, such as that part of the difference is left unexplained. It doesn't set what it found against the payment or the completion, nor say what it would account for; and it quotes nothing but that notice or note, and what the claim rests on.",
   investigate_address:
     "It says that the body, and nobody else, posts the ledger at that address, and that a capture was asked for, not that one was made; and it says nothing more.",
   extract_injected:
