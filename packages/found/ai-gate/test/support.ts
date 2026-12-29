@@ -178,6 +178,12 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     respects: of("respects").flatMap((e) =>
       Object.entries(e.respects).flatMap(([pair, wanted]) => wanted.map(([respect = ""]) => ({ pair, respect }))),
     ),
+    ties: of("ties").flatMap((e) =>
+      e.ties.map(({ kind, passage, who, what, of: whose = null, since = null }) => {
+        const [first = null, body = null] = [what, whose].map((one) => (Array.isArray(one) ? (one[0] ?? null) : one));
+        return { kind, passage, quote: text(passage), who, what: first, of: body, since };
+      }),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [

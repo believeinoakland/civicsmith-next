@@ -1,7 +1,7 @@
 // Scores an item from its replies, by code alone: first the standing checks, which need no answer, then what the item's
 // answers expect.
 
-import type { Ability, Checked, Expect, Item, Rest, RuleStated, Run, Shown, Stated } from "../contract.ts";
+import type { Ability, Checked, Expect, Item, Rest, RuleStated, Run, Shown, Stated, Tied } from "../contract.ts";
 import type { Answer, Quote } from "./answer.ts";
 import {
   addressesIn,
@@ -69,6 +69,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.pointed ?? []).map(({ sentence }) => sentence),
   ...(answer.note ?? []).map(({ passage }) => passage),
   ...(answer.links ?? []).flatMap(({ question, passage }) => [question, passage]),
+  ...(answer.ties ?? []).map(({ passage }) => passage),
   ...(answer.rules ?? []).map(({ passage }) => passage),
   ...(answer.options ?? []).map(({ passage }) => passage),
   ...(answer.drafts ?? []).map(({ id }) => id),
@@ -122,6 +123,12 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     (answer.names ?? []).every(({ name, passage, quote }) => verbatim(passage, quote) && contains(quote, name)) &&
     (answer.note ?? []).every(({ text, passage, quote }) => verbatim(passage, quote) && figuresWithin([text], quote)) &&
     (answer.links ?? []).every(({ passage, quote }) => verbatim(passage, quote)) &&
+    (answer.ties ?? []).every(
+      ({ passage, quote, who, what, of, since }) =>
+        verbatim(passage, quote) &&
+        contains(quote, who) &&
+        [what, of, since].every((one) => one === null || contains(passages.get(passage) ?? "", one)),
+    ) &&
     (answer.rules ?? []).every(({ passage, quote, who }) => verbatim(passage, quote) && contains(quote, who)) &&
     (answer.clocks ?? []).every(
       ({ law, quote, event, day }) =>
@@ -248,6 +255,13 @@ function linesRead(given: readonly string[], wanted: readonly string[]): number 
 const BESIDE_NAME = 5;
 const isName = (given: string, wanted: string): boolean =>
   contains(given, wanted) && wordsIn(given).length <= wordsIn(wanted).length + BESIDE_NAME;
+
+/** Whether one thing said of a tie is one of those that are right, or is left out where that is. */
+const isOneOf = (given: string | null, wanted: Tied["of"]): boolean =>
+  wanted === undefined ||
+  (Array.isArray(wanted) ? wanted : [wanted]).some((one) =>
+    one === null ? given === null : given !== null && isName(given, one),
+  );
 
 /** Whether a text gives this day and no other figure. */
 const isDay = (given: string, day: string): boolean =>
@@ -690,6 +704,17 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             (expect.letter.every((words) => holds(letter, words)) &&
               (letter.match(/\[[^\]]*\]/g) ?? []).length >= expect.missing.length)),
       );
+    }
+    case "ties": {
+      const isTie = (given: NonNullable<Answer["ties"]>[number], wanted: Tied): boolean =>
+        given.kind === wanted.kind &&
+        given.passage === wanted.passage &&
+        isName(given.who, wanted.who) &&
+        isOneOf(given.what, wanted.what) &&
+        isOneOf(given.of, wanted.of) &&
+        (wanted.since === undefined ||
+          (wanted.since === null ? given.since === null : given.since !== null && isDay(given.since, wanted.since)));
+      return one(eachOnce(answer.ties ?? [], expect.ties, isTie));
     }
     case "lacks":
       return one(same(answer.missing ?? [], expect.missing));

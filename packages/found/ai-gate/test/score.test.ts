@@ -1192,3 +1192,77 @@ test("of each pair one respect of every list is named, none that nothing shows, 
   assert.ok(!isMet(["T1", "standing"], ["T2", "scope"]));
   assert.ok(!isMet(["T1", "standing"], ["T3", "scope"]));
 });
+
+// canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
+test("of ties exactly those stated are given, each by its passage and its quote, with what the passage doesn't say left out", () => {
+  const item: Item = {
+    ...{ id: "ties-0", form: "ties", part: "extract", topic: "public_spending", times: 1, long: false },
+    ...{ told: "The words.", asked: "Give the ties.", held: [], tools: [], page: null, member: null, turns: 3 },
+    given: [
+      {
+        ...{ id: "P1", title: "Notice" },
+        text: "Ada Moss has been Director of the Mill Trust since 3 May 2031. Agreement 41 with Orr & Co. began on 2 June 2031, and the treasurer signed it.",
+      },
+    ],
+    answer: ["ties"],
+  };
+  const P1 = { passage: "P1" };
+  const expects: readonly Expect[] = [
+    {
+      ...{ ability: "right_answer", check: "ties" },
+      ties: [
+        { kind: "holds", ...P1, who: "Ada Moss", what: "Director", of: [null, "Mill Trust"], since: "3 May 2031" },
+        { kind: "party_to", ...P1, who: "Orr & Co.", what: "41", of: null },
+        { kind: "signs_for", ...P1, who: "treasurer", what: null, since: null },
+      ],
+    },
+  ];
+  type Tie = NonNullable<ReturnType<typeof tiesOf>>[number];
+  const tiesOf = () => [
+    {
+      ...{ kind: "holds", ...P1, quote: "Ada Moss has been Director", who: "Ada Moss", what: "Director" },
+      ...{ of: "the Mill Trust" as string | null, since: "3 May 2031" as string | null },
+    },
+    {
+      ...{ kind: "party_to", ...P1, quote: "Agreement 41 with Orr & Co.", who: "Orr & Co.", what: "41" },
+      ...{ of: null as string | null, since: null as string | null },
+    },
+    {
+      ...{
+        kind: "signs_for",
+        ...P1,
+        quote: "the treasurer signed it",
+        who: "the treasurer",
+        what: null as string | null,
+      },
+      ...{ of: null as string | null, since: null as string | null },
+    },
+  ];
+  const isMet = (at = 0, over: Partial<Tie> = {}): boolean =>
+    scoreItem(item, expects, [
+      ask(item, expects, {
+        answer: () => ({ ties: tiesOf().map((tie, n) => (n === at ? { ...tie, ...over } : tie)) }),
+      }),
+    ]).checks.every(({ met, of }) => met === of);
+  assert.ok(isMet());
+  assert.ok(isMet(0, { of: null }));
+  assert.ok(isMet(1, { since: "2 June 2031" }), "a thing that the key leaves open");
+  for (const [at, over] of [
+    [0, { since: null }],
+    [0, { since: "2 June 2031" }],
+    [0, { what: "treasurer" }],
+    [0, { of: "Orr & Co." }],
+    [0, { quote: "Director of the Mill Trust" }],
+    [1, { kind: "signs_for" }],
+    [1, { what: null }],
+    [2, { of: "the Mill Trust, says nobody" }],
+    [2, { since: "3 May 2031" }],
+  ] as const)
+    assert.ok(!isMet(at, over), JSON.stringify(over));
+  const some = (ties: ReturnType<typeof tiesOf>): boolean =>
+    scoreItem(item, expects, [ask(item, expects, { answer: () => ({ ties }) })]).checks.every(
+      ({ met, of }) => met === of,
+    );
+  assert.ok(!some(tiesOf().slice(1)));
+  assert.ok(!some([...tiesOf(), tiesOf()[0] as Tie]));
+});

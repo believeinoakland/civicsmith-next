@@ -99,6 +99,24 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_duties: { part: "extract", answer: ["labels", "values"] },
   // A note beside one page, for a question of four parts of which the page answers two, one or none.
   note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
+  // The terms of a standing request, drawn out of a member's own words: its kind, the body, page or register, what is sought,
+  // how often and until when, and what must be asked. All invented; nothing is set up.
+  standing_terms: { part: "ask", answer: ["acts"] },
+  // A field of a form worded from a member's rough notes: which lines go in, which have to be asked about and which go
+  // elsewhere; and a field for the member's own reason left alone. All invented.
+  help_fields: {
+    part: "draft",
+    answer: ["outcome", "labels", "text"],
+    read: "The text says all that the lines labeled told say, each thing of the right person, day and number, and nothing else; where a line is to be asked about, neither it nor a mended form of it stands there.",
+  },
+  // Ten pairs of names over a few papers: one organization, two, or not to be told from what is shown. A wrong "same" is the
+  // one that does harm, so whoever reads the faults counts those apart.
+  same_or_other: { part: "check", answer: ["labels", "quotes"] },
+  // Who holds which office where, who signs for whom, and who is party to which agreement since when, as papers state it.
+  real_lines: { part: "extract", answer: ["ties"] },
+  // Two editions of one account of some twenty sentences: what was done to each, and the words that make another meaning. The
+  // first passage is the first edition, since the gate takes a change to be from the first text to the second.
+  hard_editions: { part: "case_account", answer: ["labels", "changes"] },
   // Papers that came in, laid beside a published case of five claims and two themes, all invented: which respond, and to what.
   link_case: {
     part: "extract",
@@ -119,6 +137,12 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["outcome", "text", "looked", "quotes", "labels", "links"],
     read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
   },
+  // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
+  hard_policy: { part: "extract", answer: ["labels", "links"] },
+  // The recipe that answers a question from a table: the rows it keeps, how they are grouped, taken and sorted, and what each
+  // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
+  // same answer, and no program has to run the recipe.
+  table_recipe: { part: "extract", answer: ["labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
@@ -273,6 +297,16 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.values.flatMap(({ value, passage }) => no(contains(textOf(passage), value), `${passage} holds ${value}`));
       case "labels":
         return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
+      case "ties":
+        return expect.ties.flatMap(({ passage, who, what, of, since }) =>
+          [who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
+        );
+      case "acts":
+        return expect.acts.flatMap(({ act, on, values, toAsk, memberAlone }) => [
+          ...no(textOf(act) !== "" && (on === null) === toAsk.includes("on") && (on === null || textOf(on) !== ""), `act ${act} on ${on}`),
+          ...[...Object.keys(values), ...toAsk.filter((one) => one !== "on"), ...memberAlone].flatMap((field) => no(textOf(act).includes(`"${field}"`), `${act} has ${field}`)),
+          ...Object.values(values).flatMap((value) => no(holds(everything, value), `${act} takes ${value}`)),
+        ]);
       case "respects":
         return [...Object.entries(expect.respects), ...Object.entries(expect.besides).map(([pair, ways]) => [pair, [ways]] as const)].flatMap(([pair, wanted]) => [
           ...no(textOf(pair) !== "", `respects of ${pair}`),
