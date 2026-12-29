@@ -72,6 +72,8 @@ export type Memory = {
   readonly turnedReferential: Turned;
   /** The pages turned to of the acts set beside the rule. */
   readonly turnedActs: Turned;
+  /** The pages turned to of what each office took part in, by the office, to find its decision that relied on the rule. */
+  readonly turnedDecisions: Readonly<Record<string, Turned>>;
 };
 export const BEGUN: Memory = {
   source: {
@@ -108,6 +110,7 @@ export const BEGUN: Memory = {
   turnedTemporal: [],
   turnedReferential: [],
   turnedActs: [],
+  turnedDecisions: {},
 };
 /** What the page remembers once a form was sent: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -125,6 +128,7 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
     ...(form === "declare" && { supersedes: NOWHERE }),
   },
   ...(form === "adopt" && { adoptedBy: "" }),
+  ...(form === "rely" && { turnedDecisions: {} }),
   ...(form === "declare" && { kind: "", held: "", proposal: "" }),
 });
 

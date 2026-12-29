@@ -512,9 +512,17 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
     const apart = shown.filter(isAmountUntold);
     const others = shown.filter((one) => !apart.includes(one));
     const rowOf = (each: Shown): View => {
-      const beneath = [liesSaid(each, each.labels), doubtBeside(each) ?? endedSaid(each.derivation.sourceEnded)].filter(
-        (one) => one !== null,
-      );
+      const { trigger, derivation } = each;
+      const beneath = [
+        // Among the acts whose amount doesn't settle it, which act it is: its amount is what a member may enter.
+        isAmountUntold(each)
+          ? trigger.label === null
+            ? said(codeWord("obligations", trigger.kind))
+            : called(trigger.label)
+          : null,
+        liesSaid(each, each.labels),
+        doubtBeside(each) ?? endedSaid(derivation.sourceEnded),
+      ].filter((one) => one !== null);
       return row({
         key: each.key,
         mark: withIcon("clock"),

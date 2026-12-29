@@ -1185,7 +1185,9 @@ export const standard: Screen<Reads, Memory> = {
             }),
           }),
       ...(events !== null && { events: askEventsOf(events.id) }),
-      ...(whom.rely.chosen !== null && { decisions: askEventsOf(whom.rely.chosen.id) }),
+      ...(whom.rely.chosen !== null && {
+        decisions: askEventsOf(whom.rely.chosen.id, after(memory.turnedDecisions[whom.rely.chosen.id] ?? [])),
+      }),
       ...Object.fromEntries(
         SOURCES.flatMap((key) =>
           source[key].words === "" || source[key].chosen !== null

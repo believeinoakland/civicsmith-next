@@ -35,6 +35,7 @@ import {
   type Named,
   type Names,
   note,
+  pager,
   passageNamed,
   placed,
   removedSaid,
@@ -167,13 +168,14 @@ export function apartFrom(view: StandardView, { given: { norm, whom }, names }: 
 function relied(view: StandardView, norm: Norm["id"]): View {
   const { memory, remember, readings } = view;
   const office = memory.whom.rely.chosen;
-  // By the office: what one decided is never taken for another's.
-  const decision = `rely-decision-${office?.id ?? ""}-${memory.made.rely}`;
+  const turned = memory.turnedDecisions[office?.id ?? ""] ?? [];
+  // By the office and the page of its events: what one decided is never taken for another's, nor one out of sight sent.
+  const decision = `rely-decision-${office?.id ?? ""}-${turned.length}-${memory.made.rely}`;
   return form(
     whomIn(view, "rely", "screen.standard.rely-office", "screen.standard.rely-office-help"),
     office === null
       ? null
-      : state(atTimes(readings.decisions) ?? { is: "waiting" }, ({ given: { items, more }, names }) =>
+      : state(atTimes(readings.decisions) ?? { is: "waiting" }, ({ given: { items, next }, names }) =>
           items.length === 0
             ? note("screen.standard.rely-no-decision")
             : together(
@@ -183,7 +185,9 @@ function relied(view: StandardView, norm: Norm["id"]): View {
                   items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
                   "screen.standard.rely-decision-help",
                 ),
-                more ? note("screen.money.moved-more") : null,
+                pager("decisions", turned, next, (pages) =>
+                  remember({ turnedDecisions: { ...memory.turnedDecisions, [office.id]: pages } }),
+                ),
               ),
         ),
     sourceIn(view, "rely", "screen.standard.rely-source"),

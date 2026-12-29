@@ -1264,7 +1264,8 @@ test("a duty with limits says them, the amount of each act and how it lies, and 
       },
     });
   const { keys, text } = shown();
-  for (const part of ["$50,000", "$90,000", "$12,000", "Posted all the same."]) assert.ok(text.includes(part), part);
+  for (const part of ["$50,000", "$90,000", "$12,000", "Posted all the same.", "award EVT-2"])
+    assert.ok(text.includes(part), part);
   for (const key of ["limit-over", "amounts-untold", "amount-none", "outside"])
     assert.ok(keys.includes(`screen.due-date.${key}`), key);
   assert.ok(keys.includes("obligations.within") && !keys.includes("obligations.discharged"));
@@ -2388,7 +2389,9 @@ test("an office that relied on a rule and one outside it are listed apart from w
   };
   const given = { typed: () => "", chosen: () => "EVT-1", reason: "why" };
   const on = (kind: string) =>
-    rule({ kind }, {}, memory, { decisions: named({ items: [{ ...EVENT, id: "EVT-1" }], more: false }) });
+    rule({ kind }, {}, memory, { decisions: named({ items: [{ ...EVENT, id: "EVT-1" }], more: true, next: "P-2" }) });
+  // The decision may be past the first page of what the office took part in.
+  assert.ok(on("policy").keys.includes("screen.subject.page-next"));
   const cites = CHOSEN.chosen.passage;
   assert.deepEqual(on("policy").act(OPS.recordReliance)?.args(given), {
     ...{ norm: "STD-1", body: "ENT-2", decision: "EVT-1", cites, reason: "why" },
