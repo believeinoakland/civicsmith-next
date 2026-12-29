@@ -130,7 +130,6 @@ const giving = (view: BiasView): View => {
         : null,
     ),
     memory.policyMissing === null ? null : layout("small", said(memory.policyMissing)),
-    askedHere(view, ["policy"]),
   );
 };
 
@@ -317,6 +316,8 @@ export const policy = (view: BiasView): View => {
     layout("note", said("screen.bias.policy-says")),
     state(asked(readings.proposals), (page) => waiting(view, page)),
     giving(view),
+    // Outside that form: this has fields of its own.
+    askedHere(view, ["policy"]),
     given === null ? null : state(asked(readings.sentences), (answer) => read(view, given, answer)),
   );
 };

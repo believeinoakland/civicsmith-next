@@ -10380,7 +10380,7 @@ export const SCREEN_WORDS = {
   "screen.shell.asked-anothers": { en: "Another member has it." },
   "screen.shell.asked-besides": { en: "What else was asked for about this" },
   "screen.shell.asked-copies": {
-    en: "Work of the assistant for these members holds a copy: {members}. Only they can remove it.",
+    en: "The assistant's work for these members holds a copy: {members}. It goes a day after that work ends, and only they can remove it sooner.",
   },
   "screen.shell.asked-copy": {
     en: "The assistant's work on it holds a copy of what you asked. It goes a day after that work ends. To remove it now:",
