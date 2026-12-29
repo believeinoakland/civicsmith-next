@@ -261,7 +261,8 @@ export const Cases = casesObject({
       };
       await w.done(w.fay, setLimits, { account, limits: [limit] });
       await w.done(w.fay, switchRetests, { on: false });
-      const { hold } = await w.used(w.fay, "fay");
+      const { hold } = value(await w.choose(w.fay, w.asked("fay")));
+      value(w.seam.count(w.made(hold)));
       assert.deepEqual(
         (await seen(w, w.fay)).map((one) => one.about),
         ["limit", "retests_off"],
