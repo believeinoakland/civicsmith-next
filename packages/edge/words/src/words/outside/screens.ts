@@ -354,7 +354,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once. If you are an administrator, a link another administrator made opens only in a browser where you have signed in before.",
   },
   "screen.new-password.loses-codes": {
-    en: "Your recovery codes stop working too, unless you are an administrator and another administrator made this link. Once you have signed in, get new ones in your account.",
+    en: "Your recovery codes stop working too, unless you are an administrator and this link was made by one, not by whoever holds your team's hosting account. Once you have signed in, get new ones in your account.",
   },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
