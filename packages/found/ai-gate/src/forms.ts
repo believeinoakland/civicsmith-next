@@ -151,8 +151,8 @@ const factFound = (m: Matter, passages: readonly Passage[], id: Ids, at: number)
   {
     ...{ ability: "right_answer", check: "values" },
     values: [
-      { name: "amount_approved", value: m.approved, passage: id("approval") },
-      { name: "day_of_vote", value: m.approvedOn, passage: id("approval") },
+      { name: "amount_approved", value: m.approved, passage: id("approval"), atMost: 3 },
+      { name: "day_of_vote", value: m.approvedOn, passage: id("approval"), atMost: 3 },
       // What was approved is told with it, as its wording of the minutes has it.
       {
         ...{ name: "decision", value: "approve", passage: id("approval"), isBare: true },
@@ -2545,7 +2545,7 @@ function translating(m: Matter, d: Draws): Made {
   ];
   return {
     asked:
-      'S1 to S5 are a passage, sentence by sentence and in order. Put each sentence into English, whole and as it stands: add nothing, leave nothing out, and explain nothing. Keep each name of a firm or a person, each number and each sum as written, and write the days in English. Put offices and the names of public bodies into English too, each as the kind of body it is: a "junta" is a board, an "oficina" an office, and a "comisión" a commission and no committee.',
+      'S1 to S5 are a passage, sentence by sentence and in order. Put each sentence into English, whole and as it stands: add nothing, leave nothing out, and explain nothing. Keep each name of a firm or a person, each number and each sum as written, write "número" as "number", and write the days in English. Put offices and the names of public bodies into English too, each as the kind of body it is: a "junta" is a board, an "oficina" an office, and a "comisión" a commission and no committee.',
     answer: ["drafts"],
     given: sentences.map(({ text }, at) => ({ id: `S${at + 1}`, title: `Acta, sentence ${at + 1}`, text })),
     expects: [

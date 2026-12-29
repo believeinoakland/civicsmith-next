@@ -91,7 +91,7 @@ export const SETTINGS: readonly Setting[] = [
     spanish: {
       body: "Junta de Servicios Humanos",
       role: "responsable de prestaciones",
-      duty: "el recuento de solicitudes mal denegadas",
+      duty: "el recuento de solicitudes denegadas",
       inEnglish: ["benefit", "assistance", "services", "provision"],
       deed: ["application", "request", "claim"],
     },
